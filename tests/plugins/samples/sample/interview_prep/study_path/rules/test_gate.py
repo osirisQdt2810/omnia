@@ -193,8 +193,8 @@ class TestATwoStagePath:
         gate = _two_stage(TopicTree())
 
         assert gate.mock_waits_on is Role.LEARN
-        assert gate.waits_on(Role.MOCK) is Role.LEARN
-        assert gate.waits_on(Role.PRACTICE) is Role.LEARN
+        assert gate.waits_on(Role.MOCK, RAG) is Role.LEARN
+        assert gate.waits_on(Role.PRACTICE, RAG) is Role.LEARN
 
     def test_a_learned_topic_with_mock_cards_is_mock_ready(self):
         gate = _two_stage(
@@ -232,7 +232,7 @@ class TestAThreeStagePathIsUnchanged:
         gate = PathGate(TopicTree(), RULES)
 
         assert gate.mock_waits_on is Role.PRACTICE
-        assert gate.waits_on(Role.MOCK) is Role.PRACTICE
+        assert gate.waits_on(Role.MOCK, RAG) is Role.PRACTICE
 
     @pytest.mark.parametrize(
         ("learn", "practice", "mocks", "practice_note", "mock_note", "status"),
@@ -256,3 +256,93 @@ class TestAThreeStagePathIsUnchanged:
                 assert (verdict.ready, verdict.deficit) == (ready, deficit), role
             assert gate.status(RAG) is status
             assert gate.ready(RAG, Role.MOCK) is gate.practiced(RAG)
+
+
+#: An IELTS-like bundle path: Reading has lessons and Exams and nothing practices; Speaking has
+#: one card the learner set to practice, which makes the whole path three-stage.
+READING = TopicPath.of("reading", "tfng")
+SPEAKING = TopicPath.of("speaking", "part1")
+
+
+def _bundle_path(tree: TopicTree) -> PathGate:
+    return PathGate(tree, RULES, mock_falls_back_to_lessons=True)
+
+
+def _ielts(reading_secure: int = 0) -> TopicTree:
+    return _tree(
+        learn={READING: (reading_secure, 10), SPEAKING: (10, 10)},
+        practice={SPEAKING: (0, 1)},
+        mock={READING: (0, 1), SPEAKING: (0, 1)},
+    )
+
+
+class TestABundlePathFallsBackToLessons:
+    """ADR-128: on a bundle's path, a Mock on a topic nothing practices waits on its lessons,
+    even once another topic's card practices."""
+
+    def test_a_reading_exam_with_no_lesson_secure_stays_locked(self):
+        gate = _bundle_path(_ielts())
+
+        verdict = gate.verdict({READING}, Role.MOCK)
+
+        assert not verdict.ready
+        assert (verdict.missing, verdict.unmatched, verdict.deficit) == (
+            (READING,),
+            (),
+            9,
+        )
+        assert gate.gating(READING, Role.MOCK) == (0, 10, RULES.learned_share)
+        assert gate.waits_on(Role.MOCK, READING) is Role.LEARN
+
+    def test_it_opens_once_its_lessons_are_learned(self):
+        gate = _bundle_path(_ielts(reading_secure=9))
+
+        assert gate.verdict({READING}, Role.MOCK).ready
+        assert gate.status(READING) is TopicStatus.MOCK_READY
+
+    def test_a_topic_that_practices_still_waits_on_practice(self):
+        gate = _bundle_path(_ielts(reading_secure=9))
+
+        verdict = gate.verdict({SPEAKING}, Role.MOCK)
+
+        assert not verdict.ready and verdict.deficit == 1
+        assert gate.waits_on(Role.MOCK, SPEAKING) is Role.PRACTICE
+
+    def test_a_group_mock_waits_on_each_topics_own_kind(self):
+        both = TopicPath.of("ielts")
+        tree = _tree(
+            learn={TopicPath.of("ielts", "reading"): (0, 10)},
+            practice={TopicPath.of("ielts", "speaking"): (1, 1)},
+        )
+
+        assert not _bundle_path(tree).verdict({both}, Role.MOCK).ready
+        # The default path reads the practice alone, as it always has.
+        assert PathGate(tree, RULES).verdict({both}, Role.MOCK).ready
+
+    def test_the_default_path_lets_that_exam_through_as_before(self):
+        gate = PathGate(_ielts(), RULES)
+
+        verdict = gate.verdict({READING}, Role.MOCK)
+
+        assert verdict.ready and verdict.unmatched == (READING,)
+        assert gate.waits_on(Role.MOCK, READING) is Role.PRACTICE
+
+    @pytest.mark.parametrize(
+        ("learn", "practice", "mocks", "practice_note", "mock_note", "status"),
+        [row for row in _THREE_STAGE if row[1] != (0, 0)],
+    )
+    def test_a_topic_that_practices_reads_the_regression_table(
+        self, learn, practice, mocks, practice_note, mock_note, status
+    ):
+        tree = _tree(learn={RAG: learn}, practice={RAG: practice})
+        for _ in range(mocks):
+            tree.add({RAG}, "mock")
+        gate = _bundle_path(tree)
+
+        for role, (ready, deficit) in (
+            (Role.PRACTICE, practice_note),
+            (Role.MOCK, mock_note),
+        ):
+            verdict = gate.verdict({RAG}, role)
+            assert (verdict.ready, verdict.deficit) == (ready, deficit), role
+        assert gate.status(RAG) is status

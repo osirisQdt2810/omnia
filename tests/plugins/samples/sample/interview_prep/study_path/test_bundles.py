@@ -105,7 +105,6 @@ class TestWhatAMockWaitsOn:
         path = StudyPath("x", StudyPathSettings(), entries)
 
         assert path.mock_waits_on is waits_on
-        assert path.stages == (3 if waits_on is Role.PRACTICE else 2)
 
     def test_practice_cards_added_later_make_it_three_stage(self):
         before = StudyPath("ielts", _IELTS, {"IELTS Reading": ("learn", {})})
@@ -113,7 +112,10 @@ class TestWhatAMockWaitsOn:
             "ielts", _IELTS, {**before.entries, "My drills": ("practice", {})}
         )
 
-        assert (before.stages, after.stages) == (2, 3)
+        assert (before.mock_waits_on, after.mock_waits_on) == (
+            Role.LEARN,
+            Role.PRACTICE,
+        )
 
 
 class TestPanes:

@@ -11,7 +11,10 @@ so a topic tag two paths both use is counted by each over its own cards.
 A path is three-stage (learn → practice → mock) when any of its note types, or a card template
 of one, plays practice; otherwise it is two-stage (learn → mock) and its Mock cards wait for the
 lessons themselves (:attr:`StudyPath.mock_waits_on`). A learner who later gives a note type of a
-two-stage path the practice role makes it three-stage: its Mock cards then wait for practice.
+two-stage path the practice role makes it three-stage: its Mock cards then wait for practice
+where their topic has practice cards, and still for the lessons where it has none (a bundle's
+path only, ``mock_falls_back_to_lessons``: one practice card must not let every other topic's
+Mock cards through with no lesson secure).
 """
 
 from __future__ import annotations
@@ -64,11 +67,6 @@ class StudyPath:
             if any(Role.read(value) is Role.PRACTICE for value in roles):
                 return Role.PRACTICE
         return Role.LEARN
-
-    @property
-    def stages(self) -> int:
-        """How many stages it has: 3 (learn, practice, mock) or 2 (learn, mock)."""
-        return 3 if self.mock_waits_on is Role.PRACTICE else 2
 
     @property
     def pane(self) -> str:

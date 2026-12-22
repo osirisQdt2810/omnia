@@ -44,6 +44,7 @@ from omnia.plugins.samples.sample.interview_prep.study_path.topics import (  # n
     TopicTree,
 )
 from tests.plugins.samples.sample.interview_prep.study_path.path_fakes import (  # noqa: E402
+    EVAL,
     RAG,
     RULES,
     card,
@@ -389,9 +390,9 @@ class TestALinkToATopic:
         assert asked == ["steps", {"topic": "llm"}]
 
 
-@pytest.fixture(scope="module")
-def two_stage():
-    """A bundle's map where no card practices: lessons, then a Mock waiting on them."""
+def _lessons_then_an_exam(*extra, **gate):
+    """A bundle's map: ten lessons on RAG (seven secure), a Reading-test Mock waiting on RAG,
+    and ``extra`` cards; drawn through a gate built with ``gate``."""
     lessons = [
         card(
             Role.LEARN,
@@ -416,7 +417,7 @@ def two_stage():
         sort_text="Reading test 1",
     )
     snapshot = PathSnapshot(
-        cards=(*lessons, exam),
+        cards=(*lessons, exam, *extra),
         decks={3: "Prep::Reading::1 Learn", 4: "Prep::Reading::3 Mock"},
         today=200,
     )
@@ -426,10 +427,16 @@ def two_stage():
     return ReportBuilder(DeckLayout("", {**_STAGES, Role.PRACTICE: ""})).build(
         snapshot,
         tree,
-        PathGate(tree, RULES, mock_waits_on=Role.LEARN),
+        PathGate(tree, RULES, **gate),
         PathPlan(),
         {Role.PRACTICE: DailyBudget(3), Role.MOCK: DailyBudget(2, 200, 1)},
     )
+
+
+@pytest.fixture(scope="module")
+def two_stage():
+    """A bundle's map where no card practices: lessons, then a Mock waiting on them."""
+    return _lessons_then_an_exam(mock_waits_on=Role.LEARN)
 
 
 class TestATwoStageMap:
@@ -483,3 +490,29 @@ class TestATwoStageMap:
 
         assert "Once this sample is installed" in state
         assert "Interview Prep" not in state
+
+
+class TestABundleMapWhereOneTopicPractices:
+    """ADR-128: three stages, yet a topic no practice card reaches says its Mock waits on its
+    lessons."""
+
+    def test_its_next_line_counts_lessons(self, run_in_page):
+        drill = card(
+            Role.PRACTICE,
+            note=2,
+            topics=frozenset({EVAL}),
+            home_deck_id=4,
+            note_type_id=20,
+            sort_text="Speaking drill",
+        )
+        report = _lessons_then_an_exam(drill, mock_falls_back_to_lessons=True)
+
+        (next_lines,) = _run(
+            run_in_page,
+            report,
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
+            "out.push(texts('.sp-node-next'));",
+        )
+
+        assert report.payload()["stages"] == 3
+        assert "Next: its Mock card, after 2 more lessons are secure" in next_lines

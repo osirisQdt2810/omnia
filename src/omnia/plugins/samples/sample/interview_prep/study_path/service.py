@@ -267,6 +267,8 @@ class StudyPathService:
             lock_started=settings.lock_started_notes,
             budgets=self._budgets(path),
             mock_waits_on=path.mock_waits_on,
+            # A bundle's own path only: the default path reads as it always has.
+            mock_falls_back_to_lessons=bool(path.id),
         )
 
     def _make_round(self) -> SweepRound:

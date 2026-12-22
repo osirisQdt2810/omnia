@@ -40,12 +40,12 @@ def _note(role: Role, topic: TopicPath, *, secure=False, locked=False) -> NoteRo
     )
 
 
-def _flow(notes: list[NoteRole]) -> TopicFlow:
+def _flow(notes: list[NoteRole], mock_waits_on: Role = Role.PRACTICE) -> TopicFlow:
     tree = TopicTree()
     for note in notes:
         for c in note.cards:
             tree.add(c.topics, c.role.value, secure=c.secure, started=c.secure)
-    return TopicFlow(tree, PathGate(tree, RULES), notes)
+    return TopicFlow(tree, PathGate(tree, RULES, mock_waits_on=mock_waits_on), notes)
 
 
 def _under(notes: list[NoteRole], topic: TopicPath) -> list[NoteRole]:
@@ -104,5 +104,24 @@ class TestTheExplanation:
         explain = _flow(notes).explain(DNS, _under(notes, DNS))
 
         assert explain["learn"]["needed"] == 9
-        assert explain["mock"] == {"label": "naming", "count": 1, "open": 0}
+        assert explain["mock"] == {
+            "label": "naming",
+            "count": 1,
+            "open": 0,
+            "waitsOn": "practice",
+        }
         assert explain["trackMock"] is None
+
+    def test_the_practice_block_counts_practice_cards_on_a_two_stage_path(self):
+        notes = [
+            *[_note(Role.LEARN, DNS, secure=i < 5) for i in range(10)],
+            _note(Role.MOCK, SECTION, locked=True),
+        ]
+
+        explain = _flow(notes, Role.LEARN).explain(DNS, _under(notes, DNS))
+
+        assert (explain["learn"]["total"], explain["learn"]["needed"]) == (10, 4)
+        practice = explain["practice"]
+        assert (practice["secure"], practice["total"], practice["needed"]) == (0, 0, 0)
+        assert practice["share"] == RULES.practiced_share
+        assert explain["mock"]["waitsOn"] == "learn"

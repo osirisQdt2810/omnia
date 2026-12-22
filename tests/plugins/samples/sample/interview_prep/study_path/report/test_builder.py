@@ -152,7 +152,12 @@ class TestTheTopicsView:
         payload = _report([*_lessons(5, 10), _locked(1), _locked(2)]).payload()
 
         rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
-        assert rag["next"] == {"role": "practice", "needed": 4, "waiting": 2}
+        assert rag["next"] == {
+            "role": "practice",
+            "needed": 4,
+            "waiting": 2,
+            "waitsOn": "learn",
+        }
 
     def test_a_learned_topic_with_no_mock_opens_nothing_more(self):
         payload = _report([*_lessons(9, 10), _locked(1)]).payload()
@@ -387,7 +392,12 @@ class TestATwoStageMap:
         payload = _two_stage([*_lessons(5, 10), _exam(1)]).payload()
 
         rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
-        assert rag["next"] == {"role": "mock", "needed": 4, "waiting": 1}
+        assert rag["next"] == {
+            "role": "mock",
+            "needed": 4,
+            "waiting": 1,
+            "waitsOn": "learn",
+        }
         assert rag["status"] == "learning"
 
     def test_once_learned_it_is_mock_ready_and_waits_for_nothing(self):

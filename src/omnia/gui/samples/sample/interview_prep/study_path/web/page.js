@@ -470,7 +470,9 @@
     if (!next) return "";
     if (next.role === "mock") {
       if (!next.needed) return t("Next: its Mock card opens with the daily cap", "Tiếp theo: thẻ Mock mở theo hạn mức mỗi ngày");
-      return stages === 2
+      // What it waits on HERE: the lessons on a two-stage path, and on a bundle's own path at a
+      // topic no practice card reaches (ADR-128).
+      return next.waitsOn === "learn"
         ? t("Next: its Mock card, after {count} more lessons are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} bài học vững", {count: next.needed})
         : t("Next: its Mock card, after {count} more practice cards are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} thẻ luyện tập vững", {count: next.needed});
     }
@@ -555,7 +557,7 @@
       steps.push(t("→ the {group} Mock opens.", "→ thẻ Mock của {group} mở.", {group: ex.mock.label}));
     }
     if (ex.trackMock) {
-      steps.push(stages === 2
+      steps.push(ex.trackMock.waitsOn === "learn"
         ? t("→ Then the {track} Mock, once every section of the track is learned.",
           "→ Rồi đến Mock của {track}, khi mọi phần của nhánh đã học xong.", {track: ex.trackMock.label})
         : t("→ Then the {track} Mock, once every section of the track is practiced.",

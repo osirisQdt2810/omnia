@@ -63,6 +63,8 @@ class SweepSetup:
         budgets: Each gated role's daily budget, as stored.
         mock_waits_on: What a Mock card waits for: practice, or the lessons on a two-stage
             path (ADR-128).
+        mock_falls_back_to_lessons: A topic no practice card reaches gates its Mock cards on
+            its lessons (a bundle's own path, ADR-128).
     """
 
     entries: Mapping[str, tuple[Any, Mapping[str, Any]]]
@@ -73,6 +75,7 @@ class SweepSetup:
     lock_started: bool = False
     budgets: Mapping[Role, DailyBudget] = field(default_factory=dict)
     mock_waits_on: Role = Role.PRACTICE
+    mock_falls_back_to_lessons: bool = False
 
     def reader(self, col: Any) -> PathReader:
         """A reader over this collection's note types (they may have changed since enable)."""
@@ -143,7 +146,10 @@ class SweepJob:
                 )
         self._tree = tree
         self._gate = PathGate(
-            tree, self._setup.rules, mock_waits_on=self._setup.mock_waits_on
+            tree,
+            self._setup.rules,
+            mock_waits_on=self._setup.mock_waits_on,
+            mock_falls_back_to_lessons=self._setup.mock_falls_back_to_lessons,
         )
         remaining = {
             role: budget.remaining(snapshot.today)

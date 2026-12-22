@@ -11,9 +11,9 @@ Four columns, each left out when empty: the topics whose lessons gate the topic'
 notes (the topic itself, and every other topic a multi-topic note needs), the topic's interview
 notes (each with its cards in order, ✓ the secure ones), the Mock cards of its section (a Mock
 tagged with the topic or any group of it below the track), and its track's Mock. An edge says
-what waits for what: ``met`` once the topic is learned (practiced, for a Mock; learned on a
-two-stage path, ADR-128), ``waiting`` before. Each node carries a state the page colours: ``secure``, ``studying``, ``open``,
-``locked`` or ``new``.
+what waits for what: ``met`` once the topic is learned (practiced, for a Mock, or learned where
+its Mock waits on the lessons, ADR-128), ``waiting`` before. Each node carries a state the page
+colours: ``secure``, ``studying``, ``open``, ``locked`` or ``new``.
 
 The layout is computed here, as Smart Notes' field graph is, so the page only draws: each node
 has its pixel box, and ``bounds`` frames the whole.
@@ -201,11 +201,15 @@ class TopicFlow:
 
     # --- the explanation ---------------------------------------------------------------
     def explain(self, topic: TopicPath, under: Sequence[NoteRole]) -> dict[str, Any]:
-        """``topic``'s chain in numbers: its lessons, the notes they open, then its Mocks."""
+        """``topic``'s chain in numbers: its lessons, the notes they open, then its Mocks.
+
+        Each block reads its own cards (the lessons, the practice cards), whatever a Mock waits
+        on; a Mock line says what it waits on (``waitsOn``).
+        """
         rules = self._gate.rules
-        secure, total, share = self._gate.gating(topic, Role.PRACTICE)
+        secure, total, share = self._gate.counts(topic, Role.LEARN)
         practice = [n for n in under if n.role is Role.PRACTICE]
-        p_secure, p_total, p_share = self._gate.gating(topic, Role.MOCK)
+        p_secure, p_total, p_share = self._gate.counts(topic, Role.PRACTICE)
         section, track = self._mocks(topic)
         return {
             "label": topic.label,
@@ -213,7 +217,7 @@ class TopicFlow:
                 "secure": secure,
                 "total": total,
                 "target": rules.needed(total, share),
-                "needed": self._gate.deficit(topic, Role.PRACTICE),
+                "needed": self._gate.shortfall(topic, Role.LEARN),
                 "share": share,
                 "days": rules.learn.stability_days,
                 "recall": rules.learn.retrievability,
@@ -225,13 +229,13 @@ class TopicFlow:
                 "secure": p_secure,
                 "total": p_total,
                 "target": rules.needed(p_total, p_share),
-                "needed": self._gate.deficit(topic, Role.MOCK),
+                "needed": self._gate.shortfall(topic, Role.PRACTICE),
                 "share": p_share,
                 "days": rules.practice.stability_days,
                 "done": self._gate.practiced(topic),
             },
-            "mock": _mock_line(section),
-            "trackMock": _mock_line(track),
+            "mock": _mock_line(section, self._gate),
+            "trackMock": _mock_line(track, self._gate),
         }
 
 
@@ -245,8 +249,9 @@ def _feeds(note: NoteRole, mock: NoteRole) -> bool:
     return any(m.contains(t) for m in mock.topics for t in note.topics)
 
 
-def _mock_line(mocks: Sequence[NoteRole]) -> dict[str, Any] | None:
-    """A Mock column as the explanation names it: the group it is tagged with, how many."""
+def _mock_line(mocks: Sequence[NoteRole], gate: PathGate) -> dict[str, Any] | None:
+    """A Mock column as the explanation names it: the group it is tagged with, how many, and
+    what it waits on there (``learn`` or ``practice``)."""
     if not mocks:
         return None
     topic = min(t for n in mocks for t in n.topics)
@@ -254,6 +259,7 @@ def _mock_line(mocks: Sequence[NoteRole]) -> dict[str, Any] | None:
         "label": topic.label,
         "count": len(mocks),
         "open": sum(not n.locked for n in mocks),
+        "waitsOn": gate.waits_on(Role.MOCK, topic).value,
     }
 
 

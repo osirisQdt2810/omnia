@@ -24,6 +24,9 @@ from omnia.plugins.samples.sample.interview_prep.study_path.rules import (
 from omnia.plugins.samples.sample.interview_prep.study_path.sweep import SweepRound
 from omnia.plugins.samples.sample.scope import FeatureScope
 from tests.plugins.samples.library.library_fakes import FakeRepo
+from tests.plugins.samples.sample.interview_prep.study_path.path_fakes import (
+    FakePathCollection,
+)
 
 _IELTS = StudyPathSettings(daily_mock_unlocks=2, mock_deck="2 Exam")
 
@@ -101,6 +104,58 @@ class TestEachPathsSweep:
 
         assert swept.jobs[""]._setup.budgets[Role.MOCK] == DailyBudget(1, 200, 1)
         assert swept.jobs["ielts"]._setup.budgets[Role.MOCK] == DailyBudget(2, 200, 2)
+
+
+class TestABundlePathWhereOneCardPractices:
+    """ADR-128 (M1): a practice role anywhere in a bundle's path makes it three-stage, yet a
+    topic nothing practices keeps its Mock cards on its lessons."""
+
+    @staticmethod
+    def _ielts_with_speaking() -> StudyPathService:
+        scope = FeatureScope(
+            StudyPathSettings(),
+            {
+                "IELTS Reading": StudyPathNoteType(
+                    enabled=True, role="learn", card_roles={"Exam": "mock"}
+                ),
+                "IELTS Speaking": StudyPathNoteType(
+                    enabled=True, role="learn", card_roles={"Drill": "practice"}
+                ),
+            },
+            StudyPathNoteType(),
+            bundles={"ielts": _IELTS},
+            bundle_of={"IELTS Reading": "ielts", "IELTS Speaking": "ielts"},
+        )
+        ctx = types.SimpleNamespace(
+            plugin_id="sample_library",
+            log=logging.getLogger("omnia.test"),
+            config=FakeRepo(),
+        )
+        return StudyPathService(ctx, scope)
+
+    def test_a_reading_exam_with_no_lesson_secure_stays_locked(self):
+        col = FakePathCollection()
+        col.add_model("IELTS Reading", ["Gist", "Exam"])
+        col.add_model("IELTS Speaking", ["Ask", "Drill"])
+        for i in range(10):
+            col.add(200 + i, 200 + i, "IELTS Reading", 0, tags="topic::reading::tfng")
+        col.add(300, 300, "IELTS Reading", 1, tags="topic::reading::tfng", due=9)
+        col.add(400, 400, "IELTS Speaking", 1, tags="topic::speaking::part1")
+        swept = self._ielts_with_speaking()._make_round()
+
+        swept.run(col)
+
+        reading = swept.jobs["ielts"]
+        assert reading._setup.mock_waits_on is Role.PRACTICE  # the path is three-stage
+        assert 300 in reading.plan.lock and col.queue_of(300) == -1
+        assert 300 not in reading.plan.release
+
+    def test_only_a_bundle_path_falls_back(self):
+        swept = _service()._make_round()
+
+        assert [
+            job._setup.mock_falls_back_to_lessons for job in swept.jobs.values()
+        ] == [False, True]
 
 
 class TestAPathsSweepDone:
