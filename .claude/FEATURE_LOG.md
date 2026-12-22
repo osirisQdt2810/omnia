@@ -33,7 +33,7 @@ Format for each entry:
 - **Why:** the maintainer wanted one way to keep a scope's settings while pausing a feature on it, the same in every feature, instead of Voice Answer's own setting.
 - **Files:** core `note_types/{overrides,resolver,switches}.py`, `plugin.py` (`former_scope_switch`), `manager.py` (`_adopt_scope_switches`), `ease_pipeline/status/description.py` (`off_here`); Auto Flip, Audio Speed, Answer Grading, Overdue Guard, Voice Answer (`card_reader.runs_on`, lent provider); samples `declarations.switches()` + ledger; settings `note_types/{listing,ops}.py` (`enable`, taken-card guard incl. remove and Undo), `06-note-types.js`, `note-types.css`, `panes.py`; glossary term + shot 18.
 - **How to verify:** switch a note type off in Auto Flip's Note types / cards: no timer on its cards, Grading Status says "off here"; Voice Answer: a stored `answer_by_voice=false` becomes the switch at startup and the key is gone.
-- **Notes / rollback:** upgrade every machine together: an older build reads a switched-off scope as on. A feature-wide `answer_by_voice=false` is not translated (logged).
+- **Notes / rollback:** upgrade every machine together: an older build reads a switched-off scope as on. A feature-wide `answer_by_voice=false` is not translated (logged). The startup adoption is one-way: it drops each scope's `answer_by_voice` key, so rolling back does not bring those values back; set them again by hand in the older build's Voice Answer note type settings, or restore a collection backup taken before the upgrade.
 
 ## 2026-12-22 — Voice Answer: say any item of chosen fields to move on; item extraction is a core seam
 
