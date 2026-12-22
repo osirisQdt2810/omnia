@@ -230,9 +230,38 @@ class TestItsFeatures:
         )
 
         assert answer["error"] == "Not now."
-        # Drawn again as stored: the switch shows off.
-        assert answer["sampleFeatures"]["features"][-1]["id"] == "wordweb_voice"
+        (form,) = [
+            f
+            for f in answer["sampleFeatures"]["features"]
+            if f["id"] == "wordweb_voice"
+        ]
+        (types,) = [f for f in form["fields"] if f["key"] == "note_types"]
+        # Drawn again as stored: no note type is switched on in it, X neither.
+        assert not (types["value"] or {}).get("entries")
         assert dialog.repo.writes == [] and dialog.reloaded == []
+
+    def test_a_refusal_check_that_fails_says_nothing_was_saved(
+        self, dialog, monkeypatch
+    ):
+        from omnia.plugins.samples.sample import WordwebVoiceFeature
+
+        def broken(cls, _note_type):
+            raise OSError("disk")
+
+        monkeypatch.setattr(WordwebVoiceFeature, "refusal", classmethod(broken))
+        dialog._on_open_pane({"id": "samples:features"})
+
+        answer = dialog._on_save_sample_feature(
+            {
+                "feature": "wordweb_voice",
+                "values": {"note_types": {"entries": {"X": {"enabled": True}}}},
+            }
+        )
+
+        assert answer == {
+            "error": "Those settings could not be saved — see the Omnia log."
+        }
+        assert dialog.repo.writes == []
 
     def test_a_feature_no_sample_brings_is_not_saved(self, dialog):
         answer = dialog._on_save_sample_feature(

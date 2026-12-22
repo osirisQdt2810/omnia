@@ -444,6 +444,78 @@ class TestItsFeatures:
         assert now_pressed == "true"
 
 
+#: A pane with two features: Conversation View's switch, and one Wordweb by voice may refuse.
+_TWO = {
+    **_SAMPLE,
+    "features": [
+        *_SAMPLE["features"],
+        {
+            "id": "wordweb_voice",
+            "name": "Wordweb by voice",
+            "description": "",
+            "guide": False,
+            "fields": [
+                {
+                    "key": "grade_card",
+                    "label": "Grade the card",
+                    "kind": "bool",
+                    "control": "switch",
+                    "help": "",
+                    "value": False,
+                    "section": "For every note type",
+                }
+            ],
+        },
+    ],
+}
+
+
+class TestARefusedSwitch:
+    """A switch the feature refuses is drawn again as stored, alone: the other forms keep what
+    they still wait to save, and the focus goes back to the switch."""
+
+    def test_only_its_form_is_drawn_again(self, run_in_page):
+        (seen,) = _run(
+            run_in_page,
+            "Node.prototype.focus = function () { document.activeElement = this; };"
+            "let held = null;"
+            "const shipped = pycmd;"
+            "pycmd = function (msg, cb) {"
+            "  const env = JSON.parse(msg.slice('omnia:'.length));"
+            "  if (env.op === 'save-sample-feature' && env.data.feature === 'wordweb_voice') {"
+            "    calls.push(env); held = cb; return;"
+            "  }"
+            "  shipped(msg, cb);"
+            "};"
+            "fire(navVocab, 'click');"
+            "const boxOf = (id) => body.querySelectorAll('.omnia-config-fields')"
+            ".filter((n) => n.getAttribute('data-fields') === id)[0]"
+            ".querySelector('input');"
+            "const voice = boxOf('wordweb_voice');"
+            "voice.checked = true; fire(voice, 'change'); voice.focus(); saveNow();"
+            "const turns = boxOf('thread_view');"
+            "turns.checked = true; fire(turns, 'change');"
+            "held({error: 'Not now.', sample: " + json.dumps(_TWO) + "});"
+            "const redrawn = boxOf('wordweb_voice');"
+            "const reason = refusal.querySelector('.omnia-callout-text').textContent;"
+            "calls.length = 0; saveNow();"
+            "out.push({"
+            " reason: reason,"
+            " voice: [redrawn !== voice, redrawn.checked, document.activeElement === redrawn],"
+            " turns: [boxOf('thread_view') === turns, turns.checked],"
+            " saved: calls.filter((c) => c.op === 'save-sample-feature')"
+            "   .map((c) => c.data)});",
+            sample=_TWO,
+        )
+
+        assert seen == {
+            "reason": "Not now.",
+            "voice": [True, False, True],
+            "turns": [True, True],
+            "saved": [{"feature": "thread_view", "values": {"show_later_turns": True}}],
+        }
+
+
 class TestPythonsWord:
     def test_after_a_button_ran_the_open_pane_is_drawn_again(self, run_in_page):
         badge, row_status = _run(

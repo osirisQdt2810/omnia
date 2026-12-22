@@ -930,6 +930,34 @@
   }
 
   /**
+   * The key of the setting whose control has the focus in `container` ("" for none), to give
+   * it back with `refocus` once the form is drawn again.
+   * @param {!Element} container
+   * @return {string}
+   */
+  function focusedKey(container) {
+    const focused = document.activeElement;
+    const row = focused && container.contains(focused) ? focused.closest("[data-key]") : null;
+    return row ? row.getAttribute("data-key") || "" : "";
+  }
+
+  /**
+   * Focus setting `key`'s control again in `container`, drawn anew ("" changes nothing).
+   * @param {!Element} container
+   * @param {string} key What `focusedKey` said before the redraw.
+   */
+  function refocus(container, key) {
+    const row = Array.prototype.filter.call(container.querySelectorAll("[data-key]"),
+      function (node) { return node.getAttribute("data-key") === key; })[0];
+    const control = row && ["input", "select", "textarea", "button"].map(function (tag) {
+      return row.querySelector(tag);
+    }).filter(Boolean)[0];
+    if (key && control) {
+      control.focus();
+    }
+  }
+
+  /**
    * Read every setting of `form`.
    * @param {!Object} form What `buildForm` returned.
    * @return {!Object<string, *>}

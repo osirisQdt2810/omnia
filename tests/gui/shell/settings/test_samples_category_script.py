@@ -495,6 +495,48 @@ class TestTheFeaturesPane:
 
         assert reason == "Not saved — x." and hidden is False
 
+    def test_a_refused_tab_alone_is_drawn_again_the_focus_kept(self, run):
+        (seen,) = run(
+            "Node.prototype.focus = function () { document.activeElement = this; };"
+            "const panel2 = make(paneFeatures, 'section',"
+            " {class: 'omnia-tab-panel', 'data-tab': 'other'});"
+            "const fields2 = make(panel2, 'div',"
+            " {class: 'omnia-config-fields', 'data-fields': 'other'});"
+            "const sw = (key) => [{key: key, label: key, kind: 'bool', control: 'switch',"
+            " help: '', value: false, section: 'For every note type'}];"
+            "FEATURES.features = [{id: 'thread_view', name: 'A', fields: sw('a')},"
+            " {id: 'other', name: 'B', fields: sw('b')}];"
+            "let held = null;"
+            "const shipped = pycmd;"
+            "pycmd = function (msg, cb) {"
+            "  const env = JSON.parse(msg.slice('omnia:'.length));"
+            "  if (env.op === 'save-sample-feature' && env.data.feature === 'thread_view') {"
+            "    calls.push(env); held = cb; return;"
+            "  }"
+            "  shipped(msg, cb);"
+            "};"
+            "fire(featuresButton, 'click');"
+            "const mine = fields.querySelector('input');"
+            "mine.checked = true; fire(mine, 'change'); mine.focus(); saveNow();"
+            "const theirs = fields2.querySelector('input');"
+            "theirs.checked = true; fire(theirs, 'change');"
+            "held({error: 'Not now.', sampleFeatures: {features: FEATURES.features}});"
+            "const redrawn = fields.querySelector('input');"
+            "const reason = refusal.querySelector('.omnia-callout-text').textContent;"
+            "calls.length = 0; saveNow();"
+            "out.push({reason: reason,"
+            " mine: [redrawn !== mine, redrawn.checked, document.activeElement === redrawn],"
+            " theirs: [fields2.querySelector('input') === theirs, theirs.checked],"
+            " saved: saved().map((c) => c.data)});"
+        )
+
+        assert seen == {
+            "reason": "Not now.",
+            "mine": [True, False, True],
+            "theirs": [True, True],
+            "saved": [{"feature": "other", "values": {"b": True}}],
+        }
+
     def test_a_search_hit_opens_the_features_pane(self, run):
         (sent,) = run(
             "search.value = 'note type feat'; fire(search, 'input');"

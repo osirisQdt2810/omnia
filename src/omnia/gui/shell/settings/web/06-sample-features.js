@@ -57,12 +57,17 @@
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
           done((res && res.error) || "");
-          // A switch the feature refused to turn on: drawn again as stored (off), the reason
-          // kept on screen, on its tab.
-          if (res && res.error && res.sampleFeatures && sampleFeatures === open) {
-            openSampleFeatures(open.id, res.sampleFeatures);
-            refuse(open.pane, res.error);
-            showTab(open.pane, feature.id);
+          // A switch the feature refused to turn on: its tab alone is drawn again as stored
+          // (off), the focus back on the setting it was on; the other tabs, and what they still
+          // wait to save, stay as they are. The reason stays on screen, on its tab (`refused`).
+          const answered = res && res.error && res.sampleFeatures;
+          const fresh = answered && sampleFeatures === open &&
+            (answered.features || []).filter(function (f) { return f.id === feature.id; })[0];
+          if (fresh) {
+            const key = focusedKey(container);
+            open.tabs[feature.id].stop();
+            drawFeatureTab(fresh, answered.note || "");
+            refocus(container, key);
           }
         });
       },
