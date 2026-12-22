@@ -10,6 +10,13 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-23 — Smart Notes: a row may apply to one kind of note only; narrowed Generate keeps other fields' status; IELTS Speaking Exam shows model answers
+
+- **What:** a Smart Notes row may name `applies_when` (a field the note must fill); on notes that leave it empty the row is not generated, not blocked, not counted (engine `NoteRun.next_dispatch`, `judges_whole_note`, review/clipper auto-generation, clipper regeneration, transfer remap, the Fields table picker "Every note" / "Only notes with {field}"). A narrowed Browser Generate judges only its fields, so it no longer clears `blocked`/`failed` tags of fields it did not run (`BatchGenerator(full_settings=…)`, `NotePlan.whole_note`). IELTS Listening 1.0.1 / Speaking 1.0.1 / bundle 1.0.1: audio rows apply only to their kind of note; the Speaking Exam back folds **Model answers** (examiner line → model part, KeyPhrases marked, ▶ per part).
+- **Why:** the live IELTS import left `omnia::gen::blocked` on every Listening note and 260 Speaking notes (rows that do not apply), and a one-field Generate wiped real status tags on 183 AnkiVocabulary notes; the SX model answers were invisible.
+- **Files:** `plugins/intelligence/smart_notes/{config.py,engine/,generation/batch/,generation/browser/,clippers/,transfer/remap.py}`, `gui/intelligence/smart_notes/web/`, `docs/samples/ielts{,-listening,-speaking}/`, Smart Notes + IELTS guides.
+- **How to verify:** `pytest tests/plugins/intelligence/smart_notes tests/gui/intelligence/smart_notes tests/plugins/samples`; in Anki: Sample Library → Update IELTS, then Browser `tag:omnia::gen::blocked` → Generate (Don't overwrite) clears the stale tags.
+
 ## YYYY-MM-DD — <Feature / change title>
 
 **What:** <1–3 sentences: what now exists or changed>
