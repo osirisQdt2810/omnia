@@ -151,6 +151,7 @@ from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
 )
 from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
+from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
 from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKey,
     ReviewerKeys,
@@ -604,7 +605,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "no_box", self._on_no_box)
         ctx.web.add_handler(self.id, "cancel", self._on_cancel)
         ctx.web.add_handler(self.id, "interact", self._on_interact)
-        for op, handler in self._check_ops().items():
+        # The Pronunciation check's panel (diagnostic only; never a grade).
+        check_ops = CheckOps(lambda: self._check, self._from_reviewer)
+        for op, handler in check_ops.handlers().items():
             ctx.web.add_handler(self.id, op, handler)
         if self._grading:
             ctx.ease.add_transformer(
@@ -846,51 +849,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return {"ok": False}
         self._controller.take_over()
         return {"ok": True}
-
-    # --- pycmd: the Pronunciation check (diagnostic only; never a grade) --------------
-    def _check_ops(self) -> dict[str, Callable[[dict[str, Any], Any], dict[str, Any]]]:
-        """The panel's ops, each acting only from the reviewer on screen."""
-
-        def guarded(act: Callable[[PronunciationCheck, dict[str, Any]], None]) -> Any:
-            def handler(data: dict[str, Any], context: Any) -> dict[str, Any]:
-                if self._check is None or not self._from_reviewer(context):
-                    return {"ok": False}
-                act(self._check, data if isinstance(data, dict) else {})
-                return {"ok": True}
-
-            return handler
-
-        return {
-            "pron_open": guarded(lambda check, _data: check.open()),
-            # The 🗣 in the bottom bar: opens (and brings into view) or closes the panel.
-            "pron_toggle": guarded(lambda check, _data: check.toggle()),
-            "pron_close": guarded(lambda check, _data: check.close()),
-            "pron_width": guarded(lambda check, data: check.resize(data.get("width"))),
-            "pron_play": guarded(lambda check, _data: check.replay()),
-            "pron_say": guarded(
-                lambda check, data: check.say(str(data.get("text", "")))
-            ),
-            "pron_recheck": guarded(
-                lambda check, data: check.recheck(
-                    *(str(data.get(key, "")) for key in ("provider", "model", "mode"))
-                )
-            ),
-            "pron_probe": guarded(lambda check, _data: check.probe()),
-            # ↻ Try again: a new take recorded in the panel (press again to stop).
-            "pron_retake": guarded(lambda check, _data: check.retake()),
-            # The window's own picks: hint, listen to, sounds model.
-            "pron_options": guarded(lambda check, data: check.options(data)),
-            "pron_models": guarded(lambda check, data: check.list_models(data)),
-            # The Sounds section's link: AI settings on 🔑 Keys.
-            "pron_keys": guarded(lambda check, _data: check.open_keys()),
-            # ↺ Re-run on this audio: the same take heard and weighed again.
-            "pron_rerun": guarded(lambda check, _data: check.rerun()),
-            # Fit to the answer's level picker, and its "Which models?" link.
-            "pron_fit_level": guarded(
-                lambda check, data: check.fit_level(str(data.get("level", "")))
-            ),
-            "pron_guide": guarded(lambda check, _data: check.open_guide()),
-        }
 
     def _open_keys(self, ctx: PluginContext) -> None:
         """AI settings on 🔑 Keys, where a sounds model is downloaded. Deferred by a 0 ms
