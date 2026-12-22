@@ -150,9 +150,12 @@ class FeatureScopeResolver:
         """
         declared = self._bundles.get(bundle, {})
         stored = self._stored_bundles().get(bundle)
+        model = self._feature.config_model
+        settings: PersistedModel
         if stored is not None:
             try:
-                return self._feature.config_model.parse_obj({**declared, **stored})
+                settings = model.parse_obj({**declared, **stored})
+                return settings
             except ValidationError:
                 logger.warning(
                     "sample_library: %s's settings for the bundle %r do not parse; "
@@ -160,7 +163,8 @@ class FeatureScopeResolver:
                     self._feature.id,
                     bundle,
                 )
-        return self._feature.config_model.parse_obj(dict(declared))
+        settings = model.parse_obj(dict(declared))
+        return settings
 
     def rows(self) -> dict[str, PersistedModel]:
         """The effective entry, ``enabled`` resolved, of every declared or stored note type.

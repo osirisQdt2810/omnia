@@ -16,7 +16,10 @@ This ``__init__`` is the feature; beside it the modules it alone uses, and the e
 subpackages, by what the code does:
 
 - ``config``: the settings models, the feature's and each note type's.
-- ``service``: :class:`StudyPathService`, its hooks, sweeps and map while it runs.
+- ``bundles``: :class:`~.bundles.StudyPaths`, one path per group of note types sharing settings: a
+  bundle with Study Path settings of its own runs its own (ADR-128), two-stage (learn → mock)
+  when none of its cards practices (pure);
+- ``service``: :class:`StudyPathService`, its hooks, sweeps and maps while it runs.
 - ``topics``: tag paths and the per-topic tallies (pure);
 - ``rules``: secure bars, roles, the gate and the release plan (pure);
 - ``sweep``: reading the collection, writing a plan as one undo step, and when sweeps run;

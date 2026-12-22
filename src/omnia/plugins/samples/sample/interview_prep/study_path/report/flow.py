@@ -11,8 +11,8 @@ Four columns, each left out when empty: the topics whose lessons gate the topic'
 notes (the topic itself, and every other topic a multi-topic note needs), the topic's interview
 notes (each with its cards in order, ✓ the secure ones), the Mock cards of its section (a Mock
 tagged with the topic or any group of it below the track), and its track's Mock. An edge says
-what waits for what: ``met`` once the topic is learned (practiced, for a Mock), ``waiting``
-before. Each node carries a state the page colours: ``secure``, ``studying``, ``open``,
+what waits for what: ``met`` once the topic is learned (practiced, for a Mock; learned on a
+two-stage path, ADR-128), ``waiting`` before. Each node carries a state the page colours: ``secure``, ``studying``, ``open``,
 ``locked`` or ``new``.
 
 The layout is computed here, as Smart Notes' field graph is, so the page only draws: each node
@@ -196,7 +196,7 @@ class TopicFlow:
             met = self._gate.learned(learned)
         else:
             assert practiced is not None
-            met = all(self._gate.practiced(t) for t in practiced.topics)
+            met = all(self._gate.ready(t, Role.MOCK) for t in practiced.topics)
         return {"src": src, "dst": _id(dst), "state": "met" if met else "waiting"}
 
     # --- the explanation ---------------------------------------------------------------

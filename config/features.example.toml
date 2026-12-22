@@ -75,6 +75,7 @@ practice_deck = "2 Interview"
 mock_deck = "3 Mock"
 track_mock_deck = "9 Track Mock"  # ...and a track's deck for its whole-track Mock cards
 unlock_counter = {}            # internal: notes opened per role today
+bundles = {}                   # a bundle's own path: its settings above, and its unlock_counter
 # Per note type: { enabled, role, card_roles }. Interview Prep sets its two note types itself.
 note_types = {}                # e.g. { "Learning Quiz" = { enabled = true, role = "learn" } }
 

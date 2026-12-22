@@ -343,3 +343,68 @@ class TestNoteStates:
 
     def test_lessons_are_not_listed(self):
         assert _report(_lessons(1, 2)).note_states([900, 901]) == {}
+
+
+def _two_stage(cards, plan=None) -> PathReport:
+    """The map of a path whose Mock cards wait on the lessons (ADR-128)."""
+    decks = {**DECKS, 6: "Prep::Serving::3 Mock"}
+    snapshot = PathSnapshot(cards=tuple(cards), decks=decks, today=200)
+    tree = TopicTree()
+    for c in snapshot.cards:
+        tree.add(c.topics, c.role.value, secure=c.secure, started=c.reps > 0)
+    gate = PathGate(tree, RULES, mock_waits_on=Role.LEARN)
+    budgets = {Role.MOCK: DailyBudget(2)}
+    return ReportBuilder(DeckLayout("", {**STAGES, Role.PRACTICE: ""})).build(
+        snapshot, tree, gate, plan or PathPlan(), budgets
+    )
+
+
+def _exam(note: int, deck: int = 6) -> PathCard:
+    return card(
+        Role.MOCK,
+        note=note,
+        queue=-1,
+        custom={MARK_KEY: LOCKED},
+        home_deck_id=deck,
+        note_type_id=30,
+    )
+
+
+class TestATwoStageMap:
+    """Learn → mock: no practice stage, and a Mock waits on the lessons."""
+
+    def test_it_says_how_many_stages_it_has(self):
+        assert _two_stage([*_lessons(5, 10), _exam(1)]).payload()["stages"] == 2
+        assert _report([*_lessons(5, 10), _locked(1)]).payload()["stages"] == 3
+
+    def test_its_lanes_run_learn_then_mock(self):
+        payload = _two_stage([*_lessons(5, 10), _exam(1)]).payload()
+
+        (serving,) = payload["tracks"]
+        assert [s["role"] for s in serving["stages"]] == ["learn", "mock"]
+
+    def test_a_topic_not_learned_opens_its_mock_next(self):
+        payload = _two_stage([*_lessons(5, 10), _exam(1)]).payload()
+
+        rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
+        assert rag["next"] == {"role": "mock", "needed": 4, "waiting": 1}
+        assert rag["status"] == "learning"
+
+    def test_once_learned_it_is_mock_ready_and_waits_for_nothing(self):
+        payload = _two_stage([*_lessons(9, 10), _exam(1)]).payload()
+
+        rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
+        assert (rag["status"], rag["next"]) == ("mock_ready", None)
+
+    def test_the_next_unlock_points_at_the_lessons(self):
+        upcoming = _two_stage([*_lessons(7, 10), _exam(1)]).payload()["next"]
+
+        assert (upcoming["role"], upcoming["needed"]) == ("mock", 2)
+        assert upcoming["query"] == '"tag:topic::llm::rag" (mid:10) -is:suspended'
+
+    def test_the_flow_draws_lessons_straight_to_the_mock(self):
+        drawer = _two_stage([*_lessons(9, 10), _exam(1)]).steps("llm::rag")
+
+        kinds = [n["kind"] for n in drawer["flow"]["nodes"]]
+        assert kinds == ["learn", "mock"]
+        assert [e["state"] for e in drawer["flow"]["edges"]] == ["met"]

@@ -130,6 +130,29 @@ class PathPlan:
             f"to_front={len(self.front)} notes_opened={self.opened}"
         )
 
+    @classmethod
+    def joined(cls, plans: Iterable[PathPlan]) -> PathPlan:
+        """One plan writing every one of ``plans`` (the paths', which never share a card), in
+        order: one write, so one undo step."""
+        joined = cls()
+        for plan in plans:
+            for into, ids in zip(joined._cards(), plan._cards(), strict=True):
+                into.extend(ids)
+            for role, notes in plan.released_notes.items():
+                joined.released_notes.setdefault(role, []).extend(notes)
+        return joined
+
+    def keep_written(self, written: PathPlan) -> None:
+        """Trim this plan to what ``written``, a plan it was joined into, kept once written
+        (the writer drops a card it could not mark, or another component now holds)."""
+        for own, kept in zip(self._cards(), written._cards(), strict=True):
+            found = set(kept)
+            own[:] = [cid for cid in own if cid in found]
+
+    def _cards(self) -> tuple[list[int], ...]:
+        """Its card lists, always in this order."""
+        return (self.lock, self.release, self.clear, self.unsuspend, self.front)
+
     def add_release(self, card: PathCard) -> None:
         """Mark ``card`` released, unsuspending it when only our lock held it."""
         self.release.append(card.card_id)

@@ -156,6 +156,8 @@ class ReportBuilder:
             "outside": len(DeckOrganiser(self._layout).plan(snapshot).moves),
             "unmatched": self._unmatched(notes, gate),
             "opened": plan.opened,
+            # 2: no card practices, so a Mock waits on the lessons (ADR-128).
+            "stages": 3 if gate.mock_waits_on is Role.PRACTICE else 2,
             "rules": {
                 "learnedShare": gate.rules.learned_share,
                 "practicedShare": gate.rules.practiced_share,
@@ -279,7 +281,7 @@ class ReportBuilder:
                 best = (rank, topic, role, count, secure, total, needed)
         assert best is not None
         _rank, topic, role, count, secure, total, needed = best
-        source = Role.PRACTICE if role is Role.MOCK else Role.LEARN
+        source = gate.waits_on(role)
         return {
             "key": topic.key,
             "label": topic.label,
@@ -388,14 +390,15 @@ def _opens_next(
     topic: TopicPath, notes: list[NoteRole], gate: PathGate
 ) -> Optional[dict[str, Any]]:
     """What ``topic`` opens next, and how many more secure cards that takes: its practice
-    while it is not learned, its Mock cards once it is; None when nothing waits on it.
+    while it is not learned, its Mock cards once it is (while it is not learned, on a two-stage
+    path); None when nothing waits on it.
     """
     has = {
         role: any(n.role is role for n in notes) for role in (Role.PRACTICE, Role.MOCK)
     }
     if not gate.learned(topic) and has[Role.PRACTICE]:
         role = Role.PRACTICE
-    elif not gate.practiced(topic) and has[Role.MOCK]:
+    elif not gate.ready(topic, Role.MOCK) and has[Role.MOCK]:
         role = Role.MOCK
     else:
         return None

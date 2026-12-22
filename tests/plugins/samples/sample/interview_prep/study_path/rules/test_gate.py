@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.plugins.samples.sample.interview_prep.study_path.rules import PathGate, Role
 from omnia.plugins.samples.sample.interview_prep.study_path.topics import (
     TopicPath,
@@ -152,3 +154,105 @@ class TestGroupsAtAnyDepth:
             gate.learned(TopicPath.of("a"))
             and gate.verdict({deep}, Role.PRACTICE).ready
         )
+
+
+def _two_stage(tree: TopicTree) -> PathGate:
+    return PathGate(tree, RULES, mock_waits_on=Role.LEARN)
+
+
+class TestATwoStagePath:
+    """ADR-128: no card practices, so a Mock card waits for the lessons themselves."""
+
+    def test_a_mock_waits_for_its_topics_lessons(self):
+        gate = _two_stage(_tree(learn={RAG: (5, 10)}, mock={RAG: (0, 1)}))
+
+        verdict = gate.verdict({RAG}, Role.MOCK)
+
+        assert not verdict.ready
+        assert (verdict.missing, verdict.deficit) == ((RAG,), 4)
+        assert gate.gating(RAG, Role.MOCK) == (5, 10, RULES.learned_share)
+
+    def test_it_opens_once_they_are_learned(self):
+        gate = _two_stage(_tree(learn={RAG: (9, 10)}, mock={RAG: (0, 1)}))
+
+        assert gate.verdict({RAG}, Role.MOCK).ready
+        assert gate.ready(RAG, Role.MOCK) and gate.deficit(RAG, Role.MOCK) == 0
+
+    def test_a_section_mock_waits_for_every_topic_under_it(self):
+        llm = TopicPath.of("llm")
+        gate = _two_stage(_tree(learn={RAG: (10, 10), EVAL: (3, 10)}))
+
+        verdict = gate.verdict({llm}, Role.MOCK)
+
+        assert not verdict.ready and verdict.missing == (llm,)
+
+    def test_a_topic_with_no_lessons_does_not_hold_the_mock(self):
+        assert _two_stage(_tree(mock={RAG: (0, 1)})).verdict({RAG}, Role.MOCK).ready
+
+    def test_what_each_role_waits_on(self):
+        gate = _two_stage(TopicTree())
+
+        assert gate.mock_waits_on is Role.LEARN
+        assert gate.waits_on(Role.MOCK) is Role.LEARN
+        assert gate.waits_on(Role.PRACTICE) is Role.LEARN
+
+    def test_a_learned_topic_with_mock_cards_is_mock_ready(self):
+        gate = _two_stage(
+            _tree(learn={RAG: (9, 10), EVAL: (9, 10)}, mock={RAG: (0, 1)})
+        )
+
+        assert gate.status(RAG) is TopicStatus.MOCK_READY
+        assert gate.status(EVAL) is TopicStatus.LEARNED
+
+    def test_one_still_learning_is_learning(self):
+        gate = _two_stage(_tree(learn={RAG: (2, 10)}, mock={RAG: (0, 1)}))
+
+        assert gate.status(RAG) is TopicStatus.LEARNING
+
+
+#: Three-stage regression table: (learn, practice, mock cards) at RAG, then what the gate says
+#: of a practice note and a mock note tagged RAG, and RAG's status. The rules of ADR-107,
+#: unchanged by ADR-128.
+_THREE_STAGE = [
+    ((0, 10), (0, 0), 0, (False, 9), (True, 0), TopicStatus.NEW),
+    ((5, 10), (0, 10), 1, (False, 4), (False, 9), TopicStatus.LEARNING),
+    ((9, 10), (0, 10), 1, (True, 0), (False, 9), TopicStatus.LEARNED),
+    ((9, 10), (8, 10), 1, (True, 0), (False, 1), TopicStatus.LEARNED),
+    ((9, 10), (9, 10), 0, (True, 0), (True, 0), TopicStatus.PRACTICED),
+    ((9, 10), (9, 10), 1, (True, 0), (True, 0), TopicStatus.MOCK_READY),
+    ((0, 0), (9, 10), 1, (True, 0), (True, 0), TopicStatus.MOCK_READY),
+    ((10, 10), (0, 0), 1, (True, 0), (True, 0), TopicStatus.LEARNED),
+]
+
+
+class TestAThreeStagePathIsUnchanged:
+    """``mock_waits_on`` defaults to practice: every verdict is what it was before paths."""
+
+    def test_practice_is_the_default(self):
+        gate = PathGate(TopicTree(), RULES)
+
+        assert gate.mock_waits_on is Role.PRACTICE
+        assert gate.waits_on(Role.MOCK) is Role.PRACTICE
+
+    @pytest.mark.parametrize(
+        ("learn", "practice", "mocks", "practice_note", "mock_note", "status"),
+        _THREE_STAGE,
+    )
+    def test_the_regression_table(
+        self, learn, practice, mocks, practice_note, mock_note, status
+    ):
+        tree = _tree(learn={RAG: learn}, practice={RAG: practice})
+        for _ in range(mocks):
+            tree.add({RAG}, "mock")
+        for gate in (
+            PathGate(tree, RULES),
+            PathGate(tree, RULES, mock_waits_on=Role.PRACTICE),
+        ):
+            for role, (ready, deficit) in (
+                (Role.PRACTICE, practice_note),
+                (Role.MOCK, mock_note),
+            ):
+                verdict = gate.verdict({RAG}, role)
+                assert (verdict.ready, verdict.deficit) == (ready, deficit), role
+            assert gate.status(RAG) is status
+            assert gate.ready(RAG, Role.MOCK) is gate.practiced(RAG)
