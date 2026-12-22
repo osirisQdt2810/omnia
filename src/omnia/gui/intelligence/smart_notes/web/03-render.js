@@ -1,7 +1,8 @@
 
   /**
    * Smart Notes config page — part 3 of 6 of the page IIFE.
-   * Row rendering + collection. Each non-base field is one row: a Generate toggle, a Lock
+   * Row rendering + collection. Each non-base field is one row: under its name, which notes it
+   * is made on (every note, or only the notes that fill a chosen field), a Generate toggle, a Lock
    * toggle (freeze + blur), a Type select (text / image / sound), a clickable Prompt summary
    * (opens the editor), a Tools button summarising the row's tool chain (the picker lives in
    * 09-tools.js), and kind-aware Provider / Model / Voice pickers — Model applies to
@@ -54,6 +55,8 @@
     tr.dataset.speed = speedChoiceValue(row.speed);
     // One clip of the whole text ("") or one per `||` item ("items"), for a sound row.
     tr.dataset.audioSplit = row.audio_split || "";
+    // The field a note must fill for this row to apply to it ("" = every note).
+    tr.dataset.appliesWhen = row.applies_when || "";
     // Explicit dependency edges ({field, kind}[]) edited in the Dependencies view; stored as
     // JSON on the row so collectRows reads them as the single source of truth alongside the
     // other editable state.
@@ -70,7 +73,10 @@
     tr.dataset.readsPrompt = row.reads_prompt === false ? "0" : "1";
 
     const tdName = cell("sn-fieldname");
-    tdName.textContent = row.field;
+    const nameEl = document.createElement("div");
+    nameEl.textContent = row.field;
+    tdName.appendChild(nameEl);
+    tdName.appendChild(makeWhenSelect(tr));
     tr.appendChild(tdName);
 
     // Its own class, because `sn-center` is shared with Preview and Overwrite and the
@@ -431,6 +437,43 @@
     }
     sel.addEventListener("change", function () {
       tr.dataset.audioSplit = sel.value;
+    });
+    return sel;
+  }
+
+  /**
+   * The "Only notes with …" picker under a row's field name: the field a note must fill for
+   * the row to apply to it, such as the field that makes a card. Every field of the note type
+   * but the row's own is offered; a saved one this note type no longer has is shown as saved
+   * rather than replaced, as the Clips picker does.
+   * @param {!HTMLTableRowElement} tr The row.
+   * @return {!HTMLSelectElement}
+   */
+  function makeWhenSelect(tr) {
+    const sel = document.createElement("select");
+    sel.className = "sn-when";
+    sel.title = t(
+      "Make this field only on notes that fill the field chosen here, such as the field that makes a card. Other notes are left alone: not made, not blocked, not counted.",
+      "Chỉ tạo field này trên các note có điền field chọn ở đây, chẳng hạn field tạo ra một thẻ. Các note khác được để nguyên: không tạo, không bị chặn, không bị tính."
+    );
+    const saved = tr.dataset.appliesWhen || "";
+    sel.appendChild(opt("", t("Every note", "Mọi note"), !saved));
+    let matched = !saved;
+    Array.prototype.forEach.call(baseSel.querySelectorAll("option"), function (o) {
+      const name = o.value;
+      if (!name || name === tr.dataset.field) {
+        return;
+      }
+      const hit = name === saved;
+      matched = matched || hit;
+      sel.appendChild(opt(name, t("Only notes with {field}", "Chỉ note có {field}", {field: name}), hit));
+    });
+    if (!matched) {
+      const label = t("Only notes with {field}", "Chỉ note có {field}", {field: saved});
+      sel.appendChild(opt(saved, t("{value} (saved)", "{value} (đã lưu)", {value: label}), true));
+    }
+    sel.addEventListener("change", function () {
+      tr.dataset.appliesWhen = sel.value;
     });
     return sel;
   }
@@ -932,6 +975,7 @@
         // meaningless without a voice.
         speed: sound ? Number(tr.dataset.speed || 0) || 0 : 0,
         audio_split: sound ? tr.dataset.audioSplit || "" : "",
+        applies_when: tr.dataset.appliesWhen || "",
         overwrite: tr.querySelector(".sn-overwrite").checked,
         depends_on: readDependsOn(tr),
         // Always posted, even when empty: field_configs_from_payload treats a MISSING key as

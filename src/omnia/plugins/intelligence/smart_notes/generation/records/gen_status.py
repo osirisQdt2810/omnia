@@ -79,10 +79,16 @@ def judges_whole_note(
     when every generatable field was either attempted or already holds content (``fields`` is
     the note as the run read it). That is what lets "regenerate the field that failed" clear
     the tag, while a Definition-only run leaves an empty, failed Image tagged.
+
+    A row the note is not meant for (its ``applies_when`` field is empty) is judged too: it is
+    empty by design, never failed or blocked, so a run that left it alone still knows all there
+    is to know — and the next run clears a ``blocked`` an older build put there for it.
     """
     tried = {name.strip().lower() for name in attempted}
     return all(
-        row.field.strip().lower() in tried or str(fields.get(row.field, "")).strip()
+        row.field.strip().lower() in tried
+        or str(fields.get(row.field, "")).strip()
+        or not row.applies_to(fields)
         for row in config.generatable_fields()
     )
 

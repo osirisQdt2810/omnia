@@ -45,6 +45,7 @@ def _row(field: str, **kw) -> dict:
         "language": "",
         "speed": 0.0,
         "audio_split": "",
+        "applies_when": "",
         "overwrite": False,
         "depends_on": [],
         "tools": [],

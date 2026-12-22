@@ -1091,3 +1091,102 @@ class TestANarrowedRunJudgesOnlyItsFields:
 
         assert plan.whole_note
         assert note.tags == []
+
+
+class TestARowANoteIsNotMeantFor:
+    """A row with ``applies_when`` is no note's work but its own kind's (TODO 62).
+
+    An exam row on a clip note used to block on the exam's marker field, and the next run
+    tagged the note ``omnia::gen::blocked`` for good. With the row's condition declared, the
+    same run neither makes nor blocks it, counts nothing for it, and takes an older run's tag
+    off: what an installed sample picks up on its update, then on its next Generate.
+    """
+
+    def _settings(self, *, condition: str = "ExamCard") -> SmartNotesSettings:
+        return SmartNotesSettings(
+            note_types=[
+                SmartNotesNoteTypeConfig(
+                    note_type="Basic",
+                    base_field="Word",
+                    fields=[
+                        SmartNotesFieldConfig(
+                            field="Def",
+                            enabled=True,
+                            type="text",
+                            prompt="define {{Word}}",
+                        ),
+                        SmartNotesFieldConfig(
+                            field="Exam",
+                            enabled=True,
+                            type="text",
+                            prompt="read {{ExamCard}}",
+                            applies_when=condition,
+                        ),
+                    ],
+                )
+            ],
+            regenerate_when_batching=False,
+        )
+
+    def _clip_note(self):
+        note = FakeNote(
+            1, "Basic", {"Word": "cat", "Def": "a feline", "ExamCard": "", "Exam": ""}
+        )
+        note.tags = ["topic", "omnia::gen::blocked"]
+        return note
+
+    def _run(self, monkeypatch, note, settings):
+        fake = FakeCompat({note.id: note})
+        patch_compat(monkeypatch, fake)
+        summaries: list = []
+        BatchGenerator(generator_for(settings), settings).run(
+            [note.id], summaries.append
+        )
+        return fake, summaries[0]
+
+    def test_the_next_run_clears_an_older_runs_blocked_tag(self, monkeypatch):
+        note = self._clip_note()
+
+        fake, summary = self._run(monkeypatch, note, self._settings())
+
+        assert note.tags == ["topic"]
+        assert fake.updated == [1]  # the status alone is written
+        assert (summary.blocked, summary.processed, summary.skipped) == (0, 0, 1)
+        assert note["Exam"] == ""
+
+    def test_without_the_condition_the_row_is_still_blocked(self, monkeypatch):
+        note = self._clip_note()
+
+        _fake, summary = self._run(monkeypatch, note, self._settings(condition=""))
+
+        assert summary.blocked == 1
+        assert note.tags == ["topic", "omnia::gen::blocked"]
+
+    def test_the_kind_it_is_meant_for_still_gets_it(self, monkeypatch):
+        note = FakeNote(
+            1, "Basic", {"Word": "cat", "Def": "a feline", "ExamCard": "y", "Exam": ""}
+        )
+
+        _fake, summary = self._run(monkeypatch, note, self._settings())
+
+        assert summary.processed == 1 and summary.blocked == 0
+        assert text_of(note, "Exam") == "generated"
+
+    def test_a_run_narrowed_to_another_field_judges_the_whole_note(self, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.generation.browser import (
+            GenerateJob,
+        )
+
+        note = self._clip_note()
+        note["Def"] = ""
+        fake = FakeCompat({note.id: note})
+        patch_compat(monkeypatch, fake)
+        full = self._settings()
+        narrowed = GenerateJob.new("learner", ["Basic"], ["Def"], [1]).settings_for(
+            full
+        )
+        gen = BatchGenerator(generator_for(narrowed), narrowed, full)
+
+        plans, _skipped = gen._build_plans([1])
+
+        assert plans[0].whole_note  # Exam, empty, is not this note's row

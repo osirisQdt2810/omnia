@@ -3,8 +3,9 @@
 This is the whole of ``generate_note``'s note-level policy, lifted out of its ``for`` loop and
 split into the two phases that loop always had implicitly:
 
-* a READ phase — the hard-prerequisite block gate and the skip predicate — which must see a
-  consistent field map and decide, for a whole dependency level at once, what runs;
+* a READ phase — the row's own condition (``applies_when``), the hard-prerequisite block gate
+  and the skip predicate — which must see a consistent field map and decide, for a whole
+  dependency level at once, what runs;
 * a WRITE phase — results, ``produced``, the working map, ``materialize`` — which must apply
   in rule order.
 
@@ -205,15 +206,20 @@ class NoteRun:
     def next_dispatch(self) -> list[SmartNotesFieldRule]:
         """Advance to the next level and return the rules of it that must actually run.
 
-        Applies both gates, in rule order, on the calling thread: a rule with an unmet hard
-        prerequisite is recorded as a :class:`BlockedField` and dropped; a rule the skip
-        predicate rejects is dropped silently (as it always has been). Freezes
-        :attr:`snapshot` for whatever remains.
+        Applies the gates, in rule order, on the calling thread: a rule not meant for this note
+        (its ``applies_when`` field is empty) is dropped first and recorded nowhere, so it is
+        neither made, nor blocked, nor counted; a rule with an unmet hard prerequisite is
+        recorded as a :class:`BlockedField` and dropped; a rule the skip predicate rejects is
+        dropped silently (as it always has been). Freezes :attr:`snapshot` for whatever remains.
         """
         level = self._levels[self._level_index]
         self._level_index += 1
         dispatch: list[SmartNotesFieldRule] = []
         for rule in level:
+            if not rule.applies_to(self.working):
+                # Empty by design on this kind of note: reporting it blocked would bury the
+                # notes that really wait on something under the ones that never will.
+                continue
             missing = self._missing_hard_prerequisites(rule)
             if missing:
                 self._blocked.append(

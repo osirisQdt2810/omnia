@@ -112,10 +112,11 @@ class ReviewTimeEvaluator:
         config = settings.note_type_config(note_type_name(note))
         if config is None or not applies_to_deck(config, int(card.did)):
             return
-        # Only act when a generatable field's target is still empty — else nothing to fill.
+        # Only act when a generatable field meant for this note is still empty — else nothing
+        # to fill (a row the note is not meant for stays empty by design).
         empty_targets = [
             f
-            for f in config.generatable_fields()
+            for f in config.fields_for_note(fields)
             if not str(fields.get(f.field, "")).strip()
         ]
         if not empty_targets or not self._locks.try_acquire(nid):

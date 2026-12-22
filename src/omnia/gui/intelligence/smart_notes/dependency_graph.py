@@ -68,7 +68,8 @@ class DependencyGraphPayload:
         canvas can badge/guard locked fields and highlight/toggle the ones that will be generated.
 
         Returns:
-            ``{"nodes": [{name, is_base, generatable, locked, enabled, column, row, x, y, w, h, lane}, ...],
+            ``{"nodes": [{name, is_base, generatable, locked, enabled, applies_when, column, row, x, y,
+            w, h, lane}, ...],
             "edges": [{src, dst, kind, derived, from_tool, cycle}, ...], "bounds": {width, height},
             "node_positions": {name: [x, y]}, "has_cycle": bool}``. ``cycle`` flags an edge that lies
             on a dependency loop and ``has_cycle`` is True when any do — the canvas highlights them and
@@ -100,6 +101,9 @@ class DependencyGraphPayload:
         enabled_by_field = {
             field.field.strip().lower(): field.enabled for field in config.fields
         }
+        condition_by_field = {
+            field.field.strip().lower(): field.applies_when for field in config.fields
+        }
         max_right = 0.0
         max_bottom = 0.0
         for node in laid.nodes:
@@ -116,6 +120,11 @@ class DependencyGraphPayload:
                     "generatable": node.generatable,
                     "locked": locked_by_field.get(node.name.strip().lower(), False),
                     "enabled": enabled_by_field.get(node.name.strip().lower(), False),
+                    # The field a note must fill for the row to apply ("": every note), so the
+                    # gen-order preview passes over a row its seed is not meant for, as the run does.
+                    "applies_when": condition_by_field.get(
+                        node.name.strip().lower(), ""
+                    ),
                     "column": node.column,
                     "row": node.row,
                     "x": x,

@@ -611,3 +611,26 @@ class TestOneClipPerItemNeverEntersTheBlobUnasked:
         assert stored["audio_split"] == "items"
         row = SmartNotesFieldConfig(**stored)
         assert compile_field_rule(row, "Prompt").audio_split == "items"
+
+
+class TestARowsConditionNeverEntersTheBlobUnasked:
+    """``applies_when`` follows ``audio_split``: pruned while "" (ADR-010), else kept."""
+
+    def test_a_row_without_one_writes_no_key(self):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+
+        assert "applies_when" not in SmartNotesFieldConfig(field="Exam audio").dict()
+
+    def test_one_survives_the_round_trip_and_reaches_the_rule(self):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+
+        stored = SmartNotesFieldConfig(
+            field="Exam audio", applies_when="ExamCard"
+        ).dict()
+
+        assert stored["applies_when"] == "ExamCard"
+        row = SmartNotesFieldConfig(**stored)
+        assert compile_field_rule(row, "Script").applies_when == "ExamCard"

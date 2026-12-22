@@ -1252,6 +1252,92 @@ class TestGenerateNoteBlocking:
         assert blocked == []
 
 
+class TestARowMeantForOneKindOfNote:
+    """A row's ``applies_when`` names the field a note must fill for the row to be its.
+
+    One note type often holds two kinds of note (a clip and an exam), each with rows of its own
+    whose sources the other kind leaves empty by design. Those rows used to be reported blocked
+    on every note of the other kind, which buried the notes that really wait on something.
+    """
+
+    def _config(self):
+        return _config(
+            "Script",
+            [
+                (
+                    "Clip audio",
+                    dict(
+                        enabled=True,
+                        type="text",
+                        prompt="say {{Script}} {{Gap}}",
+                        applies_when="Gap",
+                    ),
+                ),
+                (
+                    "Exam audio",
+                    dict(
+                        enabled=True,
+                        type="text",
+                        prompt="say {{Script}} {{ExamCard}}",
+                        applies_when="ExamCard",
+                    ),
+                ),
+            ],
+        )
+
+    def test_a_row_the_note_is_not_meant_for_is_neither_made_nor_blocked(self):
+        llm = _RecordingLLM()
+        service = GenerationService(_stub_hub(llm=llm))
+        exam = {"Script": "A(f): Hi.", "Gap": "", "ExamCard": "y", "Clip audio": ""}
+
+        results, blocked, failed = service.generate_note(
+            self._config(), {**exam, "Exam audio": ""}
+        )
+
+        assert [rule.target_field for rule, _r in results] == ["Exam audio"]
+        assert blocked == [] and failed == []
+        assert llm.prompts == ["say A(f): Hi. y"]
+
+    def test_a_row_the_note_is_meant_for_still_blocks_on_an_empty_source(self):
+        llm = _RecordingLLM()
+        service = GenerationService(_stub_hub(llm=llm))
+
+        results, blocked, _failed = service.generate_note(
+            self._config(),
+            {
+                "Script": "",
+                "Gap": "g",
+                "ExamCard": "",
+                "Clip audio": "",
+                "Exam audio": "",
+            },
+        )
+
+        assert results == []
+        assert [(b.target_field, b.missing) for b in blocked] == [
+            ("Clip audio", ["Script"])
+        ]
+        assert llm.prompts == []
+
+    def test_the_condition_field_is_matched_whatever_its_case_and_blank_is_empty(self):
+        rule = compile_note_type_rules(self._config())[0]
+
+        assert rule.applies_to({"gap": "x"}) is True
+        assert rule.applies_to({"Gap": " \n "}) is False
+        assert rule.applies_to({}) is False
+
+    def test_a_row_with_no_condition_is_meant_for_every_note(self):
+        row = SmartNotesFieldConfig(field="Def")
+
+        assert row.applies_to({}) is True
+
+    def test_only_the_rows_a_note_is_meant_for_count_as_its_work(self):
+        config = self._config()
+
+        assert [r.field for r in config.fields_for_note({"Gap": "x"})] == ["Clip audio"]
+        assert config.fields_for_note({}) == []
+
+
 class TestGenerateNoteFieldFailure:
     def test_one_field_failure_isolated_others_still_generate(self):
         # Def's provider raises; Usage (independent) must still generate, and Def is recorded in

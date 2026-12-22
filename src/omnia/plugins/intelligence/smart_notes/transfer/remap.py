@@ -1,7 +1,7 @@
 """Rewriting a note type's Smart Notes config onto DIFFERENT field names.
 
 This is the whole difficulty of moving a configuration between collections. A field name is
-not written down once — it is written down in six places, and a rename that reaches five of
+not written down once — it is written down in seven places, and a rename that reaches six of
 them produces a config that still loads, still renders, and is quietly wrong:
 
 ======================  ==========================================================
@@ -13,6 +13,7 @@ where                   what a missed rename does
                         shown; a stale soft edge silently drops an ordering
 ``node_positions``      the dependency graph re-lays-out from scratch
 ``prompt`` ``{{refs}}`` the model is handed a placeholder that interpolates to ""
+``applies_when``        the row is meant for no note at all, and never runs
 tool ``params``         a ``cloze``/``cloze_audio``/user tool reads the wrong field
 ======================  ==========================================================
 
@@ -238,6 +239,16 @@ def remap_note_type_config(
             "depends_on": deps,
             "prompt": prompt,
         }
+        if rule.applies_when:
+            # The row's condition names a field too. Unmapped, it goes the way of an unmapped
+            # edge: dropped and reported, so the row is not left waiting on a field this note
+            # type does not have.
+            condition = target_of(rule.applies_when)
+            if condition is None:
+                report.dropped_dependencies.append(
+                    f"{rule.field} -> {rule.applies_when}"
+                )
+            update["applies_when"] = condition or ""
         # `tools` is remapped only when the row actually has it. `copy(update=…)` marks every
         # key it is given as SET, and an unset `tools` is what "generate with the AI default"
         # means — so including it unconditionally would turn every never-configured field of an
