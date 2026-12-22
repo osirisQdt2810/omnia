@@ -110,7 +110,9 @@ class SampleOps:
             refusal = self._window._samples.feature_refusal(feature, values)
             if refusal:
                 return {"error": refusal, **self._pane_now()}
-            error = self._window._samples.save_feature(feature, values)
+            error = self._window._samples.save_feature(
+                feature, values, pane=self._window._pane
+            )
         except Exception:
             logger.exception("settings: saving %s failed", feature.id)
             error = t(

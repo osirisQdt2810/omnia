@@ -27,7 +27,8 @@ FIRST_SWEEP_DELAY_MS = 2_500
 
 
 class Job(Protocol):
-    """One sweep, run inside a collection op (:class:`~.job.SweepJob`)."""
+    """One sweep, run inside a collection op (:class:`~.round.SweepRound`: every path's;
+    :class:`~.job.SweepJob`: one path's)."""
 
     def run(self, col: Any, join_step: Optional[int] = None) -> Any:
         """Sweep; return the ``OpChanges``."""

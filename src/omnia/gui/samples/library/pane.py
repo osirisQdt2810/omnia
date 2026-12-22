@@ -514,7 +514,7 @@ class SamplePanes:
             members = self._bundle_members(sample)
             forms = []
             for feature in features:
-                settings = FeatureSettings(feature, declarations, self._repo)
+                settings = FeatureSettings(feature, declarations, self._repo, sample)
                 form = (
                     settings.members_payload(
                         members, choices=choices, describe_shortcut=describe_shortcut
@@ -580,19 +580,23 @@ class SamplePanes:
         return FeatureSettings(feature, declarations, self._repo).refusal(values)
 
     def save_feature(
-        self, feature: type[SampleFeature], values: Mapping[str, Any]
+        self, feature: type[SampleFeature], values: Mapping[str, Any], *, pane: str = ""
     ) -> str:
         """Write what the feature's form posted; return why nothing was, or ``""``.
 
-        What the save replaces is remembered for Undo (:meth:`undo_feature`): each key it
-        changed, as stored before — or, for a key not stored yet, its default, which reads the
-        same (a write merges and cannot delete).
+        The form on a bundle's pane (``pane``) that declares the feature's defaults itself
+        writes that bundle's own (ADR-128). What the save replaces is remembered for Undo
+        (:meth:`undo_feature`): each key it changed, as stored before — or, for a key not
+        stored yet, its default, which reads the same (a write merges and cannot delete).
         """
         declarations = FeatureDeclarations(
             self._catalog, self._repo, self._reader.note_types()
         )
+        form = FeatureSettings(
+            feature, declarations, self._repo, self.sample_of_pane(pane)
+        )
         before = self._repo.raw_section(feature.id)
-        error = FeatureSettings(feature, declarations, self._repo).save_posted(values)
+        error = form.save_posted(values)
         if error:
             return error
         after = self._repo.raw_section(feature.id)

@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-22 — Study Path per bundle: a bundle's own settings, map and two-stage path
+
+- **What:** a bundle may declare `features.<id>.defaults`, its own feature-wide defaults; once installed, its members' note types run with them under `[<feature>].bundles.<bundle id>` (generic: `FeatureScope.bundles` / `bundle_of`, `FeatureDeclarations.settings_owner`). Study Path runs one path per settings group (default path = Interview Prep's, unchanged; one per bundle with its own settings: thresholds, caps, stage decks, day counter under `unlock_counters.<id>`, map pane `sample:<id>`). A path where nothing practices is learn → mock (`PathGate(mock_waits_on=LEARN)`); on a bundle's path a topic no practice card reaches keeps its Mock on its lessons (`mock_falls_back_to_lessons`). Every path is swept in one op, one undo step (`SweepRound`). A bundle's pane edits its own block and draws its own path's map.
+- **Why:** IELTS (phase 1, PR 2) needs its own thresholds and deck names, and its Exam cards wait on lessons with no practice note type; Interview Prep had to stay as it is.
+- **Files:** `library/catalog/{declarations,manifest}.py` (`SampleFeatureDecl.defaults`), `sample/{declarations,scope}.py` (`bundle_defaults`, `own_defaults`, `settings_owner`, `FeatureScope.bundles`, `FeatureScopeResolver.readable_defaults`, `merged_bundles`), `study_path/{bundles,service,config}.py`, `rules/{gate,planner}.py`, `sweep/{job,reader,round,runner}.py`, `report/{builder,flow}.py`; `gui/samples/library/{feature_settings,pane}.py`, `gui/shell/settings/ops/{pane_pages,samples}.py`, `study_path/{page.py,web/page.js}`; ADR-128; study-path guide (EN/VI).
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/gui/shell/settings/test_dialog_samples.py`; the manifest shape: `"features": {"study_path": {"defaults": {...}, "members": {"<member>": {"role": "learn", "card_roles": {"Exam": "mock"}}}}}`.
+- **Notes / rollback:** no bundle declares defaults yet (IELTS lands in PR 2), so nothing changes for a learner today. The Features pane still edits only the shared settings; a bundle form still shows the practice fields a two-stage path ignores.
+
 ## 2026-12-22 — A feature may run only on the note types it lists (`run_unlisted`)
 
 - **What:** a per-feature switch at the foot of **Note types / cards**, "Run on other note types" (`run_unlisted`, default on). Off: a note type with no stored scope, and its cards, are off; stored scopes follow their own switch.

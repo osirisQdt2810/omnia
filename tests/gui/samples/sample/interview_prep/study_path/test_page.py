@@ -182,3 +182,70 @@ class TestBrowse:
         monkeypatch.setattr(anki_compat, "open_browser", types.SimpleNamespace)
 
         assert "error" in page.ops()["open_browser"]({"query": query})
+
+
+class _BundleService(_Service):
+    """What a bundle's page asks of the running feature: its own path, by name."""
+
+    def last_report(self, path=""):
+        self.calls.append(("report", path))
+        return self.report
+
+    def preview_organise(self, done, path=""):
+        self.calls.append(("preview", path))
+        done({"count": 0})
+
+    def apply_organise(self, fingerprint, done, path=""):
+        self.calls.append(("apply", fingerprint, path))
+        done({"moved": True})
+
+
+@pytest.fixture
+def bundle_page(pushed) -> StudyPathPage:
+    host = FrameHost(
+        eval_js=pushed.append, set_html=lambda _h: None, parent_widget=lambda: None
+    )
+    page = StudyPathPage(host, path="ielts")
+    yield page
+    page.close()
+
+
+class TestABundlesPage:
+    """ADR-128: a bundle with Study Path settings of its own has its own map."""
+
+    def test_its_document_names_its_path(self):
+        assert 'window.studyPathBundle = "ielts";' in build_study_path_html(
+            dark=False, path="ielts"
+        )
+        assert 'window.studyPathBundle = "";' in build_study_path_html(dark=False)
+
+    def test_it_asks_for_its_own_paths_map(self, bundle_page, running):
+        service = running(_BundleService(_REPORT))
+
+        assert bundle_page.ops()["refresh"]({})["state"] == "live"
+        assert bundle_page.ops()["steps"]({"topic": "llm::rag"}) == {"key": "llm::rag"}
+        bundle_page.ops()["organise_preview"]({})
+        bundle_page.ops()["organise_apply"]({"fingerprint": "a" * 40})
+
+        assert service.calls == [
+            ("report", "ielts"),
+            ("report", "ielts"),
+            ("preview", "ielts"),
+            ("apply", "a" * 40, "ielts"),
+        ]
+
+    def test_each_page_draws_only_its_own_paths_pushes(self, bundle_page, page, pushed):
+        StudyPathService.notify({"state": "live", "path": "ielts"})
+        StudyPathService.notify({"state": "live", "path": ""})
+        StudyPathService.notify({"state": "off", "fsrs": True})
+
+        drawn = [json.loads(s[s.index("(") + 1 : -1]) for s in pushed]
+        assert sorted(json.dumps(d, sort_keys=True) for d in drawn) == sorted(
+            json.dumps(d, sort_keys=True)
+            for d in (
+                {"state": "live", "path": "ielts"},
+                {"state": "live", "path": ""},
+                {"state": "off", "fsrs": True},
+                {"state": "off", "fsrs": True},
+            )
+        )

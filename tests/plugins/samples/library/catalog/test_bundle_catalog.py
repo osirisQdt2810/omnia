@@ -109,6 +109,44 @@ class TestTheFeatureDeclaration:
             SampleFeatureDecl.all_from({"x": {"members": {"vocab": "learn"}}})
 
 
+class TestABundlesOwnDefaults:
+    """ADR-128: ``features.<id>.defaults``, the bundle's own feature-wide defaults."""
+
+    def test_are_read_as_written_with_a_key_this_build_does_not_know(self):
+        (decl,) = SampleFeatureDecl.all_from(
+            {"study_path": {"defaults": {"learned_share": 0.8, "later_key": [1]}}}
+        )
+
+        assert decl.defaults == {"learned_share": 0.8, "later_key": [1]}
+
+    def test_absent_they_are_none(self):
+        (decl,) = SampleFeatureDecl.all_from({"study_path": {}})
+
+        assert decl.defaults == {}
+
+    def test_a_member_entry_carries_none_of_them(self):
+        (decl,) = SampleFeatureDecl.all_from(
+            {"study_path": {"defaults": {"a": 1}, "members": {"vocab": {}}}}
+        )
+
+        assert decl.for_member("vocab").defaults == {}
+
+    @pytest.mark.parametrize("defaults", [["learned_share"], "0.8", 3])
+    def test_they_must_be_an_object(self, defaults):
+        with pytest.raises(ManifestError, match="'defaults' must be an object"):
+            SampleFeatureDecl.all_from({"study_path": {"defaults": defaults}})
+
+    def test_only_a_bundle_may_declare_them(self):
+        features = {"study_path": {"defaults": {"learned_share": 0.8}}}
+
+        with pytest.raises(ManifestError, match="only a bundle"):
+            SampleManifest.from_dict(_manifest(features=features), folder_name="prep")
+        bundle = SampleManifest.from_dict(
+            _manifest(members=["vocab"], features=features), folder_name="prep"
+        )
+        assert bundle.features[0].defaults == {"learned_share": 0.8}
+
+
 class TestTheCatalog:
     def test_lists_the_bundle_and_keeps_its_members(self, root):
         write_bundle(root)

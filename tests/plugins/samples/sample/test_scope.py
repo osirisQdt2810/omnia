@@ -9,6 +9,7 @@ from omnia.plugins.samples.library.catalog import SampleFeatureDecl
 from omnia.plugins.samples.sample.scope import (
     FeatureScope,
     FeatureScopeResolver,
+    merged_bundles,
 )
 from tests.plugins.samples.sample.feature_fakes import (
     Echo,
@@ -146,3 +147,97 @@ class TestTheScope:
         assert scope.is_empty
         assert not scope.applies_to(_SAMPLE)
         assert scope.entry_for(_SAMPLE) == EchoNoteType()
+
+
+def _bundled(stored=None, bundles=None, bundle_of=None) -> FeatureScopeResolver:
+    return FeatureScopeResolver(
+        Echo,
+        {_SAMPLE: _DECL, "Bundle note": SampleFeatureDecl("echo")},
+        stored or {},
+        bundles={"prep": {"prefix": "b::"}} if bundles is None else bundles,
+        bundle_of={"Bundle note": "prep"} if bundle_of is None else bundle_of,
+    )
+
+
+class TestABundlesOwnSettings:
+    """ADR-128: its declared defaults under its stored block, for its note types alone."""
+
+    def test_its_note_types_read_them_the_others_the_sections(self):
+        scope = _bundled({"prefix": "flat::"}).scope()
+
+        assert scope.bundle_of == {"Bundle note": "prep"}
+        assert scope.bundles["prep"].prefix == "b::"
+        assert scope.settings.prefix == "flat::"
+
+    def test_the_stored_block_layers_over_what_it_declares(self):
+        stored = {"bundles": {"prep": {"field_a": "Mine", "later": 1}}}
+
+        settings = _bundled(stored).scope().bundles["prep"]
+
+        assert (settings.prefix, settings.field_a) == ("b::", "Mine")
+        assert settings.dict()["later"] == 1
+
+    def test_a_block_that_does_not_parse_reads_as_what_it_declares(self, caplog):
+        stored = {"bundles": {"prep": {"prefix": {"not": "text"}}}}
+
+        assert _bundled(stored).scope().bundles["prep"].prefix == "b::"
+        assert "for the bundle 'prep' do not parse" in caplog.text
+
+    @pytest.mark.parametrize("bundles", ["broken", {"prep": "yes"}])
+    def test_a_block_or_map_that_is_not_a_table_reads_as_none(self, bundles):
+        scope = _bundled({"bundles": bundles}).scope()
+
+        assert scope.bundles["prep"].prefix == "b::"
+        assert scope.applies_to(_SAMPLE)
+
+    def test_what_it_declares_not_parsing_costs_that_bundle_its_defaults_alone(
+        self, caplog
+    ):
+        stored = {"prefix": "flat::", "bundles": {"prep": {"field_a": "Mine"}}}
+        resolver = _bundled(
+            stored,
+            bundles={"prep": {"prefix": {"not": "text"}}, "other": {"prefix": "o::"}},
+            bundle_of={"Bundle note": "prep", "Other note": "other"},
+        )
+
+        scope = resolver.scope()
+
+        # Its path runs on the feature's defaults under what the learner stored for it.
+        prep = scope.bundles["prep"]
+        assert (prep.prefix, prep.field_a) == (EchoSettings().prefix, "Mine")
+        assert scope.bundles["other"].prefix == "o::"
+        assert scope.settings.prefix == "flat::" and scope.applies_to(_SAMPLE)
+        assert "'prep' declares echo defaults that do not parse" in caplog.text
+
+    def test_a_note_type_of_a_bundle_it_was_not_given_reads_the_sections(self):
+        scope = _bundled(bundle_of={"Bundle note": "gone"}).scope()
+
+        assert scope.bundle_of == {}
+        assert scope.settings.prefix == "p::"
+
+    def test_without_bundles_the_scope_has_none(self):
+        scope = _resolver().scope()
+
+        assert (scope.bundles, scope.bundle_of) == ({}, {})
+
+
+class TestABundlesBlockWritten:
+    """``merged_bundles``: what a write of one bundle's keys stores (ADR-010: merge, keep)."""
+
+    def test_its_keys_merge_into_its_block_and_the_rest_stays(self):
+        section = {"bundles": {"prep": {"a": 1, "b": 2}, "other": {"c": 3}}, "x": 0}
+
+        assert merged_bundles(section, "prep", {"b": 9, "d": 4}) == {
+            "prep": {"a": 1, "b": 9, "d": 4},
+            "other": {"c": 3},
+        }
+        assert section["bundles"]["prep"] == {
+            "a": 1,
+            "b": 2,
+        }  # nothing changed in place
+
+    @pytest.mark.parametrize(
+        "section", [{}, {"bundles": "broken"}, {"bundles": {"prep": ["x"]}}]
+    )
+    def test_what_is_not_a_table_gives_way(self, section):
+        assert merged_bundles(section, "prep", {"a": 1})["prep"] == {"a": 1}

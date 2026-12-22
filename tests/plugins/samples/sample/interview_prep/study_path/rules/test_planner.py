@@ -11,6 +11,7 @@ from omnia.plugins.samples.sample.interview_prep.study_path.rules import (
     DailyBudget,
     PathCard,
     PathGate,
+    PathPlan,
     PathSnapshot,
     Role,
     UnlockPlanner,
@@ -271,3 +272,33 @@ class TestPlan:
         plan = _plan([*_lessons(9), *_lessons(2, topic=EVAL, note0=700), ask])
 
         assert plan.release == []
+
+
+class TestPlansOfSeveralPaths:
+    """ADR-128: every path's plan is written as one, then each is trimmed to what was."""
+
+    def test_joined_they_write_every_card_in_path_order(self):
+        first = PathPlan(lock=[1], release=[2], unsuspend=[2], front=[2])
+        first.released_notes[Role.PRACTICE] = [20]
+        second = PathPlan(lock=[3], clear=[4], released_notes={Role.MOCK: [40]})
+
+        joined = PathPlan.joined([first, second])
+
+        assert (joined.lock, joined.release, joined.clear) == ([1, 3], [2], [4])
+        assert (joined.unsuspend, joined.front) == ([2], [2])
+        assert joined.released_notes == {Role.PRACTICE: [20], Role.MOCK: [40]}
+        assert joined.opened == 2
+        assert first.lock == [1]  # the paths' own plans are left as they are
+
+    def test_each_keeps_only_what_the_write_kept(self):
+        plan = PathPlan(lock=[1, 2], release=[3], unsuspend=[3], front=[3])
+        written = PathPlan(lock=[2, 9], release=[3], unsuspend=[], front=[3])
+
+        plan.keep_written(written)
+
+        assert (plan.lock, plan.release, plan.unsuspend, plan.front) == (
+            [2],
+            [3],
+            [],
+            [3],
+        )

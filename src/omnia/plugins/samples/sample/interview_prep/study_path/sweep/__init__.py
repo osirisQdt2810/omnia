@@ -7,7 +7,8 @@ so the modules import headless and the tests drive them with a fake collection.
 - ``reader``: :class:`PathReader`, the collection read into a
   :class:`~omnia.plugins.samples.sample.interview_prep.study_path.rules.PathSnapshot`.
 - ``writer``: :class:`PathWriter`, a plan written as one undo step, and every lock let go.
-- ``job``: :class:`SweepJob`, one sweep from read to report.
+- ``job``: :class:`SweepJob`, one path's sweep from read to report.
+- ``round``: :class:`SweepRound`, every path's sweep in one op, written as one undo step.
 - ``runner``: :class:`PathRunner`, sweeps one at a time, debounced after answers.
 """
 
@@ -17,6 +18,9 @@ from omnia.plugins.samples.sample.interview_prep.study_path.sweep.job import (
 )
 from omnia.plugins.samples.sample.interview_prep.study_path.sweep.reader import (
     PathReader,
+)
+from omnia.plugins.samples.sample.interview_prep.study_path.sweep.round import (
+    SweepRound,
 )
 from omnia.plugins.samples.sample.interview_prep.study_path.sweep.runner import (
     DEBOUNCE_MS,
@@ -38,5 +42,6 @@ __all__ = [
     "PathRunner",
     "PathWriter",
     "SweepJob",
+    "SweepRound",
     "SweepSetup",
 ]

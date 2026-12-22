@@ -8,6 +8,11 @@ nothing once the feature stops. The page's listeners are published the same way,
 
 Everything that touches the collection runs on the collection thread (a collection op for a
 write, a background query for a read); this object only schedules and hands results back.
+
+It runs every path (:class:`~.bundles.StudyPaths`, ADR-128) in one sweep: each path keeps its own
+day's count (``unlock_counter``, a bundle's under ``unlock_counters.<id>``), its own last map, and
+pushes it to its own pane's page (the payload names the path). A call that names no path means
+the default one, Interview Prep's.
 """
 
 from __future__ import annotations
@@ -19,10 +24,12 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds
-from omnia.core.language.i18n import join, message_of, t
+from omnia.core.language.i18n import Text, join, message_of, t
 from omnia.core.system import anki_compat
-from omnia.plugins.samples.sample.interview_prep.study_path.config import (
-    StudyPathSettings,
+from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
+    DEFAULT_PATH,
+    StudyPath,
+    StudyPaths,
 )
 from omnia.plugins.samples.sample.interview_prep.study_path.decks import (
     DeckMover,
@@ -41,6 +48,7 @@ from omnia.plugins.samples.sample.interview_prep.study_path.sweep import (
     PathRunner,
     PathWriter,
     SweepJob,
+    SweepRound,
     SweepSetup,
 )
 
@@ -56,6 +64,10 @@ _REVIEW_STATES = ("review",)
 TOAST_MS = 5000
 #: The toast's first line: the feature's name, the same in every language.
 _TOAST_HEAD = "<b>Study Path</b>"  # i18n: keep (a feature name)
+#: The key of the section that holds the default path's day's count.
+_COUNTER = "unlock_counter"
+#: The key of the section that holds each bundle path's day's count, by bundle id.
+_COUNTERS = "unlock_counters"
 
 
 class StudyPathService:
@@ -70,27 +82,19 @@ class StudyPathService:
     CAPABILITY = "study_path.map"
     #: The prefix the map's listeners are published under.
     LISTENERS = "study_path.listener."
-    #: Where the map is drawn: its bundle's pane in the settings window (Interview Prep's).
-    MAP_PANE = "sample:interview-prep"
     #: What Omnia publishes to open its settings window on a pane, with a script for the page
     #: drawn there (a name, so no settings code is imported here).
     SETTINGS = "omnia.settings"
 
     def __init__(self, ctx: PluginContext, scope: FeatureScope) -> None:
         self._ctx = ctx
-        settings = scope.settings
-        self._settings = (
-            settings if isinstance(settings, StudyPathSettings) else StudyPathSettings()
-        )
-        self._entries = {
-            name: (
-                getattr(entry, "role", "none"),
-                dict(getattr(entry, "card_roles", {})),
-            )
-            for name, entry in scope.entries.items()
-        }
-        self._runner = PathRunner(self._make_job, self._on_swept, ctx.log)
-        self._report: Optional[PathReport] = None
+        self._paths = StudyPaths.of(scope)
+        self._entries = self._paths.entries()
+        self._runner = PathRunner(self._make_round, self._on_round, ctx.log)
+        #: Each path's last map, by path id (a path not swept yet has none).
+        self._reports: dict[str, PathReport] = {}
+        #: What the paths swept so far in this round opened (the toast's lines).
+        self._news: list[Text] = []
 
     # --- lifecycle ---------------------------------------------------------------------
     def start(self) -> None:
@@ -145,38 +149,59 @@ class StudyPathService:
         """A full sweep now; the map is pushed when it is done."""
         self._runner.request_now()
 
-    def last_report(self) -> Optional[PathReport]:
-        """The map of the last sweep, or None before the first one."""
-        return self._report
+    def last_report(self, path: str = DEFAULT_PATH) -> Optional[PathReport]:
+        """The map of ``path``'s last sweep, or None before the first one; a path Study Path
+        does not run (its bundle not installed) is an ``off`` map."""
+        if self._paths.get(path) is None:
+            return PathReport.empty("off")
+        return self._reports.get(path)
 
     def note_states(self, note_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
         """Where each of ``note_ids`` stands at the last sweep (Conversation View's steps).
 
-        ``{note id: {state, locked, missing, topics}}`` (:class:`~.report.notes.NoteStates`);
-        empty before the first sweep, and for a note that plays no gated role.
+        ``{note id: {state, locked, missing, topics}}`` (:class:`~.report.notes.NoteStates`),
+        whichever path the note is on; empty before the first sweep, and for a note that plays
+        no gated role.
         """
-        report = self._report
-        return report.note_states(note_ids) if report is not None else {}
+        wanted = list(note_ids)
+        found: dict[int, dict[str, Any]] = {}
+        for report in self._reports.values():
+            found.update(report.note_states(wanted))
+        return found
 
     def open_topic(self, topic_key: str) -> bool:
         """Open the settings window on the map's Topics view, ``topic_key`` in focus.
 
-        False (nothing opens) for a topic the last map does not have, or where Omnia has no
-        settings window to open.
+        The first path whose last map has the topic is opened, on its own pane. False (nothing
+        opens) for a topic no last map has, or where Omnia has no settings window to open.
         """
-        report = self._report
         opener = services.lookup(self.SETTINGS)
-        if report is None or not report.knows(topic_key) or not callable(opener):
+        path = next(
+            (
+                self._path(path_id)
+                for path_id, report in self._reports.items()
+                if report.knows(topic_key)
+            ),
+            None,
+        )
+        if path is None or not callable(opener):
             return False
         opener(
-            self.MAP_PANE,
+            path.pane,
             f"window.studyPath && window.studyPath.focusTopic({json.dumps(topic_key)})",
         )
         return True
 
-    def preview_organise(self, done: Callable[[dict[str, Any]], None]) -> None:
-        """The dry run of Organise decks, read off the main thread, then ``done(preview)``."""
-        setup = self._setup()
+    def preview_organise(
+        self, done: Callable[[dict[str, Any]], None], path: str = DEFAULT_PATH
+    ) -> None:
+        """The dry run of Organise decks on ``path``, read off the main thread, then
+        ``done(preview)``."""
+        found = self._paths.get(path)
+        if found is None:
+            done(_not_running())
+            return
+        setup = self._setup(found)
 
         def read() -> dict[str, Any]:
             col = anki_compat.main_window().col
@@ -190,10 +215,18 @@ class StudyPathService:
         )
 
     def apply_organise(
-        self, fingerprint: str, done: Callable[[dict[str, Any]], None]
+        self,
+        fingerprint: str,
+        done: Callable[[dict[str, Any]], None],
+        path: str = DEFAULT_PATH,
     ) -> None:
-        """Move the cards the confirmed preview listed, as one undo step, then re-sweep."""
-        setup = self._setup()
+        """Move the cards the confirmed preview of ``path`` listed, as one undo step, then
+        re-sweep."""
+        found = self._paths.get(path)
+        if found is None:
+            done(_not_running())
+            return
+        setup = self._setup(found)
         mover = DeckMover(
             lambda col: setup.reader(col).read(col), DeckOrganiser(setup.layout)
         )
@@ -209,50 +242,84 @@ class StudyPathService:
         )
 
     # --- sweeps ------------------------------------------------------------------------
-    def _setup(self) -> SweepSetup:
-        settings = self._settings
+    def _path(self, path_id: str) -> StudyPath:
+        """Path ``path_id`` (one this service runs); the default path for any other."""
+        return self._paths.get(path_id) or self._paths.default
+
+    def _setup(self, path: StudyPath) -> SweepSetup:
+        settings = path.settings
         return SweepSetup(
-            entries=self._entries,
+            entries=path.entries,
             rules=settings.thresholds(),
             layout=settings.layout(),
             prefix=settings.topic_prefix,
             release_to_front=settings.release_to_front,
             lock_started=settings.lock_started_notes,
-            budgets=self._budgets(),
+            budgets=self._budgets(path),
+            mock_waits_on=path.mock_waits_on,
+            # A bundle's own path only: the default path reads as it always has.
+            mock_falls_back_to_lessons=bool(path.id),
         )
 
-    def _make_job(self) -> SweepJob:
-        return SweepJob(self._setup())
+    def _make_round(self) -> SweepRound:
+        return SweepRound(
+            {path.id: SweepJob(self._setup(path)) for path in self._paths}
+        )
 
-    def _counters(self) -> dict[str, Any]:
-        """The stored ``{role: {day, count}}``, read FRESH: a sweep changes it while on."""
-        stored = self._ctx.config.raw_section(OWNER).get("unlock_counter")
-        return dict(stored) if isinstance(stored, Mapping) else {}
+    def _counters(self, path: StudyPath) -> dict[str, Any]:
+        """``path``'s stored ``{role: {day, count}}``, read FRESH: a sweep changes it while on."""
+        stored = self._ctx.config.raw_section(OWNER)
+        counter = stored.get(_COUNTER)
+        if path.id:
+            counter = _table(stored.get(_COUNTERS)).get(path.id)
+        return _table(counter)
 
-    def _budgets(self) -> dict[Role, DailyBudget]:
-        counters = self._counters()
+    def _save_counters(self, path: StudyPath, counters: dict[str, Any]) -> None:
+        """Keep ``path``'s day's count; a bundle's in its own entry of the counts map, merged
+        onto what is stored (the other bundles' counts stay as they are)."""
+        if not path.id:
+            self._ctx.config.update_section(OWNER, {_COUNTER: counters})
+            return
+        stored = self._ctx.config.raw_section(OWNER).get(_COUNTERS)
+        merged = {**_table(stored), path.id: counters}
+        self._ctx.config.update_section(OWNER, {_COUNTERS: merged})
+
+    def _budgets(self, path: StudyPath) -> dict[Role, DailyBudget]:
+        counters = self._counters(path)
         return {
             role: DailyBudget.from_stored(cap, counters.get(role.value))
-            for role, cap in self._settings.caps().items()
+            for role, cap in path.settings.caps().items()
         }
 
-    def _on_swept(self, job: SweepJob) -> None:
-        """Keep the day's count, push the map, and say what opened."""
+    def _on_round(self, swept: SweepRound) -> None:
+        """Every path's sweep done: each keeps its count, pushes its map, says what opened."""
+        self._news = []
+        for path_id, job in swept.jobs.items():
+            self._on_swept(job, path_id)
+
+    def _on_swept(self, job: SweepJob, path_id: str = DEFAULT_PATH) -> None:
+        """Path ``path_id``'s sweep done: keep the day's count, push the map, say what opened.
+
+        Within a round, a path's toast also holds what the paths before it opened: a toast
+        replaces the one before, so the last one says it all.
+        """
+        path = self._path(path_id)
         if job.plan.opened:
-            counters = self._counters()
+            counters = self._counters(path)
             for role in job.plan.released_notes:
                 if role in job.budgets:
                     counters[role.value] = job.budgets[role].stored()
             try:
-                self._ctx.config.update_section(OWNER, {"unlock_counter": counters})
+                self._save_counters(path, counters)
             # Broad at this boundary: what a failed config write raises depends on the
             # storage backend. A lost count only lets a few more notes open today.
             except Exception:
                 logger.exception("study_path: could not save the day's count")
-        self._report = job.report
-        self.notify(job.report.payload())
-        if job.news and self._settings.show_unlock_toasts:
-            anki_compat.show_tooltip(join("<br>", [_TOAST_HEAD, *job.news]), TOAST_MS)
+        self._reports[path.id] = job.report
+        self.notify({**job.report.payload(), "path": path.id})
+        if job.news and path.settings.show_unlock_toasts:
+            self._news = [*self._news, *job.news]
+            anki_compat.show_tooltip(join("<br>", [_TOAST_HEAD, *self._news]), TOAST_MS)
 
     # --- hooks -------------------------------------------------------------------------
     def _on_answer(self, reviewer: Any, card: Any, _ease: int) -> None:
@@ -320,3 +387,18 @@ class StudyPathService:
                 "Omnia.",
             )
         )
+
+
+def _table(value: Any) -> dict[str, Any]:
+    """``value`` as a table; anything else stored there reads as an empty one."""
+    return dict(value) if isinstance(value, Mapping) else {}
+
+
+def _not_running() -> dict[str, Any]:
+    """What an op on a path Study Path does not run answers (its bundle is not installed)."""
+    return {
+        "error": t(
+            "Study Path is not on for these note types: install the sample first.",
+            "Study Path chưa bật cho các note type này: hãy cài mẫu trước.",
+        )
+    }

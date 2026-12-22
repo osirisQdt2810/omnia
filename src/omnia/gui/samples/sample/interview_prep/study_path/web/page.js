@@ -77,6 +77,12 @@
   // A stage's colour: what its cards are on their way to.
   const ROLE_STATUS = {learn: "learned", practice: "practiced", mock: "mock_ready"};
 
+  // The bundle whose own path this page draws ("" for the default one, Interview Prep's), and
+  // how many stages the last map had: 3 (learn, practice, mock) or 2 (learn, mock: no card
+  // practices, so a Mock card waits on the lessons themselves).
+  const BUNDLE = window.studyPathBundle || "";
+  let stages = 3;
+
   function pct(share) {
     return Math.round((share || 0) * 100) + "%";
   }
@@ -155,7 +161,7 @@
     [["practice", t("Practice opened", "Luyện tập đã mở")], ["mock", t("Mock opened", "Mock đã mở")]]
       .forEach(function (entry) {
         const pair = unlocked[entry[0]];
-        if (!pair) return;
+        if (!pair || (entry[0] === "practice" && stages === 2)) return;
         const cap = pair[1];
         const text = cap ? pair[0] + "/" + cap : String(pair[0]);
         const item = pill(entry[1], text);
@@ -200,13 +206,17 @@
     if (payload.state === "loading") {
       box.appendChild(el("div", "sp-loading", t("Reading your collection…", "Đang đọc bộ sưu tập của bạn…")));
     } else if (payload.state === "off") {
-      box.appendChild(stateCard("path", t("Your study path starts here", "Lộ trình học của bạn bắt đầu ở đây"), t(
-        "Once Interview Prep is installed (or updated) and Study Path is on for its note types below, this map shows each topic from lessons to practice to the Mock card, what opens next, and your streak.",
-        "Khi Interview Prep đã được cài (hoặc cập nhật) và Study Path được bật cho các note type của nó ở bên dưới, bản đồ này cho thấy từng chủ đề từ bài học tới luyện tập tới thẻ Mock, phần nào mở tiếp theo, và chuỗi ngày học của bạn.")));
+      box.appendChild(stateCard("path", t("Your study path starts here", "Lộ trình học của bạn bắt đầu ở đây"), BUNDLE
+        ? t("Once this sample is installed (or updated) and Study Path is on for its note types below, this map shows each topic from lessons to its Mock cards, what opens next, and your streak.",
+          "Khi mẫu này đã được cài (hoặc cập nhật) và Study Path được bật cho các note type của nó ở bên dưới, bản đồ này cho thấy từng chủ đề từ bài học tới các thẻ Mock của nó, phần nào mở tiếp theo, và chuỗi ngày học của bạn.")
+        : t("Once Interview Prep is installed (or updated) and Study Path is on for its note types below, this map shows each topic from lessons to practice to the Mock card, what opens next, and your streak.",
+          "Khi Interview Prep đã được cài (hoặc cập nhật) và Study Path được bật cho các note type của nó ở bên dưới, bản đồ này cho thấy từng chủ đề từ bài học tới luyện tập tới thẻ Mock, phần nào mở tiếp theo, và chuỗi ngày học của bạn.")));
     } else if (payload.state === "empty") {
-      box.appendChild(stateCard("flag", t("Nothing on the path yet", "Chưa có gì trên lộ trình"), t(
-        "Give your note types a role under Study Path below (Learning Quiz learns, Interview Speaking practices, its Mock card is the mock interview) and tag your notes topic::… with the same topic on both.",
-        "Hãy đặt vai trò cho các note type ở mục Study Path bên dưới (Learning Quiz để học, Interview Speaking để luyện tập, thẻ Mock của nó là buổi phỏng vấn thử) và gắn tag topic::… cùng một chủ đề cho cả hai.")));
+      box.appendChild(stateCard("flag", t("Nothing on the path yet", "Chưa có gì trên lộ trình"), BUNDLE
+        ? t("Turn Study Path on for this sample's note types below and tag your notes topic::…: a Mock card opens once the lessons with its topic are secure.",
+          "Hãy bật Study Path cho các note type của mẫu này ở bên dưới và gắn tag topic::… cho note: một thẻ Mock mở khi các bài học cùng chủ đề đã vững.")
+        : t("Give your note types a role under Study Path below (Learning Quiz learns, Interview Speaking practices, its Mock card is the mock interview) and tag your notes topic::… with the same topic on both.",
+          "Hãy đặt vai trò cho các note type ở mục Study Path bên dưới (Learning Quiz để học, Interview Speaking để luyện tập, thẻ Mock của nó là buổi phỏng vấn thử) và gắn tag topic::… cùng một chủ đề cho cả hai.")));
     }
     if (live && payload.fsrs === false) {
       box.appendChild(el("div", "sp-notice", t(
@@ -459,9 +469,12 @@
   function nextLine(next) {
     if (!next) return "";
     if (next.role === "mock") {
-      return next.needed
-        ? t("Next: its Mock card, after {count} more practice cards are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} thẻ luyện tập vững", {count: next.needed})
-        : t("Next: its Mock card opens with the daily cap", "Tiếp theo: thẻ Mock mở theo hạn mức mỗi ngày");
+      if (!next.needed) return t("Next: its Mock card opens with the daily cap", "Tiếp theo: thẻ Mock mở theo hạn mức mỗi ngày");
+      // What it waits on HERE: the lessons on a two-stage path, and on a bundle's own path at a
+      // topic no practice card reaches (ADR-128).
+      return next.waitsOn === "learn"
+        ? t("Next: its Mock card, after {count} more lessons are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} bài học vững", {count: next.needed})
+        : t("Next: its Mock card, after {count} more practice cards are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} thẻ luyện tập vững", {count: next.needed});
     }
     return next.needed
       ? t("Next: {waiting} practice notes, after {count} more lessons are secure", "Tiếp theo: {waiting} note luyện tập, sau khi thêm {count} bài học vững", {waiting: next.waiting, count: next.needed})
@@ -484,7 +497,8 @@
 
   /** The stages a topic goes through, the one it is at marked. */
   function stagesStrip(status) {
-    const order = ["new", "learning", "learned", "practiced", "mock_ready"];
+    const order = ["new", "learning", "learned", "practiced", "mock_ready"]
+      .filter((stage) => stages === 3 || stage !== "practiced");
     const at = order.indexOf(status);
     const strip = el("ol", "sp-stages");
     order.forEach(function (stage, index) {
@@ -543,8 +557,11 @@
       steps.push(t("→ the {group} Mock opens.", "→ thẻ Mock của {group} mở.", {group: ex.mock.label}));
     }
     if (ex.trackMock) {
-      steps.push(t("→ Then the {track} Mock, once every section of the track is practiced.",
-        "→ Rồi đến Mock của {track}, khi mọi phần của nhánh đã luyện xong.", {track: ex.trackMock.label}));
+      steps.push(ex.trackMock.waitsOn === "learn"
+        ? t("→ Then the {track} Mock, once every section of the track is learned.",
+          "→ Rồi đến Mock của {track}, khi mọi phần của nhánh đã học xong.", {track: ex.trackMock.label})
+        : t("→ Then the {track} Mock, once every section of the track is practiced.",
+          "→ Rồi đến Mock của {track}, khi mọi phần của nhánh đã luyện xong.", {track: ex.trackMock.label}));
     }
     if (!steps.length) {
       steps.push(t("No cards on this topic yet.", "Chủ đề này chưa có thẻ nào."));
@@ -668,16 +685,18 @@
     const path = topic.path || [];
     drawerHead(box, path.slice(0, -1).join(" › "), topic.label, topic.status);
     const rings = el("div", "sp-rings");
-    [["learn", "learned"], ["practice", "practiced"], ["mock", "mock_ready"]].forEach(function (entry) {
-      const pair = (topic.rings || {})[entry[0]] || [0, 0];
-      const cell = el("div", "sp-ring-box");
-      cell.appendChild(ring(share(pair), 44, pair[1] ? entry[1] : "new"));
-      cell.appendChild(el("div", "sp-ring-box-label", roleWord(entry[0])));
-      cell.appendChild(el("div", "sp-ring-box-count", pair[1]
-        ? t("{a} of {b} secure", "{a}/{b} đã vững", {a: pair[0], b: pair[1]})
-        : t("no cards", "không có thẻ")));
-      rings.appendChild(cell);
-    });
+    [["learn", "learned"], ["practice", "practiced"], ["mock", "mock_ready"]]
+      .filter((entry) => stages === 3 || entry[0] !== "practice")
+      .forEach(function (entry) {
+        const pair = (topic.rings || {})[entry[0]] || [0, 0];
+        const cell = el("div", "sp-ring-box");
+        cell.appendChild(ring(share(pair), 44, pair[1] ? entry[1] : "new"));
+        cell.appendChild(el("div", "sp-ring-box-label", roleWord(entry[0])));
+        cell.appendChild(el("div", "sp-ring-box-count", pair[1]
+          ? t("{a} of {b} secure", "{a}/{b} đã vững", {a: pair[0], b: pair[1]})
+          : t("no cards", "không có thẻ")));
+        rings.appendChild(cell);
+      });
     box.appendChild(rings);
     if (topic.locked && topic.locked.length) {
       box.appendChild(el("h3", "sp-h3", t("Why notes are waiting", "Vì sao các note đang chờ")));
@@ -855,6 +874,7 @@
     if (!payload || !payload.state) return;
     renderState(payload);
     if (payload.state !== "live") return;
+    stages = payload.stages === 2 ? 2 : 3;
     renderStrip(payload);
     renderHero(payload.next, payload.opened);
     renderDecks(payload.tracks || []);

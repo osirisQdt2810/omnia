@@ -345,3 +345,149 @@ class TestASwitchTheFeatureRefuses:
         posted = {"note_types": {"entries": {_INTERVIEW: {"enabled": False}}}}
 
         assert form.refusal(posted) == ""
+
+
+#: A bundle with Study Path settings of its own (ADR-128), and its two members.
+_OWN = {"learned_share": 0.8, "mock_deck": "2 Exam"}
+
+
+@pytest.fixture
+def course(tmp_path) -> SampleCatalog:
+    from tests.plugins.samples.library.library_fakes import (
+        write_bundle,
+        write_member,
+    )
+
+    write_member(tmp_path, "vocab", "Vocab")
+    write_member(tmp_path, "speak", "Speak")
+    features = {
+        "study_path": {
+            "defaults": _OWN,
+            "members": {
+                "vocab": {"role": "learn", "card_roles": {"Recall": "mock"}},
+                "speak": {"role": "learn"},
+            },
+        }
+    }
+    write_bundle(
+        tmp_path, "course", ("vocab", "speak"), manifest={"features": features}
+    )
+    return SampleCatalog(tmp_path)
+
+
+def _installed(**sections) -> FakeRepo:
+    installed = {
+        sample_id: {"version": "1.0.0", "note_type": note_type, "tools": {}}
+        for sample_id, note_type in (
+            ("course", ""),
+            ("vocab", "Vocab"),
+            ("speak", "Speak"),
+        )
+    }
+    return FakeRepo({"sample_library": {"installed": installed}, **sections})
+
+
+def _bundle_form(catalog, repo: FakeRepo, pane: str = "course") -> FeatureSettings:
+    from omnia.plugins.samples.sample import StudyPathFeature
+
+    declarations = FeatureDeclarations(catalog, repo, ["Vocab", "Speak"])
+    return FeatureSettings(StudyPathFeature, declarations, repo, catalog.get(pane))
+
+
+class TestABundlesOwnSettings:
+    """ADR-128: the bundle's form edits ``[study_path].bundles.<id>``, nothing flat."""
+
+    def test_it_opens_on_what_the_bundle_declares_installed_or_not(self, course):
+        for repo in (_installed(), FakeRepo()):
+            form = _bundle_form(course, repo)
+
+            assert form.bundle == "course"
+            values = form.values()
+            assert (values["learned_share"], values["mock_deck"]) == (0.8, "2 Exam")
+            assert values["learn_deck"] == "1 Learn"  # what it leaves to the model
+
+    def test_its_stored_block_layers_over_that_and_the_flat_keys_do_not(self, course):
+        repo = _installed(
+            study_path={
+                "learned_share": 0.6,
+                "daily_mock_unlocks": 4,
+                "bundles": {"course": {"mock_deck": "Exams"}},
+            }
+        )
+
+        values = _bundle_form(course, repo).values()
+
+        assert (values["learned_share"], values["mock_deck"]) == (0.8, "Exams")
+        assert values["daily_mock_unlocks"] == 1
+
+    def test_a_save_merges_the_change_into_its_block_alone(self, course):
+        repo = _installed(
+            study_path={
+                "daily_mock_unlocks": 4,
+                "bundles": {"course": {"later": 1}, "other": {"x": 2}},
+            }
+        )
+
+        error = _bundle_form(course, repo).save_posted({"daily_mock_unlocks": 2})
+
+        assert error == ""
+        assert repo.sections["study_path"] == {
+            "daily_mock_unlocks": 4,
+            "bundles": {
+                "course": {"later": 1, "daily_mock_unlocks": 2},
+                "other": {"x": 2},
+            },
+        }
+
+    def test_a_member_switch_is_its_note_types_entry(self, course):
+        repo = _installed()
+
+        _bundle_form(course, repo).save_posted({"note_types:Vocab": False})
+
+        assert repo.sections["study_path"] == {
+            "note_types": {"Vocab": {"enabled": False}}
+        }
+
+    def test_a_value_the_model_refuses_writes_nothing(self, course):
+        repo = _installed()
+
+        error = _bundle_form(course, repo).save_posted({"learned_share": 5})
+
+        assert error.startswith("Not saved") and repo.writes == []
+
+    @pytest.mark.parametrize("pane", ["", "vocab", "gone"])
+    def test_any_other_form_edits_the_shared_settings(self, course, pane):
+        repo = _installed()
+        form = _bundle_form(course, repo, pane)
+
+        assert form.bundle == ""
+        assert form.values()["learned_share"] == 0.9
+        form.save_posted({"daily_mock_unlocks": 2})
+        assert repo.sections["study_path"] == {"daily_mock_unlocks": 2}
+
+    def test_defaults_that_do_not_parse_read_as_the_features_own(
+        self, tmp_path, caplog
+    ):
+        from tests.plugins.samples.library.library_fakes import (
+            write_bundle,
+            write_member,
+        )
+
+        write_member(tmp_path, "vocab", "Vocab")
+        features = {
+            "study_path": {
+                "defaults": {"learned_share": "most"},
+                "members": {"vocab": {"role": "learn"}},
+            }
+        }
+        write_bundle(tmp_path, "course", ("vocab",), manifest={"features": features})
+        repo = _installed()
+
+        form = _bundle_form(SampleCatalog(tmp_path), repo)
+
+        assert form.bundle == "course" and form.values()["learned_share"] == 0.9
+        assert form.save_posted({"daily_mock_unlocks": 2}) == ""
+        assert repo.sections["study_path"]["bundles"] == {
+            "course": {"daily_mock_unlocks": 2}
+        }
+        assert "declares study_path defaults that do not parse" in caplog.text

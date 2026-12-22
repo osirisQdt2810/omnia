@@ -589,8 +589,11 @@ class SampleFeatureDecl:
     declaration is ignored.
 
     A bundle (ADR-107) declares a feature for its members' note types instead:
-    ``{default_on, members: {member id: entry defaults}}``, each member's installed note type
-    then getting its own entry (:meth:`for_member`).
+    ``{default_on, members: {member id: entry defaults}, defaults: {...}}``, each member's
+    installed note type then getting its own entry (:meth:`for_member`). A bundle that names
+    ``defaults`` runs the feature on its members with settings of its own (ADR-128): those
+    defaults, under what the learner stored for that bundle. Only a bundle may name them
+    (:class:`~.manifest.SampleManifest` refuses them elsewhere).
 
     Attributes:
         feature_id: The sample feature's id.
@@ -599,12 +602,15 @@ class SampleFeatureDecl:
         note_type: The defaults of the feature's per-note-type entry for the sample's note type
             (which of its fields to read), as written.
         members: A bundle's entry defaults, by member sample id.
+        defaults: A bundle's own feature-wide defaults, as written (a key this build does not
+            know rides along, ADR-010); empty: its members share the feature's settings.
     """
 
     feature_id: str
     default_on: bool = True
     note_type: Mapping[str, Any] = field(default_factory=dict)
     members: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    defaults: Mapping[str, Any] = field(default_factory=dict)
 
     def for_member(self, member_id: str) -> SampleFeatureDecl:
         """The declaration as it reads on member ``member_id``'s note type."""
@@ -644,12 +650,18 @@ class SampleFeatureDecl:
                 raise ManifestError(
                     f"feature {feature_id!r}: 'members' must map a sample id to an object"
                 )
+            defaults = body.get("defaults", {})
+            if not isinstance(defaults, Mapping):
+                raise ManifestError(
+                    f"feature {feature_id!r}: 'defaults' must be an object"
+                )
             declared.append(
                 cls(
                     feature_id,
                     default_on,
                     dict(note_type),
                     {str(k): dict(v) for k, v in members.items()},
+                    dict(defaults),
                 )
             )
         return tuple(declared)

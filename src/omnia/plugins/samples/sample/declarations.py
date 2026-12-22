@@ -10,9 +10,12 @@ collection has, or, without a usable record, when the collection has a note type
 sample's own name (a collection that got the sample before the record existed).
 
 A bundle (ADR-107) declares a feature for its members: once the bundle itself is installed
-(recorded), each member's installed note type gets the entry the bundle names for that member.
-A member installed on its own, before its bundle, gets nothing from the bundle until the
-bundle's first Update adopts it.
+(recorded), each member's installed note type gets the entry the bundle names for that member,
+over what that member declares for itself. A member installed on its own, before its bundle,
+gets nothing from the bundle until the bundle's first Update adopts it. A bundle that also
+declares ``defaults`` runs the feature on its members' note types with settings of its own
+(ADR-128): :meth:`FeatureDeclarations.settings_owner` says which bundle a pane's form edits,
+:meth:`FeatureDeclarations.bundle_defaults` which installed bundles have them.
 
 Pure: the collection's note type names are handed in.
 """
@@ -83,48 +86,97 @@ class FeatureDeclarations:
     def resolver(self, feature: type[SampleFeature]) -> FeatureScopeResolver:
         """The resolver of ``feature``'s scope over what is declared and stored now."""
         legacy = feature.legacy_plugin_id
+        sources = self._sources(feature)
+        own = self.bundle_defaults(feature)
         return FeatureScopeResolver(
             feature,
-            self.declared(feature),
+            {name: decl for name, (decl, _sample) in sources.items()},
             self._config.raw_section(feature.id),
             self._config.stored_enabled(legacy) if legacy else None,
+            bundles=own,
+            bundle_of={
+                name: sample.id
+                for name, (_decl, sample) in sources.items()
+                if sample.id in own
+            },
         )
 
     def declared(self, feature: type[SampleFeature]) -> dict[str, SampleFeatureDecl]:
         """``{installed note type: its sample's declaration}`` for every sample declaring it.
 
-        Two samples declaring the feature give both their note types.
+        Two samples declaring the feature give both their note types; a note type two of them
+        declare keeps the first one's (in catalog order).
         """
-        found: dict[str, SampleFeatureDecl] = {}
+        return {name: decl for name, (decl, _sample) in self._sources(feature).items()}
+
+    def bundle_defaults(
+        self, feature: type[SampleFeature]
+    ) -> dict[str, dict[str, Any]]:
+        """``{bundle id: its declared defaults}`` for each installed (recorded) bundle that
+        runs ``feature`` with settings of its own (ADR-128), in catalog order."""
+        return {
+            sample.id: self.own_defaults(feature, sample)
+            for sample in self._catalog.samples(include_hidden=True)
+            if self.settings_owner(feature, sample)
+            and self._ledger.record(sample.id) is not None
+        }
+
+    @staticmethod
+    def own_defaults(feature: type[SampleFeature], sample: Sample) -> dict[str, Any]:
+        """The defaults ``sample`` declares for ``feature``, installed or not, as written;
+        ``{}`` for a sample that is no bundle or declares none (its note types share the
+        feature's settings)."""
+        decl = _declaration(sample, feature.id) if sample.is_bundle else None
+        return dict(decl.defaults) if decl is not None else {}
+
+    @classmethod
+    def settings_owner(
+        cls, feature: type[SampleFeature], sample: Optional[Sample]
+    ) -> str:
+        """Whose settings ``feature``'s form edits, and whose path the map draws, on
+        ``sample``'s pane: ``sample``'s id when it is a bundle declaring defaults for it
+        (ADR-128), else ``""`` (the feature's shared settings, the default path)."""
+        if sample is None or not cls.own_defaults(feature, sample):
+            return ""
+        return sample.id
+
+    def _sources(
+        self, feature: type[SampleFeature]
+    ) -> dict[str, tuple[SampleFeatureDecl, Sample]]:
+        """``{installed note type: (its declaration, the sample declaring it)}``; the first
+        sample to declare a note type keeps it (a bundle is the sample, not its member), save
+        that an installed bundle's claim on a member's note type wins over what that member
+        declares for itself (it may come first, the catalog being in title order).
+        """
+        found: dict[str, tuple[SampleFeatureDecl, Sample]] = {}
         for sample in self._catalog.samples(include_hidden=True):
             decl = _declaration(sample, feature.id)
             if decl is None:
                 continue
             if sample.is_bundle:
-                found.update(
-                    (name, entry)
-                    for name, entry in self._bundle_declared(feature, sample, decl)
-                    if name not in found
-                )
+                for member, name, entry in self._bundle_declared(feature, sample, decl):
+                    held = found.get(name)
+                    if held is None or held[1].id == member:
+                        found[name] = (entry, sample)
                 continue
             name = self._installed_note_type(sample)
             if name:
-                found.setdefault(name, _checked(feature, sample, decl))
+                found.setdefault(name, (_checked(feature, sample, decl), sample))
         return found
 
     def _bundle_declared(
         self, feature: type[SampleFeature], bundle: Sample, decl: SampleFeatureDecl
-    ) -> list[tuple[str, SampleFeatureDecl]]:
-        """Each member's installed note type with its entry, once the bundle is installed."""
+    ) -> list[tuple[str, str, SampleFeatureDecl]]:
+        """``(member id, its installed note type, its entry)`` for each member, once the
+        bundle is installed."""
         if self._ledger.record(bundle.id) is None:
             return []
         found = []
         for member in self._catalog.members(bundle):
             name = self._installed_note_type(member)
             if name:
-                found.append(
-                    (name, _checked(feature, member, decl.for_member(member.id)))
-                )
+                entry = _checked(feature, member, decl.for_member(member.id))
+                found.append((member.id, name, entry))
         return found
 
     def features_on(self, note_type: str) -> list[type[SampleFeature]]:

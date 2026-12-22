@@ -146,6 +146,11 @@ class SampleManifest:
             raise ManifestError(
                 f"'features' names samples that are not members: {strays}"
             )
+        lone = sorted(d.feature_id for d in features if d.defaults and not members)
+        if lone:
+            raise ManifestError(
+                f"'features' {lone}: only a bundle declares 'defaults' (for its members)"
+            )
         return cls(
             id=sample_id,
             title=string_value(data, "title"),

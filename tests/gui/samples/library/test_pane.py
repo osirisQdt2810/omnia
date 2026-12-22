@@ -645,3 +645,128 @@ class TestItsFeatureLookup:
 
         assert panes.feature("thread_view") is ConversationViewFeature
         assert panes.feature("auto_flip") is None
+
+
+@pytest.fixture
+def course(tmp_path) -> SampleCatalog:
+    """A bundle with Study Path settings of its own (ADR-128) and one member."""
+    from tests.plugins.samples.library.library_fakes import (
+        write_bundle,
+        write_member,
+    )
+
+    root = tmp_path / "samples"
+    write_member(root, "vocab", "Vocab")
+    features = {
+        "study_path": {
+            "defaults": {"learned_share": 0.8},
+            "members": {"vocab": {"role": "learn"}},
+        }
+    }
+    write_bundle(root, "course", ("vocab",), manifest={"features": features})
+    write_member(root, "words", "Words")
+    write_bundle(
+        root,
+        "plain",
+        ("words",),
+        manifest={"title": "Plain", "features": {"study_path": {"members": {}}}},
+    )
+    catalog = SampleCatalog(root)
+    assert catalog.get("plain").is_bundle and catalog.get("course").is_bundle
+    return catalog
+
+
+class TestABundlesOwnSettings:
+    def test_interview_prep_declares_none_its_path_is_the_default(self, catalog):
+        from omnia.plugins.samples.sample import FeatureDeclarations, StudyPathFeature
+
+        prep = catalog.get("interview-prep")
+
+        assert FeatureDeclarations.settings_owner(StudyPathFeature, prep) == ""
+
+    def test_its_pane_draws_them(self, course, tmp_path):
+        payload = _panes(course, tmp_path).payload(course.get("course"))
+
+        (feature,) = payload["features"]
+        share = next(f for f in feature["fields"] if f["key"] == "learned_share")
+        assert share["value"] == 0.8
+
+    def test_a_save_on_its_pane_lands_in_its_block_and_undo_takes_it_back(
+        self, course, tmp_path
+    ):
+        repo = FakeRepo({"study_path": {"bundles": {"course": {"later": 1}}}})
+        panes = _panes(course, tmp_path, repo=repo)
+
+        error = panes.save_feature(
+            panes.feature("study_path"),
+            {"daily_mock_unlocks": 3},
+            pane="sample:course",
+        )
+
+        assert error == ""
+        assert repo.sections["study_path"] == {
+            "bundles": {"course": {"later": 1, "daily_mock_unlocks": 3}}
+        }
+        assert panes.undo_feature() == "study_path"
+        assert repo.sections["study_path"] == {"bundles": {"course": {"later": 1}}}
+
+    def test_undo_of_a_save_keeps_the_days_count_a_sweep_kept_since(
+        self, course, tmp_path
+    ):
+        import logging
+        import types
+
+        from omnia.plugins.samples.sample.interview_prep.study_path import (
+            StudyPathService,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.config import (
+            StudyPathNoteType,
+            StudyPathSettings,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.report import (
+            PathReport,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.rules import (
+            DailyBudget,
+            PathPlan,
+            Role,
+        )
+        from omnia.plugins.samples.sample.scope import FeatureScope
+
+        repo = FakeRepo()
+        panes = _panes(course, tmp_path, repo=repo)
+        service = StudyPathService(
+            types.SimpleNamespace(log=logging.getLogger("omnia.test"), config=repo),
+            FeatureScope(
+                StudyPathSettings(),
+                {},
+                StudyPathNoteType(),
+                bundles={"course": StudyPathSettings()},
+            ),
+        )
+        swept = types.SimpleNamespace(
+            plan=PathPlan(released_notes={Role.MOCK: [7]}),
+            budgets={Role.MOCK: DailyBudget(1, 200, 1)},
+            report=PathReport({"state": "live"}),
+            news=[],
+        )
+
+        panes.save_feature(
+            panes.feature("study_path"), {"daily_mock_unlocks": 3}, pane="sample:course"
+        )
+        service._on_swept(swept, "course")
+        panes.undo_feature()
+
+        path = service._paths.get("course")
+        assert service._counters(path) == {"mock": {"day": 200, "count": 1}}
+        assert repo.sections["study_path"]["bundles"] == {}
+
+    def test_a_save_elsewhere_lands_in_the_shared_settings(self, course, tmp_path):
+        repo = FakeRepo()
+        panes = _panes(course, tmp_path, repo=repo)
+
+        panes.save_feature(
+            panes.feature("study_path"), {"daily_mock_unlocks": 3}, pane="sample:plain"
+        )
+
+        assert repo.sections["study_path"] == {"daily_mock_unlocks": 3}

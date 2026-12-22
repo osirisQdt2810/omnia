@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +15,7 @@ from omnia.gui.shell.settings.page import (
     SAMPLE_PANE_PREFIX,
     SYNC,
 )
+from omnia.plugins.samples.sample import FeatureDeclarations, StudyPathFeature
 
 if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
@@ -78,18 +80,26 @@ class PanePages:
         """Each sample whose pane draws a page under its body (a sample feature's: Study
         Path's map), and how to build it; keyed by the sample's pane id."""
         return {
-            SAMPLE_PANE_PREFIX + sample.id: self.study_path
+            SAMPLE_PANE_PREFIX
+            + sample.id: functools.partial(
+                self.study_path,
+                path=FeatureDeclarations.settings_owner(StudyPathFeature, sample),
+            )
             for sample in self._window._samples.framed_samples()
         }
 
-    def study_path(self, host: FrameHost) -> EmbeddedPage:
+    def study_path(self, host: FrameHost, path: str = "") -> EmbeddedPage:
         """Study Path's map, under its bundle's pane (ADR-107). It finds the running feature
-        by name, so it is drawn whether the feature runs or not, and says which."""
+        by name, so it is drawn whether the feature runs or not, and says which.
+
+        A bundle with Study Path settings of its own draws its own path's map (``path``, its
+        id, ADR-128); any other, the default path's.
+        """
         from omnia.gui.samples.sample.interview_prep.study_path.page import (
             StudyPathPage,
         )
 
-        return StudyPathPage(host)
+        return StudyPathPage(host, path=path) if path else StudyPathPage(host)
 
     def under_forms(self) -> dict[str, Any]:
         """Each feature whose pane draws a page of its own UNDER its settings form, and how to
