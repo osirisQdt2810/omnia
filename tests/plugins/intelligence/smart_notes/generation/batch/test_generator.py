@@ -982,3 +982,112 @@ class TestGeneratedBeforeWritten:
         )
 
         assert used == [1]
+
+
+class TestANarrowedRunJudgesOnlyItsFields:
+    """A Browser job narrowed to some fields clears a status tag only when it judged them all.
+
+    It cleared them on every note it wrote: a run for Definition wiped ``blocked`` off notes
+    still blocked on Image, so ``tag:omnia::gen::*`` stopped finding them.
+    """
+
+    def _full(self) -> SmartNotesSettings:
+        return SmartNotesSettings(
+            note_types=[
+                SmartNotesNoteTypeConfig(
+                    note_type="Basic",
+                    base_field="Word",
+                    fields=[
+                        SmartNotesFieldConfig(
+                            field="Def",
+                            enabled=True,
+                            type="text",
+                            prompt="define {{Word}}",
+                        ),
+                        SmartNotesFieldConfig(
+                            field="Image",
+                            enabled=True,
+                            type="text",
+                            prompt="draw {{Word}}",
+                        ),
+                    ],
+                )
+            ],
+            regenerate_when_batching=False,
+        )
+
+    def _note(self, tags, **fields):
+        note = FakeNote(1, "Basic", {"Word": "cat", "Def": "", "Image": "", **fields})
+        note.tags = list(tags)
+        return note
+
+    def _run(self, monkeypatch, note, picked=None, *, results=(), failed=()):
+        """Run ``note`` through a batch for ``picked`` (every field when ``None``)."""
+        from omnia.plugins.intelligence.smart_notes.generation.browser import (
+            GenerateJob,
+        )
+
+        fake = FakeCompat({note.id: note})
+        patch_compat(monkeypatch, fake)
+        full = self._full()
+        if picked is None:
+            gen = BatchGenerator(CannedService(results, (), failed), full)
+        else:
+            job = GenerateJob.new("learner", ["Basic"], picked, [note.id])
+            narrowed = job.settings_for(full)
+            gen = BatchGenerator(CannedService(results, (), failed), narrowed, full)
+        plans, _skipped = gen._build_plans([note.id])
+        gen._writes.apply(gen._run_cohort(plans, force_overwrite=False))
+        return plans[0]
+
+    def _made(self, field):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldRule
+        from omnia.plugins.intelligence.smart_notes.engine import GenerationResult
+
+        return [
+            (
+                SmartNotesFieldRule(target_field=field),
+                GenerationResult("text", text="x"),
+            )
+        ]
+
+    def test_a_note_blocked_on_another_field_keeps_blocked(self, monkeypatch):
+        note = self._note(["vocab", "omnia::gen::blocked"])
+
+        plan = self._run(monkeypatch, note, ["Def"], results=self._made("Def"))
+
+        assert not plan.whole_note
+        assert text_of(note, "Def") == "x"
+        assert note.tags == ["vocab", "omnia::gen::blocked"]
+
+    def test_a_narrowed_run_still_adds_the_tag_of_a_field_it_judged(self, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.engine import FailedField
+
+        note = self._note(["omnia::gen::blocked"])
+
+        self._run(
+            monkeypatch,
+            note,
+            ["Def"],
+            failed=[FailedField("Def", "ai: HTTP 401", "error")],
+        )
+
+        assert sorted(note.tags) == ["omnia::gen::blocked", "omnia::gen::failed"]
+
+    def test_a_note_failed_on_the_field_regenerated_loses_failed(self, monkeypatch):
+        note = self._note(["omnia::gen::failed"], Image="<img src='cat.png'>")
+
+        plan = self._run(monkeypatch, note, ["Def"], results=self._made("Def"))
+
+        assert plan.whole_note  # every field it left out is filled
+        assert note.tags == []
+
+    def test_a_full_run_still_judges_the_whole_note(self, monkeypatch):
+        note = self._note(["omnia::gen::blocked"])
+
+        plan = self._run(
+            monkeypatch, note, results=self._made("Def") + self._made("Image")
+        )
+
+        assert plan.whole_note
+        assert note.tags == []
