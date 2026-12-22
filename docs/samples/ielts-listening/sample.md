@@ -57,7 +57,9 @@
     "answer_grading": {
       "cards": {
         "Catch": {
-          "threshold": 1.0
+          "threshold": 1.0,
+          "again_threshold": 0.97,
+          "case_sensitive": false
         },
         "Exam": {
           "choice_good_from": 0.8,
@@ -107,8 +109,8 @@
     {
       "card": "Catch",
       "feature": "Answer Grading",
-      "setting": "On; for the Catch card: Pass mark 1.0",
-      "why": "As in the test, one wrong letter makes the answer wrong."
+      "setting": "On; for the Catch card: Pass mark 1.0, Again below 0.97, Case counts off",
+      "why": "As in the test, one wrong letter makes the answer wrong (Again) and a capital letter does not count; typed right with the first and last letters shown, it is Hard."
     },
     {
       "card": "Exam",

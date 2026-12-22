@@ -47,6 +47,12 @@
   "settings": {
     "answer_grading": {
       "cards": {
+        "Ask": {
+          "again_ease": "no",
+          "fail_ease": "no",
+          "pass_ease": "no",
+          "high_ease": "no"
+        },
         "Exam": {
           "choice_good_from": 0.95,
           "choice_hard_from": 0.79,
@@ -132,6 +138,12 @@
       "feature": "Conversation View",
       "setting": "On (set up by Install): 💬 shows a Part 2 card with its Part 3 questions, a question with its follow-ups, and an Exam's questions; ▶ runs them aloud",
       "why": "You practise the discussion as the examiner leads it."
+    },
+    {
+      "card": "Ask",
+      "feature": "Answer Grading",
+      "setting": "For the Ask card: every Typing band set to No (set up by Install); a pick is still graded",
+      "why": "Voice Answer types what you said into the box and grades the key phrases in it; the box's letter-by-letter comparison never replaces that grade, whatever the grading order."
     },
     {
       "card": "Exam",

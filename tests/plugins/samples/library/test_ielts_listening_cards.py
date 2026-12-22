@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent, reports_quiz
 from omnia.core.reviewer.web_injector import parse_message
 from tests.conftest import REPO_ROOT
@@ -910,11 +912,56 @@ class TestTheFeaturePresets:
     def test_catch_passes_only_when_exact_and_the_exam_has_its_bands(self):
         settings = self._settings("answer_grading")
 
-        exam = settings.for_note_type(77, "Exam")
-        assert settings.for_note_type(77, "Catch").threshold == 1.0
+        exam, catch = (settings.for_note_type(77, c) for c in ("Exam", "Catch"))
+        assert (catch.threshold, catch.again_threshold) == (1.0, 0.97)
+        assert not catch.case_sensitive and exam.case_sensitive
         assert (exam.choice_good_from, exam.choice_hard_from) == (0.8, 0.65)
         assert exam.choice_slow_seconds == 0
         assert all(settings.enabled_for(77, card) for card in self._CARDS)
+
+    @pytest.mark.parametrize(
+        ("typed", "key", "cued", "grade"),
+        [
+            ("Thursday", "Thursday", False, "Good"),
+            ("thursday", "Thursday", False, "Good"),  # case does not count
+            ("Thursday", "Thursday", True, "Hard"),  # right, with letters shown
+            ("Thursdy", "Thursday", False, "Again"),  # the test marks it wrong
+            ("amphitheatre", "amphitheater", False, "Again"),
+            ("Thursdy", "Thursday", True, "Again"),
+        ],
+    )
+    def test_a_misspelling_is_again_and_a_cued_right_answer_hard(
+        self, typed, key, cued, grade
+    ):
+        # The Again mark sits at 1 − the first-and-last cue's help deduction: a right answer
+        # typed from Catch's cue (0.97) is Hard; one letter wrong in an answer of up to 16
+        # letters falls under it.
+        import difflib
+
+        from omnia.core.reviewer.ease_pipeline import EASE_NAMES
+        from omnia.plugins.grading.answer_grading.scoring.comparison import (
+            GradingBands,
+        )
+        from omnia.plugins.reviewing.word_mastery.quiz.hints import (
+            DEFAULT_PENALTIES,
+            HintStyle,
+        )
+
+        catch = self._settings("answer_grading").for_note_type(77, "Catch")
+        penalty = DEFAULT_PENALTIES[HintStyle.FIRST_LAST]
+        assert _sample().manifest.word_mastery.templates["Catch"]["cue_style"] == (
+            HintStyle.FIRST_LAST.value
+        )
+        assert catch.again_threshold == round(1 - penalty, 4)
+        # Anki's two lines, scored caselessly: what both share counts twice.
+        same = difflib.SequenceMatcher(None, typed.lower(), key.lower())
+        right = sum(block.size for block in same.get_matching_blocks())
+        ratio = 2 * right / (len(typed) + len(key))
+        score = ratio * (1 - penalty) if cued else ratio
+
+        ease = GradingBands.from_settings(catch).ease_for(score)
+
+        assert str(EASE_NAMES[ease]) == grade
 
     def test_voice_answer_listens_on_echo_only_hands_free(self):
         settings = self._settings("voice_answer")

@@ -1384,6 +1384,29 @@ class TestTheFeaturePresets:
 
         assert str(EASE_NAMES[bands_of.ease_for(share)]) == grade
 
+    @pytest.mark.parametrize("ratio", [0.0, 0.3, 0.7, 1.0])
+    def test_on_ask_the_typed_comparison_never_grades_a_pick_still_does(self, ratio):
+        # Memory Stages adds a box to Ask (its answer field is KeyPhrases) and Voice Answer
+        # types the whole spoken answer into it: compared letter by letter with the key
+        # phrases it would grade a right answer low. With every Typing band off on Ask, only
+        # Voice Answer's grade of the key phrases said counts, whatever the grading order.
+        from omnia.core.reviewer.answer_events import CHOICE
+        from omnia.core.reviewer.ease_pipeline import EASE_NAMES
+        from omnia.plugins.grading.answer_grading.scoring.choice import ChoiceBands
+        from omnia.plugins.grading.answer_grading.scoring.comparison import (
+            GradingBands,
+        )
+
+        settings = self._settings("answer_grading")
+        ask = settings.for_note_type(77, "Ask")
+        pick = ChoiceBands.from_settings(ask).grade(AnswerEvent(1, CHOICE, 1, 1, 2000))
+
+        assert GradingBands.from_settings(ask).ease_for(ratio) is None
+        assert str(EASE_NAMES[pick]) == "Good"
+        for card in ("Shadow", "Talk", "Exam"):
+            typed = GradingBands.from_settings(settings.for_note_type(77, card))
+            assert typed.ease_for(ratio) is not None, card
+
     def test_voice_answer_hears_ask_shadow_and_talk_never_the_exam(self):
         settings = self._settings("voice_answer")
         ask, shadow, talk = (
