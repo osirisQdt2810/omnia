@@ -109,6 +109,34 @@ class TestTheFeatureDeclaration:
             SampleFeatureDecl.all_from({"x": {"members": {"vocab": "learn"}}})
 
 
+class TestABundlesOwnSettings:
+    """ADR-128: ``features.<id>.settings``, the bundle's own feature-wide defaults."""
+
+    def test_are_read_as_written_with_a_key_this_build_does_not_know(self):
+        (decl,) = SampleFeatureDecl.all_from(
+            {"study_path": {"settings": {"learned_share": 0.8, "later_key": [1]}}}
+        )
+
+        assert decl.settings == {"learned_share": 0.8, "later_key": [1]}
+
+    def test_absent_they_are_none(self):
+        (decl,) = SampleFeatureDecl.all_from({"study_path": {}})
+
+        assert decl.settings == {}
+
+    def test_a_member_entry_carries_none_of_them(self):
+        (decl,) = SampleFeatureDecl.all_from(
+            {"study_path": {"settings": {"a": 1}, "members": {"vocab": {}}}}
+        )
+
+        assert decl.for_member("vocab").settings == {}
+
+    @pytest.mark.parametrize("settings", [["learned_share"], "0.8", 3])
+    def test_they_must_be_an_object(self, settings):
+        with pytest.raises(ManifestError, match="'settings' must be an object"):
+            SampleFeatureDecl.all_from({"study_path": {"settings": settings}})
+
+
 class TestTheCatalog:
     def test_lists_the_bundle_and_keeps_its_members(self, root):
         write_bundle(root)

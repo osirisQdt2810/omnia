@@ -146,3 +146,62 @@ class TestTheScope:
         assert scope.is_empty
         assert not scope.applies_to(_SAMPLE)
         assert scope.entry_for(_SAMPLE) == EchoNoteType()
+
+
+def _bundled(stored=None, bundles=None, bundle_of=None) -> FeatureScopeResolver:
+    return FeatureScopeResolver(
+        Echo,
+        {_SAMPLE: _DECL, "Bundle note": SampleFeatureDecl("echo")},
+        stored or {},
+        bundles={"prep": {"prefix": "b::"}} if bundles is None else bundles,
+        bundle_of={"Bundle note": "prep"} if bundle_of is None else bundle_of,
+    )
+
+
+class TestABundlesOwnSettings:
+    """ADR-128: its declared settings under its stored block, for its note types alone."""
+
+    def test_its_note_types_read_them_the_others_the_sections(self):
+        scope = _bundled({"prefix": "flat::"}).scope()
+
+        assert scope.settings_for("Bundle note").prefix == "b::"
+        assert scope.settings_for(_SAMPLE).prefix == "flat::"
+        assert scope.settings_for("Basic").prefix == "flat::"
+        assert scope.settings.prefix == "flat::"
+
+    def test_the_stored_block_layers_over_what_it_declares(self):
+        stored = {"bundles": {"prep": {"field_a": "Mine", "later": 1}}}
+
+        settings = _bundled(stored).scope().bundles["prep"]
+
+        assert (settings.prefix, settings.field_a) == ("b::", "Mine")
+        assert settings.dict()["later"] == 1
+
+    def test_a_block_that_does_not_parse_reads_as_what_it_declares(self, caplog):
+        stored = {"bundles": {"prep": {"prefix": {"not": "text"}}}}
+
+        assert _bundled(stored).scope().settings_for("Bundle note").prefix == "b::"
+        assert "for the bundle 'prep' do not parse" in caplog.text
+
+    @pytest.mark.parametrize("bundles", ["broken", {"prep": "yes"}])
+    def test_a_block_or_map_that_is_not_a_table_reads_as_none(self, bundles):
+        scope = _bundled({"bundles": bundles}).scope()
+
+        assert scope.settings_for("Bundle note").prefix == "b::"
+        assert scope.applies_to(_SAMPLE)
+
+    def test_what_it_declares_not_parsing_raises_for_the_host_to_log(self):
+        with pytest.raises(ValidationError):
+            _bundled(bundles={"prep": {"prefix": {"not": "text"}}}).scope()
+
+    def test_a_note_type_of_a_bundle_it_was_not_given_reads_the_sections(self):
+        scope = _bundled(bundle_of={"Bundle note": "gone"}).scope()
+
+        assert scope.bundle_of == {}
+        assert scope.settings_for("Bundle note").prefix == "p::"
+
+    def test_without_bundles_the_scope_has_none(self):
+        scope = _resolver().scope()
+
+        assert (scope.bundles, scope.bundle_of) == ({}, {})
+        assert scope.settings_for(_SAMPLE) is scope.settings

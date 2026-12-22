@@ -221,3 +221,111 @@ class TestABundleDeclares:
         found = FeatureDeclarations(bundled, repo, ["Vocab"]).declared(Echo)
 
         assert list(found) == ["Vocab"]
+
+
+class TestABundleWithItsOwnSettings:
+    """ADR-128: a bundle that declares ``settings`` runs the feature with settings of its own."""
+
+    @pytest.fixture
+    def bundled(self, tmp_path) -> SampleCatalog:
+        from tests.plugins.samples.library.library_fakes import write_bundle
+
+        _another(tmp_path, "vocab", "Vocab")
+        _another(tmp_path, "speak", "Speak")
+        _another(tmp_path, "words", "Words")
+        features = {
+            "echo": {
+                "settings": {"prefix": "b::"},
+                "members": {"vocab": {}, "speak": {}},
+            }
+        }
+        write_bundle(
+            tmp_path, "prep", ("vocab", "speak"), manifest={"features": features}
+        )
+        write_bundle(
+            tmp_path,
+            "pair",
+            ("words",),
+            manifest={"title": "Pair", "features": {"echo": {"members": {}}}},
+        )
+        return SampleCatalog(tmp_path)
+
+    @staticmethod
+    def _repo(*records: str, **sections) -> FakeRepo:
+        installed = {
+            sample_id: {"version": "1.0.0", "note_type": note_type, "tools": {}}
+            for sample_id, note_type in (r.split("=") for r in records)
+        }
+        return FakeRepo({"sample_library": {"installed": installed}, **sections})
+
+    def test_only_an_installed_bundle_has_them(self, bundled):
+        names = ["Vocab", "Speak", "Words"]
+        alone = self._repo("vocab=Vocab", "speak=Speak")
+        installed = self._repo("prep=", "pair=", "vocab=Vocab", "speak=Speak")
+
+        assert FeatureDeclarations(bundled, alone, names).bundle_settings(Echo) == {}
+        assert FeatureDeclarations(bundled, installed, names).bundle_settings(Echo) == {
+            "prep": {"prefix": "b::"}
+        }
+
+    def test_its_installed_members_note_types_are_its_own(self, bundled):
+        repo = self._repo("prep=", "pair=", "vocab=Vocab", "words=Words")
+
+        found = FeatureDeclarations(bundled, repo, ["Vocab", "Words"]).bundle_of(Echo)
+
+        # Speak is not in the collection; Words' bundle declares no settings of its own.
+        assert found == {"Vocab": "prep"}
+
+    def test_what_it_declares_is_read_whether_installed_or_not(self, bundled):
+        declarations = FeatureDeclarations(bundled, FakeRepo(), [])
+
+        assert declarations.own_settings(Echo, "prep") == {"prefix": "b::"}
+        assert declarations.own_settings(Echo, "pair") == {}
+        assert declarations.own_settings(Echo, "vocab") == {}
+        assert declarations.own_settings(Echo, "gone") == {}
+
+    def test_its_note_types_run_with_them_the_others_with_the_sections(self, bundled):
+        repo = self._repo(
+            "prep=",
+            "vocab=Vocab",
+            echo={
+                "prefix": "flat::",
+                "bundles": {"prep": {"field_a": "x"}},
+                "note_types": {"Basic": {"enabled": True}},
+            },
+        )
+
+        scope = (
+            FeatureDeclarations(bundled, repo, ["Vocab", "Basic"])
+            .resolver(Echo)
+            .scope()
+        )
+
+        assert scope.settings_for("Vocab").prefix == "b::"
+        assert scope.settings_for("Vocab").field_a == "x"
+        assert scope.settings_for("Basic").prefix == "flat::"
+
+    def test_a_note_type_another_sample_declared_first_stays_its(self, tmp_path):
+        from tests.plugins.samples.library.library_fakes import write_bundle
+
+        write_sample(
+            tmp_path,
+            "alpha",
+            manifest={"title": "Alpha", "features": _ECHO},
+            note_type={
+                "name": "Vocab",
+                "fields": FIELDS,
+                "templates": TEMPLATES,
+                "css": "",
+            },
+            entry={"note_type": "Vocab", "fields": []},
+        )
+        _another(tmp_path, "vocab", "Vocab")
+        features = {"echo": {"settings": {"prefix": "b::"}, "members": {"vocab": {}}}}
+        write_bundle(tmp_path, "prep", ("vocab",), manifest={"features": features})
+        repo = self._repo("prep=", "vocab=Vocab")
+
+        declarations = FeatureDeclarations(SampleCatalog(tmp_path), repo, ["Vocab"])
+
+        assert declarations.declared(Echo)["Vocab"].note_type == {"field_a": "Meaning"}
+        assert declarations.bundle_of(Echo) == {}

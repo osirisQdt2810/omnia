@@ -13,6 +13,10 @@ keys of the same names (what the feature read before it had entries: only when t
 stored), the declaration's ``note_type`` defaults (on the sample's own note type) and the stored
 entry. Nothing is written: the stored keys are read as they are, whoever wrote them (ADR-010).
 
+A bundle may run the feature on its members with settings of its own (ADR-128): its declared
+``settings`` under the learner's block ``[<feature>].bundles.<bundle id>``. Its note types read
+those (:meth:`FeatureScope.settings_for`); every other note type reads the section's own.
+
 Pure: no ``aqt``/``anki`` import.
 """
 
@@ -37,6 +41,8 @@ logger = get_logger("sample_library")
 NOTE_TYPES_KEY = "note_types"
 #: The key of an entry that switches the feature on that note type.
 ENABLED_KEY = "enabled"
+#: The key of a feature section that holds each bundle's own settings, by bundle id.
+BUNDLES_KEY = "bundles"
 
 
 @dataclass(frozen=True)
@@ -48,11 +54,16 @@ class FeatureScope:
         entries: The effective entry of every note type the feature is ON for.
         fallback: The entry read for a note type with none: the entry model's defaults under
             the section's stored flat keys (a thread can hold notes of other note types).
+        bundles: Each installed bundle's own settings (the same model), by bundle id.
+        bundle_of: Which bundle's settings a note type reads, by note type; a note type not
+            here reads :attr:`settings`.
     """
 
     settings: PersistedModel
     entries: Mapping[str, PersistedModel] = field(default_factory=dict)
     fallback: Optional[PersistedModel] = None
+    bundles: Mapping[str, PersistedModel] = field(default_factory=dict)
+    bundle_of: Mapping[str, str] = field(default_factory=dict)
 
     def applies_to(self, note_type: str) -> bool:
         """Whether the feature runs on cards of ``note_type``."""
@@ -61,6 +72,11 @@ class FeatureScope:
     def entry_for(self, note_type: str) -> Optional[PersistedModel]:
         """``note_type``'s entry, or the fallback for a note type the feature is off on."""
         return self.entries.get(note_type, self.fallback)
+
+    def settings_for(self, note_type: str) -> PersistedModel:
+        """The feature-wide settings ``note_type`` runs with: its bundle's own, else the
+        section's."""
+        return self.bundles.get(self.bundle_of.get(note_type, ""), self.settings)
 
     @property
     def is_empty(self) -> bool:
@@ -77,6 +93,9 @@ class FeatureScopeResolver:
         declared: Mapping[str, SampleFeatureDecl],
         stored: Mapping[str, Any],
         legacy_enabled: Optional[bool] = None,
+        *,
+        bundles: Optional[Mapping[str, Mapping[str, Any]]] = None,
+        bundle_of: Optional[Mapping[str, str]] = None,
     ) -> None:
         """Hold what the decision is made from.
 
@@ -87,18 +106,27 @@ class FeatureScopeResolver:
             stored: The feature's raw config section, as stored (unvalidated).
             legacy_enabled: The ``enabled`` flag stored for the plugin the feature used to be,
                 or None when none is stored.
+            bundles: Each installed bundle with settings of its own: its declared settings,
+                by bundle id.
+            bundle_of: Which of those bundles each note type belongs to.
         """
         self._feature = feature
         self._declared = dict(declared)
         self._stored = dict(stored)
         self._legacy_enabled = legacy_enabled
+        self._bundles = dict(bundles or {})
+        self._bundle_of = {
+            name: bundle
+            for name, bundle in (bundle_of or {}).items()
+            if bundle in self._bundles
+        }
 
     def scope(self) -> FeatureScope:
         """The feature's settings and the entries of the note types it is on.
 
         Raises:
             pydantic.ValidationError: The feature-wide settings do not parse (the host logs it
-                and leaves that one feature off).
+                and leaves that one feature off), or a bundle's declared ones do not.
         """
         settings = self._feature.config_model.parse_obj(self._flat())
         entries = {
@@ -106,7 +134,33 @@ class FeatureScopeResolver:
             for name, entry in self.rows().items()
             if getattr(entry, ENABLED_KEY, False)
         }
-        return FeatureScope(settings, entries, self.fallback())
+        bundles = {bundle: self.bundle_settings(bundle) for bundle in self._bundles}
+        return FeatureScope(
+            settings, entries, self.fallback(), bundles, dict(self._bundle_of)
+        )
+
+    def bundle_settings(self, bundle: str) -> PersistedModel:
+        """Bundle ``bundle``'s own settings: its declared ones under its stored block.
+
+        A stored block that does not parse is read as none (logged) and kept as it is, like an
+        entry: the bundle then runs on what it declares.
+
+        Raises:
+            pydantic.ValidationError: What the bundle declares does not parse (shipped data).
+        """
+        declared = self._bundles.get(bundle, {})
+        stored = self._stored_bundles().get(bundle)
+        if stored is not None:
+            try:
+                return self._feature.config_model.parse_obj({**declared, **stored})
+            except ValidationError:
+                logger.warning(
+                    "sample_library: %s's settings for the bundle %r do not parse; "
+                    "read as its declared ones",
+                    self._feature.id,
+                    bundle,
+                )
+        return self._feature.config_model.parse_obj(dict(declared))
 
     def rows(self) -> dict[str, PersistedModel]:
         """The effective entry, ``enabled`` resolved, of every declared or stored note type.
@@ -189,9 +243,22 @@ class FeatureScopeResolver:
             return {}
         return keys
 
+    def _stored_bundles(self) -> dict[str, Mapping[str, Any]]:
+        """The stored bundle blocks that are tables; anything else reads as no block."""
+        stored = self._stored.get(BUNDLES_KEY)
+        if not isinstance(stored, Mapping):
+            return {}
+        return {
+            str(bundle): block
+            for bundle, block in stored.items()
+            if isinstance(block, Mapping)
+        }
+
     def _flat(self) -> dict[str, Any]:
-        """The section for the feature-wide model; a ``note_types`` that is not a map aside."""
+        """The section for the feature-wide model; a ``note_types`` or ``bundles`` that is not
+        a map aside."""
         flat = dict(self._stored)
-        if not isinstance(flat.get(NOTE_TYPES_KEY, {}), Mapping):
-            flat.pop(NOTE_TYPES_KEY)
+        for key in (NOTE_TYPES_KEY, BUNDLES_KEY):
+            if not isinstance(flat.get(key, {}), Mapping):
+                flat.pop(key)
         return flat
