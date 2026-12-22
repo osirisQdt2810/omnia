@@ -33,8 +33,10 @@
  *   - The hold (MediaWatch.hold_script): while window.__omniaHoldMedia is set, a play() the
  *     template asks for is deferred, in order, until release() (or the hold's own safety
  *     timeout), so something Anki's player says first (Voice Answer's spoken verdict and its
- *     pause) is not talked over by the card's own audio. A deferred play reaches the tracker
- *     only when it really starts, so busy/idle stay true to what is heard.
+ *     pause) is not talked over by the card's own audio. An element that starts by itself
+ *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
+ *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
+ *     (a new side is on screen) drops what is held without playing it.
  */
 (function (plugin) {
   "use strict";
@@ -135,11 +137,17 @@
     HTMLMediaElement.prototype.play = function () {
       var el = this, args = arguments;
       if (window.__omniaHoldMedia) {
-        // Held: this play waits for release(), and keeps its place after the earlier ones.
+        // Held: this play waits for release(), and keeps its place after the earlier ones;
+        // dropped by cancel(), it fails as a play the page interrupted does.
         return new Promise(function (resolve, reject) {
-          W.deferred.push(function () {
-            track(el);
-            Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
+          W.deferred.push({
+            start: function () {
+              track(el);
+              Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
+            },
+            drop: function () {
+              reject(new Error("The play() request was interrupted"));
+            },
           });
         });
       }
@@ -156,28 +164,52 @@
       }
       W.holdTimer = setTimeout(W.release, ms);
     };
-    // Let the held plays go, in the order they were asked for.
-    W.release = function () {
+    // End the hold; what was held is handed over, in the order it was asked for.
+    function unhold() {
       window.__omniaHoldMedia = false;
       if (W.holdTimer) {
         clearTimeout(W.holdTimer);
         W.holdTimer = null;
       }
-      W.deferred.splice(0, W.deferred.length).forEach(function (start) {
-        start();
+      return W.deferred.splice(0, W.deferred.length);
+    }
+    // Let the held plays go, in the order they were asked for.
+    W.release = function () {
+      unhold().forEach(function (held) {
+        held.start();
+      });
+    };
+    // A new side is on screen: the previous side's held plays never start.
+    W.cancel = function () {
+      unhold().forEach(function (held) {
+        held.drop();
       });
     };
 
     // Path 2: capture-phase document listener for in-DOM playback that bypasses JS play()
     // (autoplay attribute). addPlaying immediately — the per-element listener attached this
     // tick may miss the very event that's mid-flight.
+    // While held, such an element is paused at once and waits its turn like a held play().
     document.addEventListener(
       "play",
       function (e) {
-        if (isMedia(e.target)) {
-          track(e.target);
-          addPlaying(e.target);
+        var el = e.target;
+        if (!isMedia(el)) {
+          return;
         }
+        if (window.__omniaHoldMedia) {
+          el.pause();
+          W.deferred.push({
+            start: function () {
+              track(el);
+              Promise.resolve(origPlay.call(el)).catch(function () {});
+            },
+            drop: function () {},
+          });
+          return;
+        }
+        track(el);
+        addPlaying(el);
       },
       true
     );

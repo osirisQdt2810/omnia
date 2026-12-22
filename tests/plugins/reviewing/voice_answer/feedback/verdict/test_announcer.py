@@ -281,12 +281,14 @@ class TestTheTemplatesOwnAudioWaits:
         announcer.reset()
         assert len(ran) == 1
 
-    def test_a_new_side_lets_them_go(self, tmp_path):
+    def test_a_new_side_drops_them_unplayed(self, tmp_path):
         announcer, _card, ran = self._said(tmp_path)
 
         announcer.reset()
 
-        assert len(ran) == 1
+        assert ran == [
+            "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.cancel(); }"
+        ]
 
     def test_nothing_is_held_without_a_verdict(self, tmp_path):
         ran: list[str] = []

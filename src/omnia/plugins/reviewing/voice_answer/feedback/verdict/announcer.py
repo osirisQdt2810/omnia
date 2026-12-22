@@ -176,12 +176,14 @@ class VerdictAnnouncer:
 
     def reset(self, *_args: Any) -> None:
         """A new side is on screen: nothing from a previous sequence is still ahead of a click,
-        and nothing the template asked for is held."""
+        and what the template asked for on the side before is dropped, never played here.
+        """
         self._queued = []
         self._card = None
         if self._said_first:
             self._said_first = 0
-            self._release()
+            if self._run_js is not None:
+                self._run_js(MediaWatch.cancel_script())
 
     def clip_ended(self, *_args: Any) -> None:
         """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order);
