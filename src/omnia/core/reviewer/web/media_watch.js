@@ -36,8 +36,7 @@
  *     pause) is not talked over by the card's own audio. An element that starts by itself
  *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
  *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
- *     (a new side is on screen) drops what the previous side held without playing it, and
- *     starts what the new side's own page asked for while the hold still stood.
+ *     (a new side is on screen, or the reviewer closes) drops what is held without playing it.
  */
 (function (plugin) {
   "use strict";
@@ -142,13 +141,18 @@
         // dropped by cancel(), it fails as a play the page interrupted does.
         return new Promise(function (resolve, reject) {
           W.deferred.push({
-            el: el,
             start: function () {
               track(el);
               Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
             },
             drop: function () {
-              reject(new Error("The play() request was interrupted"));
+              // As a browser's own interrupted play() fails: a DOMException named AbortError.
+              var msg = "The play() request was interrupted";
+              reject(
+                typeof DOMException === "function"
+                  ? new DOMException(msg, "AbortError")
+                  : new Error(msg)
+              );
             },
           });
         });
@@ -181,16 +185,10 @@
         held.start();
       });
     };
-    // A new side is on screen: the previous side's held plays never start. A play asked for
-    // by the NEW side's own page (its element is in the document: the old side's were
-    // replaced) was only caught by the hold still standing while it rendered: it starts.
+    // A new side is on screen, or the reviewer is closing: what was held never starts.
     W.cancel = function () {
       unhold().forEach(function (held) {
-        if (held.el && held.el.isConnected) {
-          held.start();
-        } else {
-          held.drop();
-        }
+        held.drop();
       });
     };
 
@@ -208,7 +206,6 @@
         if (window.__omniaHoldMedia) {
           el.pause();
           W.deferred.push({
-            el: el,
             start: function () {
               track(el);
               Promise.resolve(origPlay.call(el)).catch(function () {});

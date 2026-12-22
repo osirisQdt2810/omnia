@@ -55,5 +55,5 @@ class MediaWatch:
 
     @staticmethod
     def cancel_script() -> str:
-        """End the hold and drop the held plays unplayed (a new side is on screen)."""
+        """End the hold and drop the held plays unplayed (a new side, or the reviewer closes)."""
         return "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.cancel(); }"

@@ -200,23 +200,22 @@ class TestTheHold:
         # Never the previous side's audio; the next play is not held any more.
         assert (dropped, later) == ([], ["word"])
 
-    def test_a_new_side_starts_what_its_own_page_asked_for(self, run_in_page):
-        """The hold still stood while the next side rendered: that side's own element (in the
-        document) starts; the previous side's (replaced, out of the document) does not.
-        """
+    def test_closing_the_reviewer_drops_what_is_held_still_in_the_page(
+        self, run_in_page
+    ):
+        """``reviewer_will_end`` cancels while the answer side is still the live document: its
+        held element is still in the page, and must not start as the learner leaves."""
         (played,) = run_in_page(
             _MEDIA,
             _PLAYED,
             MediaWatch.script("voice_answer"),
             MediaWatch.hold_script(3.5),
-            "var old = named('definition'); old.play().catch(function () {});",
-            "old.parentNode.removeChild(old);",
-            "var fresh = named('question'); fresh.play();",
+            "named('definition').play().catch(function () {});",
             MediaWatch.cancel_script(),
             "tick(); out.push(started.slice());",
         )
 
-        assert played == ["question"]
+        assert played == []
 
     def test_an_autoplaying_element_waits_its_turn_too(self, run_in_page):
         held, released = run_in_page(
