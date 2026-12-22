@@ -11,17 +11,24 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "changes": [
     {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "en": [
-        "The Exam card's back now shows the model answers, folded under your ratings: each question of the test, then its band-8 answer with the key phrases marked and ▶ to hear it.",
         "Smart Notes makes Answer audio only on notes with an Answer and Parts audio only on notes with Parts, so exam notes and questions without Parts are no longer tagged omnia::gen::blocked. A note tagged before loses the tag the next time you generate its audio."
       ],
       "vi": [
-        "Mặt sau của thẻ Exam giờ hiện các câu trả lời mẫu, gập lại bên dưới phần bạn tự chấm: từng câu hỏi của bài thi, rồi câu trả lời band 8 của nó với các cụm từ khóa được đánh dấu và ▶ để nghe.",
         "Smart Notes chỉ tạo Answer audio trên note có Answer và Parts audio trên note có Parts, nên note bài thi và các câu hỏi không có Parts không còn bị gắn tag omnia::gen::blocked. Note đã bị gắn tag trước đó sẽ được gỡ tag ở lần tới bạn tạo audio cho nó."
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "en": [
+        "The Exam card's back now shows the model answers, folded under your ratings: each question of the test, then its band-8 answer with the key phrases marked and ▶ to hear it."
+      ],
+      "vi": [
+        "Mặt sau của thẻ Exam giờ hiện các câu trả lời mẫu, gập lại bên dưới phần bạn tự chấm: từng câu hỏi của bài thi, rồi câu trả lời band 8 của nó với các cụm từ khóa được đánh dấu và ▶ để nghe."
       ]
     },
     {

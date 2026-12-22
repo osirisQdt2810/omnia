@@ -11,17 +11,24 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "changes": [
+    {
+      "version": "1.0.2",
+      "en": [
+        "IELTS Listening 1.0.1 and IELTS Speaking 1.0.2: Smart Notes makes each audio only on the notes it is for, so a note is no longer tagged omnia::gen::blocked for audio it is not meant to have. Generate its audio once more to clear an old tag."
+      ],
+      "vi": [
+        "IELTS Listening 1.0.1 và IELTS Speaking 1.0.2: Smart Notes chỉ tạo mỗi audio trên những note dành cho nó, nên note không còn bị gắn tag omnia::gen::blocked vì audio không dành cho nó. Tạo lại audio của note một lần để gỡ tag cũ."
+      ]
+    },
     {
       "version": "1.0.1",
       "en": [
-        "IELTS Speaking 1.0.1: the Exam card's back shows the model answers after you rate yourself, each question with its band-8 answer and the key phrases marked.",
-        "IELTS Listening 1.0.1 and IELTS Speaking 1.0.1: Smart Notes makes each audio only on the notes it is for, so a note is no longer tagged omnia::gen::blocked for audio it is not meant to have. Generate its audio once more to clear an old tag."
+        "IELTS Speaking 1.0.1: the Exam card's back shows the model answers after you rate yourself, each question with its band-8 answer and the key phrases marked."
       ],
       "vi": [
-        "IELTS Speaking 1.0.1: mặt sau của thẻ Exam hiện các câu trả lời mẫu sau khi bạn tự chấm, mỗi câu hỏi kèm câu trả lời band 8 của nó và các cụm từ khóa được đánh dấu.",
-        "IELTS Listening 1.0.1 và IELTS Speaking 1.0.1: Smart Notes chỉ tạo mỗi audio trên những note dành cho nó, nên note không còn bị gắn tag omnia::gen::blocked vì audio không dành cho nó. Tạo lại audio của note một lần để gỡ tag cũ."
+        "IELTS Speaking 1.0.1: mặt sau của thẻ Exam hiện các câu trả lời mẫu sau khi bạn tự chấm, mỗi câu hỏi kèm câu trả lời band 8 của nó và các cụm từ khóa được đánh dấu."
       ]
     },
     {
