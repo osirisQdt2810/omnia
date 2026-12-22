@@ -5886,3 +5886,30 @@ Keeps the learner's allow-list through the upgrade with one generic setting rath
 ### Alternatives considered
 - Writing an off scope for every other note type: floods the list and misses note types added later.
 
+## ADR-128: A bundle may run a sample feature with settings of its own; Study Path runs one path per bundle, learn → mock when nothing practices (amends ADR-040, ADR-107)
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-040, ADR-107)
+
+### Context
+Study Path was wired to one settings section, one three-stage path (learn → practice → mock) and one map, under Interview Prep's pane. A second course (IELTS) needs its own thresholds, daily caps and stage deck names, and has no practice note type: its Exam cards must wait on the lessons themselves. Interview Prep must keep behaving exactly as before.
+
+### Decision
+- **A bundle's own settings (generic seam).** A bundle's feature declaration may carry `settings`, its own feature-wide defaults (`features.<id>.settings`, any object; unknown keys ride along, ADR-010). Once the bundle is installed (recorded), its members' note types run with those defaults under the learner's block `[<feature>].bundles.<bundle id>` (`FeatureDeclarations.bundle_settings` / `bundle_of`, `FeatureScope.bundles` / `bundle_of` / `settings_for`); every other note type keeps the section's own settings. A note type two samples declare keeps the first one's. A stored block that does not parse reads as the bundle's declared settings (logged, kept); a `bundles` map that is not a table is ignored. Any sample feature gets this with no feature code; Study Path is the only user.
+- **Study Path per bundle.** `StudyPaths.of(scope)` makes one path per settings group: the default path (`""`, the section's settings, Interview Prep's pane) and one per bundle with settings of its own (its settings, its own `unlock_counter` inside its block, its map under `sample:<bundle id>`). A bundle path exists while its bundle is installed even with none of its note types on, so its pane says so.
+- **Two stages.** A path is three-stage when any of its note types or card templates plays practice; otherwise its Mock cards wait on the lessons (`PathGate(mock_waits_on=Role.LEARN)`: verdicts, deficits, statuses, the next unlock and the flow read the lessons). Practice roles added later make it three-stage again. Three-stage verdicts are unchanged (pinned by a regression table).
+- **One sweep, one undo step.** `SweepRound` reads and plans every path (`SweepJob` per path, split into read / decide / conclude), joins their plans into one write, and trims each path's plan to what was written. A marked card is a stray of the round only when no path plays it, and only the first path clears it.
+- **Panes.** A bundle's form edits its own block (merge; Undo takes it back) and opens on what it declares even before install; `StudyPathPage(path=…)` asks for its own path's map and organise, and draws only pushes naming its path (a push naming none — switched off — is for every map). The map's payload carries `stages` (2 | 3); a two-stage map leaves practice out of the strip, the stages and the rings.
+
+### Rationale
+Settings per bundle are declared data, so a course comes with sensible thresholds and deck names and no Python of its own; the scope seam keeps "which settings does this note type run with" in one pure place that the reviewer and the editor share. Deriving two stages from the roles avoids a setting the learner could get wrong.
+
+### Consequences
+- (+) A new course bundle brings its own Study Path by declaring `settings` and roles; Interview Prep is untouched.
+- (+) One undo step and one toast cover every path a sweep changed.
+- (−) The Features pane's Study Path tab still shows only the shared settings; a bundle's are edited on its own pane.
+- (−) A bundle's form still lists the practice settings, which a two-stage path ignores.
+
+### Alternatives considered
+- A `stages` setting per path (rejected: the roles already say it, and a mismatch would hold cards forever).
+- A separate Study Path feature id per bundle (rejected: one config section, one card hold owner and one `omsp` mark keep locks honest across courses).

@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-22 — Study Path per bundle: a bundle's own settings, map and two-stage path
+
+- **What:** a bundle may declare `features.<id>.settings`, its own feature-wide defaults; once installed, its members' note types run with them under `[<feature>].bundles.<bundle id>` (generic, `FeatureScope.settings_for`). Study Path runs one path per settings group (default path = Interview Prep's, unchanged; one per bundle with its own settings: thresholds, caps, stage decks, day counter, map pane `sample:<id>`). A path where nothing practices is learn → mock (`PathGate(mock_waits_on=LEARN)`). Every path is swept in one op, one undo step (`SweepRound`). A bundle's pane edits its own block and draws its own path's map.
+- **Why:** IELTS (phase 1, PR 2) needs its own thresholds and deck names, and its Exam cards wait on lessons with no practice note type; Interview Prep had to stay as it is.
+- **Files:** `library/catalog/declarations.py` (`SampleFeatureDecl.settings`), `sample/{declarations,scope}.py` (`bundle_settings`, `bundle_of`, `own_settings`, `FeatureScope.bundles`, `merged_bundles`), `study_path/{bundles,service,config}.py`, `rules/{gate,planner}.py`, `sweep/{job,round,runner}.py`, `report/{builder,flow}.py`; `gui/samples/library/{feature_settings,pane}.py`, `gui/shell/settings/ops/{pane_pages,samples}.py`, `study_path/{page.py,web/page.js}`; ADR-128; study-path guide (EN/VI).
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/gui/shell/settings/test_dialog_samples.py`; the manifest shape: `"features": {"study_path": {"settings": {...}, "members": {"<member>": {"role": "learn", "card_roles": {"Exam": "mock"}}}}}`.
+- **Notes / rollback:** no bundle declares settings yet (IELTS lands in PR 2), so nothing changes for a learner today. The Features pane still edits only the shared settings; a bundle form still shows the practice fields a two-stage path ignores.
+
 ## 2026-12-22 — A feature may run only on the note types it lists (`run_unlisted`)
 
 - **What:** a per-feature switch at the foot of **Note types / cards**, "Run on other note types" (`run_unlisted`, default on). Off: a note type with no stored scope, and its cards, are off; stored scopes follow their own switch.

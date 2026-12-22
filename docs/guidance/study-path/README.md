@@ -74,6 +74,9 @@ practice note waits. A few days later the three lessons are secure: the note at 
 - **Two computers** can each open the day's number before they sync.
 - **Conversation View** shows the same locks on an interview conversation's steps: a step still
   held is dimmed with why, and a topic chip there opens this pane on that topic.
+- **A course with a path of its own**: a sample bundle that brings its own Study Path settings
+  keeps them, and its map, in its own pane. When none of its note types is for practice, its
+  Mock cards wait for the lessons themselves.
 
 ## When something looks wrong
 
