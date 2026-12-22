@@ -9,7 +9,8 @@ saved as it changes, with Undo — and reads its study guide in place, one tab p
 
 A bundle (ADR-107) is one pane for its members: its status sums theirs, its buttons install and
 update them all, and it lists them; a member keeps its pane (its guide, its own features), found
-by search, which sends the learner to its bundle to install or update it.
+by search, which sends the learner to its bundle to install or update it. A member that ships no
+guide of its own reads its bundle's, on its own tab (ADR-130).
 
 :class:`SamplePanes` decides all of that from the catalog, the install record and the collection;
 the settings window only routes the page's ops to it. The install flows themselves ask questions
@@ -183,7 +184,7 @@ class SamplePanes:
                 summary=sample.manifest.summary,
                 status=status.label,
                 tone=TONES[status],
-                has_guide=bool(sample.guides),
+                has_guide=bool(self._guide_of(sample)[0].guides),
                 hidden=sample.manifest.hidden,
                 action=self._primary(sample, status),
                 news=self._news(sample, status),
@@ -544,25 +545,40 @@ class SamplePanes:
         recommended setup is written. Given the learner's settings (``yours``), a default it
         quotes is followed by their own value where they changed it (``GuideTabs``).
 
+        A member with no guide of its own reads its bundle's, opened on its tab (:meth:`_guide_of`).
+
         Returns:
             ``{"id", "name", "path", "title", "fallback", "tabs"}`` (``GuideTabs.payload``), or
             ``{}`` for a sample with no guide.
         """
-        if not sample.guides:
+        owner, tab = self._guide_of(sample)
+        if not owner.guides:
             return {}
-        english = sample.manifest.guide_files.get(DEFAULT_LANGUAGE, "guide.md")
+        english = owner.manifest.guide_files.get(DEFAULT_LANGUAGE, "guide.md")
         document = GuideDocument(
-            path=f"{sample.id}/{english}",
-            directory=sample.directory,
-            texts=sample.guides,
+            path=f"{owner.id}/{english}",
+            directory=owner.directory,
+            texts=owner.guides,
         )
         # Its pictures are looked up beside it, never outside the samples.
-        tabs = GuideTabs(GuideCatalog(sample.directory.parent), document, yours=yours)
+        tabs = GuideTabs(GuideCatalog(owner.directory.parent), document, yours=yours)
         return {
             "id": SAMPLE_PANE_PREFIX + sample.id,
-            "name": sample.title,
-            **tabs.payload(language),
+            "name": owner.title,
+            **tabs.payload(language, section=tab),
         }
+
+    def _guide_of(self, sample: Sample) -> tuple[Sample, int]:
+        """Whose study guide ``sample``'s pane reads, and the tab it opens on.
+
+        Its own, on its first tab; for a member of a bundle that ships none, the bundle's, on
+        the member's place among the bundle's members: a course bundle's guide has one tab per
+        member, in their order (ADR-130).
+        """
+        bundle = None if sample.guides else self.library.bundle_of(sample)
+        if bundle is None or not bundle.guides:
+            return sample, 0
+        return bundle, bundle.manifest.members.index(sample.id)
 
     # --- its features' forms -------------------------------------------------------------
     def feature(self, feature_id: str) -> Optional[type[SampleFeature]]:

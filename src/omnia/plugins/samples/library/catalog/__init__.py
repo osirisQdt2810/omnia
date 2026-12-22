@@ -24,7 +24,9 @@ Modules:
 - ``validation``: the manifest's version, the shapes its values must have, and the readers
   every part uses (:class:`ManifestError`).
 - ``declarations``: what a sample declares for Omnia's features — recommended settings, Memory
-  Stages roles, Voice Answer fields, its own sample features.
+  Stages roles, its own sample features.
+- ``presets`` (a package): what a sample presets in the features that read settings per note
+  type or card (:class:`FeaturePresets`).
 - ``changes``: :class:`ChangeLog`, what each version changed, in the learner's words.
 - ``manifest``: :class:`SampleManifest`, the manifest read and checked as a whole.
 - ``folder``: :class:`Sample`, one sample folder, its files checked against its manifest.
@@ -41,15 +43,13 @@ from omnia.plugins.samples.library.catalog.changes import (
     SampleChange,
 )
 from omnia.plugins.samples.library.catalog.declarations import (
+    ENTRY_KEYS,
     TEMPLATE_FIELD_KEYS,
     TEMPLATE_KEYS,
     TEMPLATE_TEXT_KEYS,
-    VOICE_ANSWER_KEYS,
-    VOICE_CARD_KEYS,
     FieldRenameSeed,
     RecommendedSetting,
     SampleFeatureDecl,
-    VoiceAnswerFields,
     WordMasteryEntry,
 )
 from omnia.plugins.samples.library.catalog.folder import (
@@ -61,6 +61,11 @@ from omnia.plugins.samples.library.catalog.listing import (
 from omnia.plugins.samples.library.catalog.manifest import (
     SampleManifest,
 )
+from omnia.plugins.samples.library.catalog.presets import (
+    PRESET_KEYS,
+    FeaturePresets,
+    ScopedPreset,
+)
 from omnia.plugins.samples.library.catalog.validation import (
     DEFAULT_LANGUAGE,
     MANIFEST_VERSION,
@@ -70,13 +75,14 @@ from omnia.plugins.samples.library.catalog.validation import (
 
 __all__ = [
     "DEFAULT_LANGUAGE",
+    "ENTRY_KEYS",
     "MANIFEST_VERSION",
+    "PRESET_KEYS",
     "TEMPLATE_FIELD_KEYS",
     "TEMPLATE_KEYS",
     "TEMPLATE_TEXT_KEYS",
-    "VOICE_ANSWER_KEYS",
-    "VOICE_CARD_KEYS",
     "ChangeLog",
+    "FeaturePresets",
     "FieldRenameSeed",
     "ManifestError",
     "RecommendedSetting",
@@ -85,7 +91,7 @@ __all__ = [
     "SampleChange",
     "SampleFeatureDecl",
     "SampleManifest",
-    "VoiceAnswerFields",
+    "ScopedPreset",
     "WordMasteryEntry",
     "parse_version",
 ]

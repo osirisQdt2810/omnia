@@ -106,6 +106,18 @@ class Round:
             return self.answers
         return (self.answer.shown,)
 
+    def declares(self, asked: Optional[AnswerForm]) -> bool:
+        """Whether the box's answers are declared, the round asked as ``asked``.
+
+        They are when they are not the box's field as Anki reads it. A Level-2 round asks one
+        of its target's items. A Level-1 answer of items asked as a choice gets its pick typed
+        into the box as the option shows it (``a · b``), not as the field writes it
+        (``a || b``); typed or cued, its box compares the field itself.
+        """
+        if self.level == 2:
+            return True
+        return bool(self.answer.items) and asked is AnswerForm.CHOICE
+
 
 class AnswerLevel(ABC):
     """One answer level: makes the round of a showing, or says it has none."""

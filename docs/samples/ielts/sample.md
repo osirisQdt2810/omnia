@@ -1,0 +1,131 @@
+# IELTS (Academic)
+
+## Manifest
+
+```json manifest
+{
+  "manifest_version": 1,
+  "id": "ielts",
+  "title": "IELTS (Academic)",
+  "summary": "Prepare for IELTS Academic in its four skills, one note type each: Listening, Reading, Writing and Speaking. Each skill's lesson cards open one after another, and its Study Path opens timed Exam cards, two a day, once most of the first cards on what they test are secure, with a map of where you are. Installs and updates the four note types together, each with its cards and its graders set up. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
+  "summaries": {
+    "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
+  },
+  "version": "1.0.0",
+  "changes": [
+    {
+      "version": "1.0.0",
+      "en": [
+        "First version: IELTS Listening, Reading, Writing and Speaking install and update together here, each with its cards, its audio and its graders set up.",
+        "Study Path opens each skill's Exam cards, two a day, once 80% of the first cards on what they test have lasted 7 days at 85%; its map sits at the top of this pane."
+      ],
+      "vi": [
+        "Phiên bản đầu tiên: IELTS Listening, Reading, Writing và Speaking được cài và cập nhật cùng nhau ở đây, mỗi note type đã thiết lập sẵn thẻ, audio và các bộ chấm của nó.",
+        "Study Path mở các thẻ Exam của từng kỹ năng, hai thẻ mỗi ngày, khi 80% các thẻ đầu tiên về nội dung mà chúng kiểm tra đã bền 7 ngày ở mức 85%; bản đồ của nó nằm ở đầu khung này."
+      ]
+    }
+  ],
+  "members": [
+    "ielts-listening",
+    "ielts-reading",
+    "ielts-writing",
+    "ielts-speaking"
+  ],
+  "member_roles": {
+    "ielts-listening": {
+      "title": {
+        "en": "Listening",
+        "vi": "Nghe"
+      },
+      "help": {
+        "en": "What it is\n• Short clips to catch the words the test asks for, and whole parts of the Listening test.\nWhat it's for\n• Catch and Echo train one clip at a time; its Exam cards open once most Catch cards on what they test are secure.\nExample\n• Hear a caller book a room and write “Thursday”, then sit Part 1 with its recording played once.",
+        "vi": "Là gì\n• Các đoạn nghe ngắn để nghe ra đúng những từ bài thi hỏi, và cả các phần của bài thi Listening.\nĐể làm gì\n• Catch và Echo luyện từng đoạn nghe một; các thẻ Exam mở khi phần lớn thẻ Catch về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Nghe một người gọi điện đặt phòng và viết “Thursday”, rồi làm Part 1 với bản ghi âm chỉ phát một lần."
+      }
+    },
+    "ielts-reading": {
+      "title": {
+        "en": "Reading",
+        "vi": "Đọc"
+      },
+      "help": {
+        "en": "What it is\n• Paragraphs read for their heading, their wording and what they say, and whole passages.\nWhat it's for\n• Gist, Spot and Judge train one paragraph at a time; its Exam cards open once most Gist cards on what they test are secure.\nExample\n• Pick the heading of paragraph B, then judge “The bridge opened in 1890” TRUE, FALSE or NOT GIVEN.",
+        "vi": "Là gì\n• Các đoạn văn để đọc ra tiêu đề, cách diễn đạt và nội dung của chúng, và cả các bài đọc.\nĐể làm gì\n• Gist, Spot và Judge luyện từng đoạn văn một; các thẻ Exam mở khi phần lớn thẻ Gist về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Chọn tiêu đề cho đoạn B, rồi xét câu “The bridge opened in 1890” là TRUE, FALSE hay NOT GIVEN."
+      }
+    },
+    "ielts-writing": {
+      "title": {
+        "en": "Writing",
+        "vi": "Viết"
+      },
+      "help": {
+        "en": "What it is\n• Sentence frames and model answers for Task 1 and Task 2, and whole tasks.\nWhat it's for\n• Frame and Fix train sentences, Plan and Draft a whole answer; its Exam cards open once most Frame and Plan cards on what they test are secure.\nExample\n• Write “Sales rose sharply between 2010 and 2020” on a frame, then a Task 1 report on the clock.",
+        "vi": "Là gì\n• Các khung câu và bài mẫu cho Task 1 và Task 2, và cả các đề.\nĐể làm gì\n• Frame và Fix luyện câu, Plan và Draft luyện cả bài; các thẻ Exam mở khi phần lớn thẻ Frame và Plan về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Viết “Sales rose sharply between 2010 and 2020” theo một khung câu, rồi viết một bài Task 1 có tính giờ."
+      }
+    },
+    "ielts-speaking": {
+      "title": {
+        "en": "Speaking",
+        "vi": "Nói"
+      },
+      "help": {
+        "en": "What it is\n• The examiner's questions for Parts 1, 2 and 3, and whole tests.\nWhat it's for\n• Ask, Shadow and Talk train an answer said aloud; its Exam cards open once most Ask cards on what they test are secure.\nExample\n• Answer “Do you work or study?” in your own words, then talk for two minutes on a cue card.",
+        "vi": "Là gì\n• Các câu hỏi của giám khảo cho Part 1, 2 và 3, và cả các bài thi.\nĐể làm gì\n• Ask, Shadow và Talk luyện nói câu trả lời thành tiếng; các thẻ Exam mở khi phần lớn thẻ Ask về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Trả lời “Do you work or study?” bằng lời của bạn, rồi nói hai phút về một thẻ đề."
+      }
+    }
+  },
+  "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
+  "features": {
+    "study_path": {
+      "default_on": true,
+      "defaults": {
+        "learn_stability_days": 7,
+        "learn_retrievability": 0.85,
+        "learned_share": 0.8,
+        "daily_mock_unlocks": 2,
+        "tracks_deck": "IELTS",
+        "learn_deck": "1 Learning",
+        "practice_deck": "",
+        "mock_deck": "2 Exam",
+        "track_mock_deck": ""
+      },
+      "members": {
+        "ielts-listening": {
+          "role": "learn",
+          "card_roles": {
+            "Echo": "none",
+            "Exam": "mock"
+          }
+        },
+        "ielts-reading": {
+          "role": "learn",
+          "card_roles": {
+            "Spot": "none",
+            "Judge": "none",
+            "Exam": "mock"
+          }
+        },
+        "ielts-writing": {
+          "role": "learn",
+          "card_roles": {
+            "Fix": "none",
+            "Draft": "none",
+            "Exam": "mock"
+          }
+        },
+        "ielts-speaking": {
+          "role": "learn",
+          "card_roles": {
+            "Shadow": "none",
+            "Talk": "none",
+            "Exam": "mock"
+          }
+        }
+      }
+    }
+  }
+}
+```

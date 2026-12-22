@@ -5914,3 +5914,57 @@ Settings per bundle are declared data, so a course comes with sensible threshold
 ### Alternatives considered
 - A `stages` setting per path (rejected: the roles already say it, and a mismatch would hold cards forever).
 - A separate Study Path feature id per bundle (rejected: one config section, one card hold owner and one `omsp` mark keep locks honest across courses).
+
+## ADR-129: A sample presets any per-note-type feature setting through one `settings` manifest key (amends ADR-027, ADR-095, ADR-126)
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-027, ADR-095, ADR-126)
+
+### Context
+A sample could preset only Voice Answer's per-note-type settings (the manifest's `voice_answer` key, ADR-095), with its own rule that naming cards switched the note type off, and Memory Stages' template tables. The IELTS samples need per-card Answer Grading marks and times, Audio Speed off on an Exam card, Voice Answer and Auto Flip off for a whole note type, and Memory Stages' unlock thresholds per note type. A key per feature would repeat the same parse, check and write four times, and the library may not import the features it presets (ADR-019).
+
+### Decision
+- **One key.** `"settings": {"<feature section>": {"cards": {"<card template>" | "*": {<key>: value}}, "off": ["" | "<card template>"]}}` replaces `voice_answer` (no alias: experimental phase). `"*"` is the note type's own settings and stands alone in `cards`; `""` in `off` is the note type. Parsed by `catalog/presets` (`FeaturePresets`, one `ScopedPreset` per feature, Pure); an unknown feature, key, card template or field is a `ManifestError` naming it.
+- **Restated keys.** `PRESET_KEYS` lists, for `answer_grading`, `audio_speed`, `auto_flip` and `voice_answer`, the model's `per_note_type` fields, and `FIELD_KEYS` the ones that name fields (`renders_as` `note_field` / `note_fields` / `item_sources`); both are pinned against the real models (`test_preset_keys_pinned`), so a new per-note-type field fails until restated. A value is a single JSON value or names fields; whether it fits is the feature's model's to say.
+- **Checked on install.** `NoteTypeScopeLink` parses every scope's preset with the feature's own model, read through the core component registry (no plugin import); a preset that does not parse writes nothing for that feature and is logged. A feature this build lacks is written as declared. The shipped samples' presets are also pinned in the test suite by reading each scope back with the feature's model.
+- **Same write rules as before.** Only what a scope lacks is filled in; a switch is set only on a scope the write creates (ADR-098, ADR-126). `off` creates its scopes empty and switches them off; with the note type off, each card `cards` names is switched on (AnkiVocabulary's Voice Answer preset, unchanged); otherwise naming a card switches nothing. `SampleLibrary` holds one link per preset section; `InstallReport.presets_written` names the features written.
+- **Memory Stages' entry thresholds.** The `word_mastery` block may also set `unlock_stability_days` (0..36500), `unlock_retrievability` (0..1) and `daily_unlock_cap` (whole, 0..10000), restated as `ENTRY_KEYS` and pinned by reading them back with Memory Stages; filled only where the stored entry lacks them.
+
+### Rationale
+Every per-note-type feature already shares one scope map and one resolver (ADR-090, ADR-098); the preset follows that seam, so a sample presets a fifth feature by adding one restated key list and its pin test, with no new parse or write path.
+
+### Consequences
+- (+) A course sample presets the cards it ships for every feature that reads settings per card, and switches features off where they do not belong, in data.
+- (+) A shipped preset that would not parse is caught by the tests, and on install costs only that feature's preset.
+- (−) `PRESET_KEYS` must follow each feature's per-note-type fields (the pin test says when).
+- (−) An update never changes a scope the learner (or an earlier install) already filled: a sample that changes a preset value reaches new installs and new scopes only.
+
+### Alternatives considered
+- One manifest key per feature (rejected: four copies of the same parse and write).
+- Importing each feature's model in the library (rejected: ADR-019; the registry gives the model at install, the tests pin the keys).
+- Keeping "naming cards switches the note type off" for every feature (rejected: per-card Answer Grading marks would switch Answer Grading off on every other card; the switch is said with `off`).
+
+## ADR-130: A course bundle's guide has one tab per member; a member with no guide shows it (amends ADR-066, ADR-107)
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-066, ADR-107)
+
+### Context
+ADR-066 gives every guide the same four tabs (How to use, Watch out, When something looks wrong, Where), and under ADR-107 each member of a bundle keeps its own guide (Interview Prep's members do). The IELTS bundle's four members are the four skills of one course: four separate guides would repeat the same setup, Study Path and deck tree four times, while one guide in ADR-066's shape would bury each skill's method and cards in one long How to use tab.
+
+### Decision
+- **One tab per member.** A bundle whose members ship no guide of their own has one top-level tab per member, in the members' order, each named as the bundle's pane names that member (its `member_roles` title, EN and VI: Listening / Nghe, …). The first tab opens with the first step (install the bundle; switch on every grader) and anything the bundle must say first (IELTS: not affiliated with or endorsed by the IELTS partners). Every other ADR-066 rule holds: usage only, EN and VI with the same shape, steps in bold. Which sections a tab holds is the bundle guide's own (IELTS: how to learn the skill, then the cards in Anki).
+- **A member with no guide shows its bundle's.** `SamplePanes` (`_guide_of`) gives a member that ships no guide its bundle's guide, opened on the member's own tab (its index among the members), under the member's pane id and the bundle's title; its pane has a Guide button. A member with a guide of its own (Interview Prep's) is unchanged.
+- **Pinned by tests.** `test_bundled_samples._tabs` expects ADR-066's four tabs, or, for such a bundle, its members' role titles in order; the pane test checks each member opens on its tab.
+
+### Rationale
+The tab order is already the members' order and the tab names are already the pane's words for each member, so the guide, the pane and the member panes say the same thing in one place, with no new manifest key.
+
+### Consequences
+- (+) One course guide: the shared setup is written once and each skill gets a tab of its own.
+- (+) A learner who finds a member by search reads the right tab straight away.
+- (−) A bundle that mixes members with and without guides gets ADR-066's tabs: the one-tab-per-member shape applies only when no member ships a guide.
+
+### Alternatives considered
+- A guide per member (rejected: the install step, graders, Study Path and deck tree four times over).
+- A manifest key naming each member's tab (rejected: the members' order and role titles already say it).

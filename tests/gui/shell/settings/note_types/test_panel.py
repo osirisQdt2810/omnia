@@ -52,6 +52,7 @@ class TestRows:
                 "pass_ease",
                 "high_ease",
             ],
+            "case_sensitive": ["case_sensitive"],
             "choice_hard_from": ["choice_hard_from", "choice_good_from"],
             "choice_slow_seconds": ["choice_slow_seconds"],
             "choice_slow_penalty": ["choice_slow_penalty"],
@@ -91,6 +92,7 @@ class TestValues:
         assert payload["stored"] is True
         assert [f["key"] for f in payload["fields"] if f["overridable"]] == [
             "threshold",
+            "case_sensitive",
             "choice_hard_from",
             "choice_slow_seconds",
             "choice_slow_penalty",
@@ -110,6 +112,7 @@ class TestFull:
             "fail_ease",
             "pass_ease",
             "high_ease",
+            "case_sensitive",
             "choice_hard_from",
             "choice_good_from",
             "choice_slow_seconds",

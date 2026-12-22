@@ -1,4 +1,4 @@
-"""What a Level-2 round does at review: accepted answers, the item's sound, the ladder."""
+"""What a round does at review: accepted answers, a Level-2 item's sound, the ladder."""
 
 from __future__ import annotations
 
@@ -60,6 +60,13 @@ def _plan(level: int = 2, clip: str = "", target: str = "a") -> ShowPlan:
     )
 
 
+def _items_plan(answer: AnswerText) -> ShowPlan:
+    round_ = Round(1, AnswerForm.CHOICE, "KeyPhrases", answer)
+    return ShowPlan(
+        7, 1, _SPEC, AnswerForm.CHOICE, forms=(AnswerForm.CHOICE,), round=round_
+    )
+
+
 def _rounds(plan: Optional[ShowPlan], speech=None, drawn=None):
     answers = AnswerEvents(WebInjector())
     rounds = ReviewRound(
@@ -91,6 +98,19 @@ class TestTheQuestion:
         rounds, answers = _rounds(_plan(level=1))
         rounds.on_question(_CARD)
         assert answers.accepted.of(7) == ()
+
+    def test_a_level_one_answer_of_items_at_a_choice_declares_it_as_shown(self):
+        answer = AnswerText.of_field("pay off || in the long run")
+        plan = _items_plan(answer)
+        for form, declared in (
+            (AnswerForm.CHOICE, ("pay off · in the long run",)),
+            (AnswerForm.CUE, ()),
+            (AnswerForm.TYPE, ()),
+        ):
+            drawn = OverlayQuestion(form, 7, answer)
+            rounds, answers = _rounds(plan, drawn=drawn)
+            rounds.on_question(_CARD)
+            assert answers.accepted.of(7) == declared
 
 
 class TestTheSound:

@@ -1,19 +1,20 @@
-"""The install record, the hand-offs to Word Mastery and Voice Answer, and a whole install.
+"""The install record, the hand-offs to Word Mastery and the preset features, and a whole install.
 
 Every writer goes through the config repository by SECTION NAME — this plugin may not import
-Word Mastery or Voice Answer (ADR-019) — so the shape they write is the contract, and it is
-pinned here.
+Word Mastery or the features it presets (ADR-019) — so the shape they write is the contract, and
+it is pinned here.
 """
 
 from __future__ import annotations
 
 import pytest
+from pydantic import BaseModel, Field
 
 from omnia.core.language import i18n
 from omnia.plugins.samples.library.catalog import (
     FieldRenameSeed,
     SampleCatalog,
-    VoiceAnswerFields,
+    ScopedPreset,
     WordMasteryEntry,
 )
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
@@ -314,6 +315,79 @@ class TestWordMasteryEntryKeys:
         own = {f.name for f in dataclasses.fields(TemplateSpec)} - {"name"}
         assert set(TEMPLATE_KEYS) == own
 
+    def test_the_entrys_own_thresholds_fill_only_what_the_learner_lacks(self):
+        sample = WordMasteryEntry.from_dict(
+            {
+                "unlock_stability_days": 10,
+                "unlock_retrievability": 0.85,
+                "daily_unlock_cap": 10,
+                "templates": {"C": {"unlocks_after": "B"}},
+            }
+        )
+        stored = {"enabled": False, "unlock_stability_days": 30.0}
+
+        assert sample.merged_into(None) == {
+            "enabled": True,
+            "unlock_stability_days": 10.0,
+            "unlock_retrievability": 0.85,
+            "daily_unlock_cap": 10,
+            "templates": {"C": {"unlocks_after": "B"}},
+        }
+        merged = sample.merged_into(stored)
+        assert merged["enabled"] is False
+        assert merged["unlock_stability_days"] == 30.0
+        assert merged["unlock_retrievability"] == 0.85
+
+    def test_thresholds_alone_are_something_to_set_up(self):
+        entry = WordMasteryEntry.from_dict({"daily_unlock_cap": 5})
+
+        assert not entry.is_empty
+        assert entry.merged_into(None) == {"enabled": True, "daily_unlock_cap": 5}
+
+    def test_the_restated_entry_keys_are_what_memory_stages_reads(self):
+        from omnia.plugins.reviewing.word_mastery.stages.forms.policy import _MAX_DAYS
+        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+            _MAX_DAILY_UNLOCK_CAP,
+            NoteTypeSetup,
+        )
+        from omnia.plugins.samples.library.catalog import ENTRY_KEYS
+
+        entry = WordMasteryEntry.from_dict(
+            {
+                "unlock_stability_days": 3,
+                "unlock_retrievability": 0.5,
+                "daily_unlock_cap": 4,
+            }
+        ).merged_into(None)
+        setup = NoteTypeSetup.of("V", entry, [], [])
+
+        assert setup.policy.secure_stability_days == 3
+        assert setup.policy.secure_retrievability == 0.5
+        assert setup.daily_unlock_cap == 4
+        assert ENTRY_KEYS == {
+            "unlock_stability_days": _MAX_DAYS,
+            "unlock_retrievability": 1.0,
+            "daily_unlock_cap": _MAX_DAILY_UNLOCK_CAP,
+        }
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"unlock_stability_days": -1},
+            {"unlock_stability_days": "10"},
+            {"unlock_retrievability": 1.5},
+            {"unlock_retrievability": True},
+            {"daily_unlock_cap": 2.5},
+            {"daily_unlock_cap": 20_000},
+            {"choice_below": 0.7},
+        ],
+    )
+    def test_the_entrys_own_thresholds_are_type_checked(self, data):
+        from omnia.plugins.samples.library.catalog.validation import ManifestError
+
+        with pytest.raises(ManifestError):
+            WordMasteryEntry.from_dict(data)
+
     def test_the_manifest_block_is_type_checked(self):
         from omnia.plugins.samples.library.catalog.validation import (
             ManifestError,
@@ -350,15 +424,17 @@ class TestWordMasteryEntryKeys:
 _IDS = {"IS": 11, "V": 22}
 
 
-def _scope_link(repo) -> NoteTypeScopeLink:
-    return NoteTypeScopeLink(repo, "voice_answer", _IDS.get)
+def _scope_link(repo, model=None) -> NoteTypeScopeLink:
+    """Voice Answer's link; ``model``: the settings model presets are checked with (none:
+    written as declared)."""
+    return NoteTypeScopeLink(repo, "voice_answer", _IDS.get, lambda _section: model)
 
 
 class TestTheVoiceAnswerLink:
     """A sample presets Voice Answer's note type settings: only what a scope lacks."""
 
-    FIELDS = VoiceAnswerFields(
-        {"answer_fields": "Back, Say", "key_phrases_field": "Keys"}
+    FIELDS = ScopedPreset(
+        cards={"*": {"answer_fields": "Back, Say", "key_phrases_field": "Keys"}}
     )
 
     def test_a_new_note_type_gets_the_preset_as_its_own_settings(self):
@@ -406,28 +482,17 @@ class TestTheVoiceAnswerLink:
     def test_no_preset_or_no_note_type_writes_nothing(self):
         repo = FakeRepo()
 
-        assert not _scope_link(repo).write("IS", VoiceAnswerFields())
+        assert not _scope_link(repo).write("IS", ScopedPreset())
         assert not _scope_link(repo).write("Missing", self.FIELDS)
         assert repo.writes == []
 
-    def test_the_restated_keys_are_voice_answers_own(self):
-        # ADR-027: the library restates the keys instead of importing them.
-        from omnia.core.components.config.note_types import NoteTypeSettings
-        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-        from omnia.plugins.samples.library.catalog import (
-            VOICE_ANSWER_KEYS,
-            VOICE_CARD_KEYS,
-        )
-
-        scopable = NoteTypeSettings.overridable_keys(VoiceAnswerSettings)
-        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS} <= scopable
-
 
 class TestTheVoiceAnswerLinkPerCard:
-    """A preset that names cards answers only those by voice, unless the learner decided."""
+    """A preset that names cards with its note type off answers only those by voice, unless
+    the learner decided."""
 
-    CARDS = VoiceAnswerFields(
-        cards={"m2w": {"key_phrases_field": "Word", "stem": False}}
+    CARDS = ScopedPreset(
+        cards={"m2w": {"key_phrases_field": "Word", "stem": False}}, off=("",)
     )
 
     def test_the_note_type_is_switched_off_and_each_named_card_on(self):
@@ -450,7 +515,7 @@ class TestTheVoiceAnswerLinkPerCard:
     def test_every_card_is_the_note_types_own(self):
         repo = FakeRepo()
 
-        _scope_link(repo).write("V", VoiceAnswerFields(cards={"*": {"stem": False}}))
+        _scope_link(repo).write("V", ScopedPreset(cards={"*": {"stem": False}}))
 
         assert repo.sections["voice_answer"]["note_type_overrides"]["22"] == {
             "name": "V",
@@ -512,6 +577,44 @@ class TestTheVoiceAnswerLinkPerCard:
         entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
         assert entry["enabled"] is False
         assert entry["cards"]["m2w"]["enabled"] is False
+
+
+class TestTheScopeLinkReadsWithTheFeaturesModel:
+    """A preset is written only when every scope of it parses with the feature's own model."""
+
+    class _Speed(BaseModel):
+        rate: float = Field(1.0, ge=0.5, le=2.0)
+
+    def test_a_preset_the_model_reads_is_written(self):
+        repo = FakeRepo()
+        preset = ScopedPreset(cards={"*": {"rate": 1.5}}, off=("C",))
+
+        assert _scope_link(repo, self._Speed).write("V", preset)
+
+    def test_a_preset_the_model_refuses_writes_nothing_and_says_why(self, caplog):
+        repo = FakeRepo()
+        preset = ScopedPreset(cards={"*": {"rate": 1.5}, "C": {"rate": 9}})
+
+        with caplog.at_level("WARNING"):
+            assert not _scope_link(repo, self._Speed).write("V", preset)
+
+        assert repo.writes == []
+        assert "voice_answer preset for 'C' does not parse" in caplog.text
+
+    def test_by_default_the_registered_features_model_reads_it(self):
+        import omnia.plugins  # noqa: F401  (registers every feature)
+
+        repo = FakeRepo()
+        link = NoteTypeScopeLink(repo, "audio_speed", _IDS.get)
+
+        assert not link.write("V", ScopedPreset(cards={"*": {"rate": "fast"}}))
+        assert link.write("V", ScopedPreset(cards={"*": {"rate": 1.25}}))
+
+    def test_a_feature_this_build_lacks_is_written_as_declared(self):
+        repo = FakeRepo()
+        link = NoteTypeScopeLink(repo, "not_in_this_build", _IDS.get)
+
+        assert link.write("V", ScopedPreset(cards={"*": {"anything": [1]}}))
 
 
 class TestAWholeInstall:

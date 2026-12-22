@@ -90,10 +90,10 @@ def _installed(sample: Sample, version: str = "") -> FakeRepo:
 
 class TestTheList:
     def test_every_listed_sample_is_an_item_with_its_status(self, catalog, tmp_path):
-        models = _panes(catalog, tmp_path).models()
+        # A sample still being prepared (hidden) has a pane but is listed only in search.
+        models = [m for m in _panes(catalog, tmp_path).models() if not m.hidden]
 
         assert [m.id for m in models] == [s.id for s in catalog.samples()]
-        assert not any(m.hidden for m in models)
         assert all(m.status == SampleStatus.NOT_INSTALLED.label for m in models)
         assert all(m.tone == "indigo" and m.has_guide for m in models)
         assert all(m.pane_id == "sample:" + m.id for m in models)
@@ -601,6 +601,32 @@ class TestItsGuide:
 
         assert "Recommended setup" not in text and "Thiết lập khuyên dùng" not in text
         assert "| Card | Feature |" not in text
+
+    @pytest.mark.parametrize(
+        ("member", "tab"),
+        [
+            ("ielts-listening", 0),
+            ("ielts-reading", 1),
+            ("ielts-writing", 2),
+            ("ielts-speaking", 3),
+        ],
+    )
+    def test_a_member_with_none_reads_its_bundles_on_its_own_tab(
+        self, catalog, tmp_path, member, tab
+    ):
+        # ADR-130: a course bundle's guide has one tab per member, in their order.
+        panes = _panes(catalog, tmp_path)
+        bundle = catalog.get("ielts")
+
+        guide = panes.guide(catalog.get(member), "en")
+
+        assert not catalog.get(member).guides
+        assert (guide["id"], guide["name"]) == ("sample:" + member, bundle.title)
+        assert guide["path"] == "ielts/guide.md"
+        assert guide["initialTab"] == tab
+        assert guide["tabs"] == panes.guide(bundle, "en")["tabs"]
+        models = {m.id: m for m in panes.models()}
+        assert models[member].has_guide and not models[member].hidden
 
     def test_a_sample_without_a_guide_has_none(self, catalog, tmp_path):
         sample = catalog.get("ankivocabulary")

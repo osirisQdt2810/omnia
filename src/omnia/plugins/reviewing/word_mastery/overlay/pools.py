@@ -1,30 +1,25 @@
 """Where a choice's wrong options come from, read once per review session (:class:`PoolSource`).
 
 Reaches Anki only through :mod:`omnia.core.system.anki_compat`. A Level-1 choice offers other
-notes' answers (the template's answer field, each with its note's group and distinct values); a
-Level-2 choice offers other notes' items of the round's target (read by the target's own rules,
-:class:`~omnia.core.language.notes.items.ItemReader`). Either is indexed into a
-:class:`~..quiz.ScopedPool`, off the main thread when the panel warms up.
+notes' answers (the template's answer field, read as the asked answer is: a field listing items
+is one option, its items apart, :meth:`~..quiz.AnswerText.of_field`), each with its note's
+group and distinct values; a Level-2 choice offers other notes' items of the round's target
+(read by the target's own rules, :class:`~omnia.core.language.notes.items.ItemReader`). Either
+is indexed into a :class:`~..quiz.ScopedPool`, off the main thread when the panel warms up.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Optional
 
 from omnia.core.language.notes.items import ItemReader
-from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.quiz import ScopedPool
+from omnia.plugins.reviewing.word_mastery.quiz import AnswerText, ScopedPool, plain_line
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import AnswerTarget
 from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
-
-# What makes a field value more than plain text: markup, an entity, a media/AV tag, a cloze, or
-# an invisible formatting character. A value with none of these is its own plain text.
-_MARKUP = re.compile(r"[<&\[{­​-‍⁠﻿]")
 
 
 @dataclass(frozen=True)
@@ -79,17 +74,6 @@ class PoolSource:
                 yield item.answer, "", ""
 
 
-def _plain(value: str) -> str:
-    """``value`` as one line of plain text; :func:`strip_markup` only when it has markup.
-
-    Most answer fields are plain words, and the pool reads every note of a note type on the
-    main thread: skipping the markup pass for them is most of the build time.
-    """
-    if _MARKUP.search(value):
-        return strip_markup(value, keep_line_breaks=False)
-    return " ".join(value.split())
-
-
 def read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
     """Read and index ``note_type``'s answers with their group and distinct values.
 
@@ -101,9 +85,13 @@ def read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
     rows = anki_compat.note_type_field_values(note_type, named)
 
     def value(values: Mapping[str, str], name: str) -> str:
-        return _plain(values.get(name, "")) if name else ""
+        return plain_line(values.get(name, "") or "") if name else ""
 
     return ScopedPool(
-        (value(values, answer), value(values, group), value(values, distinct))
+        (
+            AnswerText.of_field(values.get(answer, "") or "").shown,
+            value(values, group),
+            value(values, distinct),
+        )
         for _nid, values in rows
     )

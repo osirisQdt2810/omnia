@@ -1,0 +1,1630 @@
+{
+  "about": "QuestionSheet.parse(text). A case's text is a string, or a list of lines joined by a newline. It has either 'parsed' (the sheet: groups of first, last, kind, instruction, lines [parts, numbers, options], options [key, text], box) or 'error' (line counted over lines holding text, message).",
+  "cases": [
+    {
+      "name": "form: a title line, boxes mid-line, two boxes on one line",
+      "text": [
+        "## 1-5 | form | Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.",
+        "HOTEL BOOKING",
+        "Name: Sarah {1}",
+        "Arrival: {2} March",
+        "Nights: from {3} to {4}",
+        "Room with a view of the {5}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 1,
+            "last": 5,
+            "kind": "form",
+            "instruction": "Complete the form below. Write ONE WORD AND/OR A NUMBER for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "HOTEL BOOKING"
+                ],
+                "numbers": [],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Name: Sarah {1}"
+                ],
+                "numbers": [
+                  1
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Arrival: {2} March"
+                ],
+                "numbers": [
+                  2
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Nights: from {3} to {4}"
+                ],
+                "numbers": [
+                  3,
+                  4
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Room with a view of the {5}"
+                ],
+                "numbers": [
+                  5
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a whole Listening part: form, mcq and mcq2 groups following on, a one-question group",
+      "text": [
+        "## 1-4 | form | Complete the form below. Write NO MORE THAN TWO WORDS for each answer.",
+        "Surname: {1}",
+        "Phone: {2}",
+        "Course: {3} for beginners",
+        "Starts on: {4}",
+        "## 5-6 | mcq | Choose the correct letter, A, B or C.",
+        "5 Why does the caller phone? | A to cancel a booking | B to change a date | C to complain",
+        "6 What does the caller ask for? | A a quiet room | B an early breakfast | C a parking space",
+        "## 7 | short | Write ONE WORD ONLY.",
+        "What colour is the caller's car? {7}",
+        "## 8-9 | mcq2 | Choose TWO letters, A-E.",
+        "8 Which TWO things are free for guests? | A the gym | B parking | C bicycles | D breakfast | E the sauna",
+        "## 10-10 | sentence | Complete the sentence below. Write ONE WORD ONLY.",
+        "The office closes at {10} on Fridays."
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 1,
+            "last": 4,
+            "kind": "form",
+            "instruction": "Complete the form below. Write NO MORE THAN TWO WORDS for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "Surname: {1}"
+                ],
+                "numbers": [
+                  1
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Phone: {2}"
+                ],
+                "numbers": [
+                  2
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Course: {3} for beginners"
+                ],
+                "numbers": [
+                  3
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Starts on: {4}"
+                ],
+                "numbers": [
+                  4
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          },
+          {
+            "first": 5,
+            "last": 6,
+            "kind": "mcq",
+            "instruction": "Choose the correct letter, A, B or C.",
+            "lines": [
+              {
+                "parts": [
+                  "Why does the caller phone?"
+                ],
+                "numbers": [
+                  5
+                ],
+                "options": [
+                  {
+                    "key": "A",
+                    "text": "to cancel a booking"
+                  },
+                  {
+                    "key": "B",
+                    "text": "to change a date"
+                  },
+                  {
+                    "key": "C",
+                    "text": "to complain"
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  "What does the caller ask for?"
+                ],
+                "numbers": [
+                  6
+                ],
+                "options": [
+                  {
+                    "key": "A",
+                    "text": "a quiet room"
+                  },
+                  {
+                    "key": "B",
+                    "text": "an early breakfast"
+                  },
+                  {
+                    "key": "C",
+                    "text": "a parking space"
+                  }
+                ]
+              }
+            ],
+            "options": [],
+            "box": []
+          },
+          {
+            "first": 7,
+            "last": 7,
+            "kind": "short",
+            "instruction": "Write ONE WORD ONLY.",
+            "lines": [
+              {
+                "parts": [
+                  "What colour is the caller's car? {7}"
+                ],
+                "numbers": [
+                  7
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          },
+          {
+            "first": 8,
+            "last": 9,
+            "kind": "mcq2",
+            "instruction": "Choose TWO letters, A-E.",
+            "lines": [
+              {
+                "parts": [
+                  "Which TWO things are free for guests?"
+                ],
+                "numbers": [
+                  8,
+                  9
+                ],
+                "options": [
+                  {
+                    "key": "A",
+                    "text": "the gym"
+                  },
+                  {
+                    "key": "B",
+                    "text": "parking"
+                  },
+                  {
+                    "key": "C",
+                    "text": "bicycles"
+                  },
+                  {
+                    "key": "D",
+                    "text": "breakfast"
+                  },
+                  {
+                    "key": "E",
+                    "text": "the sauna"
+                  }
+                ]
+              }
+            ],
+            "options": [],
+            "box": []
+          },
+          {
+            "first": 10,
+            "last": 10,
+            "kind": "sentence",
+            "instruction": "Complete the sentence below. Write ONE WORD ONLY.",
+            "lines": [
+              {
+                "parts": [
+                  "The office closes at {10} on Fridays."
+                ],
+                "numbers": [
+                  10
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "mcq2: two stems in one group, each asking two questions",
+      "text": [
+        "## 21-24 | mcq2 | Choose TWO letters, A-E.",
+        "21 Which TWO problems did the students have? | A time | B money | C noise | D data | E travel",
+        "23 Which TWO changes will they make? | A a new topic | B more interviews | C a shorter survey | D a different tutor | E a later deadline"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 21,
+            "last": 24,
+            "kind": "mcq2",
+            "instruction": "Choose TWO letters, A-E.",
+            "lines": [
+              {
+                "parts": [
+                  "Which TWO problems did the students have?"
+                ],
+                "numbers": [
+                  21,
+                  22
+                ],
+                "options": [
+                  {
+                    "key": "A",
+                    "text": "time"
+                  },
+                  {
+                    "key": "B",
+                    "text": "money"
+                  },
+                  {
+                    "key": "C",
+                    "text": "noise"
+                  },
+                  {
+                    "key": "D",
+                    "text": "data"
+                  },
+                  {
+                    "key": "E",
+                    "text": "travel"
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  "Which TWO changes will they make?"
+                ],
+                "numbers": [
+                  23,
+                  24
+                ],
+                "options": [
+                  {
+                    "key": "A",
+                    "text": "a new topic"
+                  },
+                  {
+                    "key": "B",
+                    "text": "more interviews"
+                  },
+                  {
+                    "key": "C",
+                    "text": "a shorter survey"
+                  },
+                  {
+                    "key": "D",
+                    "text": "a different tutor"
+                  },
+                  {
+                    "key": "E",
+                    "text": "a later deadline"
+                  }
+                ]
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "note: inline HTML stays in the text, title lines ask nothing",
+      "text": [
+        "## 31-35 | note | Complete the notes below. Write ONE WORD ONLY for each answer.",
+        "<b>Sea turtles</b>",
+        "Nesting",
+        "- females return to the {31} where they hatched",
+        "- eggs are laid at {32}",
+        "Threats",
+        "- {33} on beaches confuses the young",
+        "- plastic {34} and fishing {35}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 31,
+            "last": 35,
+            "kind": "note",
+            "instruction": "Complete the notes below. Write ONE WORD ONLY for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "<b>Sea turtles</b>"
+                ],
+                "numbers": [],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Nesting"
+                ],
+                "numbers": [],
+                "options": []
+              },
+              {
+                "parts": [
+                  "- females return to the {31} where they hatched"
+                ],
+                "numbers": [
+                  31
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "- eggs are laid at {32}"
+                ],
+                "numbers": [
+                  32
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Threats"
+                ],
+                "numbers": [],
+                "options": []
+              },
+              {
+                "parts": [
+                  "- {33} on beaches confuses the young"
+                ],
+                "numbers": [
+                  33
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "- plastic {34} and fishing {35}"
+                ],
+                "numbers": [
+                  34,
+                  35
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "table: cells split by |, an empty cell kept, a row with two boxes",
+      "text": [
+        "## 11-14 | table | Complete the table below. Write NO MORE THAN TWO WORDS for each answer.",
+        "Activity | Place | Cost",
+        "Kayaking | {11} | £15",
+        "Climbing | the old quarry | {12}",
+        "{13} |  | {14}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 11,
+            "last": 14,
+            "kind": "table",
+            "instruction": "Complete the table below. Write NO MORE THAN TWO WORDS for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "Activity",
+                  "Place",
+                  "Cost"
+                ],
+                "numbers": [],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Kayaking",
+                  "{11}",
+                  "£15"
+                ],
+                "numbers": [
+                  11
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Climbing",
+                  "the old quarry",
+                  "{12}"
+                ],
+                "numbers": [
+                  12
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "{13}",
+                  "",
+                  "{14}"
+                ],
+                "numbers": [
+                  13,
+                  14
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "flow: steps split by ' > ', a > inside HTML left alone",
+      "text": [
+        "## 15-18 | flow | Complete the flow-chart below. Write ONE WORD ONLY for each answer.",
+        "<b>Fruit</b> is picked by {15} > washed in cold {16}",
+        "sorted by {17} > packed into {18}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 15,
+            "last": 18,
+            "kind": "flow",
+            "instruction": "Complete the flow-chart below. Write ONE WORD ONLY for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "<b>Fruit</b> is picked by {15}",
+                  "washed in cold {16}"
+                ],
+                "numbers": [
+                  15,
+                  16
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "sorted by {17}",
+                  "packed into {18}"
+                ],
+                "numbers": [
+                  17,
+                  18
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "sentence: printed numbers stay in the text",
+      "text": [
+        "## 27-29 | sentence | Complete the sentences below. Choose ONE WORD ONLY from the passage for each answer.",
+        "27 Early researchers thought bees found their way by the {27} alone.",
+        "28 Bees remember the {28} of familiar landmarks.",
+        "29 A bee that has lost its way flies in {29}."
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 27,
+            "last": 29,
+            "kind": "sentence",
+            "instruction": "Complete the sentences below. Choose ONE WORD ONLY from the passage for each answer.",
+            "lines": [
+              {
+                "parts": [
+                  "27 Early researchers thought bees found their way by the {27} alone."
+                ],
+                "numbers": [
+                  27
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "28 Bees remember the {28} of familiar landmarks."
+                ],
+                "numbers": [
+                  28
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "29 A bee that has lost its way flies in {29}."
+                ],
+                "numbers": [
+                  29
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "summary: a word box right after the header",
+      "text": [
+        "## 30-32 | summary | Complete the summary using the list of words below.",
+        "| box: shade, water, pollen, wind, colour",
+        "On hot days bees stay near {30} and fan the hive.",
+        "They choose flowers by their {31} and carry {32} back home."
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 30,
+            "last": 32,
+            "kind": "summary",
+            "instruction": "Complete the summary using the list of words below.",
+            "lines": [
+              {
+                "parts": [
+                  "On hot days bees stay near {30} and fan the hive."
+                ],
+                "numbers": [
+                  30
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "They choose flowers by their {31} and carry {32} back home."
+                ],
+                "numbers": [
+                  31,
+                  32
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": [
+              "shade",
+              "water",
+              "pollen",
+              "wind",
+              "colour"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "match: a lettered list, then items",
+      "text": [
+        "## 11-14 | match | What does the guide say about each place? Choose FOUR answers from the box and write the correct letter, A-F, next to Questions 11-14.",
+        "list: A closed for repairs | B free on Sundays | C good for children | D needs a ticket | E has a cafe | F new this year",
+        "11 the museum {11}",
+        "12 the gardens {12}",
+        "13 the old mill {13}",
+        "14 the boat trip {14}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 11,
+            "last": 14,
+            "kind": "match",
+            "instruction": "What does the guide say about each place? Choose FOUR answers from the box and write the correct letter, A-F, next to Questions 11-14.",
+            "lines": [
+              {
+                "parts": [
+                  "the museum {11}"
+                ],
+                "numbers": [
+                  11
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "the gardens {12}"
+                ],
+                "numbers": [
+                  12
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "the old mill {13}"
+                ],
+                "numbers": [
+                  13
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "the boat trip {14}"
+                ],
+                "numbers": [
+                  14
+                ],
+                "options": []
+              }
+            ],
+            "options": [
+              {
+                "key": "A",
+                "text": "closed for repairs"
+              },
+              {
+                "key": "B",
+                "text": "free on Sundays"
+              },
+              {
+                "key": "C",
+                "text": "good for children"
+              },
+              {
+                "key": "D",
+                "text": "needs a ticket"
+              },
+              {
+                "key": "E",
+                "text": "has a cafe"
+              },
+              {
+                "key": "F",
+                "text": "new this year"
+              }
+            ],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "matching-info: no list (the letters are the paragraphs)",
+      "text": [
+        "## 1-3 | matching-info | Which paragraph contains the following information? Write the correct letter, A-F.",
+        "1 a reference to an early mistake {1}",
+        "2 an example of a failed experiment {2}",
+        "3 a comparison between two species {3}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 1,
+            "last": 3,
+            "kind": "matching-info",
+            "instruction": "Which paragraph contains the following information? Write the correct letter, A-F.",
+            "lines": [
+              {
+                "parts": [
+                  "a reference to an early mistake {1}"
+                ],
+                "numbers": [
+                  1
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "an example of a failed experiment {2}"
+                ],
+                "numbers": [
+                  2
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "a comparison between two species {3}"
+                ],
+                "numbers": [
+                  3
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "features: the list may follow the items",
+      "text": [
+        "## 4-7 | features | Match each finding with the correct researcher, A-C.",
+        "4 Bees can count landmarks. {4}",
+        "5 Light matters more than smell. {5}",
+        "6 Young bees learn from older ones. {6}",
+        "7 Some bees never leave the hive. {7}",
+        "list: A Park | B Hale | C Ruiz"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 4,
+            "last": 7,
+            "kind": "features",
+            "instruction": "Match each finding with the correct researcher, A-C.",
+            "lines": [
+              {
+                "parts": [
+                  "Bees can count landmarks. {4}"
+                ],
+                "numbers": [
+                  4
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Light matters more than smell. {5}"
+                ],
+                "numbers": [
+                  5
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Young bees learn from older ones. {6}"
+                ],
+                "numbers": [
+                  6
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Some bees never leave the hive. {7}"
+                ],
+                "numbers": [
+                  7
+                ],
+                "options": []
+              }
+            ],
+            "options": [
+              {
+                "key": "A",
+                "text": "Park"
+              },
+              {
+                "key": "B",
+                "text": "Hale"
+              },
+              {
+                "key": "C",
+                "text": "Ruiz"
+              }
+            ],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "endings: sentence beginnings matched to a list of endings",
+      "text": [
+        "## 8-10 | endings | Complete each sentence with the correct ending, A-E, below.",
+        "8 Bees that dance quickly {8}",
+        "9 A bee carrying pollen {9}",
+        "10 In cold weather the colony {10}",
+        "list: A stays close to the queen. | B flies more slowly. | C has found food nearby. | D avoids the sun. | E returns to the hive."
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 8,
+            "last": 10,
+            "kind": "endings",
+            "instruction": "Complete each sentence with the correct ending, A-E, below.",
+            "lines": [
+              {
+                "parts": [
+                  "Bees that dance quickly {8}"
+                ],
+                "numbers": [
+                  8
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "A bee carrying pollen {9}"
+                ],
+                "numbers": [
+                  9
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "In cold weather the colony {10}"
+                ],
+                "numbers": [
+                  10
+                ],
+                "options": []
+              }
+            ],
+            "options": [
+              {
+                "key": "A",
+                "text": "stays close to the queen."
+              },
+              {
+                "key": "B",
+                "text": "flies more slowly."
+              },
+              {
+                "key": "C",
+                "text": "has found food nearby."
+              },
+              {
+                "key": "D",
+                "text": "avoids the sun."
+              },
+              {
+                "key": "E",
+                "text": "returns to the hive."
+              }
+            ],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Reading passage from 14: headings, tfng and ynng following on",
+      "text": [
+        "## 14-16 | headings | Choose the correct heading for each paragraph from the list of headings below.",
+        "i A challenge to an old assumption | ii How bees use the sun | iii Why landmarks matter | iv A surprising result",
+        "14 Paragraph A {14}",
+        "15 Paragraph B {15}",
+        "16 Paragraph C {16}",
+        "## 17-19 | tfng | Do the following statements agree with the information given in the passage? Write TRUE, FALSE or NOT GIVEN.",
+        "17 The theory was first proposed in Germany. {17}",
+        "18 Bees cannot see red. {18}",
+        "19 Most bees live longer than a year. {19}",
+        "## 20-21 | ynng | Do the following statements agree with the claims of the writer? Write YES, NO or NOT GIVEN.",
+        "20 Funding for bee research is too low. {20}",
+        "21 The public misunderstands how bees navigate. {21}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 14,
+            "last": 16,
+            "kind": "headings",
+            "instruction": "Choose the correct heading for each paragraph from the list of headings below.",
+            "lines": [
+              {
+                "parts": [
+                  "Paragraph A {14}"
+                ],
+                "numbers": [
+                  14
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Paragraph B {15}"
+                ],
+                "numbers": [
+                  15
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Paragraph C {16}"
+                ],
+                "numbers": [
+                  16
+                ],
+                "options": []
+              }
+            ],
+            "options": [
+              {
+                "key": "i",
+                "text": "A challenge to an old assumption"
+              },
+              {
+                "key": "ii",
+                "text": "How bees use the sun"
+              },
+              {
+                "key": "iii",
+                "text": "Why landmarks matter"
+              },
+              {
+                "key": "iv",
+                "text": "A surprising result"
+              }
+            ],
+            "box": []
+          },
+          {
+            "first": 17,
+            "last": 19,
+            "kind": "tfng",
+            "instruction": "Do the following statements agree with the information given in the passage? Write TRUE, FALSE or NOT GIVEN.",
+            "lines": [
+              {
+                "parts": [
+                  "The theory was first proposed in Germany. {17}"
+                ],
+                "numbers": [
+                  17
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Bees cannot see red. {18}"
+                ],
+                "numbers": [
+                  18
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Most bees live longer than a year. {19}"
+                ],
+                "numbers": [
+                  19
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          },
+          {
+            "first": 20,
+            "last": 21,
+            "kind": "ynng",
+            "instruction": "Do the following statements agree with the claims of the writer? Write YES, NO or NOT GIVEN.",
+            "lines": [
+              {
+                "parts": [
+                  "Funding for bee research is too low. {20}"
+                ],
+                "numbers": [
+                  20
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "The public misunderstands how bees navigate. {21}"
+                ],
+                "numbers": [
+                  21
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "label: items name a place, or are only a box",
+      "text": [
+        "## 16-18 | label | Label the map below. Write the correct letter, A-H, next to Questions 16-18.",
+        "16 the car park {16}",
+        "17 the picnic area {17}",
+        "18 {18}"
+      ],
+      "parsed": {
+        "groups": [
+          {
+            "first": 16,
+            "last": 18,
+            "kind": "label",
+            "instruction": "Label the map below. Write the correct letter, A-H, next to Questions 16-18.",
+            "lines": [
+              {
+                "parts": [
+                  "the car park {16}"
+                ],
+                "numbers": [
+                  16
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "the picnic area {17}"
+                ],
+                "numbers": [
+                  17
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "{18}"
+                ],
+                "numbers": [
+                  18
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Anki's HTML: <div> and <br> break lines, &nbsp; is a space",
+      "text": "<div>## 1-3 | form | Complete the form.</div><div>Name:&nbsp;{1}</div><div><br></div><div>Phone: {2}<br>Email: {3}</div>",
+      "parsed": {
+        "groups": [
+          {
+            "first": 1,
+            "last": 3,
+            "kind": "form",
+            "instruction": "Complete the form.",
+            "lines": [
+              {
+                "parts": [
+                  "Name: {1}"
+                ],
+                "numbers": [
+                  1
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Phone: {2}"
+                ],
+                "numbers": [
+                  2
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Email: {3}"
+                ],
+                "numbers": [
+                  3
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "blank lines, CRLF and spaces around the header's fields are ignored",
+      "text": "\r\n##  1 - 2  |  short  |  Answer the questions.  \r\n\r\n   Where is the meeting? {1}   \r\nWho leads it? {2}\r\n",
+      "parsed": {
+        "groups": [
+          {
+            "first": 1,
+            "last": 2,
+            "kind": "short",
+            "instruction": "Answer the questions.",
+            "lines": [
+              {
+                "parts": [
+                  "Where is the meeting? {1}"
+                ],
+                "numbers": [
+                  1
+                ],
+                "options": []
+              },
+              {
+                "parts": [
+                  "Who leads it? {2}"
+                ],
+                "numbers": [
+                  2
+                ],
+                "options": []
+              }
+            ],
+            "options": [],
+            "box": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "error: a blank field has no group",
+      "text": "",
+      "error": {
+        "line": 1,
+        "message": "the sheet has no group: a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: an image of the page is not markup",
+      "text": "<img src=\"page-1.png\">",
+      "error": {
+        "line": 1,
+        "message": "a sheet starts with its first group: a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: text before the first header",
+      "text": [
+        "Name: {1}",
+        "## 1-1 | form | Complete the form."
+      ],
+      "error": {
+        "line": 1,
+        "message": "a sheet starts with its first group: a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: a header without its instruction",
+      "text": [
+        "## 1-5 | form",
+        "Name: {1}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: a header with an empty instruction",
+      "text": [
+        "## 1-5 | form |",
+        "Name: {1}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 1-5 has no instruction"
+      }
+    },
+    {
+      "name": "error: a range that is not numbers",
+      "text": [
+        "## one-five | form | Complete the form."
+      ],
+      "error": {
+        "line": 1,
+        "message": "a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: a range written with an en dash",
+      "text": [
+        "## 1–5 | form | Complete the form."
+      ],
+      "error": {
+        "line": 1,
+        "message": "a group header reads ## <a>-<b> | <kind> | <instruction>"
+      }
+    },
+    {
+      "name": "error: a range that runs backwards",
+      "text": [
+        "## 5-1 | form | Complete the form."
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 5-1 runs backwards"
+      }
+    },
+    {
+      "name": "error: question 0",
+      "text": [
+        "## 0-2 | form | Complete the form."
+      ],
+      "error": {
+        "line": 1,
+        "message": "questions are numbered from 1"
+      }
+    },
+    {
+      "name": "error: an unknown kind",
+      "text": [
+        "## 1-2 | gapfill | Complete the form.",
+        "Name: {1} {2}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 1-2 has an unknown kind 'gapfill'"
+      }
+    },
+    {
+      "name": "error: groups that do not follow on",
+      "text": [
+        "## 1-2 | form | Complete the form.",
+        "Name: {1} {2}",
+        "## 4-5 | form | Complete the form.",
+        "Age: {4} {5}"
+      ],
+      "error": {
+        "line": 3,
+        "message": "group 4-5 should start at question 3"
+      }
+    },
+    {
+      "name": "error: a question the group never asks (at its header)",
+      "text": [
+        "## 1-3 | form | Complete the form.",
+        "Name: {1}",
+        "Phone: {3}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 1-3 never asks question 2"
+      }
+    },
+    {
+      "name": "error: a box outside its group",
+      "text": [
+        "## 1-2 | form | Complete the form.",
+        "Name: {1}",
+        "Age: {3}"
+      ],
+      "error": {
+        "line": 3,
+        "message": "question 3 lies outside group 1-2"
+      }
+    },
+    {
+      "name": "error: a question asked twice",
+      "text": [
+        "## 1-2 | form | Complete the form.",
+        "Name: {1}",
+        "Again: {1} {2}"
+      ],
+      "error": {
+        "line": 3,
+        "message": "question 1 is asked twice"
+      }
+    },
+    {
+      "name": "error: an mcq stem with a box",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "6 Why? {6} | A to cancel | B to complain"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 6 is answered by letter: no box on its line"
+      }
+    },
+    {
+      "name": "error: mcq options out of letter order",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "6 Why? | A to cancel | C to complain"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 6: option 2 should read 'B <text>'"
+      }
+    },
+    {
+      "name": "error: an mcq option with no text",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "6 Why? | A | B to complain"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 6: option 1 should read 'A <text>'"
+      }
+    },
+    {
+      "name": "error: an mcq with one option",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "6 Why? | A to cancel"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 6 needs 2 options or more"
+      }
+    },
+    {
+      "name": "error: an mcq line without its stem",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "6 | A to cancel | B to complain"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 6 has no stem"
+      }
+    },
+    {
+      "name": "error: a headings list past fifteen numerals",
+      "text": [
+        "## 14 | headings | Choose the heading.",
+        "i Heading 1 | ii Heading 2 | iii Heading 3 | iv Heading 4 | v Heading 5 | vi Heading 6 | vii Heading 7 | viii Heading 8 | ix Heading 9 | x Heading 10 | xi Heading 11 | xii Heading 12 | xiii Heading 13 | xiv Heading 14 | xv Heading 15 | xvi Heading 16",
+        "14 Paragraph A {14}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "a list holds 15 entries at most"
+      }
+    },
+    {
+      "name": "error: an mcq line without its number",
+      "text": [
+        "## 6 | mcq | Choose the correct letter.",
+        "Why? | A to cancel | B to complain"
+      ],
+      "error": {
+        "line": 2,
+        "message": "an mcq line reads <n> <stem> | A <option> | B <option> ..."
+      }
+    },
+    {
+      "name": "error: an mcq2 with two options",
+      "text": [
+        "## 9-10 | mcq2 | Choose TWO letters.",
+        "9 Which TWO? | A gym | B pool"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 9 needs 3 options or more"
+      }
+    },
+    {
+      "name": "error: an mcq2 stem asking past the group's end",
+      "text": [
+        "## 9-10 | mcq2 | Choose TWO letters.",
+        "10 Which TWO? | A gym | B pool | C sauna"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 11 lies outside group 9-10"
+      }
+    },
+    {
+      "name": "error: a match group without its list",
+      "text": [
+        "## 11-12 | match | Choose from the box.",
+        "11 the museum {11}",
+        "12 the mill {12}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 11-12 needs its list: A <entry> | B <entry> ..."
+      }
+    },
+    {
+      "name": "error: two lists in one group",
+      "text": [
+        "## 11-12 | match | Choose from the box.",
+        "list: A open | B shut",
+        "list: A free | B paid",
+        "11 the museum {11}",
+        "12 the mill {12}"
+      ],
+      "error": {
+        "line": 3,
+        "message": "group 11-12 holds one list"
+      }
+    },
+    {
+      "name": "error: a list with one entry",
+      "text": [
+        "## 11 | match | Choose from the box.",
+        "list: A open",
+        "11 the museum {11}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "a list holds two entries or more"
+      }
+    },
+    {
+      "name": "error: list letters out of order",
+      "text": [
+        "## 11 | match | Choose from the box.",
+        "list: A open | B shut | D free",
+        "11 the museum {11}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "list entry 3 should read 'C <text>'"
+      }
+    },
+    {
+      "name": "error: a list: line in a tfng group",
+      "text": [
+        "## 17 | tfng | Write TRUE, FALSE or NOT GIVEN.",
+        "list: A yes | B no",
+        "17 Bees see red. {17}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "a list: line belongs to a match, matching-info, features or endings group"
+      }
+    },
+    {
+      "name": "error: heading numerals out of order",
+      "text": [
+        "## 14 | headings | Choose the heading.",
+        "i An old idea | iii A new idea",
+        "14 Paragraph A {14}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "heading 2 should read 'ii <text>'"
+      }
+    },
+    {
+      "name": "error: a headings group without its list",
+      "text": [
+        "## 14 | headings | Choose the heading.",
+        "14 Paragraph A {14}"
+      ],
+      "error": {
+        "line": 1,
+        "message": "group 14 needs its list: i <heading> | ii <heading> ..."
+      }
+    },
+    {
+      "name": "error: a headings item that is not 'Paragraph <L>'",
+      "text": [
+        "## 14 | headings | Choose the heading.",
+        "i An old idea | ii A new idea",
+        "14 Section A {14}"
+      ],
+      "error": {
+        "line": 3,
+        "message": "a headings item reads 14 Paragraph <L> {14}"
+      }
+    },
+    {
+      "name": "error: a tfng item without its box",
+      "text": [
+        "## 17 | tfng | Write TRUE, FALSE or NOT GIVEN.",
+        "17 The theory is old."
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 17's item holds one box, {17}"
+      }
+    },
+    {
+      "name": "error: a tfng item holding another question's box",
+      "text": [
+        "## 17-18 | tfng | Write TRUE, FALSE or NOT GIVEN.",
+        "17 The theory is old. {18}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 17's item holds one box, {17}"
+      }
+    },
+    {
+      "name": "error: a tfng item without its number",
+      "text": [
+        "## 17 | tfng | Write TRUE, FALSE or NOT GIVEN.",
+        "The theory is old. {17}"
+      ],
+      "error": {
+        "line": 2,
+        "message": "an item of 'tfng' reads <n> <text> {n}"
+      }
+    },
+    {
+      "name": "error: a word box outside a summary",
+      "text": [
+        "## 27 | sentence | Complete the sentence.",
+        "| box: sun, wind",
+        "Bees follow the {27}."
+      ],
+      "error": {
+        "line": 2,
+        "message": "a word box belongs to a summary group"
+      }
+    },
+    {
+      "name": "error: a word box after the summary's first line",
+      "text": [
+        "## 30 | summary | Complete the summary.",
+        "Bees stay near {30}.",
+        "| box: shade, water"
+      ],
+      "error": {
+        "line": 3,
+        "message": "a word box comes once, right after its header"
+      }
+    },
+    {
+      "name": "error: a word box with an empty word",
+      "text": [
+        "## 30 | summary | Complete the summary.",
+        "| box: shade, , water",
+        "Bees stay near {30}."
+      ],
+      "error": {
+        "line": 2,
+        "message": "a word box reads | box: word, word, ..."
+      }
+    },
+    {
+      "name": "error: line numbers count lines holding text, however they are broken",
+      "text": "<div>## 1-2 | form | Complete the form.</div><div><br></div><div>Name: {1}</div><div>Age: {3}</div>",
+      "error": {
+        "line": 3,
+        "message": "question 3 lies outside group 1-2"
+      }
+    }
+  ]
+}

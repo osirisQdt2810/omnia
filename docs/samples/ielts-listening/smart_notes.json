@@ -1,0 +1,212 @@
+{
+ "base_field": "Script",
+ "decks": [],
+ "fields": [
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Script",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Gap",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Accent",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Script}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "accent_slot": 1,
+      "mode": "lines",
+      "provider": "edge_tts",
+      "source_field": "Script",
+      "when_field": "Gap"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Script",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Gap",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Accent",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Audio 2",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Script}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "accent_slot": 2,
+      "mode": "lines",
+      "provider": "edge_tts",
+      "source_field": "Script",
+      "when_field": "Gap"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Script",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Gap",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Accent",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Audio 3",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Script}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "accent_slot": 3,
+      "mode": "lines",
+      "provider": "edge_tts",
+      "source_field": "Script",
+      "when_field": "Gap"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Echo",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Script",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Accent",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Echo audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Echo}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "accent_slot": 1,
+      "mode": "line",
+      "provider": "edge_tts",
+      "source_field": "Echo"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Script",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "ExamCard",
+     "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Accent",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Exam audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Script}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "accent_slot": 1,
+      "mode": "lines",
+      "provider": "edge_tts",
+      "source_field": "Script",
+      "when_field": "ExamCard"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  }
+ ],
+ "node_positions": {},
+ "note_type": "IELTS Listening"
+}

@@ -59,7 +59,8 @@ What a sample's status asks of you:
   picked synonym and its audio, are worked out again in the background, with no AI cost. A tooltip
   says how many changed; Edit → Undo takes them back.
 - **Your choices are kept:** the [provider](../glossary/README.md#provider), model and voice of each Smart Notes field, your
-  Memory Stages setup and your Voice Answer fields.
+  Memory Stages setup, and what you set for this note type or its cards in Answer Grading, Auto
+  Flip, Audio Speed and Voice Answer, and where you switched any of them on or off.
 - **A name that differs only in capitals** (*word* and *Word*) makes an update refuse. Rename it in
   Tools → Manage Note Types, or install a copy.
 - **A new field or card type** makes Anki ask for a one-way (full) sync next time. The summary says so.
@@ -72,7 +73,8 @@ What a sample's status asks of you:
 - **A sample can hold several note types** (Interview Prep holds Learning Quiz and Interview
   Speaking): its pane installs and updates them together, and lists them. They are not in the
   Samples list and have no Install button of their own: search finds them, and their panes keep
-  their guides and their own note type features.
+  their guides and their own note type features. One that ships no guide (each IELTS skill)
+  shows its sample's guide, opened on its own tab.
 
 ## When something looks wrong
 

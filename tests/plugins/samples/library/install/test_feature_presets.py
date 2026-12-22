@@ -1,0 +1,171 @@
+"""A whole install writes what a sample presets in each feature, into new scopes only (ADR-129).
+
+The library writes each feature's note type and card settings by section name (ADR-019), each
+preset checked with the feature's own model first (read through the component registry). An
+update fills only what a scope lacks and switches only the scopes it creates: what the learner
+set, and every switch they flipped, stays theirs (ADR-098, ADR-126).
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.plugins.samples.library.catalog import PRESET_KEYS, SampleCatalog
+from omnia.plugins.samples.library.install.coordinator import SampleLibrary
+from omnia.plugins.samples.library.install.installer import InstallMode
+from omnia.plugins.samples.library.install.ledger import (
+    InstallLedger,
+    NoteTypeEntryLink,
+    NoteTypeScopeLink,
+)
+from omnia.plugins.samples.library.install.tools import UserToolFolder
+from tests.plugins.samples.library.library_fakes import (
+    FakeCollection,
+    FakeRepo,
+    write_sample,
+)
+
+#: One preset of each kind: card values, the note type's own ("*"), a card switched off, and
+#: named cards running alone with their note type off.
+SETTINGS = {
+    "answer_grading": {"cards": {"Recall": {"choice_slow_seconds": 30}}},
+    "auto_flip": {"cards": {"*": {"mode": "semi_auto"}}},
+    "audio_speed": {"off": ["Recall"]},
+    "voice_answer": {"cards": {"Recall": {"answer_fields": "Word"}}, "off": [""]},
+}
+
+
+@pytest.fixture()
+def col():
+    return FakeCollection()
+
+
+@pytest.fixture()
+def repo():
+    return FakeRepo()
+
+
+@pytest.fixture()
+def library(repo, col, tmp_path):
+    import omnia.plugins  # noqa: F401  (registers every feature: its model and its name)
+
+    write_sample(tmp_path / "samples", manifest={"settings": SETTINGS})
+
+    def note_type_id(name):
+        model = col.models.by_name(name)
+        return model["id"] if model else None
+
+    return SampleLibrary(
+        SampleCatalog(tmp_path / "samples"),
+        InstallLedger(repo),
+        NoteTypeEntryLink(repo, "word_mastery"),
+        {s: NoteTypeScopeLink(repo, s, note_type_id) for s in PRESET_KEYS},
+        UserToolFolder(tmp_path / "tools"),
+    )
+
+
+def _install(library, col, mode=InstallMode.CREATE):
+    sample = library.samples()[0]
+    installer = library.installer(sample)
+    plan = installer.plan(col, mode)
+    installer.apply(col, plan)
+    return library.finish(sample, plan, library.tool_plan(sample))
+
+
+def _entry(repo, section, col):
+    ntid = str(col.models.by_name("Vocab")["id"])
+    return repo.sections[section]["note_type_overrides"][ntid]
+
+
+class TestANewInstall:
+    def test_each_feature_gets_its_scopes_and_switches(self, library, col, repo):
+        report = _install(library, col)
+
+        assert _entry(repo, "answer_grading", col) == {
+            "name": "Vocab",
+            "cards": {"Recall": {"values": {"choice_slow_seconds": 30}}},
+        }
+        assert _entry(repo, "auto_flip", col) == {
+            "name": "Vocab",
+            "values": {"mode": "semi_auto"},
+        }
+        assert _entry(repo, "audio_speed", col) == {
+            "name": "Vocab",
+            "cards": {"Recall": {"values": {}, "enabled": False}},
+        }
+        assert _entry(repo, "voice_answer", col) == {
+            "name": "Vocab",
+            "values": {},
+            "enabled": False,
+            "cards": {"Recall": {"values": {"answer_fields": "Word"}, "enabled": True}},
+        }
+        assert report.presets_written == (
+            "Answer Grading",
+            "Auto Flip",
+            "Audio Speed",
+            "Voice Answer",
+        )
+        assert (
+            "Set up for this note type and its cards: Answer Grading, Auto Flip, "
+            "Audio Speed, Voice Answer." in report.lines()
+        )
+
+    def test_an_install_again_writes_nothing_more(self, library, col, repo):
+        _install(library, col)
+        before = len(repo.writes)
+
+        report = _install(library, col, InstallMode.UPDATE)
+
+        assert report.presets_written == ()
+        # Only the install record: every scope already has what the sample presets.
+        assert {section for section, _ in repo.writes[before:]} == {"sample_library"}
+
+
+class TestAnUpdate:
+    """The learner changed values and flipped switches after the first install."""
+
+    def test_the_learners_values_and_switches_stay_theirs(self, library, col, repo):
+        _install(library, col)
+        ntid = str(col.models.by_name("Vocab")["id"])
+        learner = {
+            "answer_grading": {
+                ntid: {
+                    "name": "Vocab",
+                    "cards": {"Recall": {"values": {"choice_slow_seconds": 12}}},
+                }
+            },
+            # Auto Flip switched back on for the note type, with a mode of their own.
+            "auto_flip": {ntid: {"name": "Vocab", "values": {"mode": "manual"}}},
+            # Audio Speed turned on again for Recall.
+            "audio_speed": {
+                ntid: {"name": "Vocab", "cards": {"Recall": {"values": {}}}}
+            },
+            # Voice Answer on for the whole note type again, Recall's fields their own.
+            "voice_answer": {
+                ntid: {
+                    "name": "Vocab",
+                    "values": {},
+                    "cards": {"Recall": {"values": {"answer_fields": "Meaning"}}},
+                }
+            },
+        }
+        for section, overrides in learner.items():
+            repo.sections[section]["note_type_overrides"] = overrides
+
+        report = _install(library, col, InstallMode.UPDATE)
+
+        assert report.presets_written == ()
+        for section, overrides in learner.items():
+            assert repo.sections[section]["note_type_overrides"] == overrides, section
+
+    def test_a_scope_the_learner_removed_is_made_again_with_its_switch(
+        self, library, col, repo
+    ):
+        _install(library, col)
+        repo.sections["voice_answer"]["note_type_overrides"] = {}
+
+        report = _install(library, col, InstallMode.UPDATE)
+
+        assert report.presets_written == ("Voice Answer",)
+        assert _entry(repo, "voice_answer", col)["enabled"] is False
+        assert _entry(repo, "voice_answer", col)["cards"]["Recall"]["enabled"] is True

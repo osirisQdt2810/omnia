@@ -8,6 +8,9 @@ Pure: no ``aqt``/``anki`` imports. The first that applies:
 
 Each item is cleaned of list markers (``•``, ``-``, ``1.``, ``a)``) and spaces; empty and
 repeated items are dropped.
+
+:meth:`AutoSplitter.listed` is the strict reading, for a field that may hold one answer or a
+list: only the two marks nobody writes inside one answer, a list and ``||``.
 """
 
 from __future__ import annotations
@@ -38,6 +41,24 @@ class AutoSplitter(ItemSplitter):
             text = strip_markup(field or "", keep_line_breaks=True)
             parts = self._by_separator(text)
         return _cleaned(parts)
+
+    @staticmethod
+    def listed(field: str) -> list[str]:
+        """The items ``field`` marks as a list: its ``<li>`` elements, else its ``||`` parts.
+
+        ``[]`` when it marks none. :meth:`split` also splits at ``;``, ``|``, ``·``, line
+        breaks and commas, which in a field holding ONE answer are punctuation ("Yes, please",
+        "colour; color"): a caller that cannot tell which kind of field it reads takes only
+        these two marks.
+        """
+        listed = _LIST_ITEM.findall(field or "")
+        if listed:
+            return _cleaned(
+                [strip_markup(part, keep_line_breaks=False) for part in listed]
+            )
+        if "||" not in (field or ""):
+            return []
+        return _cleaned(strip_markup(field, keep_line_breaks=False).split("||"))
 
     @staticmethod
     def _by_separator(text: str) -> list[str]:

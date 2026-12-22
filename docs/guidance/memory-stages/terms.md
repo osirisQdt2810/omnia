@@ -13,7 +13,8 @@ interval, note type…) are in the shared [glossary](../glossary/README.md).
 The field a card template asks you to recall, set per card template on Memory Stages' page. A
 template with one is asked as a [choice](#choice), a [cue](#cue) or in the [type form](#type-form);
 one without asks nothing itself, and only its [swaps](#swap) and [back audio](#back-audio) can
-change it.
+change it. A field listing several items (*a || b*, or a bulleted list) is one answer: shown with
+its items apart (*a · b*), and hinted item by item.
 
 **Example**
 
@@ -85,11 +86,11 @@ Two weeks after learning *resilient* you type it from its definition.
 
 Once a card reaches the type form, showing another field in place of one the template shows, a
 share of the reviews (**Swap share**, 70 % by default), with the answer hidden in it when it holds
-text. You list
-groups per card template under **Front swaps**: a pair (→ one way, ↔ both ways, each in the
-other's place) and the pairs linked to it with **+**, which swap with it (a sentence and its
-audio). A review that swaps picks one group at random among those whose second field the note
-fills. Any field may stand in for any other. Your card template is never changed.
+text and **hide the answer** is on. You list groups per card template under **Front swaps**: a
+pair (→ one way, ↔ both ways, each in the other's place) and the pairs linked to it with **+**,
+which swap with it (a sentence and its audio). A review that swaps picks one group at random among
+those whose second field the note fills. Any field may stand in for any other. Your card template
+is never changed.
 
 **Example**
 

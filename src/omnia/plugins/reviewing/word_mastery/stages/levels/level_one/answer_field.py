@@ -1,7 +1,8 @@
 """Level 1: the card's own answer, in the form its memory calls for (:class:`LevelOne`).
 
 Pure: no ``aqt``/``anki`` imports. The answer is the card template's answer field as plain
-text; the form, the note type's thresholds on the card's stability and recall
+text (a field listing items is one answer made of them, :meth:`~....quiz.AnswerText.of_field`);
+the form, the note type's thresholds on the card's stability and recall
 (:class:`~...forms.FormPolicy`); wrong options for a choice come first from the template's
 choices field, scoped by its group and distinct fields. A card template that names no answer
 field asks nothing itself: no round.
@@ -37,7 +38,7 @@ class LevelOne(AnswerLevel):
             level=1,
             wanted=request.policy.form_for(request.memory),
             answer_field=spec.answer_field,
-            answer=AnswerText(_plain(fields, spec.answer_field)),
+            answer=AnswerText.of_field(fields.get(spec.answer_field, "") or ""),
             written=tuple(written),
             group=_plain(fields, spec.group_field).strip(),
             distinct=_plain(fields, spec.distinct_field).strip(),

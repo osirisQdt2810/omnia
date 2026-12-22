@@ -125,7 +125,8 @@ class SyntheticCollection:
 
         The collection half is the Sample Library's installer; the rest is the library's own
         finish step (its tools, the Memory Stages roles and Voice Answer fields it hands over,
-        the install record), so the sample's cards show what an installed sample's do.
+        the install record), so the sample's cards show what an installed sample's do. A
+        bundle installs its members in its order, then records itself (ADR-107).
 
         Raises:
             KeyError: No sample has that id.
@@ -142,6 +143,13 @@ class SyntheticCollection:
         sample = catalog.get(sample_id)
         if sample is None:
             raise KeyError(f"no sample {sample_id!r}")
+        if sample.is_bundle:
+            for member in catalog.members(sample):
+                self.install_sample(member.id)
+            if self._repo is not None:
+                self._library(catalog).record_bundle(sample)
+            self._installed.add(sample_id)
+            return
         installer = SampleInstaller(sample)
         if InstallMode.CREATE in installer.modes(self._col):
             plan = installer.plan(self._col, InstallMode.CREATE)
@@ -152,16 +160,20 @@ class SyntheticCollection:
 
     def _finish(self, catalog: Any, sample: Any, plan: Any) -> None:
         """The Sample Library's finish step, as after its Install button's collection op."""
+        library = self._library(catalog)
+        library.finish(sample, plan, library.tool_plan(sample))
+
+    def _library(self, catalog: Any) -> Any:
+        """The Sample Library over this list's repository, as its Install button finds it."""
         from omnia import addon_user_files_dir
         from omnia.plugins.samples.library.install.coordinator import (
             SampleLibrary,
         )
         from omnia.plugins.samples.library.install.tools import UserToolFolder
 
-        library = SampleLibrary.build(
+        return SampleLibrary.build(
             self._repo, catalog, UserToolFolder(addon_user_files_dir() / "tools")
         )
-        library.finish(sample, plan, library.tool_plan(sample))
 
     @staticmethod
     def deck_name(shots: ShotList) -> str:

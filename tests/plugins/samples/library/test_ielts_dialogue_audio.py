@@ -1,0 +1,416 @@
+"""IELTS Listening's Smart Notes tool, ``dialogue-audio``, and the rows that make the audio.
+
+The tool ships inside the sample (its ``## Tools`` section), so it is compiled here with Smart
+Notes' own loader, as an install compiles it. It restates the exam markup's Script line rule (a
+user tool imports only Smart Notes' tool surface): the golden corpus the Python reference and the
+cards' JavaScript are held to holds it to the same reading. Its accents rotate as the cards name
+them, which the cards' own script is asked in node (skipped without node).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import sys
+
+import pytest
+
+from omnia.plugins.samples.library.catalog import SampleCatalog
+from tests.conftest import REPO_ROOT
+from tests.plugins.samples.library.ielts_page import IeltsSample, run_page
+from tests.plugins.samples.sample.ielts.exam_markup.corpus import Corpus
+
+_SLUG = "dialogue-audio"
+#: A clip note's fields the rows read. Demo text, never shipped.
+_FIELDS = {
+    "Accent": "AU",
+    "Script": (
+        "A(f): The beginners' class is on Mondays, isn't it? || "
+        "B(m): It was, but it's moved. It's on <i>Thursdays</i> now, at half past six."
+    ),
+    "Echo": "It's on Thursdays now, at half past six.",
+    "Gap": "Day of the class: ___",
+}
+#: The script cases the tool refuses as the reference does: a line it cannot voice. The others
+#: (markers, a question marked twice, a speaker changing sex) are for the content check, and a
+#: blank part is no line at all, as on the cards (whose clip for a line is its place).
+_UNSPEAKABLE = ("a script line opens with its speaker and sex", "the line has no words")
+
+
+def _unspeakable(case: dict) -> bool:
+    """A corpus case whose error is a line, not blank, that cannot be voiced."""
+    error = case.get("error", {})
+    if not error.get("message", "").startswith(_UNSPEAKABLE):
+        return False
+    return bool(Corpus.text(case).split("||")[error["line"] - 1].strip())
+
+
+@pytest.fixture(scope="module")
+def sample():
+    return SampleCatalog(REPO_ROOT / "docs" / "samples").get("ielts-listening")
+
+
+@pytest.fixture(scope="module")
+def compiled(sample, tmp_path_factory):
+    """The tool's class and its module, compiled by Smart Notes' own loader."""
+    from omnia.plugins.intelligence.smart_notes.toolbox.user.loader import (
+        UserToolLoader,
+    )
+    from omnia.plugins.intelligence.smart_notes.toolbox.user.source import (
+        UserToolSource,
+    )
+    from omnia.plugins.intelligence.smart_notes.toolbox.user.store import (
+        UserToolStore,
+    )
+
+    loader = UserToolLoader(UserToolStore(tmp_path_factory.mktemp("tools")))
+    tool = loader.compile_tool(UserToolSource.parse(_SLUG, sample.tools[_SLUG]))
+    return tool, sys.modules[tool.__module__]
+
+
+@pytest.fixture
+def registered(compiled):
+    """The tool registered under its name for the test (the rules look it up there)."""
+    from omnia.plugins.intelligence.smart_notes.engine.tools import (
+        register_tool,
+        unregister_tool,
+    )
+
+    tool, _module = compiled
+    register_tool(tool.name)(tool)
+    yield tool
+    unregister_tool(tool.name)
+
+
+class _Speech:
+    """A TTS provider that records what it is asked to say."""
+
+    audio_ext = "mp3"
+
+    def __init__(self) -> None:
+        self.said: list[tuple[str, str]] = []
+
+    def synthesize(self, text, *, lang=None, voice=None, speed=1.0):
+        self.said.append((voice, text))
+        return f"{voice}|{text}".encode()
+
+
+class _Providers:
+    def __init__(self, speech: _Speech) -> None:
+        self.speech = speech
+        self.asked: list[str] = []
+
+    def tts(self, *, provider="", voice="", model="", mode=""):
+        self.asked.append(provider)
+        return self.speech
+
+
+def _run(tool, params, fields, media):
+    from omnia.plugins.intelligence.smart_notes.engine.tools import (
+        ToolContext,
+        ToolRequest,
+    )
+
+    speech = _Speech()
+    ctx = ToolContext(
+        providers=_Providers(speech),
+        detector=None,
+        logger=logging.getLogger("test"),
+        media_dir=lambda: str(media),
+    )
+    outcome = tool().run(
+        ToolRequest(
+            rule=None, fields=fields, params=tool.parse_params(params), note_id=7
+        ),
+        ctx,
+    )
+    return outcome, speech
+
+
+class TestTheToolCompiles:
+    def test_with_smart_notes_own_loader(self, compiled):
+        tool, _module = compiled
+
+        assert tool.name == "user:dialogue-audio"
+        assert not tool.uses_provider
+
+
+class TestItReadsTheScriptAsTheReferenceDoes:
+    @pytest.mark.parametrize(
+        "case", [c for c in Corpus("script").params() if "parsed" in c.values[0]]
+    )
+    def test_each_script_reads_the_same_lines(self, compiled, case):
+        _tool, module = compiled
+
+        lines = module.DialogueScript.lines(Corpus.text(case))
+
+        assert [(line.speaker, line.sex, line.text) for line in lines] == [
+            (line["speaker"], line["sex"], line["text"])
+            for line in case["parsed"]["lines"]
+        ]
+
+    @pytest.mark.parametrize(
+        "case", [c for c in Corpus("script").params() if _unspeakable(c.values[0])]
+    )
+    def test_a_line_it_cannot_voice_is_refused(self, compiled, case):
+        from omnia.plugins.intelligence.smart_notes.engine.tools import ToolError
+
+        _tool, module = compiled
+
+        with pytest.raises(ToolError, match=f"line {case['error']['line']}"):
+            module.DialogueScript.lines(Corpus.text(case))
+
+    def test_a_blank_part_is_no_line_as_on_the_cards(self, compiled):
+        _tool, module = compiled
+        script = "A(f): Hi. || || B(m): Hello. ||"
+        block = IeltsSample("ielts-listening").block("ielts-listening")
+        kit = IeltsSample("ielts-listening").block("ielts-kit")
+
+        (card,) = run_page(
+            kit,
+            block,
+            f"out.push(window.IELTSListening.lines({json.dumps(script)}).map("
+            "function (l) { return l.text; }));",
+        )
+        lines = module.DialogueScript.lines(script)
+
+        assert [line.text for line in lines] == card == ["Hi.", "Hello."]
+
+
+class TestTheVoices:
+    def test_each_speaker_by_sex_in_the_slots_accent(self, compiled):
+        tool, _module = compiled
+
+        speech = {
+            slot: tool.speech(
+                {"mode": "lines", "source_field": "Script", "accent_slot": slot},
+                _FIELDS,
+            )
+            for slot in (1, 2, 3)
+        }
+
+        # AU, then the next accents: Audio 2 is US, Audio 3 CA. [Qn] and tags never spoken.
+        assert [voice for voice, _text in speech[1]] == [
+            "en-AU-NatashaNeural",
+            "en-AU-WilliamMultilingualNeural",
+        ]
+        assert [voice for voice, _text in speech[2]] == [
+            "en-US-AvaNeural",
+            "en-US-AndrewNeural",
+        ]
+        assert [voice for voice, _text in speech[3]] == [
+            "en-CA-ClaraNeural",
+            "en-CA-LiamNeural",
+        ]
+        assert speech[1][1][1] == (
+            "It was, but it's moved. It's on Thursdays now, at half past six."
+        )
+
+    def test_a_second_speaker_of_the_same_sex_takes_the_next_accent(self, compiled):
+        tool, _module = compiled
+        fields = {
+            "Accent": "NZ",
+            "Script": "A(f): Shall we start? || B(m): Yes. || C(f): Fine by [Q3]me.",
+        }
+
+        speech = tool.speech({"mode": "lines", "source_field": "Script"}, fields)
+
+        assert speech == [
+            ("en-NZ-MollyNeural", "Shall we start?"),
+            ("en-NZ-MitchellNeural", "Yes."),
+            ("en-GB-HollieNeural", "Fine by me."),
+        ]
+
+    def test_the_echo_is_said_by_the_speaker_of_its_line(self, compiled):
+        tool, _module = compiled
+
+        speech = tool.speech({"mode": "line", "source_field": "Echo"}, _FIELDS)
+
+        assert speech == [
+            (
+                "en-AU-WilliamMultilingualNeural",
+                "It's on Thursdays now, at half past six.",
+            )
+        ]
+
+    def test_labelled_parts_are_the_examiners_without_their_labels(self, compiled):
+        tool, _module = compiled
+        fields = {
+            "FollowUps": (
+                "P1: Where do you live? || "
+                "P2: Describe a park you like · where it is · why you go there || "
+                "P3: Should cities have more parks?"
+            )
+        }
+
+        speech = tool.speech({"mode": "labelled", "source_field": "FollowUps"}, fields)
+
+        assert speech == [
+            ("en-GB-OliverNeural", "Where do you live?"),
+            (
+                "en-GB-OliverNeural",
+                "Describe a park you like. where it is. why you go there",
+            ),
+            ("en-GB-OliverNeural", "Should cities have more parks?"),
+        ]
+
+    def test_its_accents_rotate_as_the_cards_name_them(self, compiled):
+        _tool, module = compiled
+        block = IeltsSample("ielts-listening").block("ielts-listening")
+
+        (named,) = run_page(
+            block,
+            "out.push(['UK', 'AU', 'US', 'CA', 'NZ'].map(window.IELTSListening.accents));",
+        )
+
+        assert named == [
+            [module.VoiceCast(accent, slot).accent for slot in (1, 2, 3)]
+            for accent in module.ACCENTS
+        ]
+
+
+class TestARun:
+    def test_it_writes_one_clip_per_line_once_and_returns_their_audio_tags(
+        self, compiled, tmp_path
+    ):
+        from omnia.plugins.intelligence.smart_notes.engine.tools import Produced
+
+        tool, _module = compiled
+        params = {"mode": "lines", "source_field": "Script", "when_field": "Gap"}
+
+        outcome, speech = _run(tool, params, _FIELDS, tmp_path)
+        again, unsaid = _run(tool, params, _FIELDS, tmp_path)
+
+        assert isinstance(outcome, Produced)
+        names = sorted(p.name for p in tmp_path.iterdir())
+        assert len(names) == 2
+        assert all(
+            n.startswith("ielts-") and len(n) == len("ielts-") + 12 + 4 for n in names
+        )
+        assert outcome.result.text.count("<audio ") == 2
+        assert outcome.result.text.startswith('<audio src="ielts-')
+        assert len(speech.said) == 2
+        # The same words in the same voice: the files are reused, nothing is said again.
+        assert again.result.text == outcome.result.text
+        assert unsaid.said == []
+
+    def test_a_note_that_leaves_the_when_field_blank_is_not_its_row(
+        self, compiled, tmp_path
+    ):
+        from omnia.plugins.intelligence.smart_notes.engine.tools import NotApplicable
+
+        tool, _module = compiled
+        params = {"mode": "lines", "source_field": "Script", "when_field": "ExamCard"}
+
+        outcome, speech = _run(tool, params, _FIELDS, tmp_path)
+
+        assert isinstance(outcome, NotApplicable)
+        assert speech.said == [] and list(tmp_path.iterdir()) == []
+
+    def test_a_script_line_with_no_speaker_fails_the_field(self, compiled, tmp_path):
+        from omnia.plugins.intelligence.smart_notes.engine.tools import ToolError
+
+        tool, _module = compiled
+        fields = {**_FIELDS, "Script": "A(f): Hello. || Goodbye."}
+
+        with pytest.raises(ToolError, match="line 2"):
+            _run(tool, {"mode": "lines", "source_field": "Script"}, fields, tmp_path)
+
+    @pytest.mark.parametrize(
+        ("params", "fields"),
+        [
+            ({"mode": "lines"}, ["Script", "Accent"]),
+            ({"mode": "lines", "when_field": "Gap"}, ["Script", "Accent", "Gap"]),
+            ({"mode": "line", "source_field": "Echo"}, ["Echo", "Accent", "Script"]),
+            (
+                {
+                    "mode": "labelled",
+                    "source_field": "FollowUps",
+                    "when_field": "ExamCard",
+                },
+                ["FollowUps", "ExamCard"],
+            ),
+        ],
+    )
+    def test_it_names_every_field_it_reads(self, compiled, params, fields):
+        tool, _module = compiled
+
+        assert tool.referenced_fields(params) == fields
+
+
+class TestTheRows:
+    """The sample's Smart Notes entry: parsed with Smart Notes' own model (ADR-027)."""
+
+    @pytest.fixture
+    def rules(self, sample, registered):
+        from omnia.plugins.intelligence.smart_notes.config import (
+            SmartNotesNoteTypeConfig,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+
+        config = SmartNotesNoteTypeConfig.parse_obj(sample.smart_notes_entry)
+        assert config.note_type == "IELTS Listening"
+        return {
+            rule.target_field: rule
+            for rule in (
+                compile_field_rule(f, config.base_field) for f in config.fields
+            )
+        }
+
+    def test_each_audio_field_is_made_by_the_tool(self, sample):
+        rows = {row["field"]: row for row in sample.smart_notes_entry["fields"]}
+
+        made = {
+            field: (
+                row["tools"][0]["params"]["mode"],
+                row["tools"][0]["params"]["accent_slot"],
+            )
+            for field, row in rows.items()
+        }
+        assert made == {
+            "Audio": ("lines", 1),
+            "Audio 2": ("lines", 2),
+            "Audio 3": ("lines", 3),
+            "Echo audio": ("line", 1),
+            "Exam audio": ("lines", 1),
+        }
+        assert all(
+            r["tools"][0]["tool"] == "user:dialogue-audio" for r in rows.values()
+        )
+        assert not any(r["overwrite"] for r in rows.values())
+
+    def test_no_rule_names_a_missing_field(self, sample, rules):
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            rule_prerequisites,
+        )
+
+        fields = set(sample.note_type.fields)
+        for rule in rules.values():
+            named = {rule.target_field, *(n for n, _k in rule_prerequisites(rule))}
+            assert named <= fields, rule.target_field
+
+    def test_clip_rows_wait_for_a_gap_and_the_exam_row_for_examcard(self, rules):
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            blocking_prerequisites,
+        )
+
+        blocks = {
+            field: sorted(blocking_prerequisites(rule)) for field, rule in rules.items()
+        }
+
+        # A note without an Accent still gets its audio (in UK voices).
+        assert blocks == {
+            "Audio": ["Gap", "Script"],
+            "Audio 2": ["Gap", "Script"],
+            "Audio 3": ["Gap", "Script"],
+            "Echo audio": ["Echo"],
+            "Exam audio": ["ExamCard", "Script"],
+        }
+
+    def test_the_entry_names_no_deck_and_no_layout(self, sample):
+        entry = sample.smart_notes_entry
+
+        assert entry["decks"] == [] and entry["node_positions"] == {}
+        assert json.dumps(entry).count("custom:") == 0

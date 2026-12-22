@@ -101,6 +101,9 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 - **Điểm gõ không phải "số chữ đúng".** Khi bạn sai, Anki hiện hai dòng. Mọi ký tự được đánh dấu
   trên cả hai dòng đều được tính, trừ dấu cách, dấu gạch nối và dấu nháy: gõ *lobsterpot* cho
   *lobster pot*, hay *pom pom* cho *pom-pom*, vẫn là đúng.
+- **Tính chữ hoa, chữ thường** (mặc định bật): gõ *thursday* cho *Thursday* là có một chữ sai.
+  Tắt nó cho một note type hay một thẻ mà chỉ chính tả là quan trọng; trên thẻ, Anki vẫn đánh dấu
+  chữ sai kiểu hoa, thường.
 - **Bài kiểm tra đúng dưới một nửa là Again**, và mỗi câu có 10 giây riêng: bài đúng 1/3 được
   0.33.
 

@@ -201,7 +201,8 @@ _SETTINGS = {
             Khi có, thẻ được hỏi dạng [choice](terms.md#choice), [cue](terms.md#cue) hoặc gõ,
             theo mức nhớ, luôn trong một ô: ô gõ riêng của template, nếu không có thì một ô được
             thêm vào thẻ (card template của bạn không bao giờ bị sửa). Ở cue, ô nằm trên dòng gợi
-            ý. Nói đáp án thì Voice Answer gõ giúp.
+            ý. Nói đáp án thì Voice Answer gõ giúp. Field liệt kê nhiều mục (a || b, hoặc một
+            danh sách) là một đáp án: hiện các mục tách nhau (a · b), và gợi ý từng mục một.
             """),
         example=_md("""
             mean2word với Word: một từ mới hiện bốn từ để chọn.

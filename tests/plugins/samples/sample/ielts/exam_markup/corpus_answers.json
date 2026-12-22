@@ -1,0 +1,957 @@
+{
+  "about": "AnswerKey.parse(text, numbers). 'parsed' is the key (answers: number, text, forms, pair) or 'error' is {line: the || part, message}. 'accepts' lists [number, given, right] for AnswerKey.accepts; 'marks' lists {given, right} for AnswerKey.mark, questions as string keys.",
+  "cases": [
+    {
+      "name": "one answer per question: alternatives, optional words, letters, TRUE, numerals",
+      "text": "Harper || 14 / fourteen || (the) garden || B || TRUE || iv",
+      "numbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accepts": [
+        [
+          1,
+          "Harper",
+          true
+        ],
+        [
+          1,
+          "HARPER",
+          true
+        ],
+        [
+          1,
+          "  harper  ",
+          true
+        ],
+        [
+          1,
+          "Harpur",
+          false
+        ],
+        [
+          1,
+          "",
+          false
+        ],
+        [
+          2,
+          "14",
+          true
+        ],
+        [
+          2,
+          "fourteen",
+          true
+        ],
+        [
+          2,
+          "Fourteen",
+          true
+        ],
+        [
+          2,
+          "forteen",
+          false
+        ],
+        [
+          2,
+          "40",
+          false
+        ],
+        [
+          2,
+          "14 / fourteen",
+          false
+        ],
+        [
+          3,
+          "the garden",
+          true
+        ],
+        [
+          3,
+          "garden",
+          true
+        ],
+        [
+          3,
+          "The   Garden",
+          true
+        ],
+        [
+          3,
+          "a garden",
+          false
+        ],
+        [
+          3,
+          "gardens",
+          false
+        ],
+        [
+          3,
+          "(the) garden",
+          false
+        ],
+        [
+          4,
+          "b",
+          true
+        ],
+        [
+          4,
+          "C",
+          false
+        ],
+        [
+          5,
+          "true",
+          true
+        ],
+        [
+          5,
+          "T",
+          false
+        ],
+        [
+          6,
+          "IV",
+          true
+        ],
+        [
+          6,
+          "vi",
+          false
+        ]
+      ],
+      "marks": [
+        {
+          "given": {
+            "1": "harper",
+            "2": "fourteen",
+            "3": "Garden",
+            "4": "B",
+            "5": "TRUE",
+            "6": "iv"
+          },
+          "right": {
+            "1": true,
+            "2": true,
+            "3": true,
+            "4": true,
+            "5": true,
+            "6": true
+          }
+        },
+        {
+          "given": {
+            "1": "Harpur",
+            "3": "the garden",
+            "5": "FALSE"
+          },
+          "right": {
+            "1": false,
+            "2": false,
+            "3": true,
+            "4": false,
+            "5": false,
+            "6": false
+          }
+        }
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "Harper",
+            "forms": [
+              "harper"
+            ],
+            "pair": []
+          },
+          {
+            "number": 2,
+            "text": "14 / fourteen",
+            "forms": [
+              "14",
+              "fourteen"
+            ],
+            "pair": []
+          },
+          {
+            "number": 3,
+            "text": "(the) garden",
+            "forms": [
+              "the garden",
+              "garden"
+            ],
+            "pair": []
+          },
+          {
+            "number": 4,
+            "text": "B",
+            "forms": [
+              "b"
+            ],
+            "pair": []
+          },
+          {
+            "number": 5,
+            "text": "TRUE",
+            "forms": [
+              "true"
+            ],
+            "pair": []
+          },
+          {
+            "number": 6,
+            "text": "iv",
+            "forms": [
+              "iv"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "numbers: 50 is not fifty unless the key lists both",
+      "text": "50 || fifty || 50 / fifty",
+      "numbers": [
+        1,
+        2,
+        3
+      ],
+      "accepts": [
+        [
+          1,
+          "50",
+          true
+        ],
+        [
+          1,
+          "fifty",
+          false
+        ],
+        [
+          1,
+          "50.0",
+          false
+        ],
+        [
+          2,
+          "fifty",
+          true
+        ],
+        [
+          2,
+          "50",
+          false
+        ],
+        [
+          3,
+          "50",
+          true
+        ],
+        [
+          3,
+          "fifty",
+          true
+        ],
+        [
+          3,
+          "15",
+          false
+        ]
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "50",
+            "forms": [
+              "50"
+            ],
+            "pair": []
+          },
+          {
+            "number": 2,
+            "text": "fifty",
+            "forms": [
+              "fifty"
+            ],
+            "pair": []
+          },
+          {
+            "number": 3,
+            "text": "50 / fifty",
+            "forms": [
+              "50",
+              "fifty"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "hyphens and apostrophes are spelling; their glyphs are not",
+      "text": "well-known || children's || part-time / part time || o’clock",
+      "numbers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accepts": [
+        [
+          1,
+          "well-known",
+          true
+        ],
+        [
+          1,
+          "well‐known",
+          true
+        ],
+        [
+          1,
+          "well known",
+          false
+        ],
+        [
+          1,
+          "wellknown",
+          false
+        ],
+        [
+          2,
+          "children's",
+          true
+        ],
+        [
+          2,
+          "children’s",
+          true
+        ],
+        [
+          2,
+          "childrens",
+          false
+        ],
+        [
+          2,
+          "childrens'",
+          false
+        ],
+        [
+          3,
+          "part-time",
+          true
+        ],
+        [
+          3,
+          "part time",
+          true
+        ],
+        [
+          3,
+          "parttime",
+          false
+        ],
+        [
+          4,
+          "o'clock",
+          true
+        ],
+        [
+          4,
+          "o’clock",
+          true
+        ],
+        [
+          4,
+          "oclock",
+          false
+        ]
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "well-known",
+            "forms": [
+              "well-known"
+            ],
+            "pair": []
+          },
+          {
+            "number": 2,
+            "text": "children's",
+            "forms": [
+              "children's"
+            ],
+            "pair": []
+          },
+          {
+            "number": 3,
+            "text": "part-time / part time",
+            "forms": [
+              "part-time",
+              "part time"
+            ],
+            "pair": []
+          },
+          {
+            "number": 4,
+            "text": "o’clock",
+            "forms": [
+              "o'clock"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "optional letters, several optional parts, an optional word at the end",
+      "text": "bike(s) || (a) (large) garden || garden (area)",
+      "numbers": [
+        1,
+        2,
+        3
+      ],
+      "accepts": [
+        [
+          1,
+          "bike",
+          true
+        ],
+        [
+          1,
+          "bikes",
+          true
+        ],
+        [
+          1,
+          "bike s",
+          false
+        ],
+        [
+          2,
+          "a large garden",
+          true
+        ],
+        [
+          2,
+          "large garden",
+          true
+        ],
+        [
+          2,
+          "a garden",
+          true
+        ],
+        [
+          2,
+          "garden",
+          true
+        ],
+        [
+          2,
+          "large a garden",
+          false
+        ],
+        [
+          3,
+          "garden area",
+          true
+        ],
+        [
+          3,
+          "garden",
+          true
+        ],
+        [
+          3,
+          "area",
+          false
+        ]
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "bike(s)",
+            "forms": [
+              "bikes",
+              "bike"
+            ],
+            "pair": []
+          },
+          {
+            "number": 2,
+            "text": "(a) (large) garden",
+            "forms": [
+              "a large garden",
+              "large garden",
+              "a garden",
+              "garden"
+            ],
+            "pair": []
+          },
+          {
+            "number": 3,
+            "text": "garden (area)",
+            "forms": [
+              "garden area",
+              "garden"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "mcq2: B,D is one part answering two questions in either order, a letter scoring once",
+      "text": "Harper || B,D || TRUE",
+      "numbers": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "accepts": [
+        [
+          9,
+          "B",
+          true
+        ],
+        [
+          9,
+          "D",
+          true
+        ],
+        [
+          10,
+          "B",
+          true
+        ],
+        [
+          10,
+          "d",
+          true
+        ],
+        [
+          9,
+          "C",
+          false
+        ],
+        [
+          9,
+          "B,D",
+          false
+        ],
+        [
+          11,
+          "true",
+          true
+        ]
+      ],
+      "marks": [
+        {
+          "given": {
+            "8": "Harper",
+            "9": "D",
+            "10": "B",
+            "11": "TRUE"
+          },
+          "right": {
+            "8": true,
+            "9": true,
+            "10": true,
+            "11": true
+          }
+        },
+        {
+          "given": {
+            "9": "B",
+            "10": "B"
+          },
+          "right": {
+            "8": false,
+            "9": true,
+            "10": false,
+            "11": false
+          }
+        },
+        {
+          "given": {
+            "9": "b",
+            "10": "C"
+          },
+          "right": {
+            "8": false,
+            "9": true,
+            "10": false,
+            "11": false
+          }
+        },
+        {
+          "given": {},
+          "right": {
+            "8": false,
+            "9": false,
+            "10": false,
+            "11": false
+          }
+        }
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 8,
+            "text": "Harper",
+            "forms": [
+              "harper"
+            ],
+            "pair": []
+          },
+          {
+            "number": 9,
+            "text": "B,D",
+            "forms": [
+              "b",
+              "d"
+            ],
+            "pair": [
+              9,
+              10
+            ]
+          },
+          {
+            "number": 10,
+            "text": "B,D",
+            "forms": [
+              "b",
+              "d"
+            ],
+            "pair": [
+              9,
+              10
+            ]
+          },
+          {
+            "number": 11,
+            "text": "TRUE",
+            "forms": [
+              "true"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "mcq2: spaces and lower case in a pair",
+      "text": "b , d",
+      "numbers": [
+        1,
+        2
+      ],
+      "accepts": [
+        [
+          1,
+          "B",
+          true
+        ],
+        [
+          2,
+          "D",
+          true
+        ],
+        [
+          2,
+          "A",
+          false
+        ]
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "b , d",
+            "forms": [
+              "b",
+              "d"
+            ],
+            "pair": [
+              1,
+              2
+            ]
+          },
+          {
+            "number": 2,
+            "text": "b , d",
+            "forms": [
+              "b",
+              "d"
+            ],
+            "pair": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "HTML as Anki stores it: tags dropped, entities read",
+      "text": "<b>Harper</b> || Smith &amp; Sons || 9&nbsp;am || <i>(the)</i> garden",
+      "numbers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accepts": [
+        [
+          1,
+          "harper",
+          true
+        ],
+        [
+          2,
+          "Smith & Sons",
+          true
+        ],
+        [
+          2,
+          "Smith and Sons",
+          false
+        ],
+        [
+          3,
+          "9 am",
+          true
+        ],
+        [
+          3,
+          "9am",
+          false
+        ],
+        [
+          4,
+          "garden",
+          true
+        ],
+        [
+          4,
+          "the garden",
+          true
+        ]
+      ],
+      "parsed": {
+        "answers": [
+          {
+            "number": 1,
+            "text": "Harper",
+            "forms": [
+              "harper"
+            ],
+            "pair": []
+          },
+          {
+            "number": 2,
+            "text": "Smith & Sons",
+            "forms": [
+              "smith & sons"
+            ],
+            "pair": []
+          },
+          {
+            "number": 3,
+            "text": "9 am",
+            "forms": [
+              "9 am"
+            ],
+            "pair": []
+          },
+          {
+            "number": 4,
+            "text": "(the) garden",
+            "forms": [
+              "the garden",
+              "garden"
+            ],
+            "pair": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a blank key for a sheet with no questions",
+      "text": "",
+      "numbers": [],
+      "parsed": {
+        "answers": []
+      }
+    },
+    {
+      "name": "error: fewer answers than questions",
+      "text": "Harper || 14",
+      "numbers": [
+        1,
+        2,
+        3
+      ],
+      "error": {
+        "line": 2,
+        "message": "the key answers 2 of 3 questions"
+      }
+    },
+    {
+      "name": "error: more answers than questions",
+      "text": "Harper || 14 || garden",
+      "numbers": [
+        1,
+        2
+      ],
+      "error": {
+        "line": 3,
+        "message": "the key has more answers than its 2 questions"
+      }
+    },
+    {
+      "name": "error: a blank key for a sheet with questions",
+      "text": "  ",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "the key answers 0 of 1 questions"
+      }
+    },
+    {
+      "name": "error: an empty part",
+      "text": "Harper ||  || garden",
+      "numbers": [
+        1,
+        2,
+        3
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 2 has no answer"
+      }
+    },
+    {
+      "name": "error: an empty alternative",
+      "text": "14 / ",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1 has an empty alternative"
+      }
+    },
+    {
+      "name": "error: an unclosed ( )",
+      "text": "(the garden",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: a ( ) is unclosed or nested"
+      }
+    },
+    {
+      "name": "error: a nested ( )",
+      "text": "((the)) garden",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: a ( ) is unclosed or nested"
+      }
+    },
+    {
+      "name": "error: an empty ( )",
+      "text": "() garden",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: a ( ) holds nothing"
+      }
+    },
+    {
+      "name": "error: an answer that is all optional",
+      "text": "(the)",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: an answer needs a word outside ( )"
+      }
+    },
+    {
+      "name": "error: five optional parts",
+      "text": "(a) (b) (c) (d) (e) garden",
+      "numbers": [
+        1
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: 4 optional parts at most"
+      }
+    },
+    {
+      "name": "error: a pair of letters for the last question",
+      "text": "Harper || B,D",
+      "numbers": [
+        1,
+        2
+      ],
+      "error": {
+        "line": 2,
+        "message": "question 2: a pair of letters answers two questions"
+      }
+    },
+    {
+      "name": "error: a pair naming one letter twice",
+      "text": "B,B",
+      "numbers": [
+        1,
+        2
+      ],
+      "error": {
+        "line": 1,
+        "message": "question 1: a pair names two different letters"
+      }
+    },
+    {
+      "name": "error: a pair written once per question",
+      "text": "B,D || B,D",
+      "numbers": [
+        9,
+        10
+      ],
+      "error": {
+        "line": 2,
+        "message": "the key has more answers than its 2 questions"
+      }
+    }
+  ]
+}

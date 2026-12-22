@@ -1,4 +1,4 @@
-"""What a sample declares for Omnia's features: recommended settings, roles, fields, its own features."""
+"""What a sample declares for Omnia's features: recommended settings, roles, its own features."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from omnia.core.language.notes.items import ItemSource
 from omnia.plugins.samples.library.catalog.validation import (
     FEATURE_ID_RE,
     ManifestError,
@@ -92,25 +91,41 @@ TEMPLATE_KEYS = (
     TEMPLATE_LEVEL_TWO_KEY,
 )
 
+#: The thresholds every card of the note type shares that a sample may set in its entry, with
+#: the largest value Memory Stages reads for each, restated from its ``stages/forms/policy.py``
+#: and ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test, ADR-027): when a
+#: card is secure enough to open the next card of its chain (stability in days, retrievability
+#: 0..1), and how many notes may open a next card a day (a whole number).
+ENTRY_KEYS: Mapping[str, float] = {
+    "unlock_stability_days": 36_500.0,
+    "unlock_retrievability": 1.0,
+    "daily_unlock_cap": 10_000,
+}
+_WHOLE_ENTRY_KEYS = frozenset({"daily_unlock_cap"})
+
 
 @dataclass(frozen=True)
 class WordMasteryEntry:
-    """The sample's Memory Stages entry: a table of settings per card template.
+    """The sample's Memory Stages entry: the note type's own thresholds, and a table of
+    settings per card template.
 
-    The shape is that plugin's ``note_types`` entry's ``templates`` map (ADR-091); see
+    The shape is that plugin's ``note_types`` entry: its thresholds (:data:`ENTRY_KEYS`) and its
+    ``templates`` map (ADR-091); see
     :class:`~omnia.plugins.samples.library.install.ledger.NoteTypeEntryLink` for how it
     gets there without importing that plugin.
 
     Attributes:
         templates: Card template -> its keys (:data:`TEMPLATE_KEYS`), as stored.
+        shared: The entry's own keys (:data:`ENTRY_KEYS`) the sample sets, as stored.
     """
 
     templates: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    shared: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
         """True when the sample sets nothing up."""
-        return not self.templates
+        return not self.templates and not self.shared
 
     def template_names(self) -> set[str]:
         """Every card template the entry names: its tables and what they open after."""
@@ -141,13 +156,15 @@ class WordMasteryEntry:
     def merged_into(self, stored: Any) -> dict[str, Any]:
         """Return ``stored`` (one stored entry) with only what it LACKS filled in.
 
-        A template key the learner already has is their decision and is kept, as is everything
-        else in the entry (``enabled``, thresholds, keys a newer Omnia added); so is a key they
-        hold under its older name (:data:`_STORED_AS`: ``back_audio_swaps`` for ``back_swaps``),
-        which is what Memory Stages reads while the new one is absent. A stored template table
-        that is not a table is left alone. A brand-new entry is enabled.
+        A threshold or template key the learner already has is their decision and is kept, as
+        is everything else in the entry (``enabled``, keys a newer Omnia added); so is a key
+        they hold under its older name (:data:`_STORED_AS`: ``back_audio_swaps`` for
+        ``back_swaps``), which is what Memory Stages reads while the new one is absent. A stored
+        template table that is not a table is left alone. A brand-new entry is enabled.
         """
         entry = dict(stored) if isinstance(stored, Mapping) else {"enabled": True}
+        for key, value in self.shared.items():
+            entry.setdefault(key, value)
         if not self.templates:
             return entry
         current = entry.get("templates")
@@ -178,14 +195,15 @@ class WordMasteryEntry:
             return cls()
         if not isinstance(data, Mapping):
             raise ManifestError("'word_mastery' must be an object")
-        unknown = sorted(set(data) - {"templates"})
+        unknown = sorted(set(data) - {"templates", *ENTRY_KEYS})
         if unknown:
             raise ManifestError(f"word_mastery has unknown keys: {unknown}")
         tables = data.get("templates", {})
         if not isinstance(tables, Mapping):
             raise ManifestError("word_mastery 'templates' must be an object")
         return cls(
-            {str(name): _template_keys(name, table) for name, table in tables.items()}
+            {str(name): _template_keys(name, table) for name, table in tables.items()},
+            {key: _entry_value(key, data[key]) for key in ENTRY_KEYS if key in data},
         )
 
 
@@ -275,6 +293,20 @@ class FieldRenameSeed:
         if isinstance(links, list):
             renamed["with"] = [self._pair(link) for link in links]
         return renamed
+
+
+def _entry_value(key: str, value: Any) -> float:
+    """One of the entry's own thresholds, type-checked: a number in its range."""
+    top = ENTRY_KEYS[key]
+    whole = key in _WHOLE_ENTRY_KEYS
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int if whole else (int, float))
+        or not 0 <= value <= top
+    ):
+        kind = "a whole number" if whole else "a number"
+        raise ManifestError(f"word_mastery {key} must be {kind} 0..{top:g}")
+    return value if whole else float(value)
 
 
 def _template_keys(name: str, table: Any) -> dict[str, Any]:
@@ -420,162 +452,6 @@ def _swap_row(name: str, key: str, row: Any, allowed: set[str]) -> dict[str, Any
     if row.get("both"):
         out["both"] = True
     return out
-
-
-#: Voice Answer's settings a sample may preset for its note type, restated from its settings
-#: model (never imported, ADR-019; pinned by a test, ADR-027). ``answer_fields`` names fields of
-#: the sample's note type comma-joined, in order; ``key_phrases_field`` names one. A preset
-#: written this way is for every card of the note type.
-VOICE_ANSWER_KEYS = ("answer_fields", "key_phrases_field")
-#: What a preset may set for one card instead (``cards``: ``{card template or "*": {…}}``, "*"
-#: being every card, ADR-095): the keys above plus the language, the mode, stemming, and
-#: moving on from the back by voice: "Say a word to move on" and the fields whose items move on
-#: (``done_items``: ``[{"field", "items", "answer_part"}]``, :class:`ItemSource` tables).
-VOICE_CARD_KEYS = (
-    *VOICE_ANSWER_KEYS,
-    "language",
-    "mode",
-    "stem",
-    "done_enabled",
-    "done_items",
-)
-#: The per-card keys that take true or false, and the one that lists item sources.
-_SWITCH_KEYS = ("stem", "done_enabled")
-_DONE_ITEMS = "done_items"
-#: The manifest's key for per-card presets, and its "every card" preset.
-_CARDS = "cards"
-_ALL_CARDS = "*"
-
-
-@dataclass(frozen=True)
-class VoiceAnswerFields:
-    """The sample's Voice Answer preset: which cards it runs on, and what each is compared with.
-
-    Voice Answer reads a card's model answer and key phrases from fields; which ones is a
-    setting its note type, or one card of it, may have its own of (Note types / cards), so the
-    sample presets them for its own (the manifest's ``voice_answer`` object): either the keys
-    alone, for every card, or ``cards``, one preset per card template it answers by voice
-    (``"*"``: every card). :meth:`scopes` says what each scope gets, and :meth:`switches`
-    which of them Voice Answer runs on. The learner can still change them in Voice Answer's
-    settings: an install only fills in what a scope lacks.
-
-    Attributes:
-        values: ``{key: value}`` for the keys of :data:`VOICE_ANSWER_KEYS` the manifest sets.
-        cards: ``{card template or "*": {key: value}}`` (keys of :data:`VOICE_CARD_KEYS`).
-    """
-
-    values: Mapping[str, str] = field(default_factory=dict)
-    cards: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
-
-    @property
-    def is_empty(self) -> bool:
-        """True when the sample presets nothing for Voice Answer."""
-        return not self.values and not self.cards
-
-    def field_names(self) -> set[str]:
-        """Every field the preset names."""
-        names: set[str] = set()
-        for setup in (self.values, *self.cards.values()):
-            names |= {
-                name.strip()
-                for name in str(setup.get("answer_fields", "")).split(",")
-                if name.strip()
-            }
-            key_phrases = setup.get("key_phrases_field", "")
-            names |= {key_phrases} if key_phrases else set()
-            names |= {source["field"] for source in setup.get(_DONE_ITEMS, ())}
-        return names
-
-    def template_names(self) -> set[str]:
-        """Every card template the preset ticks by name ("*", every card, is none)."""
-        return {name for name in self.cards if name != _ALL_CARDS}
-
-    def scopes(self) -> dict[str, dict[str, Any]]:
-        """``{scope: values}``: ``""`` for the note type, else a card template's name.
-
-        The keys alone, or ``"*"``, are the note type's. Naming cards gives the note type a
-        scope of its own too (nothing preset in it), so it can be switched off
-        (:meth:`switches`).
-        """
-        if not self.cards:
-            return {"": dict(self.values)} if self.values else {}
-        if _ALL_CARDS in self.cards:
-            return {"": dict(self.cards[_ALL_CARDS])}
-        scopes: dict[str, dict[str, Any]] = {"": {}}
-        for name, preset in self.cards.items():
-            scopes[name] = dict(preset)
-        return scopes
-
-    def switches(self) -> dict[str, bool]:
-        """``{scope: on}``: whether Voice Answer runs on each scope of :meth:`scopes`.
-
-        Naming cards answers only those by voice: the note type is switched off, and each named
-        card on. Otherwise every card is answered (``{}``: no switch).
-        """
-        if not self.cards or _ALL_CARDS in self.cards:
-            return {}
-        return {"": False, **{name: True for name in self.cards}}
-
-    @classmethod
-    def from_dict(cls, data: Any) -> VoiceAnswerFields:
-        """Parse the manifest's ``voice_answer`` object (absent → nothing to preset)."""
-        if data is None:
-            return cls()
-        if not isinstance(data, Mapping):
-            raise ManifestError("'voice_answer' must be an object")
-        unknown = sorted(set(data) - {*VOICE_ANSWER_KEYS, _CARDS})
-        if unknown:
-            raise ManifestError(f"voice_answer has unknown keys: {unknown}")
-        if _CARDS in data and set(data) != {_CARDS}:
-            raise ManifestError("voice_answer: 'cards' stands alone")
-        values = {
-            key: string_value(data, key, required=False)
-            for key in data
-            if key != _CARDS
-        }
-        return cls(values, _cards(data.get(_CARDS)))
-
-
-def _cards(value: Any) -> dict[str, dict[str, Any]]:
-    """The manifest's per-card setups, type-checked (absent: none)."""
-    if value is None:
-        return {}
-    if not isinstance(value, Mapping) or not value:
-        raise ManifestError("voice_answer: 'cards' must map card templates to objects")
-    cards: dict[str, dict[str, Any]] = {}
-    for name, setup in value.items():
-        if not isinstance(setup, Mapping):
-            raise ManifestError(f"voice_answer card {name!r} must be an object")
-        unknown = sorted(set(setup) - set(VOICE_CARD_KEYS))
-        if unknown:
-            raise ManifestError(
-                f"voice_answer card {name!r} has unknown keys: {unknown}"
-            )
-        cards[str(name)] = {key: _card_value(name, key, setup) for key in setup}
-    if _ALL_CARDS in cards and len(cards) > 1:
-        raise ManifestError("voice_answer: '*' (every card) stands alone in 'cards'")
-    return cards
-
-
-def _card_value(name: str, key: str, setup: Mapping[str, Any]) -> Any:
-    """One per-card value, type-checked: a switch, the item sources, else a string."""
-    value = setup[key]
-    if key in _SWITCH_KEYS:
-        if not isinstance(value, bool):
-            raise ManifestError(
-                f"voice_answer card {name!r}: {key!r} must be true or false"
-            )
-        return value
-    if key == _DONE_ITEMS:
-        sources = (
-            [ItemSource.of(entry) for entry in value] if isinstance(value, list) else []
-        )
-        if not isinstance(value, list) or not all(sources):
-            raise ManifestError(
-                f"voice_answer card {name!r}: {key!r} must list objects that name a field"
-            )
-        return [source.stored() for source in sources if source]
-    return string_value(setup, key, required=False)
 
 
 @dataclass(frozen=True)

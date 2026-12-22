@@ -116,6 +116,7 @@ class ChoiceBands:
         reports: bool,
         answer_side: bool,
         adjusted: Optional[AdjustedScore] = None,
+        back_reports: bool = False,
     ) -> Optional[GraderStatus]:
         """What the Choice section will do (or did) to the card on screen; None: nothing.
 
@@ -127,11 +128,15 @@ class ChoiceBands:
                 with no report by now none is coming: the button decides.
             adjusted: The event's score with the showing's adjustments, the one graded; None:
                 none were asked for (the score as it is).
+            back_reports: The card's back runs a quiz of its own (a list to untick, rubric
+                rows, a quiz finished there): turned over, its score may still come.
         """
         if event is None:
             if not reports:
                 return None
-            return self._waiting(plugin_id, name, answer_side=answer_side)
+            return self._waiting(
+                plugin_id, name, answer_side=answer_side, back_reports=back_reports
+            )
         label = t("Quiz", "Đố") if event.kind == QUIZ else t("Choice", "Chọn")
         if not event.asked:
             return GraderStatus(
@@ -190,9 +195,24 @@ class ChoiceBands:
         )
 
     @staticmethod
-    def _waiting(plugin_id: str, name: str, *, answer_side: bool) -> GraderStatus:
+    def _waiting(
+        plugin_id: str, name: str, *, answer_side: bool, back_reports: bool
+    ) -> GraderStatus:
         """A card whose template runs its own quiz, before it reported."""
         label = t("Quiz", "Đố")
+        if answer_side and back_reports:
+            return GraderStatus(
+                plugin_id,
+                name,
+                label,
+                t("waiting for a quiz answer", "đang chờ trả lời bài kiểm tra"),
+                t(
+                    "This card's back runs its own quiz: its score will set the grade; "
+                    "left as it is, the button you press decides.",
+                    "Mặt sau của thẻ này tự chạy bài kiểm tra: điểm của nó sẽ quyết định "
+                    "mức chấm; nếu để nguyên, nút bạn bấm quyết định mức chấm.",
+                ),
+            )
         if answer_side:
             return GraderStatus(
                 plugin_id,

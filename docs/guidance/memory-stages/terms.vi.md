@@ -13,7 +13,8 @@ khi hình giúp hiểu rõ hơn, và một **Ví dụ**. Những từ Anki và c
 Field mà một card template hỏi bạn nhớ ra, chọn cho từng card template trên trang của Memory
 Stages. Template có field đáp án được hỏi dạng [choice](#choice), [cue](#cue) hoặc
 [dạng gõ](#dạng-gõ); template không có thì tự nó không hỏi gì, chỉ [đổi field](#đổi-field) và
-[audio mặt sau](#audio-mặt-sau) có thể thay đổi nó.
+[audio mặt sau](#audio-mặt-sau) có thể thay đổi nó. Field liệt kê nhiều mục (*a || b*, hoặc một
+danh sách gạch đầu dòng) là một đáp án: hiện các mục tách nhau (*a · b*), và gợi ý từng mục một.
 
 **Ví dụ**
 
@@ -84,11 +85,11 @@ Hai tuần sau khi học *resilient* bạn gõ nó từ định nghĩa.
 **Là gì**
 
 Khi thẻ tới dạng gõ, hiện một field khác thay cho field template đang hiện, trong một phần số lượt
-ôn (**Tỉ lệ đổi**, mặc định 70 %), có che đáp án khi field đó chứa chữ. Bạn liệt kê các nhóm cho từng card template ở
-**Đổi ở mặt trước**: một cặp (→ một chiều, ↔ hai chiều, mỗi field vào chỗ field kia) và các cặp
-liên kết với nó bằng **+**, đổi cùng nó (một câu và audio của nó). Lượt ôn có đổi chọn ngẫu nhiên
-một nhóm trong các nhóm mà note có điền field thứ hai. Field nào cũng thay được cho field nào. Card
-template của bạn không bao giờ bị sửa.
+ôn (**Tỉ lệ đổi**, mặc định 70 %), có che đáp án khi field đó chứa chữ và **che đáp án** đang bật.
+Bạn liệt kê các nhóm cho từng card template ở **Đổi ở mặt trước**: một cặp (→ một chiều, ↔ hai
+chiều, mỗi field vào chỗ field kia) và các cặp liên kết với nó bằng **+**, đổi cùng nó (một câu và
+audio của nó). Lượt ôn có đổi chọn ngẫu nhiên một nhóm trong các nhóm mà note có điền field thứ
+hai. Field nào cũng thay được cho field nào. Card template của bạn không bao giờ bị sửa.
 
 **Ví dụ**
 

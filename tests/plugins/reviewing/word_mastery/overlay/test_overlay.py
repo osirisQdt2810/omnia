@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+import pytest
+
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
     PANEL_HINT,
@@ -82,6 +84,37 @@ class TestCue:
         question = _build(plan)
         assert question.panel == PANEL_HINT and question.cue
         assert "rolled" not in question.cue
+
+
+_SETS = ScopedPool(
+    (phrases, "", "")
+    for phrases in (
+        "by and large · on the whole",
+        "at the end of the day · all in all",
+        "as a rule · more often than not",
+    )
+)
+
+
+class TestAnAnswerOfItems:
+    """A field listing items (``a || b``, an HTML list): one answer, its items apart."""
+
+    @pytest.mark.parametrize(
+        "phrases",
+        ["pay off || in the long run", "<ul><li>pay off</li><li>in the long run</ul>"],
+    )
+    def test_no_form_shows_the_fields_separators(self, phrases):
+        fields = {"KeyPhrases": phrases}
+        spec = {"answer_field": "KeyPhrases", "cue_style": "first_last"}
+        choice = _build(_plan(AnswerForm.CHOICE, fields, **spec), pool=_SETS)
+        payload = choice.payload()
+        assert payload["options"][payload["correct"]] == "pay off · in the long run"
+        assert payload["answer"] == "pay off · in the long run"
+        assert all(" · " in option for option in payload["options"])
+        cue = _build(_plan(AnswerForm.CUE, fields, **spec)).payload()["cue"]
+        assert cue == "p _ y   o _ f   ·   i n   t _ e   l _ _ g   r _ n"
+        for drawn in (payload, {"cue": cue}):
+            assert "|" not in json.dumps(drawn) and "<" not in json.dumps(drawn)
 
 
 class TestType:

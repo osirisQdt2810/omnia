@@ -1,0 +1,202 @@
+{
+  "about": "Script.parse(text). 'parsed' is the script (lines: speaker, sex, text, questions) or 'error' is {line: the || part, message}. 'line_of' maps every marked question to Script.line_of (an index from 0).",
+  "cases": [
+    {
+      "name": "a dialogue: markers right before the answer's words, a line with none",
+      "text": "A(f): Good morning, Riverside Hotel. || B(m): Hi, I'd like to book a room for [Q1]Friday. || A(f): Certainly. The deposit is fifteen... sorry, [Q2] fifty pounds. || B(m): Can I have a view of the [Q3]garden?",
+      "line_of": {
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "parsed": {
+        "lines": [
+          {
+            "speaker": "A",
+            "sex": "f",
+            "text": "Good morning, Riverside Hotel.",
+            "questions": []
+          },
+          {
+            "speaker": "B",
+            "sex": "m",
+            "text": "Hi, I'd like to book a room for Friday.",
+            "questions": [
+              1
+            ]
+          },
+          {
+            "speaker": "A",
+            "sex": "f",
+            "text": "Certainly. The deposit is fifteen... sorry, fifty pounds.",
+            "questions": [
+              2
+            ]
+          },
+          {
+            "speaker": "B",
+            "sex": "m",
+            "text": "Can I have a view of the garden?",
+            "questions": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a monologue: two answers on one line, a marker inside a word",
+      "text": "A(m): The museum opens at [Q11]nine and closes at [Q12]five. || A(m): Tickets cost £[Q13]8 for adults.",
+      "line_of": {
+        "11": 0,
+        "12": 0,
+        "13": 1
+      },
+      "parsed": {
+        "lines": [
+          {
+            "speaker": "A",
+            "sex": "m",
+            "text": "The museum opens at nine and closes at five.",
+            "questions": [
+              11,
+              12
+            ]
+          },
+          {
+            "speaker": "A",
+            "sex": "m",
+            "text": "Tickets cost £8 for adults.",
+            "questions": [
+              13
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a clip: no markers",
+      "text": "A(f): The deposit is fifty pounds, payable today.",
+      "line_of": {},
+      "parsed": {
+        "lines": [
+          {
+            "speaker": "A",
+            "sex": "f",
+            "text": "The deposit is fifty pounds, payable today.",
+            "questions": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a blank script has no lines",
+      "text": "",
+      "line_of": {},
+      "parsed": {
+        "lines": []
+      }
+    },
+    {
+      "name": "&nbsp;, a newline and extra spaces are single spaces",
+      "text": "A(f):&nbsp;Hello,&nbsp;&nbsp; there.  ||  B(m):   Hi,\nwelcome.",
+      "line_of": {},
+      "parsed": {
+        "lines": [
+          {
+            "speaker": "A",
+            "sex": "f",
+            "text": "Hello, there.",
+            "questions": []
+          },
+          {
+            "speaker": "B",
+            "sex": "m",
+            "text": "Hi, welcome.",
+            "questions": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "error: a line without its speaker",
+      "text": "Hello there.",
+      "error": {
+        "line": 1,
+        "message": "a script line opens with its speaker and sex: A(f): or B(m):"
+      }
+    },
+    {
+      "name": "error: the sex in capitals",
+      "text": "A(F): Hello.",
+      "error": {
+        "line": 1,
+        "message": "a script line opens with its speaker and sex: A(f): or B(m):"
+      }
+    },
+    {
+      "name": "error: a speaker named, not lettered",
+      "text": "Anna(f): Hello.",
+      "error": {
+        "line": 1,
+        "message": "a script line opens with its speaker and sex: A(f): or B(m):"
+      }
+    },
+    {
+      "name": "error: an empty part",
+      "text": "A(f): Hi. || || B(m): Hello.",
+      "error": {
+        "line": 2,
+        "message": "a script line opens with its speaker and sex: A(f): or B(m):"
+      }
+    },
+    {
+      "name": "error: a line with no words",
+      "text": "A(f): Hi. || B(m):  ",
+      "error": {
+        "line": 2,
+        "message": "the line has no words"
+      }
+    },
+    {
+      "name": "error: a marker ending its line",
+      "text": "A(f): The answer is [Q3]",
+      "error": {
+        "line": 1,
+        "message": "[Q3] stands right before its answer's words"
+      }
+    },
+    {
+      "name": "error: a malformed marker",
+      "text": "A(f): It costs [Q 3]fifty pounds.",
+      "error": {
+        "line": 1,
+        "message": "a question marker reads [Qn], as [Q3]"
+      }
+    },
+    {
+      "name": "error: a lower-case marker",
+      "text": "A(f): It costs [q3]fifty pounds.",
+      "error": {
+        "line": 1,
+        "message": "a question marker reads [Qn], as [Q3]"
+      }
+    },
+    {
+      "name": "error: a question marked twice",
+      "text": "A(f): On [Q1]Monday. || B(m): No, on [Q1]Tuesday.",
+      "error": {
+        "line": 2,
+        "message": "question 1 is marked twice, first on line 1"
+      }
+    },
+    {
+      "name": "error: a speaker changing sex",
+      "text": "A(f): Hi. || A(m): Hello.",
+      "error": {
+        "line": 2,
+        "message": "speaker A was A(f) on line 1"
+      }
+    }
+  ]
+}

@@ -113,6 +113,38 @@ class TestLetterCue:
         assert AnswerText("well-known").letter_cue() == "w___-k____"
 
 
+_LISTED = (
+    "pay off || in the long run",
+    "<ul><li>pay off</li><li>in the long run</li></ul>",
+)
+
+
+class TestAnAnswerOfItems:
+    @pytest.mark.parametrize("field", _LISTED)
+    def test_a_field_listing_items_shows_them_apart(self, field):
+        answer = AnswerText.of_field(field)
+        assert answer.items == ("pay off", "in the long run")
+        assert answer.shown == "pay off · in the long run"
+
+    @pytest.mark.parametrize(
+        ("field", "shown"),
+        [("<b>give up</b>", "give up"), ("Yes, please", "Yes, please"), ("", "")],
+    )
+    def test_any_other_field_is_one_answer_as_plain_text(self, field, shown):
+        answer = AnswerText.of_field(field)
+        assert answer.shown == shown and answer.items == ()
+
+    def test_the_whole_set_is_the_answer_not_one_item(self):
+        answer = AnswerText.of_field("colour; color || in the long run")
+        assert answer.matches("colour; color, in the long run")
+        assert not answer.matches("colour") and not answer.matches("in the long run")
+
+    def test_each_item_is_hinted_by_its_first_spelling(self):
+        answer = AnswerText.of_field("colour; color || in the long run")
+        assert answer.first_spelling == "colour · in the long run"
+        assert answer.letter_cue() == "c_____ · i_ t__ l___ r__"
+
+
 class TestCueMasking:
     def test_the_answer_inside_the_hint_is_masked(self):
         masked = CueMasker().mask("to give up: stop trying", AnswerText("give up"))

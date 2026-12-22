@@ -777,6 +777,46 @@ class TestAnswerGradingPlugin:
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # forced Hard
         assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_EMPTY)]
 
+    @pytest.mark.parametrize(
+        ("case_sensitive", "ease", "logged"),
+        [(True, EASE_HARD, RESULT_MISS), (False, EASE_GOOD, RESULT_GOOD)],
+    )
+    def test_where_case_does_not_count_the_caseless_measure_grades(
+        self, fake_mw, case_sensitive, ease, logged
+    ):
+        # "thursday" for "Thursday" at a pass mark of 1.0: wrong by Anki's marks, right
+        # caselessly.
+        ctx = _context(
+            AnswerGradingSettings(threshold=1.0, case_sensitive=case_sensitive)
+        )
+        AnswerGradingPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "answer_grading",
+                "rated",
+                {
+                    "ratio": 0.875,
+                    "hasGood": True,
+                    "hasBad": True,
+                    "hasMiss": True,
+                    "caseless": {
+                        "ratio": 1.0,
+                        "hasGood": True,
+                        "hasBad": False,
+                        "hasMiss": False,
+                    },
+                },
+            ),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == ease
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, logged)]
+
+    def test_case_counts_by_default(self):
+        assert AnswerGradingSettings().case_sensitive
+        assert "case_sensitive" not in AnswerGradingSettings().dict()
+
     def test_auto_answer_no_stages_nothing_but_logs(self, fake_mw):
         from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
@@ -1054,6 +1094,28 @@ class TestTheChoiceSection:
 
         assert (choice.label, choice.state) == ("Choice", "measured: Good")
         assert (quiz.label, quiz.state) == ("Quiz", "measured: Hard")
+
+    @pytest.mark.parametrize(
+        ("front", "back", "state"),
+        [
+            ('pycmd("omnia:answer:quiz:1:2")', "{{FrontSide}}", "no quiz score"),
+            ("<textarea></textarea>", 'pycmd("omnia:answer:quiz:2:3")', "waiting"),
+        ],
+    )
+    def test_turned_over_it_waits_only_for_a_quiz_on_the_back(
+        self, fake_mw, monkeypatch, front, back, state
+    ):
+        from omnia.core.system import anki_compat
+
+        monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
+        monkeypatch.setattr(
+            anki_compat, "card_template_sources", lambda _card: (front, back)
+        )
+        ctx, _plugin = self._enabled()
+
+        (status,) = ctx.ease.describe_all(fake_mw.card)
+
+        assert status.state.startswith(state)
 
     def test_a_new_question_forgets_the_choice(self, fake_mw, gui_hooks):
         ctx, plugin = self._enabled()

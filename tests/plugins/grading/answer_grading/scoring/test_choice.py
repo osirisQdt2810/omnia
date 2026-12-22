@@ -125,6 +125,16 @@ class TestStatus:
         assert waiting.state == "waiting for a quiz answer" and waiting.applies
         assert nothing.state == "no quiz score" and not nothing.applies
 
+    def test_a_quiz_on_the_back_is_still_waited_for_on_the_back(self):
+        # A checklist to untick or rubric rows to rate report from the back.
+        back = ChoiceBands().status(
+            "ag", "AG", None, reports=True, answer_side=True, back_reports=True
+        )
+
+        assert back.state == "waiting for a quiz answer" and back.applies
+        assert "back runs its own quiz" in back.reason
+        assert "the button you press decides" in back.reason
+
     def test_nothing_asked_leaves_the_press(self):
         status = ChoiceBands().status(
             "ag", "AG", AnswerEvent(1, QUIZ, 0, 0), reports=True, answer_side=True
