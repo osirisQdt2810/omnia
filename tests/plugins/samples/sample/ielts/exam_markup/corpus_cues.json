@@ -1,0 +1,65 @@
+{
+  "about": "Cues.parse(text). 'parsed' is {times: question -> seconds} or 'error' is {line: the || part, message}.",
+  "cases": [
+    {
+      "name": "minutes and seconds, with tenths, one-digit minutes",
+      "text": "3@01:42 || 4@01:55.5 || 5@2:03",
+      "parsed": {
+        "times": {
+          "3": 102.0,
+          "4": 115.5,
+          "5": 123.0
+        }
+      }
+    },
+    {
+      "name": "a blank field for TTS has no cues",
+      "text": "",
+      "parsed": {
+        "times": {}
+      }
+    },
+    {
+      "name": "spaces around parts",
+      "text": " 1@00:05 ||2@00:10.25 ",
+      "parsed": {
+        "times": {
+          "1": 5.0,
+          "2": 10.25
+        }
+      }
+    },
+    {
+      "name": "error: seconds past 59",
+      "text": "3@01:62",
+      "error": {
+        "line": 1,
+        "message": "a cue reads <n>@mm:ss or <n>@mm:ss.s, as 3@01:42"
+      }
+    },
+    {
+      "name": "error: a cue without its question",
+      "text": "@01:42",
+      "error": {
+        "line": 1,
+        "message": "a cue reads <n>@mm:ss or <n>@mm:ss.s, as 3@01:42"
+      }
+    },
+    {
+      "name": "error: hours",
+      "text": "3@1:01:42",
+      "error": {
+        "line": 1,
+        "message": "a cue reads <n>@mm:ss or <n>@mm:ss.s, as 3@01:42"
+      }
+    },
+    {
+      "name": "error: a question cued twice",
+      "text": "3@01:42 || 3@01:50",
+      "error": {
+        "line": 2,
+        "message": "question 3 has two cues"
+      }
+    }
+  ]
+}
