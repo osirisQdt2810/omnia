@@ -117,3 +117,8 @@ class TestNormalize:
     def test_accents_are_kept(self):
         assert normalize("Café") == "café"
         assert normalize("cafe") != normalize("café")
+
+    def test_combining_marks_are_part_of_the_word(self):
+        assert normalize("नमस्ते!") == "नमस्ते"
+        # Case folding leaves ǰ's caron apart: it is kept, composed again.
+        assert normalize("ǰ") == "ǰ" and normalize("Tiếng Việt.") == "tiếng việt"

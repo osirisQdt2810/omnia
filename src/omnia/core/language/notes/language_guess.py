@@ -8,7 +8,10 @@ language is. Two languages only, so two signals do:
   accents types them on most words — but a single accented loanword (café, résumé, piñata,
   Dvořák) must not flip an otherwise-English question to Vietnamese. So only a word that could
   be one Vietnamese syllable counts: no letter Vietnamese never writes (``f j w z``) and one run
-  of vowels. That also keeps a lone loanword (a note's item, *café*) English.
+  of vowels. That also keeps a lone loanword (a note's item, *café*) English. A word whose only
+  sign is an accent other languages write too (an acute or a grave, a tilde on ``a`` or ``o``)
+  counts only beside a word with a sign only Vietnamese writes, or when every word of the text
+  could be Vietnamese: *à la carte* is French, *bà* or *cá* alone is Vietnamese.
 * **Vietnamese words typed without accents** ("lam sao de", "the nao", "cam on"): at least two of
   the common ones in :data:`_PLAIN_VI` (one alone may be English: "the", "con", "do").
 
@@ -27,6 +30,10 @@ import unicodedata
 _VI_LETTERS = frozenset("ăâđêôơư")
 #: The tone marks Vietnamese puts on a vowel (combining: acute, grave, hook, tilde, dot below).
 _TONES = frozenset({"́", "̀", "̉", "̃", "̣"})
+#: Of those, the ones only Vietnamese writes (hook above, dot below); a tilde is one too, but
+#: on ``a`` or ``o`` (São, não) Portuguese writes it as well.
+_ONLY_VI_TONES = frozenset({"̉", "̣"})
+_TILDE = "̃"
 #: Common Vietnamese words as they are typed without accents (folded, lowercase).
 _PLAIN_VI = frozenset(
     {
@@ -99,14 +106,31 @@ _VOWEL_RUN = re.compile(r"[aeiouy]+")
 _DIACRITIC_SHARE = 0.3
 
 
-def _has_vi_diacritic(word: str) -> bool:
-    """Whether ``word`` (already folded) carries a letter or tone mark only Vietnamese
-    writes, and could be one Vietnamese syllable."""
+#: How surely a word's marks say Vietnamese (:func:`_vi_marks`).
+_NO_SIGN, _SHARED_SIGN, _VI_SIGN = 0, 1, 2
+
+
+def _vi_marks(word: str) -> int:
+    """How surely ``word`` (already folded) is Vietnamese by its marks: :data:`_VI_SIGN` for a
+    letter or tone mark only Vietnamese writes, :data:`_SHARED_SIGN` for an accent other
+    languages write too, :data:`_NO_SIGN` for none, or a word that cannot be one Vietnamese
+    syllable."""
     if not _vi_syllable(word):
-        return False
-    if _VI_LETTERS.intersection(unicodedata.normalize("NFC", word)):
-        return True
-    return any(char in _TONES for char in unicodedata.normalize("NFD", word))
+        return _NO_SIGN
+    decomposed = unicodedata.normalize("NFD", word)
+    # Its letters with the tone marks taken off: "với" holds "ơ" under its acute.
+    untoned = "".join(char for char in decomposed if char not in _TONES)
+    if _VI_LETTERS.intersection(unicodedata.normalize("NFC", untoned)):
+        return _VI_SIGN
+    found, base = _NO_SIGN, ""
+    for char in decomposed:
+        if not unicodedata.combining(char):
+            base = char
+        elif char in _ONLY_VI_TONES or (char == _TILDE and base not in "ao"):
+            return _VI_SIGN
+        elif char in _TONES:
+            found = _SHARED_SIGN
+    return found
 
 
 def _vi_syllable(word: str) -> bool:
@@ -132,7 +156,15 @@ class LanguageGuess:
         words = [w.casefold() for w in _WORD.findall(text or "")]
         if not words:
             return fallback
-        marked = [w for w in words if _has_vi_diacritic(w)]
+        signs = [_vi_marks(w) for w in words]
+        # An accent other languages write too counts beside a sign only Vietnamese writes, or
+        # when every word could be Vietnamese ("à la carte" stays English, "bà" does not).
+        shared = _VI_SIGN in signs or all(_vi_syllable(w) for w in words)
+        marked = [
+            sign
+            for sign in signs
+            if sign == _VI_SIGN or (shared and sign == _SHARED_SIGN)
+        ]
         if marked and len(marked) / len(words) >= _DIACRITIC_SHARE:
             return "vi"
         plain = [w for w in words if w in _PLAIN_VI]

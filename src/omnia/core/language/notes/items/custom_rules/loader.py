@@ -19,7 +19,8 @@ from omnia.core.system.user_code import CodeGuard, UserCodeError, UserModule
 _Base = TypeVar("_Base", bound=type)
 _MODULE_PREFIX = "omnia_item_rule_"
 #: Where a rule's base classes were before they moved to core, and where they are now (most
-#: specific first): an import of the old path is refused with the new one named.
+#: specific first): an import of the old path is refused with the new one named, always a
+#: module a rule may import (the old package root held both bases: both are named).
 _MOVED = (
     (
         "omnia.plugins.reviewing.word_mastery.extraction.items",
@@ -31,7 +32,8 @@ _MOVED = (
     ),
     (
         "omnia.plugins.reviewing.word_mastery.extraction",
-        "omnia.core.language.notes.items",
+        "omnia.core.language.notes.items.splitting or"
+        " omnia.core.language.notes.items.answer_part",
     ),
 )
 
