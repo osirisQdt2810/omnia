@@ -127,6 +127,51 @@ _EXAM = {
     "Source": "original",
     "Tags": "topic::speaking",
 }
+#: A whole test of twelve questions, as an exam note carries them: five Part 1, the Part 2
+#: card, six Part 3. Demo text, never shipped.
+_TEST_QUESTIONS = [
+    *(
+        f"P1: {q}"
+        for q in (
+            "Where do you live at the moment?",
+            "Do you like cooking?",
+            "How often do you cook?",
+            "Did you cook as a child?",
+            "Would you like to learn to cook better?",
+        )
+    ),
+    "P2: Describe a meal you enjoyed · where you had it · who you were with · "
+    "and explain why you enjoyed it",
+    *(
+        f"P3: {q}"
+        for q in (
+            "Why do people eat out more today?",
+            "Is fast food a problem?",
+            "Should schools teach cooking?",
+            "How have family meals changed?",
+            "Will people cook less in future?",
+            "Who should decide what children eat?",
+        )
+    ),
+]
+#: Its band-8 model, one part per question, in the same order.
+_MODELS = [f"Model {k}: I'd say it depends, to be honest." for k in range(12)]
+_MODELS[0] = "I live in a small flat on the edge of town, which suits me."
+_MODELS[5] = "The meal I'd like to describe was a picnic by a lake last summer."
+_MODELS[11] = "On balance, I'd argue that parents should have the final say."
+_MODEL_CLIPS = [f"ielts-a{k:02d}a{k:02d}a{k:02d}.mp3" for k in range(12)]
+_MODEL_PHRASES = ["on the edge of", "The meal I'd like to describe", "On balance"]
+#: An exam note with its model answers.
+_EXAM_MODELS = {
+    **_EXAM,
+    "ID": "SX-92",
+    "Test": "SX-92",
+    "FollowUps": " || ".join(_TEST_QUESTIONS),
+    "Prompt audio": "",
+    "Parts": " || ".join(_MODELS),
+    "Parts audio": _clips(*_MODEL_CLIPS),
+    "KeyPhrases": " || ".join(_MODEL_PHRASES),
+}
 
 #: The shared player's media element, made to record what it is asked to play.
 _PLAYER = f"var CARD = {_CARD};" + """
@@ -1171,6 +1216,101 @@ class TestExamBack:
         front, back = _SAMPLE.templates["Exam"]
 
         assert reports_quiz(front + back)
+
+
+class TestExamBackModelAnswers:
+    """After the rubric, a fold with each examiner line and its part of the band-8 model."""
+
+    _READ = """
+        var models = document.getElementById("ie-models");
+        var html = document.getElementById("ie-exam").innerHTML;
+        out.push({
+          asked: all("#ie-models .ie-model-q"), labels: all("#ie-models .ie-model-q .ie-num"),
+          texts: all("#ie-models .ie-part-text"), badges: all("#ie-models .ie-part .ie-num"),
+          marked: all("#ie-models mark.ie-keyphrase"),
+          plays: document.querySelectorAll("#ie-models .ie-play-part").length,
+          after: html.indexOf('id="ie-rubric"') < html.indexOf('id="ie-models"') &&
+            html.indexOf('id="ie-models"') < html.indexOf('id="ie-asked"'),
+          folded: models ? !models.parentNode.open : null});
+        """
+
+    def test_each_question_is_followed_by_its_model_with_the_phrases_marked(self):
+        drawn, played = run_page(
+            _card(),
+            _PLAYER,
+            _back("Exam", _note(_EXAM_MODELS)),
+            self._READ,
+            """
+            fire(document.querySelectorAll("#ie-models .ie-play-part")[5], "click");
+            player().onended();
+            out.push(clipsPlayed());
+            """,
+        )
+
+        assert len(drawn["asked"]) == 12
+        assert drawn["labels"] == ["P1"] * 5 + ["P2"] + ["P3"] * 6
+        assert drawn["asked"][0] == "P1Where do you live at the moment?"
+        assert drawn["asked"][5] == (
+            "P2Describe a meal you enjoyed · where you had it · who you were with · "
+            "and explain why you enjoyed it"
+        )
+        assert drawn["texts"] == _MODELS
+        assert drawn["badges"] == []  # the examiner line labels each part
+        assert drawn["marked"] == [
+            "on the edge of",
+            "The meal I'd like to describe",
+            "On balance",
+        ]
+        assert drawn["plays"] == 12
+        assert drawn["after"] and drawn["folded"]
+        assert played == [_MODEL_CLIPS[5]]
+
+    def test_parts_that_do_not_pair_with_the_questions_are_shown_as_they_are(self):
+        (state,) = run_page(
+            _NO_OMNIA,
+            _PLAYER,
+            _back(
+                "Exam",
+                _note(
+                    {
+                        **_EXAM_MODELS,
+                        "Parts": " || ".join(_MODELS[:3]),
+                        "Parts audio": _clips(*_MODEL_CLIPS[:3]),
+                    }
+                ),
+            ),
+            self._READ,
+        )
+
+        assert state["asked"] == []
+        assert state["texts"] == _MODELS[:3]
+        assert state["badges"] == ["①", "②", "③"]
+        assert state["marked"] == ["on the edge of"]
+        assert state["plays"] == 3
+
+    def test_parts_audio_that_does_not_match_the_parts_is_not_offered(self):
+        (state,) = run_page(
+            _card(),
+            _PLAYER,
+            _back(
+                "Exam",
+                _note({**_EXAM_MODELS, "Parts audio": _clips(*_MODEL_CLIPS[:5])}),
+            ),
+            self._READ,
+        )
+
+        assert len(state["texts"]) == 12
+        assert state["plays"] == 0
+
+    def test_a_note_without_a_model_has_no_fold(self):
+        (state,) = run_page(
+            _card(),
+            _PLAYER,
+            _back("Exam", _note(_EXAM)),
+            'out.push(document.getElementById("ie-models"));',
+        )
+
+        assert state is None
 
 
 class TestTheSpeakingBlocks:

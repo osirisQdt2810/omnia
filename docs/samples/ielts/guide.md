@@ -454,7 +454,8 @@ and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) 
 4. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
    minutes, then Part 3's, each asked in the examiner's voice. **Next** (→ or Enter) asks the
    next question, **Ask again** repeats it, **I'm done** ends the test; with Omnia, 💬 runs it
-   as a spoken practice run.
+   as a spoken practice run. After you rate yourself, **Model answers** on the back shows each
+   question with its band-8 answer, the key phrases marked.
    - Front: Part 1: *Do you work, or are you a student?*, then *How do you usually spend your
      evenings?*, the Part 2 card, two Part 3 questions.
    - Back: the four criteria to rate 6, 7 or 8 (you pick 7, 7, 6, 7: mean 6.75, Again), and the
