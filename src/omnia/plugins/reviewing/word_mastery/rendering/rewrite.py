@@ -141,9 +141,18 @@ class FieldSwap:
         return cls(tuple(pairs), masked)
 
     def held_by(self, note_fields: Mapping[str, str]) -> FieldSwap:
-        """Only the pairs whose target this note fills: an empty one keeps its source."""
+        """Only the pairs whose target this note fills: an empty one keeps its source. A
+        two-way exchange (``↔``) is kept whole or not at all: with one side empty, swapping
+        only the other way would show the filled field in both places."""
+
+        def filled(name: str) -> bool:
+            return bool(str(note_fields.get(name, "") or "").strip())
+
+        swapped = set(self.pairs)
         pairs = tuple(
-            (a, b) for a, b in self.pairs if str(note_fields.get(b, "") or "").strip()
+            (a, b)
+            for a, b in self.pairs
+            if filled(b) and ((b, a) not in swapped or filled(a))
         )
         targets = {b for _a, b in pairs}
         return FieldSwap(pairs, frozenset(self.masked & targets))

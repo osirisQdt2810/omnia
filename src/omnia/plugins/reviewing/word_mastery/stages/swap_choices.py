@@ -6,8 +6,8 @@ page offers only what the check would let through:
 * a pair's ``from`` (a group's own, or one linked to it) is a field its side of the template
   shows where a swap reaches it;
 * its ``to`` is any other field, whatever kind of content it holds (text, audio, image): the
-  check says when the two differ, and refuses it only where the template uses the field
-  inside markup.
+  check says when the two differ, and refuses it where the side uses the ``from`` field inside
+  markup, so there only the fields of the same kind are offered.
 
 A field's kind is read from a sample of the notes (:class:`~omnia.core.language.notes.FieldKind`);
 one no note fills is never offered, since swapping to or from it changes nothing. With no notes
@@ -53,8 +53,9 @@ class SwapChoices:
     def front(self, source: str) -> dict[str, list[str]]:
         """``{from: [to, ...]}`` for a front template ``source``, in the note type's order."""
         shown = TemplateRewriter.shown_fields(source)
+        in_markup = TemplateRewriter.markup_fields(source)
         return {
-            name: self._others(name)
+            name: self._others(name, same_kind=name in in_markup)
             for name in self.fields
             if name in shown and self._usable(name)
         }
@@ -66,6 +67,18 @@ class SwapChoices:
     def _usable(self, name: str) -> bool:
         return not self.has_notes or self.kinds.get(name) is not None
 
-    def _others(self, source: str) -> list[str]:
-        """Every other field a note fills (every other field while none was read)."""
-        return [name for name in self.fields if name != source and self._usable(name)]
+    def _others(self, source: str, *, same_kind: bool = False) -> list[str]:
+        """Every other field a note fills (every other field while none was read); with
+        ``same_kind``, only those holding what ``source`` holds (a kind not known passes).
+        """
+        kind = self.kinds.get(source)
+
+        def fits(name: str) -> bool:
+            other = self.kinds.get(name)
+            return not (same_kind and kind and other and other != kind)
+
+        return [
+            name
+            for name in self.fields
+            if name != source and self._usable(name) and fits(name)
+        ]

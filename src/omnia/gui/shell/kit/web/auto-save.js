@@ -24,7 +24,7 @@
  *     Python's answer (`{saved, warning}`, or `{error}` when nothing was written);
  *     `summary(before, after)` is what the toast says a save changed; `status` is where a page
  *     in a window of its own says how a save went.
- * @return {{later: function(), now: function(), flush: function(function()=)}}
+ * @return {{later: function(), now: function(), flush: function(function(boolean)=)}}
  */
 function omniaAutoSave(how) {
   // Long enough that a word being typed is one save, short enough that leaving loses nothing.
@@ -40,10 +40,11 @@ function omniaAutoSave(how) {
   let inFlight = false;
   let waiting = [];
 
-  function settle() {
+  /** @param {boolean} kept Whether everything is kept now (false: a change was refused). */
+  function settle(kept) {
     const done = waiting;
     waiting = [];
-    done.forEach(function (cb) { cb(); });
+    done.forEach(function (cb) { cb(kept); });
   }
 
   /**
@@ -80,8 +81,9 @@ function omniaAutoSave(how) {
       saver.flush();
     },
     /**
-     * Save now what is waiting, if anything; `then` runs once nothing is (saved or refused).
-     * @param {function()=} then
+     * Save now what is waiting, if anything; `then` runs once nothing is (saved or refused),
+     * told whether everything is kept (false: a change was refused and is still on screen).
+     * @param {function(boolean)=} then
      */
     flush: function (then) {
       window.clearTimeout(timer);
@@ -100,7 +102,7 @@ function omniaAutoSave(how) {
         }
       }
       if (!dirty) {
-        settle();
+        settle(true);
         return;
       }
       dirty = false;
@@ -119,7 +121,7 @@ function omniaAutoSave(how) {
         refused = true;
         say("", (answer && answer.error) ||
           t("Not saved — see the Omnia log.", "Chưa lưu — xem log của Omnia."));
-        settle();
+        settle(false);
       });
     },
   };

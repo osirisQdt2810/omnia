@@ -34,6 +34,14 @@ class TestTheFront:
             "Picture": _others("Picture"),
         }
 
+    def test_a_field_inside_markup_offers_only_fields_of_its_kind(self):
+        # The check refuses a text field in <audio src="…">: only audio is offered there.
+        front = '<audio src="{{Def audio}}"></audio> {{Definition}}'
+        assert _CHOICES.front(front) == {
+            "Definition": _others("Definition"),
+            "Def audio": ["Ex audio"],
+        }
+
     def test_a_field_no_note_fills_is_never_offered(self):
         assert _CHOICES.front("{{Note}}{{Word}}") == {"Word": _others("Word")}
 

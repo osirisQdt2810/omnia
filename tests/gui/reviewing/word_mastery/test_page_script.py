@@ -1196,6 +1196,54 @@ class TestCopyThisSetup:
         assert said == [["saved", "Memory Stages setup copied to Verbs", ""]]
         assert redrawn == "Verbs"
 
+    def test_a_change_the_save_refuses_stops_the_copy(self, run_in_page, payloads):
+        (seen,) = _run(
+            run_in_page,
+            payloads,
+            "replies.save = {error: 'Not saved — Vocab: no main card type.'};"
+            "const style = selectIn(rows()[0], 'forms_cue')[0];"
+            "style.value = 'scramble'; fire(style, 'change');"
+            "const pick = q('.ms-copy').querySelector('select');"
+            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
+            "out.push([ops().filter(function (op) {"
+            " return op === 'copy' || op === 'revert'; }), pick.value, told.slice(-1)]);",
+        )
+
+        assert seen == [
+            [],
+            "",
+            [["refused", "Not saved — Vocab: no main card type."]],
+        ]
+
+    def test_in_a_window_of_its_own_the_redrawn_page_says_it(
+        self, run_in_page, payloads
+    ):
+        (notice,) = _run(
+            run_in_page,
+            payloads,
+            "replies.copy = {copied: 'Verbs', warning: 'Verbs has no Example field.'};"
+            "const pick = q('.ms-copy').querySelector('select');"
+            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
+            "out.push(last('revert').data.notice);",
+            before="delete window.omniaHost;",
+        )
+
+        assert notice == (
+            "Memory Stages setup copied to Verbs · Verbs has no Example field."
+        )
+
+    def test_a_page_drawn_with_a_notice_says_it_in_its_status_line(
+        self, run_in_page, payloads
+    ):
+        (status,) = _run(
+            run_in_page,
+            payloads,
+            "out.push([q('.ms-status').textContent, q('.ms-status').hidden]);",
+            before="window.__MS.notice = 'Memory Stages setup copied to Verbs';",
+        )
+
+        assert status == ["Memory Stages setup copied to Verbs", False]
+
     def test_a_refused_copy_is_said_to_the_window(self, run_in_page, payloads):
         (told_,) = _run(
             run_in_page,

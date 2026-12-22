@@ -41,7 +41,13 @@
      */
     function copy(target, replace) {
       ask.hidden = true;
-      saver.flush(function () {
+      saver.flush(function (kept) {
+        // A change the save refused is still on screen, and said: copying the stored setup
+        // now would quietly drop it when the page is drawn on the target.
+        if (!kept) {
+          pick.value = "";
+          return;
+        }
         send("copy", {from: name, to: target, replace: replace}, function (res) {
           pick.value = "";
           const host = window.omniaHost;
@@ -57,7 +63,9 @@
           const done = t("Memory Stages setup copied to {name}",
             "Đã sao chép thiết lập Memory Stages sang {name}", {name: res.copied});
           if (host) { host.saved(done, res.warning || ""); }
-          send("revert", {note_type: target, tabs: chosenTabs}, null);
+          // A window of its own says it in its status line, once drawn on the target.
+          const notice = host ? "" : [done, res.warning || ""].filter(Boolean).join(" · ");
+          send("revert", {note_type: target, tabs: chosenTabs, notice: notice}, null);
         });
       });
     }

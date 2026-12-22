@@ -44,7 +44,7 @@ shows a random card's journey (see the guide).
 | **Advanced: Keep options apart by** | a wrong option never shares this field's value with the card, so a near-right answer is never offered as wrong. *Word (family)*: "resilience" is never an option for "resilient". Only options added from other notes are kept apart: those written in **Choices from** stay as written | none |
 | **Swaps: Swap when** S ≥ … · R ≥ … | from both, the card's swaps may apply; a new, learning or relearning card and a Level-2 round never swap. **Same as Type** follows the note type's **Type** line again | the **Type** line (7 days, 85%) |
 | **Swap share** | the share of reviews past **Swap when** that swap: 70% use a pair's second field, 30% keep the first; before it the first is always used. The front and the back each decide on their own | 70% |
-| **Front swaps** | groups: *field shown on the front* → *any other field*, whatever it holds; a review that swaps uses one group, picked at random with the same chance among those whose second field the note fills, with the answer hidden in text (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. Click the arrow to turn **→** (one way) into **↔** (both ways: each takes the other's place); **+** links another pair that swaps with the group (a sentence and its audio); **+ Add** a group, ✕ removes a pair. Two kinds of content are said, and refused inside an HTML tag or a script | none |
+| **Front swaps** | groups: *field shown on the front* → *any other field*, whatever it holds; a review that swaps uses one group, picked at random with the same chance among those whose second field the note fills, with the answer hidden in text (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. Click the arrow to turn **→** (one way) into **↔** (both ways: each takes the other's place); **+** links another pair that swaps with the group (a sentence and its audio); **+ Add** a group; ✕ removes a linked pair, or on a group's own row the whole group with its linked pairs. Two kinds of content are said, and refused inside an HTML tag or a script | none |
 | **Back swaps** | the same groups for the back: *a field the back shows* → *any other field*, often its audio; the answer field may only change places (↔) | none |
 
 ### Level 2
@@ -72,15 +72,17 @@ under the note type's name. A tab with a problem that blocks has a red dot. A ch
 one of these about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
-- a pair whose second field is the **Answer field**;
-- a field swapped in that holds another kind of content (text for audio, audio for an image), or a
-  back pair that is not audio;
+- on the front, a pair that moves the **Answer field**; on the back, one that puts another field
+  in its place one way (→): there the answer may only change places (↔);
+- a field swapped in that holds another kind of content (text for audio, audio for an image)
+  where its side uses the field it replaces inside an HTML tag or a script;
 - a field swapped in that is empty in every note;
 - a pair that breaks the card, or leaves its front blank, when it is tried on up to 20 of your
   notes (an error in the template's own script cannot be seen this way);
 - cards that wait for each other in a loop.
 
-Shown in amber, and saved: a field empty in some notes (those notes keep the original), an
+Shown in amber, and saved: a field swapped in that holds another kind of content anywhere else,
+a field empty in some notes (those notes keep the original), an
 example where the answer is not found or still shows on the tried card, a pair's first field that
 its side does not show, unreadable choices, an answer field whose values look like ids, a
 template with its own quiz, and a cloze note type.

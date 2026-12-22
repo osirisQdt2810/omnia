@@ -224,7 +224,9 @@
   // How a save went, in a window of its own; in the settings window its toast and callout say it.
   const status = el("p", "ms-status");
   status.setAttribute("role", "status");
-  status.hidden = true;
+  // What the page drawn anew has to say (a copy to the note type now on screen).
+  status.textContent = P.notice || "";
+  status.hidden = !P.notice;
   titles.appendChild(status);
   head.appendChild(titles);
   const termsButton = el("button", "ms-btn", ui.terms_button);
