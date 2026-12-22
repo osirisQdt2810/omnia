@@ -1749,6 +1749,34 @@ class TestTheDialogueAudioCopy:
             "Parts audio": ["Parts"],
         }
 
+    def test_the_answer_and_parts_rows_are_meant_for_the_notes_that_have_them(self):
+        rows = {row["field"]: row for row in _sample().smart_notes_entry["fields"]}
+
+        assert {field: row.get("applies_when") for field, row in rows.items()} == {
+            "Prompt audio": None,
+            "Answer audio": "Answer",
+            "Parts audio": "Parts",
+        }
+
+    @pytest.mark.parametrize(
+        ("fields", "made"),
+        [
+            (_EXAM, ["Prompt audio"]),
+            (_EXAM_MODELS, ["Prompt audio", "Parts audio"]),
+            (_P1, ["Prompt audio", "Answer audio"]),
+            (_P2, ["Prompt audio", "Answer audio", "Parts audio"]),
+        ],
+    )
+    def test_a_note_gets_the_audio_it_has_words_for_and_is_blocked_on_none(
+        self, tool, rules, fields, made
+    ):
+        from tests.plugins.samples.library.test_ielts_dialogue_audio import _gates
+
+        note = dict.fromkeys(_SAMPLE.note_type["fields"], "")
+        note.update({k: v for k, v in fields.items() if k in note and "audio" not in k})
+
+        assert _gates(rules.values(), note) == (made, [])
+
     @pytest.mark.parametrize(
         ("fields", "said"),
         [

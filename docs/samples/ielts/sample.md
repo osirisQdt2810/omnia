@@ -16,10 +16,12 @@
     {
       "version": "1.0.1",
       "en": [
-        "IELTS Speaking 1.0.1: the Exam card's back shows the model answers after you rate yourself, each question with its band-8 answer and the key phrases marked."
+        "IELTS Speaking 1.0.1: the Exam card's back shows the model answers after you rate yourself, each question with its band-8 answer and the key phrases marked.",
+        "IELTS Listening 1.0.1 and IELTS Speaking 1.0.1: Smart Notes makes each audio only on the notes it is for, so a note is no longer tagged omnia::gen::blocked for audio it is not meant to have. Generate its audio once more to clear an old tag."
       ],
       "vi": [
-        "IELTS Speaking 1.0.1: mặt sau của thẻ Exam hiện các câu trả lời mẫu sau khi bạn tự chấm, mỗi câu hỏi kèm câu trả lời band 8 của nó và các cụm từ khóa được đánh dấu."
+        "IELTS Speaking 1.0.1: mặt sau của thẻ Exam hiện các câu trả lời mẫu sau khi bạn tự chấm, mỗi câu hỏi kèm câu trả lời band 8 của nó và các cụm từ khóa được đánh dấu.",
+        "IELTS Listening 1.0.1 và IELTS Speaking 1.0.1: Smart Notes chỉ tạo mỗi audio trên những note dành cho nó, nên note không còn bị gắn tag omnia::gen::blocked vì audio không dành cho nó. Tạo lại audio của note một lần để gỡ tag cũ."
       ]
     },
     {

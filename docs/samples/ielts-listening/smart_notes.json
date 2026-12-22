@@ -3,6 +3,7 @@
  "decks": [],
  "fields": [
   {
+   "applies_when": "Gap",
    "depends_on": [
     {
      "auto": false,
@@ -44,6 +45,7 @@
    "voice": ""
   },
   {
+   "applies_when": "Gap",
    "depends_on": [
     {
      "auto": false,
@@ -85,6 +87,7 @@
    "voice": ""
   },
   {
+   "applies_when": "Gap",
    "depends_on": [
     {
      "auto": false,
@@ -126,6 +129,7 @@
    "voice": ""
   },
   {
+   "applies_when": "Echo",
    "depends_on": [
     {
      "auto": false,
@@ -166,6 +170,7 @@
    "voice": ""
   },
   {
+   "applies_when": "ExamCard",
    "depends_on": [
     {
      "auto": false,

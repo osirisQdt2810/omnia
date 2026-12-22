@@ -16,10 +16,12 @@
     {
       "version": "1.0.1",
       "en": [
-        "The Exam card's back now shows the model answers, folded under your ratings: each question of the test, then its band-8 answer with the key phrases marked and ▶ to hear it."
+        "The Exam card's back now shows the model answers, folded under your ratings: each question of the test, then its band-8 answer with the key phrases marked and ▶ to hear it.",
+        "Smart Notes makes Answer audio only on notes with an Answer and Parts audio only on notes with Parts, so exam notes and questions without Parts are no longer tagged omnia::gen::blocked. A note tagged before loses the tag the next time you generate its audio."
       ],
       "vi": [
-        "Mặt sau của thẻ Exam giờ hiện các câu trả lời mẫu, gập lại bên dưới phần bạn tự chấm: từng câu hỏi của bài thi, rồi câu trả lời band 8 của nó với các cụm từ khóa được đánh dấu và ▶ để nghe."
+        "Mặt sau của thẻ Exam giờ hiện các câu trả lời mẫu, gập lại bên dưới phần bạn tự chấm: từng câu hỏi của bài thi, rồi câu trả lời band 8 của nó với các cụm từ khóa được đánh dấu và ▶ để nghe.",
+        "Smart Notes chỉ tạo Answer audio trên note có Answer và Parts audio trên note có Parts, nên note bài thi và các câu hỏi không có Parts không còn bị gắn tag omnia::gen::blocked. Note đã bị gắn tag trước đó sẽ được gỡ tag ở lần tới bạn tạo audio cho nó."
       ]
     },
     {
