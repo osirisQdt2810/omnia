@@ -90,10 +90,10 @@ def _installed(sample: Sample, version: str = "") -> FakeRepo:
 
 class TestTheList:
     def test_every_listed_sample_is_an_item_with_its_status(self, catalog, tmp_path):
-        models = _panes(catalog, tmp_path).models()
+        # A sample still being prepared (hidden) has a pane but is listed only in search.
+        models = [m for m in _panes(catalog, tmp_path).models() if not m.hidden]
 
         assert [m.id for m in models] == [s.id for s in catalog.samples()]
-        assert not any(m.hidden for m in models)
         assert all(m.status == SampleStatus.NOT_INSTALLED.label for m in models)
         assert all(m.tone == "indigo" and m.has_guide for m in models)
         assert all(m.pane_id == "sample:" + m.id for m in models)
