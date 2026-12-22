@@ -67,3 +67,11 @@ class TestWatchingTheBack:
     def test_manual_done_alone_does_not(self):
         assert not _plan(done_enabled=True, done_mode="manual").watches_back
         assert not _plan().watches_back
+
+    def test_speaking_aloud_with_the_items_follows_its_own_clips_in_manual_too(self):
+        manual = {"done_enabled": True, "done_mode": "manual", "done_aloud": True}
+
+        assert _plan(**manual, done_aloud_ask=True).watches_back
+        assert _plan(**manual, done_aloud_result=True).watches_back
+        # The parent alone says nothing, so nothing is followed.
+        assert not _plan(**manual).watches_back

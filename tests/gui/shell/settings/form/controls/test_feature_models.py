@@ -40,6 +40,7 @@ class TestWhoHasASection:
             "stt",
             "text",
             "embeddings",
+            "tts",
         ]
         assert [need.kind for need in _section("smart_notes").needs] == [
             "text",
@@ -375,6 +376,7 @@ class TestPlacingTheRowsInAForm:
             "Speech model",
             "Text model",
             "Sentence embedding model",
+            "Sound model",
         ]
 
     def test_the_rows_speak_omnias_language(self, repo):
@@ -388,6 +390,7 @@ class TestPlacingTheRowsInAForm:
             "Model giọng nói",
             "Model văn bản",
             "Model nhúng câu (sentence embedding)",
+            "Model âm thanh",
         ]
         assert "Mặc định của Omnia" in rows[0]["info"]
 
@@ -418,6 +421,22 @@ class TestPlacingTheRowsInAForm:
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
         text = rows[keys.index("ai_presets.text")]
         assert text["requires"] == "llm_feedback"
+
+    def test_voice_answer_places_its_sound_model_under_make_missing_sounds(self, repo):
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+
+        rows = _section("voice_answer").place(
+            _form(VoiceAnswerPlugin().config_schema()), repo
+        )
+        keys = [row["key"] for row in rows]
+
+        assert keys[keys.index("done_aloud_make_sounds") + 1] == "ai_presets.tts"
+        row = rows[keys.index("ai_presets.tts")]
+        # Its switch's child, and like it drawn only in the Mode row's "On the answer" view.
+        assert row["requires"] == "done_aloud_make_sounds"
+        assert row["requiresLabel"] == "Make missing sounds with TTS"
+        assert (row["view"], row["viewValue"]) == ("mode", "answer")
+        assert (row["kind"], row["label"]) == ("tts", "Sound model")
 
     def test_voice_answer_places_sentence_embedding_under_the_meaning_check(self, repo):
         from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin

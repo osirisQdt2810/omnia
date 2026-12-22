@@ -133,6 +133,11 @@ class SayAgain:
         return self._first.language
 
     @property
+    def asking(self) -> str:
+        """Nothing: the answer is not asked for aloud (the verdict's clip said it)."""
+        return ""
+
+    @property
     def misses(self) -> int:
         """The tries that missed so far."""
         return self._misses
@@ -150,8 +155,9 @@ class SayAgain:
         or, out of tries, "next" from then (or the card waits)."""
         if not text:
             return Outcome()
-        if self._got_it and self._done.moves_on(text):
-            return Outcome(move_on=True)
+        moved = self._done.moving_on(text) if self._got_it else None
+        if moved is not None:
+            return moved
         if self._practise and self._right(text):
             self._got_it = True
             return Outcome(

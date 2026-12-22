@@ -314,13 +314,16 @@ class ConfigField:
             own model row ``"ai_presets.stt"``), where that row would only be shown read-only.
             Its blank value reads that row's, so a scope that never picks one follows the
             feature-wide choice. The feature's own page does not draw it. ``""``: none.
-        inline_with: For a number: the key of another number field of the same form drawn on
-            THIS row, after this one's input and :attr:`inline_joiner` ("Grace: [2] s + [0.5] s
-            per extra key phrase"); that field gets no row of its own, and this one's ⓘ explains
-            both. Both are drawn as typed numbers. That field may name a third the same way, and
-            so on: one row of numbers ("Hesitation: [5]% per hesitation, at most [15]%, a pause
-            over [1.2] s counts"). ``""``: none.
-        inline_joiner: The words between the two inputs of an :attr:`inline_with` row ("+"; a
+        inline_with: For a number or a switch: the key of a number field of the same form
+            drawn on THIS row, after this one's input and :attr:`inline_joiner` ("Grace: [2] s
+            + [0.5] s per extra key phrase"); that field gets no row of its own, and this one's
+            ⓘ explains both. Both are drawn as typed numbers. That field may name a third the
+            same way, and so on: one row of numbers ("Hesitation: [5]% per hesitation, at most
+            [15]%, a pause over [1.2] s counts"). On a switch, the number is drawn BEFORE the
+            switch, which keeps its place at the row's end ("Ask for an item aloud: then wait
+            [0.3] s [on]"); a number whose :attr:`requires` is that switch is hidden while it
+            is off. ``""``: none.
+        inline_joiner: The words before the joined input of an :attr:`inline_with` row ("+"; a
             ``Text`` pair).
         views: A view switch drawn on this field's row (:class:`Views`); its own control is
             shown in the first view only. ``None``: none.

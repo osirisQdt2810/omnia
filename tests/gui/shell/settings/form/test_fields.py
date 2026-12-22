@@ -1,5 +1,5 @@
-"""Two numbers on one row (``inline_with``), and a view switch (``views``), as the payload
-folds them."""
+"""Two numbers on one row, or a switch and a number (``inline_with``), and a view switch
+(``views``), as the payload folds them."""
 
 from __future__ import annotations
 
@@ -50,6 +50,26 @@ class TestInlineNumbers:
             ", a pause over",
         )
 
+    def test_a_switch_carries_a_number_and_stays_a_switch(self):
+        fields = [
+            ConfigField(
+                "ask", "Ask", "bool", False, inline_with="wait", inline_joiner="then"
+            ),
+            _number("wait", requires="ask"),
+        ]
+
+        (row,) = field_payloads(fields, {"wait": 0.3})
+
+        assert (row["key"], row["control"]) == ("ask", "switch")
+        inline = row["inline"]
+        assert (inline["key"], inline["value"], inline["joiner"]) == (
+            "wait",
+            0.3,
+            "then",
+        )
+        # Hidden on the row while the switch is off.
+        assert inline["requires"] == "ask"
+
     def test_a_chain_that_comes_back_stops_at_the_row_s_own_number(self):
         fields = [
             _number("a", inline_with="b", inline_joiner="+"),
@@ -62,10 +82,12 @@ class TestInlineNumbers:
 
     def test_an_unknown_or_non_number_partner_keeps_both_rows(self):
         flag = ConfigField("flag", "Flag", "bool", False)
+        word = ConfigField("word", "Word", "text", "", inline_with="grace")
         for fields in (
             [_number("grace", inline_with="missing")],
             [_number("grace", inline_with="flag"), flag],
             [_number("grace", inline_with="grace")],
+            [word, _number("grace")],
         ):
             rows = field_payloads(fields, {})
 

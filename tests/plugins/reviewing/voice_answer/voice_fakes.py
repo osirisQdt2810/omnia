@@ -3,6 +3,7 @@ hands-free's listener, audio gate and live microphone."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
@@ -118,6 +119,11 @@ class FakeBridge:
         self.default_answers = 0
         # Each audio file played through Anki's player (``play_file``).
         self.played: list[str] = []
+        # Each stop of Anki's player (``stop_audio``).
+        self.stops = 0
+        # The collection's media folder (None: no collection), and the names written there.
+        self.media: Optional[Path] = None
+        self.written: list[str] = []
         self.labels: list[Optional[str]] = []
         self.timers: list[tuple[int, Any]] = []
         self.defer = False
@@ -150,6 +156,19 @@ class FakeBridge:
 
     def play_file(self, path: str) -> None:
         self.played.append(path)
+
+    def stop_audio(self) -> None:
+        self.stops += 1
+
+    def media_dir(self) -> Path:
+        if self.media is None:
+            raise AttributeError("no collection")
+        return self.media
+
+    def write_media(self, name: str, data: bytes) -> str:
+        (self.media_dir() / name).write_bytes(data)
+        self.written.append(name)
+        return name
 
     def run_in_background(self, op, on_success, on_failure, label=None) -> None:
         self.labels.append(label)

@@ -302,21 +302,23 @@
     const inlines = [];
     // A joined number may join a third the same way: one row of numbers. Each "joiner + input
     // + unit" is one group that never breaks, and the groups wrap onto the next line when the
-    // row is narrow (page.css), rather than pushing over the row's title.
+    // row is narrow (page.css), rather than pushing over the row's title. A switch leading the
+    // row keeps its place at the row's end: its numbers go before it.
+    let lead = null;
     for (let member = field.inline; member; member = member.inline) {
       const next = numberControl(member);
       next.node.classList.add("omnia-ctl", "omnia-ctl--number");
-      if (!holder.classList.contains("omnia-field-control--inline")) {
+      if (!lead) {
         holder.classList.add("omnia-field-control--inline");
         row.setAttribute("data-inline", "");
-        const first = el("span", "omnia-inline-group");
-        first.appendChild(control.node);
-        holder.insertBefore(first, holder.firstChild);
+        lead = el("span", "omnia-inline-group");
+        lead.appendChild(control.node);
+        holder.insertBefore(lead, holder.firstChild);
       }
       const group = el("span", "omnia-inline-group");
       group.appendChild(el("span", "omnia-inline-joiner", member.joiner || ""));
       group.appendChild(next.node);
-      holder.appendChild(group);
+      holder.insertBefore(group, field.control === "switch" ? lead : null);
       extra[member.key] = next.read;
       // A number on this line with a switch of its own (`requires`): hidden while it is off.
       if (member.requires) {

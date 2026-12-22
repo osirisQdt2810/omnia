@@ -218,3 +218,12 @@ class TestWithItems:
         assert "done" not in right.message and "leap" in right.message
         assert again.outcome("done", "done").move_on is False
         assert again.outcome("leap", "leap").move_on is True
+
+    def test_practising_names_the_item_that_moved_on(self):
+        again = _again(practise=True, back=_items_back(word_too=False))
+        again.outcome("pounce", "pounce")
+
+        assert again.outcome("leap", "leap").item == "leap"
+
+    def test_the_answer_said_again_is_never_asked_for_aloud(self):
+        assert _again(back=_items_back(word_too=False)).asking == ""

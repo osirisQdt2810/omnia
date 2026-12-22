@@ -37,6 +37,10 @@ class Outcome:
         then_word: The word that moves on after :attr:`then_done`: "done" (accepted beside
             items only while "“done” moves on too" is on), or "next", always accepted, when
             the tries ran out without the answer.
+        item: The item the take said, which moves on (``""``: none, or the word): "Say the
+            result and the item" says "Correct" and plays its own sound first.
+        missed: The take said something else where items move on: "Say the result and the
+            item" says "Incorrect" before listening again.
     """
 
     move_on: bool = False
@@ -45,6 +49,8 @@ class Outcome:
     stop: bool = False
     then_done: bool = False
     then_word: str = DONE
+    item: str = ""
+    missed: bool = False
 
 
 class Cue(Protocol):
@@ -69,6 +75,10 @@ class Cue(Protocol):
     @property
     def language(self) -> str:
         """The language a take is heard in."""
+
+    @property
+    def asking(self) -> str:
+        """What is said aloud to ask for it before each listen (``""``: nothing)."""
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens, and its title (``shortcut``: the record key)."""

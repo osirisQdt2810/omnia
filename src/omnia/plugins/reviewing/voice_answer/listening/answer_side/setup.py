@@ -18,6 +18,11 @@ word "done" (English) is accepted beside items in another: then the provider det
 Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
 title, and Say it again's words once its loop is over).
 
+It also carries what the back says aloud about its items ("Speak aloud with the items",
+:class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
+asking for one (:attr:`DoneSetup.asking`, naming the fields the note's items come from), and
+which item a take said (``Outcome.item``) or that it said another word (``Outcome.missed``).
+
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
 until "done" or the idle limit).
@@ -42,6 +47,10 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import (
     DONE_LANGUAGE,
     NEXT,
     DoneWord,
+)
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (
+    AloudSetup,
+    ItemPrompt,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     PROMPTED,
@@ -85,6 +94,8 @@ class DoneSetup:
         items: The answers of the note's items that move on (``()``: only the word).
         item_language: The items' own language (:meth:`items_language`).
         said_item: Which of :attr:`items` a transcript said (None: none); set with them.
+        item_fields: The names of the fields :attr:`items` came from, in order.
+        aloud: What the back says aloud about the items.
     """
 
     enabled: bool = False
@@ -100,6 +111,8 @@ class DoneSetup:
     said_item: Optional[Callable[[str], Optional[str]]] = field(
         default=None, compare=False, repr=False
     )
+    item_fields: tuple[str, ...] = ()
+    aloud: AloudSetup = field(default_factory=AloudSetup)
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -117,6 +130,7 @@ class DoneSetup:
             idle_ms=_ms(float(settings.done_idle_minutes) * 60),
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
             word_too=settings.done_word_too is not False,
+            aloud=AloudSetup.of(settings),
         )
 
     def saying(self, word: str) -> DoneSetup:
@@ -128,13 +142,19 @@ class DoneSetup:
         items: tuple[str, ...],
         language: str,
         said_item: Callable[[str], Optional[str]],
+        fields: tuple[str, ...] = (),
     ) -> DoneSetup:
         """This setup, moving on as well when a take says one of ``items`` (``said_item``
-        says which), heard in ``language``; itself when there are none."""
+        says which), heard in ``language``, read from the fields named ``fields``; itself
+        when there are none."""
         if not items:
             return self
         return replace(
-            self, items=tuple(items), item_language=language, said_item=said_item
+            self,
+            items=tuple(items),
+            item_language=language,
+            said_item=said_item,
+            item_fields=tuple(fields),
         )
 
     @staticmethod
@@ -147,6 +167,16 @@ class DoneSetup:
             return card_language
         guess = LanguageGuess.of(" ".join(items), fallback=base or DONE_LANGUAGE)
         return card_language if guess == base else guess
+
+    @property
+    def asking(self) -> str:
+        """What is said aloud before each listen, with "Ask for an item aloud" on a card
+        with items: "Say a synonym, or an antonym, or done, to move on" (``""``: nothing).
+        """
+        if not self.aloud.asks or not self.items:
+            return ""
+        word = self.word if self.accepts_word else ""
+        return ItemPrompt(self.item_fields, word).text
 
     @property
     def accepts_word(self) -> bool:
@@ -220,22 +250,24 @@ class DoneSetup:
         cut = fit(joined, ITEMS_ROOM)
         return joined if cut == joined else f"{cut}…"
 
-    def moves_on(self, text: str) -> bool:
-        """Whether ``text`` says :attr:`word` (while accepted) or one of :attr:`items`."""
+    def moving_on(self, text: str) -> Optional[Outcome]:
+        """How ``text`` moves on: saying :attr:`word` (while accepted), or one of
+        :attr:`items` (named in ``Outcome.item``); None when it does not."""
         if self.accepts_word and DoneWord.heard_in(text, self.word):
-            return True
+            return Outcome(move_on=True)
         if text and self.items and self.said_item is not None:
             item = self.said_item(text)
             if item is not None:
                 logger.debug("voice_answer: the item %r moves on", item)
-                return True
-        return False
+                return Outcome(move_on=True, item=item)
+        return None
 
     def outcome(self, text: str, shown: str) -> Outcome:
         """:attr:`word` (while accepted) or one of :attr:`items` moves on; another says what
         was heard, and it listens again."""
-        if self.moves_on(text):
-            return Outcome(move_on=True)
+        moved = self.moving_on(text)
+        if moved is not None:
+            return moved
         if not text:
             return Outcome()
         if self.items:
@@ -244,7 +276,8 @@ class DoneSetup:
                     "Not one of them — heard: “{text}”",
                     "Không phải mục nào — đã nghe: “{text}”",
                     text=shown,
-                )
+                ),
+                missed=True,
             )
         return Outcome(
             message=t(

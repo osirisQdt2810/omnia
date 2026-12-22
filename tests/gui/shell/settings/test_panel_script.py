@@ -366,6 +366,10 @@ class TestTheShippedPanel:
             # "Say a word to move on" is off: its rows wait under it.
             "done_items",
             "done_word_too",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+            "done_aloud_make_sounds",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -787,6 +791,10 @@ class TestTheShippedPanel:
         "done_enabled",
         "done_items",
         "done_word_too",
+        "done_aloud",
+        "done_aloud_ask",
+        "done_aloud_result",
+        "done_aloud_make_sounds",
         "done_mode",
         "done_listen_after_seconds",
         "done_end_silence_seconds",
@@ -1063,6 +1071,50 @@ class TestTwoNumbersOnOneRow:
         )
 
         assert drawn == {"inline": True, "groups": [[0, 1], [1, 1], [1, 1]]}
+
+    def test_a_switch_carries_its_number_before_it_shown_only_while_on(
+        self, run_in_page
+    ):
+        """Voice Answer's "Ask for an item aloud": "then wait [0.3] s [switch]", the switch
+        at the row's end, the wait hidden while it is off and saved with it (TODO 58).
+        """
+        payload = panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={"done_enabled": True, "done_aloud": True},
+        )
+        drawn, shown, sent = run_in_page(
+            _PAGE,
+            _script(),
+            _open(payload),
+            "const row = fields.querySelector('[data-key=\"done_aloud_ask\"]');"
+            "const groups = row.querySelectorAll('.omnia-inline-group');"
+            "const box = row.querySelectorAll('input').filter(function (i) {"
+            "  return i.type === 'checkbox'; })[0];"
+            "out.push({switch: row.getAttribute('data-control'),"
+            "  order: groups.map(function (g) {"
+            "    return g.querySelector('.omnia-switch') ? 'switch'"
+            "      : g.querySelector('.omnia-inline-joiner').textContent; }),"
+            "  wait: row.querySelector('.omnia-stepper-num').value,"
+            "  hidden: groups[0].hidden});"
+            "box.checked = true; fire(box, 'change');"
+            "out.push(!groups[0].hidden);"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert drawn == {
+            "switch": "switch",
+            "order": ["then wait", "switch"],
+            "wait": "0.3",
+            "hidden": True,
+        }
+        assert shown is True
+        assert (values["done_aloud_ask"], values["done_aloud_ask_pause_seconds"]) == (
+            True,
+            0.3,
+        )
 
     def test_the_page_lets_the_groups_wrap_and_keeps_room_for_the_title(self):
         css = read_asset(settings_html.__file__, "web", "page.css")

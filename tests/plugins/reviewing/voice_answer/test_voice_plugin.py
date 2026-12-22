@@ -810,11 +810,12 @@ class TestTheOlderSpeechSettings:
         assert not keys & {"speech_provider", "local_model"}
         assert "shortcut" in keys
 
-    def test_it_declares_speech_to_text_text_and_sentence_embedding(self):
+    def test_it_declares_speech_to_text_text_sentence_embedding_and_sound(self):
         assert [need.kind for need in VoiceAnswerPlugin.ai_needs] == [
             "stt",
             "text",
             "embeddings",
+            "tts",
         ]
 
 
@@ -1533,6 +1534,39 @@ class TestTheSpokenVerdictWiring:
         assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
         assert env.hooks.webview_did_receive_js_message.count() == 0
         assert env.hooks.av_player_did_end_playing.count() == 0
+
+
+class TestSpeakingAloudWithTheItems:
+    """TODO 58: the back speaks with Voice Answer's Sound model and follows its own clips."""
+
+    _ON = {
+        "done_enabled": True,
+        "done_mode": "manual",
+        "done_aloud": True,
+        "done_aloud_result": True,
+    }
+
+    def test_the_back_says_the_result_with_the_verdicts_clips(self, env):
+        plugin = env.enable(**self._ON)
+
+        assert plugin._done._clips is not None and plugin._done._aloud is not None
+
+    def test_its_own_clips_are_followed_even_in_manual(self, env):
+        env.enable(**self._ON)
+
+        assert env.hooks.av_player_did_end_playing.count() == 1
+        assert env.hooks.av_player_will_play.count() == 1
+
+    def test_off_nothing_more_is_followed(self, env):
+        env.enable(done_enabled=True, done_mode="manual")
+
+        assert env.hooks.av_player_did_end_playing.count() == 0
+
+    def test_its_sound_model_is_its_own_preset(self, env):
+        plugin = env.enable(**self._ON)
+
+        hub = plugin._done._aloud._providers()
+        assert hub is env.ctx.providers
 
 
 class TestAMicrophoneThatSendsNoSound:

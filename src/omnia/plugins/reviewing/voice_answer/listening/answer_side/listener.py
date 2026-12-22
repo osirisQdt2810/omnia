@@ -46,6 +46,16 @@ again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing t
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
 never a loop.
 
+With **Speak aloud with the items** on a card that has items (TODO 58,
+:mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
+thing at a time and never over its own audio: **Ask for an item aloud** says the prompt before
+each listen (half a second after the back's audio or a clip, then the prompt, then the row's
+wait; not before the quiet re-listen after a silence); **Say the result and the item** says
+"Incorrect" after a word that is no item (then it listens again, as before), and after an item
+"Correct", a pause, that item's own sound, a pause, and only then moves on, with Auto Flip held
+meanwhile. A press while it speaks stops its clip and listens at once; leaving the card, a key
+that answers it, or the reviewer closing drops whatever was still to be said.
+
 Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
 HandsFreePipeline`, with no early input check, and a stream that measured nothing is a silence
 like any other). The question's controller owns the microphone while its own take runs
@@ -73,11 +83,13 @@ from omnia.core.language.notes.items import ItemReader, ItemSource
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
+    INCORRECT,
     VerdictClips,
     VerdictJudge,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Cue
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Cue, Outcome
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
     RULES_FOLDER,
 )
@@ -90,6 +102,11 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips, Step
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
+    PAUSE,
+    PROMPT,
+)
 from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
     TranscriptCleaner,
 )
@@ -137,6 +154,8 @@ class BackListener:
         clips: The verdict clips said between tries (None: none are said).
         user_files: The add-on's ``user_files``, where the learner's Python rules for "Fields
             whose items move on" are kept (None: a Python rule reads the Auto way).
+        aloud: The prompt asking for an item and the items' own sounds (None: nothing is
+            said of the items).
     """
 
     def __init__(
@@ -156,6 +175,7 @@ class BackListener:
         result_for: Callable[[Any], Any] = lambda _card: None,
         clips: Optional[VerdictClips] = None,
         user_files: Optional[Path] = None,
+        aloud: Optional[AloudClips] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -177,6 +197,7 @@ class BackListener:
         self._result_for = result_for
         self._checker = checker
         self._clips = clips
+        self._aloud = aloud
         self._items = (
             ItemReader.in_folder(user_files, RULES_FOLDER)
             if user_files is not None
@@ -202,6 +223,12 @@ class BackListener:
         # How this back listens for "done", with the note's items that move on too.
         self._done = DoneSetup()
         self._ready_for: Optional[int] = None
+        # What the back says aloud or waits for, in turn, before it listens or moves on.
+        self._steps: list[Step] = []
+        # One of its own clips is playing (a press stops it before listening).
+        self._speaking = False
+        # The card Auto Flip is held on while an item is said (None: none).
+        self._held: Optional[int] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
@@ -277,6 +304,9 @@ class BackListener:
         if self._moving_on:
             return  # the back moves on by itself once its audio ends
         if self._phase == WAITING:
+            # Now: what was still to be said is skipped, and its clip never heard as a take.
+            self._steps = []
+            self._stop_own_audio()
             self._listen()
         elif self._phase in (LISTENING, RECORDING):
             self._stop()
@@ -286,7 +316,10 @@ class BackListener:
                 self._ready(card)
             self._started = True
             self._idle.heard()
-            self._listen()
+            if card is not None and self._cue.asking:
+                self._await_audio(card)  # asked aloud first
+            else:
+                self._listen()
 
     # --- what this back does ------------------------------------------------------------
     def _ready(self, card: Any) -> BackPlan:
@@ -302,7 +335,13 @@ class BackListener:
         self._done = self._done_of(card, plan.done)
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
+        self._warm()
         return plan
+
+    def _warm(self) -> None:
+        """Have the prompt made while the back's audio plays, so it is ready when asked for."""
+        if self._aloud is not None and self._cue.asking:
+            self._aloud.prompt(self._cue.asking, lambda _clip: None)
 
     def _cue_of(self, card: Any, plan: BackPlan) -> Cue:
         """What a take on ``card``'s back listens for: the answer again, or "done"."""
@@ -335,8 +374,13 @@ class BackListener:
             fields = self._bridge.note_fields(card)
             answers: list[str] = []
             seen: set[str] = set()
+            # The fields the note has items in: the ones the prompt names.
+            named: list[str] = []
             for source in sources:
-                for item in source.read(self._items, fields):
+                items = source.read(self._items, fields)
+                if items and source.field not in named:
+                    named.append(source.field)
+                for item in items:
                     if item.answer.casefold() not in seen:
                         seen.add(item.answer.casefold())
                         answers.append(item.answer)
@@ -353,22 +397,33 @@ class BackListener:
             language=language,
             stem=settings.stem is not False,
         )
-        return done.with_items(tuple(answers), language, said)
+        return done.with_items(tuple(answers), language, said, tuple(named))
 
     # --- waiting for the back's own audio ---------------------------------------------
     def _await_audio(self, card: Any) -> None:
         self._take += 1
         self._phase = WAITING
         self._card_id = int(card.id)
+        if not self._moving_on and not self._steps:
+            # Before each listen: the prompt asking for an item, when the card asks aloud.
+            self._steps = list(self._done.aloud.before_listening(self._cue.asking))
         if self._gate.quiet:
             self._settle(self._take)
 
     def _settle(self, take: int) -> None:
-        wait = MEDIA_GRACE_MS if self._moving_on else self._cue.settle_ms
+        if self._steps:
+            wait = 0  # the steps carry their own pauses
+        elif self._moving_on:
+            wait = MEDIA_GRACE_MS
+        else:
+            wait = self._cue.settle_ms
         self._bridge.single_shot(wait, lambda: self._after_audio(take))
 
     def _after_audio(self, take: int) -> None:
         if take != self._take or self._phase != WAITING or not self._gate.quiet:
+            return
+        if self._steps:
+            self._next_step()
             return
         if self._moving_on:
             self._move_on()
@@ -380,20 +435,84 @@ class BackListener:
         self._listen()
 
     def _audio_quiet(self) -> None:
-        """The side's own audio ended (the gate)."""
+        """The side's own audio ended (the gate), its clips included."""
+        self._speaking = False
         if self._phase == WAITING:
             self._settle(self._take)
 
     def _audio_busy(self) -> None:
-        """The side's own audio started again: the take is dropped until it ends."""
+        """The side's own audio started again: the take is dropped until it ends (and asked
+        for again then, when the card asks aloud)."""
         if self._phase not in (LISTENING, RECORDING):
             return
         self._discard()
         self._take += 1
         self._phase = WAITING
+        self._steps = list(self._done.aloud.before_listening(self._cue.asking))
+
+    # --- what the back says aloud, in turn (items_aloud) --------------------------------
+    def _next_step(self) -> None:
+        """The next step: a pause by the clock, or a clip played once it is ready (skipped
+        when there is none); the gate says when a clip has ended."""
+        step = self._steps.pop(0)
+        self._take += 1
+        take = self._take
+        if step.kind == PAUSE:
+            self._bridge.single_shot(step.ms, lambda: self._after_audio(take))
+            return
+        ready = partial(self._clip_ready, take, step)
+        if self._aloud is None:
+            ready(None)
+        elif step.kind == PROMPT:
+            self._aloud.prompt(step.text, ready)
+        else:
+            done = self._done
+            self._aloud.item(
+                step.text, done.item_language, done.aloud.makes_sounds, ready
+            )
+
+    def _clip_ready(self, take: int, step: Step, clip: Optional[Path]) -> None:
+        """``step``'s clip is ready (None: there is none): play it, or go on without it."""
+        if take != self._take or self._phase != WAITING:
+            return  # the card changed, or a press, while it was being made
+        if clip is not None and not self._gate.quiet:
+            # The card's own audio started while it was made: said once that has ended.
+            self._steps.insert(0, step)
+            return
+        if clip is not None and self._play(str(clip)):
+            return
+        self._after_audio(take)
+
+    def _result(self, outcome: Outcome) -> str:
+        """The verdict "Say the result and the item" says of a take on the items: "Correct"
+        for an item, "Incorrect" for another word (``""``: none)."""
+        if not self._done.aloud.says_result:
+            return ""
+        if outcome.move_on and outcome.item:
+            return CORRECT
+        return INCORRECT if outcome.missed else ""
+
+    def _hold(self, card: Any) -> None:
+        """Keep Auto Flip from moving on while an item is said: the card goes after it."""
+        self._held = int(card.id)
+        self._bridge.hold_auto_flip_answer(self._held)
+
+    def _release(self) -> None:
+        """Let Auto Flip time the card again: the item was not said to the end."""
+        if self._held is not None:
+            self._bridge.release_auto_flip_answer(self._held)
+            self._held = None
+
+    def _stop_own_audio(self) -> None:
+        """Stop the back's own clip, if one plays."""
+        if self._speaking:
+            self._speaking = False
+            self._bridge.stop_audio()
 
     def _move_on(self) -> None:
         """The card on the back moves on, as Enter would (the reviewer's default ease)."""
+        # Answering the card (or its having gone) ends Auto Flip's hold by itself.
+        self._held = None
         card = self._bridge.current_card()
         if (
             card is None
@@ -545,10 +664,14 @@ class BackListener:
         logger.info("voice_answer: a take on the back of card %s: %s", card.id, outcome)
         if outcome.message:
             self._bridge.tooltip(outcome.message, 3000)
-        said = bool(outcome.clip) and self._say(outcome.clip)
+        said = self._say(outcome.clip or self._result(outcome))
         if outcome.move_on:
             self._moving_on = True
-            if said:
+            # "Correct", then the item's own sound between two pauses, before it moves on.
+            self._steps = list(self._done.aloud.after_item(outcome.item))
+            if self._steps:
+                self._hold(card)
+            if said or self._steps:
                 self._await_audio(card)  # moves on once the clip has played
             else:
                 self._move_on()
@@ -563,6 +686,14 @@ class BackListener:
         elif said:
             self._await_audio(card)  # listens again once the clip has played
         else:
+            self._listen_again(card)
+
+    def _listen_again(self, card: Any) -> None:
+        """After a take that did not move on: asked aloud first when the card asks, else at
+        once."""
+        if self._cue.asking:
+            self._await_audio(card)
+        else:
             self._again()
 
     def _switch_to_done(self, card: Any, said: bool, word: str) -> None:
@@ -572,6 +703,7 @@ class BackListener:
         """
         self._action = DONE
         self._cue = self._done.saying(word)
+        self._warm()
         if not self._done.hands_free:
             self._started = False
             self._reset()
@@ -580,18 +712,28 @@ class BackListener:
         if said:
             self._await_audio(card)
         else:
-            self._again()
+            self._listen_again(card)
 
     def _say(self, verdict: str) -> bool:
-        """Say ``verdict``'s clip (whether one is playing now)."""
-        if self._clips is None:
+        """Say ``verdict``'s clip (whether one is playing now; ``""``: none)."""
+        if self._clips is None or not verdict:
             return False
         try:
-            self._bridge.play_file(str(self._clips.pick(verdict)))
-        # Boundary: a clip that cannot be played is no reason to stop moving on.
-        except (OSError, KeyError) as exc:
+            clip = self._clips.pick(verdict)
+        except KeyError as exc:
             logger.warning("voice_answer: could not say %s: %s", verdict, exc)
             return False
+        return self._play(str(clip))
+
+    def _play(self, path: str) -> bool:
+        """Play one of the back's own clips (whether it is playing now)."""
+        try:
+            self._bridge.play_file(path)
+        # Boundary: a clip that cannot be played is no reason to stop moving on.
+        except OSError as exc:
+            logger.warning("voice_answer: could not play %s: %s", path, exc)
+            return False
+        self._speaking = True
         return True
 
     # --- state helpers ----------------------------------------------------------------
@@ -632,13 +774,16 @@ class BackListener:
         self._turns.cancel()
 
     def _abandon(self) -> None:
-        """End the take, if any: drop it and ignore its late results."""
+        """End the take, if any: drop it, what was still to be said, and its late results."""
         if self._phase in (LISTENING, RECORDING):
             self._discard()
         self._take += 1
+        self._release()
         self._reset()
 
     def _reset(self) -> None:
         self._phase = IDLE
         self._transcribing = False
         self._card_id = None
+        self._steps = []
+        self._speaking = False

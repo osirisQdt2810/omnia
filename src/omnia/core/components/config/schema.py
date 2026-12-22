@@ -35,8 +35,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   ``stands_in_for="<key>"``: on a note type's form, in place of that feature-wide row),
 * ``Field(..., per_machine=True)`` -> this computer's own value (``machine.toml``), the same on
   every note type and settable from a note type's page,
-* ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number -> that other
-  number drawn on this field's row, after the joiner, instead of on a row of its own,
+* ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number or a switch
+  -> that number drawn on this field's row, after the joiner, instead of on a row of its own,
 * ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
   ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view,
 * ``Field(..., choices_from=<callable>)`` on a ``str`` -> a choice whose options are read each

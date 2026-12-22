@@ -123,6 +123,7 @@ from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
 from omnia.plugins.reviewing.voice_answer.listening.lent import LentAnswers
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
@@ -316,6 +317,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
             "embeddings",
             Text("Checks your answer by meaning.", "Kiểm tra câu trả lời theo nghĩa."),
             requires="semantic_check",
+        ),
+        # Under the items' own sounds; the prompt asking for an item is spoken by it too.
+        AINeed(
+            "tts",
+            Text(
+                "Speaks the items that have no sound yet, and asks for an item aloud.",
+                "Đọc các mục chưa có âm thanh, và hỏi một mục thành tiếng.",
+            ),
+            requires="done_aloud_make_sounds",
         ),
     )
 
@@ -537,8 +547,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
             accepted=ctx.answers.accepted,
             hint_aids=hint_aids,
         )
-        # The verdict's clips: said as the answer shows, and between tries of saying it again.
-        speaks = any(s.say_verdict or s.say_again_when_wrong for s in every)
+        # The verdict's clips: said as the answer shows, between tries of saying it again, and
+        # after an item said (TODO 58).
+        speaks = any(
+            s.say_verdict
+            or s.say_again_when_wrong
+            or (s.done_aloud and s.done_aloud_result)
+            for s in every
+        )
         clips = VerdictClips.bundled(ctx.paths.user_files_dir) if speaks else None
         self._done = BackListener(
             settings,
@@ -554,6 +570,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             result_for=controller.result_for,
             clips=clips,
             user_files=ctx.paths.user_files_dir,
+            aloud=AloudClips(
+                lambda: ctx.providers, self._bridge, ctx.paths.user_files_dir
+            ),
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the
