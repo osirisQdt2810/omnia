@@ -186,11 +186,13 @@ class CardReader:
         card: Any,
         strength: Optional[str] = None,
         expected: Optional[str] = None,
+        context: Optional[str] = None,
     ) -> RecognitionHint:
         """How the speech model is hinted before it hears an answer to ``card``: its Hint
         strength (or ``strength``, a level tried on the same take), over its expected answer
         (or ``expected``, one answer another feature asks for, with no key phrases), key
-        phrases, context and lead-ins (no hint when the note cannot be read)."""
+        phrases, context (its Context fields, or ``context``, the text that feature says the
+        answer belongs to) and lead-ins (no hint when the note cannot be read)."""
         if card is None:
             return NoHint(HintCard())
         try:
@@ -202,7 +204,11 @@ class CardReader:
                 key_phrases=(
                     self.model_answer(card).key_phrases if expected is None else ()
                 ),
-                context=ContextFields(settings.context_fields).text(view.fields),
+                context=(
+                    ContextFields(settings.context_fields).text(view.fields)
+                    if context is None
+                    else context
+                ),
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),
                 by_sounds=settings.by_sounds,

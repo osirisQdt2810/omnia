@@ -1,9 +1,9 @@
 """The Pronunciation check: what the model heard in the last take, and why (no ``aqt`` import).
 
-After a spoken answer, the answer side offers a **Pronunciation check**: a button in the card
-(:class:`~..panel.pronunciation_view.PronunciationView`, under what was heard), the 🗣 in Anki's
-bottom bar and a shortcut, the last two available only while a take of the card on screen is
-kept. The panel works on the take the answer was transcribed from, kept in the temp folder
+After a spoken answer, the answer side offers a **Pronunciation check**: the 🗣 in Anki's bottom
+bar and a shortcut, both available only while a take of the card on screen is kept (no button
+in the card: it pushed the card's own content down). The panel
+(:class:`~..panel.pronunciation_view.PronunciationView`) works on the take the answer was transcribed from, kept in the temp folder
 (:class:`~omnia.core.intelligence.speech.pronunciation.TakeFile`) only when its transcription heard something; never
 in the collection, never synced:
 
@@ -397,7 +397,7 @@ class PronunciationCheck:
         self._render(check)
 
     def close(self) -> None:
-        """Close the panel; the take stays for the button (a new one recording is dropped)."""
+        """Close the panel; the take stays for the 🗣 (a new one recording is dropped)."""
         check = self._check
         if check is not None and check.busy == RETAKING:
             self._cancel_retake()

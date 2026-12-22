@@ -69,8 +69,9 @@ class SoundGate:
         phonemes: Sequence[Sequence[str]],
         heard: Sequence[str],
     ) -> list[float]:
-        """``scores`` with every candidate after the first (the transcript itself) that the
-        heard phonemes cannot be made unlikely (``-inf``): only the rest can be accepted.
+        """``scores``, with every candidate after the first (the transcript itself, kept as
+        it is) whose own phonemes do not fit the heard phonemes made unlikely (``-inf``): only
+        the candidates that fit can be accepted.
         """
         screened = [float(scores[0])] if scores else []
         for index, score in enumerate(scores[1:], 1):

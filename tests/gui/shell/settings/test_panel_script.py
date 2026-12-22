@@ -2556,8 +2556,9 @@ class TestKeyPhraseRowsHideWithoutKeyPhrases:
             "out.push([rowOf('phrase_threshold').hidden === true,"
             " rowOf('phrase_threshold').querySelector('.omnia-field-shared').textContent,"
             " rowOf('semantic_check').querySelector('.omnia-field-shared').textContent,"
-            " !!rowOf('word_match').querySelector('.omnia-field-shared')]);",
+            " !!rowOf('word_match').querySelector('.omnia-field-shared'),"
+            " rowOf('grace_seconds').querySelector('.omnia-field-shared').textContent]);",
         )
 
         note = "Only for note types with key phrases"
-        assert seen == [False, note, note, False]
+        assert seen == [False, note, note, False, note]

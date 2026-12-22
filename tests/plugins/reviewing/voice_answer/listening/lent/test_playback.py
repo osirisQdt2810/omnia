@@ -47,6 +47,7 @@ class TestClipQueue:
 
         assert done == ["next"]
         # Once only, and the hook is let go.
+        assert gui_hooks.av_player_did_end_playing.count() == 0
         gui_hooks.av_player_did_end_playing.fire(None)
         assert done == ["next"]
 
@@ -59,12 +60,26 @@ class TestClipQueue:
 
         assert (ms, done) == (TIMEOUT_MS, ["next"])
 
+    def test_the_timeout_is_per_clip_so_a_long_queue_plays_out(self, gui_hooks):
+        player, done = _Player(), []
+        player.queue().play(("a.mp3", "b.mp3"), lambda: done.append("next"))
+        first = player.timers[0][1]
+
+        player.left = 1
+        gui_hooks.av_player_did_end_playing.fire(None)  # a.mp3 ended, b.mp3 plays on
+        first()  # type: ignore[operator]  # the first clip's timer, run out
+        assert done == []
+
+        player.timers[-1][1]()  # type: ignore[operator]  # b.mp3 never says it ended
+        assert (len(player.timers), done) == (2, ["next"])
+
     def test_cancelled_it_never_goes_on(self, gui_hooks):
         player, done = _Player(), []
         queue = player.queue()
         queue.play(("a.mp3",), lambda: done.append("next"))
 
         queue.cancel()
+        assert gui_hooks.av_player_did_end_playing.count() == 0
         player.left = 0
         gui_hooks.av_player_did_end_playing.fire(None)
         player.timers[0][1]()  # type: ignore[operator]

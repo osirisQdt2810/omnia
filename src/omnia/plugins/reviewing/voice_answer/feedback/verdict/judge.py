@@ -62,12 +62,29 @@ class VerdictJudge:
             for answer in (text, *text.splitlines())
         )
 
-    @staticmethod
-    def same_words(heard: list[str], answer: list[str]) -> bool:
-        """The same words, or the same letters split differently: "nail brush" said for
-        "nailbrush", "ice cream" for "ice-cream" (a speech model writes compounds either way).
+    @classmethod
+    def same_words(cls, heard: list[str], answer: list[str]) -> bool:
+        """The same words, or a compound written as one word or as several: "nail brush"
+        said for "nailbrush", "icecream" for "ice-cream" (a speech model writes compounds
+        either way). Only joined or split: every word break of one is a break of the other, so
+        "then ail" is not "the nail".
         """
-        return heard == answer or (bool(answer) and "".join(heard) == "".join(answer))
+        if heard == answer:
+            return True
+        if not answer or "".join(heard) != "".join(answer):
+            return False
+        said, written = cls._breaks(heard), cls._breaks(answer)
+        return said <= written or written <= said
+
+    @staticmethod
+    def _breaks(words: list[str]) -> set[int]:
+        """Where ``words`` break, as offsets into their letters run together."""
+        breaks: set[int] = set()
+        at = 0
+        for word in words[:-1]:
+            at += len(word)
+            breaks.add(at)
+        return breaks
 
     @staticmethod
     def words(text: str) -> list[str]:

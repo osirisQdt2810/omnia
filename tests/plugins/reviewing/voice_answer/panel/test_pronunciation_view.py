@@ -160,6 +160,18 @@ class TestTheButton:
         assert kept is True
 
 
+class TestThePanelAlone:
+    def test_it_leaves_no_empty_box_in_the_card(self, run_in_page):
+        (boxes,) = run_in_page(
+            _PAGE,
+            PronunciationView.render_js(_PAYLOAD),
+            PronunciationView.close_js(),
+            "out.push([!!document.getElementById('omnia-pron'),"
+            " !!document.getElementById('omnia-pron-drawer')]);",
+        )
+        assert boxes == [False, True]
+
+
 class TestThePanel:
     def _draw(self, run_in_page, *checks: str, payload=None) -> list:
         return run_in_page(

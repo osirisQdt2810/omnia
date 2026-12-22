@@ -166,6 +166,13 @@ def _items_back(*, word_too: bool) -> DoneSetup:
     )
 
 
+def _vietnamese_items_back() -> DoneSetup:
+    """The back with the Vietnamese item "nhảy" moving on, "done" off."""
+    return DoneSetup(enabled=True, word_too=False).with_items(
+        ("nhảy",), "vi", lambda text: "nhảy" if "nhảy" in text else None
+    )
+
+
 class TestWithItems:
     """Once the loop is over, the words say what the back accepts: its items, "done" only
     while it is accepted."""
@@ -192,6 +199,16 @@ class TestWithItems:
         assert outcome.message == (
             "Not quite — heard: “bounce”. Say one of: leap, or “next”, to move on."
         )
+
+    def test_once_right_a_take_is_heard_in_either_language(self):
+        english = _again(practise=True, back=_items_back(word_too=False))
+        vietnamese = _again(practise=True, back=_vietnamese_items_back())
+
+        for again in (english, vietnamese):
+            assert again.language == "en"
+            again.outcome("pounce", "pounce")
+
+        assert (english.language, vietnamese.language) == ("en", "")
 
     def test_practising_moves_on_by_an_item_not_by_done_when_it_is_off(self):
         again = _again(practise=True, back=_items_back(word_too=False))

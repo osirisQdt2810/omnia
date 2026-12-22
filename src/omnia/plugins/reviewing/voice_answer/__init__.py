@@ -931,13 +931,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
         """The key-phrase grade, measured (the real answer consumes it; a preview peeks).
 
-        On any card it heard an answer on, a typing box included: Answer Grading measures the
-        box as well, and the grading order decides which counts (ADR-095). Its score takes the
-        adjustments declared for a spoken answer (ADR-112).
+        On any card it runs on ("off here" is never graded) and heard an answer on, a typing box
+        included: Answer Grading measures the box as well, and the grading order decides which
+        counts (ADR-095). Its score takes the adjustments declared for a spoken answer (ADR-112).
         """
         if (controller := self._controller) is None or not self._grading:
             return None
-        if self._asked_elsewhere(card):
+        if self._asked_elsewhere(card) or not controller.card.runs_on(card):
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # ``grades`` is ``CardReader.grades`` taken with the answer: something to grade by

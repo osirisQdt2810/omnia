@@ -72,7 +72,11 @@ class FakeQueue:
 
 class _Rig:
     def __init__(
-        self, tmp_path: Path, settings: VoiceAnswerSettings = SAYS, said="sturdy"
+        self,
+        tmp_path: Path,
+        settings: VoiceAnswerSettings = SAYS,
+        said="sturdy",
+        context="",
     ) -> None:
         self.bridge = FakeBridge(FakeCard(fields={"Word": "robust"}))
         self.recorder = FakeRecorder()
@@ -83,7 +87,7 @@ class _Rig:
         reader = CardReader(settings, self.bridge)
         self.turn = LentTurn(
             self.bridge.card,
-            ExpectedAnswer("sturdy", ("synonym-s.mp3",)),
+            ExpectedAnswer("sturdy", ("synonym-s.mp3",), context),
             self.outcomes.append,
             reader=reader,
             bridge=self.bridge,
@@ -199,10 +203,21 @@ class TestTheTurn:
         rig.turn.start()
 
         rig.turn.cancel()
+        assert rig.queue.cancels == 1
         rig.say("sturdy")
 
         assert rig.outcomes == []
         assert not rig.turn.live
+
+    def test_the_context_it_is_given_hints_the_speech_model(self, tmp_path):
+        light = SAYS.copy(update={"hint_strength": "light"})
+        rig = _Rig(tmp_path, light, context="Strong and sturdy; hard to break.")
+        rig.turn.start()
+
+        rig.say("sturdy")
+
+        (prompt,) = rig.stt.prompts
+        assert "hard to break" in prompt and "sturdy" not in prompt
 
     def test_another_card_on_screen_drops_the_turn(self, tmp_path):
         rig = _Rig(tmp_path)

@@ -343,9 +343,12 @@
       row.appendChild(holder);
       appendHelp(row, field.help || "");
     }
-    // On the feature's own page, a row under a note type's own switch says where it acts.
-    if (field.sharedNote) {
-      row.appendChild(el("div", "omnia-field-shared", field.sharedNote));
+    // On the feature's own page, a row under a note type's own switch says where it acts; so
+    // does a number on its line (`inline`).
+    for (let member = field; member; member = member.inline) {
+      if (member.sharedNote) {
+        row.appendChild(el("div", "omnia-field-shared", member.sharedNote));
+      }
     }
     // Only set when Python found the switch this field depends on (`linkRequires` drives it).
     if (field.requires) {

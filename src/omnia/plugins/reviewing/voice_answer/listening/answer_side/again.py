@@ -123,7 +123,13 @@ class SayAgain:
 
     @property
     def language(self) -> str:
-        """The language the first answer was checked in."""
+        """The language the first answer was checked in; once a practice try was right, and
+        what moves on is heard in another (English items or "done" beside a Vietnamese
+        answer), ``""``: the provider detects which was said."""
+        if self._got_it:
+            # ponytail: the take is still hinted with the answer, not with what moves on --
+            # hint both once a hint can carry two expected texts.
+            return self._done.language_beside(self._first.language)
         return self._first.language
 
     @property

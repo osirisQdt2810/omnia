@@ -195,19 +195,15 @@ MODE = Field(
     choice_help={
         MANUAL: Text(
             "On the back, press the record shortcut or the 🎤 once; then it listens "
-            "until "
-            "it hears “done”",
+            "until it hears “done” (or an item)",
             "Ở mặt sau, nhấn phím ghi âm hoặc nút 🎤 một lần; sau đó nó nghe tới khi "
-            "nghe "
-            "thấy “done”",
+            "nghe thấy “done” (hoặc một mục)",
         ),
         AUTO: Text(
             "Listens once the back's audio ends and Start listening after has passed, "
-            "until "
-            "it hears “done”",
+            "until it hears “done” (or an item)",
             "Tự nghe khi audio của mặt sau phát xong và qua Bắt đầu nghe sau, tới khi "
-            "nghe "
-            "thấy “done”",
+            "nghe thấy “done” (hoặc một mục)",
         ),
     },
     section=LISTENING,
@@ -215,8 +211,8 @@ MODE = Field(
     requires=_ON,
     description=Help(
         what=Text(
-            "How a “done” is listened for on the back of the card.",
-            "“done” được nghe ở mặt sau của thẻ thế nào.",
+            "How a “done” (or an item) is listened for on the back of the card.",
+            "“done” (hoặc một mục) được nghe ở mặt sau của thẻ thế nào.",
         ),
         why=Text(
             "Auto listens by itself; Manual waits for one press of the 🎤 or the "
@@ -229,10 +225,10 @@ MODE = Field(
             "Khi Kiểm tra phát âm đang mở, nó không nghe; đóng lại thì nó nghe tiếp.",
         ),
         watch_out=Text(
-            "Auto waits for all of the back's own audio to end; a “done” said while "
-            "it still plays does not count.",
-            "Tự động chờ toàn bộ audio của mặt sau phát xong; nói “done” khi audio "
-            "còn phát thì không được tính.",
+            "Auto waits for all of the back's own audio to end; a “done” (or an item) "
+            "said while it still plays does not count.",
+            "Tự động chờ toàn bộ audio của mặt sau phát xong; nói “done” (hoặc một mục) "
+            "khi audio còn phát thì không được tính.",
         ),
     ),
 )
@@ -250,9 +246,9 @@ LISTEN_AFTER = Field(
     description=Help(
         what=Text(
             "The wait between the end of all the back's own audio (or the back "
-            "appearing, when it has none) and listening for “done”.",
+            "appearing, when it has none) and listening for “done” (or an item).",
             "Khoảng chờ từ khi toàn bộ audio của mặt sau phát xong (hoặc khi mặt sau "
-            "hiện ra, nếu không có audio) tới khi bắt đầu nghe “done”.",
+            "hiện ra, nếu không có audio) tới khi bắt đầu nghe “done” (hoặc một mục).",
         ),
         why=Text(
             "Time to read the answer before it listens.",
@@ -277,9 +273,9 @@ END_SILENCE = Field(
     description=Help(
         what=Text(
             "A pause this long after you speak ends the take, and it is checked for "
-            "“done”.",
+            "“done” (or an item).",
             "Ngừng nói lâu bằng khoảng này thì lượt nói kết thúc, và được kiểm tra "
-            "xem có “done” không.",
+            "xem có “done” (hoặc một mục) không.",
         ),
         why=Text(
             "Short enough to move on quickly, long enough not to cut you off.",
@@ -294,7 +290,9 @@ END_SILENCE = Field(
 SENSITIVITY = Field(
     MEDIUM,
     per_note_type=True,
-    title=Text("How loud “done” must be", "Độ to cần để nghe “done”"),
+    title=Text(
+        "How loud “done” or an item must be", "Độ to cần để nghe “done” hoặc một mục"
+    ),
     choices=SENSITIVITIES,
     choice_labels={
         LOW: Text("Low", "Thấp"),
@@ -306,8 +304,8 @@ SENSITIVITY = Field(
     requires=_ON,
     description=Help(
         what=Text(
-            "How loud you must speak for a “done” to be heard.",
-            "Bạn phải nói to tới mức nào thì “done” mới được nghe.",
+            "How loud you must speak for a “done” (or an item) to be heard.",
+            "Bạn phải nói to tới mức nào thì “done” (hoặc một mục) mới được nghe.",
         ),
         why=Text(
             "Match it to the room, so noise is not taken for speech.",

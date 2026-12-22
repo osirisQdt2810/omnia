@@ -1,9 +1,10 @@
 """What a listen on the back of a card waits to hear, and what one take comes to (pure).
 
 The back's listener (:class:`~.listener.BackListener`) runs one kind of take after another, each
-heard and read by its :class:`Cue`: the word "done" (:class:`~.setup.DoneSetup`), or the answer
-said again after a wrong one (:class:`~.again.SayAgain`). What a take comes to is an
-:class:`Outcome`: move on, a clip and a line saying what was heard, listening stopped, or "done" listened for from now on.
+heard and read by its :class:`Cue`: the word "done" or the items of the fields chosen to move on
+(:class:`~.setup.DoneSetup`), or the answer said again after a wrong one
+(:class:`~.again.SayAgain`). What a take comes to is an :class:`Outcome`: move on, a clip and a
+line saying what was heard, listening stopped, or what moves on listened for from now on.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -30,10 +31,12 @@ class Outcome:
         message: A tooltip saying what was heard (``""``: none).
         stop: Listening ends here and the card waits for a key or Auto Flip.
         then_done: The loop is over (matched, or out of tries) and nothing moves on by itself:
-            from now on the back listens for "done" when "Say a word to move on" is on, else it
-            waits for a key or Auto Flip.
-        then_word: The word listened for after :attr:`then_done`: "done", or "next" when the
-            tries ran out without the answer.
+            from now on the back listens for what moves on when "Say a word to move on" is on
+            (the items of "Fields whose items move on", and :attr:`then_word` while it is
+            accepted), else it waits for a key or Auto Flip.
+        then_word: The word that moves on after :attr:`then_done`: "done" (accepted beside
+            items only while "“done” moves on too" is on), or "next", always accepted, when
+            the tries ran out without the answer.
     """
 
     move_on: bool = False

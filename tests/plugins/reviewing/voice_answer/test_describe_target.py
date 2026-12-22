@@ -74,4 +74,7 @@ class TestANoteTypesCards:
             "its own settings for the note type (off): stem=False; "
             "card mean2word: key_phrases_field=Word; card word2mean"
         )
-        assert _line(all_but_one).endswith("card word2mean (off)")
+        assert _line(all_but_one) == (
+            "its own settings for the note type: stem=False; "
+            "card mean2word: key_phrases_field=Word; card word2mean (off)"
+        )
