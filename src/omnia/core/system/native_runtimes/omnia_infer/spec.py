@@ -118,6 +118,9 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.5.0** transcribes live (``WebSocket /v1/audio/stream``, the ``stream`` capability with
 #: ``stream_languages``, ``language_unsupported``); the client gains ``stream_transcription``,
 #: ``TranscriptStream`` and a stdlib WebSocket (the Assistant's live transcription, ADR-120).
+#: **1.5.1** gives a word with an apostrophe its phonemes when the dictionary lists it without
+#: one ("D'oh" as "doh", "what's" as "what"), so a sounds score no longer floors it; the client
+#: is unchanged.
 VERSION = "1.5.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
 _SHA256 = "a210a720fef8f58302c3ad2e87690bf2fa98aa08659f57a5b27f48ffe9076437"
