@@ -383,19 +383,21 @@ class TestPageAssets:
                 assert ":not([data-help])" in selector, selector
 
     def test_nested_frames_alternate_grey_and_white_at_every_level(self):
-        """Grey, white, grey…: a level's rule is one frame longer than the one above it, so
-        the deeper rule wins, and the colours go on alternating past the second level.
-        """
+        """Grey for a frame, white for a frame inside one (05-form.js marks its level), so the
+        colours go on alternating at any depth."""
         css = _page_css(self._page())
-        frame = r":is\(\.omnia-section-nested, \.omnia-switch-frame\)"
-        rules = re.findall(r"((?:" + frame + r"\s*)+)\{\s*background:\s*([^;]+);", css)
-        tones = {len(re.findall(frame, sel)): body.strip() for sel, body in rules}
+        base = re.search(
+            r"\.omnia-section-nested, \.omnia-switch-frame \{[^}]*background:\s*([^;]+);",
+            css,
+        )
+        inner = re.search(
+            r'\.omnia-section-nested\[data-tone="inner"\], '
+            r'\.omnia-switch-frame\[data-tone="inner"\] \{\s*background:\s*([^;]+);',
+            css,
+        )
 
-        assert sorted(tones) == [2, 3, 4, 5, 6]
-        assert [tones[level] for level in sorted(tones)] == [
-            "var(--surface)" if level % 2 == 0 else "rgba(127, 127, 127, 0.045)"
-            for level in sorted(tones)
-        ]
+        assert base and base.group(1).strip() == "rgba(127, 127, 127, 0.045)"
+        assert inner and inner.group(1).strip() == "var(--surface)"
 
     def test_a_folded_nested_frame_closes_as_close_below_its_line_as_above(self):
         css = _page_css(self._page())

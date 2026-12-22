@@ -745,33 +745,10 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-section > .omnia-section-nested + .omnia-field,
 .omnia-section > .omnia-switch-frame + .omnia-field { margin-top: 10px; }
 .omnia-switch-frame > .omnia-section-nested { margin-top: 10px; }
-/* Each level of frames its own surface: grey, then white inside it, then grey again, and so on
-   to six levels deep, so frames of one level read alike and a child stands apart from its
-   parent. Each level's selector is one frame longer than the one before, so it wins over it
-   (no :has() on the QtWebEngine floor to count levels otherwise). */
-:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame) {
-  background: var(--surface);
-}
-:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame) {
-  background: rgba(127, 127, 127, 0.045);
-}
-:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame) {
-  background: var(--surface);
-}
-:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame) {
-  background: rgba(127, 127, 127, 0.045);
-}
-:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame)
-  :is(.omnia-section-nested, .omnia-switch-frame) {
+/* Each level of frames its own surface: grey (the rule above), then white inside it, then grey
+   again, at any depth (05-form.js toneFrames marks each frame's level), so frames of one level
+   read alike and a child stands apart from its parent. */
+.omnia-section-nested[data-tone="inner"], .omnia-switch-frame[data-tone="inner"] {
   background: var(--surface);
 }
 /* A switch's frame (05-form.js frameSwitchGroups): the switch heads it, its groups sit inside,

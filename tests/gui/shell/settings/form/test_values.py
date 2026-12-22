@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import datetime
+import json
+
 from omnia.core.components.config.fields import ConfigField
 from omnia.gui.shell.settings.form.values import as_json
 
@@ -21,3 +24,18 @@ class TestItemSources:
         assert as_json(None, _SOURCES) == []
         assert as_json("A", _SOURCES) == []
         assert as_json({"field": "A"}, _SOURCES) == []
+
+    def test_what_json_cannot_carry_is_carried_as_its_text(self):
+        day = datetime.date(2026, 12, 22)
+        stored = [{"field": "A", "items": {"mode": "auto", "since": day}, "at": [day]}]
+
+        safe = as_json(stored, _SOURCES)
+
+        assert safe == [
+            {
+                "field": "A",
+                "items": {"mode": "auto", "since": "2026-12-22"},
+                "at": ["2026-12-22"],
+            }
+        ]
+        json.dumps(safe)

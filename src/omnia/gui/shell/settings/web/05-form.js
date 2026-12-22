@@ -918,10 +918,37 @@
     linkViews(fields, rows);
     markDepths(fields, rows);
     frameSwitchGroups(fields, rows);
+    toneFrames(container);
     if (!nested) {
       forms.push(form);
     }
     return form;
+  }
+
+  /**
+   * Mark each frame in `container` with the tone of its level (`data-tone`, page.css): grey,
+   * then white inside it, then grey again, at any depth, so frames of one level read alike and
+   * a child stands apart from its parent. The level counts every frame around it, a form drawn
+   * inside another's control included.
+   * @param {!Element} container
+   */
+  function toneFrames(container) {
+    const isFrame = function (node) {
+      return !!node.classList && (node.classList.contains("omnia-section-nested") ||
+        node.classList.contains("omnia-switch-frame"));
+    };
+    const frames = Array.prototype.slice.call(
+      container.querySelectorAll(".omnia-section-nested")).concat(
+      Array.prototype.slice.call(container.querySelectorAll(".omnia-switch-frame")));
+    frames.forEach(function (frame) {
+      let level = 0;
+      for (let up = frame.parentNode; up; up = up.parentNode) {
+        if (isFrame(up)) {
+          level += 1;
+        }
+      }
+      frame.setAttribute("data-tone", level % 2 ? "inner" : "outer");
+    });
   }
 
   /** Forget every form drawn so far (the page is about to draw another in its place). */

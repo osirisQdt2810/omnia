@@ -41,11 +41,12 @@ def as_json(value: Any, field: ConfigField) -> Any:
     word. Neither DESTROYS anything on its own — nothing is written until the reader saves.
 
     A list of item sources stays a list of tables: an entry that is not one is dropped (it has
-    nothing the control could show), and a value that is not a list reads as none.
+    nothing the control could show), a value that is not a list reads as none, and anything in
+    a table JSON cannot carry (a TOML date) is carried as its text.
     """
     if field.kind == "item_sources":
         entries = value if isinstance(value, (list, tuple)) else []
-        return [dict(entry) for entry in entries if isinstance(entry, Mapping)]
+        return [_json_safe(entry) for entry in entries if isinstance(entry, Mapping)]
     try:
         if field.kind == "bool":
             return bool(value)
@@ -56,6 +57,19 @@ def as_json(value: Any, field: ConfigField) -> Any:
     except (TypeError, ValueError):
         return _fallback(field)
     return "" if value is None else str(value)
+
+
+def _json_safe(value: Any) -> Any:
+    """``value`` with everything ``json.dumps`` cannot write turned into its text, at any depth
+    (a hand-edited synced table may hold a TOML date); tables and lists kept as they are.
+    """
+    if isinstance(value, Mapping):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
 
 
 def _fallback(field: ConfigField) -> Any:

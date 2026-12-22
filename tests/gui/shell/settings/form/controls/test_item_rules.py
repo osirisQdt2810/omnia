@@ -33,6 +33,17 @@ class TestARegexRule:
 
         assert out["results"][:2] == ["tough → tough", "hardy → hardy"]
 
+    def test_an_answer_part_on_a_broken_items_pattern_reads_auto_items(self, tmp_path):
+        out = _check(tmp_path).check(
+            "answer_part",
+            {"mode": "regex", "pattern": r"^(\w+)"},
+            _FIELDS,
+            ExtractionRule("regex", pattern="("),
+        )
+
+        assert out["ok"] is True
+        assert out["results"][:2] == ["tough → tough", "hardy → hardy"]
+
     def test_a_broken_pattern_is_refused(self, tmp_path):
         out = _check(tmp_path).check(
             "items", {"mode": "regex", "pattern": "("}, _FIELDS, ExtractionRule()
