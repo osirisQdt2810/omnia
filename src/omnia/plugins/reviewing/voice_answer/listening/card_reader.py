@@ -204,10 +204,11 @@ class CardReader:
                 key_phrases=(
                     self.model_answer(card).key_phrases if expected is None else ()
                 ),
+                # A lender that names no context ("") leaves the card's own Context fields.
                 context=(
-                    ContextFields(settings.context_fields).text(view.fields)
-                    if context is None
-                    else context
+                    context
+                    if context
+                    else ContextFields(settings.context_fields).text(view.fields)
                 ),
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),

@@ -194,6 +194,21 @@ class TestTheHint:
             "mouse."
         )
 
+    def test_a_lender_with_no_context_keeps_the_card_s_own(self):
+        """A lent turn passes the lender's context; an empty one ("") is no context, so the
+        card's own Context fields still hint the speech model."""
+        card = FakeCard(fields=self._NOTE)
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(card),
+            scoped(scoped_section({"hint_strength": "light", "answer_fields": "Back"})),
+        )
+
+        own = reader.hint(card).prompt().text
+        lent = reader.hint(card, expected="pounce", context="").prompt().text
+
+        assert lent == own and "attack" in lent
+
     def test_lead_in_cuts_the_card_s_example_by_name_before_the_answer(self):
         card = FakeCard(fields=self._NOTE)
         reader = CardReader(

@@ -36,7 +36,8 @@
  *     pause) is not talked over by the card's own audio. An element that starts by itself
  *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
  *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
- *     (a new side is on screen) drops what is held without playing it.
+ *     (a new side is on screen) drops what the previous side held without playing it, and
+ *     starts what the new side's own page asked for while the hold still stood.
  */
 (function (plugin) {
   "use strict";
@@ -141,6 +142,7 @@
         // dropped by cancel(), it fails as a play the page interrupted does.
         return new Promise(function (resolve, reject) {
           W.deferred.push({
+            el: el,
             start: function () {
               track(el);
               Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
@@ -179,10 +181,16 @@
         held.start();
       });
     };
-    // A new side is on screen: the previous side's held plays never start.
+    // A new side is on screen: the previous side's held plays never start. A play asked for
+    // by the NEW side's own page (its element is in the document: the old side's were
+    // replaced) was only caught by the hold still standing while it rendered: it starts.
     W.cancel = function () {
       unhold().forEach(function (held) {
-        held.drop();
+        if (held.el && held.el.isConnected) {
+          held.start();
+        } else {
+          held.drop();
+        }
       });
     };
 
@@ -200,6 +208,7 @@
         if (window.__omniaHoldMedia) {
           el.pause();
           W.deferred.push({
+            el: el,
             start: function () {
               track(el);
               Promise.resolve(origPlay.call(el)).catch(function () {});
