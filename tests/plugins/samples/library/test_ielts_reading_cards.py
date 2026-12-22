@@ -848,3 +848,76 @@ class TestTheMemoryStagesEntry:
             ),
         )
         assert SetupChecks(model, setup).run() == []
+
+    def test_its_cards_open_at_ten_days_and_85_percent_ten_notes_a_day(self):
+        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.samples.library.catalog import SampleCatalog
+        from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
+        from tests.plugins.samples.library.library_fakes import FakeRepo
+
+        sample = SampleCatalog(REPO_ROOT / "docs" / "samples").get("ielts-reading")
+        repo = FakeRepo()
+        NoteTypeEntryLink(repo, "word_mastery").write(
+            sample.note_type.name, sample.manifest.word_mastery
+        )
+        setup = (
+            WordMasterySettings(**repo.raw_section("word_mastery"))
+            .note_type_map()
+            .setup(
+                sample.note_type.name, [t.name for t in sample.note_type.templates], []
+            )
+        )
+
+        assert setup.policy.secure_stability_days == 10
+        assert setup.policy.secure_retrievability == 0.85
+        assert setup.daily_unlock_cap == 10
+
+
+class TestTheFeaturePresets:
+    """ADR-129: what Install presets for the note type and its cards, read back with each
+    feature's own model."""
+
+    _CARDS = ("Gist", "Spot", "Judge", "Exam")
+
+    @staticmethod
+    def _sample():
+        from omnia.plugins.samples.library.catalog import SampleCatalog
+
+        return SampleCatalog(REPO_ROOT / "docs" / "samples").get("ielts-reading")
+
+    def _settings(self, section):
+        import omnia.plugins  # noqa: F401  (registers every feature)
+        from omnia.core.components.config.note_types import NoteTypeSettings
+        from omnia.core.registry import get_registered
+        from omnia.plugins.samples.library.install.ledger import NoteTypeScopeLink
+        from tests.plugins.samples.library.library_fakes import FakeRepo
+
+        sample = self._sample()
+        repo = FakeRepo()
+        assert NoteTypeScopeLink(repo, section, lambda _name: 77).write(
+            sample.note_type.name, sample.manifest.settings.by_section[section]
+        )
+        model = get_registered()[section].config_model
+        return NoteTypeSettings(model, repo.sections[section])
+
+    def test_it_presets_answer_grading_and_switches_off_voice_and_flip(self):
+        presets = self._sample().manifest.settings.by_section
+
+        assert list(presets) == ["answer_grading", "voice_answer", "auto_flip"]
+
+    def test_each_card_has_its_time_and_the_exam_its_marks(self):
+        settings = self._settings("answer_grading")
+
+        slow = {
+            card: settings.for_note_type(77, card).choice_slow_seconds
+            for card in self._CARDS
+        }
+        exam = settings.for_note_type(77, "Exam")
+        assert slow == {"Gist": 45, "Spot": 30, "Judge": 60, "Exam": 0}
+        assert (exam.choice_good_from, exam.choice_hard_from) == (0.8, 0.65)
+        assert all(settings.enabled_for(77, card) for card in self._CARDS)
+
+    def test_voice_answer_and_auto_flip_run_on_no_card(self):
+        for section in ("voice_answer", "auto_flip"):
+            settings = self._settings(section)
+            assert not any(settings.enabled_for(77, card) for card in self._CARDS)

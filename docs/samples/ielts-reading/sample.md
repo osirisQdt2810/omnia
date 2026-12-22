@@ -25,6 +25,9 @@
   ],
   "hidden": true,
   "word_mastery": {
+    "unlock_stability_days": 10,
+    "unlock_retrievability": 0.85,
+    "daily_unlock_cap": 10,
     "templates": {
       "Gist": {
         "answer_field": "Heading",
@@ -42,6 +45,36 @@
       "Judge": {
         "unlocks_after": "Spot"
       }
+    }
+  },
+  "settings": {
+    "answer_grading": {
+      "cards": {
+        "Gist": {
+          "choice_slow_seconds": 45
+        },
+        "Spot": {
+          "choice_slow_seconds": 30
+        },
+        "Judge": {
+          "choice_slow_seconds": 60
+        },
+        "Exam": {
+          "choice_good_from": 0.8,
+          "choice_hard_from": 0.65,
+          "choice_slow_seconds": 0
+        }
+      }
+    },
+    "voice_answer": {
+      "off": [
+        ""
+      ]
+    },
+    "auto_flip": {
+      "off": [
+        ""
+      ]
     }
   },
   "recommended": [
