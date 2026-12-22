@@ -244,7 +244,10 @@
           reopenNoteType();
         }
       }
-      toast(res.switched, function () { undoNoteType(id, null, "", true); });
+      // Already as asked: nothing was done, so there is nothing to say or take back.
+      if (res.switched) {
+        toast(res.switched, function () { undoNoteType(id, null, "", true); });
+      }
     });
   }
 

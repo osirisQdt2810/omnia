@@ -352,7 +352,9 @@ Each row of the **Note types / cards** list has four icons, named when you point
 keeps its [note type settings](#note-type-settings), but the feature does not run on its cards:
 its row is greyer, and its page says "Off here". You can still edit it. A card follows its note
 type's switch unless you switch the card itself. **Run on other note types**, at the foot of the
-list, switched off, stops the feature on every note type the list does not name.
+list, switched off, stops the feature on every note type the list does not name. A card listed on
+its own still runs, though its note type is not listed (that note type's other cards do not), and
+the cards of a listed note type follow it.
 
 ![Speaking (demo) on; Vocab (demo) › Synonym switched off, greyer, its switch saying "Off here: turn on"](images/18-note-type-rows.png)
 

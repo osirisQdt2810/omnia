@@ -531,22 +531,23 @@ class NoteTypeOps:
         """Run the feature on the note types it stores nothing for, or not (Undo).
 
         Refused, writing nothing, when turning it on reaches a card another component takes.
+        A switch already as asked writes nothing and answers the list with no ``switched``:
+        nothing was done for an Undo to take back (it would take back the change before).
         """
         if not isinstance(on, bool):
             return {"error": t("No switch chosen.", "Chưa chọn bật hay tắt.")}
         overrides = self._overrides(plugin)
-        if on != overrides.run_unlisted:
-            after = NoteTypeOverrides(overrides.raw(), run_unlisted=on)
-            taken = self._frees_any(plugin, overrides, after)
-            if taken:
-                return {"error": taken}
-            undo = self._window._undo
-            undo.remember_before(
-                {plugin.id: {RUN_UNLISTED_KEY: overrides.run_unlisted}}
-            )
-            problem = self._window._config_ops.write(plugin, {RUN_UNLISTED_KEY: on})
-            if problem:
-                return problem
+        if on == overrides.run_unlisted:
+            return self._listing(plugin).payload()
+        after = NoteTypeOverrides(overrides.raw(), run_unlisted=on)
+        taken = self._frees_any(plugin, overrides, after)
+        if taken:
+            return {"error": taken}
+        undo = self._window._undo
+        undo.remember_before({plugin.id: {RUN_UNLISTED_KEY: overrides.run_unlisted}})
+        problem = self._window._config_ops.write(plugin, {RUN_UNLISTED_KEY: on})
+        if problem:
+            return problem
         feature = plugin.name or plugin.id
         return {
             **self._listing(plugin).payload(),
