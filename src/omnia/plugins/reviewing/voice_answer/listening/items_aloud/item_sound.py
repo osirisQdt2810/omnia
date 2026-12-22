@@ -1,9 +1,10 @@
 """An item's own sound: its file name in the collection's media folder (:class:`ItemSound`).
 
 "Say the result and the item" (TODO 58) plays the item the learner said from the media file
-``_omnia_tts_<item>.mp3`` (the leading ``_`` keeps Anki's Check Media from counting it as unused). The name is one for all of Omnia: a word's spoken clip belongs to no
-note type and no card, so every note that lists the word finds the same file, and it syncs with
-the collection's media. There is no setting for it.
+``_omnia_tts_<item>.mp3``; the leading ``_`` keeps Anki's Check Media from counting it as
+unused. The name is one for all of Omnia: a word's spoken clip belongs to no note type and no
+card, so every note that lists the word finds the same file, and it syncs with the collection's
+media. There is no setting for it.
 
 The item becomes the name's middle as Anki would store it: Unicode NFC, lowercase, each run of
 whitespace one ``_``, and each character Anki drops from a media name dropped too (``[ ] < > :

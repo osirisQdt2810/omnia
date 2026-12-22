@@ -318,7 +318,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             Text("Checks your answer by meaning.", "Kiểm tra câu trả lời theo nghĩa."),
             requires="semantic_check",
         ),
-        # Under the items' own sounds; the prompt asking for an item is spoken by it too.
+        # The first row under Speak aloud with the items: the prompt and the items' sounds.
         AINeed(
             "tts",
             Text(

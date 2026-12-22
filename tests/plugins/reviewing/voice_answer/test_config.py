@@ -1266,6 +1266,14 @@ class TestSpeakingAloudWithTheItems:
 
         assert "_omnia_tts_<item>.mp3" in info and "_omnia_tts_dũng_cảm.mp3" in info
 
+    def test_the_help_points_at_where_the_sound_model_row_is(self):
+        rows = _rows()
+
+        # The row is the first under the parent switch, drawn whenever anything is spoken.
+        for key in ("done_aloud_ask", "done_aloud_make_sounds"):
+            assert "the first row under Speak aloud with the items" in rows[key]["info"]
+            assert "under Make missing sounds" not in rows[key]["info"]
+
     def test_a_note_type_keeps_its_own_through_its_scope(self):
         from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (
             AloudSetup,

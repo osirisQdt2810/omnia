@@ -258,11 +258,12 @@ ASK = Field(
                 "còn qua thẻ.",
             ),
             Text(
-                "Each wording is spoken once by Voice Answer's Sound model (under Make missing "
-                "sounds with TTS), a little faster than normal, and kept on this computer.",
-                "Mỗi câu hỏi được đọc một lần bằng Model âm thanh của Voice Answer (dưới Tạo "
-                "âm thanh còn thiếu bằng TTS), nhanh hơn bình thường một chút, và được giữ "
-                "trên máy tính này.",
+                "Each wording is spoken once by Voice Answer's Sound model (the first row under "
+                "Speak aloud with the items), a little faster than normal, and kept on this "
+                "computer.",
+                "Mỗi câu hỏi được đọc một lần bằng Model âm thanh của Voice Answer (dòng đầu "
+                "dưới Đọc thành tiếng cùng các mục), nhanh hơn bình thường một chút, và được "
+                "giữ trên máy tính này.",
             ),
         ),
         watch_out=Text(
@@ -356,9 +357,11 @@ MAKE_SOUNDS = Field(
     requires="done_aloud_result",
     description=Help(
         what=Text(
-            "An item with no sound yet is spoken by the Sound model below, saved as "
+            "An item with no sound yet is spoken by the Sound model (the first row under Speak "
+            "aloud with the items), saved as "
             "_omnia_tts_<item>.mp3 in the media folder, then played.",
-            "Mục chưa có âm thanh được đọc bằng Model âm thanh bên dưới, lưu thành "
+            "Mục chưa có âm thanh được đọc bằng Model âm thanh (dòng đầu dưới Đọc thành tiếng "
+            "cùng các mục), lưu thành "
             "_omnia_tts_<mục>.mp3 trong thư mục media, rồi được phát.",
         ),
         why=Text(
