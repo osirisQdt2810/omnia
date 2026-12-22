@@ -865,8 +865,8 @@ class TestMemoryStagesAsksTheTwin:
 
     @staticmethod
     def _plan(memory, card_id: int):
+        from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlanner
         from omnia.plugins.reviewing.memory_stage.quiz import HintMaker
-        from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlanner
 
         setup = _setup()
         return ShowPlanner(setup.policy, HintMaker()).plan(
@@ -878,7 +878,7 @@ class TestMemoryStagesAsksTheTwin:
         )
 
     def test_a_strong_draft_asks_the_twin_about_seven_times_in_ten(self):
-        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import memory_at
+        from tests.plugins.reviewing.memory_stage.asking.recall_fakes import memory_at
 
         plans = [self._plan(memory_at(30, 0.95), card) for card in range(300)]
         swapped = [p for p in plans if p.front_swap is not None]
@@ -890,8 +890,8 @@ class TestMemoryStagesAsksTheTwin:
         assert not any(p.asks for p in plans)
 
     def test_a_new_draft_asks_its_own_prompt(self):
-        from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
-        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import (
+        from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
+        from tests.plugins.reviewing.memory_stage.asking.recall_fakes import (
             card_memory,
         )
 
@@ -904,7 +904,7 @@ class TestMemoryStagesAsksTheTwin:
 
     def test_the_swapped_front_asks_the_twin_and_hides_the_models_figure(self):
         from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer
-        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import memory_at
+        from tests.plugins.reviewing.memory_stage.asking.recall_fakes import memory_at
 
         plan = next(
             p
@@ -1327,7 +1327,7 @@ class TestTheMemoryStagesEntry:
         assert draft.plans and not draft.asks
 
     def _checks(self, notes):
-        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,

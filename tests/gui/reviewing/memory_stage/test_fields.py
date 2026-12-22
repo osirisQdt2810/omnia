@@ -17,8 +17,8 @@ from omnia.gui.reviewing.memory_stage.fields import (
     ShownValue,
     Unit,
 )
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
 from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
 
 _DRAWN = [row.key for row in GLOBAL_ROWS]
 _FIELDS = {field.key: field for field in schema_from_model(MemoryStageSettings)}

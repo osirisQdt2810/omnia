@@ -3,7 +3,7 @@
 The flat settings apply everywhere (hold-back, releases to the front, the help a spoken answer at
 a choice gets, the reward a Level-2 round earns).
 Everything else is per note type, in the ``note_types`` MAP: its shared thresholds and one table
-per card template (:mod:`.stages.template_spec`, ADR-091), edited by the plugin's own page and
+per card template (:mod:`.asking.template_spec`, ADR-091), edited by the plugin's own page and
 read through :class:`NoteTypeMap`. An entry's ``enabled`` says whether the page lists it;
 ``running = false`` (:data:`RUNNING_KEY`) switches a listed one off, as ADR-126's scope switch
 does a shared override's: its setup is kept, and Memory Stages neither asks nor unlocks on its
@@ -26,11 +26,11 @@ from typing import Any
 from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     TEMPLATES,
     NoteTypeSetup,
 )
+from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 
 #: The learner's own Python rules on this computer, under ``user_files`` (the plugin and its
 #: settings page read the same folder).
@@ -52,7 +52,7 @@ class MemoryStageSettings(PersistedModel):
             "daily_unlock_cap, "
             "templates: {card template: {answer_field, choices_field, cue_style, "
             "group_field, distinct_field, front_swaps, back_swaps, "
-            "swap_share, swap_mask, unlocks_after}}}}`` (see ``stages/template_spec.py``). "
+            "swap_share, swap_mask, unlocks_after}}}}`` (see ``asking/template_spec.py``). "
             "Empty: Memory Stages asks nothing and locks nothing."
         ),
     )

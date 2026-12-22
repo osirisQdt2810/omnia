@@ -13,8 +13,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.language.notes.items import ItemReader
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import LevelTwoSpec
 from omnia.plugins.reviewing.memory_stage.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import LevelTwoSpec
 
 #: What an item's sound is: its own clip, a spoken copy, or nothing.
 CLIP = "clip"

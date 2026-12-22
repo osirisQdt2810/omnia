@@ -16,8 +16,8 @@ import pytest
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.reviewing.memory_stage.form import MemoryStagesForm
-from omnia.plugins.reviewing.memory_stage.stages.setup_checks import SetupWarning
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import SwapPair
+from omnia.plugins.reviewing.memory_stage.asking.setup_checks import SetupWarning
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import SwapPair
 
 _ENTRY = {
     "enabled": True,

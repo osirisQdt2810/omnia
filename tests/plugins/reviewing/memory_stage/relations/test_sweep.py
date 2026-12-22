@@ -6,6 +6,11 @@ import itertools
 
 import pytest
 
+from omnia.plugins.reviewing.memory_stage.asking.recall import (
+    CardMemory,
+    CardState,
+    Recall,
+)
 from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 from omnia.plugins.reviewing.memory_stage.relations.gate import UnlockGate
 from omnia.plugins.reviewing.memory_stage.relations.sweep import (
@@ -14,11 +19,6 @@ from omnia.plugins.reviewing.memory_stage.relations.sweep import (
     SweepNote,
     SweepPlanner,
     UnlockBudget,
-)
-from omnia.plugins.reviewing.memory_stage.stages.memory import (
-    CardMemory,
-    CardState,
-    Recall,
 )
 
 _CHAIN = UnlockChain({"Synonym": "Typed", "Antonym": "Typed"})

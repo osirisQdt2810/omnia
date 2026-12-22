@@ -16,7 +16,7 @@ import pytest
 from omnia.gui.reviewing.memory_stage import page as page_module
 from omnia.gui.reviewing.memory_stage.form import MemoryStagesForm
 from omnia.gui.shell.kit.assets import item_rule, read_asset
-from omnia.plugins.reviewing.memory_stage.stages.setup_checks import SetupWarning
+from omnia.plugins.reviewing.memory_stage.asking.setup_checks import SetupWarning
 
 _ENTRY = {
     "enabled": True,

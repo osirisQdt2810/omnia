@@ -7,18 +7,18 @@ from dataclasses import replace
 
 import pytest
 
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm, FormTicks
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
+    TemplateSpec,
+)
 from omnia.plugins.reviewing.memory_stage.overlay.builder import (
     PANEL_CHOICE,
     PANEL_HINT,
     OverlayBuilder,
 )
 from omnia.plugins.reviewing.memory_stage.quiz import HintStyle, ScopedPool
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm, FormTicks
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
-    TemplateSpec,
-)
-from tests.plugins.reviewing.memory_stage.stages.plan_fakes import level_one_plan
+from tests.plugins.reviewing.memory_stage.asking.plan_fakes import level_one_plan
 
 _BUILDER = OverlayBuilder()
 _POOL = ScopedPool(

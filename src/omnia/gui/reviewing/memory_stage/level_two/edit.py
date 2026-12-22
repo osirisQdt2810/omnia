@@ -19,8 +19,8 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.gui.reviewing.memory_stage.fields import ShownValue, Unit
-from omnia.plugins.reviewing.memory_stage.stages.forms import FORMS_KEY, FormTicks
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import LevelTwoSpec
+from omnia.plugins.reviewing.memory_stage.asking.forms import FORMS_KEY, FormTicks
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import LevelTwoSpec
 
 _ENTRY = (
     ("entry_stability_days", Unit.DAYS),

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from omnia.core.language import i18n
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
 from omnia.plugins.reviewing.memory_stage.overlay.builder import (
     LABELS,
     OverlayQuestion,
 )
 from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
 
 
 class TestTheAnswerPanel:

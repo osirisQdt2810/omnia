@@ -19,10 +19,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     IMPLIED_AUDIO,
 )
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     SwapPair as SwapGroup,
 )
 

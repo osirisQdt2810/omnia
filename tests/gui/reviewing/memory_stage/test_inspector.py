@@ -10,12 +10,12 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.memory_stage.inspector import NoteTypeInspector
-from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer, RenderOutcome
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     NoteTypeSetup,
     SwapPair,
     TemplateSpec,
 )
+from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer, RenderOutcome
 
 
 def _fail(*_args, **_kwargs):

@@ -29,6 +29,8 @@ from typing import Any, Optional
 from omnia.core.language.i18n import tr
 from omnia.core.language.notes.items import ItemReader
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
 from omnia.plugins.reviewing.memory_stage.overlay.answer import (
     CLEAR_JS,
     OVERLAY_CSS,
@@ -41,8 +43,6 @@ from omnia.plugins.reviewing.memory_stage.overlay.builder import (
 )
 from omnia.plugins.reviewing.memory_stage.overlay.pools import PoolSource
 from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
 
 #: What the panel's "turn over" sends in a preview (never the reviewer's flip op).
 FLIP_MESSAGE = "omnia_preview:flip"

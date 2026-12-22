@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
+    IMPLIED_ANY,
+    SwapLink,
+    SwapPair,
+)
 from omnia.plugins.reviewing.memory_stage.rendering import (
     MASK_FILTER,
     FieldSwap,
     TemplateRewriter,
-)
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
-    IMPLIED_ANY,
-    SwapLink,
-    SwapPair,
 )
 
 _REWRITER = TemplateRewriter()

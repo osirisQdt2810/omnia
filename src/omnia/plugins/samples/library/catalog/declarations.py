@@ -28,7 +28,7 @@ class RecommendedSetting:
 
 
 #: The keys a sample may set in one card template's table of its Memory Stages entry, restated
-#: from that plugin's ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test,
+#: from that plugin's ``asking/template_spec.py`` (never imported, ADR-019; pinned by a test,
 #: ADR-027). The ``*_field`` text keys and both sides of each swap pair name fields of the
 #: sample's note type; ``unlocks_after`` names one of its card templates.
 TEMPLATE_FIELD_KEYS = (
@@ -92,8 +92,8 @@ TEMPLATE_KEYS = (
 )
 
 #: The thresholds every card of the note type shares that a sample may set in its entry, with
-#: the largest value Memory Stages reads for each, restated from its ``stages/forms/policy.py``
-#: and ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test, ADR-027): when a
+#: the largest value Memory Stages reads for each, restated from its ``asking/forms/policy.py``
+#: and ``asking/template_spec.py`` (never imported, ADR-019; pinned by a test, ADR-027): when a
 #: card is secure enough to open the next card of its chain (stability in days, retrievability
 #: 0..1), and how many notes may open a next card a day (a whole number).
 ENTRY_KEYS: Mapping[str, float] = {

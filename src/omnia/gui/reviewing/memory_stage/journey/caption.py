@@ -23,8 +23,8 @@ from omnia.gui.reviewing.memory_stage.journey.simulation import (
     JourneyStep,
     Reason,
 )
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm, FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import SwapPair
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm, FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import SwapPair
 
 
 class StepCaption:

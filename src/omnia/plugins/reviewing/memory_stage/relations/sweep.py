@@ -50,13 +50,13 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardMemory
 from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 from omnia.plugins.reviewing.memory_stage.relations.gate import (
     UnlockAction,
     UnlockGate,
 )
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardMemory
 
 
 class Mark(enum.Enum):

@@ -10,13 +10,13 @@ from omnia.core.language.notes.items import Item
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+from omnia.plugins.reviewing.memory_stage.asking.levels import Round
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import TemplateSpec
 from omnia.plugins.reviewing.memory_stage.overlay.builder import OverlayQuestion
 from omnia.plugins.reviewing.memory_stage.overlay.rounds import ReviewRound
 from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-from omnia.plugins.reviewing.memory_stage.stages.levels import Round
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import TemplateSpec
 
 _SPEC = TemplateSpec.of(
     "mean2word",

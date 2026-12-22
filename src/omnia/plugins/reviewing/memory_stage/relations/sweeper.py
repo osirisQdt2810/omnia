@@ -4,7 +4,7 @@ Everything here runs against a live collection, but imports Anki only through
 :mod:`omnia.core.system.anki_compat`, so the module itself imports headless and the tests drive it with
 fake cards and a fake collection.
 
-* :class:`CardReader` — one Anki card → :class:`~..stages.memory.CardMemory` / :class:`~.sweep.SweepCard`.
+* :class:`CardReader` — one Anki card → :class:`~..asking.recall.CardMemory` / :class:`~.sweep.SweepCard`.
   Shared by the sweep and the template payload, so both read memory the same way.
 * :class:`CollectionSweeper` — one sweep: snapshot → :class:`~.sweep.SweepPlanner` → one undo
   step. Runs INSIDE a ``CollectionOp`` (the collection thread).
@@ -33,6 +33,12 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds, HoldMark
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.recall import (
+    CardMemory,
+    CardState,
+    Recall,
+)
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import NoteTypeSetup
 from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 from omnia.plugins.reviewing.memory_stage.relations.sweep import (
     Mark,
@@ -42,12 +48,6 @@ from omnia.plugins.reviewing.memory_stage.relations.sweep import (
     SweepPlanner,
     UnlockBudget,
 )
-from omnia.plugins.reviewing.memory_stage.stages.memory import (
-    CardMemory,
-    CardState,
-    Recall,
-)
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 

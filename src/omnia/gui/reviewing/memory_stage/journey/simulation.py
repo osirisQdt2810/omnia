@@ -5,8 +5,8 @@ would be asked review after review, each answered with the grade the learner pic
 about the card is read but its id and its note's fields: its memory and its due dates are
 simulated from a new card on (:class:`~.scheduler.CardScheduler`, FSRS on the card's preset),
 and each review is planned by the plugin's own planner
-(:class:`~omnia.plugins.reviewing.memory_stage.stages.plan.ShowPlanner`): its form from the
-note type's :class:`~omnia.plugins.reviewing.memory_stage.stages.forms.FormPolicy`, its swaps
+(:class:`~omnia.plugins.reviewing.memory_stage.asking.plan.ShowPlanner`): its form from the
+note type's :class:`~omnia.plugins.reviewing.memory_stage.asking.forms.FormPolicy`, its swaps
 by the seeded pick (seed = card id + reviews so far), its hint by the
 :class:`~omnia.plugins.reviewing.memory_stage.quiz.HintMaker`.
 
@@ -39,15 +39,15 @@ from omnia.gui.reviewing.memory_stage.journey.scheduler import (
     CardScheduler,
     SimulatedCard,
 )
-from omnia.plugins.reviewing.memory_stage.quiz import HintMaker
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm, FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.memory import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm, FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan, ShowPlanner
+from omnia.plugins.reviewing.memory_stage.asking.recall import (
     CardMemory,
     CardState,
     Recall,
 )
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan, ShowPlanner
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import TemplateSpec
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import TemplateSpec
+from omnia.plugins.reviewing.memory_stage.quiz import HintMaker
 
 #: How far along the path each form is.
 RANK = {AnswerForm.CHOICE: 0, AnswerForm.CUE: 1, AnswerForm.TYPE: 2}

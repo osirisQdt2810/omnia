@@ -7,6 +7,11 @@ import logging
 import pytest
 
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
+    NoteTypeSetup,
+    TemplateSpec,
+)
 from omnia.plugins.reviewing.memory_stage.relations.gate import UnlockGate
 from omnia.plugins.reviewing.memory_stage.relations.sweep import (
     SweepPlanner,
@@ -19,11 +24,6 @@ from omnia.plugins.reviewing.memory_stage.relations.sweeper import (
     CardReader,
     CollectionSweeper,
     SweepRunner,
-)
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
-    NoteTypeSetup,
-    TemplateSpec,
 )
 from tests.plugins.reviewing.memory_stage.memory_stage_fakes import (
     NOW,

@@ -192,8 +192,8 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         #
         # A real Anki ``Card``/reviewer-JS object's own attribute, described in prose — the
         # object lives in ``anki``/the webview, never a module this tree indexes.
-        ("src/omnia/plugins/reviewing/memory_stage/stages/memory.py", "card.ivl"),
-        ("src/omnia/plugins/reviewing/memory_stage/stages/memory.py", "card.type"),
+        ("src/omnia/plugins/reviewing/memory_stage/asking/recall.py", "card.ivl"),
+        ("src/omnia/plugins/reviewing/memory_stage/asking/recall.py", "card.type"),
         ("src/omnia/plugins/general/word_lookup/search/card_ranking.py", "card.type"),
         ("src/omnia/plugins/grading/answer_grading/__init__.py", "card.did"),
         ("src/omnia/plugins/grading/answer_grading/__init__.py", "card.odid"),

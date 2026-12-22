@@ -11,7 +11,7 @@ from typing import ClassVar
 
 import pytest
 
-from omnia.plugins.reviewing.memory_stage.stages.memory import Recall
+from omnia.plugins.reviewing.memory_stage.asking.recall import Recall
 from scripts.dev.guide_shots.driver.fixtures import (
     DECK_ROOT,
     FORGED_DECAY,

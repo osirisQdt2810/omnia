@@ -37,12 +37,12 @@ from omnia.gui.reviewing.memory_stage.journey.simulation import (
     JourneyStep,
     LearningJourney,
 )
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import TemplateSpec
 from omnia.plugins.reviewing.memory_stage.overlay.preview import (
     FLIP_MESSAGE,
     PreviewSession,
 )
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import TemplateSpec
 
 logger = get_logger("memory_stage")
 

@@ -11,13 +11,13 @@ from omnia.gui.reviewing.memory_stage.journey.caption import StepCaption
 from omnia.gui.reviewing.memory_stage.journey.fsrs import Grade
 from omnia.gui.reviewing.memory_stage.journey.scheduler import SimulatedCard
 from omnia.gui.reviewing.memory_stage.journey.simulation import JourneyStep, Reason
-from omnia.plugins.reviewing.memory_stage.quiz import HintStyle
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm, FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm, FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     SwapPair,
     TemplateSpec,
 )
+from omnia.plugins.reviewing.memory_stage.quiz import HintStyle
 
 _SPEC = TemplateSpec("Card 2", answer_field="Front")
 _CAPTION = StepCaption(FormPolicy(), {"fill_blanks": "Fill blanks"})

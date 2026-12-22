@@ -307,7 +307,7 @@ class TestMemoryStageEntryKeys:
     def test_the_restated_keys_are_memory_stages_own(self):
         import dataclasses
 
-        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
             TemplateSpec,
         )
         from omnia.plugins.samples.library.catalog import TEMPLATE_KEYS
@@ -345,8 +345,8 @@ class TestMemoryStageEntryKeys:
         assert entry.merged_into(None) == {"enabled": True, "daily_unlock_cap": 5}
 
     def test_the_restated_entry_keys_are_what_memory_stages_reads(self):
-        from omnia.plugins.reviewing.memory_stage.stages.forms.policy import _MAX_DAYS
-        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.asking.forms.policy import _MAX_DAYS
+        from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
             _MAX_DAILY_UNLOCK_CAP,
             NoteTypeSetup,
         )

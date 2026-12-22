@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.language.notes.items import ItemReader
 from omnia.gui.reviewing.memory_stage.level_two import ItemPreview
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import LevelTwoSpec
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import LevelTwoSpec
 
 _SPEC = LevelTwoSpec.of(
     {

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
 from omnia.plugins.reviewing.memory_stage.relations.gate import UnlockAction, UnlockGate
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
-from tests.plugins.reviewing.memory_stage.stages.memory_fakes import (
+from tests.plugins.reviewing.memory_stage.asking.recall_fakes import (
     card_memory,
     memory_at,
 )

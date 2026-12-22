@@ -1,8 +1,8 @@
 """English texts of the Memory Stages settings page (see :mod:`.book` for the format).
 
 Every R value quoted below was computed with the forgetting curve the plugin uses
-(:class:`omnia.plugins.reviewing.memory_stage.stages.memory.Recall`). Change a default in
-``stages/forms.py`` or ``stages/template_spec.py`` and the examples that quote it must change
+(:class:`omnia.plugins.reviewing.memory_stage.asking.recall.Recall`). Change a default in
+``asking/forms/`` or ``asking/template_spec.py`` and the examples that quote it must change
 with it.
 """
 

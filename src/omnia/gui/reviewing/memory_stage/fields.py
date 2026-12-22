@@ -18,8 +18,8 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     DEFAULT_DAILY_UNLOCK_CAP,
 )
 

@@ -5,7 +5,7 @@ renders a message in the card's place, with a link to its manual's errors page. 
 error (a field the copy names that the note type lacks, a section left open) links to
 ``errors.html#template-syntax-error``; a front with nothing on it links to
 ``errors.html#front-of-card-is-blank``. :class:`RenderOutcome` reads those, so the setup check's
-trial render (:class:`~..stages.render_trial.RenderTrial`) and the reviewer's renderer judge a
+trial render (:class:`~..asking.render_trial.RenderTrial`) and the reviewer's renderer judge a
 render the same way. A script error inside the card's own template cannot be seen from here.
 """
 

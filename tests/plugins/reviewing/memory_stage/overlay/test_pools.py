@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from omnia.core.language.notes.items import ItemReader
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.memory_stage.overlay.pools import PoolSource, read_pool
-from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     NoteTypeSetup,
     TemplateSpec,
 )
-from tests.plugins.reviewing.memory_stage.stages.plan_fakes import level_one_plan
+from omnia.plugins.reviewing.memory_stage.overlay.pools import PoolSource, read_pool
+from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
+from tests.plugins.reviewing.memory_stage.asking.plan_fakes import level_one_plan
 
 _SPEC = TemplateSpec.of(
     "mean2word",

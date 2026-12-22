@@ -8,14 +8,14 @@ from dataclasses import replace
 import pytest
 
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.memory_stage.rendering import MASK_FILTER, CardRenderer
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     SwapPair,
     TemplateSpec,
 )
-from tests.plugins.reviewing.memory_stage.stages.plan_fakes import level_one_plan
+from omnia.plugins.reviewing.memory_stage.rendering import MASK_FILTER, CardRenderer
+from tests.plugins.reviewing.memory_stage.asking.plan_fakes import level_one_plan
 
 _FIELDS = {
     "Front": "resilient",
@@ -309,8 +309,8 @@ class TestWhichCardsItRewrites:
 
 def _level_two_plan(clip: str = "tough.mp3", sound_field: str = "Synonyms (audio)"):
     from omnia.core.language.notes.items import Item
+    from omnia.plugins.reviewing.memory_stage.asking.levels import Round
     from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
-    from omnia.plugins.reviewing.memory_stage.stages.levels import Round
 
     spec = TemplateSpec("Card 2", answer_field="Front")
     round_ = Round(

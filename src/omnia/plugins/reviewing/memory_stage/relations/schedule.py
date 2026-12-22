@@ -9,6 +9,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.core.plugin import PluginContext
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import NoteTypeSetup
 from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
 from omnia.plugins.reviewing.memory_stage.relations.gate import (
     UnlockGate,
@@ -21,7 +22,6 @@ from omnia.plugins.reviewing.memory_stage.relations.sweeper import (
     CollectionSweeper,
     SweepRunner,
 )
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 

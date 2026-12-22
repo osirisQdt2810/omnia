@@ -1,7 +1,7 @@
 """The answer panel: what Memory Stages asks on a card's question side, for any note type.
 
 Pure: no ``aqt``/``anki`` imports, no web assets. What to ask is decided here from the card's
-:class:`~..stages.plan.ShowPlan`; the reviewer glue (:mod:`.answer`) reads the note's fields
+:class:`~..asking.plan.ShowPlan`; the reviewer glue (:mod:`.answer`) reads the note's fields
 and hands the result to the web injector. A panel is drawn at the bottom of the card area,
 outside the card's own HTML:
 
@@ -14,7 +14,7 @@ outside the card's own HTML:
   filled by Voice Answer.
 * **type** — no panel: the box alone asks.
 
-The form drawn is the first of the plan's forms that can be asked (:class:`~..stages.forms.FormAsker`:
+The form drawn is the first of the plan's forms that can be asked (:class:`~..asking.forms.FormAsker`:
 a choice short of wrong options moves on to the next form the template allows). A Level-2 round
 adds its target's label above the panel, as a badge (a typed round draws the badge alone).
 
@@ -29,13 +29,13 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, tr
-from omnia.plugins.reviewing.memory_stage.quiz import AnswerText, HintStyle, ScopedPool
-from omnia.plugins.reviewing.memory_stage.stages.forms import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import (
     AnswerForm,
     FormAsker,
     FormRequest,
 )
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.quiz import AnswerText, HintStyle, ScopedPool
 
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000

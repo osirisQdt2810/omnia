@@ -5,13 +5,13 @@ pycmd prefix ``omnia:memory_stage:``.
 Works for any note type, set up per card template (ADR-091):
 
 1. **Levels and forms.** Every time a card of a set-up template is shown, its plan is worked out
-   again (:mod:`.stages.plan`): at **Level 1** it asks its own answer field in the form its
+   again (:mod:`.asking.plan`): at **Level 1** it asks its own answer field in the form its
    stability and recall call for (*choice* while new, shaky or forgotten; *type* once it has
    lasted and holds; *cue* in between); once strong, at **Level 2** it asks one of the note's
    other answers (a synonym, a collocation), each on a ladder of its own kept in the card's
-   custom data (:mod:`.stages.levels`, ADR-110). The card template ticks the forms it allows, and
+   custom data (:mod:`.asking.levels`, ADR-110). The card template ticks the forms it allows, and
    an unticked form falls to the next harder ticked one, else the nearest easier
-   (:mod:`.stages.forms`). Level 2's items are read from a field by Auto, Regex or the learner's
+   (:mod:`.asking.forms`). Level 2's items are read from a field by Auto, Regex or the learner's
    own Python rules (:mod:`omnia.core.language.notes.items`), each item with its clip from a Sound
    field, else a spoken copy (:mod:`.sound`).
 
@@ -41,9 +41,9 @@ Works for any note type, set up per card template (ADR-091):
    drawn on such a card, so two quizzes never ask twice. A card another feature asks itself
    (``ctx.answers.askers``: Interview Speaking's step-through) is left alone the same way: no
    panel, no box, no adjustment. Its form is still decided, and offered by name to whoever
-   asks it (:class:`~.stages.forms.FormDecision`, ADR-019).
+   asks it (:class:`~.asking.forms.FormDecision`, ADR-019).
 
-By what the code does: :mod:`.stages` (pure: memory, levels, forms, each template's setup, the
+By what the code does: :mod:`.asking` (pure: recall, levels, forms, each template's setup, the
 setup checks), :mod:`.sound` (a Level-2 item's sound when no clip is its), :mod:`.quiz` (the
 question text: answers, cues, hints, options), :mod:`.rendering` (the template copy),
 :mod:`.overlay` (the answer panel and what a round does at review), :mod:`.relations` (the
@@ -71,6 +71,14 @@ from omnia.core.reviewer.ease_pipeline import (
     HelpPenalty,
 )
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.forms import (
+    FORMS_CAPABILITY,
+    AnswerForm,
+    FormDecision,
+)
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan, ShowPlanner
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import NoteTypeSetup
 from omnia.plugins.reviewing.memory_stage.config import (
     CODE_FOLDER,
     MemoryStageSettings,
@@ -88,14 +96,6 @@ from omnia.plugins.reviewing.memory_stage.relations.schedule import (
 from omnia.plugins.reviewing.memory_stage.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer
 from omnia.plugins.reviewing.memory_stage.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.memory_stage.stages.forms import (
-    FORMS_CAPABILITY,
-    AnswerForm,
-    FormDecision,
-)
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan, ShowPlanner
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 

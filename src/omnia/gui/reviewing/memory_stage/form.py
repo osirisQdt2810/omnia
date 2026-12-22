@@ -64,6 +64,19 @@ from omnia.gui.reviewing.memory_stage.level_two import LevelTwoEdit
 from omnia.gui.reviewing.memory_stage.note_type_edit import NoteTypeEdit
 from omnia.gui.shell.guides.markdown import GuideMarkdown
 from omnia.gui.shell.settings.form.controls.item_rules import SKELETONS, RuleCheck
+from omnia.plugins.reviewing.memory_stage.asking.legacy_entry import LegacyEntry
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import (
+    MAX_STREAK,
+    MAX_TARGETS,
+)
+from omnia.plugins.reviewing.memory_stage.asking.setup_checks import SetupWarning
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
+    IMPLIED_AUDIO,
+    NoteTypeSetup,
+    SwapLink,
+    SwapPair,
+    TemplateSpec,
+)
 from omnia.plugins.reviewing.memory_stage.config import (
     RUNNING_KEY,
     MemoryStageSettings,
@@ -76,19 +89,6 @@ from omnia.plugins.reviewing.memory_stage.quiz import (
 )
 from omnia.plugins.reviewing.memory_stage.rendering.rewrite import FieldSwap
 from omnia.plugins.reviewing.memory_stage.sound import NO_CLIP_CHOICES
-from omnia.plugins.reviewing.memory_stage.stages.legacy_entry import LegacyEntry
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import (
-    MAX_STREAK,
-    MAX_TARGETS,
-)
-from omnia.plugins.reviewing.memory_stage.stages.setup_checks import SetupWarning
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
-    IMPLIED_AUDIO,
-    NoteTypeSetup,
-    SwapLink,
-    SwapPair,
-    TemplateSpec,
-)
 
 logger = get_logger("memory_stage")
 

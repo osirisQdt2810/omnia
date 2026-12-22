@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Optional
 
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import TemplateSpec
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import TemplateSpec
 
 
 @dataclass(frozen=True)

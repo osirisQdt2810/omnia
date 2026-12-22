@@ -31,7 +31,7 @@ from omnia.gui.reviewing.memory_stage.journey.fsrs import (
     MemoryState,
     Scheduling,
 )
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
 
 #: Minutes in a day.
 DAY = 1440.0

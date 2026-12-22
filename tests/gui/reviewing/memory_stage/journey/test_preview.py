@@ -17,12 +17,12 @@ import pytest
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.memory_stage.journey.fsrs import Grade, Scheduling
 from omnia.gui.reviewing.memory_stage.journey.preview import JourneyPreview
-from omnia.plugins.reviewing.memory_stage.overlay.preview import FLIP_MESSAGE
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm, FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm, FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     SwapPair,
     TemplateSpec,
 )
+from omnia.plugins.reviewing.memory_stage.overlay.preview import FLIP_MESSAGE
 
 _FIELDS = {
     "Front": "<b>resilient</b>",

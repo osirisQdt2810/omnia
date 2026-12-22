@@ -14,16 +14,16 @@ from typing import Any
 
 from omnia.gui.reviewing.memory_stage.fields import NOTE_TYPE_ROWS, ShownValue, Unit
 from omnia.gui.reviewing.memory_stage.level_two import LevelTwoEdit
-from omnia.plugins.reviewing.memory_stage.quiz import CuePenalties, HintStyle
-from omnia.plugins.reviewing.memory_stage.stages.forms import FORMS_KEY, FormTicks
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import FORMS_KEY, FormTicks
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import (
     LEVEL_TWO_KEY,
 )
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     TEMPLATES,
     SwapPair,
     TemplateSpec,
 )
+from omnia.plugins.reviewing.memory_stage.quiz import CuePenalties, HintStyle
 
 #: A template's text settings: each stores the string the page shows (a field, a style, a
 #: template), ``""`` for none.

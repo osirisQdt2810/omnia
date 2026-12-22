@@ -294,11 +294,11 @@ class TestTheShippedLibrary:
 
     def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
         # Each number the guide quotes is named as the default of the setting that changes it.
-        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
-        from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+        from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
             DEFAULT_DAILY_UNLOCK_CAP,
         )
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
 
         policy = FormPolicy()
         flow = " ".join(
@@ -837,13 +837,13 @@ class TestInterviewSpeakingSetsUpMemoryStages:
     pinned by reading it back with Memory Stages' own model."""
 
     def test_roles_and_overlay_read_back_with_memory_stages_model(self, catalog):
-        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
-        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
-        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
         )
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
         from omnia.plugins.samples.library.install.ledger import (
             NoteTypeEntryLink,
         )

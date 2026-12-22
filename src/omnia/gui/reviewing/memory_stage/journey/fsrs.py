@@ -5,7 +5,7 @@ review by review, each answered with the grade the learner picks, and needs what
 each one. These are FSRS-6's formulas (Anki 25.07+, fsrs-rs); a preset that holds FSRS-5 or
 FSRS-4.5 parameters is read as FSRS-6 with the parts those versions lack switched off, as fsrs-rs
 fills them. The forgetting curve is the one Memory Stages reads a card's memory with
-(:class:`~omnia.plugins.reviewing.memory_stage.stages.memory.Recall`). ``G`` is the grade
+(:class:`~omnia.plugins.reviewing.memory_stage.asking.recall.Recall`). ``G`` is the grade
 (Again 1, Hard 2, Good 3, Easy 4):
 
 * first answer: ``S = w[G-1]``, ``D = w4 - e^(w5*(G-1)) + 1`` (a FSRS-4.5 set's ``w4..w6`` are
@@ -30,7 +30,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from omnia.plugins.reviewing.memory_stage.stages.memory import DEFAULT_DECAY, Recall
+from omnia.plugins.reviewing.memory_stage.asking.recall import DEFAULT_DECAY, Recall
 
 #: FSRS-6's default parameters (Anki's, before a preset is optimised).
 DEFAULT_WEIGHTS: tuple[float, ...] = (

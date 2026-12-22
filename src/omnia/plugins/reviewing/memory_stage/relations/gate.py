@@ -8,8 +8,8 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass
 
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardMemory
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardMemory
 
 
 class UnlockAction(enum.Enum):

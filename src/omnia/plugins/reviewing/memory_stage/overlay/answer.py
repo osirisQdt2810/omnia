@@ -21,6 +21,9 @@ from omnia.core.language.notes.items import ItemReader
 from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import read_asset
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import NoteTypeSetup
 from omnia.plugins.reviewing.memory_stage.overlay.builder import (
     PANEL_CHOICE,
     OverlayBuilder,
@@ -29,9 +32,6 @@ from omnia.plugins.reviewing.memory_stage.overlay.builder import (
 from omnia.plugins.reviewing.memory_stage.overlay.pick import ChoicePick
 from omnia.plugins.reviewing.memory_stage.overlay.pools import PoolSource
 from omnia.plugins.reviewing.memory_stage.quiz import ScopedPool
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 

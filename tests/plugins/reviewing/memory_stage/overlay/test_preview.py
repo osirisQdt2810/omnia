@@ -11,15 +11,15 @@ import types
 import pytest
 
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.memory_stage.overlay.preview import PreviewSession
-from omnia.plugins.reviewing.memory_stage.quiz import HintStyle
-from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     SwapPair,
     TemplateSpec,
 )
-from tests.plugins.reviewing.memory_stage.stages.plan_fakes import level_one_plan
+from omnia.plugins.reviewing.memory_stage.overlay.preview import PreviewSession
+from omnia.plugins.reviewing.memory_stage.quiz import HintStyle
+from tests.plugins.reviewing.memory_stage.asking.plan_fakes import level_one_plan
 
 _FIELDS = {
     "Front": "resilient",

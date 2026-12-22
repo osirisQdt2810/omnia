@@ -270,13 +270,13 @@ class TestTheLevelTwoReward:
 
     @staticmethod
     def _level_two(plugin, monkeypatch):
-        from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
-        from omnia.plugins.reviewing.memory_stage.stages.forms import AnswerForm
-        from omnia.plugins.reviewing.memory_stage.stages.levels import Round
-        from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.asking.forms import AnswerForm
+        from omnia.plugins.reviewing.memory_stage.asking.levels import Round
+        from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+        from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
             TemplateSpec,
         )
+        from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
 
         spec = TemplateSpec.of("Typed", {"answer_field": "Phrasal"})
         round_ = Round(2, AnswerForm.TYPE, "Synonyms", AnswerText("quit"))
@@ -361,7 +361,7 @@ class TestACardAnotherFeatureAsks:
 
     def test_its_form_is_published_by_name_while_on(self, plugin, col):
         from omnia.core.components import services
-        from omnia.plugins.reviewing.memory_stage.stages.forms import FORMS_CAPABILITY
+        from omnia.plugins.reviewing.memory_stage.asking.forms import FORMS_CAPABILITY
 
         card = col.add(1, 1, "Typed", ctype=0)
         plugin._ctx.answers.askers.claim("step_through", lambda _c: True)
@@ -373,7 +373,7 @@ class TestACardAnotherFeatureAsks:
 
     def test_a_card_it_does_not_ask_has_no_form(self, plugin, col):
         from omnia.core.components import services
-        from omnia.plugins.reviewing.memory_stage.stages.forms import FORMS_CAPABILITY
+        from omnia.plugins.reviewing.memory_stage.asking.forms import FORMS_CAPABILITY
 
         other = col.add(2, 2, "Synonym", ctype=0)
 

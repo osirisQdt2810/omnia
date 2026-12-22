@@ -2,12 +2,12 @@
 
 :class:`NoteTypeInspector` reads the note types, a note type's card templates (and which of them
 ask to type the answer) and its fields, offers each template's swap pairs
-(:class:`~omnia.plugins.reviewing.memory_stage.stages.swap_choices.SwapChoices`), and runs the
+(:class:`~omnia.plugins.reviewing.memory_stage.asking.swap_choices.SwapChoices`), and runs the
 setup check
-(:class:`~omnia.plugins.reviewing.memory_stage.stages.setup_checks.SetupChecks`) on what the check
+(:class:`~omnia.plugins.reviewing.memory_stage.asking.setup_checks.SetupChecks`) on what the check
 needs: the note type's fronts and a sample of its notes, read once per note type. The check also
 renders each swap pair on a few of those notes the way the reviewer would
-(:class:`~omnia.plugins.reviewing.memory_stage.stages.render_trial.RenderTrial`), each pair once
+(:class:`~omnia.plugins.reviewing.memory_stage.asking.render_trial.RenderTrial`), each pair once
 while the page lives. It counts each template's open cards (its tab's status,
 :meth:`~NoteTypeInspector.open_cards`) and picks the random card the journey preview shows
 (:meth:`~NoteTypeInspector.preview_card`).
@@ -26,20 +26,20 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer, RenderOutcome
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
-from omnia.plugins.reviewing.memory_stage.stages.render_trial import RenderTrial
-from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.render_trial import RenderTrial
+from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
     NoteTypeModel,
     SetupChecks,
     SetupWarning,
     TemplateFront,
 )
-from omnia.plugins.reviewing.memory_stage.stages.swap_choices import SwapChoices
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
+from omnia.plugins.reviewing.memory_stage.asking.swap_choices import SwapChoices
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import (
     NoteTypeSetup,
     TemplateSpec,
 )
+from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer, RenderOutcome
 
 logger = get_logger("memory_stage")
 

@@ -807,13 +807,13 @@ class TestTheMemoryStagesEntry:
     pinned by reading it back with Memory Stages' own model."""
 
     def test_gist_asks_a_heading_and_opens_spot_then_judge(self):
-        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
-        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
-        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
         )
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
         from omnia.plugins.samples.library.catalog import SampleCatalog
         from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
         from tests.plugins.samples.library.library_fakes import FakeRepo

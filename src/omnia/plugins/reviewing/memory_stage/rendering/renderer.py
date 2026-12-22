@@ -4,7 +4,7 @@ Anki renders a card once per showing and fires ``card_did_render`` with the outp
 caches that output object, and the reviewer reads both sides from it. :class:`CardRenderer`
 hooks there: for the card the REVIEWER shows (never the Previewer, Card Layout or the Browser,
 unless a renderer is given its own card to watch: the settings page's preview,
-:mod:`..overlay.preview`), it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..stages.plan.ShowPlan`
+:mod:`..overlay.preview`), it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..asking.plan.ShowPlan`
 says, renders that copy with Anki's card-layout renderer, and copies the result into the output
 in place. The stored note type is never written, so mobile, AnkiWeb and every other screen show
 the template as written.
@@ -36,6 +36,8 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.field_kind import FieldKind
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.memory_stage.asking.levels import Round
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
 from omnia.plugins.reviewing.memory_stage.quiz import AnswerText
 from omnia.plugins.reviewing.memory_stage.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.memory_stage.rendering.outcome import RenderOutcome
@@ -46,8 +48,6 @@ from omnia.plugins.reviewing.memory_stage.rendering.rewrite import (
     FieldSwap,
     TemplateRewriter,
 )
-from omnia.plugins.reviewing.memory_stage.stages.levels import Round
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
 
 logger = get_logger()
 

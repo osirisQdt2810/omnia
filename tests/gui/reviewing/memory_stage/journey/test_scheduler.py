@@ -18,7 +18,7 @@ from omnia.gui.reviewing.memory_stage.journey.scheduler import (
     CardScheduler,
     SimulatedCard,
 )
-from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
+from omnia.plugins.reviewing.memory_stage.asking.recall import CardState
 
 _DEFAULT = CardScheduler(Scheduling())
 

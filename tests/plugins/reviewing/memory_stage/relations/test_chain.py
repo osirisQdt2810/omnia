@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from omnia.plugins.reviewing.memory_stage.asking.template_spec import TemplateSpec
 from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
-from omnia.plugins.reviewing.memory_stage.stages.template_spec import TemplateSpec
 
 
 def _chain(**after: str) -> UnlockChain:

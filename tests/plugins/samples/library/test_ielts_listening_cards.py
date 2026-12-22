@@ -849,7 +849,7 @@ class TestTheMemoryStagesEntry:
         assert dict(UnlockChain.of(setup.templates).after) == {"Echo": "Catch"}
 
     def test_memory_stages_own_check_finds_nothing_wrong(self):
-        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,

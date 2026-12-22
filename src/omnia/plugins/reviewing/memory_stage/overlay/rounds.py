@@ -1,13 +1,13 @@
 """What a showing's round does at review beyond its panel (:class:`ReviewRound`).
 
 Reaches Anki only through :mod:`omnia.core.system.anki_compat`. For the card on screen, from its
-plan's :class:`~..stages.levels.Round`:
+plan's :class:`~..asking.levels.Round`:
 
 * **accepted answers** — a Level-2 round declares the answers its typing box accepts on the core
   seam (:class:`~omnia.core.reviewer.answer_events.AcceptedAnswers`): any of the target's items when it is typed, the pinned item at
   a choice or a cue. Answer Grading then grades the typed answer against the closest of them,
   and Voice Answer listens for them. A Level-1 answer of items asked as a choice declares
-  itself as its option shows it (``a · b``, :meth:`~..stages.levels.Round.declares`): the pick
+  itself as its option shows it (``a · b``, :meth:`~..asking.levels.Round.declares`): the pick
   typed into the box is compared with that, not with the field's own ``a || b``;
 * **the item's sound** — the back plays the item's clip from the target's Sound field; with none,
   a spoken copy when the target says so (:class:`~..sound.speech.ItemSpeech`): made
@@ -28,16 +28,16 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.memory_stage.overlay.builder import OverlayQuestion
-from omnia.plugins.reviewing.memory_stage.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.memory_stage.stages.levels import Round
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import (
+from omnia.plugins.reviewing.memory_stage.asking.levels import Round
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import (
     LADDER_KEY,
     LadderRecord,
     TargetState,
     is_right,
 )
-from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.asking.plan import ShowPlan
+from omnia.plugins.reviewing.memory_stage.overlay.builder import OverlayQuestion
+from omnia.plugins.reviewing.memory_stage.sound.speech import ItemSpeech
 
 logger = get_logger("memory_stage")
 

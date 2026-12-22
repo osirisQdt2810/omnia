@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from omnia.gui.reviewing.memory_stage.level_two import LevelTwoEdit
-from omnia.plugins.reviewing.memory_stage.stages.forms import FormTicks
-from omnia.plugins.reviewing.memory_stage.stages.levels.level_two import LevelTwoSpec
+from omnia.plugins.reviewing.memory_stage.asking.forms import FormTicks
+from omnia.plugins.reviewing.memory_stage.asking.levels.level_two import LevelTwoSpec
 
 
 class TestWhatASaveWrites:
