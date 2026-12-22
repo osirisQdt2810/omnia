@@ -45,6 +45,22 @@ ENABLED_KEY = "enabled"
 BUNDLES_KEY = "bundles"
 
 
+def merged_bundles(
+    section: Mapping[str, Any], bundle: str, values: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The section's ``bundles`` map with ``values`` merged into ``bundle``'s block.
+
+    Every other block, and every key of that one ``values`` does not name, stays as stored
+    (ADR-010: a write merges only one level deep). A map or a block that is not a table holds
+    nothing this build can read, and gives way.
+    """
+    stored = section.get(BUNDLES_KEY)
+    bundles = dict(stored) if isinstance(stored, Mapping) else {}
+    block = bundles.get(bundle)
+    bundles[bundle] = {**(dict(block) if isinstance(block, Mapping) else {}), **values}
+    return bundles
+
+
 @dataclass(frozen=True)
 class FeatureScope:
     """What one feature runs with: its settings, and its entry for each note type it is on.

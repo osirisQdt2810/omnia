@@ -52,6 +52,7 @@ from omnia.plugins.samples.sample.interview_prep.study_path.sweep import (
     SweepRound,
     SweepSetup,
 )
+from omnia.plugins.samples.sample.scope import BUNDLES_KEY, merged_bundles
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
@@ -65,10 +66,8 @@ _REVIEW_STATES = ("review",)
 TOAST_MS = 5000
 #: The toast's first line: the feature's name, the same in every language.
 _TOAST_HEAD = "<b>Study Path</b>"  # i18n: keep (a feature name)
-#: The keys of the section (and of a bundle's block) that hold a path's day's count, and the
-#: bundles' blocks.
+#: The key of the section (and of a bundle's block) that holds a path's day's count.
 _COUNTER = "unlock_counter"
-_BUNDLES = "bundles"
 
 
 class StudyPathService:
@@ -279,7 +278,7 @@ class StudyPathService:
         """``path``'s stored ``{role: {day, count}}``, read FRESH: a sweep changes it while on."""
         stored = self._ctx.config.raw_section(OWNER)
         if path.id:
-            bundles = stored.get(_BUNDLES)
+            bundles = stored.get(BUNDLES_KEY)
             block = bundles.get(path.id) if isinstance(bundles, Mapping) else None
             stored = dict(block) if isinstance(block, Mapping) else {}
         counter = stored.get(_COUNTER)
@@ -291,15 +290,9 @@ class StudyPathService:
         if not path.id:
             self._ctx.config.update_section(OWNER, {_COUNTER: counters})
             return
-        stored = self._ctx.config.raw_section(OWNER).get(_BUNDLES)
-        bundles = dict(stored) if isinstance(stored, Mapping) else {}
-        block = bundles.get(path.id)
-        # A block that is not a table holds nothing this build can read: the count replaces it.
-        bundles[path.id] = {
-            **(dict(block) if isinstance(block, Mapping) else {}),
-            _COUNTER: counters,
-        }
-        self._ctx.config.update_section(OWNER, {_BUNDLES: bundles})
+        section = self._ctx.config.raw_section(OWNER)
+        bundles = merged_bundles(section, path.id, {_COUNTER: counters})
+        self._ctx.config.update_section(OWNER, {BUNDLES_KEY: bundles})
 
     def _budgets(self, path: StudyPath) -> dict[Role, DailyBudget]:
         counters = self._counters(path)

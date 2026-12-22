@@ -645,3 +645,81 @@ class TestItsFeatureLookup:
 
         assert panes.feature("thread_view") is ConversationViewFeature
         assert panes.feature("auto_flip") is None
+
+
+@pytest.fixture
+def course(tmp_path) -> SampleCatalog:
+    """A bundle with Study Path settings of its own (ADR-128) and one member."""
+    from tests.plugins.samples.library.library_fakes import (
+        write_bundle,
+        write_member,
+    )
+
+    root = tmp_path / "samples"
+    write_member(root, "vocab", "Vocab")
+    features = {
+        "study_path": {
+            "settings": {"learned_share": 0.8},
+            "members": {"vocab": {"role": "learn"}},
+        }
+    }
+    write_bundle(root, "course", ("vocab",), manifest={"features": features})
+    write_member(root, "words", "Words")
+    write_bundle(
+        root,
+        "plain",
+        ("words",),
+        manifest={"title": "Plain", "features": {"study_path": {"members": {}}}},
+    )
+    catalog = SampleCatalog(root)
+    assert catalog.get("plain").is_bundle and catalog.get("course").is_bundle
+    return catalog
+
+
+class TestABundlesOwnSettings:
+    def test_only_a_bundle_declaring_them_has_them(self, course, catalog):
+        assert SamplePanes.settings_bundle(course.get("course"), "study_path") == (
+            "course"
+        )
+        assert SamplePanes.settings_bundle(course.get("plain"), "study_path") == ""
+        assert SamplePanes.settings_bundle(course.get("course"), "thread_view") == ""
+        assert (
+            SamplePanes.settings_bundle(catalog.get("interview-prep"), "study_path")
+            == ""
+        )
+
+    def test_its_pane_draws_them(self, course, tmp_path):
+        payload = _panes(course, tmp_path).payload(course.get("course"))
+
+        (feature,) = payload["features"]
+        share = next(f for f in feature["fields"] if f["key"] == "learned_share")
+        assert share["value"] == 0.8
+
+    def test_a_save_on_its_pane_lands_in_its_block_and_undo_takes_it_back(
+        self, course, tmp_path
+    ):
+        repo = FakeRepo({"study_path": {"bundles": {"course": {"later": 1}}}})
+        panes = _panes(course, tmp_path, repo=repo)
+
+        error = panes.save_feature(
+            panes.feature("study_path"),
+            {"daily_mock_unlocks": 3},
+            pane="sample:course",
+        )
+
+        assert error == ""
+        assert repo.sections["study_path"] == {
+            "bundles": {"course": {"later": 1, "daily_mock_unlocks": 3}}
+        }
+        assert panes.undo_feature() == "study_path"
+        assert repo.sections["study_path"] == {"bundles": {"course": {"later": 1}}}
+
+    def test_a_save_elsewhere_lands_in_the_shared_settings(self, course, tmp_path):
+        repo = FakeRepo()
+        panes = _panes(course, tmp_path, repo=repo)
+
+        panes.save_feature(
+            panes.feature("study_path"), {"daily_mock_unlocks": 3}, pane="sample:plain"
+        )
+
+        assert repo.sections["study_path"] == {"daily_mock_unlocks": 3}

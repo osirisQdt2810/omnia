@@ -17,6 +17,11 @@ every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
   collection does not list, and a key this build does not draw, survive;
 * nothing is written when the section would no longer parse.
 
+On the pane of a bundle that declares the feature's settings itself (ADR-128), the form edits
+that bundle's own settings: it opens on what the bundle declares under the learner's block
+``[<feature>].bundles.<bundle id>``, and a save merges the changed keys into that block. Its
+members' switches are note type entries like any other.
+
 No Qt and no ``aqt``: the page draws the form from :meth:`FeatureSettings.payload` and posts it
 back as it changes (:meth:`FeatureSettings.save_posted`).
 """
@@ -44,8 +49,10 @@ from omnia.plugins.samples.sample import (
     SampleFeature,
 )
 from omnia.plugins.samples.sample.scope import (
+    BUNDLES_KEY,
     ENABLED_KEY,
     NOTE_TYPES_KEY,
+    merged_bundles,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -88,6 +95,7 @@ class FeatureSettings:
         feature: type[SampleFeature],
         declarations: FeatureDeclarations,
         config: Any,
+        bundle: str = "",
     ) -> None:
         """Read the feature's current state.
 
@@ -95,10 +103,15 @@ class FeatureSettings:
             feature: The sample feature.
             declarations: What the installed samples declare (and the stored state).
             config: The config repository (``raw_section`` / ``update_section``).
+            bundle: The bundle whose pane draws the form; when it declares the feature's
+                settings itself, the form edits those (installed or not), else the shared.
         """
         self.feature = feature
         self._config = config
         self._resolver = declarations.resolver(feature)
+        self._declared = declarations.own_settings(feature, bundle) if bundle else {}
+        #: The bundle whose own settings the form edits; ``""``: the shared ones.
+        self.bundle = bundle if self._declared else ""
         schema = schema_from_model(feature.config_model)
         self._map = next(
             f for f in schema if f.key == NOTE_TYPES_KEY and f.kind == KIND
@@ -332,7 +345,7 @@ class FeatureSettings:
             rows: Every note type the tab lists, with its entry as edited.
             removed: The note types the learner took out of the list.
         """
-        values = {
+        changed = {
             key: value
             for key, value in form.items()
             if key in self._values and value != self._values[key]
@@ -343,6 +356,7 @@ class FeatureSettings:
             if (posted := self._posted(name, row))
         }
         raw = self._config.raw_section(self.feature.id)
+        values = self._settings_write(raw, changed)
         # Only a stored entry can be forgotten: the page also names one it added and dropped.
         stored = NoteTypeMap.entries(raw.get(NOTE_TYPES_KEY))
         gone = [name for name in removed if name not in rows and name in stored]
@@ -354,12 +368,25 @@ class FeatureSettings:
             return ""
         try:
             self.feature.config_model.parse_obj({**raw, **values})
+            if self.bundle and changed:
+                block = values[BUNDLES_KEY][self.bundle]
+                self.feature.config_model.parse_obj({**self._declared, **block})
         except ValidationError as exc:
             return t(
                 "Not saved — {reason}.", "Chưa lưu — {reason}.", reason=_reason(exc)
             )
         self._config.update_section(self.feature.id, values)
         return ""
+
+    def _settings_write(
+        self, raw: Mapping[str, Any], changed: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """What the changed settings write: their keys, or the bundle's block merged."""
+        if not changed:
+            return {}
+        if not self.bundle:
+            return dict(changed)
+        return {BUNDLES_KEY: merged_bundles(raw, self.bundle, changed)}
 
     # --- internals -------------------------------------------------------------------------
     @staticmethod
@@ -393,8 +420,14 @@ class FeatureSettings:
         return {f.key: entry.get(f.key, f.default) for f in self.entry_fields}
 
     def _current_values(self) -> dict[str, Any]:
-        """The feature-wide values; the stored ones over the defaults when they do not parse."""
+        """The feature-wide values; the stored ones over the defaults when they do not parse.
+
+        A bundle's own: what it declares under its stored block."""
         raw = self._config.raw_section(self.feature.id)
+        if self.bundle:
+            bundles = raw.get(BUNDLES_KEY)
+            block = bundles.get(self.bundle) if isinstance(bundles, Mapping) else None
+            raw = {**self._declared, **(block if isinstance(block, Mapping) else {})}
         try:
             current = self.feature.config_model.parse_obj(raw).dict()
         except ValidationError:

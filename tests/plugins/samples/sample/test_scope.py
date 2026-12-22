@@ -9,6 +9,7 @@ from omnia.plugins.samples.library.catalog import SampleFeatureDecl
 from omnia.plugins.samples.sample.scope import (
     FeatureScope,
     FeatureScopeResolver,
+    merged_bundles,
 )
 from tests.plugins.samples.sample.feature_fakes import (
     Echo,
@@ -205,3 +206,25 @@ class TestABundlesOwnSettings:
 
         assert (scope.bundles, scope.bundle_of) == ({}, {})
         assert scope.settings_for(_SAMPLE) is scope.settings
+
+
+class TestABundlesBlockWritten:
+    """``merged_bundles``: what a write of one bundle's keys stores (ADR-010: merge, keep)."""
+
+    def test_its_keys_merge_into_its_block_and_the_rest_stays(self):
+        section = {"bundles": {"prep": {"a": 1, "b": 2}, "other": {"c": 3}}, "x": 0}
+
+        assert merged_bundles(section, "prep", {"b": 9, "d": 4}) == {
+            "prep": {"a": 1, "b": 9, "d": 4},
+            "other": {"c": 3},
+        }
+        assert section["bundles"]["prep"] == {
+            "a": 1,
+            "b": 2,
+        }  # nothing changed in place
+
+    @pytest.mark.parametrize(
+        "section", [{}, {"bundles": "broken"}, {"bundles": {"prep": ["x"]}}]
+    )
+    def test_what_is_not_a_table_gives_way(self, section):
+        assert merged_bundles(section, "prep", {"a": 1})["prep"] == {"a": 1}

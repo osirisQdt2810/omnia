@@ -206,6 +206,17 @@ class SamplePanes:
         """Every sample whose pane draws a page of its own."""
         return [s for s in self.library.samples(include_hidden=True) if self.framed(s)]
 
+    @staticmethod
+    def settings_bundle(sample: Sample, feature_id: str) -> str:
+        """The bundle whose own settings ``feature_id`` runs with on ``sample``'s note types:
+        ``sample``'s id when it is a bundle declaring them (ADR-128), else ``""`` (the
+        feature's shared settings)."""
+        own = any(
+            feature.id == feature_id and decl.settings
+            for feature, decl in FeatureDeclarations.offered(sample)
+        )
+        return sample.id if own and sample.is_bundle else ""
+
     def _primary(self, sample: Sample, status: SampleStatus) -> Optional[SampleAction]:
         """The button ``status`` points at (its pane draws it first), or None."""
         return next(
@@ -513,8 +524,9 @@ class SamplePanes:
                 ]
             members = self._bundle_members(sample)
             forms = []
+            bundle = sample.id if sample.is_bundle else ""
             for feature in features:
-                settings = FeatureSettings(feature, declarations, self._repo)
+                settings = FeatureSettings(feature, declarations, self._repo, bundle)
                 form = (
                     settings.members_payload(
                         members, choices=choices, describe_shortcut=describe_shortcut
@@ -580,19 +592,24 @@ class SamplePanes:
         return FeatureSettings(feature, declarations, self._repo).refusal(values)
 
     def save_feature(
-        self, feature: type[SampleFeature], values: Mapping[str, Any]
+        self, feature: type[SampleFeature], values: Mapping[str, Any], *, pane: str = ""
     ) -> str:
         """Write what the feature's form posted; return why nothing was, or ``""``.
 
-        What the save replaces is remembered for Undo (:meth:`undo_feature`): each key it
-        changed, as stored before — or, for a key not stored yet, its default, which reads the
-        same (a write merges and cannot delete).
+        The form on a bundle's pane (``pane``) that declares the feature's settings itself
+        writes that bundle's own (ADR-128). What the save replaces is remembered for Undo
+        (:meth:`undo_feature`): each key it changed, as stored before — or, for a key not
+        stored yet, its default, which reads the same (a write merges and cannot delete).
         """
         declarations = FeatureDeclarations(
             self._catalog, self._repo, self._reader.note_types()
         )
+        sample = self.sample_of_pane(pane)
+        bundle = sample.id if sample is not None and sample.is_bundle else ""
         before = self._repo.raw_section(feature.id)
-        error = FeatureSettings(feature, declarations, self._repo).save_posted(values)
+        error = FeatureSettings(feature, declarations, self._repo, bundle).save_posted(
+            values
+        )
         if error:
             return error
         after = self._repo.raw_section(feature.id)

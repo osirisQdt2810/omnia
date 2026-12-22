@@ -387,3 +387,99 @@ class TestALinkToATopic:
         )
 
         assert asked == ["steps", {"topic": "llm"}]
+
+
+@pytest.fixture(scope="module")
+def two_stage():
+    """A bundle's map where no card practices: lessons, then a Mock waiting on them."""
+    lessons = [
+        card(
+            Role.LEARN,
+            note=100 + i,
+            topics=frozenset({RAG}),
+            ctype=2 if i < 7 else 0,
+            secure=i < 7,
+            reps=int(i < 7),
+            home_deck_id=3,
+            note_type_id=10,
+            sort_text=f"Lesson {i}",
+        )
+        for i in range(10)
+    ]
+    exam = card(
+        Role.MOCK,
+        note=1,
+        queue=-1,
+        custom={MARK_KEY: LOCKED},
+        home_deck_id=4,
+        note_type_id=10,
+        sort_text="Reading test 1",
+    )
+    snapshot = PathSnapshot(
+        cards=(*lessons, exam),
+        decks={3: "Prep::Reading::1 Learn", 4: "Prep::Reading::3 Mock"},
+        today=200,
+    )
+    tree = TopicTree()
+    for c in snapshot.cards:
+        tree.add(c.topics, c.role.value, secure=c.secure, started=c.reps > 0)
+    return ReportBuilder(DeckLayout("", {**_STAGES, Role.PRACTICE: ""})).build(
+        snapshot,
+        tree,
+        PathGate(tree, RULES, mock_waits_on=Role.LEARN),
+        PathPlan(),
+        {Role.PRACTICE: DailyBudget(3), Role.MOCK: DailyBudget(2, 200, 1)},
+    )
+
+
+class TestATwoStageMap:
+    """ADR-128: learn → mock, nothing about practice."""
+
+    def test_the_strip_and_the_stages_leave_practice_out(self, run_in_page, two_stage):
+        strip, steps, next_lines = _run(
+            run_in_page,
+            two_stage,
+            "out.push(texts('.sp-pill'));"
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
+            "out.push(texts('.sp-stages-step'));"
+            "out.push(texts('.sp-node-next'));",
+        )
+
+        assert "Mock opened1/2" in strip
+        assert not any(pill.startswith("Practice opened") for pill in strip)
+        assert steps == ["Not started", "Learning", "Learned", "Mock ready"]
+        assert "Next: its Mock card, after 2 more lessons are secure" in next_lines
+
+    def test_the_drawer_has_no_practice_ring(self, run_in_page, two_stage):
+        (rings,) = _run(
+            run_in_page,
+            two_stage,
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
+            "const more = $('sp-focus').querySelectorAll('.sp-btn-quiet');"
+            "fire(more[more.length - 1], 'click');"
+            "out.push(texts('.sp-ring-box-label'));",
+        )
+
+        assert rings == ["Learn", "Mock"]
+
+    def test_a_bundles_page_off_speaks_of_its_sample(self, run_in_page, report):
+        harness = "window.studyPathBundle = 'ielts';\n" + _HARNESS % {
+            "payload": json.dumps({"state": "off", "fsrs": True}),
+            "drawer": json.dumps({}),
+        }
+        script = with_i18n(
+            with_sender(
+                "\n".join(
+                    [
+                        side_drawer()[1],
+                        flow_graph()[1],
+                        read_asset(page_module.__file__, "web", "page.js"),
+                    ]
+                )
+            )
+        )
+
+        (state,) = run_in_page(harness, script, "out.push($('sp-state').textContent);")
+
+        assert "Once this sample is installed" in state
+        assert "Interview Prep" not in state
