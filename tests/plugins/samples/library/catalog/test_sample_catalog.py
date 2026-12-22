@@ -603,6 +603,12 @@ class TestVoiceAnswerPreset:
             ({"answer_fields": ["Back"]}, "'answer_fields'"),
             ({"cards": {"A": {"nope": 1}}}, "unknown keys"),
             ({"cards": {"A": {"stem": "no"}}}, "'stem' must be true or false"),
+            (
+                {"cards": {"A": {"done_enabled": 1}}},
+                "'done_enabled' must be true or false",
+            ),
+            ({"cards": {"A": {"done_items": "Synonyms"}}}, "'done_items' must list"),
+            ({"cards": {"A": {"done_items": [{"items": {}}]}}}, "name a field"),
             ({"cards": {"*": {}, "A": {}}}, "stands alone"),
             ({"cards": {}}, "must map card templates"),
             ({"cards": {"A": {}}, "answer_fields": "Back"}, "'cards' stands alone"),
@@ -611,6 +617,34 @@ class TestVoiceAnswerPreset:
     def test_a_malformed_preset_is_refused(self, data, message):
         with pytest.raises(ManifestError, match=message):
             VoiceAnswerFields.from_dict(data)
+
+    def test_a_cards_done_items_are_read_as_item_sources(self):
+        voice = VoiceAnswerFields.from_dict(
+            {
+                "cards": {
+                    "w2m": {
+                        "done_enabled": True,
+                        "done_items": [{"field": "Synonyms"}, {"field": "Antonyms"}],
+                    }
+                }
+            }
+        )
+
+        auto = {"mode": "auto"}
+        assert voice.scopes()["w2m"] == {
+            "done_enabled": True,
+            "done_items": [
+                {"field": "Synonyms", "items": auto, "answer_part": auto},
+                {"field": "Antonyms", "items": auto, "answer_part": auto},
+            ],
+        }
+        assert voice.field_names() == {"Synonyms", "Antonyms"}
+
+    def test_a_done_items_field_the_note_type_lacks_refuses_the_sample(self, tmp_path):
+        preset = {"cards": {"Recall": {"done_items": [{"field": "Nope"}]}}}
+        folder = write_sample(tmp_path, manifest={"voice_answer": preset})
+        with pytest.raises(ManifestError, match="voice_answer names fields"):
+            Sample.load(folder)
 
     def test_the_keys_alone_are_the_note_types_own(self):
         voice = VoiceAnswerFields({"answer_fields": "Back", "key_phrases_field": "K"})

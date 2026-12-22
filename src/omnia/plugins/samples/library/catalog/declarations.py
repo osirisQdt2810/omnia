@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.language.notes.items import ItemSource
 from omnia.plugins.samples.library.catalog.validation import (
     FEATURE_ID_RE,
     ManifestError,
@@ -427,8 +428,20 @@ def _swap_row(name: str, key: str, row: Any, allowed: set[str]) -> dict[str, Any
 #: written this way is for every card of the note type.
 VOICE_ANSWER_KEYS = ("answer_fields", "key_phrases_field")
 #: What a preset may set for one card instead (``cards``: ``{card template or "*": {…}}``, "*"
-#: being every card, ADR-095): the keys above plus the language, the mode and stemming.
-VOICE_CARD_KEYS = (*VOICE_ANSWER_KEYS, "language", "mode", "stem")
+#: being every card, ADR-095): the keys above plus the language, the mode, stemming, and
+#: moving on from the back by voice: "Say a word to move on" and the fields whose items move on
+#: (``done_items``: ``[{"field", "items", "answer_part"}]``, :class:`ItemSource` tables).
+VOICE_CARD_KEYS = (
+    *VOICE_ANSWER_KEYS,
+    "language",
+    "mode",
+    "stem",
+    "done_enabled",
+    "done_items",
+)
+#: The per-card keys that take true or false, and the one that lists item sources.
+_SWITCH_KEYS = ("stem", "done_enabled")
+_DONE_ITEMS = "done_items"
 #: The manifest's key for per-card presets, and its "every card" preset.
 _CARDS = "cards"
 _ALL_CARDS = "*"
@@ -470,6 +483,7 @@ class VoiceAnswerFields:
             }
             key_phrases = setup.get("key_phrases_field", "")
             names |= {key_phrases} if key_phrases else set()
+            names |= {source["field"] for source in setup.get(_DONE_ITEMS, ())}
         return names
 
     def template_names(self) -> set[str]:
@@ -537,21 +551,31 @@ def _cards(value: Any) -> dict[str, dict[str, Any]]:
             raise ManifestError(
                 f"voice_answer card {name!r} has unknown keys: {unknown}"
             )
-        if "stem" in setup and not isinstance(setup["stem"], bool):
-            raise ManifestError(
-                f"voice_answer card {name!r}: 'stem' must be true or false"
-            )
-        cards[str(name)] = {
-            key: (
-                setup[key]
-                if key == "stem"
-                else string_value(setup, key, required=False)
-            )
-            for key in setup
-        }
+        cards[str(name)] = {key: _card_value(name, key, setup) for key in setup}
     if _ALL_CARDS in cards and len(cards) > 1:
         raise ManifestError("voice_answer: '*' (every card) stands alone in 'cards'")
     return cards
+
+
+def _card_value(name: str, key: str, setup: Mapping[str, Any]) -> Any:
+    """One per-card value, type-checked: a switch, the item sources, else a string."""
+    value = setup[key]
+    if key in _SWITCH_KEYS:
+        if not isinstance(value, bool):
+            raise ManifestError(
+                f"voice_answer card {name!r}: {key!r} must be true or false"
+            )
+        return value
+    if key == _DONE_ITEMS:
+        sources = (
+            [ItemSource.of(entry) for entry in value] if isinstance(value, list) else []
+        )
+        if not isinstance(value, list) or not all(sources):
+            raise ManifestError(
+                f"voice_answer card {name!r}: {key!r} must list objects that name a field"
+            )
+        return [source.stored() for source in sources if source]
+    return string_value(setup, key, required=False)
 
 
 @dataclass(frozen=True)
