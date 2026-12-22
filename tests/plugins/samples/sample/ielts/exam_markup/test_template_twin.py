@@ -63,8 +63,10 @@ def _cases() -> list[dict]:
 
 @pytest.fixture(scope="module")
 def twin() -> str:
-    """The block, the same in every template side that carries it."""
-    return IeltsSample("ielts-reading").block("ielts-markup")
+    """The block, the same in every template side that carries it, Reading's and Listening's."""
+    block = IeltsSample("ielts-reading").block("ielts-markup")
+    assert IeltsSample("ielts-listening").block("ielts-markup") == block
+    return block
 
 
 @pytest.fixture(scope="module")

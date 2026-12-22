@@ -6,6 +6,7 @@ where they are authored: the kit on every side, the Exam
 shell, the markup twin and the answer paper on both Exam sides, the audio player on the Exam
 front, and the base, shell and paper styles. The player is exercised here on the page of the
 Reading Exam front (whose own notes have no audio), so the copy every member takes is tested.
+Every other member's copies are Reading's (:class:`TestEveryMemberCopiesTheBlocks`).
 Skips without node.
 """
 
@@ -208,3 +209,51 @@ class TestTheSharedBlocks:
         front, back = _SAMPLE.templates[template]
 
         assert reports_quiz(front + back) is reports
+
+
+#: The other members and how many of their sides (the stylesheet is one) carry each block:
+#: Listening plays audio on all six sides, and reads a question paper on its Exam's two.
+_MEMBERS = {
+    "ielts-listening": {
+        "ielts-kit": 6,
+        "ielts-shell": 2,
+        "ielts-markup": 2,
+        "ielts-paper": 2,
+        "ielts-audio": 6,
+        "ielts-base-css": 1,
+        "ielts-shell-css": 1,
+        "ielts-paper-css": 1,
+    },
+}
+
+
+class TestEveryMemberCopiesTheBlocks:
+    """A member's copy of a shared block is Reading's, byte for byte."""
+
+    @pytest.mark.parametrize(
+        ("member", "name", "sides"),
+        [
+            (member, name, sides)
+            for member, blocks in _MEMBERS.items()
+            for name, sides in blocks.items()
+        ],
+    )
+    def test_each_block_is_readings_wherever_it_is(self, member, name, sides):
+        sample = IeltsSample(member)
+
+        assert sample.block(name) == _SAMPLE.block(name)
+        assert len(sample.copies(name)) == sides
+
+    @pytest.mark.parametrize("member", sorted(_MEMBERS))
+    def test_the_kit_comes_first_on_every_side(self, member):
+        sample = IeltsSample(member)
+
+        for side, source in sample.sides().items():
+            if side == "css":
+                continue
+            scripts = [
+                body.strip()
+                for body in re.findall(r"<script\b[^>]*>(.*?)</script>", source, re.S)
+                if "var CFG" not in body
+            ]
+            assert scripts[0].startswith("/* ielts-kit:begin */"), side
