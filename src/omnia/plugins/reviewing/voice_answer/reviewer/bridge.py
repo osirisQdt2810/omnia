@@ -7,6 +7,7 @@ deliver flow runs headless in tests against a fake with the same methods.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components import services
@@ -51,6 +52,18 @@ class ReviewerBridge:
     def play_file(self, path: str) -> None:
         """Play the audio file at ``path`` through Anki's player (its clip hooks fire)."""
         anki_compat.replay_audio_file(path)
+
+    def stop_audio(self) -> None:
+        """Stop what Anki's player plays, and what it has queued."""
+        anki_compat.stop_card_audio()
+
+    def media_dir(self) -> Path:
+        """The collection's media folder."""
+        return Path(anki_compat.media_dir())
+
+    def write_media(self, name: str, data: bytes) -> str:
+        """Write ``data`` as media file ``name`` (main thread); the name Anki kept."""
+        return anki_compat.add_media_file(name, data)
 
     def tooltip(self, text: str, period_ms: Optional[int] = None) -> None:
         """Anki's transient tooltip."""

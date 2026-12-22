@@ -375,7 +375,7 @@ def field_payloads(
     for key, group in members.items():
         if group is not None:
             owned |= set(group) - {key}
-    # A number drawn on another number's row (``inline_with``), resolved once like the tracks.
+    # A number drawn on another number's or a switch's row (``inline_with``), resolved once.
     inline = {
         field.key: joined
         for field in fields
@@ -406,7 +406,9 @@ def field_payloads(
             payload = bands_payload(field, group, values)
         inlined = _inline_payload(field, inline, values, by_key, owned)
         if inlined is not None:
-            payload["control"] = "number"
+            # A number leading the row is typed like the ones it carries; a switch stays one.
+            if field.kind != "bool":
+                payload["control"] = "number"
             payload["inline"] = inlined
         payload.update(_requires_payload(field, by_key, owned))
         group_switch = _group_switch(field, by_key, owned)
@@ -521,16 +523,17 @@ def _inline_member(
 ) -> Optional[ConfigField]:
     """The number ``field`` draws on its own row (``inline_with``), or None.
 
-    Both must be plain numbers of the same form, neither on a track, and not the same field;
-    anything else does not resolve and each keeps its own row. The joined number may join a
-    third the same way (one row of numbers, :func:`_inline_payload`).
+    ``field`` must be a plain number or a switch, the joined field a plain number of the same
+    form, neither on a track, and not the same field; anything else does not resolve and each
+    keeps its own row. The joined number may join a third the same way (one row of numbers,
+    :func:`_inline_payload`).
     """
     joined = by_key.get(field.inline_with) if field.inline_with else None
     numbers = ("int", "float")
     if (
         joined is None
         or joined.key == field.key
-        or field.kind not in numbers
+        or field.kind not in (*numbers, "bool")
         or joined.kind not in numbers
         or field.bands is not None
         or joined.bands is not None

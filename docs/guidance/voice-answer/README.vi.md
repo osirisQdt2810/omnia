@@ -535,6 +535,35 @@ lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và 
 Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Nói lại khi trả lời sai** hết
 số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
+#### Nghe hỏi mục và nghe đọc lại mục
+
+Ở thẻ mà note có mục để nói, một giọng đọc cũng có thể lên tiếng, để bạn qua thẻ mà không cần nhìn
+màn hình.
+
+1. **Bật nó lên.** Trên trang của note type, dưới **“done” cũng qua thẻ**, bật **Đọc thành tiếng
+   cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
+   - **Hỏi một mục thành tiếng**: nửa giây sau audio của thẻ (hoặc một câu đọc), một giọng đọc
+     hỏi *“Say a synonym, or an antonym, or done, to move on”*, dựa trên tên các field mà note có
+     mục, và chỉ nói *or done* khi “done” còn qua thẻ. Rồi nó chờ (**rồi chờ** trên cùng dòng,
+     mặc định 0,3 giây)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> và bắt đầu nghe. Nó hỏi lại trước mỗi lần nghe sau một từ
+     nó đã nghe thấy. Lần chờ này thay cho **Bắt đầu nghe sau**.
+   - **Đọc kết quả và mục**: nói một mục thì bạn nghe *Correct*, ngừng một chút, âm thanh của
+     chính mục đó, ngừng một chút, rồi thẻ tiếp theo. Nói một từ khác thì bạn nghe
+     *Incorrect*, và nó nghe lại như trước. “done” qua thẻ mà không đọc kết quả.
+2. **Cho các mục âm thanh của chúng.** Âm thanh của một mục là file media **\_omnia_tts_*mục*.mp3**
+   trong thư mục media của bộ sưu tập: mục viết thường, dấu cách thành `_`, và bỏ các ký tự mà
+   tên file không chứa được; chữ có dấu được giữ, nên *Dũng cảm* là *\_omnia_tts_dũng_cảm.mp3*. Đó
+   là một tên chung cho cả Omnia, dù là note type nào: mọi note có từ đó phát cùng một file, và
+   file được đồng bộ cùng bộ sưu tập. Dấu \_ ở đầu giữ cho Check Media của Anki không coi nó là
+   file thừa. Không có file đó thì thẻ qua mà không có âm thanh, trừ khi
+   bật **Tạo âm thanh còn thiếu bằng TTS**: khi đó mục được đọc bằng **Model âm thanh** (dòng đầu
+   dưới **Đọc thành tiếng cùng các mục**), theo ngôn ngữ của chính mục, lưu dưới tên đó, rồi được phát. Câu hỏi cũng được đọc bằng
+   model này.
+
+Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or done, to move on*. Bạn nói
+*courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và nó hỏi
+lại.
+
 ### Nghe kết quả khi đáp án hiện
 
 Đeo tai nghe, bạn có thể ôn mà không cần nhìn: khi mặt sau của thẻ hiện ra, một giọng đọc cho biết
@@ -678,6 +707,10 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
   Answer đang bật. Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
   chấm.
+- **Đọc thành tiếng cùng các mục:** câu hỏi được đọc bằng tiếng Anh, và mỗi câu hỏi chỉ được tạo
+  một lần rồi giữ trên máy tính này. Một âm thanh mục mới mất một lúc và một request tới **Model
+  âm thanh**; Auto Flip chờ trong lúc một mục được đọc, và thẻ không bao giờ qua trước khi âm thanh
+  đó phát xong.
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
@@ -719,6 +752,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
 | *Không phải mục nào — đã nghe: “…”* dù bạn đã nói một mục | Mở note type trong **Note type / thẻ**, **Ở đáp án**: field đó có trong **Field có mục để qua thẻ** không, và dòng *ví dụ* của nó có mục đó không? Nếu không, hãy đổi quy tắc **Các mục** của nó. Kiểm tra cả **Ngôn ngữ bạn trả lời** của thẻ. |
 | Một mục không qua thẻ, chỉ “done” qua được | Các field đã liệt kê của note đang trống, hoặc cài đặt riêng của thẻ (**Note type / thẻ**) không liệt kê field nào. |
+| *Correct* nhưng không có âm thanh của mục | Chưa có file *\_omnia_tts_…mp3* cho mục đó. Bật **Tạo âm thanh còn thiếu bằng TTS**, hoặc kiểm tra **Model âm thanh** dưới **Đọc thành tiếng cùng các mục**. |
+| Không có câu hỏi nào trước khi nó nghe | Bật **Đọc thành tiếng cùng các mục** và **Hỏi một mục thành tiếng** cho note type của thẻ (**Note type / thẻ**); note cần có mục trong các field đã liệt kê. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 
 ## Ở đâu

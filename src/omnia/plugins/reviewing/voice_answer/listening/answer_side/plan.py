@@ -86,9 +86,10 @@ class BackPlan:
 
     @property
     def watches_back(self) -> bool:
-        """Whether the back may act by itself, so its own audio has to be followed."""
+        """Whether the back may act by itself, so its own audio has to be followed (its own
+        clips too: what it says aloud about the items waits for each to end)."""
         return (
             self.when_right
             or self.say_again
-            or (self.done.enabled and self.done.hands_free)
+            or (self.done.enabled and (self.done.hands_free or self.done.aloud.speaks))
         )

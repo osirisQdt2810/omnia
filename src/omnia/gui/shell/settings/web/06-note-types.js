@@ -598,8 +598,15 @@
     const values = formValues(noteType.form);
     const owned = noteType.payload.owned || {};
     const defaults = noteType.payload.defaults || {};
+    // One scan of the form for every owned row, not one scan per row (this fires on every
+    // input/change/click/keyup/mouseup — a form with many rows was doing one querySelectorAll
+    // per owned key per event).
+    const byKey = Object.create(null);
+    noteType.container.querySelectorAll(".omnia-field").forEach(function (row) {
+      byKey[row.getAttribute("data-key")] = row;
+    });
     Object.keys(owned).forEach(function (key) {
-      const row = rowOf(noteType.container, key);
+      const row = byKey[key];
       if (!row) {
         return;
       }

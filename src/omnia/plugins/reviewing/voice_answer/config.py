@@ -432,6 +432,12 @@ class VoiceAnswerSettings(PersistedModel):
     done_enabled: bool = back_fields.ENABLED
     done_items: list[Any] = back_fields.ITEMS
     done_word_too: bool = back_fields.WORD_TOO
+    # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
+    done_aloud: bool = back_fields.ALOUD
+    done_aloud_ask: bool = back_fields.ASK
+    done_aloud_ask_pause_seconds: float = back_fields.ASK_PAUSE
+    done_aloud_result: bool = back_fields.RESULT
+    done_aloud_make_sounds: bool = back_fields.MAKE_SOUNDS
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE

@@ -232,3 +232,48 @@ class TestTheMoveOnLine:
         assert _with_items(done_word_too=False).move_on_line() == (
             "Say one of: brave, courageous, cowardly, to move on."
         )
+
+
+class TestSpeakingAloud:
+    """What a card's back says aloud about its items (TODO 58)."""
+
+    _ASKS = {"done_aloud": True, "done_aloud_ask": True}
+
+    def _items(self, fields=("Synonyms", "Antonyms"), **settings) -> DoneSetup:
+        setup = DoneSetup.of(VoiceAnswerSettings(done_enabled=True, **settings))
+        return setup.with_items(_ITEMS, "en", _said, fields)
+
+    def test_the_prompt_names_the_fields_and_done(self):
+        assert self._items(**self._ASKS).asking == (
+            "Say a synonym, or an antonym, or done, to move on"
+        )
+
+    def test_done_is_not_offered_while_it_does_not_move_on(self):
+        setup = self._items(**self._ASKS, done_word_too=False)
+
+        assert setup.asking == "Say a synonym, or an antonym, to move on"
+        # Out of tries "next" always moves on: it is offered.
+        assert setup.saying("next").asking == (
+            "Say a synonym, or an antonym, or next, to move on"
+        )
+
+    def test_nothing_is_asked_without_items_or_with_asking_off(self):
+        no_items = DoneSetup.of(VoiceAnswerSettings(done_enabled=True, **self._ASKS))
+
+        assert no_items.asking == ""
+        assert self._items().asking == ""
+        assert self._items(done_aloud_ask=True).asking == ""  # the parent is off
+
+    def test_an_item_said_is_named_and_another_word_is_a_miss(self):
+        setup = self._items()
+
+        assert setup.outcome("Courageous.", "Courageous.") == Outcome(
+            move_on=True, item="courageous"
+        )
+        assert setup.outcome("done", "done") == Outcome(move_on=True)
+        assert setup.outcome("timid", "timid").missed
+
+    def test_without_items_another_word_is_no_miss(self):
+        setup = DoneSetup.of(VoiceAnswerSettings(done_enabled=True))
+
+        assert not setup.outcome("timid", "timid").missed

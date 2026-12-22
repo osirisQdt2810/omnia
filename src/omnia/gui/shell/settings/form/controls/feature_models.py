@@ -185,8 +185,9 @@ class FeatureModels:
         a ``requires`` that is a switch on this form the row is that switch's dependent row
         (``requires``, ``requiresLabel``) and is hidden while the switch is off, as every
         dependent row is: a model for work that is not done is not a setting anyone needs to
-        see. A field the form does not draw (a typo, a hidden field) costs the
-        placement, never the choice: the row goes to the end of the form.
+        see. A row placed in one view of a view switch is drawn in that view only. A field the
+        form does not draw (a typo, a hidden field) costs the placement, never the choice: the
+        row goes to the end of the form.
 
         Args:
             fields: The form's field payloads (``form.panel_payload``'s ``fields``).
@@ -217,8 +218,10 @@ class FeatureModels:
                 rows.append(row)
                 continue
             row["section"] = rows[at].get("section", "")
-            # Leading its group, the row opens it: it carries the group's own words.
+            # Leading its group, the row opens it: it carries the group's own words; in a view
+            # of a view switch (Voice Answer's "On the answer"), it is shown in that view only.
             row.update({k: rows[at][k] for k in _GROUP_KEYS if k in rows[at]})
+            row.update({k: rows[at][k] for k in _VIEW_KEYS if k in rows[at]})
             switch = _index_of(rows, need.requires)
             if switch is not None and rows[switch].get("control") == "switch":
                 row["requires"] = need.requires
@@ -325,6 +328,8 @@ class FeatureModels:
 
 #: What a row says of the group it opens (``form.fields.field_payload``).
 _GROUP_KEYS = ("collapsible", "within", "sectionHelp", "sectionInfo")
+#: What a model row takes from the row it is placed by: the view it is drawn in.
+_VIEW_KEYS = ("view", "viewValue")
 
 
 def _index_of(rows: Sequence[Mapping[str, Any]], key: str) -> Optional[int]:

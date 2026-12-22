@@ -125,6 +125,11 @@ class TestTheForm:
             "done_enabled",
             "done_items",
             "done_word_too",
+            # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+            "done_aloud_make_sounds",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -200,6 +205,10 @@ class TestTheForm:
             "done_enabled": "answer",
             "done_items": "answer",
             "done_word_too": "answer",
+            "done_aloud": "answer",
+            "done_aloud_ask": "answer",
+            "done_aloud_result": "answer",
+            "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
             "done_listen_after_seconds": "answer",
             "done_end_silence_seconds": "answer",
@@ -285,6 +294,10 @@ class TestTheForm:
             "speech_threshold": ("noise_handling", "neural"),
             "done_items": ("done_enabled", ""),
             "done_word_too": ("done_enabled", ""),
+            "done_aloud": ("done_enabled", ""),
+            "done_aloud_ask": ("done_aloud", ""),
+            "done_aloud_result": ("done_aloud", ""),
+            "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),
@@ -1204,3 +1217,87 @@ class TestTheKeyPhraseRows:
 
         assert detect.key_phrases_field(card) == "KeyPhrases"
         assert none.key_phrases_field(card) == ""
+
+
+class TestSpeakingAloudWithTheItems:
+    """One switch under the items, with two children, per note type (TODO 58)."""
+
+    def test_the_ask_row_is_a_switch_carrying_its_wait(self):
+        rows = _rows()
+
+        assert "done_aloud_ask_pause_seconds" not in rows
+        ask = rows["done_aloud_ask"]
+        assert (ask["control"], ask["value"]) == ("switch", False)
+        wait = ask["inline"]
+        assert (wait["key"], wait["value"], wait["joiner"]) == (
+            "done_aloud_ask_pause_seconds",
+            0.3,
+            "then wait",
+        )
+        assert (wait["min"], wait["step"], wait["requires"]) == (
+            0.0,
+            0.1,
+            "done_aloud_ask",
+        )
+
+    def test_the_rows_speak_english_and_vietnamese(self):
+        def labels() -> list[str]:
+            rows = _rows()
+            keys = ("done_aloud", "done_aloud_ask", "done_aloud_result")
+            return [rows[key]["label"] for key in (*keys, "done_aloud_make_sounds")]
+
+        assert labels() == [
+            "Speak aloud with the items",
+            "Ask for an item aloud",
+            "Say the result and the item",
+            "Make missing sounds with TTS",
+        ]
+        i18n.set_language("vi")
+        assert labels() == [
+            "Đọc thành tiếng cùng các mục",
+            "Hỏi một mục thành tiếng",
+            "Đọc kết quả và mục",
+            "Tạo âm thanh còn thiếu bằng TTS",
+        ]
+        assert _rows()["done_aloud_ask"]["inline"]["joiner"] == "rồi chờ"
+
+    def test_the_results_info_says_how_an_item_names_its_sound(self):
+        info = _rows()["done_aloud_result"]["info"]
+
+        assert "_omnia_tts_<item>.mp3" in info and "_omnia_tts_dũng_cảm.mp3" in info
+
+    def test_the_help_points_at_where_the_sound_model_row_is(self):
+        rows = _rows()
+
+        # The row is the first under the parent switch, drawn whenever anything is spoken.
+        for key in ("done_aloud_ask", "done_aloud_make_sounds"):
+            assert "the first row under Speak aloud with the items" in rows[key]["info"]
+            assert "under Make missing sounds" not in rows[key]["info"]
+
+    def test_a_note_type_keeps_its_own_through_its_scope(self):
+        from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (
+            AloudSetup,
+        )
+        from tests.plugins.reviewing.voice_answer.voice_fakes import (
+            FakeCard,
+            scoped,
+            scoped_section,
+        )
+
+        own = {
+            "done_aloud": True,
+            "done_aloud_ask": True,
+            "done_aloud_ask_pause_seconds": 0.5,
+            "done_aloud_result": True,
+            "done_aloud_make_sounds": True,
+        }
+        settings = scoped(scoped_section(note_type=own))
+
+        card = settings.for_card(FakeCard())
+        elsewhere = settings.for_card(FakeCard(note_type_id=99))
+
+        assert {key: getattr(card, key) for key in own} == own
+        assert AloudSetup.of(card) == AloudSetup(True, True, 500, True, True)
+        assert AloudSetup.of(elsewhere) == AloudSetup()
+        # Stored and read back, as a scope's full copy is (ADR-098).
+        assert VoiceAnswerSettings.parse_obj(card.dict()).dict() == card.dict()
