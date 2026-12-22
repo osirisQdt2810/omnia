@@ -446,8 +446,8 @@ các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Pa
 4. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
    rồi các câu Part 3, mỗi câu do giọng giám khảo hỏi. **Next** (→ hoặc Enter) hỏi câu tiếp theo,
    **Ask again** hỏi lại, **I'm done** kết thúc bài thi; khi có Omnia, 💬 chạy nó thành một lượt
-   luyện nói. Sau khi bạn tự chấm, mục **Model answers** ở mặt sau hiện từng câu hỏi kèm câu trả
-   lời band 8 của nó, các cụm từ chính được đánh dấu.
+   luyện nói. Ở mặt sau, bên dưới phần bạn tự chấm, mục **Model answers** hiện từng câu hỏi kèm
+   câu trả lời band 8 của nó, các cụm từ chính được đánh dấu, khi note có các câu trả lời này.
    - Mặt trước: Part 1: *Do you work, or are you a student?*, rồi *How do you usually spend your
      evenings?*, thẻ đề Part 2, hai câu Part 3.
    - Mặt sau: bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 7, 6, 7: trung bình 6.75, Again), và
