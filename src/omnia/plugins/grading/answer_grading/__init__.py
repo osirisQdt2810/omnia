@@ -312,6 +312,7 @@ class AnswerGradingPlugin(FeaturePlugin):
             event,
             reports=reports_quiz(front + back),
             answer_side=anki_compat.reviewer_side() == ANSWER,
+            back_reports=reports_quiz(back),
             adjusted=(
                 self._adjust(card, GradeSource.CHOICE, bands.score(event))
                 if event is not None and event.asked
