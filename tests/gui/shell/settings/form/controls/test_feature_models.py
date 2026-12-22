@@ -422,7 +422,7 @@ class TestPlacingTheRowsInAForm:
         text = rows[keys.index("ai_presets.text")]
         assert text["requires"] == "llm_feedback"
 
-    def test_voice_answer_places_its_sound_model_under_make_missing_sounds(self, repo):
+    def test_voice_answer_places_its_sound_model_under_speak_aloud(self, repo):
         from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 
         rows = _section("voice_answer").place(
@@ -430,11 +430,13 @@ class TestPlacingTheRowsInAForm:
         )
         keys = [row["key"] for row in rows]
 
-        assert keys[keys.index("done_aloud_make_sounds") + 1] == "ai_presets.tts"
+        # Under the parent switch, not under Make missing sounds: the prompt is spoken by it
+        # too, so it must be reachable with only "Ask for an item aloud" on.
+        assert keys[keys.index("done_aloud") + 1] == "ai_presets.tts"
         row = rows[keys.index("ai_presets.tts")]
         # Its switch's child, and like it drawn only in the Mode row's "On the answer" view.
-        assert row["requires"] == "done_aloud_make_sounds"
-        assert row["requiresLabel"] == "Make missing sounds with TTS"
+        assert row["requires"] == "done_aloud"
+        assert row["requiresLabel"] == "Speak aloud with the items"
         assert (row["view"], row["viewValue"]) == ("mode", "answer")
         assert (row["kind"], row["label"]) == ("tts", "Sound model")
 

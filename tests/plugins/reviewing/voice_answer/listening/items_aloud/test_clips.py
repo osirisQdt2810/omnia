@@ -147,7 +147,7 @@ class TestThePrompt:
 
 class TestAnItemsSound:
     def test_an_existing_file_is_played_and_nothing_is_made(self, rig):
-        kept = rig.bridge.media / "omnia_tts_courageous.mp3"
+        kept = rig.bridge.media / "_omnia_tts_courageous.mp3"
         kept.write_bytes(b"ID3mine")
 
         rig.item("Courageous")
@@ -157,9 +157,9 @@ class TestAnItemsSound:
     def test_a_missing_one_is_made_written_under_its_name_and_played(self, rig):
         rig.item("Dũng cảm", language="vi")
 
-        made = rig.bridge.media / "omnia_tts_dũng_cảm.mp3"
+        made = rig.bridge.media / "_omnia_tts_dũng_cảm.mp3"
         assert rig.heard == [made] and made.read_bytes() == "ID3Dũng cảm".encode()
-        assert rig.bridge.written == ["omnia_tts_dũng_cảm.mp3"]
+        assert rig.bridge.written == ["_omnia_tts_dũng_cảm.mp3"]
         # Spoken as the note lists it, in the item's language, at the voices' own pace.
         assert rig.hub.spoken == [("Dũng cảm", "vi", None, 1.0)]
 

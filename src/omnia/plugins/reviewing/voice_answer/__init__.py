@@ -325,7 +325,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 "Speaks the items that have no sound yet, and asks for an item aloud.",
                 "Đọc các mục chưa có âm thanh, và hỏi một mục thành tiếng.",
             ),
-            requires="done_aloud_make_sounds",
+            requires="done_aloud",
         ),
     )
 

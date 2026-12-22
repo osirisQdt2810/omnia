@@ -9,7 +9,7 @@ Modules:
 
 - ``wording``: the words asking for an item, from the fields' names
   (:class:`~.wording.ItemPrompt`).
-- ``item_sound``: an item's own sound, ``omnia_tts_<item>.mp3`` in the media folder
+- ``item_sound``: an item's own sound, ``_omnia_tts_<item>.mp3`` in the media folder
   (:class:`~.item_sound.ItemSound`).
 - ``setup``: what one card's back says, from its settings, as a run of steps
   (:class:`~.setup.AloudSetup`).

@@ -225,6 +225,8 @@ class BackListener:
         self._ready_for: Optional[int] = None
         # What the back says aloud or waits for, in turn, before it listens or moves on.
         self._steps: list[Step] = []
+        # The take whose clip is being made: nothing advances past it until it is ready.
+        self._making: Optional[int] = None
         # One of its own clips is playing (a press stops it before listening).
         self._speaking = False
         # The card Auto Flip is held on while an item is said (None: none).
@@ -306,6 +308,7 @@ class BackListener:
         if self._phase == WAITING:
             # Now: what was still to be said is skipped, and its clip never heard as a take.
             self._steps = []
+            self._making = None
             self._stop_own_audio()
             self._listen()
         elif self._phase in (LISTENING, RECORDING):
@@ -422,6 +425,8 @@ class BackListener:
     def _after_audio(self, take: int) -> None:
         if take != self._take or self._phase != WAITING or not self._gate.quiet:
             return
+        if self._making == take:
+            return  # a clip is still being made: its readiness goes on, not the gate
         if self._steps:
             self._next_step()
             return
@@ -461,6 +466,7 @@ class BackListener:
             self._bridge.single_shot(step.ms, lambda: self._after_audio(take))
             return
         ready = partial(self._clip_ready, take, step)
+        self._making = take
         if self._aloud is None:
             ready(None)
         elif step.kind == PROMPT:
@@ -473,6 +479,8 @@ class BackListener:
 
     def _clip_ready(self, take: int, step: Step, clip: Optional[Path]) -> None:
         """``step``'s clip is ready (None: there is none): play it, or go on without it."""
+        if take == self._making:
+            self._making = None
         if take != self._take or self._phase != WAITING:
             return  # the card changed, or a press, while it was being made
         if clip is not None and not self._gate.quiet:
@@ -786,4 +794,5 @@ class BackListener:
         self._transcribing = False
         self._card_id = None
         self._steps = []
+        self._making = None
         self._speaking = False

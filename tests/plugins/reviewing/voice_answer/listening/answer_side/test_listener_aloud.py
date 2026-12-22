@@ -79,7 +79,7 @@ class _Aloud:
 
     def item(self, item: str, language: str, make: bool, then) -> None:
         self.items.append((item, language, make))
-        found = None if item in self.missing else Path(f"omnia_tts_{item}.mp3")
+        found = None if item in self.missing else Path(f"_omnia_tts_{item}.mp3")
         self._answer(found, then)
 
     def deliver(self) -> None:
@@ -343,7 +343,7 @@ class TestSayTheResultAndTheItem:
         assert _verdict(timeline) == CORRECT
         assert timeline[1:] == [
             ("wait", 200),
-            ("play", "omnia_tts_courageous.mp3"),
+            ("play", "_omnia_tts_courageous.mp3"),
             ("wait", 200),
             ("move on",),
         ]
@@ -444,10 +444,27 @@ class TestSayTheResultAndTheItem:
         rig.aloud.deliver()
 
         assert rig.run()[2:] == [
-            ("play", "omnia_tts_courageous.mp3"),
+            ("play", "_omnia_tts_courageous.mp3"),
             ("wait", 200),
             ("move on",),
         ]
+
+    def test_the_cards_audio_playing_while_the_sound_is_made_keeps_the_item(self):
+        rig = _Rig(**_RESULT, done_aloud_make_sounds=True)
+        rig.show_answer()
+        rig.run()
+        rig.aloud.defer = True
+        rig.say("courageous")
+        assert rig.run()[1:] == [("wait", 200)]  # the item's sound is being made
+
+        rig.gate.audio_starts()  # the card's own audio starts and ends meanwhile
+        rig.gate.audio_ends()
+        rig.run()
+        rig.aloud.deliver()
+
+        timeline = rig.run()
+        assert ("play", "_omnia_tts_courageous.mp3") in timeline
+        assert timeline[-1] == ("move on",)
 
     def test_leaving_the_card_while_the_item_is_said_drops_the_rest(self):
         rig = _Rig(**_RESULT)

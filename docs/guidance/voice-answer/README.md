@@ -558,13 +558,14 @@ at the screen.
    - **Say the result and the item**: say an item and you hear *Correct*, a short pause, that
      item's own sound, a short pause, then the next card. Say another word and you hear
      *Incorrect*, and it listens again as before. “done” moves on without a result.
-2. **Give the items their sound.** An item's sound is the media file **omnia_tts_*item*.mp3** in
+2. **Give the items their sound.** An item's sound is the media file **\_omnia_tts_*item*.mp3** in
    your collection's media folder: the item in lowercase, its spaces as `_`, and the characters a
    file name cannot hold left out; letters with accents stay, so *Dũng cảm* is
-   *omnia_tts_dũng_cảm.mp3*. It is one name for all of Omnia, whatever the note type: every note
-   with that word plays the same file, and it syncs with your collection. With no such file the
+   *\_omnia_tts_dũng_cảm.mp3*. It is one name for all of Omnia, whatever the note type: every note
+   with that word plays the same file, and it syncs with your collection. The leading \_ keeps
+   Anki's Check Media from counting it as unused. With no such file the
    card moves on without a sound, unless **Make missing sounds with TTS** is on: then the item is
-   spoken by the **Sound model** just below it, in the item's own language, saved under that
+   spoken by the **Sound model** (the first row under **Speak aloud with the items**), in the item's own language, saved under that
    name, and played. The question is spoken by the same model.
 
 Example: on *brave*, the voice asks *Say a synonym, or an antonym, or done, to move on*. You say
@@ -757,7 +758,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 | Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
 | *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
 | An item does not move on, only “done” does | The note's listed fields are blank, or the card's own settings (**Note types / cards**) have no fields listed. |
-| *Correct* but no item sound | There is no *omnia_tts_…mp3* file for that item yet. Turn on **Make missing sounds with TTS**, or check the **Sound model** under it. |
+| *Correct* but no item sound | There is no *\_omnia_tts_…mp3* file for that item yet. Turn on **Make missing sounds with TTS**, or check the **Sound model** under **Speak aloud with the items**. |
 | No question is asked before it listens | Turn on **Speak aloud with the items** and **Ask for an item aloud** for the card's note type (**Note types / cards**); the note needs items in its listed fields. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 

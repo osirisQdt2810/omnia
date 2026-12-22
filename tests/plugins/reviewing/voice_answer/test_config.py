@@ -1264,7 +1264,7 @@ class TestSpeakingAloudWithTheItems:
     def test_the_results_info_says_how_an_item_names_its_sound(self):
         info = _rows()["done_aloud_result"]["info"]
 
-        assert "omnia_tts_<item>.mp3" in info and "omnia_tts_dũng_cảm.mp3" in info
+        assert "_omnia_tts_<item>.mp3" in info and "_omnia_tts_dũng_cảm.mp3" in info
 
     def test_a_note_type_keeps_its_own_through_its_scope(self):
         from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (

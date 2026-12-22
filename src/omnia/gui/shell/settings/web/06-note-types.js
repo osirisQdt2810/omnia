@@ -601,7 +601,7 @@
     // One scan of the form for every owned row, not one scan per row (this fires on every
     // input/change/click/keyup/mouseup — a form with many rows was doing one querySelectorAll
     // per owned key per event).
-    const byKey = {};
+    const byKey = Object.create(null);
     noteType.container.querySelectorAll(".omnia-field").forEach(function (row) {
       byKey[row.getAttribute("data-key")] = row;
     });

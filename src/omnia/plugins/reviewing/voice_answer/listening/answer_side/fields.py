@@ -319,12 +319,12 @@ RESULT = Field(
         ),
         details=(
             Text(
-                "An item's sound is the media file omnia_tts_<item>.mp3: the item in "
+                "An item's sound is the media file _omnia_tts_<item>.mp3: the item in "
                 "lowercase, its spaces as _, and characters a file name cannot hold left "
-                "out; letters with accents stay (“Dũng cảm” is omnia_tts_dũng_cảm.mp3).",
-                "Âm thanh của một mục là file media omnia_tts_<mục>.mp3: mục viết thường, "
+                "out; letters with accents stay (“Dũng cảm” is _omnia_tts_dũng_cảm.mp3).",
+                "Âm thanh của một mục là file media _omnia_tts_<mục>.mp3: mục viết thường, "
                 "dấu cách thành _, bỏ các ký tự mà tên file không chứa được; chữ có dấu "
-                "được giữ (“Dũng cảm” là omnia_tts_dũng_cảm.mp3).",
+                "được giữ (“Dũng cảm” là _omnia_tts_dũng_cảm.mp3).",
             ),
             Text(
                 "One name for all of Omnia, whatever the note type: every note with that word "
@@ -357,9 +357,9 @@ MAKE_SOUNDS = Field(
     description=Help(
         what=Text(
             "An item with no sound yet is spoken by the Sound model below, saved as "
-            "omnia_tts_<item>.mp3 in the media folder, then played.",
+            "_omnia_tts_<item>.mp3 in the media folder, then played.",
             "Mục chưa có âm thanh được đọc bằng Model âm thanh bên dưới, lưu thành "
-            "omnia_tts_<mục>.mp3 trong thư mục media, rồi được phát.",
+            "_omnia_tts_<mục>.mp3 trong thư mục media, rồi được phát.",
         ),
         why=Text(
             "Every item gets its own sound, made once.",
