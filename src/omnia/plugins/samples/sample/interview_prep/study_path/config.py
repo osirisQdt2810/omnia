@@ -6,9 +6,9 @@ Pure: no ``aqt``/``anki`` import.
 the same on every note type, and a ``note_types`` map whose entries say, per note type, whether
 Study Path is on there and which role its cards play (ADR-040, ADR-107). The bundle that
 declares it (Interview Prep) presets the roles of its members; the Sample Library draws both
-models. A bundle that declares settings of its own runs its own path (ADR-128): the same model,
-read from its declared settings under ``bundles.<bundle id>``, which also keeps that path's
-``unlock_counter``.
+models. A bundle that declares defaults of its own runs its own path (ADR-128): the same model,
+read from its declared defaults under ``bundles.<bundle id>``; that path's day's count is kept
+apart, under ``unlock_counters.<bundle id>``.
 """
 
 from __future__ import annotations
@@ -541,9 +541,17 @@ class StudyPathSettings(PersistedModel):
         title="Opened today",
         description="Internal: ``{role: {day, count}}``, notes opened on that day.",
     )
-    # Internal: ``{bundle id: {setting: value}}``, each bundle path's own settings and its
-    # ``unlock_counter`` (ADR-128). Drawn on the bundle's pane, never here: a dict has no
-    # generic control. ``Any`` values: a block that is not a table must not fail the section.
+    # Internal: ``{bundle id: {role: {day, count}}}``, each bundle path's own day's count
+    # (ADR-128). Apart from ``bundles``: Undo of a bundle form's save writes that map back, and
+    # must not take a count a sweep kept since with it.
+    unlock_counters: dict[str, Any] = Field(
+        default_factory=dict,
+        title="Opened today on each bundle's path",
+        description="Internal: ``{bundle id: {role: {day, count}}}``.",
+    )
+    # Internal: ``{bundle id: {setting: value}}``, each bundle path's own settings (ADR-128).
+    # Drawn on the bundle's pane, never here: a dict has no generic control. ``Any`` values: a
+    # block that is not a table must not fail the section.
     bundles: dict[str, Any] = Field(
         default_factory=dict,
         title="Bundles' own settings",

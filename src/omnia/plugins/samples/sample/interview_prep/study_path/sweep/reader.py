@@ -78,13 +78,20 @@ class PathReader:
             found[name] = (int(model["id"]), [str(t["name"]) for t in templates])
         return found
 
-    def read(self, col: Any) -> PathSnapshot:
-        """Read the collection now (an empty snapshot when no card plays a role)."""
+    def read(self, col: Any, *, strays: bool = True) -> PathSnapshot:
+        """Read the collection now (an empty snapshot when no card plays a role).
+
+        Args:
+            col: The collection.
+            strays: Look for our marks outside these note types too (a round's first path
+                only: one search finds them for every path).
+        """
         mids = sorted(self._roles.note_type_ids())
         fsrs = anki_compat.fsrs_enabled(col)
         today = anki_compat.collection_today(col)
         if not mids:
-            return PathSnapshot(today=today, fsrs=fsrs, strays=self._strays(col, ()))
+            found = self._strays(col, ()) if strays else ()
+            return PathSnapshot(today=today, fsrs=fsrs, strays=found)
         scope = " OR ".join(f"mid:{mid}" for mid in mids)
         secure = {
             Role.LEARN: self._secure(col, self._rules.learn, scope, fsrs),
@@ -100,7 +107,9 @@ class PathReader:
         days, today_count = self._reviews(col, mids, today)
         return PathSnapshot(
             cards=cards,
-            strays=self._strays(col, {card.card_id for card in cards}),
+            strays=(
+                self._strays(col, {card.card_id for card in cards}) if strays else ()
+            ),
             decks=decks,
             filtered_decks=filtered,
             presets=self._presets(col, homes - filtered),

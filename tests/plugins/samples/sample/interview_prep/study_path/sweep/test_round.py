@@ -119,6 +119,18 @@ class TestOneRound:
         assert swept.jobs["ielts"].plan.clear == []
         assert col.custom(400) == {} and col.queue_of(400) == 0
 
+    def test_our_marks_are_looked_for_once_a_round(self, monkeypatch):
+        col = _collection()
+        searched: list = []
+        find = col.find_cards
+        monkeypatch.setattr(
+            col, "find_cards", lambda query: searched.append(query) or find(query)
+        )
+
+        _round().run(col)
+
+        assert [q for q in searched if q.startswith("has-cd:")] == ["has-cd:omsp"]
+
     def test_one_path_alone_writes_what_its_own_sweep_would(self):
         interview = {
             "Learning Quiz": ("learn", {}),

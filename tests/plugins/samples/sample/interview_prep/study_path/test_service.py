@@ -88,14 +88,12 @@ class TestEachPathsSweep:
         assert ielts.layout.stage_names[Role.MOCK] == "2 Exam"
         assert ielts.budgets[Role.MOCK].cap == 2
 
-    def test_a_bundle_paths_count_is_read_from_its_own_block(self):
+    def test_a_bundle_paths_count_is_read_from_its_own_entry(self):
         repo = FakeRepo(
             {
                 OWNER: {
                     "unlock_counter": {"mock": {"day": 200, "count": 1}},
-                    "bundles": {
-                        "ielts": {"unlock_counter": {"mock": {"day": 200, "count": 2}}}
-                    },
+                    "unlock_counters": {"ielts": {"mock": {"day": 200, "count": 2}}},
                 }
             }
         )
@@ -159,17 +157,15 @@ class TestABundlePathWhereOneCardPractices:
 
 
 class TestAPathsSweepDone:
-    def test_a_bundle_path_keeps_its_count_in_its_block_and_nothing_else_moves(
-        self, tips
-    ):
+    def test_a_bundle_path_keeps_its_count_apart_and_nothing_else_moves(self, tips):
+        """Apart from its settings: Undo of a form save writes ``bundles`` back, and must not
+        take the day's count with it."""
         repo = FakeRepo(
             {
                 OWNER: {
                     "unlock_counter": {"mock": {"day": 199, "count": 1}},
-                    "bundles": {
-                        "ielts": {"learned_share": 0.8},
-                        "other": {"later": 1},
-                    },
+                    "unlock_counters": {"other": {"mock": {"day": 199, "count": 3}}},
+                    "bundles": {"ielts": {"learned_share": 0.8}},
                 }
             }
         )
@@ -179,21 +175,20 @@ class TestAPathsSweepDone:
 
         stored = repo.sections[OWNER]
         assert stored["unlock_counter"] == {"mock": {"day": 199, "count": 1}}
-        assert stored["bundles"] == {
-            "ielts": {
-                "learned_share": 0.8,
-                "unlock_counter": {"mock": {"day": 200, "count": 1}},
-            },
-            "other": {"later": 1},
+        assert stored["unlock_counters"] == {
+            "other": {"mock": {"day": 199, "count": 3}},
+            "ielts": {"mock": {"day": 200, "count": 1}},
         }
+        assert stored["bundles"] == {"ielts": {"learned_share": 0.8}}
 
-    def test_a_block_that_is_not_a_table_gives_way_to_the_count(self, tips):
-        repo = FakeRepo({OWNER: {"bundles": {"ielts": "broken"}}})
+    @pytest.mark.parametrize("stored", ["broken", {"ielts": "broken"}])
+    def test_a_count_map_that_is_not_a_table_gives_way(self, tips, stored):
+        repo = FakeRepo({OWNER: {"unlock_counters": stored}})
 
         _service(repo)._on_swept(_job({"state": "live"}, opened=True), "ielts")
 
-        assert repo.sections[OWNER]["bundles"]["ielts"] == {
-            "unlock_counter": {"mock": {"day": 200, "count": 1}}
+        assert repo.sections[OWNER]["unlock_counters"]["ielts"] == {
+            "mock": {"day": 200, "count": 1}
         }
 
     def test_each_map_is_pushed_naming_its_path(self, tips):
@@ -247,10 +242,8 @@ class TestWhatThePanesAsk:
 
     def test_note_states_come_from_every_paths_map(self):
         service = _service()
-        service._report = PathReport({}, notes={1: {"state": "new"}})
-        service._bundle_reports["ielts"] = PathReport(
-            {}, notes={2: {"state": "locked"}}
-        )
+        service._reports[""] = PathReport({}, notes={1: {"state": "new"}})
+        service._reports["ielts"] = PathReport({}, notes={2: {"state": "locked"}})
 
         assert service.note_states([1, 2, 3]) == {
             1: {"state": "new"},
@@ -262,10 +255,8 @@ class TestWhatThePanesAsk:
         services.provide(StudyPathService.SETTINGS, lambda *a: opened.append(a))
         try:
             service = _service()
-            service._report = PathReport({}, drawers={"llm::rag": {}})
-            service._bundle_reports["ielts"] = PathReport(
-                {}, drawers={"reading::tfng": {}}
-            )
+            service._reports[""] = PathReport({}, drawers={"llm::rag": {}})
+            service._reports["ielts"] = PathReport({}, drawers={"reading::tfng": {}})
             assert service.open_topic("reading::tfng") is True
             assert service.open_topic("llm::rag") is True
             assert service.open_topic("nope") is False

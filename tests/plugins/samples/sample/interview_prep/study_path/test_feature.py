@@ -252,7 +252,9 @@ class TestWhatConversationViewAsks:
         running = StudyPathService(_ctx(), _scope())
         assert running.note_states([1]) == {}
 
-        running._report = PathReport({"state": "live"}, notes={1: {"state": "new"}})
+        running._reports[""] = PathReport(
+            {"state": "live"}, notes={1: {"state": "new"}}
+        )
 
         assert running.note_states([1, 2]) == {1: {"state": "new"}}
 
@@ -263,7 +265,7 @@ class TestWhatConversationViewAsks:
         try:
             running = StudyPathService(_ctx(), _scope())
             assert running.open_topic("llm::rag") is False  # no map yet
-            running._report = PathReport({}, drawers={"llm::rag": {}})
+            running._reports[""] = PathReport({}, drawers={"llm::rag": {}})
             assert running.open_topic("other") is False
             assert running.open_topic("llm::rag") is True
         finally:

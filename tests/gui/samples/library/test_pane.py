@@ -710,6 +710,57 @@ class TestABundlesOwnSettings:
         assert panes.undo_feature() == "study_path"
         assert repo.sections["study_path"] == {"bundles": {"course": {"later": 1}}}
 
+    def test_undo_of_a_save_keeps_the_days_count_a_sweep_kept_since(
+        self, course, tmp_path
+    ):
+        import logging
+        import types
+
+        from omnia.plugins.samples.sample.interview_prep.study_path import (
+            StudyPathService,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.config import (
+            StudyPathNoteType,
+            StudyPathSettings,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.report import (
+            PathReport,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.rules import (
+            DailyBudget,
+            PathPlan,
+            Role,
+        )
+        from omnia.plugins.samples.sample.scope import FeatureScope
+
+        repo = FakeRepo()
+        panes = _panes(course, tmp_path, repo=repo)
+        service = StudyPathService(
+            types.SimpleNamespace(log=logging.getLogger("omnia.test"), config=repo),
+            FeatureScope(
+                StudyPathSettings(),
+                {},
+                StudyPathNoteType(),
+                bundles={"course": StudyPathSettings()},
+            ),
+        )
+        swept = types.SimpleNamespace(
+            plan=PathPlan(released_notes={Role.MOCK: [7]}),
+            budgets={Role.MOCK: DailyBudget(1, 200, 1)},
+            report=PathReport({"state": "live"}),
+            news=[],
+        )
+
+        panes.save_feature(
+            panes.feature("study_path"), {"daily_mock_unlocks": 3}, pane="sample:course"
+        )
+        service._on_swept(swept, "course")
+        panes.undo_feature()
+
+        path = service._paths.get("course")
+        assert service._counters(path) == {"mock": {"day": 200, "count": 1}}
+        assert repo.sections["study_path"]["bundles"] == {}
+
     def test_a_save_elsewhere_lands_in_the_shared_settings(self, course, tmp_path):
         repo = FakeRepo()
         panes = _panes(course, tmp_path, repo=repo)

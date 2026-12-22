@@ -10,9 +10,9 @@ Everything that touches the collection runs on the collection thread (a collecti
 write, a background query for a read); this object only schedules and hands results back.
 
 It runs every path (:class:`~.bundles.StudyPaths`, ADR-128) in one sweep: each path keeps its own
-day's count (``unlock_counter``, a bundle's under ``bundles.<id>``), its own last map, and pushes
-it to its own pane's page (the payload names the path). A call that names no path means the
-default one, Interview Prep's.
+day's count (``unlock_counter``, a bundle's under ``unlock_counters.<id>``), its own last map, and
+pushes it to its own pane's page (the payload names the path). A call that names no path means
+the default one, Interview Prep's.
 """
 
 from __future__ import annotations
@@ -27,7 +27,6 @@ from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, join, message_of, t
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
-    DEFAULT_PANE,
     DEFAULT_PATH,
     StudyPath,
     StudyPaths,
@@ -52,7 +51,6 @@ from omnia.plugins.samples.sample.interview_prep.study_path.sweep import (
     SweepRound,
     SweepSetup,
 )
-from omnia.plugins.samples.sample.scope import BUNDLES_KEY, merged_bundles
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
@@ -66,8 +64,10 @@ _REVIEW_STATES = ("review",)
 TOAST_MS = 5000
 #: The toast's first line: the feature's name, the same in every language.
 _TOAST_HEAD = "<b>Study Path</b>"  # i18n: keep (a feature name)
-#: The key of the section (and of a bundle's block) that holds a path's day's count.
+#: The key of the section that holds the default path's day's count.
 _COUNTER = "unlock_counter"
+#: The key of the section that holds each bundle path's day's count, by bundle id.
+_COUNTERS = "unlock_counters"
 
 
 class StudyPathService:
@@ -82,8 +82,6 @@ class StudyPathService:
     CAPABILITY = "study_path.map"
     #: The prefix the map's listeners are published under.
     LISTENERS = "study_path.listener."
-    #: Where the default path's map is drawn: Interview Prep's pane in the settings window.
-    MAP_PANE = DEFAULT_PANE
     #: What Omnia publishes to open its settings window on a pane, with a script for the page
     #: drawn there (a name, so no settings code is imported here).
     SETTINGS = "omnia.settings"
@@ -93,9 +91,8 @@ class StudyPathService:
         self._paths = StudyPaths.of(scope)
         self._entries = self._paths.entries()
         self._runner = PathRunner(self._make_round, self._on_round, ctx.log)
-        #: The default path's last map; a bundle path's are in ``_bundle_reports``.
-        self._report: Optional[PathReport] = None
-        self._bundle_reports: dict[str, PathReport] = {}
+        #: Each path's last map, by path id (a path not swept yet has none).
+        self._reports: dict[str, PathReport] = {}
         #: What the paths swept so far in this round opened (the toast's lines).
         self._news: list[Text] = []
 
@@ -157,7 +154,7 @@ class StudyPathService:
         does not run (its bundle not installed) is an ``off`` map."""
         if self._paths.get(path) is None:
             return PathReport.empty("off")
-        return self._reports().get(path)
+        return self._reports.get(path)
 
     def note_states(self, note_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
         """Where each of ``note_ids`` stands at the last sweep (Conversation View's steps).
@@ -168,7 +165,7 @@ class StudyPathService:
         """
         wanted = list(note_ids)
         found: dict[int, dict[str, Any]] = {}
-        for report in self._reports().values():
+        for report in self._reports.values():
             found.update(report.note_states(wanted))
         return found
 
@@ -182,7 +179,7 @@ class StudyPathService:
         path = next(
             (
                 self._path(path_id)
-                for path_id, report in self._reports().items()
+                for path_id, report in self._reports.items()
                 if report.knows(topic_key)
             ),
             None,
@@ -249,13 +246,6 @@ class StudyPathService:
         """Path ``path_id`` (one this service runs); the default path for any other."""
         return self._paths.get(path_id) or self._paths.default
 
-    def _reports(self) -> dict[str, PathReport]:
-        """Each path's last map, by path id (a path not swept yet has none)."""
-        reports = dict(self._bundle_reports)
-        if self._report is not None:
-            reports = {DEFAULT_PATH: self._report, **reports}
-        return reports
-
     def _setup(self, path: StudyPath) -> SweepSetup:
         settings = path.settings
         return SweepSetup(
@@ -279,22 +269,20 @@ class StudyPathService:
     def _counters(self, path: StudyPath) -> dict[str, Any]:
         """``path``'s stored ``{role: {day, count}}``, read FRESH: a sweep changes it while on."""
         stored = self._ctx.config.raw_section(OWNER)
-        if path.id:
-            bundles = stored.get(BUNDLES_KEY)
-            block = bundles.get(path.id) if isinstance(bundles, Mapping) else None
-            stored = dict(block) if isinstance(block, Mapping) else {}
         counter = stored.get(_COUNTER)
-        return dict(counter) if isinstance(counter, Mapping) else {}
+        if path.id:
+            counter = _table(stored.get(_COUNTERS)).get(path.id)
+        return _table(counter)
 
     def _save_counters(self, path: StudyPath, counters: dict[str, Any]) -> None:
-        """Keep ``path``'s day's count; a bundle's in its own block, merged onto what is
-        stored (its settings, and the other bundles' blocks, stay as they are)."""
+        """Keep ``path``'s day's count; a bundle's in its own entry of the counts map, merged
+        onto what is stored (the other bundles' counts stay as they are)."""
         if not path.id:
             self._ctx.config.update_section(OWNER, {_COUNTER: counters})
             return
-        section = self._ctx.config.raw_section(OWNER)
-        bundles = merged_bundles(section, path.id, {_COUNTER: counters})
-        self._ctx.config.update_section(OWNER, {BUNDLES_KEY: bundles})
+        stored = self._ctx.config.raw_section(OWNER).get(_COUNTERS)
+        merged = {**_table(stored), path.id: counters}
+        self._ctx.config.update_section(OWNER, {_COUNTERS: merged})
 
     def _budgets(self, path: StudyPath) -> dict[Role, DailyBudget]:
         counters = self._counters(path)
@@ -327,10 +315,7 @@ class StudyPathService:
             # storage backend. A lost count only lets a few more notes open today.
             except Exception:
                 logger.exception("study_path: could not save the day's count")
-        if path.id:
-            self._bundle_reports[path.id] = job.report
-        else:
-            self._report = job.report
+        self._reports[path.id] = job.report
         self.notify({**job.report.payload(), "path": path.id})
         if job.news and path.settings.show_unlock_toasts:
             self._news = [*self._news, *job.news]
@@ -402,6 +387,11 @@ class StudyPathService:
                 "Omnia.",
             )
         )
+
+
+def _table(value: Any) -> dict[str, Any]:
+    """``value`` as a table; anything else stored there reads as an empty one."""
+    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _not_running() -> dict[str, Any]:

@@ -7,7 +7,8 @@ each path's map. Each path stays a :class:`~.job.SweepJob`: what it opened, its 
 map and its toast's lines are read off it afterwards (:attr:`SweepRound.jobs`).
 
 A card our mark is on is a STRAY of a path when that path does not play it; it is a stray of
-the round only when no path plays it, and then only the first path clears it, once.
+the round only when no path plays it, and then only the first path clears it, once: only the
+first path looks for strays at all.
 """
 
 from __future__ import annotations
@@ -44,16 +45,16 @@ class SweepRound:
             join_step: The undo step of the answer that asked for this sweep.
         """
         jobs = list(self.jobs.values())
-        for job in jobs:
-            job.read(col)
+        for index, job in enumerate(jobs):
+            job.read(col, strays=index == 0)
         in_play = {
             card.card_id
             for job in jobs
             if job.snapshot is not None
             for card in job.snapshot.cards
         }
-        for index, job in enumerate(jobs):
-            job.limit_strays(in_play, keep=index == 0)
+        if jobs:
+            jobs[0].limit_strays(in_play)
         self.plan = PathPlan.joined(job.decide() for job in jobs)
         changes = PathWriter().apply(col, self.plan, join_step=join_step)
         for job in jobs:

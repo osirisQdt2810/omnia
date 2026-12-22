@@ -115,21 +115,17 @@ class SweepJob:
         self.conclude()
         return changes
 
-    def read(self, col: Any) -> PathSnapshot:
-        """Read the collection into :attr:`snapshot`."""
-        self.snapshot = self._setup.reader(col).read(col)
+    def read(self, col: Any, *, strays: bool = True) -> PathSnapshot:
+        """Read the collection into :attr:`snapshot` (our marks outside its note types too,
+        with ``strays``: :meth:`~.reader.PathReader.read`)."""
+        self.snapshot = self._setup.reader(col).read(col, strays=strays)
         return self.snapshot
 
-    def limit_strays(self, in_play: Collection[int], *, keep: bool) -> None:
-        """Leave as strays only the marked cards no path plays (``in_play``), and only on the
-        one path that clears them (``keep``): another path's cards are its own to plan.
-        """
+    def limit_strays(self, in_play: Collection[int]) -> None:
+        """Leave as strays only the marked cards no path plays (``in_play``): another path's
+        cards are its own to plan."""
         snapshot = self._read()
-        strays = (
-            tuple(c for c in snapshot.strays if c.card_id not in in_play)
-            if keep
-            else ()
-        )
+        strays = tuple(c for c in snapshot.strays if c.card_id not in in_play)
         self.snapshot = dataclasses.replace(snapshot, strays=strays)
 
     def decide(self) -> PathPlan:
