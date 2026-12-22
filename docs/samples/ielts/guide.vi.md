@@ -77,11 +77,11 @@ thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
    - Mặt trước: *A caller asks about a pottery course at a community centre.* · *Cost for the
      term: £___* · ONE WORD AND/OR A NUMBER. Bạn nghe *It's eighteen… sorry, eighty pounds* và
      gõ `80`.
-   - Mặt sau: ✓ 80, lời với *eighty* màu xanh và *eighteen* màu cam, *Trap: he starts to say
-     eighteen, then corrects it to eighty*, một nút ▶ cho mỗi accent (accent bạn vừa nghe được
-     viền), rồi **VI** và **Source**.
+   - Mặt sau: ✓ 80, chỗ trống được điền *80* màu xanh, lời của đoạn nghe, *Trap: he starts to
+     say eighteen, then corrects it to eighty*, một nút ▶ cho mỗi accent (accent bạn vừa nghe
+     được viền), rồi **VI** và **Source**.
 
-   ![Catch, mặt sau: đáp án xanh trong lời, cái bẫy màu cam](images/02-catch-back.png)
+   ![Catch, mặt sau: đáp án điền màu xanh, lời và cái bẫy](images/02-catch-back.png)
 3. **Echo**: câu nói phát lên với chữ bị làm mờ; nói lại đúng từng từ. Voice Answer chỉ nghe ở
    thẻ này: nó đọc kết quả, hỏi lại khi bạn sai (3 lần) và chuyển tiếp khi bạn đúng.
    - Mặt trước: ▶ phát *Sorry, eighty pounds, and that includes the clay.* · *Say it back, word
@@ -446,7 +446,8 @@ các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Pa
 4. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
    rồi các câu Part 3, mỗi câu do giọng giám khảo hỏi. **Next** (→ hoặc Enter) hỏi câu tiếp theo,
    **Ask again** hỏi lại, **I'm done** kết thúc bài thi; khi có Omnia, 💬 chạy nó thành một lượt
-   luyện nói.
+   luyện nói. Sau khi bạn tự chấm, mục **Model answers** ở mặt sau hiện từng câu hỏi kèm câu trả
+   lời band 8 của nó, các cụm từ chính được đánh dấu.
    - Mặt trước: Part 1: *Do you work, or are you a student?*, rồi *How do you usually spend your
      evenings?*, thẻ đề Part 2, hai câu Part 3.
    - Mặt sau: bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 7, 6, 7: trung bình 6.75, Again), và

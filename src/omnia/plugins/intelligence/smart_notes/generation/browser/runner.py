@@ -265,7 +265,7 @@ class GenerateJobRunner:
             return  # bounded: generation waits for the queued writes
         service, settings = self._service(), self._settings()
         narrowed = job.settings_for(settings) if settings is not None else None
-        if service is None or narrowed is None:
+        if service is None or settings is None or narrowed is None:
             if idle:
                 # Kept on disk: the next start resumes it (note types that lost their config
                 # end it there instead, with nothing left to make).
@@ -291,6 +291,7 @@ class GenerateJobRunner:
             JobSlice(self._tracker, job.done + len(claimed)),
             on_generated=lambda: self._generated(chunk),
             planner=self._planner,
+            full_settings=settings,
         )
 
     def _generated(self, chunk: list[int]) -> None:
@@ -385,8 +386,10 @@ def _run_batch(
     *,
     on_generated: Callable[[], None],
     planner: Optional[WavePlanner],
+    full_settings: SmartNotesSettings,
 ) -> None:
-    """Run one chunk as an ordinary batch."""
-    BatchGenerator(service, settings).run(
+    """Run one chunk as an ordinary batch over ``settings``, the job's narrowing of
+    ``full_settings`` (a note's verdict is judged against the full ones)."""
+    BatchGenerator(service, settings, full_settings).run(
         note_ids, on_done, surface=surface, on_generated=on_generated, planner=planner
     )

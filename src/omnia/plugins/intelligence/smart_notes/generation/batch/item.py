@@ -56,6 +56,9 @@ class NotePlan:
     # The note's tags + status field as read here, so the write-back can tell whether recording
     # its verdict changes anything without re-reading every note that has nothing else to write.
     marks: NoteMarks = field(default_factory=NoteMarks)
+    # Whether the run judges every field of the note (``judges_whole_note``): only then may its
+    # verdict clear a status tag. A run narrowed to some fields may only add them.
+    whole_note: bool = True
 
 
 def _unmaterialized(rule: Any, result: GenerationResult) -> str:
@@ -219,9 +222,8 @@ class LiveNote:
             self.plan.nid,
             materialize=self.materialize,
             results=results,
-            # The batch judges every generatable field (a filled one it skips is not pending),
-            # so the verdict is complete and may clear tags.
-            status=GenerationStatus.of(blocked, failed),
+            # Complete (it may clear tags) only when the run judged every field of the note.
+            status=GenerationStatus.of(blocked, failed, complete=self.plan.whole_note),
             blocked_examples=[
                 t(
                     "{field} needs {missing}",

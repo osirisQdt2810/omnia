@@ -37,6 +37,8 @@ _GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
 #: Samples that install others (ADR-107): a guide and a version of their own.
 _BUNDLES = ["interview-prep", "ielts"]
 _WITH_A_GUIDE = [*_GUIDED, *_BUNDLES]
+#: Every shipped sample, a bundle's members included (each has a pane of its own).
+_SHIPPED_IDS = sorted(p.parent.name for p in SHIPPED.glob(f"*/{DOCUMENT_FILE}"))
 #: The guides whose pictures are the screenshot harness's (a bundle's are its own figures).
 _PICTURED = [*_GUIDED, "ielts"]
 #: A sample guide's top-level sections, in order: one tab each (ADR-066). How to use is the
@@ -511,10 +513,7 @@ class TestTheShippedDocuments:
     type leaves ``git diff`` empty, and a hand edit the next export would not keep fails here
     rather than vanishing on the next refresh."""
 
-    @pytest.mark.parametrize(
-        "sample_id",
-        sorted(p.parent.name for p in SHIPPED.glob(f"*/{DOCUMENT_FILE}")),
-    )
+    @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_each_document_is_what_the_writer_writes(self, sample_id):
         path = SHIPPED / sample_id / DOCUMENT_FILE
 
@@ -1194,7 +1193,7 @@ class TestEverySmartNotesRuleNamesRealFields:
 class TestEveryVersionSaysWhatChanged:
     """Every version bump comes with learner-facing notes in English and Vietnamese."""
 
-    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
+    @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_the_current_version_has_its_changes_entry(self, catalog, sample_id):
         manifest = catalog.get(sample_id).manifest
 
@@ -1203,13 +1202,13 @@ class TestEveryVersionSaysWhatChanged:
             "(1-4 bullets, en + vi, what the learner will notice)"
         )
 
-    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
+    @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_no_entry_is_newer_than_the_sample(self, catalog, sample_id):
         manifest = catalog.get(sample_id).manifest
 
         assert manifest.changes.newer_than(manifest.version) == ()
 
-    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
+    @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_each_entry_has_a_few_bullets_in_both_languages(self, sample_id):
         # Read raw: the parsed notes fall back to English, which would hide a missing "vi".
         manifest = SampleDocument.read(SHIPPED / sample_id / DOCUMENT_FILE).manifest

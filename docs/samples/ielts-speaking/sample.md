@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "changes": [
+    {
+      "version": "1.0.1",
+      "en": [
+        "The Exam card's back now shows the model answers, folded under your ratings: each question of the test, then its band-8 answer with the key phrases marked and ▶ to hear it."
+      ],
+      "vi": [
+        "Mặt sau của thẻ Exam giờ hiện các câu trả lời mẫu, gập lại bên dưới phần bạn tự chấm: từng câu hỏi của bài thi, rồi câu trả lời band 8 của nó với các cụm từ khóa được đánh dấu và ▶ để nghe."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [
@@ -5900,13 +5909,14 @@ window.IELTSSpeaking = (function () {
   <div class="ie-rubric" id="ie-rubric"></div>
   <div class="ie-mean" id="ie-mean"></div>
   <div class="ie-grade" id="ie-grade"></div>
+  {{#Parts}}<details class="ie-fold"><summary>Model answers</summary><div class="ie-fold-body" id="ie-models"></div></details>{{/Parts}}
   <details class="ie-fold"><summary>The questions</summary><div class="ie-fold-body"><ol class="ie-asked" id="ie-asked"></ol></div></details>
   {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
   <div class="ie-foot"><span>Rate how you spoke; the mean against your target grades the card.</span><span class="ie-id">{{ID}}</span></div>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-followups">{{FollowUps}}</div><div id="ie-d-rubric">{{Rubric}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-followups">{{FollowUps}}</div><div id="ie-d-rubric">{{Rubric}}</div><div id="ie-d-parts">{{Parts}}</div><div id="ie-d-keyphrases">{{KeyPhrases}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
-<div id="avAud" hidden><span data-aud="exam">{{Prompt audio}}</span></div>
+<div id="avAud" hidden><span data-aud="exam">{{Prompt audio}}</span><span data-aud="parts">{{Parts audio}}</span></div>
 <script>
 /* ielts-kit:begin */
 /* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
@@ -6687,9 +6697,12 @@ window.IELTSSpeaking = (function () {
 <script>
 /* Speaking Exam back: how far the test got and how long it took (and the last time, on this
    device), the four criteria to rate yourself by (one row each, "Criterion :: band 6 :: band 7
-   :: band 8"; tap the band you reached), and the questions, each with ▶ for the examiner's clip.
-   Once every row has a band, the mean against CFG.TARGET_BAND is the share reported as the
-   card's quiz, in hundredths: (mean - 5) / (target - 5), at most all of it. */
+   :: band 8"; tap the band you reached), the model answers (each examiner line, then its part
+   of Parts with the key phrases marked and ▶ for its clip in Parts audio; Parts that do not
+   pair one to one with the questions are shown as they are), and the questions, each with ▶
+   for the examiner's clip. Once every row has a band, the mean against CFG.TARGET_BAND is the
+   share reported as the card's quiz, in hundredths: (mean - 5) / (target - 5), at most all of
+   it. */
 (function () {
   var K = window.IELTSKit, A = window.IELTSAudio, S = window.IELTSShell;
   var P = window.IELTSSpeaking, verdict = document.getElementById("ie-verdict");
@@ -6711,17 +6724,37 @@ window.IELTSSpeaking = (function () {
     verdict.className = "ie-verdict ie-none";
   }
   var lines = P.exam(K.raw("followups")), clips = A.clips("exam");
-  A.aiVoice(document.getElementById("ie-ai"), clips);
+  var texts = K.parts(K.raw("parts")), spoken = A.clips("parts");
+  if (spoken.length !== texts.length) spoken = [];
+  A.aiVoice(document.getElementById("ie-ai"), clips.concat(spoken));
+  function asks(line) {
+    return line.part === 2 ? [line.cue].concat(line.points).join(" · ") : line.text;
+  }
   lines.forEach(function (line, i) {
     var li = K.el(asked, "li", "ie-asked-line");
     K.el(li, "span", "ie-num", "P" + line.part);
-    K.el(li, "span", "", line.part === 2 ? [line.cue].concat(line.points).join(" · ") :
-      line.text);
+    K.el(li, "span", "", asks(line));
     if (clips.length === lines.length) {
       var b = K.button(li, "ie-play ie-play-part", "▶", function () { A.play([clips[i]], {}); });
       b.setAttribute("aria-label", "Play question " + (i + 1));
     }
   });
+  var models = document.getElementById("ie-models"), phrases = K.parts(K.raw("keyphrases"));
+  function hear(k) {
+    A.play([spoken[k]], {});
+  }
+  if (models && texts.length && texts.length === lines.length) {
+    var answers = K.el(models, "ol", "ie-asked");
+    lines.forEach(function (line, i) {
+      var li = K.el(answers, "li", "ie-model-item"), q = K.el(li, "div", "ie-model-q");
+      K.el(q, "span", "ie-num", "P" + line.part);
+      K.el(q, "span", "", asks(line));
+      P.model(K.el(li, "div", "ie-model"), [texts[i]], phrases, spoken.slice(i, i + 1),
+        function () { hear(i); });
+    });
+  } else if (models) {
+    P.model(K.el(models, "div", "ie-model"), texts, phrases, spoken, hear);
+  }
   var rows = K.parts(K.raw("rubric")).map(function (row) {
     var cells = row.split("::").map(function (cell) { return cell.trim(); });
     return {name: cells[0], says: cells.slice(1)};
@@ -6971,7 +7004,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .ie-fill.ie-enough { background: var(--ie-ok); }
 .ie-talking .ie-notes { opacity: .7; }
 
-/* the Exam: the parts' progress and the rubric */
+/* the Exam: the parts' progress, the rubric and the model answers */
 .ie.ie-speaking.ie-exam { max-width: 760px; }
 .ie-progress { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 0 10px; }
 .ie-prog-part { font-size: 12px; font-weight: 700; color: var(--ie-ink-3); margin: 0 2px 0 8px; }
@@ -6986,6 +7019,8 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .mobile .ie-cells { grid-template-columns: 1fr; }
 .ie-mean { font-size: 17px; font-weight: 700; margin: 6px 0; }
 .ie-mean:empty { display: none; }
+.ie-model-q { font-weight: 600; }
+.ie-model-item .ie-model { font-size: 16px; margin: 2px 0 10px; }
 ```
 
 ## Tools

@@ -60,6 +60,7 @@ from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import
     GenerationStatus,
     NoteMarks,
     StatusRecorder,
+    judges_whole_note,
 )
 from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import (
     GeneratedNoteWriter,
@@ -69,6 +70,7 @@ from omnia.plugins.intelligence.smart_notes.generation.records.provenance import
 if TYPE_CHECKING:
     from omnia.core.system.concurrency.dispatch import Dispatch
     from omnia.plugins.intelligence.smart_notes.config import (
+        SmartNotesNoteTypeConfig,
         SmartNotesSettings,
     )
     from omnia.plugins.intelligence.smart_notes.engine.batching import (
@@ -157,13 +159,28 @@ def _cohorts(plans: list[NotePlan], size: int) -> Iterator[list[NotePlan]]:
 
 
 class BatchGenerator:
-    """Runs smart-notes generation over many notes, cancellable between cohorts."""
+    """Runs smart-notes generation over many notes, cancellable between cohorts.
+
+    Args:
+        service: Generates each note's fields.
+        settings: What this run makes.
+        full_settings: The settings ``settings`` were narrowed from (the Browser job's picked
+            fields), or ``None`` when the run makes every field. A note's verdict may CLEAR a
+            status tag only when the run judged all of the note's fields
+            (:func:`~omnia.plugins.intelligence.smart_notes.generation.records.gen_status.judges_whole_note`),
+            and only the full settings say what "all" is: the narrowed ones have switched the
+            fields the job left out off.
+    """
 
     def __init__(
-        self, service: GenerationService, settings: SmartNotesSettings
+        self,
+        service: GenerationService,
+        settings: SmartNotesSettings,
+        full_settings: Optional[SmartNotesSettings] = None,
     ) -> None:
         self._service = service
         self._settings = settings
+        self._full_settings = settings if full_settings is None else full_settings
         self._writes = BatchWriteBack(
             GeneratedNoteWriter(StatusRecorder.for_settings(settings))
         )
@@ -298,8 +315,30 @@ class BatchGenerator:
                 deck_skipped += 1
                 continue
             fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
-            plans.append(NotePlan(nid, config, fields, NoteMarks.read(note)))
+            plans.append(
+                NotePlan(
+                    nid,
+                    config,
+                    fields,
+                    NoteMarks.read(note),
+                    whole_note=self._judges_whole_note(config, fields),
+                )
+            )
         return plans, deck_skipped
+
+    def _judges_whole_note(
+        self, config: SmartNotesNoteTypeConfig, fields: dict[str, str]
+    ) -> bool:
+        """Whether this run's verdict on a note of ``config`` (holding ``fields``) covers it all.
+
+        True for any run over every field. A narrowed run judges only the fields it makes, so a
+        note with another field still empty — maybe blocked or failed by an earlier run — keeps
+        its status tags: clearing them was how a run for one field wiped ``blocked`` off notes
+        still blocked on another.
+        """
+        full = self._full_settings.note_type_config(config.note_type) or config
+        made = [row.field for row in config.generatable_fields()]
+        return judges_whole_note(full, made, fields)
 
     def _generate(
         self,

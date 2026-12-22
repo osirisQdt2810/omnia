@@ -78,11 +78,11 @@ one **Exam** card. The sample brings no notes: add your own.
    - Front: *A caller asks about a pottery course at a community centre.* · *Cost for the term:
      £___* · ONE WORD AND/OR A NUMBER. You hear *It's eighteen… sorry, eighty pounds* and type
      `80`.
-   - Back: ✓ 80, the script with *eighty* in green and *eighteen* in amber, *Trap: he starts to
-     say eighteen, then corrects it to eighty*, a ▶ for each accent (the one you heard
-     outlined), then **VI** and **Source**.
+   - Back: ✓ 80, the gap filled in with *80* in green, the script, *Trap: he starts to say
+     eighteen, then corrects it to eighty*, a ▶ for each accent (the one you heard outlined),
+     then **VI** and **Source**.
 
-   ![Catch, back: the answer green in the script, the trap amber](images/02-catch-back.png)
+   ![Catch, back: the answer filled in green, the script and the trap](images/02-catch-back.png)
 3. **Echo**: the sentence plays with its text blurred; say it back, word for word. Voice Answer
    listens on this card only: it says the verdict, asks again when you were wrong (3 tries) and
    moves on when you were right.
@@ -454,7 +454,8 @@ and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) 
 4. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
    minutes, then Part 3's, each asked in the examiner's voice. **Next** (→ or Enter) asks the
    next question, **Ask again** repeats it, **I'm done** ends the test; with Omnia, 💬 runs it
-   as a spoken practice run.
+   as a spoken practice run. After you rate yourself, **Model answers** on the back shows each
+   question with its band-8 answer, the key phrases marked.
    - Front: Part 1: *Do you work, or are you a student?*, then *How do you usually spend your
      evenings?*, the Part 2 card, two Part 3 questions.
    - Back: the four criteria to rate 6, 7 or 8 (you pick 7, 7, 6, 7: mean 6.75, Again), and the

@@ -62,6 +62,7 @@ class _Batches:
     def __init__(self, hold=False, failing=(), hold_writes=False, skipping=()):
         self.chunks: list[list[int]] = []
         self.settings: list = []
+        self.full_settings: list = []
         self.planners: list = []
         self.hold = hold
         self.hold_writes = hold_writes
@@ -71,10 +72,20 @@ class _Batches:
         self.skipping = set(skipping)
 
     def __call__(
-        self, service, settings, note_ids, on_done, surface, *, on_generated, planner
+        self,
+        service,
+        settings,
+        note_ids,
+        on_done,
+        surface,
+        *,
+        on_generated,
+        planner,
+        full_settings,
     ):
         self.chunks.append(list(note_ids))
         self.settings.append(settings)
+        self.full_settings.append(full_settings)
         self.planners.append(planner)
 
         # A batch decides "cancelled" when its GENERATION ends (cohorts it never started), not
@@ -134,6 +145,9 @@ class TestAJob:
         assert batches.chunks == [ids[:CHUNK_SIZE], ids[CHUNK_SIZE:]]
         # A plain generate fills empty fields only.
         assert batches.settings[0].note_types[0].fields[0].overwrite is False
+        # Each chunk is judged against the settings the job narrowed, so a note's status
+        # tags are cleared only by a run that judged all of its fields.
+        assert batches.full_settings == [_SETTINGS, _SETTINGS]
         assert GenerateJobStore(tmp_path).load("learner") is None
         assert not tracker.active
         assert quiet  # it says it is done
