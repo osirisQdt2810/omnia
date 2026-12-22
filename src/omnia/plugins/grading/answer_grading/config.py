@@ -35,6 +35,7 @@ _PRUNE_WHILE_UNSET = (
     "choice_good_from",
     "choice_slow_seconds",
     "choice_slow_penalty",
+    "case_sensitive",
 )
 
 # The three cutoffs and the four bands between them, drawn by the settings page as ONE track.
@@ -257,6 +258,35 @@ class AnswerGradingSettings(PersistedModel):
             why=Text(
                 "Turn the band off when you would rather choose Easy yourself.",
                 "Tắt dải này khi bạn muốn tự chọn Easy.",
+            ),
+        ),
+    )
+    # Anki's comparison is case-sensitive: "thursday" for "Thursday" is marked a wrong letter.
+    # Off, a stretch of the answer that differs from the key only by case counts as right
+    # (``answer.js`` measures both ways; the card's own setting picks one).
+    case_sensitive: bool = Field(
+        True,
+        per_note_type=True,
+        section=_TYPING,
+        title=Text("Letter case counts", "Tính chữ hoa, chữ thường"),
+        description=Help(
+            what=Text(
+                "Whether a letter typed in the wrong case (thursday for Thursday) counts "
+                "as a wrong letter, as Anki's comparison marks it.",
+                "Một chữ gõ sai kiểu hoa, thường (thursday thay cho Thursday) có bị tính "
+                "là chữ sai hay không, như phần so sánh của Anki đánh dấu.",
+            ),
+            why=Text(
+                "Some answers are right whatever their case: only their spelling "
+                "matters.",
+                "Có những câu trả lời đúng dù viết hoa hay thường: chỉ chính tả của "
+                "chúng là quan trọng.",
+            ),
+            watch_out=Text(
+                "Off: only the case is forgiven; a wrong or missing letter still counts. "
+                "Anki still shows the case as a mistake on the card.",
+                "Tắt: chỉ bỏ qua kiểu hoa, thường; chữ sai hay thiếu vẫn bị tính. Trên "
+                "thẻ, Anki vẫn đánh dấu chữ sai kiểu hoa, thường là lỗi.",
             ),
         ),
     )

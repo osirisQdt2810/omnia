@@ -7,7 +7,9 @@ per note type (ADR-090):
   (``.typeGood`` / ``.typeBad`` / ``.typeMissed``), polling briefly for late-rendered markup,
   then ALWAYS reports a result — the empty / no-markup case included. The accuracy, with the
   adjustments declared for the card's typed answer (a hint's penalty, a Level-2 reward:
-  :meth:`EasePipeline.adjust`), falls into the Typing bands; the grade is staged.
+  :meth:`EasePipeline.adjust`), falls into the Typing bands; the grade is staged. Where the
+  card's settings say case does not count, the accuracy is the one measured with each
+  stretch that differs from the key only by case counted right.
 * **Choice.** An option picked or a template's own quiz arrives as a core answer event
   (``ctx.answers``); its share right, less its own slow deduction and with the adjustments
   declared for a choice, falls into the Choice bands (:mod:`.scoring.choice`). A choice wins
@@ -393,10 +395,13 @@ class AnswerGradingPlugin(FeaturePlugin):
         if self._off_on(card):
             # Switched off here: the learner's own press stands, and nothing is logged.
             return {"ok": True, "skipped": "off"}  # i18n: keep
+        measured = self._measured(card, data)
         # The accuracy, with the adjustments declared for a typed answer (a hint's penalty,
         # a Level-2 reward, ADR-112): the adjusted score is the one graded, explained and
         # carried by the measured ease.
-        adjusted = self._adjust(card, GradeSource.TYPED, float(data.get("ratio", 0.0)))
+        adjusted = self._adjust(
+            card, GradeSource.TYPED, float(measured.get("ratio", 0.0))
+        )
         # A band switched to "no" stages no ease, so the learner's own press stands.
         self._staged.stage_typed(
             cid,
@@ -412,12 +417,24 @@ class AnswerGradingPlugin(FeaturePlugin):
         self._announce()
 
         result = result_code(
-            bool(data.get("hasGood")),
-            bool(data.get("hasBad")),
-            bool(data.get("hasMiss")),
+            bool(measured.get("hasGood")),
+            bool(measured.get("hasBad")),
+            bool(measured.get("hasMiss")),
         )
         self._insert_log(cid, result)
         return {"ok": True}
+
+    def _measured(self, card: Any, data: Mapping[str, Any]) -> Mapping[str, Any]:
+        """The typed measure ``card`` is graded by: ``data``'s own, or its ``caseless`` one
+        where the card's note type or card says case does not count (``case_sensitive``).
+
+        A report without ``caseless`` (an empty answer: no markup to read) is graded as it is.
+        """
+        caseless = data.get("caseless")
+        if self._per_type is None or not isinstance(caseless, Mapping):
+            return data
+        settings = self._per_type.for_card(card)
+        return data if getattr(settings, "case_sensitive", True) else caseless
 
     def _on_query(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
         """Aggregate the typed answers for a deck/time-window (the Typing tab's donut)."""

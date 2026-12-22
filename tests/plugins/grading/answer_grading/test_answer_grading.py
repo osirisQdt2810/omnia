@@ -777,6 +777,46 @@ class TestAnswerGradingPlugin:
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # forced Hard
         assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_EMPTY)]
 
+    @pytest.mark.parametrize(
+        ("case_sensitive", "ease", "logged"),
+        [(True, EASE_HARD, RESULT_MISS), (False, EASE_GOOD, RESULT_GOOD)],
+    )
+    def test_where_case_does_not_count_the_caseless_measure_grades(
+        self, fake_mw, case_sensitive, ease, logged
+    ):
+        # "thursday" for "Thursday" at a pass mark of 1.0: wrong by Anki's marks, right
+        # caselessly.
+        ctx = _context(
+            AnswerGradingSettings(threshold=1.0, case_sensitive=case_sensitive)
+        )
+        AnswerGradingPlugin().on_enable(ctx)
+        ctx.web._router.dispatch(
+            build_message(
+                "answer_grading",
+                "rated",
+                {
+                    "ratio": 0.875,
+                    "hasGood": True,
+                    "hasBad": True,
+                    "hasMiss": True,
+                    "caseless": {
+                        "ratio": 1.0,
+                        "hasGood": True,
+                        "hasBad": False,
+                        "hasMiss": False,
+                    },
+                },
+            ),
+            None,
+        )
+
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == ease
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, logged)]
+
+    def test_case_counts_by_default(self):
+        assert AnswerGradingSettings().case_sensitive
+        assert "case_sensitive" not in AnswerGradingSettings().dict()
+
     def test_auto_answer_no_stages_nothing_but_logs(self, fake_mw):
         from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 

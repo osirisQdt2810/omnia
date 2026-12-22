@@ -102,6 +102,7 @@ class TestListAndOpen:
         ]
         assert [f["key"] for f in payload["fields"] if f["overridable"]] == [
             "threshold",
+            "case_sensitive",
             "choice_hard_from",
             "choice_slow_seconds",
             "choice_slow_penalty",

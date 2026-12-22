@@ -100,6 +100,9 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 - **The typed score is not "letters right".** When you are wrong, Anki shows two lines. Every
   marked character on both counts, except spaces, hyphens and apostrophes: *lobsterpot* typed
   for *lobster pot*, or *pom pom* for *pom-pom*, is right.
+- **Letter case counts** (on by default): *thursday* typed for *Thursday* has a wrong letter. Switch
+  it off for a note type or a card where only the spelling matters; Anki still marks the case
+  on the card.
 - **A quiz under half right is Again**, and each question has its own 10 s: a 1-in-3 quiz scores
   0.33.
 

@@ -19,6 +19,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
         {
             "again_ease",
             "again_threshold",
+            "case_sensitive",
             "choice_good_from",
             "choice_hard_from",
             "choice_slow_penalty",

@@ -1071,7 +1071,11 @@ class TestTypedAccuracyDrawsOneBandsTrack:
         rows = _answer_grading_rows(_LIVE)
         track = rows[0]
 
-        assert [row["key"] for row in rows] == ["threshold", "show_stats"]
+        assert [row["key"] for row in rows] == [
+            "threshold",
+            "case_sensitive",
+            "show_stats",
+        ]
         assert track["control"] == "bands"
         assert [c["key"] for c in track["cutoffs"]] == [
             "again_threshold",
