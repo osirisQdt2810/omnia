@@ -86,11 +86,11 @@ Two weeks after learning *resilient* you type it from its definition.
 
 Once a card reaches the type form, showing another field in place of one the template shows, a
 share of the reviews (**Swap share**, 70 % by default), with the answer hidden in it when it holds
-text. You list
-groups per card template under **Front swaps**: a pair (→ one way, ↔ both ways, each in the
-other's place) and the pairs linked to it with **+**, which swap with it (a sentence and its
-audio). A review that swaps picks one group at random among those whose second field the note
-fills. Any field may stand in for any other. Your card template is never changed.
+text and **hide the answer** is on. You list groups per card template under **Front swaps**: a
+pair (→ one way, ↔ both ways, each in the other's place) and the pairs linked to it with **+**,
+which swap with it (a sentence and its audio). A review that swaps picks one group at random among
+those whose second field the note fills. Any field may stand in for any other. Your card template
+is never changed.
 
 **Example**
 
