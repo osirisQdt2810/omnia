@@ -34,9 +34,11 @@ _GRADERS = (
 )
 #: The samples that ship a study guide.
 _GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
-#: Samples that install others (ADR-107): a guide and a version of their own, no screenshots.
+#: Samples that install others (ADR-107): a guide and a version of their own.
 _BUNDLES = ["interview-prep", "ielts"]
 _WITH_A_GUIDE = [*_GUIDED, *_BUNDLES]
+#: The guides whose pictures are the screenshot harness's (a bundle's are its own figures).
+_PICTURED = [*_GUIDED, "ielts"]
 #: A sample guide's top-level sections, in order: one tab each (ADR-066). How to use is the
 #: worked study flow, setup included; Where is last. A course bundle whose members ship no
 #: guide has one tab per member instead (ADR-130, :func:`_tabs`).
@@ -396,7 +398,7 @@ class TestTheShippedLibrary:
             assert "\n### " not in tab
             assert _body_lines(tab) <= _TAB_LINES, _body_lines(tab)
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _PICTURED)
     def test_both_languages_show_the_same_screenshots(self, catalog, sample_id):
         sample = catalog.get(sample_id)
         english = _IMAGE.findall(sample.guide_in("en"))
@@ -406,7 +408,7 @@ class TestTheShippedLibrary:
         for src in [*english, *vietnamese]:
             assert (sample.directory / src).is_file(), src
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _PICTURED)
     def test_every_picture_shipped_is_shown(self, catalog, sample_id):
         # A dark picture is shown through its light partner.
         sample = catalog.get(sample_id)
@@ -1453,3 +1455,91 @@ class TestTheIeltsBundle:
         first_step = first_tab.split("\n2. ", 1)[0]
         for grader in _GRADERS:
             assert f"**{grader}**" in first_step, grader
+
+
+#: Each IELTS tab's sections, in order (ADR-130: the bundle guide's own shape): how to learn the
+#: skill, its cards in Anki (a table and one step per card), then how they open, what to watch
+#: and what to do when something looks wrong.
+_IELTS_SECTIONS = {
+    "en": (
+        "### How to learn ",
+        "### In Anki",
+        "### How cards open",
+        "### Watch out",
+        "### When something looks wrong",
+    ),
+    "vi": (
+        "### Cách học ",
+        "### Trong Anki",
+        "### Thẻ mở ra thế nào",
+        "### Lưu ý",
+        "### Khi có gì đó không đúng",
+    ),
+}
+_STEP_NAME = re.compile(r"^\d+\. \*\*([^*]+)\*\*", re.M)
+
+
+class TestTheIeltsGuideShape:
+    """Each skill's tab: the method, then one step per card with its picture (ADR-130)."""
+
+    @staticmethod
+    def _tab(catalog, language: str, index: int) -> tuple[str, list[str]]:
+        ielts = catalog.get("ielts")
+        tab = _section(ielts.guide_in(language), _tabs(catalog, ielts, language)[index])
+        headings = [line for line in tab.splitlines() if line.startswith("### ")]
+        return tab, headings
+
+    @staticmethod
+    def _sub(tab: str, heading: str) -> str:
+        """The ``###`` section ``heading`` opens, up to the next ``###``."""
+        lines = tab.splitlines()
+        start = lines.index(heading)
+        end = next(
+            (i for i in range(start + 1, len(lines)) if lines[i].startswith("### ")),
+            len(lines),
+        )
+        return "\n".join(lines[start + 1 : end])
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    @pytest.mark.parametrize("index", range(len(_IELTS_ROLES)))
+    def test_each_tab_has_its_five_sections_in_order(self, catalog, language, index):
+        _, headings = self._tab(catalog, language, index)
+
+        assert len(headings) == len(_IELTS_SECTIONS[language])
+        for heading, expected in zip(headings, _IELTS_SECTIONS[language], strict=True):
+            assert heading.startswith(expected), heading
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    @pytest.mark.parametrize("index", range(len(_IELTS_ROLES)))
+    def test_one_step_per_card_each_with_one_picture(self, catalog, language, index):
+        tab, headings = self._tab(catalog, language, index)
+        cards = self._sub(tab, headings[1])
+        member = catalog.get(list(_IELTS_ROLES)[index])
+        steps = re.split(r"^(?=\d+\. \*\*)", cards, flags=re.M)[1:]
+        names = [_STEP_NAME.match(step).group(1) for step in steps]
+
+        # The first tab installs the bundle first; then one step per card, in card order.
+        expected = [t.name for t in member.note_type.templates]
+        installs = index == 0
+        assert names[installs:] == expected
+        for number, step in enumerate(steps):
+            assert len(_IMAGE.findall(step)) == 1, step[:60]
+            if not (installs and number == 0):
+                # A card's worked example: what its front shows, then its back.
+                assert step.count("\n   - ") == 2, step[:60]
+        # The cards' table names every card the note type makes.
+        table = [line for line in cards.splitlines() if line.startswith("| **")]
+        assert [line.split("**")[1] for line in table] == expected
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    @pytest.mark.parametrize("index", range(len(_IELTS_ROLES)))
+    def test_the_last_sections_stay_short(self, catalog, language, index):
+        tab, headings = self._tab(catalog, language, index)
+        learn, watch_out, trouble = (self._sub(tab, headings[i]) for i in (0, 3, 4))
+
+        # How to learn: the stages, each with its days.
+        stages = re.findall(r"^- \*\*.*\d+–\d+", learn, re.M)
+        assert 3 <= len(stages) <= 6, stages
+        assert len(re.findall(r"^- ", watch_out, re.M)) <= 6
+        rows = [line for line in trouble.splitlines() if line.startswith("|")]
+        assert 3 <= len(rows) <= 12, len(rows)

@@ -7,6 +7,8 @@ the refusals a list author meets.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import pytest
 
 from omnia.plugins.reviewing.word_mastery.stages.memory import Recall
@@ -24,6 +26,7 @@ from scripts.dev.guide_shots.shot_list import (
     Surface,
     TemplateSpec,
 )
+from tests.conftest import REPO_ROOT
 
 _SHOT = Shot(id="01-a", surface=Surface.SETTINGS, pane="x")
 
@@ -112,3 +115,79 @@ class TestANoteType:
 
         with pytest.raises(ValueError, match="another name"):
             SyntheticCollection(col, samples_root=None).note_type(spec)
+
+
+class _Installer:
+    """Stands for the Sample Library's installer: records the samples applied, in order."""
+
+    applied: ClassVar[list[str]] = []
+
+    def __init__(self, sample):
+        self._sample = sample
+
+    def modes(self, _col):
+        from omnia.plugins.samples.library.install.installer import InstallMode
+
+        return (InstallMode.CREATE,)
+
+    def plan(self, _col, _mode):
+        return self._sample.id
+
+    def apply(self, _col, plan):
+        _Installer.applied.append(plan)
+
+
+class _Library:
+    def __init__(self):
+        self.finished, self.recorded = [], []
+
+    def tool_plan(self, _sample):
+        return []
+
+    def finish(self, sample, _plan, _tools):
+        self.finished.append(sample.id)
+
+    def record_bundle(self, bundle):
+        self.recorded.append(bundle.id)
+
+
+class TestABundle:
+    """A list may install a bundle (``"samples": ["ielts"]``): its members, then its record."""
+
+    @pytest.fixture(autouse=True)
+    def _installer(self, monkeypatch):
+        from omnia.plugins.samples.library.install import installer
+
+        _Installer.applied = []
+        monkeypatch.setattr(installer, "SampleInstaller", _Installer)
+
+    def test_its_members_are_installed_in_its_order_and_it_is_recorded(
+        self, monkeypatch
+    ):
+        library = _Library()
+        monkeypatch.setattr(SyntheticCollection, "_library", lambda _self, _c: library)
+        made = SyntheticCollection(
+            object(), samples_root=REPO_ROOT / "docs" / "samples", repo=object()
+        )
+
+        made.install_sample("ielts")
+        made.install_sample("ielts")
+
+        members = [
+            "ielts-listening",
+            "ielts-reading",
+            "ielts-writing",
+            "ielts-speaking",
+        ]
+        assert _Installer.applied == members
+        assert library.finished == members
+        assert library.recorded == ["ielts"]
+
+    def test_without_a_repository_only_the_members_go_in(self):
+        made = SyntheticCollection(
+            object(), samples_root=REPO_ROOT / "docs" / "samples"
+        )
+
+        made.install_sample("ielts")
+
+        assert len(_Installer.applied) == 4
