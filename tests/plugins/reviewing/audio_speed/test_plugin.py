@@ -88,6 +88,9 @@ def anki(monkeypatch):
     monkeypatch.setattr(anki_compat, "show_tooltip", rec.tooltips.append)
     monkeypatch.setattr(anki_compat, "add_tools_menu_action", add_action)
     monkeypatch.setattr(anki_compat, "remove_tools_menu_action", rec.removed.append)
+    # A card is on screen unless a test closes the reviewer (``rec.card = None``).
+    rec.card = object()
+    monkeypatch.setattr(anki_compat, "current_card", lambda: rec.card)
     # Nothing else holds a shortcut unless a test says so.
     rec.taken = {}
     monkeypatch.setattr(
@@ -317,6 +320,61 @@ class TestPushJs:
         assert "S.apply(r)" in js
         assert "__omniaAudioSpeedPending=r" in js
         assert js.endswith("(1.5);")
+
+
+#: One <audio> on the page that records every rate it is given (the fake DOM's selectors take
+#: no comma lists, so the applier's ``audio,video`` query is answered by hand).
+_MEDIA = """
+var player = make(document.body, "audio");
+var rates = [];
+Object.defineProperty(player, "playbackRate", {
+  get: function () { return this._rate || 1; },
+  set: function (v) { rates.push(v); this._rate = v; },
+});
+document.querySelectorAll = function () { return [player]; };
+"""
+
+
+class TestTheApplierInThePage:
+    """``speed.js`` and the per-render snippet, run in node in the injector's order."""
+
+    @staticmethod
+    def _render(rate: float) -> str:
+        # The injector evals every static asset first, then the dynamic providers' snippets.
+        return (
+            AudioSpeedPlugin.build_speed_js()
+            + "\n"
+            + AudioSpeedPlugin.push_rate_js(rate)
+        )
+
+    def test_a_switched_off_card_never_hears_the_last_cards_rate(self, run_in_page):
+        out = run_in_page(
+            _MEDIA,
+            self._render(1.5),
+            "rates.length = 0;",
+            self._render(0.0),
+            "out.push(rates, window.__omniaAudioSpeed.off);",
+        )
+        assert out == [[1.0], True]
+
+    def test_the_next_card_that_is_on_plays_its_rate_again(self, run_in_page):
+        out = run_in_page(
+            _MEDIA,
+            self._render(0.0),
+            self._render(1.5),
+            "out.push(player.playbackRate, window.__omniaAudioSpeed.off);",
+        )
+        assert out == [1.5, False]
+
+    def test_a_snippet_that_runs_first_is_parked_and_kept_off(self, run_in_page):
+        out = run_in_page(
+            _MEDIA,
+            self._render(1.5),
+            AudioSpeedPlugin.push_rate_js(0.0),
+            AudioSpeedPlugin.build_speed_js(),
+            "out.push(player.playbackRate, window.__omniaAudioSpeed.off);",
+        )
+        assert out == [1.0, True]
 
 
 class TestPerSideSpeeds:
@@ -702,6 +760,28 @@ class TestSwitchedOff:
 
         assert anki.tooltips[-2:] == ["Audio Speed is off for this card"] * 2
         assert (config.writes, anki.mpv, anki.evals) == ([], [], [])
+
+    def test_its_tooltip_follows_the_show_tooltip_setting(self, anki):
+        config = _StoredConfig(self._section())
+        web = _Web()
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.25, show_tooltip=False)
+        )
+        web.dynamic["audio_speed"]["question"](self._card(42))
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        assert anki.tooltips == [] and config.writes == []
+
+    def test_once_the_reviewer_closes_its_shortcuts_work_again(self, anki):
+        providers, config = self._enabled(anki, self._section())
+        providers["question"](self._card(42))
+        anki.card = None  # back on the deck list: no card is switched off on screen
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        assert "Audio Speed is off for this card" not in anki.tooltips
+        assert config.writes[-1][1]["rate"] == pytest.approx(1.35)
 
     def test_the_next_on_card_reapplies_its_rate(self, anki):
         providers, config = self._enabled(anki, self._section())
