@@ -462,8 +462,8 @@ def card_side_av_text(card: Any, side: str) -> str:
 
     The reference auto-flip add-on scans the rendered question/answer HTML for its external
     "myview.mpv" clip-player command (which carries a ``--range=`` clip duration). We
-    replicate that by returning the rendered side text; the pure
-    :func:`~omnia.plugins.reviewing.auto_flip.timing.delays.parse_mpv_range_extra_seconds` parses it.
+    replicate that by returning the rendered side text; the feature that needs the range
+    parses it.
     """
     method = getattr(card, side, None)  # card.question() / card.answer()
     if not callable(method):

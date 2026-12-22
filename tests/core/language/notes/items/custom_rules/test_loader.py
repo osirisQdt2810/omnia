@@ -57,43 +57,18 @@ class TestFromTheStore:
             CodeLoader(CodeStore(tmp_path)).load("items-0000000000000000", ItemSplitter)
 
 
-class TestMovedImports:
-    @pytest.mark.parametrize(
-        ("old", "new"),
-        [
-            (
-                "omnia.plugins.reviewing.word_mastery.extraction.items.splitter",
-                "omnia.core.language.notes.items.splitting",
-            ),
-            (
-                "omnia.plugins.reviewing.word_mastery.extraction.answer_part",
-                "omnia.core.language.notes.items.answer_part",
-            ),
-            (
-                "omnia.plugins.reviewing.word_mastery.extraction",
-                "omnia.core.language.notes.items.splitting or"
-                " omnia.core.language.notes.items.answer_part",
-            ),
-        ],
-    )
-    def test_the_old_path_is_refused_with_the_new_one_named(self, old, new):
-        code = _GOOD.replace("omnia.core.language.notes.items.splitting.splitter", old)
+class TestImports:
+    def test_a_path_outside_core_is_refused_with_what_is_allowed(self):
+        code = _GOOD.replace(
+            "omnia.core.language.notes.items.splitting.splitter",
+            "omnia.plugins.anything",
+        )
 
         with pytest.raises(UserCodeError) as raised:
             CodeLoader().compile(code, ItemSplitter)
 
-        assert f"imports a module that moved: use {new} instead of {old}" in str(
-            raised.value
-        )
-
-    def test_every_module_it_names_instead_may_be_imported(self):
-        from omnia.core.language.notes.items.custom_rules.loader import (
-            _MOVED,
-            RuleGuard,
-        )
-
-        named = {name for _old, new in _MOVED for name in new.split(" or ")}
-        assert named <= RuleGuard.allowed
+        assert "may not import 'omnia.plugins.anything'" in str(raised.value)
+        assert "omnia.core.language.notes.items.splitting" in str(raised.value)
 
     def test_only_what_a_rule_needs_of_core_may_be_imported(self):
         allowed = "from omnia.core.language.notes.text import strip_markup\n"
