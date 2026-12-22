@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note đoạn nghe tạo hai thẻ lần lượt mở ra: Catch (nghe một đoạn hội thoại ngắn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Echo (nghe một câu và nói lại, đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, các câu hỏi trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "changes": [
+    {
+      "version": "1.0.1",
+      "en": [
+        "Smart Notes makes each audio only on the notes it is for: Audio, Audio 2, Audio 3 and Echo audio on clip notes, Exam audio on exam notes. The other notes are no longer tagged omnia::gen::blocked.",
+        "A note tagged before this update loses the tag the next time you generate its audio."
+      ],
+      "vi": [
+        "Smart Notes chỉ tạo mỗi audio trên những note dành cho nó: Audio, Audio 2, Audio 3 và Echo audio trên note đoạn nghe, Exam audio trên note bài thi. Các note khác không còn bị gắn tag omnia::gen::blocked.",
+        "Note đã bị gắn tag trước bản cập nhật này sẽ được gỡ tag ở lần tới bạn tạo audio cho nó."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [
