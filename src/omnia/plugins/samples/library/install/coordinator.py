@@ -8,7 +8,8 @@ An install runs in two halves because the halves need different threads. The col
 (:class:`~omnia.plugins.samples.library.install.installer.SampleInstaller`) runs inside a
 ``CollectionOp``, off the main thread, as one undo step. :meth:`SampleLibrary.finish` runs after
 it succeeds, on the main thread: it copies the tools, hands the card templates' setup to Memory Stages
-and the answer fields to Voice Answer, and records the install. None of that is part of the undo step — files and add-on config are
+and what the sample presets per note type or card to each feature that reads it (ADR-129), and
+records the install. None of that is part of the undo step — files and add-on config are
 not the collection's to undo — which the guide states.
 
 A bundle (ADR-107) is installed member by member, each exactly as above: :meth:`SampleLibrary.
@@ -26,7 +27,9 @@ from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.language import i18n
+from omnia.core.registry import get_registered
 from omnia.plugins.samples.library.catalog import (
+    PRESET_KEYS,
     FieldRenameSeed,
     Sample,
     SampleCatalog,
@@ -37,7 +40,6 @@ from omnia.plugins.samples.library.install.installer import (
     SampleInstaller,
 )
 from omnia.plugins.samples.library.install.ledger import (
-    VOICE_ANSWER_SECTION,
     WORD_MASTERY_SECTION,
     ConfigSections,
     InstalledRecord,
@@ -66,7 +68,9 @@ class InstallReport:
     headline: str
     tools: ToolCopyResult
     mastery_written: bool = False
-    voice_written: bool = False
+    #: The features (by name) whose settings for the note type or its cards the install
+    #: preset, in the manifest's order.
+    presets_written: tuple[str, ...] = ()
     #: Lines said right under the headline: a bundle's, what each member's install said.
     details: tuple[str, ...] = ()
 
@@ -120,11 +124,12 @@ class InstallReport:
                     "Đã thiết lập các card template cho Memory Stages.",
                 )
             )
-        if self.voice_written:
+        if self.presets_written:
             lines.append(
                 i18n.t(
-                    "Voice Answer now knows which fields hold this note type's answer.",
-                    "Voice Answer đã biết field nào chứa câu trả lời của note type này.",
+                    "Set up for this note type and its cards: {features}.",
+                    "Đã thiết lập cho note type này và các thẻ của nó: {features}.",
+                    features=", ".join(self.presets_written),
                 )
             )
         if self.loads_tools:
@@ -165,20 +170,29 @@ _MEMBER_MODES = {
 
 
 class SampleLibrary:
-    """The catalog plus the install record, the Word Mastery link and the tools folder."""
+    """The catalog plus the install record, the feature links and the tools folder.
+
+    Args:
+        catalog: The samples.
+        ledger: The install record.
+        mastery: Word Mastery's link (its ``note_types`` entries).
+        presets: One link per feature a sample may preset (:data:`~..catalog.PRESET_KEYS`),
+            by section.
+        tools: The user tools folder.
+    """
 
     def __init__(
         self,
         catalog: SampleCatalog,
         ledger: InstallLedger,
         mastery: NoteTypeEntryLink,
-        voice: NoteTypeScopeLink,
+        presets: Mapping[str, NoteTypeScopeLink],
         tools: UserToolFolder,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
         self._mastery = mastery
-        self._voice = voice
+        self._presets = dict(presets)
         self._tools = tools
 
     @classmethod
@@ -190,7 +204,7 @@ class SampleLibrary:
             catalog,
             InstallLedger(repo),
             NoteTypeEntryLink(repo, WORD_MASTERY_SECTION),
-            NoteTypeScopeLink(repo, VOICE_ANSWER_SECTION),
+            {section: NoteTypeScopeLink(repo, section) for section in PRESET_KEYS},
             tools,
         )
 
@@ -341,7 +355,7 @@ class SampleLibrary:
         *,
         replace: Collection[str] = (),
     ) -> InstallReport:
-        """The steps after the collection op succeeded: tools, Memory Stages, fields, the record.
+        """The steps after the collection op succeeded: tools, Memory Stages, presets, the record.
 
         Args:
             sample: The sample just installed.
@@ -358,9 +372,7 @@ class SampleLibrary:
         mastery_written = self._mastery.write(
             plan.target_name, sample.manifest.word_mastery
         )
-        voice_written = self._voice.write(
-            plan.target_name, sample.manifest.voice_answer
-        )
+        presets_written = self._write_presets(sample, plan.target_name)
         self._ledger.save(
             sample.id,
             InstalledRecord(
@@ -387,8 +399,20 @@ class SampleLibrary:
             headline=headline,
             tools=copied,
             mastery_written=mastery_written,
-            voice_written=voice_written,
+            presets_written=presets_written,
         )
+
+    def _write_presets(self, sample: Sample, note_type: str) -> tuple[str, ...]:
+        """Write what ``sample`` presets in each feature for ``note_type``; return the names of
+        the features it wrote into (the component's name, else its section)."""
+        written = []
+        for section, preset in sample.manifest.settings.by_section.items():
+            if self._presets[section].write(note_type, preset):
+                component = get_registered().get(section)
+                written.append(
+                    component.name if component and component.name else section
+                )
+        return tuple(written)
 
     @staticmethod
     def refresh_derived_fields(sample: Sample, plan: InstallPlan) -> bool:

@@ -266,11 +266,13 @@
       "why": "The Ask card's format follows FSRS stability and current recall."
     }
   ],
-  "voice_answer": {
-    "cards": {
-      "*": {
-        "answer_fields": "Back, Say",
-        "key_phrases_field": "KeyPhrases"
+  "settings": {
+    "voice_answer": {
+      "cards": {
+        "*": {
+          "answer_fields": "Back, Say",
+          "key_phrases_field": "KeyPhrases"
+        }
       }
     }
   },

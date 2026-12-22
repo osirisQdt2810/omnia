@@ -622,7 +622,8 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
 
         repo = FakeRepo()
         link = NoteTypeScopeLink(repo, "voice_answer", lambda _name: 77)
-        assert link.write(sample.note_type.name, sample.manifest.voice_answer)
+        preset = sample.manifest.settings.by_section["voice_answer"]
+        assert link.write(sample.note_type.name, preset)
         return NoteTypeSettings(VoiceAnswerSettings, repo.sections["voice_answer"])
 
     def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
@@ -693,6 +694,106 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
 
     def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
         assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")
+
+    @pytest.mark.parametrize(
+        ("sample_id", "written"),
+        [
+            (
+                "ankivocabulary",
+                {
+                    "name": "AnkiVocabulary",
+                    "values": {},
+                    "enabled": False,
+                    "cards": {
+                        "mean2word": {
+                            "values": {
+                                "answer_fields": "Word",
+                                "key_phrases_field": "Word",
+                                "stem": False,
+                            },
+                            "enabled": True,
+                        },
+                        "word2mean": {
+                            "values": {
+                                "mode": "manual",
+                                "done_enabled": True,
+                                "done_items": [
+                                    {
+                                        "field": name,
+                                        "items": {"mode": "auto"},
+                                        "answer_part": {"mode": "auto"},
+                                    }
+                                    for name in ("Synonyms", "Antonyms")
+                                ],
+                            },
+                            "enabled": True,
+                        },
+                    },
+                },
+            ),
+            (
+                "interview-speaking",
+                {
+                    "name": "Interview Speaking",
+                    "values": {
+                        "answer_fields": "Back, Say",
+                        "key_phrases_field": "KeyPhrases",
+                    },
+                },
+            ),
+        ],
+    )
+    def test_the_written_entry_is_what_the_voice_answer_key_wrote(
+        self, catalog, sample_id, written
+    ):
+        # ADR-129 moved the manifest's ``voice_answer`` into ``settings``: an install writes
+        # exactly what it wrote before.
+        from omnia.plugins.samples.library.install.ledger import NoteTypeScopeLink
+        from tests.plugins.samples.library.library_fakes import FakeRepo
+
+        sample = catalog.get(sample_id)
+        repo = FakeRepo()
+        NoteTypeScopeLink(repo, "voice_answer", lambda _name: 77).write(
+            sample.note_type.name, sample.manifest.settings.by_section["voice_answer"]
+        )
+
+        assert repo.sections["voice_answer"] == {"note_type_overrides": {"77": written}}
+
+
+def _presets() -> list:
+    """Each shipped sample's preset for a feature (ADR-129), as a test case."""
+    return [
+        pytest.param(sample.id, section, id=f"{sample.id}-{section}")
+        for sample in SampleCatalog(SHIPPED).samples(include_hidden=True)
+        for section in sample.manifest.settings.by_section
+    ]
+
+
+class TestEveryPresetParsesWithItsFeaturesModel:
+    """ADR-027: a sample's ``settings`` are written as raw JSON into each feature's section, so
+    every shipped preset is pinned by reading each scope back with the feature's own model.
+    """
+
+    @pytest.mark.parametrize(("sample_id", "section"), _presets())
+    def test_each_scope_reads_as_preset(self, catalog, sample_id, section):
+        import omnia.plugins  # noqa: F401  (registers every feature)
+        from omnia.core.components.config.note_types import NoteTypeSettings
+        from omnia.core.registry import get_registered
+        from omnia.plugins.samples.library.install.ledger import NoteTypeScopeLink
+        from tests.plugins.samples.library.library_fakes import FakeRepo
+
+        sample = catalog.get(sample_id)
+        preset = sample.manifest.settings.by_section[section]
+        model = get_registered()[section].config_model
+        repo = FakeRepo()
+        assert NoteTypeScopeLink(repo, section, lambda _name: 77).write(
+            sample.note_type.name, preset
+        )
+
+        settings = NoteTypeSettings(model, repo.sections[section])
+        for scope, values in preset.scopes().items():
+            read = settings.for_note_type(77, scope)
+            assert {key: getattr(read, key) for key in values} == values, scope
 
 
 class TestTheRolesParseWithWordMasterysOwnModel:

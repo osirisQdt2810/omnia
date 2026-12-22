@@ -11,9 +11,9 @@ from omnia.plugins.samples.library.catalog.changes import ChangeLog
 from omnia.plugins.samples.library.catalog.declarations import (
     RecommendedSetting,
     SampleFeatureDecl,
-    VoiceAnswerFields,
     WordMasteryEntry,
 )
+from omnia.plugins.samples.library.catalog.presets import FeaturePresets
 from omnia.plugins.samples.library.catalog.validation import (
     DEFAULT_LANGUAGE,
     LANGUAGE_RE,
@@ -68,6 +68,10 @@ class SampleManifest:
     ``changes`` is the optional changelog (:class:`~.changes.ChangeLog`): what each version
     changed, in the learner's words.
 
+    ``settings`` presets the sample's note type and cards in the features that read settings
+    per note type or card (:class:`~.presets.FeaturePresets`, ADR-129); ``word_mastery`` is
+    Memory Stages' entry for it (:class:`~.declarations.WordMasteryEntry`).
+
     ``members`` makes the sample a BUNDLE (ADR-107): the ids of other samples it installs and
     updates as one, under its own version, change notes and sample features. A bundle has no
     note type of its own; its members stay ordinary samples (their note types, templates and
@@ -95,7 +99,7 @@ class SampleManifest:
     word_mastery: WordMasteryEntry = field(default_factory=WordMasteryEntry)
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
-    voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
+    settings: FeaturePresets = field(default_factory=FeaturePresets)
     changes: ChangeLog = field(default_factory=ChangeLog)
     retired_fields: RetiredFields = field(default_factory=RetiredFields)
     members: tuple[str, ...] = ()
@@ -163,7 +167,7 @@ class SampleManifest:
             word_mastery=WordMasteryEntry.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
             features=features,
-            voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
+            settings=FeaturePresets.from_dict(data.get("settings")),
             changes=ChangeLog.from_value(data.get("changes")),
             retired_fields=RetiredFields(
                 renames=_field_renames(data.get("field_renames", [])),

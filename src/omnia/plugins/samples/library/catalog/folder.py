@@ -7,16 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.plugins.samples.library.catalog.declarations import (
-    VoiceAnswerFields,
-    WordMasteryEntry,
-)
+from omnia.plugins.samples.library.catalog.declarations import WordMasteryEntry
 from omnia.plugins.samples.library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
     SampleDocumentError,
 )
 from omnia.plugins.samples.library.catalog.manifest import SampleManifest
+from omnia.plugins.samples.library.catalog.presets import FeaturePresets
 from omnia.plugins.samples.library.catalog.validation import (
     DEFAULT_LANGUAGE,
     ManifestError,
@@ -110,11 +108,10 @@ class Sample:
             manifest.smart_notes_file
             or manifest.tools
             or not manifest.word_mastery.is_empty
-            or not manifest.voice_answer.is_empty
+            or not manifest.settings.is_empty
         ):
             raise ManifestError(
-                "Smart Notes settings, tools, roles and Voice Answer fields need a note "
-                "type"
+                "Smart Notes settings, tools, roles and feature settings need a note type"
             )
         if manifest.smart_notes_file and note_type is not None:
             entry = _smart_notes_entry(
@@ -125,7 +122,7 @@ class Sample:
             _require_shipped_tools(entry, manifest.tools)
         if note_type is not None:
             _require_known_templates(manifest.word_mastery, note_type)
-            _require_known_fields(manifest.voice_answer, note_type)
+            _require_preset_names(manifest.settings, note_type)
             _require_retired_fields(manifest, note_type)
         guides = {}
         for language, name in manifest.guide_files.items():
@@ -210,12 +207,18 @@ def _require_retired_fields(manifest: SampleManifest, note_type: NoteTypeSpec) -
             raise ManifestError(f"a renamed or removed field is still there: {name!r}")
 
 
-def _require_known_fields(voice: VoiceAnswerFields, note_type: NoteTypeSpec) -> None:
-    missing = sorted(voice.field_names() - set(note_type.fields))
-    if missing:
-        raise ManifestError(f"voice_answer names fields that do not exist: {missing}")
-    unknown = sorted(voice.template_names() - {t.name for t in note_type.templates})
-    if unknown:
-        raise ManifestError(
-            f"voice_answer names templates that do not exist: {unknown}"
+def _require_preset_names(presets: FeaturePresets, note_type: NoteTypeSpec) -> None:
+    """Every field and card template a feature's preset names is the note type's."""
+    for section, preset in presets.by_section.items():
+        missing = sorted(preset.field_names() - set(note_type.fields))
+        if missing:
+            raise ManifestError(
+                f"settings {section!r} names fields that do not exist: {missing}"
+            )
+        unknown = sorted(
+            preset.template_names() - {t.name for t in note_type.templates}
         )
+        if unknown:
+            raise ManifestError(
+                f"settings {section!r} names templates that do not exist: {unknown}"
+            )

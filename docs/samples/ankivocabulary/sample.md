@@ -475,37 +475,42 @@
       }
     }
   },
-  "voice_answer": {
-    "cards": {
-      "mean2word": {
-        "answer_fields": "Word",
-        "key_phrases_field": "Word",
-        "stem": false
+  "settings": {
+    "voice_answer": {
+      "cards": {
+        "mean2word": {
+          "answer_fields": "Word",
+          "key_phrases_field": "Word",
+          "stem": false
+        },
+        "word2mean": {
+          "mode": "manual",
+          "done_enabled": true,
+          "done_items": [
+            {
+              "field": "Synonyms",
+              "items": {
+                "mode": "auto"
+              },
+              "answer_part": {
+                "mode": "auto"
+              }
+            },
+            {
+              "field": "Antonyms",
+              "items": {
+                "mode": "auto"
+              },
+              "answer_part": {
+                "mode": "auto"
+              }
+            }
+          ]
+        }
       },
-      "word2mean": {
-        "mode": "manual",
-        "done_enabled": true,
-        "done_items": [
-          {
-            "field": "Synonyms",
-            "items": {
-              "mode": "auto"
-            },
-            "answer_part": {
-              "mode": "auto"
-            }
-          },
-          {
-            "field": "Antonyms",
-            "items": {
-              "mode": "auto"
-            },
-            "answer_part": {
-              "mode": "auto"
-            }
-          }
-        ]
-      }
+      "off": [
+        ""
+      ]
     }
   },
   "recommended": [

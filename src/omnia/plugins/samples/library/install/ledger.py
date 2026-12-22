@@ -12,8 +12,8 @@ seam; never ``mw.addonManager``, never another plugin's module):
   answer overlay asks);
 * :class:`NoteTypeScopeLink` — another feature's note type and card settings (its
   ``note_type_overrides``, the shared Note types / cards editor's map, ADR-098), filled in for
-  the note type a sample installs: Voice Answer's (which fields hold the model answer and the
-  key phrases, and which cards it answers: the scopes' own switches).
+  the note type a sample installs: what the sample presets there (ADR-129), Voice Answer's
+  fields or Answer Grading's marks for one card, say, and the scopes it switches off.
 
 Written by section name only: this plugin never imports those features (ADR-019), so the entry
 is in place whether or not that plugin is installed, enabled, or even shipped in this build —
@@ -30,6 +30,8 @@ from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
+from pydantic import BaseModel, ValidationError
+
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeOverrides
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
@@ -42,8 +44,6 @@ logger = get_logger("sample_library")
 SECTION = "sample_library"
 #: Word Mastery's config namespace — a contract with that plugin, not an import.
 WORD_MASTERY_SECTION = "word_mastery"
-#: Voice Answer's config namespace — the same kind of contract.
-VOICE_ANSWER_SECTION = "voice_answer"
 
 
 class ConfigSections(Protocol):
@@ -354,6 +354,16 @@ def _collection_note_type_id(name: str) -> Optional[int]:
         return None
 
 
+def _registered_model(section: str) -> Optional[type[BaseModel]]:
+    """The settings model of the component registered as ``section`` (None: this build has no
+    such component, or it has no settings model). Asked through the core registry, so the
+    library imports no feature (ADR-019)."""
+    from omnia.core.registry import get_registered
+
+    model = getattr(get_registered().get(section), "config_model", None)
+    return model if isinstance(model, type) and issubclass(model, BaseModel) else None
+
+
 class NoteTypeScopeLink:
     """Fills in one note type's (and its cards') own settings in another feature's section.
 
@@ -362,6 +372,8 @@ class NoteTypeScopeLink:
         section: The feature's section name.
         note_type_id: The id of a note type by name (the collection's, by default): the map is
             keyed by id, so a rename keeps its settings.
+        model: The feature's settings model by section (the registered component's, by
+            default): what each scope's preset must parse with before anything is written.
     """
 
     def __init__(
@@ -369,10 +381,12 @@ class NoteTypeScopeLink:
         repo: ConfigSections,
         section: str,
         note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
+        model: Callable[[str], Optional[type[BaseModel]]] = _registered_model,
     ) -> None:
         self._repo = repo
         self._section = section
         self._note_type_id = note_type_id
+        self._model = model
 
     def write(self, note_type: str, seed: ScopeSeed) -> bool:
         """Fill in what each of ``note_type``'s scopes lacks; return whether it wrote.
@@ -380,10 +394,11 @@ class NoteTypeScopeLink:
         A value a scope already has is the learner's decision, and so is every key this build
         does not know: only the keys a scope lacks are filled in. A scope's switch is set only
         on a scope this write creates: a stored scope's switch is the learner's too. A note
-        type the collection does not have (yet) is logged and left alone.
+        type the collection does not have (yet) is logged and left alone, and so is a preset
+        the feature's model cannot read (:meth:`_readable`).
         """
         scopes = seed.scopes() if not seed.is_empty else {}
-        if not scopes:
+        if not scopes or not self._readable(scopes):
             return False
         note_type_id = self._note_type_id(note_type)
         if note_type_id is None:
@@ -416,4 +431,27 @@ class NoteTypeScopeLink:
         if merged is stored:
             return False
         self._repo.update_section(self._section, {OVERRIDES_KEY: merged.raw()})
+        return True
+
+    def _readable(self, scopes: Mapping[str, Mapping[str, Any]]) -> bool:
+        """Whether every scope's preset parses with the feature's own model.
+
+        Shipped data gone wrong costs the sample that one feature's preset, logged: written, a
+        value the model refuses would make its scope read the feature's settings instead of
+        any of its own, with nothing on the learner's screen saying why. A feature this build
+        does not have is written as declared (ADR-019): it reads the entry once it is there.
+        """
+        model = self._model(self._section)
+        if model is None:
+            return True
+        for card, values in scopes.items():
+            try:
+                model.parse_obj(dict(values))
+            except ValidationError:
+                logger.warning(
+                    "sample_library: the %s preset for %s does not parse; nothing written",
+                    self._section,
+                    repr(card) if card else "the note type",
+                )
+                return False
         return True

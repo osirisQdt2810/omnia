@@ -60,7 +60,8 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
   được chọn và audio của nó, được tính lại ở chế độ nền, không tốn AI. Một tooltip cho biết bao
   nhiêu field đã đổi; Edit → Undo hoàn tác chúng.
 - **Lựa chọn của bạn được giữ:** [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp), model và giọng của từng field Smart Notes, thiết lập
-  Memory Stages và các field của Voice Answer.
+  Memory Stages, và những gì bạn đặt cho note type này hay các thẻ của nó trong Answer Grading,
+  Auto Flip, Audio Speed và Voice Answer, cùng những chỗ bạn đã bật hay tắt chúng.
 - **Tên chỉ khác chữ hoa** (*word* và *Word*) khiến việc cập nhật bị từ chối. Đổi tên trong
   Tools → Manage Note Types, hoặc cài bản sao.
 - **Một field hay loại thẻ mới** khiến Anki đòi đồng bộ một chiều (full sync) lần sau. Phần tóm tắt
