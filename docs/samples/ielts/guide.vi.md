@@ -77,11 +77,11 @@ thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
    - Mặt trước: *A caller asks about a pottery course at a community centre.* · *Cost for the
      term: £___* · ONE WORD AND/OR A NUMBER. Bạn nghe *It's eighteen… sorry, eighty pounds* và
      gõ `80`.
-   - Mặt sau: ✓ 80, lời với *eighty* màu xanh và *eighteen* màu cam, *Trap: he starts to say
-     eighteen, then corrects it to eighty*, một nút ▶ cho mỗi accent (accent bạn vừa nghe được
-     viền), rồi **VI** và **Source**.
+   - Mặt sau: ✓ 80, chỗ trống được điền *80* màu xanh, lời của đoạn nghe, *Trap: he starts to
+     say eighteen, then corrects it to eighty*, một nút ▶ cho mỗi accent (accent bạn vừa nghe
+     được viền), rồi **VI** và **Source**.
 
-   ![Catch, mặt sau: đáp án xanh trong lời, cái bẫy màu cam](images/02-catch-back.png)
+   ![Catch, mặt sau: đáp án điền màu xanh, lời và cái bẫy](images/02-catch-back.png)
 3. **Echo**: câu nói phát lên với chữ bị làm mờ; nói lại đúng từng từ. Voice Answer chỉ nghe ở
    thẻ này: nó đọc kết quả, hỏi lại khi bạn sai (3 lần) và chuyển tiếp khi bạn đúng.
    - Mặt trước: ▶ phát *Sorry, eighty pounds, and that includes the clay.* · *Say it back, word
