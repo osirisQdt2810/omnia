@@ -224,7 +224,7 @@ class TestABundleDeclares:
 
 
 class TestABundleWithItsOwnSettings:
-    """ADR-128: a bundle that declares ``settings`` runs the feature with settings of its own."""
+    """ADR-128: a bundle that declares ``defaults`` runs the feature with settings of its own."""
 
     @pytest.fixture
     def bundled(self, tmp_path) -> SampleCatalog:
@@ -235,7 +235,7 @@ class TestABundleWithItsOwnSettings:
         _another(tmp_path, "words", "Words")
         features = {
             "echo": {
-                "settings": {"prefix": "b::"},
+                "defaults": {"prefix": "b::"},
                 "members": {"vocab": {}, "speak": {}},
             }
         }
@@ -263,26 +263,38 @@ class TestABundleWithItsOwnSettings:
         alone = self._repo("vocab=Vocab", "speak=Speak")
         installed = self._repo("prep=", "pair=", "vocab=Vocab", "speak=Speak")
 
-        assert FeatureDeclarations(bundled, alone, names).bundle_settings(Echo) == {}
-        assert FeatureDeclarations(bundled, installed, names).bundle_settings(Echo) == {
+        assert FeatureDeclarations(bundled, alone, names).bundle_defaults(Echo) == {}
+        assert FeatureDeclarations(bundled, installed, names).bundle_defaults(Echo) == {
             "prep": {"prefix": "b::"}
         }
 
     def test_its_installed_members_note_types_are_its_own(self, bundled):
         repo = self._repo("prep=", "pair=", "vocab=Vocab", "words=Words")
 
-        found = FeatureDeclarations(bundled, repo, ["Vocab", "Words"]).bundle_of(Echo)
+        scope = (
+            FeatureDeclarations(bundled, repo, ["Vocab", "Words"])
+            .resolver(Echo)
+            .scope()
+        )
 
-        # Speak is not in the collection; Words' bundle declares no settings of its own.
-        assert found == {"Vocab": "prep"}
+        # Speak is not in the collection; Words' bundle declares no defaults of its own.
+        assert scope.bundle_of == {"Vocab": "prep"}
 
     def test_what_it_declares_is_read_whether_installed_or_not(self, bundled):
-        declarations = FeatureDeclarations(bundled, FakeRepo(), [])
+        prep, pair, vocab = (bundled.get(i) for i in ("prep", "pair", "vocab"))
 
-        assert declarations.own_settings(Echo, "prep") == {"prefix": "b::"}
-        assert declarations.own_settings(Echo, "pair") == {}
-        assert declarations.own_settings(Echo, "vocab") == {}
-        assert declarations.own_settings(Echo, "gone") == {}
+        assert FeatureDeclarations.own_defaults(Echo, prep) == {"prefix": "b::"}
+        assert FeatureDeclarations.own_defaults(Echo, pair) == {}
+        assert FeatureDeclarations.own_defaults(Echo, vocab) == {}
+
+    def test_the_settings_owner_is_a_bundle_declaring_them(self, bundled):
+        owner = FeatureDeclarations.settings_owner
+
+        assert owner(Echo, bundled.get("prep")) == "prep"
+        assert owner(Echo, bundled.get("pair")) == ""
+        assert owner(Echo, bundled.get("vocab")) == ""
+        assert owner(Echo, None) == ""
+        assert owner(ConversationViewFeature, bundled.get("prep")) == ""
 
     def test_its_note_types_run_with_them_the_others_with_the_sections(self, bundled):
         repo = self._repo(
@@ -301,9 +313,33 @@ class TestABundleWithItsOwnSettings:
             .scope()
         )
 
-        assert scope.settings_for("Vocab").prefix == "b::"
-        assert scope.settings_for("Vocab").field_a == "x"
-        assert scope.settings_for("Basic").prefix == "flat::"
+        own = scope.bundles[scope.bundle_of["Vocab"]]
+        assert (own.prefix, own.field_a) == ("b::", "x")
+        assert "Basic" not in scope.bundle_of and scope.settings.prefix == "flat::"
+
+    def test_what_it_declares_not_parsing_leaves_the_rest_running(
+        self, tmp_path, caplog
+    ):
+        from tests.plugins.samples.library.library_fakes import write_bundle
+
+        _another(tmp_path, "vocab", "Vocab")
+        broken = {"defaults": {"prefix": {"not": "text"}}, "members": {"vocab": {}}}
+        write_bundle(
+            tmp_path, "prep", ("vocab",), manifest={"features": {"echo": broken}}
+        )
+        _another(tmp_path, "solo", "Solo", features=_ECHO)
+        repo = self._repo("prep=", "vocab=Vocab")
+
+        scope = (
+            FeatureDeclarations(SampleCatalog(tmp_path), repo, ["Vocab", "Solo"])
+            .resolver(Echo)
+            .scope()
+        )
+
+        assert scope.applies_to("Solo") and scope.applies_to("Vocab")
+        assert scope.bundle_of == {"Vocab": "prep"}
+        assert scope.bundles["prep"] == Echo.config_model()
+        assert "declares echo defaults that do not parse" in caplog.text
 
     def test_a_note_type_another_sample_declared_first_stays_its(self, tmp_path):
         from tests.plugins.samples.library.library_fakes import write_bundle
@@ -321,11 +357,39 @@ class TestABundleWithItsOwnSettings:
             entry={"note_type": "Vocab", "fields": []},
         )
         _another(tmp_path, "vocab", "Vocab")
-        features = {"echo": {"settings": {"prefix": "b::"}, "members": {"vocab": {}}}}
+        features = {"echo": {"defaults": {"prefix": "b::"}, "members": {"vocab": {}}}}
         write_bundle(tmp_path, "prep", ("vocab",), manifest={"features": features})
         repo = self._repo("prep=", "vocab=Vocab")
 
         declarations = FeatureDeclarations(SampleCatalog(tmp_path), repo, ["Vocab"])
 
         assert declarations.declared(Echo)["Vocab"].note_type == {"field_a": "Meaning"}
-        assert declarations.bundle_of(Echo) == {}
+        assert declarations.resolver(Echo).scope().bundle_of == {}
+
+    def test_its_claim_wins_over_its_members_own_declaration(self, tmp_path):
+        from tests.plugins.samples.library.library_fakes import write_bundle
+
+        _another(tmp_path, "vocab", "Vocab", features=_ECHO)
+        features = {
+            "echo": {
+                "defaults": {"prefix": "b::"},
+                "members": {"vocab": {"field_a": "Word"}},
+            }
+        }
+        write_bundle(
+            tmp_path,
+            "prep",
+            ("vocab",),
+            manifest={"title": "Zed course", "features": features},
+        )
+        catalog = SampleCatalog(tmp_path)
+        assert [s.id for s in catalog.samples(include_hidden=True)] == ["vocab", "prep"]
+
+        alone = FeatureDeclarations(catalog, self._repo("vocab=Vocab"), ["Vocab"])
+        bundled = FeatureDeclarations(
+            catalog, self._repo("prep=", "vocab=Vocab"), ["Vocab"]
+        )
+
+        assert alone.declared(Echo)["Vocab"].note_type == {"field_a": "Meaning"}
+        assert bundled.declared(Echo)["Vocab"].note_type == {"field_a": "Word"}
+        assert bundled.resolver(Echo).scope().bundle_of == {"Vocab": "prep"}

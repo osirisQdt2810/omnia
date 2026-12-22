@@ -160,14 +160,13 @@ def _bundled(stored=None, bundles=None, bundle_of=None) -> FeatureScopeResolver:
 
 
 class TestABundlesOwnSettings:
-    """ADR-128: its declared settings under its stored block, for its note types alone."""
+    """ADR-128: its declared defaults under its stored block, for its note types alone."""
 
     def test_its_note_types_read_them_the_others_the_sections(self):
         scope = _bundled({"prefix": "flat::"}).scope()
 
-        assert scope.settings_for("Bundle note").prefix == "b::"
-        assert scope.settings_for(_SAMPLE).prefix == "flat::"
-        assert scope.settings_for("Basic").prefix == "flat::"
+        assert scope.bundle_of == {"Bundle note": "prep"}
+        assert scope.bundles["prep"].prefix == "b::"
         assert scope.settings.prefix == "flat::"
 
     def test_the_stored_block_layers_over_what_it_declares(self):
@@ -181,31 +180,45 @@ class TestABundlesOwnSettings:
     def test_a_block_that_does_not_parse_reads_as_what_it_declares(self, caplog):
         stored = {"bundles": {"prep": {"prefix": {"not": "text"}}}}
 
-        assert _bundled(stored).scope().settings_for("Bundle note").prefix == "b::"
+        assert _bundled(stored).scope().bundles["prep"].prefix == "b::"
         assert "for the bundle 'prep' do not parse" in caplog.text
 
     @pytest.mark.parametrize("bundles", ["broken", {"prep": "yes"}])
     def test_a_block_or_map_that_is_not_a_table_reads_as_none(self, bundles):
         scope = _bundled({"bundles": bundles}).scope()
 
-        assert scope.settings_for("Bundle note").prefix == "b::"
+        assert scope.bundles["prep"].prefix == "b::"
         assert scope.applies_to(_SAMPLE)
 
-    def test_what_it_declares_not_parsing_raises_for_the_host_to_log(self):
-        with pytest.raises(ValidationError):
-            _bundled(bundles={"prep": {"prefix": {"not": "text"}}}).scope()
+    def test_what_it_declares_not_parsing_costs_that_bundle_its_defaults_alone(
+        self, caplog
+    ):
+        stored = {"prefix": "flat::", "bundles": {"prep": {"field_a": "Mine"}}}
+        resolver = _bundled(
+            stored,
+            bundles={"prep": {"prefix": {"not": "text"}}, "other": {"prefix": "o::"}},
+            bundle_of={"Bundle note": "prep", "Other note": "other"},
+        )
+
+        scope = resolver.scope()
+
+        # Its path runs on the feature's defaults under what the learner stored for it.
+        prep = scope.bundles["prep"]
+        assert (prep.prefix, prep.field_a) == (EchoSettings().prefix, "Mine")
+        assert scope.bundles["other"].prefix == "o::"
+        assert scope.settings.prefix == "flat::" and scope.applies_to(_SAMPLE)
+        assert "'prep' declares echo defaults that do not parse" in caplog.text
 
     def test_a_note_type_of_a_bundle_it_was_not_given_reads_the_sections(self):
         scope = _bundled(bundle_of={"Bundle note": "gone"}).scope()
 
         assert scope.bundle_of == {}
-        assert scope.settings_for("Bundle note").prefix == "p::"
+        assert scope.settings.prefix == "p::"
 
     def test_without_bundles_the_scope_has_none(self):
         scope = _resolver().scope()
 
         assert (scope.bundles, scope.bundle_of) == ({}, {})
-        assert scope.settings_for(_SAMPLE) is scope.settings
 
 
 class TestABundlesBlockWritten:

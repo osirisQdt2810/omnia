@@ -372,7 +372,7 @@ class TestABundleWithItsOwnStudyPath:
         write_member(root, "vocab", "Vocab")
         features = {
             "study_path": {
-                "settings": {"learned_share": 0.8},
+                "defaults": {"learned_share": 0.8},
                 "members": {"vocab": {"role": "learn"}},
             }
         }
@@ -400,6 +400,17 @@ class TestABundleWithItsOwnStudyPath:
         PanePages(course).samples()["sample:course"](FakeHost(lambda: []))
 
         assert made == [{"path": "course"}]
+
+    def test_the_pane_ids_the_feature_restates_are_the_windows(self):
+        """The feature imports no GUI code, so it restates how a sample's pane is named."""
+        from omnia.gui.shell.settings.page import SAMPLE_PANE_PREFIX
+        from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
+            _PANE_PREFIX,
+            DEFAULT_PANE,
+        )
+
+        assert _PANE_PREFIX == SAMPLE_PANE_PREFIX
+        assert DEFAULT_PANE == SAMPLE_PANE_PREFIX + "interview-prep"
 
     def test_a_save_on_its_pane_writes_its_own_settings(self, course):
         course._on_open_pane({"id": "sample:course"})

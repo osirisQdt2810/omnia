@@ -15,14 +15,12 @@ from omnia.gui.shell.settings.page import (
     SAMPLE_PANE_PREFIX,
     SYNC,
 )
+from omnia.plugins.samples.sample import FeatureDeclarations, StudyPathFeature
 
 if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
 
 logger = get_logger()
-
-#: The sample feature whose map a sample's pane draws (its id, persisted: ADR-010).
-_STUDY_PATH = "study_path"
 
 
 class PanePages:
@@ -81,13 +79,13 @@ class PanePages:
     def samples(self) -> dict[str, Any]:
         """Each sample whose pane draws a page under its body (a sample feature's: Study
         Path's map), and how to build it; keyed by the sample's pane id."""
-        samples = self._window._samples
         return {
             SAMPLE_PANE_PREFIX
             + sample.id: functools.partial(
-                self.study_path, path=samples.settings_bundle(sample, _STUDY_PATH)
+                self.study_path,
+                path=FeatureDeclarations.settings_owner(StudyPathFeature, sample),
             )
-            for sample in samples.framed_samples()
+            for sample in self._window._samples.framed_samples()
         }
 
     def study_path(self, host: FrameHost, path: str = "") -> EmbeddedPage:

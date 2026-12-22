@@ -659,7 +659,7 @@ def course(tmp_path) -> SampleCatalog:
     write_member(root, "vocab", "Vocab")
     features = {
         "study_path": {
-            "settings": {"learned_share": 0.8},
+            "defaults": {"learned_share": 0.8},
             "members": {"vocab": {"role": "learn"}},
         }
     }
@@ -677,16 +677,12 @@ def course(tmp_path) -> SampleCatalog:
 
 
 class TestABundlesOwnSettings:
-    def test_only_a_bundle_declaring_them_has_them(self, course, catalog):
-        assert SamplePanes.settings_bundle(course.get("course"), "study_path") == (
-            "course"
-        )
-        assert SamplePanes.settings_bundle(course.get("plain"), "study_path") == ""
-        assert SamplePanes.settings_bundle(course.get("course"), "thread_view") == ""
-        assert (
-            SamplePanes.settings_bundle(catalog.get("interview-prep"), "study_path")
-            == ""
-        )
+    def test_interview_prep_declares_none_its_path_is_the_default(self, catalog):
+        from omnia.plugins.samples.sample import FeatureDeclarations, StudyPathFeature
+
+        prep = catalog.get("interview-prep")
+
+        assert FeatureDeclarations.settings_owner(StudyPathFeature, prep) == ""
 
     def test_its_pane_draws_them(self, course, tmp_path):
         payload = _panes(course, tmp_path).payload(course.get("course"))

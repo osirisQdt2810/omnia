@@ -14,8 +14,10 @@ stored), the declaration's ``note_type`` defaults (on the sample's own note type
 entry. Nothing is written: the stored keys are read as they are, whoever wrote them (ADR-010).
 
 A bundle may run the feature on its members with settings of its own (ADR-128): its declared
-``settings`` under the learner's block ``[<feature>].bundles.<bundle id>``. Its note types read
-those (:meth:`FeatureScope.settings_for`); every other note type reads the section's own.
+``defaults`` under the learner's block ``[<feature>].bundles.<bundle id>``. Its note types read
+those (:attr:`FeatureScope.bundles`, by :attr:`FeatureScope.bundle_of`); every other note type
+reads the section's own. A key the learner never set follows what the bundle declares, so a
+sample Update that changes a default moves it too.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -89,11 +91,6 @@ class FeatureScope:
         """``note_type``'s entry, or the fallback for a note type the feature is off on."""
         return self.entries.get(note_type, self.fallback)
 
-    def settings_for(self, note_type: str) -> PersistedModel:
-        """The feature-wide settings ``note_type`` runs with: its bundle's own, else the
-        section's."""
-        return self.bundles.get(self.bundle_of.get(note_type, ""), self.settings)
-
     @property
     def is_empty(self) -> bool:
         """True when the feature is on for no note type (it then needs no attaching)."""
@@ -122,7 +119,7 @@ class FeatureScopeResolver:
             stored: The feature's raw config section, as stored (unvalidated).
             legacy_enabled: The ``enabled`` flag stored for the plugin the feature used to be,
                 or None when none is stored.
-            bundles: Each installed bundle with settings of its own: its declared settings,
+            bundles: Each installed bundle with settings of its own: its declared defaults,
                 by bundle id.
             bundle_of: Which of those bundles each note type belongs to.
         """
@@ -140,9 +137,11 @@ class FeatureScopeResolver:
     def scope(self) -> FeatureScope:
         """The feature's settings and the entries of the note types it is on.
 
+        A bundle whose own settings do not parse costs that bundle alone (:meth:`bundle_settings`).
+
         Raises:
             pydantic.ValidationError: The feature-wide settings do not parse (the host logs it
-                and leaves that one feature off), or a bundle's declared ones do not.
+                and leaves that one feature off).
         """
         settings = self._feature.config_model.parse_obj(self._flat())
         entries = {
@@ -156,15 +155,17 @@ class FeatureScopeResolver:
         )
 
     def bundle_settings(self, bundle: str) -> PersistedModel:
-        """Bundle ``bundle``'s own settings: its declared ones under its stored block.
+        """Bundle ``bundle``'s own settings: its declared defaults under its stored block.
 
-        A stored block that does not parse is read as none (logged) and kept as it is, like an
-        entry: the bundle then runs on what it declares.
-
-        Raises:
-            pydantic.ValidationError: What the bundle declares does not parse (shipped data).
+        Never raises, so one bundle cannot take the feature off every other note type: a
+        stored block that does not parse is read as none (logged) and kept as it is, like an
+        entry, and the bundle then runs on what it declares; declared defaults that do not
+        parse are read as none (:meth:`readable_defaults`), and the bundle then runs on the
+        feature's defaults under its stored block.
         """
-        declared = self._bundles.get(bundle, {})
+        declared = self.readable_defaults(
+            self._feature, bundle, self._bundles.get(bundle, {})
+        )
         stored = self._stored_bundles().get(bundle)
         model = self._feature.config_model
         settings: PersistedModel
@@ -179,8 +180,27 @@ class FeatureScopeResolver:
                     self._feature.id,
                     bundle,
                 )
-        settings = model.parse_obj(dict(declared))
+        settings = model.parse_obj(declared)
         return settings
+
+    @staticmethod
+    def readable_defaults(
+        feature: type[SampleFeature], bundle: str, declared: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """``declared``, bundle ``bundle``'s own defaults for ``feature``; none when they do
+        not parse with its model (logged): shipped data gone wrong must cost that one bundle
+        its defaults, never the feature on every other note type (ADR-128)."""
+        try:
+            feature.config_model.parse_obj(dict(declared))
+        except ValidationError:
+            logger.warning(
+                "sample_library: %r declares %s defaults that do not parse; its note "
+                "types run on the feature's defaults",
+                bundle,
+                feature.id,
+            )
+            return {}
+        return dict(declared)
 
     def rows(self) -> dict[str, PersistedModel]:
         """The effective entry, ``enabled`` resolved, of every declared or stored note type.

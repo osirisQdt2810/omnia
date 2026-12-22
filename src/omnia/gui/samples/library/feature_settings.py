@@ -17,8 +17,9 @@ every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
   collection does not list, and a key this build does not draw, survive;
 * nothing is written when the section would no longer parse.
 
-On the pane of a bundle that declares the feature's settings itself (ADR-128), the form edits
-that bundle's own settings: it opens on what the bundle declares under the learner's block
+On the pane of a bundle that declares the feature's defaults itself (ADR-128,
+:meth:`~omnia.plugins.samples.sample.FeatureDeclarations.settings_owner`), the form edits that
+bundle's own settings: it opens on what the bundle declares under the learner's block
 ``[<feature>].bundles.<bundle id>``, and a save merges the changed keys into that block. Its
 members' switches are note type entries like any other.
 
@@ -52,11 +53,13 @@ from omnia.plugins.samples.sample.scope import (
     BUNDLES_KEY,
     ENABLED_KEY,
     NOTE_TYPES_KEY,
+    FeatureScopeResolver,
     merged_bundles,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+    from omnia.plugins.samples.library.catalog import Sample
 
 #: The heading over the settings that are the same on every note type.
 EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")
@@ -95,7 +98,7 @@ class FeatureSettings:
         feature: type[SampleFeature],
         declarations: FeatureDeclarations,
         config: Any,
-        bundle: str = "",
+        sample: Optional[Sample] = None,
     ) -> None:
         """Read the feature's current state.
 
@@ -103,15 +106,23 @@ class FeatureSettings:
             feature: The sample feature.
             declarations: What the installed samples declare (and the stored state).
             config: The config repository (``raw_section`` / ``update_section``).
-            bundle: The bundle whose pane draws the form; when it declares the feature's
-                settings itself, the form edits those (installed or not), else the shared.
+            sample: The sample whose pane draws the form; a bundle declaring the feature's
+                defaults has the form edit its own settings (installed or not), any other
+                (or none) the shared ones.
         """
         self.feature = feature
         self._config = config
         self._resolver = declarations.resolver(feature)
-        self._declared = declarations.own_settings(feature, bundle) if bundle else {}
         #: The bundle whose own settings the form edits; ``""``: the shared ones.
-        self.bundle = bundle if self._declared else ""
+        self.bundle = FeatureDeclarations.settings_owner(feature, sample)
+        # Read as the path runs on them: defaults that do not parse are none (ADR-128).
+        self._declared = (
+            FeatureScopeResolver.readable_defaults(
+                feature, self.bundle, FeatureDeclarations.own_defaults(feature, sample)
+            )
+            if sample is not None and self.bundle
+            else {}
+        )
         schema = schema_from_model(feature.config_model)
         self._map = next(
             f for f in schema if f.key == NOTE_TYPES_KEY and f.kind == KIND

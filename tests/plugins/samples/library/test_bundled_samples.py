@@ -70,6 +70,18 @@ def catalog():
     return SampleCatalog(SHIPPED)
 
 
+def _declared_defaults() -> list:
+    """Each shipped bundle's own defaults for a feature (ADR-128), as a test case."""
+    return [
+        pytest.param(
+            decl.feature_id, dict(decl.defaults), id=f"{sample.id}-{decl.feature_id}"
+        )
+        for sample in SampleCatalog(SHIPPED).samples(include_hidden=True)
+        for decl in sample.manifest.features
+        if decl.defaults
+    ]
+
+
 class TestTheShippedLibrary:
     def test_nothing_shipped_is_broken(self, catalog):
         assert catalog.broken == {}
@@ -1172,3 +1184,17 @@ class TestSettingsBlocks:
         assert "setTimeout(IV.showAnswer,1000)" not in source
         assert "s>=120" not in source and "},500);" not in source
         assert "right ? 900 : 2200" not in source
+
+
+class TestEveryBundlesOwnDefaultsParse:
+    """A bundle's ``features.<id>.defaults`` is read with the feature's own model only once
+    installed; one that does not parse costs the learner that course's settings (ADR-128).
+    """
+
+    @pytest.mark.parametrize(("feature_id", "defaults"), _declared_defaults())
+    def test_with_the_features_own_model(self, feature_id, defaults):
+        from omnia.plugins.samples.sample.registry import registered_sample_features
+
+        feature = registered_sample_features()[feature_id]
+
+        feature.config_model.parse_obj(defaults)
