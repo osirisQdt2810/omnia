@@ -8,7 +8,11 @@
  *
  * Drawn from `window.__MS`, what Python baked in (form.MemoryStagesForm.payload): the note
  * types Memory Stages manages and the settings every note type shares, in the learner's units.
- * Each note type is one block, asked for with `note_type` the first time it is shown. Every
+ * The note types are the kit's list (gui/shell/kit/web/note-type-list.js), each row with the
+ * icon buttons the settings window's Note types popover has: On/Off (a note type switched off
+ * keeps its setup, Memory Stages does not run on it; saved with the page's edit), Copy to (the
+ * kit's picker, copy-picker.js: `copy`) and ✕. A click on a row opens its block. Each note type
+ * is one block, asked for with `note_type` the first time it is shown. Every
  * group of settings is a `Title ›` that folds, its rows indented under it. A setting's name opens
  * its explanation in a panel of the page (`help`); the Terms button and the terms in an
  * explanation open guide pages (`guide-link`).
@@ -248,6 +252,9 @@
   // The unlock settings every note type shares (hold back, unlocked first): drawn once, and
   // moved into the Unlocking group of the block on screen.
   const sharedUnlock = el("div", "ms-shared-rows");
+  // The listed note types switched off (their row's On/Off), as a set: saved with the edit.
+  const off = {};
+  (P.noteTypes.off || []).forEach(function (name) { off[name] = true; });
   const noteTypes = noteTypeList({
     collection: P.noteTypes.collection,
     chosen: P.noteTypes.chosen,
@@ -257,11 +264,112 @@
       empty: ui.note_types_empty, remove: ui.note_types_remove,
       missingSuffix: ui.missing_suffix, missingTip: ui.note_types_missing_tip,
       hint: ui.note_types_hint,
+      on: t("On here", "Bật ở đây"),
+      turnOff: t("On here: turn off", "Đang bật ở đây: tắt"),
+      turnOn: t("Off here: turn on", "Đang tắt ở đây: bật"),
+      copy: t("Copy to…", "Sao chép sang…"),
+    },
+    actions: {
+      isOn: function (name) { return !off[name]; },
+      onSwitch: function (name) {
+        if (off[name]) { delete off[name]; } else { off[name] = true; }
+        saver.now();
+      },
+      onCopy: function (name, button) { pressCopy(name, button); },
     },
     onSelect: showEditor,
     onChange: function () { saver.now(); },
   });
   listCard.appendChild(noteTypes.node);
+
+  // --- Copy to ---------------------------------------------------------------------------
+  // The open Copy to… picker (the kit's OmniaCopyPicker), if any.
+  let copying = null;
+
+  /**
+   * Copy to… on a note type's row: the collection's other note types, each saying whether it
+   * has a setup of its own (toggled from the same button).
+   * @param {string} name The note type whose setup is copied.
+   * @param {!Element} button Its row's Copy to button.
+   */
+  function pressCopy(name, button) {
+    if (copying) {
+      const again = copying.anchor === button;
+      copying.close();
+      if (again) { return; }
+    }
+    const stored = P.noteTypes.stored || [];
+    const picker = new OmniaCopyPicker(button, {
+      title: t("Copy {name}'s setup to…", "Sao chép thiết lập của {name} sang…", {name: name}),
+      targets: P.noteTypes.collection.filter(function (n) { return n !== name; })
+        .map(function (n) { return {label: n, stored: stored.indexOf(n) >= 0}; }),
+      words: {
+        dialog: t("Copy to", "Sao chép sang"),
+        search: t("Search…", "Tìm kiếm…"),
+        searchLabel: t("Search", "Tìm kiếm"),
+        empty: t("No other note type to copy to.", "Không có note type nào khác."),
+        stored: t("Has its own setup: a copy replaces it",
+          "Đã có thiết lập riêng: sao chép sẽ thay thế"),
+        fresh: t("Not set up yet", "Chưa thiết lập"),
+        ask: function (label) {
+          return t("{name} already has its own Memory Stages setup. Replace it?",
+            "{name} đã có thiết lập Memory Stages riêng. Thay thế nó?", {name: label});
+        },
+        replace: t("Replace", "Thay thế"),
+        cancel: t("Cancel", "Hủy"),
+      },
+      copy: function (target, replace, shown) { copySetup(name, target, replace, shown); },
+      onClose: function () {
+        if (copying === picker) { copying = null; }
+      },
+    });
+    copying = picker;
+  }
+
+  /**
+   * Copy `name`'s stored setup onto `target` (`copy`), after what waits to be saved is saved:
+   * one with a setup of its own is replaced only after "Replace?", and the page is drawn anew
+   * on the note type copied to.
+   * @param {string} name
+   * @param {{label: string}} target
+   * @param {boolean} replace The learner said Replace.
+   * @param {!OmniaCopyPicker} shown
+   */
+  function copySetup(name, target, replace, shown) {
+    saver.flush(function (kept) {
+      // A change the save refused is still on screen, and said: copying the stored setup now
+      // would quietly drop it when the page is drawn on the target.
+      if (!kept) {
+        shown.close();
+        return;
+      }
+      send("copy", {from: name, to: target.label, replace: replace}, function (res) {
+        const host = window.omniaHost;
+        if (!res) { return; }
+        if (res.exists) {
+          shown.ask(target);
+          return;
+        }
+        shown.close();
+        if (res.error) {
+          if (host) { host.refused(res.error); } else { say(res.error); }
+          return;
+        }
+        const done = t("Memory Stages setup copied to {name}",
+          "Đã sao chép thiết lập Memory Stages sang {name}", {name: res.copied});
+        if (host) { host.saved(done, res.warning || ""); }
+        // A window of its own says it in its status line, once drawn on the target.
+        const notice = host ? "" : [done, res.warning || ""].filter(Boolean).join(" · ");
+        send("revert", {note_type: target.label, tabs: chosenTabs, notice: notice}, null);
+      });
+    });
+  }
+
+  /** @param {string} words Said in the page's status line (no settings window around it). */
+  function say(words) {
+    status.textContent = words;
+    status.hidden = false;
+  }
 
   /**
    * Show `name`'s block (asking Python for it the first time), or say none is selected.

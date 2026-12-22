@@ -8,93 +8,10 @@
    * type shares, moved into whichever block is on screen), one tab per card template (its
    * panel: part 3), the check line, and the card template's journey preview. The check is asked
    * for as the block is changed (`checks`); a finding about one swap pair is shown under that
-   * pair, the rest at the top of the block. "Copy this setup to…" copies the block's stored
-   * setup onto another note type of the collection (`copy`, after what waits to be saved is
-   * saved); one managed already is replaced only after "Replace?", and the page is drawn anew on
-   * the note type copied to.
+   * pair, one about a setting (`row`: the answer field) in small text under that setting, the
+   * rest at the top of the block. The note type's name is its row in the list on the left
+   * (part 1), which also copies its setup (Copy to) and switches it on or off.
    */
-
-  /**
-   * "Copy this setup to…": a pick of the collection's other note types, and the question asked
-   * when the one picked is managed already.
-   * @param {string} name The note type of the block.
-   * @return {!Element}
-   */
-  function copyControl(name) {
-    const box = el("div", "ms-copy");
-    const others = (P.noteTypes.collection || []).filter(function (n) { return n !== name; });
-    const ask = el("div", "ms-copy-ask");
-    ask.setAttribute("role", "alert");
-    ask.hidden = true;
-    const pick = select(
-      [{value: "", label: t("Copy this setup to…", "Sao chép thiết lập này sang…")}].concat(
-        others.map(function (n) { return {value: n, label: n}; })),
-      "", t("Copy this setup to", "Sao chép thiết lập này sang"),
-      function (target) { if (target) { copy(target, false); } }
-    );
-    box.appendChild(pick);
-    box.appendChild(ask);
-
-    /**
-     * @param {string} target
-     * @param {boolean} replace The learner said Replace.
-     */
-    function copy(target, replace) {
-      ask.hidden = true;
-      saver.flush(function (kept) {
-        // A change the save refused is still on screen, and said: copying the stored setup
-        // now would quietly drop it when the page is drawn on the target.
-        if (!kept) {
-          pick.value = "";
-          return;
-        }
-        send("copy", {from: name, to: target, replace: replace}, function (res) {
-          pick.value = "";
-          const host = window.omniaHost;
-          if (!res) { return; }
-          if (res.error) {
-            if (host) { host.refused(res.error); } else { say(res.error); }
-            return;
-          }
-          if (res.exists) {
-            question(target);
-            return;
-          }
-          const done = t("Memory Stages setup copied to {name}",
-            "Đã sao chép thiết lập Memory Stages sang {name}", {name: res.copied});
-          if (host) { host.saved(done, res.warning || ""); }
-          // A window of its own says it in its status line, once drawn on the target.
-          const notice = host ? "" : [done, res.warning || ""].filter(Boolean).join(" · ");
-          send("revert", {note_type: target, tabs: chosenTabs, notice: notice}, null);
-        });
-      });
-    }
-
-    /** @param {string} target A note type managed already: replace its setup? */
-    function question(target) {
-      ask.textContent = "";
-      ask.appendChild(el("span", "ms-copy-question", t(
-        "{name} already has its own Memory Stages setup. Replace it?",
-        "{name} đã có thiết lập Memory Stages riêng. Thay thế nó?", {name: target})));
-      const yes = el("button", "ms-btn ms-copy-replace", t("Replace", "Thay thế"));
-      yes.type = "button";
-      yes.addEventListener("click", function () { copy(target, true); });
-      const no = el("button", "ms-btn ms-copy-cancel", t("Cancel", "Hủy"));
-      no.type = "button";
-      no.addEventListener("click", function () { ask.hidden = true; });
-      ask.appendChild(yes);
-      ask.appendChild(no);
-      ask.hidden = false;
-    }
-
-    /** @param {string} words Said in the block when no settings window is around it. */
-    function say(words) {
-      ask.textContent = words;
-      ask.hidden = false;
-    }
-
-    return box;
-  }
 
   /**
    * @param {!Object} data What Python sent (form.MemoryStagesForm.note_type).
@@ -104,13 +21,13 @@
     const state = {thresholds: {}, penalties: {}, templates: {}};
     // Who follows the thresholds as they are edited (a template's swaps linked to Type).
     const onThresholds = [];
-    // The check's findings about one swap pair, and each pair list's drawing of them.
-    const findings = {pairs: []};
+    // The check's findings about one swap pair or one setting, and each pair list's and each
+    // setting's drawing of them.
+    const findings = {pairs: [], rows: []};
     const pairDrawers = {};
+    const rowDrawers = {};
     const node = el("div", "ms-card ms-editor");
     const top = el("div", "ms-editor-head");
-    top.appendChild(el("h2", "ms-card-title", data.name));
-    top.appendChild(copyControl(data.name));
     const checks = el("ul", "ms-checks");
     checks.setAttribute("aria-label", ui.checks_title);
     top.appendChild(checks);
@@ -118,7 +35,7 @@
 
     const fieldOptions = [{value: "", label: ui.field_none}].concat(
       data.fields.map(function (f) { return {value: f, label: f}; }));
-    const names = data.templates.map(function (t) { return t.name; });
+    const names = data.templates.map(function (template) { return template.name; });
 
     // When each form is asked: one line per kind; the cue score penalties folded under them.
     const forms = group(data.name + "\u001fforms", ui.group_forms_asked);
@@ -226,7 +143,7 @@
     let selected = null;
     const env = {data: data, state: state, fieldOptions: fieldOptions, names: names,
       edited: function (now) { edited(now); }, findings: findings, pairDrawers: pairDrawers,
-      onThresholds: onThresholds};
+      rowDrawers: rowDrawers, onThresholds: onThresholds};
 
     data.templates.forEach(function (template) {
       counts[template.name] = template.cards || [0, 0];
@@ -259,22 +176,28 @@
     /**
      * A template's status: always open (●), open in some notes (🔓, with how many), or waiting
      * for the template it opens after (🔒). Its icon on its tab, the whole sentence in the
-     * tab's tooltip and, for the selected tab, on the line under the strip.
+     * tab's tooltip and, for the selected tab, on the line under the strip: its words, then the
+     * tab's icon ("Always open ●").
      * @param {string} name
      * @return {{icon: string, count: string, words: string}}
      */
     function statusOf(name) {
       const after = state.templates[name].unlocks_after;
-      if (!after) { return {icon: "●", count: "", words: ui.status_open}; }  // i18n: keep
+      const said = function (words, icon) { return words + " " + icon; };
+      if (!after) {
+        return {icon: "●", count: "", words: said(ui.status_open, "●")};  // i18n: keep
+      }
       const open = counts[name][0];
       const all = counts[name][1];
       const words = ui.status_waits.replace("{template}", after);
-      if (!open) { return {icon: "🔒", count: "", words: words}; }  // i18n: keep (a symbol)
+      if (!open) {
+        return {icon: "🔒", count: "", words: said(words, "🔒")};  // i18n: keep (a symbol)
+      }
       return {
         icon: "🔓",  // i18n: keep (a symbol)
         count: open + "/" + all,  // i18n: keep (a count)
-        words: words + " · " + ui.status_open_count.replace("{open}", open)
-          .replace("{total}", all),
+        words: said(words + " · " + ui.status_open_count.replace("{open}", open)
+          .replace("{total}", all), "🔓"),  // i18n: keep (a symbol)
       };
     }
 
@@ -376,14 +299,17 @@
     }
 
     /**
-     * The check: a finding about one swap pair under that pair, the rest at the top; a tab
-     * whose setup has a blocking finding is marked.
-     * @param {!Array<{text: string, blocks: boolean, pair: ?Object, template: string}>} found
+     * The check: a finding about one swap pair under that pair, one about a setting under that
+     * setting, the rest at the top; a tab whose setup has a blocking finding is marked.
+     * @param {!Array<{text: string, blocks: boolean, pair: ?Object, row: (string|undefined),
+     *     template: string}>} found
      */
     function drawChecks(found) {
       checks.textContent = "";
       findings.pairs = found.filter(function (item) { return !!item.pair; });
+      findings.rows = found.filter(function (item) { return !item.pair && !!item.row; });
       Object.keys(pairDrawers).forEach(function (key) { pairDrawers[key](); });
+      Object.keys(rowDrawers).forEach(function (key) { rowDrawers[key](); });
       blocked = {};
       found.forEach(function (item) {
         const name = item.template || (item.pair && item.pair.template);
@@ -393,7 +319,7 @@
         checks.appendChild(el("li", "ms-ok", ui.checks_none));
       }
       found.forEach(function (item) {
-        if (!item.pair) {
+        if (!item.pair && !item.row) {
           checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
         }
       });

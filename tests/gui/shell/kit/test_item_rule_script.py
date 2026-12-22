@@ -22,6 +22,10 @@ _LABELS = {
     "check": "Check",
     "checked": "Checked.",
     "missing": "Not on this computer.",
+    "input": "Input:",
+    "output": "Output:",
+    "none": "(nothing)",
+    "another": "Another sample",
 }
 
 _PAGE = """
@@ -31,7 +35,7 @@ window.clearTimeout = function (id) { if (id) { timers[id - 1] = null; } };
 function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb) { cb(); } }); }
 const checks = [];
 const changes = [];
-let answer = {ok: true, problems: [], rule: null, results: []};
+let answer = {ok: true, problems: [], rule: null, samples: []};
 function editor(rule, stored) {
   const title = document.createElement("span");
   title.textContent = "Items";
@@ -130,14 +134,14 @@ class TestTheRegex:
         typed, before, after, shown = _run(
             run_in_page,
             "answer = {ok: true, problems: ['Two notes matched nothing'],"
-            " results: ['a; b → a · b']};"
+            " samples: [{input: 'a; b', output: ['a', 'b']}]};"
             "const node = editor({mode: 'regex', pattern: '', flags: 'i'}, {});"
             "const box = node.querySelector('.omnia-ir-pattern');"
             "box.value = '[^;]'; fire(box, 'input'); box.value = '[^;]+'; fire(box, 'input');"
             "out.push(changes.map(function (c) { return c; }));"
             "out.push(checks.length); tick(); out.push(checks);"
             "out.push([node.querySelectorAll('.omnia-ir-problem').map(function (l) {"
-            " return l.textContent; }), node.querySelector('.omnia-ir-results').children"
+            " return l.textContent; }), node.querySelector('.omnia-ir-output').children"
             ".map(function (l) { return l.textContent; })]);",
         )
 
@@ -148,7 +152,76 @@ class TestTheRegex:
         ]
         assert before == 0
         assert after == [{"mode": "regex", "pattern": "[^;]+"}]
-        assert shown == [["Two notes matched nothing"], ["a; b → a · b"]]
+        assert shown == [["Two notes matched nothing"], ["a", "b"]]
+
+
+class TestTheSample:
+    """One sample of the check at a time: Input (the field, as text), Output (its items)."""
+
+    _ANSWER = (
+        "answer = {ok: true, problems: [], samples: ["
+        " {input: '<b>tough</b>; hardy', output: ['tough', 'hardy']},"
+        " {input: 'brave', output: []},"
+        " {input: 'calm; still', output: ['calm', 'still']}]};"
+        "const node = editor({mode: 'regex', pattern: ''}, {});"
+        "const box = node.querySelector('.omnia-ir-pattern');"
+        "box.value = '[^;]+'; fire(box, 'input'); tick();"
+        "const sample = node.querySelector('.omnia-ir-sample');"
+        "function shown() { const items = sample.querySelector('.omnia-ir-output');"
+        " const none = sample.querySelector('.omnia-ir-none');"
+        " return [sample.querySelectorAll('.omnia-ir-sample-label').map(function (l) {"
+        "  return l.textContent; }), sample.querySelector('.omnia-ir-input').textContent,"
+        " items ? items.children.map(function (l) { return l.textContent; }) : null,"
+        " none ? none.textContent : null]; }"
+    )
+
+    def test_it_shows_the_first_sample_as_input_then_output(self, run_in_page):
+        hidden, first = _run(
+            run_in_page,
+            self._ANSWER + "out.push(sample.hidden); out.push(shown());",
+        )
+
+        # The field's whole text, its markup as text; then an item a line.
+        assert hidden is False
+        assert first == [
+            ["Input:", "Output:"],
+            "<b>tough</b>; hardy",
+            ["tough", "hardy"],
+            None,
+        ]
+
+    def test_another_shows_the_next_sample_and_cycles(self, run_in_page):
+        named, second, third, again = _run(
+            run_in_page,
+            self._ANSWER + "const next = sample.querySelector('.omnia-ir-next');"
+            "out.push([next.textContent, next.getAttribute('aria-label')]);"
+            "fire(next, 'click'); out.push(shown());"
+            "fire(sample.querySelector('.omnia-ir-next'), 'click'); out.push(shown()[1]);"
+            "fire(sample.querySelector('.omnia-ir-next'), 'click'); out.push(shown()[1]);",
+        )
+
+        assert named == ["↻", "Another sample"]
+        # A sample the rule found nothing in says so.
+        assert second == [["Input:", "Output:"], "brave", None, "(nothing)"]
+        assert third == "calm; still"
+        assert again == "<b>tough</b>; hardy"
+
+    def test_one_sample_offers_no_other_and_none_hides_it(self, run_in_page):
+        one, none = _run(
+            run_in_page,
+            "answer = {ok: true, problems: [], samples: [{input: 'a', output: ['a']}]};"
+            "const node = editor({mode: 'regex', pattern: ''}, {});"
+            "const box = node.querySelector('.omnia-ir-pattern');"
+            "box.value = 'a'; fire(box, 'input'); tick();"
+            "const sample = node.querySelector('.omnia-ir-sample');"
+            "out.push([sample.hidden, !!sample.querySelector('.omnia-ir-next')]);"
+            "answer = {ok: true, problems: [], samples: []};"
+            "box.value = 'b'; fire(box, 'input'); tick();"
+            "out.push(sample.hidden);",
+        )
+
+        assert one == [False, False]
+        assert none is True
 
 
 class TestThePython:
@@ -158,7 +231,7 @@ class TestThePython:
         opened, posted, stored, said = _run(
             run_in_page,
             "answer = {ok: true, problems: [], rule: {mode: 'python', code: 'my-items'},"
-            " results: ['x']};"
+            " samples: [{input: 'x', output: ['x']}]};"
             "const node = editor({mode: 'python', code: 'old'}, {source: 'class Old: pass',"
             " missing: false});"
             "const code = node.querySelector('.omnia-ir-code');"
@@ -177,7 +250,7 @@ class TestThePython:
     def test_a_failing_check_changes_nothing_and_says_why(self, run_in_page):
         changed, problems = _run(
             run_in_page,
-            "answer = {ok: false, problems: ['No class found'], rule: null, results: []};"
+            "answer = {ok: false, problems: ['No class found'], rule: null, samples: []};"
             "const node = editor({mode: 'python', code: ''}, {});"
             "fire(node.querySelector('.omnia-ir-check'), 'click');"
             "out.push(changes.length);"
@@ -191,7 +264,7 @@ class TestThePython:
     def test_code_this_computer_lacks_is_said_until_a_check_passes(self, run_in_page):
         before, after = _run(
             run_in_page,
-            "answer = {ok: true, problems: [], rule: {mode: 'python', code: 'x'}, results: []};"
+            "answer = {ok: true, problems: [], rule: {mode: 'python', code: 'x'}, samples: []};"
             "const node = editor({mode: 'python', code: 'x'}, {source: '', missing: true});"
             "function notice() { const n = node.querySelector('.omnia-ir-missing');"
             " return n && !n.hidden ? n.textContent : null; }"
@@ -208,7 +281,7 @@ class TestWhatIsSaid:
         before, after = _run(
             run_in_page,
             "answer = {ok: true, problems: [], rule: {mode: 'python', code: 'x'},"
-            " results: []};"
+            " samples: []};"
             "const node = editor({mode: 'python', code: ''}, {});"
             "fire(node.querySelector('.omnia-ir-check'), 'click');"
             "const said = node.querySelector('.omnia-ir-said');"
@@ -234,7 +307,7 @@ class TestLateAnswers:
             "const box = built.node.querySelector('.omnia-ir-pattern');"
             "box.value = 'a'; fire(box, 'input'); tick();"
             "box.value = 'ab'; fire(box, 'input');"
-            "later({ok: true, problems: ['stale'], results: []});"
+            "later({ok: true, problems: ['stale'], samples: []});"
             "out.push(built.node.querySelectorAll('.omnia-ir-problem').length);",
         )
 
@@ -253,7 +326,7 @@ class TestLateAnswers:
             "fire(node.querySelector('.omnia-ir-check'), 'click');"
             "fire(seg(node, 'Auto'), 'click');"
             "later({ok: true, problems: ['late'], rule: {mode: 'python', code: 'x'},"
-            " results: []});"
+            " samples: []});"
             "out.push(changes);"
             "out.push(node.querySelectorAll('.omnia-ir-problem').length);",
         )
@@ -273,8 +346,8 @@ class TestLateAnswers:
             "const box = built.node.querySelector('.omnia-ir-pattern');"
             "box.value = 'a'; fire(box, 'input'); tick();"
             "box.value = 'ab'; fire(box, 'input'); tick();"
-            "waiting[1]({ok: true, problems: ['new'], results: []});"
-            "waiting[0]({ok: true, problems: ['old'], results: []});"
+            "waiting[1]({ok: true, problems: ['new'], samples: []});"
+            "waiting[0]({ok: true, problems: ['old'], samples: []});"
             "out.push(built.node.querySelectorAll('.omnia-ir-problem').map(function (l) {"
             " return l.textContent; }));",
         )

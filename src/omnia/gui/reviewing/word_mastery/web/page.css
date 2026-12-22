@@ -22,7 +22,6 @@
   min-width: 0; padding: 12px 14px 14px; border-radius: var(--r-group);
   background: var(--surface); border: 1px solid var(--group-line);
 }
-.ms-card-title { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
 .ms-sub-title { margin: 0; font-size: var(--t-body); font-weight: 650; }
 
 /* The note types, beside the selected one's editor. */
@@ -122,13 +121,10 @@ select:disabled { opacity: .5; }
   .ms-types, .ms-thresholds, .ms-editor-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* One note type's block: thresholds, cue penalties, a row per card template. */
+/* One note type's block: its check line at the top, thresholds, cue penalties, a row per card
+   template. */
 .ms-editor { display: flex; flex-direction: column; gap: 10px; }
 .ms-editor-head { display: flex; flex-direction: column; gap: 4px; }
-/* "Copy this setup to…" under the block's name, and its "Replace?" question. */
-.ms-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.ms-copy-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--t-help); }
-.ms-copy-ask[hidden] { display: none; }
 .ms-checks .ms-block { color: var(--danger, #c0392b); }
 .ms-checks .ms-block::marker { color: var(--danger, #c0392b); }
 .ms-penalties > summary { cursor: pointer; padding: 6px 0; }
@@ -185,6 +181,12 @@ select:disabled { opacity: .5; }
 .ms-control { flex-wrap: wrap; }
 .ms-global { display: flex; flex-direction: column; }
 .ms-global > .ms-row:first-child { border-top: 0; }
+/* What the check says of a setting (the answer field), one line of small text right under it,
+   like a field's hint: muted, red when it stops a save. */
+.ms-field-hints { margin: -2px 0 4px; }
+.ms-field-hints[hidden] { display: none; }
+.ms-field-hint { margin: 0; font-size: var(--t-help); line-height: 1.42; color: var(--fg-muted); }
+.ms-field-hint--blocks { color: var(--danger, #c0392b); }
 /* A finding about one swap pair, in small text under that pair. */
 .ms-pair-checks { margin: 0 0 2px; padding-left: 18px; }
 .ms-pair-checks[hidden] { display: none; }

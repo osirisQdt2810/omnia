@@ -19,9 +19,11 @@ answers the page's ops:
 * ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
   window of its own beside a page that is a window itself);
-* ``save`` — the check, then the write, sent as each change is made;
-* ``copy`` — one note type's setup copied onto another (``{from, to, replace}``), after the same
-  check on the target; one managed already answers ``{exists}`` until asked with ``replace``;
+* ``save`` — the check, then the write, sent as each change is made (a note type's row's On/Off
+  too: the edit says which listed note types are switched off);
+* ``copy`` — one note type's setup copied onto another (``{from, to, replace}``) from its row's
+  Copy to, after the same check on the target; one managed already answers ``{exists}`` until
+  asked with ``replace``;
 * ``revert`` — the page drawn anew from what is stored (after the settings window's Undo put
   back what a save replaced).
 
@@ -51,8 +53,10 @@ from omnia.gui.reviewing.word_mastery.journey import JourneyPreview
 from omnia.gui.reviewing.word_mastery.level_two import ItemPreview
 from omnia.gui.shell.kit.assets import (
     auto_save,
+    copy_picker,
     item_rule,
     note_type_list,
+    popup_layer,
     read_asset,
     script_safe,
     with_i18n,
@@ -353,23 +357,37 @@ class MemoryStagesPage(EmbeddedPage):
 def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in.
 
-    The shared note type list (``gui/shell/kit/web/note-type-list.*``), the rule editor of a
-    Level 2 answer (``gui/shell/kit/web/item-rule.*``) and the saving as it changes
-    (``gui/shell/kit/web/auto-save.js``) come before the page's own.
+    The shared note type list (``gui/shell/kit/web/note-type-list.*``, with its row buttons), its
+    rows' Copy to (``gui/shell/kit/web/copy-picker.*``, after the popup layer it draws in), the
+    rule editor of a Level 2 answer (``gui/shell/kit/web/item-rule.*``) and the saving as it
+    changes (``gui/shell/kit/web/auto-save.js``) come before the page's own.
     """
-    list_css, list_js = note_type_list()
-    rule_css, rule_js = item_rule()
+    sheets = [
+        note_type_list()[0],
+        copy_picker()[0],
+        item_rule()[0],
+        read_asset(__file__, "web", "page.css"),
+    ]
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style("word_mastery", "Reviewing").hue,
-        css=with_tokens(
-            "\n".join([list_css, rule_css, read_asset(__file__, "web", "page.css")])
-        ),
+        css=with_tokens("\n".join(sheets)),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(
-            with_sender("\n".join([list_js, rule_js, auto_save(), page_script()]))
-        ),
+        js=document_script(),
     )
+
+
+def document_script() -> str:
+    """The document's whole script: the kit's pieces, then the page's own, in Omnia's language."""
+    scripts = [
+        note_type_list()[1],
+        popup_layer(),
+        copy_picker()[1],
+        item_rule()[1],
+        auto_save(),
+        page_script(),
+    ]
+    return with_i18n(with_sender("\n".join(scripts)))
 
 
 def page_script() -> str:

@@ -20,6 +20,10 @@ must have data in the notes (a note that leaves it empty keeps the original fiel
 also renders each group on a few notes (:class:`~.render_trial.RenderTrial`): a group that
 breaks the card or blanks its front blocks.
 
+The answer field's own emptiness has codes of its own (``answer_empty_all``, which blocks, and
+``answer_empty_some``): a card whose note leaves it empty is not asked, and the page says so in
+small text under the answer field (:attr:`SetupWarning.row`), not with the swaps' wording.
+
 Level 2 (ADR-110): a target's field must be a field of the note type (``field_missing``, which
 blocks), a Regex rule must compile (``regex_invalid``, which blocks), and a target that lists no
 item in any note checked is said (``level_two_no_items``).
@@ -73,6 +77,7 @@ BLOCKING = frozenset(
         "swap_to_answer",
         "kind_in_markup",
         "field_empty_all",
+        "answer_empty_all",
         "unlock_cycle",
         "render_failed",
         "front_empty",
@@ -94,6 +99,8 @@ _FRONT_PAIR = frozenset(
 )
 _BACK_PAIR = frozenset({"swap_not_on_back", "back_render_failed"})
 _EITHER_PAIR = frozenset({"field_empty_all", "field_empty_some", "field_missing"})
+#: The findings the page shows under the answer field, as a line of small text.
+_UNDER_ANSWER = frozenset({"answer_empty_all", "answer_empty_some"})
 #: Findings that say on which side they were found (``side``).
 _SIDED = frozenset({"kind_differs", "kind_in_markup"})
 _SWAP_LISTS = ("front_swaps", "back_swaps")
@@ -128,6 +135,17 @@ class SetupWarning:
     def blocks(self) -> bool:
         """The setup cannot work as written: a change that brings this about is not saved."""
         return self.code in BLOCKING
+
+    @property
+    def row(self) -> str:
+        """The setting the page shows this finding under, as small text (``answer_field``), or
+        "" for one shown with a swap pair or at the top of the block."""
+        return "answer_field" if self.code in _UNDER_ANSWER else ""
+
+    def shown_in_place(self, setup: NoteTypeSetup) -> bool:
+        """The page shows this finding where it applies (under its pair or its setting), so a
+        callout over the page need not say it again."""
+        return bool(self.row) or self.pair(setup) is not None
 
     def pair(self, setup: NoteTypeSetup) -> dict[str, str] | None:
         """The swap pair this finding is about, or None for a finding about no one pair.
@@ -360,27 +378,32 @@ class SetupChecks:
         return found
 
     def empty_fields(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """A field asked for (or swapped in) is empty in every note checked, or in some."""
-        names = [spec.answer_field]
-        names += [
+        """The answer field, or a field swapped in, is empty in every note checked, or in some.
+
+        The answer field's are its own codes (``answer_empty_*``): a note that leaves it empty
+        is not asked. A swapped-in field's (``field_empty_*``): such a note keeps the original
+        field. The answer field swapped in too (both ways, on the back) is said once, as the
+        answer.
+        """
+        swapped = [
             name
             for row in self._rows((*spec.front_swaps, *spec.back_swaps))
             for _source, name in row.mapping()
+            if name != spec.answer_field
         ]
-        found = []
-        for name in dict.fromkeys(n for n in names if n):
-            if name not in self.model.fields or not self.notes:
-                continue
-            empty = sum(1 for note in self.notes if not self._filled(note, name))
-            if empty == len(self.notes):
-                found.append(
-                    SetupWarning.of("field_empty_all", template=spec.name, field=name)
-                )
-            else:
-                found += self._share(
-                    "field_empty_some", spec, name, empty, len(self.notes), 0.0
-                )
+        found = self._empty(spec, spec.answer_field, "answer_empty")
+        for name in dict.fromkeys(n for n in swapped if n):
+            found += self._empty(spec, name, "field_empty")
         return found
+
+    def _empty(self, spec: TemplateSpec, name: str, code: str) -> list[SetupWarning]:
+        """``name`` empty in every note checked (``<code>_all``) or in some (``_some``)."""
+        if not name or name not in self.model.fields or not self.notes:
+            return []
+        empty = sum(1 for note in self.notes if not self._filled(note, name))
+        if empty == len(self.notes):
+            return [SetupWarning.of(f"{code}_all", template=spec.name, field=name)]
+        return self._share(f"{code}_some", spec, name, empty, len(self.notes), 0.0)
 
     def choices(self, spec: TemplateSpec) -> list[SetupWarning]:
         """The choices field is unreadable in too many of the notes that fill it."""

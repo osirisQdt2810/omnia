@@ -688,8 +688,8 @@ TEXT = HelpText(
         "field_none": "(none)",
         "choices_auto": "(other notes' answers)",
         "always_open": "● always open",
-        "status_open": "● Always open",
-        "status_waits": "🔒 Opens when {template} is secure",
+        "status_open": "Always open",
+        "status_waits": "Opens when {template} is secure",
         "status_open_count": "{open} of {total} notes open",
         "templates_title": "Card templates",
         "group_asking": "Asking",
@@ -757,6 +757,10 @@ TEXT = HelpText(
         ),
         "check_code": "Check",
         "code_checked": "Checked and saved on this computer.",
+        "rule_input": "Input:",
+        "rule_output": "Output:",
+        "rule_nothing": "(nothing)",
+        "rule_another": "Another sample",
         "group_ladder": "Ladder",
         "move_up_after": "Move up after",
         "move_down_after": "Move down after",
@@ -829,6 +833,14 @@ TEXT = HelpText(
         "warn_field_empty_some": (
             "{template}: “{field}” is empty in {percent} % of the notes checked "
             "({count} of {total}); those notes keep the original field."
+        ),
+        "warn_answer_empty_all": (
+            "“{field}” is empty in every note checked: pick the field that holds the answer, "
+            "or (none)."
+        ),
+        "warn_answer_empty_some": (
+            "“{field}” is empty in {count} of {total} notes checked; Memory Stages asks "
+            "nothing on those cards."
         ),
         "warn_mask_unmatched": (
             "{template}: the answer is not found in “{field}” in {percent} % of "

@@ -6,12 +6,14 @@
  * [Auto | Custom] on the row's line; Custom shows [Regex | Python] under it, indented on a guide
  * line: a regular expression, checked on real notes a moment after the typing stops, or the
  * learner's own Python class, opened on its stored code (else the skeleton to fill in) and
- * checked when Check is pressed. A check's problems and its results ("sample → a · b") are
- * listed under it. A Python rule is stored only once its check passes: what the check answers
- * (`{mode: "python", code}`) becomes the rule. Code the stored rule names but this computer
- * lacks is said above the editor. Only the latest check's answer counts: one that comes back
- * after another check, or after a mode was picked, is dropped. Picking a mode keeps the rule's
- * other keys.
+ * checked when Check is pressed. A check's problems are listed under it, then one of the samples
+ * it checked: its Input (the field's whole text, markup shown as text; for an Answer part, one
+ * item) and its Output (the items read, or the answer part), with ↻ to show the next sample
+ * (cycling through them). A Python rule is stored only once its check passes: what the check
+ * answers (`{mode: "python", code}`) becomes the rule. Code the stored rule names but this
+ * computer lacks is said above the editor. Only the latest check's answer counts: one that comes
+ * back after another check, or after a mode was picked, is dropped. Picking a mode keeps the
+ * rule's other keys.
  *
  * The page owns the words (`labels`), the row's name (`title`, an element it builds: a link to
  * its explanation, or a plain label), the sending of a check (`check`) and what a change means
@@ -26,9 +28,10 @@
  *     `kind` is `items` or `answer_part`; `rule` the stored rule (`{mode: "auto"}`,
  *     `{mode: "regex", pattern}`, `{mode: "python", code}`); `stored` the Python rule's code and
  *     whether this computer lacks it; `labels` {name, auto, custom, how, regex, python,
- *     placeholder, check, checked, missing}; `check(posted, done)` sends a rule to be checked
- *     and calls `done` with the answer (`{ok, problems, rule, results}`); `onChange(rule, now)`
- *     is told the rule that replaces the stored one (`now`: a whole change, not a keystroke).
+ *     placeholder, check, checked, missing, input, output, none, another}; `check(posted,
+ *     done)` sends a rule to be checked and calls `done` with the answer (`{ok, problems, rule,
+ *     samples: [{input, output: [...]}]}`); `onChange(rule, now)` is told the rule that
+ *     replaces the stored one (`now`: a whole change, not a keystroke).
  * @return {{node: !Element}}
  */
 function omniaItemRule(options) {
@@ -53,7 +56,11 @@ function omniaItemRule(options) {
   var node = make("div", "omnia-ir");
   var said = make("span", "omnia-ir-said");
   var problems = make("ul", "omnia-ir-problems");
-  var results = make("ul", "omnia-ir-results");
+  // The samples the last check answered with, and the one shown.
+  var samples = [];
+  var at = 0;
+  var sample = make("div", "omnia-ir-sample");
+  sample.hidden = true;
 
   /** One choice of two, pressed in place, named `name`; `onPick` hears another one picked. */
   function segmented(choices, value, name, onPick) {
@@ -85,14 +92,47 @@ function omniaItemRule(options) {
 
   function show(out) {
     problems.textContent = "";
-    results.textContent = "";
+    samples = out && Array.isArray(out.samples) ? out.samples : [];
+    at = 0;
+    drawSample();
     if (!out) { return; }
     (out.problems || []).forEach(function (problem) {
       problems.appendChild(make("li", "omnia-ir-problem", problem));
     });
-    (out.results || []).forEach(function (result) {
-      results.appendChild(make("li", null, result));
-    });
+  }
+
+  /**
+   * The sample shown: "Input:" and what went in, as text; "Output:" and what came out, an item
+   * a line (or the page's word for nothing); ↻ beside Input shows the next one, when there is.
+   */
+  function drawSample() {
+    sample.textContent = "";
+    sample.hidden = !samples.length;
+    if (!samples.length) { return; }
+    var shown = samples[at] || {};
+    var head = make("div", "omnia-ir-sample-head");
+    head.appendChild(make("span", "omnia-ir-sample-label", labels.input));
+    if (samples.length > 1) {
+      var next = make("button", "omnia-ir-next", "↻");  // i18n: keep (a symbol)
+      next.type = "button";
+      next.setAttribute("aria-label", labels.another || "");
+      next.addEventListener("click", function () {
+        at = (at + 1) % samples.length;
+        drawSample();
+      });
+      head.appendChild(next);
+    }
+    sample.appendChild(head);
+    sample.appendChild(make("div", "omnia-ir-input", shown.input || ""));
+    sample.appendChild(make("div", "omnia-ir-sample-label", labels.output));
+    var output = Array.isArray(shown.output) ? shown.output : [];
+    if (!output.length) {
+      sample.appendChild(make("p", "omnia-ir-none", labels.none));
+      return;
+    }
+    var items = make("ul", "omnia-ir-output");
+    output.forEach(function (item) { items.appendChild(make("li", null, item)); });
+    sample.appendChild(items);
   }
 
   function check(posted, then) {
@@ -204,7 +244,7 @@ function omniaItemRule(options) {
       })));
     if (way === "regex") { regexBox(inner); } else { pythonBox(inner); }
     inner.appendChild(problems);
-    inner.appendChild(results);
+    inner.appendChild(sample);
     node.appendChild(inner);
   }
 

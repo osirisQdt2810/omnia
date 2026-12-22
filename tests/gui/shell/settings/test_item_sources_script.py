@@ -60,7 +60,8 @@ const replies = {
   "item-preview": {sources: [
     {field: "Back", count: 7, items: ["brave", "bold", "daring", "fearless", "plucky", "gutsy", "game"]},
     {field: "Gone", count: 0, items: []}]},
-  "item-rule": {ok: true, problems: [], rule: null, results: ["a; b → a · b"]},
+  "item-rule": {ok: true, problems: [], rule: null,
+    samples: [{input: "a; b", output: ["a", "b"]}]},
 };
 let changes = 0;
 document.body.addEventListener("change", function () { changes += 1; });
@@ -258,6 +259,22 @@ class TestTheEdits:
             }
         ]
         assert read == {"mode": "regex", "pattern": "[^,]+"}
+
+    def test_a_check_shows_its_sample_in_the_settings_words(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "const card = cards()[0];"
+            "fire(card.querySelector('.omnia-isrc-toggle'), 'click');"
+            "const box = bodyOf(card).querySelector('.omnia-ir-pattern');"
+            "box.value = 'x'; fire(box, 'input'); tick();"
+            "const sample = bodyOf(card).querySelector('.omnia-ir-sample');"
+            "out.push([sample.hidden, sample.querySelectorAll('.omnia-ir-sample-label')"
+            ".map(function (l) { return l.textContent; }),"
+            " sample.querySelector('.omnia-ir-input').textContent,"
+            " sample.querySelectorAll('li').map(function (l) { return l.textContent; })]);",
+        )
+
+        assert shown == [False, ["Input:", "Output:"], "a; b", ["a", "b"]]
 
     def test_a_refused_check_shows_its_error(self, run_in_page):
         (problems,) = _run(

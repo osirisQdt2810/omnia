@@ -298,7 +298,7 @@ class SettingsDialog(WebDialog):
 
     def _feature(self, plugin: FeaturePlugin) -> FeatureModel:
         custom = plugin.has_custom_config_dialog()
-        count, own_page = NoteTypeListing.badge(plugin, self._manager.config)
+        count = NoteTypeListing.badge(plugin, self._manager.config)
         return FeatureModel(
             id=plugin.id,
             name=plugin.name or plugin.id,
@@ -317,7 +317,6 @@ class SettingsDialog(WebDialog):
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
             note_type_count=count,
-            own_note_type_page=own_page,
         )
 
     def _status_line(self, plugin_id: str) -> str:

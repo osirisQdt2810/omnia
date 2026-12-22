@@ -1,21 +1,30 @@
 /**
- * @fileoverview The note types a settings page manages: a list of the chosen ones, each with its
- * ×, and a box that adds one of the collection's others by name. Shared by the pages that keep
- * settings per note type (Memory Stages, Note Maintenance), prepended to their own script by
- * their builder; the decisions are the same as gui/shell/kit/note_type_selection.py's.
+ * @fileoverview The note types a settings page manages: a list of the chosen ones, and a box that
+ * adds one of the collection's others by name. Shared by the pages that keep settings per note
+ * type (Memory Stages, Note Maintenance), prepended to their own script by their builder; the
+ * decisions are the same as gui/shell/kit/note_type_selection.py's.
  *
- * The chosen ones are listed in the collection's order, then the ones it lacks (renamed,
- * deleted, another device's), marked: their settings are kept. A typed name is added when it is
- * one of the others exactly (any case), or the only one containing what was typed.
+ * Each row has the icon buttons of the settings window's Note types popover (row-action.js,
+ * which must come before it): ✕ removes it; a page that offers them (`actions`) also gets On/Off
+ * (a row switched off is greyer) and Copy to, on the note types the collection has. A click on
+ * the row's name selects it. The chosen ones are listed in the collection's order, then the ones
+ * it lacks (renamed, deleted, another device's), marked: their settings are kept. A typed name is
+ * added when it is one of the others exactly (any case), or the only one containing what was
+ * typed.
  */
 
 /**
  * Draw a note type list.
  * @param {{collection: !Array<string>, chosen: !Array<string>, missing: !Array<string>,
  *     texts: {title: string, search: string, add: string, empty: string, remove: string,
- *     missingSuffix: string, missingTip: string, hint: string},
+ *     missingSuffix: string, missingTip: string, hint: string, on: (string|undefined),
+ *     turnOff: (string|undefined), turnOn: (string|undefined), copy: (string|undefined)},
+ *     actions: ({isOn: function(string): boolean, onSwitch: function(string),
+ *     onCopy: function(string, !Element)}|undefined),
  *     onSelect: function(?string), onChange: function()}} options What to list, its words,
- *     and who is told when the selected note type or the list changes.
+ *     the On/Off and Copy to a page offers (`onSwitch` is told before the row is drawn again;
+ *     `onCopy` is handed the button pressed), and who is told when the selected note type or
+ *     the list changes.
  * @return {{node: !Element, ordered: function(): !Array<string>, select: function(?string),
  *     selected: function(): ?string}}
  */
@@ -74,6 +83,37 @@ function noteTypeList(options) {
     return collection.filter(function (name) { return chosen.indexOf(name) < 0; });
   }
 
+  /**
+   * A row's icon buttons: On/Off and Copy to (a page's `actions`, on a note type the
+   * collection has), then ✕.
+   * @param {string} name
+   * @return {!Element}
+   */
+  function buttons(name) {
+    const acts = make("div", "omnia-nt-acts");
+    const actions = options.actions;
+    if (actions && !missing.has(name)) {
+      const on = actions.isOn(name);
+      const power = omniaRowAction("omnia-nt-switch", OMNIA_ROW_ICONS.power,
+        on ? texts.turnOff : texts.turnOn, function () {
+          actions.onSwitch(name);
+          draw();
+        });
+      // A toggle's name stays put; aria-pressed says its state (the tip says both).
+      power.setAttribute("aria-label", texts.on);
+      power.setAttribute("aria-pressed", String(on));
+      acts.appendChild(power);
+      const copy = omniaRowAction("omnia-nt-copy", OMNIA_ROW_ICONS.copy, texts.copy,
+        function (button) { actions.onCopy(name, button); });
+      copy.setAttribute("aria-haspopup", "dialog");
+      copy.setAttribute("aria-expanded", "false");
+      acts.appendChild(copy);
+    }
+    acts.appendChild(omniaRowAction("omnia-nt-remove ntl-item-remove", OMNIA_ROW_ICONS.remove,
+      texts.remove, function () { remove(name); }));
+    return acts;
+  }
+
   function draw() {
     list.textContent = "";
     ordered().forEach(function (name) {
@@ -84,13 +124,12 @@ function noteTypeList(options) {
       pick.type = "button";
       pick.setAttribute("role", "option");
       if (missing.has(name)) { item.setAttribute("data-state", "missing"); }
+      if (options.actions && !missing.has(name) && !options.actions.isOn(name)) {
+        item.setAttribute("data-off", "true");
+      }
       pick.addEventListener("click", function () { select(name); });
-      const drop = make("button", "ntl-item-remove", "×");  // i18n: keep (a symbol)
-      drop.type = "button";
-      drop.setAttribute("aria-label", texts.remove);
-      drop.addEventListener("click", function () { remove(name); });
       item.appendChild(pick);
-      item.appendChild(drop);
+      item.appendChild(buttons(name));
       list.appendChild(item);
     });
     empty.hidden = chosen.length > 0;

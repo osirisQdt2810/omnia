@@ -1,0 +1,57 @@
+/* A popover of note type rows (copy-picker.js's "Copy to…", and the settings window's Note
+   types popover, which draws its rows with the same classes): drawn in a popup layer of its
+   own (popup-layer.js), on Omnia's design tokens. */
+.omnia-nt-layer {
+  position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: var(--z-menu, 1000);
+}
+@keyframes omnia-nt-fade {
+  from { opacity: 0; }
+}
+.omnia-nt-pop {
+  position: fixed; top: 0; left: 0; width: 320px; max-width: calc(100vw - 16px);
+  padding: 10px; color: var(--fg); background: var(--popover);
+  border: 1px solid var(--hairline-strong); border-radius: var(--r-group);
+  box-shadow: var(--shadow-pop); animation: omnia-nt-fade var(--dur) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .omnia-nt-pop { animation: none; }
+}
+.omnia-nt-pop-title {
+  margin: 0 2px 8px; font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
+}
+.omnia-nt-search {
+  box-sizing: border-box; width: 100%; height: 30px; margin-bottom: 6px; padding: 0 10px;
+  font: inherit; color: var(--fg); border-radius: var(--r-ctl);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-nt-search:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.omnia-nt-list { max-height: 240px; overflow-y: auto; margin-bottom: 8px; }
+.omnia-nt-row {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 4px 4px 8px;
+  border-radius: 6px;
+}
+.omnia-nt-row[data-opens] { cursor: pointer; }
+.omnia-nt-row:hover { background: var(--hover); }
+.omnia-nt-row[hidden] { display: none; }
+.omnia-nt-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.omnia-nt-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.omnia-nt-row-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
+}
+.omnia-nt-row-note { font-size: var(--t-help); color: var(--fg-muted); }
+/* A card's row sits under its note type's, indented (ADR-098). */
+.omnia-nt-row--card { margin-left: 18px; }
+.omnia-nt-empty { margin: 2px 4px 6px; font-size: var(--t-help); color: var(--fg-muted); }
+/* "Replace …?": the question wraps, its two buttons beside it. */
+.omnia-nt-replace-question { white-space: normal; }
+.omnia-nt-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  height: 28px; padding: 0 12px; border-radius: var(--r-ctl); cursor: pointer;
+  font: inherit; font-weight: 500; white-space: nowrap; color: var(--fg);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-nt-btn:hover { background: var(--surface-2); }
+.omnia-nt-btn-primary, .omnia-nt-btn-primary:hover {
+  color: var(--on-accent); border-color: transparent; background: var(--accent);
+}
+.omnia-nt-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -210,21 +210,21 @@ class NoteTypeListing:
         }
 
     @staticmethod
-    def badge(plugin: Component, repo: ConfigRepository) -> tuple[Optional[int], bool]:
-        """What ``plugin``'s header button says: ``(count, own page)``.
+    def badge(plugin: Component, repo: ConfigRepository) -> Optional[int]:
+        """What ``plugin``'s header button says: how many scopes (note types and cards) have
+        settings of their own.
 
-        ``count`` is how many scopes (note types and cards) have settings of their own, or None
-        when the plugin offers none per note type (no button). A plugin that keeps a page of its
-        own for them (``own_note_type_page``, Memory Stages) gets the button with no count, and
-        that page wins over any flagged field.
+        None when it has no button: the plugin offers nothing per note type, or keeps its note
+        types on a page of its own (``own_note_type_page``, Memory Stages), whose own list wins
+        over any flagged field.
         """
         if getattr(plugin, "own_note_type_page", False):
-            return None, True
+            return None
         model = getattr(plugin, "config_model", None)
         if model is None or not NoteTypeSettings.overridable_keys(model):
-            return None, False
+            return None
         overrides = NoteTypeOverrides.of_section(repo.raw_section(plugin.id))
-        return len(overrides.entries()), False
+        return len(overrides.entries())
 
     def _stored_ids(self) -> list[str]:
         """Every note type with a stored scope (its own, or a card's), in stored order."""

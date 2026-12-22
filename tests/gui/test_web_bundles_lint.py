@@ -69,6 +69,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.intelligence.settings.document as ai_html
     import omnia.gui.intelligence.smart_notes.document as sn_html
     import omnia.gui.shell.settings.document as settings_html
+    from omnia.gui.reviewing.word_mastery import page as memory_stages
     from omnia.gui.shell.assistant.document import AssistantDocument
     from omnia.gui.shell.kit.assets import (
         info_marker,
@@ -98,6 +99,9 @@ def _bundles() -> dict[str, str]:
                 {"thread": [], "pending": None, "share": True, "suggestions": []}
             )
         ),
+        # With the kit's note type list, its row buttons and Copy to, the rule editor and the
+        # saving as it changes.
+        "memory_stages.js": memory_stages.document_script(),
         # With the shared ⓘ (gui/shell/kit/web/info-marker.js) its settings carry.
         "cultivation.js": with_i18n(
             with_sender(

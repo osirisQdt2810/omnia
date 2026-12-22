@@ -111,11 +111,42 @@ def note_type_list() -> tuple[str, str]:
     """The shared note type list (``web/note-type-list.*``): its sheet, and its script.
 
     A page that keeps settings per note type (Memory Stages, Note Maintenance) puts both before
-    its own: the list of the chosen note types, each with its ×, and the box that adds another.
+    its own: the list of the chosen note types, each with its icon buttons (✕, and On/Off and
+    Copy to where the page offers them), and the box that adds another. Each carries the row
+    buttons it is drawn with (:func:`row_actions`) in front of its own.
+    """
+    actions_css, actions_js = row_actions()
+    return (
+        actions_css + "\n" + read_asset(__file__, "web", "note-type-list.css"),
+        actions_js + "\n" + read_asset(__file__, "web", "note-type-list.js"),
+    )
+
+
+def row_actions() -> tuple[str, str]:
+    """A note type row's icon buttons (``web/row-action.*``): sheet, script.
+
+    ``omniaRowAction(kind, icon, name, act)`` and its icons (``OMNIA_ROW_ICONS``): Edit, On/Off,
+    Copy to and ✕, each named by Omnia's own tooltip. The settings window's Note types popover
+    draws its rows' buttons with it, and so does :func:`note_type_list` (which carries it).
     """
     return (
-        read_asset(__file__, "web", "note-type-list.css"),
-        read_asset(__file__, "web", "note-type-list.js"),
+        read_asset(__file__, "web", "row-action.css"),
+        read_asset(__file__, "web", "row-action.js"),
+    )
+
+
+def copy_picker() -> tuple[str, str]:
+    """The "Copy to…" popover (``web/copy-picker.*``): sheet, script.
+
+    ``new OmniaCopyPicker(anchor, options)``: a popover of where a note type's settings can be
+    copied, a "Replace …?" asked of one with its own, worded by the page, which sends the copy.
+    The sheet also draws the settings window's Note types popover, whose rows share its
+    classes. The page puts the popup layer before the script (:func:`model_source` carries it,
+    else :func:`popup_layer`).
+    """
+    return (
+        read_asset(__file__, "web", "copy-picker.css"),
+        read_asset(__file__, "web", "copy-picker.js"),
     )
 
 

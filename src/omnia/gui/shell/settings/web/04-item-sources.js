@@ -186,12 +186,14 @@
             "Đã kiểm tra và lưu trên máy tính này."),
           missing: t("This code is not on this computer: the field is read the Auto way here.",
             "Code này không có trên máy tính này: ở đây field được đọc theo cách tự động."),
+          input: t("Input:", "Đầu vào:"), output: t("Output:", "Đầu ra:"),
+          none: t("(nothing)", "(không có gì)"), another: t("Another sample", "Mẫu khác"),
         },
         check: function (posted, done) {
           send("note-type", {id: scope.id, action: "item-rule", noteType: scope.noteType,
             card: scope.card, key: field.key, field: item.table.field || "", kind: kind,
             rule: posted, items: item.table.items || {mode: "auto"}}, function (out) {
-            done(out && out.error ? {ok: false, problems: [out.error], results: []} : out);
+            done(out && out.error ? {ok: false, problems: [out.error], samples: []} : out);
           });
         },
         onChange: function (next) {

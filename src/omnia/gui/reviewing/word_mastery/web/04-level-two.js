@@ -75,7 +75,7 @@
     const open = {};
 
     function freeId() {
-      const taken = two.targets.map(function (t) { return t.id; });
+      const taken = two.targets.map(function (target) { return target.id; });
       return "abcdefghijklmnopqrstuvwxyz".split("").filter(function (c) {  // i18n: keep (ids)
         return taken.indexOf(c) < 0;
       })[0];
@@ -221,6 +221,8 @@
           placeholder: kind === "items" ? ui.regex_items_placeholder :
             ui.regex_answer_placeholder,
           check: ui.check_code, checked: ui.code_checked, missing: ui.code_missing,
+          input: ui.rule_input, output: ui.rule_output, none: ui.rule_nothing,
+          another: ui.rule_another,
         },
         check: function (posted, done) {
           send("rule_check", {name: env.data.name, template: template.name, kind: kind,

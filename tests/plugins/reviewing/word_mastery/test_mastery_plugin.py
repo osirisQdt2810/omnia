@@ -262,6 +262,70 @@ class TestAnswer:
         assert ops == []
 
 
+class TestANoteTypeSwitchedOff:
+    """Listed but switched off (its row's On/Off): its setup is kept, Memory Stages does not
+    run on its cards: no form, no unlocking."""
+
+    #: Vocab asking its Typed cards for "Word", and its Synonym cards opening after them.
+    ASKING = {
+        "enabled": True,
+        "templates": {
+            "Typed": {"answer_field": "Word"},
+            "Synonym": {"unlocks_after": "Typed"},
+        },
+    }
+
+    @staticmethod
+    def _enabled(running: bool):
+        instance = WordMasteryPlugin()
+        entry = {**TestANoteTypeSwitchedOff.ASKING}
+        if not running:
+            entry["running"] = False
+        ctx = _ctx(note_types={"Vocab": entry})
+        instance.on_enable(ctx)
+        return instance, ctx
+
+    @pytest.fixture
+    def off_plugin(self, gui_hooks, col, ops):
+        instance, ctx = self._enabled(running=False)
+        yield instance
+        instance.on_disable(ctx)
+
+    def test_its_cards_get_no_form(self, gui_hooks, col, ops, monkeypatch):
+        monkeypatch.setattr(
+            anki_compat, "card_note_fields", lambda _card: {"Word": "resilient"}
+        )
+        card = col.add(1, 1, "Typed", ctype=2, ivl=30, stability=30.0)
+        for running, asked in ((True, True), (False, False)):
+            instance, ctx = self._enabled(running)
+
+            assert (instance._plan_for(card) is not None) is asked
+            instance.on_disable(ctx)
+
+    def test_answering_a_prerequisite_sweeps_nothing(
+        self, off_plugin, col, gui_hooks, ops
+    ):
+        card = col.add(
+            1, 7, "Typed", ctype=2, ivl=30, stability=30.0, days_since_review=30
+        )
+        ops.clear()
+
+        gui_hooks.reviewer_did_answer_card.fire("reviewer", card, 3)
+
+        assert ops == []
+
+    def test_switched_on_again_it_runs(self, plugin, col, gui_hooks, ops):
+        # The fixture's plugin runs on the same entry with no switch stored.
+        card = col.add(
+            1, 7, "Typed", ctype=2, ivl=30, stability=30.0, days_since_review=30
+        )
+        ops.clear()
+
+        gui_hooks.reviewer_did_answer_card.fire("reviewer", card, 3)
+
+        assert len(ops) == 1
+
+
 class TestLifecycle:
     def test_enable_schedules_one_full_sweep(self, gui_hooks, col, ops):
         instance = WordMasteryPlugin()

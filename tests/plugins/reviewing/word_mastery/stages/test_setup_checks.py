@@ -147,6 +147,12 @@ class TestBlocking:
         found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
         assert "field_empty_all" in _codes(found)
 
+    def test_answer_empty_all_is_the_answer_fields_own(self):
+        notes = [{**note, "Front": ""} for note in _NOTES]
+        found = _run(_card2(), notes=notes)
+        assert _codes(found) == ["answer_empty_all"]
+        assert found[0].blocks and found[0].row == "answer_field"
+
     def test_every_blocking_code_is_tested_here(self):
         assert {
             "field_missing",
@@ -155,6 +161,7 @@ class TestBlocking:
             "swap_to_answer",
             "kind_in_markup",
             "field_empty_all",
+            "answer_empty_all",
             # The trial render's (stages/render_trial.py, tested there).
             "render_failed",
             "front_empty",
@@ -198,6 +205,25 @@ class TestWarnings:
         found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
         assert _codes(found) == ["field_empty_some"]
         assert dict(found[0].params)["percent"] == 20 and not found[0].blocks
+        # A swapped-in field's: shown under its pair, not under a setting.
+        assert found[0].row == ""
+
+    def test_answer_empty_some_counts_the_notes_and_sits_under_the_answer_field(self):
+        notes = [{**_NOTES[0], "Front": ""}, *_NOTES[1:]]
+        found = _run(_card2(), notes=notes)
+        assert _codes(found) == ["answer_empty_some"]
+        params = dict(found[0].params)
+        assert (params["count"], params["total"], params["field"]) == (1, 5, "Front")
+        assert not found[0].blocks and found[0].row == "answer_field"
+
+    def test_the_answer_field_swapped_in_too_is_said_once_as_the_answer(self):
+        spec = TemplateSpec(
+            "Card 2",
+            answer_field="Front",
+            back_swaps=(SwapPair("Front", "Example", both=True),),
+        )
+        notes = [{**_NOTES[0], "Front": ""}, *_NOTES[1:]]
+        assert _codes(_run(spec, notes=notes)) == ["answer_empty_some"]
 
     def test_mask_unmatched(self):
         notes = [{**note, "Example": "Nothing to see."} for note in _NOTES]
@@ -273,6 +299,7 @@ class TestSentences:
         book = HelpBook.shipped()
         codes = {*BLOCKING} | {
             "field_empty_some",
+            "answer_empty_some",
             "mask_unmatched",
             "swap_not_on_front",
             "swap_not_on_back",
@@ -325,9 +352,19 @@ class TestTheFindingsPair:
         assert pair is not None and pair["to"] == "Front"
 
     def test_the_answer_field_empty_is_no_pairs(self):
-        assert self._pair("field_empty_all", template="Card 2", field="Front") is None
+        assert self._pair("answer_empty_all", template="Card 2", field="Front") is None
+        assert self._pair("answer_empty_some", template="Card 2", field="Front") is None
         found = self._pair("field_empty_some", template="Card 1", field="Audio 2")
         assert found is not None and found["side"] == "back_swaps"
+
+    def test_a_finding_under_its_pair_or_its_setting_is_shown_in_place(self):
+        def placed(code: str, **params) -> bool:
+            return SetupWarning.of(code, **params).shown_in_place(self.SETUP)
+
+        assert placed("answer_empty_some", template="Card 2", field="Front")
+        assert placed("field_empty_some", template="Card 1", field="Audio 2")
+        assert not placed("overlay_cloze")
+        assert not placed("choices_unreadable", template="Card 2", field="Back")
 
     def test_a_finding_about_no_pair_names_none(self):
         assert self._pair("overlay_cloze") is None
