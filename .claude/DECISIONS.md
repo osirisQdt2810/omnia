@@ -5943,3 +5943,28 @@ Every per-note-type feature already shares one scope map and one resolver (ADR-0
 - One manifest key per feature (rejected: four copies of the same parse and write).
 - Importing each feature's model in the library (rejected: ADR-019; the registry gives the model at install, the tests pin the keys).
 - Keeping "naming cards switches the note type off" for every feature (rejected: per-card Answer Grading marks would switch Answer Grading off on every other card; the switch is said with `off`).
+
+## ADR-130: A course bundle's guide has one tab per member; a member with no guide shows it (amends ADR-066, ADR-107)
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-066, ADR-107)
+
+### Context
+ADR-066 gives every guide the same four tabs (How to use, Watch out, When something looks wrong, Where), and under ADR-107 each member of a bundle keeps its own guide (Interview Prep's members do). The IELTS bundle's four members are the four skills of one course: four separate guides would repeat the same setup, Study Path and deck tree four times, while one guide in ADR-066's shape would bury each skill's method and cards in one long How to use tab.
+
+### Decision
+- **One tab per member.** A bundle whose members ship no guide of their own has one top-level tab per member, in the members' order, each named as the bundle's pane names that member (its `member_roles` title, EN and VI: Listening / Nghe, …). The first tab opens with the first step (install the bundle; switch on every grader) and anything the bundle must say first (IELTS: not affiliated with or endorsed by the IELTS partners). Every other ADR-066 rule holds: usage only, EN and VI with the same shape, steps in bold. Which sections a tab holds is the bundle guide's own (IELTS: how to learn the skill, then the cards in Anki).
+- **A member with no guide shows its bundle's.** `SamplePanes` (`_guide_of`) gives a member that ships no guide its bundle's guide, opened on the member's own tab (its index among the members), under the member's pane id and the bundle's title; its pane has a Guide button. A member with a guide of its own (Interview Prep's) is unchanged.
+- **Pinned by tests.** `test_bundled_samples._tabs` expects ADR-066's four tabs, or, for such a bundle, its members' role titles in order; the pane test checks each member opens on its tab.
+
+### Rationale
+The tab order is already the members' order and the tab names are already the pane's words for each member, so the guide, the pane and the member panes say the same thing in one place, with no new manifest key.
+
+### Consequences
+- (+) One course guide: the shared setup is written once and each skill gets a tab of its own.
+- (+) A learner who finds a member by search reads the right tab straight away.
+- (−) A bundle that mixes members with and without guides gets ADR-066's tabs: the one-tab-per-member shape applies only when no member ships a guide.
+
+### Alternatives considered
+- A guide per member (rejected: the install step, graders, Study Path and deck tree four times over).
+- A manifest key naming each member's tab (rejected: the members' order and role titles already say it).
