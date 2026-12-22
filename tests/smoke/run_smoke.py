@@ -1041,15 +1041,15 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
 
         # Memory Stages' settings page: drawn whether it runs or not, its editor and its
         # check answered from the throwaway collection.
-        stages = window._on_open_pane({"id": "word_mastery"})["embed"]
+        stages = window._on_open_pane({"id": "memory_stage"})["embed"]
         assert "window.__MS" in stages and "parent.omniaEmbed.send" in stages
         editor = window._on_embed(
             {
-                "id": "word_mastery",
+                "id": "memory_stage",
                 "message": "omnia:"
                 + _json.dumps(
                     {
-                        "plugin": "word_mastery",
+                        "plugin": "memory_stage",
                         "op": "note_type",
                         "data": {"name": "Basic"},
                     }
@@ -1150,7 +1150,7 @@ def _check_guides_in_panes_and_one_language(smoke: OmniaSmoke) -> None:
         window.close()
 
     dialogs = [
-        smoke.plugin("word_mastery").custom_config_dialog(smoke.repo, None),
+        smoke.plugin("memory_stage").custom_config_dialog(smoke.repo, None),
         open_plugin_guide(smoke.plugin("auto_flip"), None),
     ]
     for dialog in dialogs:

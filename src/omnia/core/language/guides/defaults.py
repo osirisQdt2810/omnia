@@ -1,7 +1,7 @@
 """The defaults a guide quotes, with the learner's own value beside one they have changed.
 
 A guide that quotes a setting's default names the setting in a hidden marker right after it:
-``(21 days by default)<!-- setting: word_mastery.unlock_stability_days -->`` in English,
+``(21 days by default)<!-- setting: memory_stage.unlock_stability_days -->`` in English,
 ``(mặc định 21 ngày)<!-- setting: … -->`` in Vietnamese. The in-app guide reader asks
 :class:`GuideDefaults` to add the learner's value after each marker whose setting they changed:
 ``(21 days by default) (yours: 14 days)``, ``(mặc định 21 ngày) (của bạn: 14 ngày)``. The note
@@ -50,7 +50,7 @@ class SettingMarker:
     """One marker on a page: the setting it names, and where it ends in the page's text.
 
     Attributes:
-        component: The component's id (``word_mastery``).
+        component: The component's id (``memory_stage``).
         field: The field of its config model (``unlock_stability_days``).
         before: The marker's line up to the marker (``… (21 days by default)``).
         end: Where the marker ends in the page's text.

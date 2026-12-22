@@ -19,7 +19,7 @@ from tests.plugins.samples.sample.interview_prep.study_path.path_fakes import (
     FakePathCollection,
 )
 
-_MASTERY = HoldMark("word_mastery", "omwl", "locked")
+_MEMORY_STAGE = HoldMark("memory_stage", "omwl", "locked")
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def col() -> FakePathCollection:
     return col
 
 
-_HOLDS = CardHolds([_MASTERY])
+_HOLDS = CardHolds([_MEMORY_STAGE])
 
 
 def _reader(col, holds=_HOLDS) -> PathReader:

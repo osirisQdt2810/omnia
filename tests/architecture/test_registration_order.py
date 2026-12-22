@@ -42,7 +42,7 @@ PINNED_FEATURES = [
     "smart_notes",
     "voice_answer",
     "word_lookup",
-    "word_mastery",
+    "memory_stage",
 ]
 PINNED_SAMPLE_FEATURES = ["thread_view", "study_path"]
 PINNED_LLM = ["gemini", "gemini_vertex", "openai", "openrouter", "openai_compatible"]

@@ -1274,7 +1274,7 @@ class TestRuntimeService:
         plugin.on_enable(ctx)
         runtime = services.lookup(RUNTIME_SERVICE)
 
-        # The name IS the contract: word_mastery asks for it by this string, never by import.
+        # The name IS the contract: memory_stage asks for it by this string, never by import.
         assert RUNTIME_SERVICE == "auto_flip.runtime"
         assert runtime is not None
         assert runtime.grades(card) is False  # every session starts suspended

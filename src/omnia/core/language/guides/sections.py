@@ -38,7 +38,7 @@ HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
 CODE = re.compile(r"(`+)(.+?)\1")
 LINK = re.compile(r'(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
 #: A hidden note in a guide's prose, such as the setting a default names
-#: (``(21 days by default)<!-- setting: word_mastery.unlock_stability_days -->``): never drawn by
+#: (``(21 days by default)<!-- setting: memory_stage.unlock_stability_days -->``): never drawn by
 #: the guide renderer, never indexed by the Assistant.
 COMMENT = re.compile(r"<!--.*?-->")
 

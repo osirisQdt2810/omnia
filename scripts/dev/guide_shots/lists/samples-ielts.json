@@ -678,7 +678,7 @@
       ],
       "crop": "card",
       "enable": [
-        "word_mastery"
+        "memory_stage"
       ]
     },
     {
@@ -989,10 +989,10 @@
         "pad": 12
       },
       "enable": [
-        "word_mastery"
+        "memory_stage"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "IELTS Writing": {
               "enabled": true,

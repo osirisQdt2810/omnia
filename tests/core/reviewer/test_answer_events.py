@@ -79,7 +79,7 @@ class TestReportsQuiz:
 
     def test_a_template_that_does_not(self):
         assert not reports_quiz("<div>{{Front}}</div>")
-        assert not reports_quiz('pycmd("omnia:word_mastery:score:1:1")')
+        assert not reports_quiz('pycmd("omnia:memory_stage:score:1:1")')
 
 
 @pytest.fixture

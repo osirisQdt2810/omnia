@@ -32,7 +32,7 @@ class UiLanguage:
     #: Raw JSON restated from their owners' models — pinned by a test against each (ADR-027).
     LEGACY = (
         ("guides", "language"),
-        ("word_mastery", "help_language"),
+        ("memory_stage", "help_language"),
         ("sample_library", "guide_language"),
     )
 

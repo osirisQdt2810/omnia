@@ -100,22 +100,22 @@ const navCultivation = make(side, "button", {class: "omnia-nav", "data-pane": "c
 // A feature whose page saves as it changes (Memory Stages): its callout above its frame, and the
 // hooks its page answers the window with.
 const stagesPane = make(main, "section",
-  {class: "omnia-pane", "data-pane": "word_mastery", "data-kind": "embedded"});
+  {class: "omnia-pane", "data-pane": "memory_stage", "data-kind": "embedded"});
 stagesPane.hidden = true;
 make(stagesPane, "h1", {});
 const stagesCallout = make(stagesPane, "div", {class: "omnia-callout omnia-pane-refused"});
 stagesCallout.hidden = true;
 make(stagesCallout, "span", {class: "omnia-callout-text"});
 const stagesFrame = make(stagesPane, "iframe",
-  {class: "omnia-embed-frame", "data-embed": "word_mastery"});
+  {class: "omnia-embed-frame", "data-embed": "memory_stage"});
 stagesFrame.srcdoc = "";
 const stagesPage = {flushed: 0, restored: 0, eval: function () {},
   omniaFlush: function (then) { this.flushed += 1; then(); },
   omniaRestored: function () { this.restored += 1; }};
 stagesFrame.contentWindow = stagesPage;
-const navStages = make(side, "button", {class: "omnia-nav", "data-pane": "word_mastery"});
+const navStages = make(side, "button", {class: "omnia-nav", "data-pane": "memory_stage"});
 function openStages() {
-  replies["open-pane"]["word_mastery"] = {embed: "<p>stages</p>"};
+  replies["open-pane"]["memory_stage"] = {embed: "<p>stages</p>"};
   fire(navStages, "click"); fire(stagesFrame, "load");
 }
 function theToast() { return document.getElementById("omnia-toast"); }
@@ -408,7 +408,7 @@ class TestAFramedPageThatSavesAsItChanges:
             run_in_page,
             page,
             "openStages();"
-            "window.omniaEmbed.saved('word_mastery', 'Vocab — saved', '');"
+            "window.omniaEmbed.saved('memory_stage', 'Vocab — saved', '');"
             "out.push(!theToast().hidden);"
             "out.push(theToast().querySelector('.omnia-toast-text').textContent);"
             "out.push(!theToast().querySelector('.omnia-toast-undo').hidden);"
@@ -422,8 +422,8 @@ class TestAFramedPageThatSavesAsItChanges:
             run_in_page,
             page,
             "openStages();"
-            "window.omniaEmbed.saved('word_mastery', 'Vocab — saved', 'looks wrong');"
-            "replies['undo-config'] = {id: 'word_mastery'};"
+            "window.omniaEmbed.saved('memory_stage', 'Vocab — saved', 'looks wrong');"
+            "replies['undo-config'] = {id: 'memory_stage'};"
             "fire(theToast().querySelector('.omnia-toast-undo'), 'click');"
             "out.push(ops().slice(-1)); out.push(stagesPage.restored);"
             "out.push([theToast().querySelector('.omnia-toast-text').textContent,"
@@ -438,9 +438,9 @@ class TestAFramedPageThatSavesAsItChanges:
             run_in_page,
             page,
             "openStages();"
-            "window.omniaEmbed.refused('word_mastery', 'Not saved — no main card type.');"
+            "window.omniaEmbed.refused('memory_stage', 'Not saved — no main card type.');"
             "out.push(!stagesCallout.hidden); out.push(stagesCallout.textContent);"
-            "window.omniaEmbed.refused('word_mastery', ''); out.push(stagesCallout.hidden);",
+            "window.omniaEmbed.refused('memory_stage', ''); out.push(stagesCallout.hidden);",
         )
 
         assert shown is True and words == "Not saved — no main card type."
@@ -453,7 +453,7 @@ class TestAFramedPageThatSavesAsItChanges:
             run_in_page,
             page,
             "openStages();"
-            "window.omniaEmbed.saved('word_mastery', 'Saved', 'Saved, but it looks wrong — x');"
+            "window.omniaEmbed.saved('memory_stage', 'Saved', 'Saved, but it looks wrong — x');"
             "out.push(!theToast().hidden);"
             "out.push([stagesCallout.hidden, stagesCallout.textContent]);",
         )

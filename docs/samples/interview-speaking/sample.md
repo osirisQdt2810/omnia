@@ -209,7 +209,7 @@
     "en": "guide.md",
     "vi": "guide.vi.md"
   },
-  "word_mastery": {
+  "memory_stage": {
     "templates": {
       "Ask": {
         "answer_field": "Answer",

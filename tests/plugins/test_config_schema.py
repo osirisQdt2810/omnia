@@ -15,14 +15,14 @@ from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
-from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
-from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+from omnia.plugins.reviewing.memory_stage import MemoryStagePlugin
+from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
 
 _CASES = [
     (AutoFlipPlugin, AutoFlipSettings),
     (AnswerGradingPlugin, AnswerGradingSettings),
     (OverdueGuardPlugin, OverdueGuardSettings),
-    (WordMasteryPlugin, WordMasterySettings),
+    (MemoryStagePlugin, MemoryStageSettings),
 ]
 
 

@@ -224,7 +224,7 @@ leaves the waiting one open.
 **What it is**
 
 On a day the card a released card waits for is shaky, the released card is, if due today, [buried](../glossary/README.md#buried) until tomorrow; nothing is
-rescheduled. Shaky means its chance of recall is under **Hold back below** (80% by default)<!-- setting: word_mastery.hold_below -->,
+rescheduled. Shaky means its chance of recall is under **Hold back below** (80% by default)<!-- setting: memory_stage.hold_below -->,
 it is learning or relearning, or you failed it today (a [lapse](../glossary/README.md#lapse)).
 
 **Example**

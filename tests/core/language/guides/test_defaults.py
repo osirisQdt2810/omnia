@@ -10,9 +10,9 @@ from omnia.core.language.guides import GuideDefaults
 
 _PAGE = (
     "Relations unlock at **Unlock relations: word stability at least** (21 days by default)"
-    "<!-- setting: word_mastery.unlock_stability_days --> and\n"
+    "<!-- setting: memory_stage.unlock_stability_days --> and\n"
     "**Unlock relations: word recall at least** (85% by default)"
-    "<!-- setting: word_mastery.unlock_retrievability -->. Then they come.\n"
+    "<!-- setting: memory_stage.unlock_retrievability -->. Then they come.\n"
 )
 
 
@@ -20,7 +20,7 @@ def _values(**stored: Any) -> Any:
     """A reader over ``{field: (default, current)}``; any other setting is unreadable."""
 
     def read(component: str, field: str) -> Optional[tuple[Any, Any]]:
-        return stored.get(field) if component == "word_mastery" else None
+        return stored.get(field) if component == "memory_stage" else None
 
     return read
 
@@ -30,8 +30,8 @@ class TestMarkers:
         markers = GuideDefaults.markers(_PAGE)
 
         assert [(m.component, m.field) for m in markers] == [
-            ("word_mastery", "unlock_stability_days"),
-            ("word_mastery", "unlock_retrievability"),
+            ("memory_stage", "unlock_stability_days"),
+            ("memory_stage", "unlock_retrievability"),
         ]
         assert markers[0].before.endswith("(21 days by default)")
         assert markers[1].before == (

@@ -128,10 +128,10 @@
     {"key": "step-o3", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q4", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "Why use read replicas?", "Answer": "Replicas take the read traffic off the primary database. The catch is replication lag of a second or two. That's why a user reads their own writes from the primary.", "Parts": "Replicas take the read traffic off the primary database. || The catch is replication lag of a second or two. || That's why a user reads their own writes from the primary.", "KeyPhrases": "replication lag", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]},
     {"key": "step-o4", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q5", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "When would you add a CDN?", "Answer": "A CDN serves images from a server close to each user. The catch is purging an image everywhere after a change. That's why each image name carries a content hash.", "Parts": "A CDN serves images from a server close to each user. || The catch is purging an image everywhere after a change. || That's why each image name carries a content hash.", "KeyPhrases": "content hash", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]}
   ],
-  "enable": ["word_mastery", "answer_grading", "overdue_guard"],
+  "enable": ["memory_stage", "answer_grading", "overdue_guard"],
   "config": {
     "sample_library": {"installed": {"interview-speaking": {"version": "1.13.0", "note_type": "Interview Speaking", "tools": {}}}},
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "Interview Speaking": {
           "enabled": true,

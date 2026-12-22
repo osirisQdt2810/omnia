@@ -26,8 +26,8 @@ docstrings, scanned for three shapes —
   at none of them and is correctly reported dangling, not waved through because *some* package
   named ``domain`` happens to still exist elsewhere in the tree); only once that fails is it
   matched loosely as a suffix of any real module's dotted name, for the cross-package references
-  that style is also used for (``word_mastery.overlay.spec`` written in
-  ``library/catalog/declarations.py``, nowhere near ``word_mastery`` itself). A short,
+  that style is also used for (``memory_stage.overlay.spec`` written in
+  ``library/catalog/declarations.py``, nowhere near ``memory_stage`` itself). A short,
   finite list of first words (``self``, ``window``, …) is never a reference at all — a local
   variable, a JS global, a Qt/Anki API entry point — and is skipped before either check runs.
 
@@ -192,8 +192,8 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         #
         # A real Anki ``Card``/reviewer-JS object's own attribute, described in prose — the
         # object lives in ``anki``/the webview, never a module this tree indexes.
-        ("src/omnia/plugins/reviewing/word_mastery/stages/memory.py", "card.ivl"),
-        ("src/omnia/plugins/reviewing/word_mastery/stages/memory.py", "card.type"),
+        ("src/omnia/plugins/reviewing/memory_stage/stages/memory.py", "card.ivl"),
+        ("src/omnia/plugins/reviewing/memory_stage/stages/memory.py", "card.type"),
         ("src/omnia/plugins/general/word_lookup/search/card_ranking.py", "card.type"),
         ("src/omnia/plugins/grading/answer_grading/__init__.py", "card.did"),
         ("src/omnia/plugins/grading/answer_grading/__init__.py", "card.odid"),
@@ -253,7 +253,7 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         ("tests/plugins/reviewing/auto_flip/test_auto_flip.py", "progress.timer"),
         # ``NativeRuntimeSpec``'s own fields, described from the argument named ``spec`` —
         # the SAME word also names three real, unrelated ``spec.py`` modules elsewhere in the
-        # tree (``omnia_infer``, Sample Library's thread-view, Word Mastery's overlay), so this
+        # tree (``omnia_infer``, Sample Library's thread-view, Memory Stages' overlay), so this
         # is a local-parameter reading, not a reference to any of those.
         ("src/omnia/core/system/native_runtimes/runtime.py", "spec.label"),
         ("src/omnia/core/system/native_runtimes/runtime.py", "spec.name"),
@@ -289,8 +289,8 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
             "smart_notes.regeneration",
         ),
         (
-            "src/omnia/plugins/reviewing/word_mastery/overlay/spec.py",
-            "word_mastery.note_types",
+            "src/omnia/plugins/reviewing/memory_stage/overlay/spec.py",
+            "memory_stage.note_types",
         ),
         # A bottom-bar button id (``"<plugin id>.<button name>"``), not a path.
         (

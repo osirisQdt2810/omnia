@@ -66,7 +66,7 @@ class PanePages:
         return {
             "smart_notes": self.smart_notes,
             "cultivation": self.cultivation,
-            "word_mastery": self.memory_stages,
+            "memory_stage": self.memory_stages,
             "note_maintenance": self.note_maintenance,
         }
 
@@ -183,23 +183,23 @@ class PanePages:
         Each save is remembered for the window's Undo, as a form's is.
         """
         from omnia.core.reviewer.ease_pipeline import GradeSource
-        from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
+        from omnia.gui.reviewing.memory_stage.page import MemoryStagesPage
 
         manager = self._window._manager
 
         def answers_graded() -> bool:
             # Switched off, Memory Stages asks nothing: there is nothing to warn of.
-            return not manager.is_active("word_mastery") or any(
+            return not manager.is_active("memory_stage") or any(
                 GradeSource.TYPED in slot.measures for slot in manager.grader_order()
             )
 
         return MemoryStagesPage(
             manager.config,
             host,
-            on_saved=lambda: self.reapply("word_mastery"),
-            before_write=self.remember("word_mastery"),
+            on_saved=lambda: self.reapply("memory_stage"),
+            before_write=self.remember("memory_stage"),
             answers_graded=answers_graded,
-            providers=lambda: manager.provider_view("word_mastery"),
+            providers=lambda: manager.provider_view("memory_stage"),
         )
 
     def note_maintenance(self, host: FrameHost) -> EmbeddedPage:

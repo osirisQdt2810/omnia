@@ -89,7 +89,7 @@ class TestTheNoteType:
     def test_memory_stages_needs_no_setup(self, sample):
         # The score reaches Memory Stages through the template-score op, which works for any
         # note type; configuring roles would also draw its answer overlay under the card.
-        assert sample.manifest.word_mastery.is_empty
+        assert sample.manifest.memory_stage.is_empty
 
     def test_version_1_4_0_offers_installed_copies_the_update(self, sample):
         # 1.1.0 added the What to do box; 1.1.1 corrects who it says grades the card; 1.2.0

@@ -5,7 +5,7 @@ twice and buries the explanation one level down: the group IS that setting, so i
 the heading (``Group(info=...)`` in a schema form) and its children straight under it. This
 walks every persisted model's form, as the deck-settings check does, the entries of per-note-type
 maps included; Memory Stages' own page is checked by its script test
-(``tests/gui/reviewing/word_mastery/test_page_script.py``).
+(``tests/gui/reviewing/memory_stage/test_page_script.py``).
 """
 
 from __future__ import annotations

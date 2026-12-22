@@ -136,10 +136,10 @@ class TestThePanes:
         pane = _pane(
             _panes(
                 feature(
-                    "word_mastery", name="Memory Stages", custom=True, embedded=True
+                    "memory_stage", name="Memory Stages", custom=True, embedded=True
                 )
             ),
-            "word_mastery",
+            "memory_stage",
         )
 
         callout = pane.index("omnia-pane-refused")

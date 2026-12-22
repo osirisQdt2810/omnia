@@ -70,7 +70,7 @@ logger = get_logger("sample_library")
 #: The attribute a card template's step container carries: only such a template is stepped.
 MARKER = "data-omnia-step"
 #: Published by other features while they run, asked for by NAME, never imported.
-FORMS = "word_mastery.forms"
+FORMS = "memory_stage.forms"
 VOICE = "voice_answer.practice"
 AUTO_FLIP = "auto_flip.runtime"
 #: Where the running walk is kept while it runs, so the stop finds the one that started.

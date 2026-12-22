@@ -23,7 +23,7 @@
       ]
     }
   ],
-  "word_mastery": {
+  "memory_stage": {
     "unlock_stability_days": 10,
     "unlock_retrievability": 0.85,
     "daily_unlock_cap": 10,

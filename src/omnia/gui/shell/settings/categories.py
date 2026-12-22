@@ -170,7 +170,7 @@ FEATURE_STYLES: dict[str, FeatureStyle] = {
     "auto_flip": FeatureStyle(
         icon="M20 11a8 8 0 1 0-2.3 5.7 M20 4v5h-5 M12 8v4l2.5 1.5", hue="indigo"
     ),
-    "word_mastery": FeatureStyle(icon="M3 20h5v-5h5v-5h5V5h3", hue="teal"),
+    "memory_stage": FeatureStyle(icon="M3 20h5v-5h5v-5h5V5h3", hue="teal"),
     "audio_speed": FeatureStyle(
         icon="M12 14l4-4 M3.5 18.5a9 9 0 1 1 17 0 M12 6v1.5 M6 9.5l1 .8 M18 9.5l-1 .8",
         hue="orange",

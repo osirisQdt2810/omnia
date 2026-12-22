@@ -1,7 +1,7 @@
-"""The install record, the hand-offs to Word Mastery and the preset features, and a whole install.
+"""The install record, the hand-offs to Memory Stages and the preset features, and a whole install.
 
 Every writer goes through the config repository by SECTION NAME — this plugin may not import
-Word Mastery or the features it presets (ADR-019) — so the shape they write is the contract, and
+Memory Stages or the features it presets (ADR-019) — so the shape they write is the contract, and
 it is pinned here.
 """
 
@@ -13,9 +13,9 @@ from pydantic import BaseModel, Field
 from omnia.core.language import i18n
 from omnia.plugins.samples.library.catalog import (
     FieldRenameSeed,
+    MemoryStageEntry,
     SampleCatalog,
     ScopedPreset,
-    WordMasteryEntry,
 )
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
 from omnia.plugins.samples.library.install.installer import InstallMode
@@ -38,7 +38,7 @@ from tests.plugins.samples.library.library_fakes import (
     write_sample,
 )
 
-ROLES = WordMasteryEntry(
+ROLES = MemoryStageEntry(
     {"B": {"answer_field": "Word", "cue_style": "random"}, "C": {"unlocks_after": "B"}}
 )
 
@@ -193,13 +193,13 @@ class TestGuideLanguage:
         assert library.guide_language == "vi"
 
 
-class TestTheWordMasteryLink:
+class TestTheMemoryStageLink:
     def test_a_new_entry_is_enabled_with_the_samples_roles(self):
         repo = FakeRepo()
 
-        assert NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
+        assert NoteTypeEntryLink(repo, "memory_stage").write("Vocab", ROLES)
 
-        assert repo.sections["word_mastery"]["note_types"]["Vocab"] == {
+        assert repo.sections["memory_stage"]["note_types"]["Vocab"] == {
             "enabled": True,
             "templates": {
                 "B": {"answer_field": "Word", "cue_style": "random"},
@@ -219,11 +219,11 @@ class TestTheWordMasteryLink:
             },
             "hold_below": 0.7,
         }
-        repo = FakeRepo({"word_mastery": stored})
+        repo = FakeRepo({"memory_stage": stored})
 
-        NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
+        NoteTypeEntryLink(repo, "memory_stage").write("Vocab", ROLES)
 
-        section = repo.sections["word_mastery"]
+        section = repo.sections["memory_stage"]
         assert section["note_types"]["Vocab"] == {
             "enabled": False,
             "x": 1,
@@ -239,7 +239,7 @@ class TestTheWordMasteryLink:
 
     def test_nothing_is_written_when_nothing_would_change(self):
         repo = FakeRepo()
-        link = NoteTypeEntryLink(repo, "word_mastery")
+        link = NoteTypeEntryLink(repo, "memory_stage")
         link.write("Vocab", ROLES)
 
         assert not link.write("Vocab", ROLES)
@@ -248,28 +248,28 @@ class TestTheWordMasteryLink:
     def test_no_roles_write_nothing(self):
         repo = FakeRepo()
 
-        assert not NoteTypeEntryLink(repo, "word_mastery").write(
-            "Vocab", WordMasteryEntry()
+        assert not NoteTypeEntryLink(repo, "memory_stage").write(
+            "Vocab", MemoryStageEntry()
         )
         assert repo.writes == []
 
     def test_a_note_types_value_that_is_not_a_map_is_left_alone(self):
-        repo = FakeRepo({"word_mastery": {"note_types": ["newer", "shape"]}})
+        repo = FakeRepo({"memory_stage": {"note_types": ["newer", "shape"]}})
 
-        assert not NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
-        assert repo.sections["word_mastery"]["note_types"] == ["newer", "shape"]
+        assert not NoteTypeEntryLink(repo, "memory_stage").write("Vocab", ROLES)
+        assert repo.sections["memory_stage"]["note_types"] == ["newer", "shape"]
 
 
-class TestWordMasteryEntryKeys:
+class TestMemoryStageEntryKeys:
     """The template keys a sample may set, restated from Memory Stages (ADR-019, ADR-027)."""
 
     def test_a_template_table_that_is_not_a_table_is_left_alone(self):
         stored = {"enabled": True, "templates": {"B": ["newer", "shape"]}}
-        repo = FakeRepo({"word_mastery": {"note_types": {"Vocab": stored}}})
+        repo = FakeRepo({"memory_stage": {"note_types": {"Vocab": stored}}})
 
-        NoteTypeEntryLink(repo, "word_mastery").write("Vocab", ROLES)
+        NoteTypeEntryLink(repo, "memory_stage").write("Vocab", ROLES)
 
-        entry = repo.sections["word_mastery"]["note_types"]["Vocab"]
+        entry = repo.sections["memory_stage"]["note_types"]["Vocab"]
         assert entry["templates"]["B"] == ["newer", "shape"]
         assert entry["templates"]["C"] == {"unlocks_after": "B"}
 
@@ -284,7 +284,7 @@ class TestWordMasteryEntryKeys:
         # The learner kept a back swap and a front swap under older keys (either front key
         # alone stands for the pair): a sample's lists would win over them on read, so
         # neither is added.
-        sample = WordMasteryEntry.from_dict(
+        sample = MemoryStageEntry.from_dict(
             {
                 "templates": {
                     "T": {
@@ -307,7 +307,7 @@ class TestWordMasteryEntryKeys:
     def test_the_restated_keys_are_memory_stages_own(self):
         import dataclasses
 
-        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
             TemplateSpec,
         )
         from omnia.plugins.samples.library.catalog import TEMPLATE_KEYS
@@ -316,7 +316,7 @@ class TestWordMasteryEntryKeys:
         assert set(TEMPLATE_KEYS) == own
 
     def test_the_entrys_own_thresholds_fill_only_what_the_learner_lacks(self):
-        sample = WordMasteryEntry.from_dict(
+        sample = MemoryStageEntry.from_dict(
             {
                 "unlock_stability_days": 10,
                 "unlock_retrievability": 0.85,
@@ -339,20 +339,20 @@ class TestWordMasteryEntryKeys:
         assert merged["unlock_retrievability"] == 0.85
 
     def test_thresholds_alone_are_something_to_set_up(self):
-        entry = WordMasteryEntry.from_dict({"daily_unlock_cap": 5})
+        entry = MemoryStageEntry.from_dict({"daily_unlock_cap": 5})
 
         assert not entry.is_empty
         assert entry.merged_into(None) == {"enabled": True, "daily_unlock_cap": 5}
 
     def test_the_restated_entry_keys_are_what_memory_stages_reads(self):
-        from omnia.plugins.reviewing.word_mastery.stages.forms.policy import _MAX_DAYS
-        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.stages.forms.policy import _MAX_DAYS
+        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
             _MAX_DAILY_UNLOCK_CAP,
             NoteTypeSetup,
         )
         from omnia.plugins.samples.library.catalog import ENTRY_KEYS
 
-        entry = WordMasteryEntry.from_dict(
+        entry = MemoryStageEntry.from_dict(
             {
                 "unlock_stability_days": 3,
                 "unlock_retrievability": 0.5,
@@ -386,7 +386,7 @@ class TestWordMasteryEntryKeys:
         from omnia.plugins.samples.library.catalog.validation import ManifestError
 
         with pytest.raises(ManifestError):
-            WordMasteryEntry.from_dict(data)
+            MemoryStageEntry.from_dict(data)
 
     def test_the_manifest_block_is_type_checked(self):
         from omnia.plugins.samples.library.catalog.validation import (
@@ -397,7 +397,7 @@ class TestWordMasteryEntryKeys:
             {"from": "A", "to": "B"},
             {"from": "A", "to": "C", "both": True, "with": [{"from": "D", "to": "E"}]},
         ]
-        good = WordMasteryEntry.from_dict(
+        good = MemoryStageEntry.from_dict(
             {"templates": {"T": {"swap_share": 0.7, "back_swaps": pairs}}}
         )
         # Written out: every group with its linked pairs (``with``, empty for none).
@@ -417,7 +417,7 @@ class TestWordMasteryEntryKeys:
             {"templates": ["T"]},
         ):
             with pytest.raises(ManifestError):
-                WordMasteryEntry.from_dict(bad)
+                MemoryStageEntry.from_dict(bad)
 
 
 #: The note type ids the fake collection knows, by name.
@@ -646,7 +646,7 @@ class TestAWholeInstall:
         assert tool.read_text(encoding="utf-8").startswith("# omnia-user-tool:")
         assert library.status(sample, col.models.names()) is SampleStatus.INSTALLED
         assert library.installed_as(sample) == "Vocab"
-        assert report.mastery_written
+        assert report.memory_stage_written
         assert report.loads_tools
         # Not "restart Anki": the settings window starts a running Smart Notes again, and one
         # that is off loads them when it is turned on.
@@ -940,18 +940,18 @@ class TestRetiredFieldsInAStoredEntry:
 
     def test_no_entry_writes_nothing(self):
         repo = FakeRepo()
-        link = NoteTypeEntryLink(repo, "word_mastery")
+        link = NoteTypeEntryLink(repo, "memory_stage")
 
         assert not link.has_entry("Vocab")
         assert repo.writes == []
 
     def test_a_stored_entry_is_found_and_rewritten(self):
-        repo = FakeRepo({"word_mastery": {"note_types": {"Vocab": self._STORED}}})
-        link = NoteTypeEntryLink(repo, "word_mastery")
+        repo = FakeRepo({"memory_stage": {"note_types": {"Vocab": self._STORED}}})
+        link = NoteTypeEntryLink(repo, "memory_stage")
 
         assert link.has_entry("Vocab")
         assert link.write("Vocab", self._SEED)
-        stored = repo.sections["word_mastery"]["note_types"]["Vocab"]
+        stored = repo.sections["memory_stage"]["note_types"]["Vocab"]
         assert stored["templates"]["word2mean"]["back_swaps"][0]["to"] == (
             "Example 1 (audio)"
         )

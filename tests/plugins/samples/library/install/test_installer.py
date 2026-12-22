@@ -188,7 +188,7 @@ class TestUpdate:
         assert col.models.by_name("Vocab")["sortf"] == 2
 
     def test_a_name_differing_only_in_case_is_refused(self, col, sample):
-        # Anki would treat "word" as "Word"; Smart Notes rows and Word Mastery roles match
+        # Anki would treat "word" as "Word"; Smart Notes rows and Memory Stages roles match
         # exactly, so an update would configure fields the note type does not have.
         col.models.add_existing("Vocab", ["word", "Meaning"], ["recognise"])
 

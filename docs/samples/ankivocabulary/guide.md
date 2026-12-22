@@ -91,7 +91,7 @@ You learn the word *resilient*:
 | About day 30 (word2mean secure) | often Example 1 or 2 | opens: four words | locked |
 | A few reviews later | often Example 1 or 2 | a hint, then type it | locked |
 | About two months on (mean2word secure) | often Example 1 or 2 | type it, often from Example 1 | opens: hints |
-| After a long break (a weak recall) | Definition | four words | held back each day mean2word is under **Hold back below** (0.80 by default)<!-- setting: word_mastery.hold_below --> |
+| After a long break (a weak recall) | Definition | four words | held back each day mean2word is under **Hold back below** (0.80 by default)<!-- setting: memory_stage.hold_below --> |
 
 The days follow your answers. An Again puts that card back on the first row until it is relearned.
 

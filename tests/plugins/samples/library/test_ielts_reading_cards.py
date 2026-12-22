@@ -803,13 +803,13 @@ class TestWhichNotesGetWhichCards:
 
 
 class TestTheMemoryStagesEntry:
-    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
     pinned by reading it back with Memory Stages' own model."""
 
     def test_gist_asks_a_heading_and_opens_spot_then_judge(self):
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
-        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
@@ -821,12 +821,12 @@ class TestTheMemoryStagesEntry:
         sample = SampleCatalog(REPO_ROOT / "docs" / "samples").get("ielts-reading")
         name = sample.note_type.name
         repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "word_mastery").write(
-            name, sample.manifest.word_mastery
+        assert NoteTypeEntryLink(repo, "memory_stage").write(
+            name, sample.manifest.memory_stage
         )
         templates = [t.name for t in sample.note_type.templates]
         setup = (
-            WordMasterySettings(**repo.raw_section("word_mastery"))
+            MemoryStageSettings(**repo.raw_section("memory_stage"))
             .note_type_map()
             .setup(name, templates, [])
         )
@@ -850,18 +850,18 @@ class TestTheMemoryStagesEntry:
         assert SetupChecks(model, setup).run() == []
 
     def test_its_cards_open_at_ten_days_and_85_percent_ten_notes_a_day(self):
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
         from omnia.plugins.samples.library.catalog import SampleCatalog
         from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
         from tests.plugins.samples.library.library_fakes import FakeRepo
 
         sample = SampleCatalog(REPO_ROOT / "docs" / "samples").get("ielts-reading")
         repo = FakeRepo()
-        NoteTypeEntryLink(repo, "word_mastery").write(
-            sample.note_type.name, sample.manifest.word_mastery
+        NoteTypeEntryLink(repo, "memory_stage").write(
+            sample.note_type.name, sample.manifest.memory_stage
         )
         setup = (
-            WordMasterySettings(**repo.raw_section("word_mastery"))
+            MemoryStageSettings(**repo.raw_section("memory_stage"))
             .note_type_map()
             .setup(
                 sample.note_type.name, [t.name for t in sample.note_type.templates], []

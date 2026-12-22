@@ -10,7 +10,7 @@ def _resolver() -> TopicResolver:
     return TopicResolver(
         Tokenizer(),
         [
-            Topic(("Memory Stages", "word_mastery"), "memory-stages", "plugins/r/wm"),
+            Topic(("Memory Stages", "memory_stage"), "memory-stages", "plugins/r/wm"),
             Topic(
                 ("Answer Grading", "answer_grading"), "answer-grading", "plugins/g/ta"
             ),
@@ -57,7 +57,7 @@ class TestNamed:
     def test_an_id_and_a_name_typed_in_lowercase_both_count(self):
         resolver = _resolver()
 
-        assert resolver.named("what does word_mastery do").guides == ("memory-stages",)
+        assert resolver.named("what does memory_stage do").guides == ("memory-stages",)
         assert resolver.named("is overdue guard on").guides == ("overdue-guard",)
 
     def test_a_one_word_name_counts_alone(self):

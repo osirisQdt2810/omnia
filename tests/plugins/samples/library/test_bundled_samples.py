@@ -235,7 +235,7 @@ class TestTheShippedLibrary:
     )
     def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
         # The words the panel shows come from the overlay's own labels, in each language.
-        from omnia.plugins.reviewing.word_mastery.overlay.builder import LABELS
+        from omnia.plugins.reviewing.memory_stage.overlay.builder import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
         for key in ("show_answer",):
@@ -244,7 +244,7 @@ class TestTheShippedLibrary:
 
     @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
     def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
-        from omnia.plugins.reviewing.word_mastery.quiz import (
+        from omnia.plugins.reviewing.memory_stage.quiz import (
             AnswerText,
             HintMaker,
             HintStyle,
@@ -294,9 +294,9 @@ class TestTheShippedLibrary:
 
     def test_the_memory_numbers_it_quotes_are_memory_stages_defaults(self, catalog):
         # Each number the guide quotes is named as the default of the setting that changes it.
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
-        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.stages.forms import FormPolicy
+        from omnia.plugins.reviewing.memory_stage.stages.template_spec import (
             DEFAULT_DAILY_UNLOCK_CAP,
         )
 
@@ -313,7 +313,7 @@ class TestTheShippedLibrary:
             f"**Notes unlocked per day** ({DEFAULT_DAILY_UNLOCK_CAP} by default)",
             f"From {policy.type_stability_days:g} days' stability and "
             f"{policy.type_retrievability:.0%} recall",
-            f"**Hold back below** ({WordMasterySettings().hold_below:.2f} by default)",
+            f"**Hold back below** ({MemoryStageSettings().hold_below:.2f} by default)",
         ):
             assert quoted in flow, quoted
 
@@ -479,7 +479,7 @@ class TestTheShippedLibrary:
             assert kept in guide
 
     def test_the_chain_and_the_asking_card_match_the_redesign(self, catalog):
-        tables = catalog.get("ankivocabulary").manifest.word_mastery.templates
+        tables = catalog.get("ankivocabulary").manifest.memory_stage.templates
 
         assert tables["word2mean"] == {
             "back_swaps": [
@@ -799,13 +799,13 @@ class TestEveryPresetParsesWithItsFeaturesModel:
             assert {key: getattr(read, key) for key in values} == values, scope
 
 
-class TestTheRolesParseWithWordMasterysOwnModel:
-    """ADR-027: the library writes Word Mastery's ``note_types`` as raw JSON, so the result is
-    pinned by parsing it with Word Mastery's own settings model."""
+class TestTheRolesParseWithMemoryStagesOwnModel:
+    """ADR-027: the library writes Memory Stages' ``note_types`` as raw JSON, so the result is
+    pinned by parsing it with Memory Stages' own settings model."""
 
     def test_written_roles_read_back_as_the_shipped_card_types(self, catalog):
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
         from omnia.plugins.samples.library.install.ledger import (
             NoteTypeEntryLink,
         )
@@ -813,11 +813,11 @@ class TestTheRolesParseWithWordMasterysOwnModel:
 
         sample = catalog.get("ankivocabulary")
         repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "word_mastery").write(
-            sample.note_type.name, sample.manifest.word_mastery
+        assert NoteTypeEntryLink(repo, "memory_stage").write(
+            sample.note_type.name, sample.manifest.memory_stage
         )
 
-        settings = WordMasterySettings(**repo.raw_section("word_mastery"))
+        settings = MemoryStageSettings(**repo.raw_section("memory_stage"))
         templates = [t.name for t in sample.note_type.templates]
         setup = settings.note_type_map().setup(
             sample.note_type.name, templates, ["mean2word"]
@@ -833,13 +833,13 @@ class TestTheRolesParseWithWordMasterysOwnModel:
 
 
 class TestInterviewSpeakingSetsUpMemoryStages:
-    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
     pinned by reading it back with Memory Stages' own model."""
 
-    def test_roles_and_overlay_read_back_with_word_masterys_model(self, catalog):
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
-        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+    def test_roles_and_overlay_read_back_with_memory_stages_model(self, catalog):
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
@@ -852,13 +852,13 @@ class TestInterviewSpeakingSetsUpMemoryStages:
         sample = catalog.get("interview-speaking")
         name = sample.note_type.name
         repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "word_mastery").write(
-            name, sample.manifest.word_mastery
+        assert NoteTypeEntryLink(repo, "memory_stage").write(
+            name, sample.manifest.memory_stage
         )
 
         templates = [t.name for t in sample.note_type.templates]
         setup = (
-            WordMasterySettings(**repo.raw_section("word_mastery"))
+            MemoryStageSettings(**repo.raw_section("memory_stage"))
             .note_type_map()
             .setup(name, templates, [])
         )

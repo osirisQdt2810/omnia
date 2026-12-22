@@ -187,7 +187,7 @@
     }
   ],
   "enable": [
-    "word_mastery",
+    "memory_stage",
     "answer_grading",
     "overdue_guard"
   ],
@@ -289,7 +289,7 @@
         "m2w_type"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "AnkiVocabulary": {
               "enabled": true,
@@ -370,7 +370,7 @@
         "en"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "AnkiVocabulary": {
               "enabled": true,
@@ -438,7 +438,7 @@
     }
   ],
   "config": {
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "AnkiVocabulary": {
           "enabled": true,

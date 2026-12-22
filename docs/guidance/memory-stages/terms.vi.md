@@ -222,7 +222,7 @@ tối đa 10 note, mạnh nhất trước. Note không có thẻ kia thì thẻ 
 
 Vào ngày thẻ mà một thẻ đã mở đang chờ bị lung lay, thẻ đã mở đó, nếu đến hạn hôm nay, bị
 [ẩn tới ngày mai](../glossary/README.vi.md#ẩn-tới-ngày-mai); không có gì bị xếp lịch lại. Lung lay nghĩa là khả năng
-nhớ của nó dưới **Tạm giữ dưới** (mặc định 80%)<!-- setting: word_mastery.hold_below -->, nó đang learning hay relearning, hoặc bạn vừa
+nhớ của nó dưới **Tạm giữ dưới** (mặc định 80%)<!-- setting: memory_stage.hold_below -->, nó đang learning hay relearning, hoặc bạn vừa
 quên nó hôm nay (một [lapse](../glossary/README.vi.md#lapse)).
 
 **Ví dụ**

@@ -2,7 +2,7 @@
 
 A guide that states a threshold the learner can change says it is the default and names the
 setting in bold; right after it, a hidden marker names the setting by its component and config
-field: ``(21 days by default)<!-- setting: word_mastery.unlock_stability_days -->``. The guide
+field: ``(21 days by default)<!-- setting: memory_stage.unlock_stability_days -->``. The guide
 reader drops the marker today; a later one reads it to show the learner's current value. A
 renamed field or component would leave the marker pointing nowhere, silently: checked here
 over ``docs/guidance`` and ``docs/samples``.

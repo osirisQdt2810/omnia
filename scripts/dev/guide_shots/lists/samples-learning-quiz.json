@@ -75,7 +75,7 @@
     "name": "Python::01 Lists",
     "description": "<b>Goals:</b> make, sort and copy a list; know when two names share one list.<br><b>Lesson:</b> the official tutorial, section 5.1, about 15 minutes. Read it before the cards."
   },
-  "enable": ["word_mastery", "answer_grading", "overdue_guard"],
+  "enable": ["memory_stage", "answer_grading", "overdue_guard"],
   "shots": [
     {
       "id": "01-install",

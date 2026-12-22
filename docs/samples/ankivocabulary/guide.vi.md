@@ -90,7 +90,7 @@ Bạn học từ *resilient*:
 | Khoảng ngày 30 (word2mean đã vững) | thường Example 1 hoặc 2 | mở: bốn từ | bị khóa |
 | Vài lượt sau | thường Example 1 hoặc 2 | gợi ý, rồi tự gõ | bị khóa |
 | Khoảng hai tháng sau (mean2word đã vững) | thường Example 1 hoặc 2 | tự gõ, thường từ Example 1 | mở: gợi ý |
-| Sau một kỳ nghỉ dài (khả năng nhớ thấp) | Definition | bốn từ | bị giữ lại mỗi ngày mean2word dưới **Tạm giữ dưới** (mặc định 0.80)<!-- setting: word_mastery.hold_below --> |
+| Sau một kỳ nghỉ dài (khả năng nhớ thấp) | Definition | bốn từ | bị giữ lại mỗi ngày mean2word dưới **Tạm giữ dưới** (mặc định 0.80)<!-- setting: memory_stage.hold_below --> |
 
 Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa thẻ đó về hàng đầu tiên tới khi học lại xong.
 

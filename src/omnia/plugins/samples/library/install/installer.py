@@ -21,7 +21,7 @@ stated once here:
   rewrites the front/back of the templates both have, adds the templates it lacks, and replaces
   the CSS — each of which the plan states, the CSS included, since the user's styling is lost.
   The user's own sort field stays. A name that differs from the sample's only in case is
-  refused rather than guessed at: Anki treats it as the same name, Smart Notes and Word Mastery
+  refused rather than guessed at: Anki treats it as the same name, Smart Notes and Memory Stages
   do not;
 * **copy** leaves the existing note type alone and installs a second one beside it, named
   ``<name> (Omnia sample)``.

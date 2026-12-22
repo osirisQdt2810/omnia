@@ -117,7 +117,7 @@
       "fields": {"Word": "candid", "Meaning": "honest and direct", "Synonym": "frank"}
     }
   ],
-  "enable": ["voice_answer", "word_mastery"],
+  "enable": ["voice_answer", "memory_stage"],
   "config": {
     "voice_answer": {
       "language": "en",
@@ -126,7 +126,7 @@
         "Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}
       }
     },
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "Phrasal Verbs (demo)": {
           "enabled": true,

@@ -1395,28 +1395,28 @@ class TestWhichNotesGetWhichCards:
 
 
 def _setup():
-    from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+    from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
     from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
     from tests.plugins.samples.library.library_fakes import FakeRepo
 
     sample = _sample()
     repo = FakeRepo()
-    assert NoteTypeEntryLink(repo, "word_mastery").write(
-        sample.note_type.name, sample.manifest.word_mastery
+    assert NoteTypeEntryLink(repo, "memory_stage").write(
+        sample.note_type.name, sample.manifest.memory_stage
     )
     return (
-        WordMasterySettings(**repo.raw_section("word_mastery"))
+        MemoryStageSettings(**repo.raw_section("memory_stage"))
         .note_type_map()
         .setup(sample.note_type.name, [t.name for t in sample.note_type.templates], [])
     )
 
 
 class TestTheMemoryStagesEntry:
-    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
     pinned by reading it back with Memory Stages' own model."""
 
     def test_ask_asks_the_key_phrases_from_other_questions_of_its_part(self):
-        from omnia.plugins.reviewing.word_mastery.quiz.hints import HintStyle
+        from omnia.plugins.reviewing.memory_stage.quiz.hints import HintStyle
 
         setup = _setup()
         ask = setup.templates["Ask"]
@@ -1428,7 +1428,7 @@ class TestTheMemoryStagesEntry:
         assert ask.cue_style == HintStyle.FILL_BLANKS.value
 
     def test_shadow_opens_after_ask_and_talk_after_shadow(self):
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 
         assert dict(UnlockChain.of(_setup().templates).after) == {
             "Shadow": "Ask",
@@ -1436,7 +1436,7 @@ class TestTheMemoryStagesEntry:
         }
 
     def test_memory_stages_own_check_finds_nothing_wrong(self):
-        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,

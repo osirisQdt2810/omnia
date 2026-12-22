@@ -37,7 +37,7 @@ class TestUiLanguage:
         ("section", "key"),
         [
             ("guides", "language"),
-            ("word_mastery", "help_language"),
+            ("memory_stage", "help_language"),
             ("sample_library", "guide_language"),
         ],
     )
@@ -71,7 +71,7 @@ class TestUiLanguage:
 
     def test_set_writes_only_ui_language_and_only_when_it_changes(self):
         repo = _Repo(
-            {"ui": {"language": "en"}, "word_mastery": {"help_language": "en"}}
+            {"ui": {"language": "en"}, "memory_stage": {"help_language": "en"}}
         )
         store = UiLanguage(repo)
 
@@ -97,12 +97,12 @@ class TestUiLanguage:
 class TestLegacyKeysMatchTheirOwners:
     """ADR-027: :data:`UiLanguage.LEGACY` restates two plugins' keys as raw JSON."""
 
-    def test_word_mastery_help_language(self):
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+    def test_memory_stage_help_language(self):
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
 
-        assert ("word_mastery", "help_language") in UiLanguage.LEGACY
+        assert ("memory_stage", "help_language") in UiLanguage.LEGACY
         assert (
-            WordMasterySettings.parse_obj({"help_language": "vi"}).help_language == "vi"
+            MemoryStageSettings.parse_obj({"help_language": "vi"}).help_language == "vi"
         )
 
     def test_sample_library_guide_language(self):

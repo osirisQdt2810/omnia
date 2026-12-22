@@ -836,17 +836,17 @@ class TestDraftBack:
 
 
 def _setup():
-    from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+    from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
     from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
     from tests.plugins.samples.library.library_fakes import FakeRepo
 
     sample = _sample()
     repo = FakeRepo()
-    assert NoteTypeEntryLink(repo, "word_mastery").write(
-        sample.note_type.name, sample.manifest.word_mastery
+    assert NoteTypeEntryLink(repo, "memory_stage").write(
+        sample.note_type.name, sample.manifest.memory_stage
     )
     return (
-        WordMasterySettings(**repo.raw_section("word_mastery"))
+        MemoryStageSettings(**repo.raw_section("memory_stage"))
         .note_type_map()
         .setup(sample.note_type.name, [t.name for t in sample.note_type.templates], [])
     )
@@ -865,8 +865,8 @@ class TestMemoryStagesAsksTheTwin:
 
     @staticmethod
     def _plan(memory, card_id: int):
-        from omnia.plugins.reviewing.word_mastery.quiz import HintMaker
-        from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlanner
+        from omnia.plugins.reviewing.memory_stage.quiz import HintMaker
+        from omnia.plugins.reviewing.memory_stage.stages.plan import ShowPlanner
 
         setup = _setup()
         return ShowPlanner(setup.policy, HintMaker()).plan(
@@ -878,7 +878,7 @@ class TestMemoryStagesAsksTheTwin:
         )
 
     def test_a_strong_draft_asks_the_twin_about_seven_times_in_ten(self):
-        from tests.plugins.reviewing.word_mastery.stages.memory_fakes import memory_at
+        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import memory_at
 
         plans = [self._plan(memory_at(30, 0.95), card) for card in range(300)]
         swapped = [p for p in plans if p.front_swap is not None]
@@ -890,8 +890,8 @@ class TestMemoryStagesAsksTheTwin:
         assert not any(p.asks for p in plans)
 
     def test_a_new_draft_asks_its_own_prompt(self):
-        from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
-        from tests.plugins.reviewing.word_mastery.stages.memory_fakes import (
+        from omnia.plugins.reviewing.memory_stage.stages.memory import CardState
+        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import (
             card_memory,
         )
 
@@ -903,8 +903,8 @@ class TestMemoryStagesAsksTheTwin:
         assert all(p.front_swap is None for p in plans)
 
     def test_the_swapped_front_asks_the_twin_and_hides_the_models_figure(self):
-        from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
-        from tests.plugins.reviewing.word_mastery.stages.memory_fakes import memory_at
+        from omnia.plugins.reviewing.memory_stage.rendering import CardRenderer
+        from tests.plugins.reviewing.memory_stage.stages.memory_fakes import memory_at
 
         plan = next(
             p
@@ -1302,11 +1302,11 @@ class TestWhichNotesGetWhichCards:
 
 
 class TestTheMemoryStagesEntry:
-    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
     pinned by reading it back with Memory Stages' own model."""
 
     def test_fix_opens_after_frame_and_draft_after_plan(self):
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 
         setup = _setup()
 
@@ -1327,7 +1327,7 @@ class TestTheMemoryStagesEntry:
         assert draft.plans and not draft.asks
 
     def _checks(self, notes):
-        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.stages.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,

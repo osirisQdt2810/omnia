@@ -73,10 +73,10 @@ class TestApply:
 
 class TestHoldsAtWriteTime:
     @pytest.fixture(autouse=True)
-    def _mastery(self):
-        CardHolds.declare(HoldMark("word_mastery", "omwl", "locked"))
+    def _memory_stage(self):
+        CardHolds.declare(HoldMark("memory_stage", "omwl", "locked"))
         yield
-        CardHolds.withdraw("word_mastery")
+        CardHolds.withdraw("memory_stage")
 
     def test_a_card_held_elsewhere_keeps_its_suspension(self, col):
         col.add(1, 1, "Speak", custom={"omsp": "l", "omwl": "locked"}, queue=-1)

@@ -69,7 +69,7 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.intelligence.settings.document as ai_html
     import omnia.gui.intelligence.smart_notes.document as sn_html
     import omnia.gui.shell.settings.document as settings_html
-    from omnia.gui.reviewing.word_mastery import page as memory_stages
+    from omnia.gui.reviewing.memory_stage import page as memory_stages
     from omnia.gui.shell.assistant.document import AssistantDocument
     from omnia.gui.shell.kit.assets import (
         info_marker,

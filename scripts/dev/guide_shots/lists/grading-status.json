@@ -99,10 +99,10 @@
       "id": "05-adjusted",
       "surface": "reviewer",
       "cards": ["level_two"],
-      "enable": ["word_mastery"],
+      "enable": ["memory_stage"],
       "config": {
         "grading_status": {"position": "top_right"},
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,

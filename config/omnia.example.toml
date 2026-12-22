@@ -43,7 +43,7 @@ enabled = false
 [plugins.cultivation]
 enabled = false
 
-[plugins.word_mastery]
+[plugins.memory_stage]
 enabled = false
 
 [plugins.voice_answer]
