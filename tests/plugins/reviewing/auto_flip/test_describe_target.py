@@ -52,6 +52,20 @@ class TestADeck:
 
         assert "question revealed by you (semi-auto mode)" in line
 
+    def test_note_types_and_cards_with_a_mode_of_their_own_are_named(self):
+        overrides = {
+            "7": {"name": "Vocab", "values": {"mode": "semi_auto_flip"}},
+            "8": {
+                "name": "Basic",
+                "values": {"mode": "auto"},
+                "cards": {"Card 2": {"values": {"mode": "semi_auto"}}},
+            },
+        }
+
+        line = _describe({"mode": "auto", "note_type_overrides": overrides})
+
+        assert line.endswith("then Good; a mode of their own on Vocab, Basic › Card 2)")
+
     @pytest.mark.parametrize("deck_id", [11, 20])
     def test_another_decks_row_does_not_apply(self, deck_id):
         line = _describe({"per_deck": {"10": {"enabled": False}}}, deck_id)

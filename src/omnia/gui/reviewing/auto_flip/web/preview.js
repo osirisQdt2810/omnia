@@ -1,7 +1,7 @@
   /**
    * Auto Flip's live preview on its settings page: one card's life on a timeline (UI_DESIGN
    * §5.2). The audio it waits for, the question for its delay, the flip, the answer for its
-   * delay, then Good; beside it the countdown ring as the reviewer draws it (a 48px box, radius
+   * delay, then Good (not in flip-only mode: there your press or your voice grades it); beside it the countdown ring as the reviewer draws it (a 48px box, radius
    * 18, a 4px stroke: plugins/reviewing/auto_flip/reviewer/countdown.py). The segments are as wide as their delays.
    *
    * A fragment of the settings page's script (gui/shell/settings/form/previews.py): it registers itself
@@ -53,8 +53,9 @@
     }
 
     /**
-     * The countdown ring, as the reviewer draws it, part way through the answer's delay.
-     * @param {number} seconds The answer's delay.
+     * The countdown ring, as the reviewer draws it, part way through the delay it counts down.
+     * @param {number} seconds The delay of the side being timed: the answer's, or in flip-only
+     *     mode the question's.
      * @return {!Element}
      */
     function ring(seconds) {
@@ -119,9 +120,12 @@
             back.appendChild(el("span", "omnia-af-fill"));
           }
           bar.appendChild(back);
-          const end = el("div", "omnia-af-end");
-          end.appendChild(gradeChip({ease: 3, name: "Good"}, true));
-          bar.appendChild(end);
+          // Flip only: Auto Flip grades nothing, your press (or your voice) does.
+          if (!flipOnly) {
+            const end = el("div", "omnia-af-end");
+            end.appendChild(gradeChip({ease: 3, name: "Good"}, true));
+            bar.appendChild(end);
+          }
           line.appendChild(bar);
           body.appendChild(line);
 
