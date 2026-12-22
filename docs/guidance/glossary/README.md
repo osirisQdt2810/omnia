@@ -371,9 +371,9 @@ Giving another note type or card the same [note type settings](#note-type-settin
 **Note types / cards** list, press a row's **Copy to…** icon and pick where they go. Its **On /
 Off** switch is not copied. One that already has settings of its own
 is asked about first (**Replace** or **Cancel**); **Undo** in the message takes the copy back.
-Grading Status' order (**Copy this order to**) and Memory Stages (**Copy this setup to…**) have
-their own on their pages; a Memory Stages setup the target note type cannot work with is not
-copied, and the page says why.
+Grading Status' order has its own on its page (**Copy this order to**). Memory Stages keeps its
+note types in a list on its own page, whose rows have the same **Copy to…**, switch and ×; a
+Memory Stages setup the target note type cannot work with is not copied, and the page says why.
 
 **Example**
 

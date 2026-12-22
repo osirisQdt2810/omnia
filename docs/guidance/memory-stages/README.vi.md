@@ -17,9 +17,15 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
 1. **Thêm note type.** *Tools → Omnia* → **Memory Stages**. Gõ một phần tên vào **Tìm note type…**
    rồi bấm **Thêm**. Mỗi thay đổi được lưu ngay, kèm **Undo** trong thông báo. Bấm tên một cài đặt
-   để xem giải thích.
+   để xem giải thích. Mỗi note type trong danh sách có ba nút (trỏ chuột vào để xem tên): **Bật/Tắt**
+   tạm dừng Memory Stages trên nó (dòng của nó chuyển xám, thiết lập vẫn được giữ), **Sao chép
+   sang…** chép thiết lập của nó sang note type khác (note type đã có thiết lập riêng chỉ bị thay
+   sau khi bấm **Thay thế**), và **✕** gỡ nó khỏi danh sách, vẫn giữ thiết lập. Bấm tên để mở cài
+   đặt của nó.
 
    ![Trang Memory Stages: ô tìm note type và nút Thêm](images/01-add.vi.png)
+
+   ![Các note type: Vocab+Audio đang tắt, màu xám hơn, công tắc ghi "Đang tắt ở đây: bật"](images/19-note-type-rows.vi.png)
 2. **Đọc các ngưỡng.** Mỗi loại một dòng (S: stability, R: khả năng nhớ): **Choice** khi khả
    năng nhớ dưới mốc (mặc định 70%); **Gõ** từ S ≥ 7 ngày · R ≥ 85%; **cue** ở giữa. **Phạt
    điểm cue** gấp gọn bên dưới. Trong **Mở khóa**: **Vững** từ S ≥ 21 ngày · R ≥ 85%, **Số note mở
@@ -48,16 +54,17 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
    ![Đổi ở mặt trước: Definition ↔ Example 1, liên kết Definition (audio) ↔ Example 1 (audio) bên dưới](images/18-swap-groups.vi.png)
 4. **Mở Card 2 sau Card 1.** Trong nhóm **Mở khóa** của note type, ở **Thứ tự thẻ**, đặt Card 2
-   là *mở sau Card 1*. Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *🔒 Mở khi Card
-   1 vững*, kèm chuỗi *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở
+   là *mở sau Card 1*. Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *Mở khi Card 1
+   vững 🔒*, kèm chuỗi *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở
    Card 2, thẻ chọn của nó hiện 🔓 và số note đã mở (*3/40*); để con trỏ trên một thẻ chọn để xem
    đủ trạng thái. Thẻ chọn có chấm đỏ đang có lỗi khiến thay đổi không được lưu.
 
    ![Các thẻ chọn: Card 1 luôn mở, Card 2 mở khi Card 1 vững](images/04-unlock-chain.vi.png)
-5. **Đọc phần kiểm tra.** Dòng dưới tên note type ghi *✓ không có lỗi*. Lỗi của một cặp hiện bằng
-   chữ nhỏ ngay dưới cặp đó, trong thẻ chọn của nó; các lỗi khác vẫn ở dưới tên. Thiết lập không
-   dùng được hiện màu đỏ và không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một
-   ví dụ.
+5. **Đọc phần kiểm tra.** Dòng trên cùng phần cài đặt của note type ghi *✓ không có lỗi*. Lỗi của
+   một cặp hiện bằng chữ nhỏ ngay dưới cặp đó, trong thẻ chọn của nó; **Field câu trả lời** trống ở
+   một số note được ghi bằng chữ nhỏ màu xám ngay dưới nó (các thẻ đó không được hỏi); các lỗi khác
+   vẫn ở trên cùng. Thiết lập không dùng được hiện màu đỏ và không được lưu: cho Card 2 hỏi từ
+   *Front*, chính đáp án của nó, là một ví dụ.
 
    ![Kiểm tra màu đỏ: dạng gõ không thể hỏi từ Front, chính là field đáp án](images/05-check-blocking.vi.png)
 6. **Thẻ mới: chọn trong bốn.** Khi Card 2 mở, các lượt ôn đầu hiện bốn từ dưới thẻ và ẩn ô gõ.
@@ -114,7 +121,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     **Level 2 từ** S ≥ 30 ngày · R ≥ 90%. **Dạng hỏi** của nó bắt đầu bằng các dấu chọn của Level 1
     và từ đó là của riêng nó. Ở **Các đáp án**, bấm **+ Thêm**, gõ nhãn *Synonym* rồi Enter, sau đó đặt
     **Field** là *Synonyms*. Để **Các mục** và **Phần đáp án** ở **Tự động**: *tough; hardy* cho ra
-    hai mục. **Field âm thanh** cho mặt sau phát đúng audio của từng mục; **Khi không có audio** cho
+    hai mục (với **Tự viết**, **Kiểm tra** hiện từng note một: field của nó là **Đầu vào**, các mục
+    đọc được là **Đầu ra**, và ↻ hiện note khác). **Field âm thanh** cho mặt sau phát đúng audio của từng mục; **Khi không có audio** cho
     biết phát gì khi không có (**Đọc bằng TTS** hoặc **Không có âm thanh**). **Xem trước** hiện các
     mục của một note như Level 2 đọc (🔊 phát một mục, ↻ hiện note khác); khi thu gọn, dòng đó ghi
     *Synonyms · 2 mục · không có âm thanh*. **Nấc thang** cho biết từ đồng nghĩa leo thế nào: **Lên
@@ -232,7 +240,8 @@ Grading: 93.7% · Good*. Đặt thưởng 0% để chấm Level 2 như Level 1.
 
 | Bạn thấy | Vì sao, và nên làm gì |
 |---|---|
-| Thẻ không có lựa chọn, gợi ý hay ô gõ | Card template của nó chưa có **Field câu trả lời** (xem trước ghi *Dạng: không có*), hoặc note type chưa có trong danh sách hay đang tắt. |
+| Thẻ không có lựa chọn, gợi ý hay ô gõ | Card template của nó chưa có **Field câu trả lời** (xem trước ghi *Dạng: không có*), hoặc note type chưa có trong danh sách, hay đang tắt trong danh sách (dòng của nó màu xám). |
+| Field câu trả lời báo trống ở một số note | Các note đó để trống field này, nên thẻ của chúng không được hỏi. Hãy điền vào các note đó, hoặc chọn field chứa câu trả lời. |
 | Phần kiểm tra báo field câu trả lời chứa mã định danh | Giá trị của nó trông như mã note (*06-2883*): lựa chọn sẽ hiện chúng. Hãy chọn field chứa câu trả lời, hoặc *(không)*. |
 | Cue không có gợi ý | Đáp án dưới 3 chữ: chỉ ô gõ hỏi. |
 | Ít hơn bốn lựa chọn | Chưa đủ ba đáp án khác để chọn: thẻ được hỏi dạng cue. Điền **Lựa chọn lấy từ**, hoặc thêm note. |

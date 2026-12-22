@@ -325,6 +325,65 @@
       ]
     },
     {
+      "id": "19-note-type-rows",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "unlocks_after": "Card 1"
+                }
+              }
+            },
+            "Vocab+Audio": {
+              "enabled": true,
+              "running": false,
+              "templates": {
+                "Card 1": {
+                  "answer_field": "Word"
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ntl-item[data-off] .omnia-nt-switch')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-list-card').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var b=document.querySelector('.ntl-item[data-off] .omnia-nt-switch');b.dispatchEvent(new MouseEvent('mouseenter'));b.querySelector('.omnia-nt-tip').style.opacity='1';return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".ms-list-card",
+        "in": "frame",
+        "pad": 8
+      }
+    },
+    {
       "id": "02-thresholds",
       "surface": "settings",
       "pane": "word_mastery",

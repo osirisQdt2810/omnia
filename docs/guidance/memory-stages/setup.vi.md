@@ -58,7 +58,7 @@ kiện vào**, **Dạng hỏi**, **Các đáp án**, **Nấc thang** và **Xem t
 | **Các đáp án** (+ Thêm) | tối đa năm đáp án có nhãn, mỗi đáp án từ một field; mỗi lượt Level 2 chọn một đáp án mà note có, cùng khả năng | không: thẻ ở lại Level 1 |
 | **Nhãn** | hiện thành nhãn nhỏ trên thẻ | — |
 | **Field** | field chứa các mục của đáp án (*tough; hardy*) | — |
-| **Các mục** | cách tách field: **Tự động** (các mục của danh sách, nếu không thì ở `;` `\|` `·`, xuống dòng, dấu phẩy ngoài ngoặc), hoặc **Tự viết**: một biểu thức chính quy hoặc lớp Python của bạn, được kiểm tra trên tối đa 20 note trước | Tự động |
+| **Các mục** | cách tách field: **Tự động** (các mục của danh sách, nếu không thì ở `;` `\|` `·`, xuống dòng, dấu phẩy ngoài ngoặc), hoặc **Tự viết**: một biểu thức chính quy hoặc lớp Python của bạn, được kiểm tra trên tối đa 20 note trước (**Kiểm tra** hiện từng note một: field là **Đầu vào**, các mục đọc được là **Đầu ra**; ↻ để xem note khác) | Tự động |
 | **Phần đáp án** | phần nào của mỗi mục là đáp án: **Tự động** (bỏ từ loại ở đầu, cắt ở ` (` hoặc `:`), hoặc **Tự viết** như trên | Tự động |
 | **Field âm thanh** | field chứa audio của các mục: mặt sau chỉ phát audio của mục được hỏi, khớp theo nguyên từ trong tên tệp | không |
 | **Khi không có audio** | **Đọc bằng TTS** hoặc **Không có âm thanh** cho mục không có audio | Đọc bằng TTS |
@@ -67,25 +67,27 @@ kiện vào**, **Dạng hỏi**, **Các đáp án**, **Nấc thang** và **Xem t
 
 ### Phần kiểm tra chặn những gì
 
-Lỗi của một cặp hiện bằng chữ nhỏ dưới cặp đó, trong thẻ chọn của template; các lỗi khác ở dưới
-tên note type. Thẻ chọn có lỗi chặn lưu có chấm đỏ. Thay đổi dẫn tới
-một trong những điều sau hiện màu đỏ và không được lưu:
+Lỗi của một cặp hiện bằng chữ nhỏ dưới cặp đó, trong thẻ chọn của template; điều phần kiểm tra
+nói về **Field câu trả lời** hiện bằng chữ nhỏ ngay dưới nó; các lỗi khác ở trên cùng phần cài đặt
+của note type. Thẻ chọn có lỗi chặn lưu có chấm đỏ. Thay đổi dẫn tới một trong những điều sau hiện
+màu đỏ và không được lưu:
 
 - một field hay card template mà note type không có;
 - ở mặt trước, một cặp làm di chuyển **Field câu trả lời**; ở mặt sau, một cặp đặt field khác vào
   chỗ của nó theo một chiều (→): ở đó đáp án chỉ được đổi chỗ (↔);
 - field được đổi sang chứa loại nội dung khác (chữ thay audio, audio thay ảnh) ở chỗ mặt của nó
   dùng field bị thay bên trong thẻ HTML hay script;
-- field được đổi sang trống ở mọi note;
+- field được đổi sang, hoặc **Field câu trả lời**, trống ở mọi note;
 - một cặp làm hỏng thẻ, hoặc làm mặt trước trống, khi được thử trên tối đa 20 note của bạn (lỗi
   trong script riêng của template không phát hiện được theo cách này);
 - các thẻ chờ nhau thành vòng.
 
 Hiện màu vàng, và vẫn được lưu: field được đổi sang chứa loại nội dung khác ở mọi chỗ khác, field
-trống ở một số note (các note đó giữ field cũ), câu ví dụ
+được đổi sang trống ở một số note (các note đó giữ field cũ), câu ví dụ
 không tìm thấy đáp án hoặc đáp án vẫn hiện trên thẻ đã thử, field thứ nhất của một cặp mà mặt của nó
 không hiện, lựa chọn không đọc được, field câu trả lời có giá trị trông như mã định danh, template có
-bài kiểm tra riêng, và note type cloze.
+bài kiểm tra riêng, và note type cloze. **Field câu trả lời** trống ở một số note được ghi bằng chữ
+nhỏ màu xám dưới nó, và vẫn được lưu: thẻ của các note đó không được hỏi.
 
 ### Note type nhỏ nhất dùng được
 

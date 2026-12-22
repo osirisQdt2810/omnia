@@ -58,7 +58,7 @@ five groups: **Entry**, **Forms**, **Answers**, **Ladder** and **Preview**.
 | **Answers** (+ Add) | up to five labelled answers, each from a field; each Level-2 review picks one the note fills, with the same chance | none: the card stays at Level 1 |
 | **Label** | shown as a badge on the card | — |
 | **Field** | the field holding the answer's items (*tough; hardy*) | — |
-| **Items** | how the field is split: **Auto** (a list's entries, else at `;` `\|` `·`, line breaks, commas outside parentheses), or **Custom**: a regular expression or your own Python class, checked on up to 20 notes first | Auto |
+| **Items** | how the field is split: **Auto** (a list's entries, else at `;` `\|` `·`, line breaks, commas outside parentheses), or **Custom**: a regular expression or your own Python class, checked on up to 20 notes first (**Check** shows one at a time: the field as **Input**, the items read as **Output**; ↻ for another) | Auto |
 | **Answer part** | which part of each item is the answer: **Auto** (a leading word class dropped, cut at ` (` or `:`), or **Custom** as above | Auto |
 | **Sound field** | a field with the items' clips: the back plays only the asked item's clip, matched by whole words in the file name | none |
 | **With no clip** | **Speak with TTS** or **No sound** for an item without a clip | Speak with TTS |
@@ -67,25 +67,27 @@ five groups: **Entry**, **Forms**, **Answers**, **Ladder** and **Preview**.
 
 ### What the check blocks
 
-A problem with one pair is shown in small text under that pair, in its template's tab; the rest
-under the note type's name. A tab with a problem that blocks has a red dot. A change that brings
-one of these about is shown in red and not saved:
+A problem with one pair is shown in small text under that pair, in its template's tab; what the
+check says of the **Answer field** in small text right under it; the rest at the top of the note
+type's settings. A tab with a problem that blocks has a red dot. A change that brings one of these
+about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
 - on the front, a pair that moves the **Answer field**; on the back, one that puts another field
   in its place one way (→): there the answer may only change places (↔);
 - a field swapped in that holds another kind of content (text for audio, audio for an image)
   where its side uses the field it replaces inside an HTML tag or a script;
-- a field swapped in that is empty in every note;
+- a field swapped in, or the **Answer field**, that is empty in every note;
 - a pair that breaks the card, or leaves its front blank, when it is tried on up to 20 of your
   notes (an error in the template's own script cannot be seen this way);
 - cards that wait for each other in a loop.
 
 Shown in amber, and saved: a field swapped in that holds another kind of content anywhere else,
-a field empty in some notes (those notes keep the original), an
+a field swapped in that is empty in some notes (those notes keep the original), an
 example where the answer is not found or still shows on the tried card, a pair's first field that
 its side does not show, unreadable choices, an answer field whose values look like ids, a
-template with its own quiz, and a cloze note type.
+template with its own quiz, and a cloze note type. An **Answer field** empty in some notes is
+said in small grey text under it, and saved: the cards of those notes are not asked.
 
 ### The smallest note type that works
 

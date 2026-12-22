@@ -20,9 +20,15 @@ once Card 1 is known well.
 
 1. **Add the note type.** *Tools → Omnia* → **Memory Stages**. Type part of its name in **Search
    note types…** and press **Add**. Each change saves as you make it, with **Undo** in the message
-   that says so. Click any setting's name for its help.
+   that says so. Click any setting's name for its help. Each note type in the list has three
+   buttons (point at one for its name): **On/Off** pauses Memory Stages on it (its row turns grey,
+   its setup is kept), **Copy to…** copies its setup onto another note type (one with a setup of
+   its own is replaced only after **Replace**), and **✕** takes it off the list, keeping its
+   setup. Click its name to open its settings.
 
    ![Memory Stages' page: the note type search box and its Add button](images/01-add.png)
+
+   ![The note types: Vocab+Audio switched off, greyer, its switch saying "Off here: turn on"](images/19-note-type-rows.png)
 2. **Read the thresholds.** One line per kind (S: stability, R: recall): **Choice** when recall
    is below its mark (70% by default); **Type** from S ≥ 7 days · R ≥ 85%; a **cue** in between.
    **Cue score penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
@@ -51,16 +57,17 @@ once Card 1 is known well.
 
    ![Front swaps: Definition ↔ Example 1, with Definition (audio) ↔ Example 1 (audio) linked under it](images/18-swap-groups.png)
 4. **Open Card 2 after Card 1.** In the note type's **Unlocking** group, under **Card order**, set
-   Card 2 to *opens after Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens
-   when Card 1 is secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open).
+   Card 2 to *opens after Card 1*. Its tab now shows 🔒, and the line under the tabs reads *Opens
+   when Card 1 is secure 🔒*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open).
    Once some notes have opened their Card 2, its tab shows 🔓 and how many (*3/40*); hold the
    pointer on a tab for its whole status. A tab with a red dot has a problem that stops a save.
 
    ![The tabs: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
-5. **Read the check.** The line under the note type's name says *✓ no problems*. A problem with one
-   pair is shown in small text right under that pair, in its tab; the others stay under the name. A
-   setup that cannot work is shown in red and not saved: asking Card 2 from *Front*, its own answer,
-   is one.
+5. **Read the check.** The line at the top of the note type's settings says *✓ no problems*. A
+   problem with one pair is shown in small text right under that pair, in its tab; an **Answer
+   field** empty in some notes is said in small grey text right under it (those cards are not
+   asked); the others stay at the top. A setup that cannot work is shown in red and not saved:
+   asking Card 2 from *Front*, its own answer, is one.
 
    ![The check in red: the type form cannot ask from Front, the answer field itself](images/05-check-blocking.png)
 6. **A new card: pick from four.** When Card 2 opens, its first reviews show four words under the
@@ -118,7 +125,8 @@ once Card 1 is known well.
     from** S ≥ 30 days · R ≥ 90%. Its **Forms** start as Level 1's ticks and are its own from then
     on. Under **Answers**, press **+ Add**, type the label *Synonym* and press Enter, then
     set its **Field** to *Synonyms*. Leave **Items** and **Answer part** at **Auto**: *tough; hardy*
-    gives two items. A **Sound field** plays each item's own clip on the back; **With no clip**
+    gives two items (with **Custom**, **Check** shows one note at a time: its field as **Input**,
+    the items read as **Output**, and ↻ shows another). A **Sound field** plays each item's own clip on the back; **With no clip**
     says what plays without one (**Speak with TTS** or **No sound**). **Preview** shows a note's
     items as Level 2 reads them (🔊 plays one, ↻ shows another note); folded, the row reads
     *Synonyms · 2 items · no sound*. **Ladder** holds how the synonyms climb: **Move up after** 1
@@ -233,7 +241,8 @@ Answer Grading: 93.7% · Good*. Set the reward to 0% to grade Level 2 like Level
 
 | What you see | Why, and what to do |
 |---|---|
-| No options, hint or box on a card | Its card template has no **Answer field** (the preview says *Form: none*), or its note type is not listed or is switched off. |
+| No options, hint or box on a card | Its card template has no **Answer field** (the preview says *Form: none*), or its note type is not listed, or is switched off in the list (its row is grey). |
+| The answer field says it is empty in some notes | Those notes leave it empty, so their cards are not asked. Fill it in those notes, or pick the field that holds the answer. |
 | The check says the answer field holds ids | Its values look like note ids (*06-2883*): choices would offer them. Pick the field that holds the answer, or *(none)*. |
 | A cue shows no hint | The answer has fewer than 3 letters: the box alone asks. |
 | Fewer than four options | Fewer than three other answers to pick from: the card is asked as a cue instead. Fill **Choices from**, or add notes. |

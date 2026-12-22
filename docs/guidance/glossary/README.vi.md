@@ -368,10 +368,10 @@ Auto Flip có 2 giây riêng cho *Vocab › Synonym*. Muốn tạm dừng nó �
 Cho note type hoặc thẻ khác cùng [cài đặt theo note type](#cài-đặt-theo-note-type): trong danh
 sách **Note type / thẻ**, nhấn biểu tượng **Sao chép sang…** của một dòng và chọn nơi nhận. Công tắc
 **Bật / Tắt** của nó không được sao chép. Nơi đã có cài đặt riêng sẽ được hỏi trước (**Thay
-thế** hoặc **Hủy**); **Hoàn tác** trong thông báo lấy lại bản sao. Thứ tự của Grading Status
-(**Sao chép thứ tự này sang**) và Memory Stages (**Sao chép thiết lập này sang…**) có nút riêng
-trên trang của chúng; thiết lập Memory Stages mà note type đích không dùng được sẽ không được sao
-chép, và trang nói rõ lý do.
+thế** hoặc **Hủy**); **Hoàn tác** trong thông báo lấy lại bản sao. Thứ tự của Grading Status có
+nút riêng trên trang của nó (**Sao chép thứ tự này sang**). Memory Stages giữ các note type của nó
+trong một danh sách trên trang riêng, mỗi dòng có cùng **Sao chép sang…**, công tắc và ×; thiết lập
+Memory Stages mà note type đích không dùng được sẽ không được sao chép, và trang nói rõ lý do.
 
 **Ví dụ**
 
