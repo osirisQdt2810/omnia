@@ -113,9 +113,6 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     VerdictAnnouncer,
     VerdictClips,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
-    BackListener,
-)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import BackPlan
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
@@ -125,6 +122,7 @@ from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
 from omnia.plugins.reviewing.voice_answer.listening.lent import LentAnswers
+from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListener
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintAvailability,

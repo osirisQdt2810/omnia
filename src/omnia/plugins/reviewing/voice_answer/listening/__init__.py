@@ -18,9 +18,10 @@ Modules:
 
 Subpackages: ``recognition`` (the prompt the speech model is sent, its retry and scope, and
 the Recognition settings), ``candidate_sources`` (what the Acoustic check weighs against what
-was heard: the whole answers, missed key phrases, aligned stretches) and ``answer_side`` (moving
-on from the answer side by voice: by itself when right, saying the answer again when wrong, or
-saying "done"; and its settings), ``items_aloud`` (what the back says aloud about the items
+was heard: the whole answers, missed key phrases, aligned stretches), ``answer_side`` (what the
+answer side does by voice: moving on by itself when right, saying the answer again when wrong,
+or saying "done"; its settings, each card's plan and what a listen there waits to hear),
+``moving_on`` (the answer side's listener, acting on them), ``items_aloud`` (what the back says aloud about the items
 that move on: the prompt asking for one, and a right item's own sound) and ``lent`` (one answer
 heard and scored for a feature that asks a card's question itself, through the core
 ``SpokenAnswers`` seam, ADR-124).

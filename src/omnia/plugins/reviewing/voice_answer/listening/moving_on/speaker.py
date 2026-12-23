@@ -1,0 +1,142 @@
+"""What the back of a card says aloud while it moves on by voice (:class:`BackSpeaker`).
+
+The back's own clips, never the card's: the verdict said between tries of saying it again
+("Correct", "Not quite"), and with **Speak aloud with the items** (TODO 58) the prompt asking for
+an item and a right item's own sound (:class:`~omnia.plugins.reviewing.voice_answer.listening.
+items_aloud.AloudClips`). While an item is said, Auto Flip is held on the card, so it moves on
+after the item, not over it. Which clip plays when is the listener's
+(:class:`~.listener.BackListener`); this only makes and plays them, and knows whether one of
+them is playing.
+
+No ``aqt`` import: the reviewer is reached through the bridge.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, Optional
+
+from omnia.core.components.logs import get_logger
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
+    INCORRECT,
+    VerdictClips,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    DoneSetup,
+    Outcome,
+)
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips, Step
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import PROMPT
+from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
+
+logger = get_logger("voice_answer")
+
+
+class BackSpeaker:
+    """Makes and plays the back's own clips, and holds Auto Flip while an item is said.
+
+    Args:
+        bridge: The reviewer operations (it plays, stops and holds through them).
+        clips: The verdict clips said between tries (None: none are said).
+        aloud: The prompt asking for an item and the items' own sounds (None: nothing is
+            said of the items).
+    """
+
+    def __init__(
+        self,
+        bridge: ReviewerBridge,
+        clips: Optional[VerdictClips] = None,
+        aloud: Optional[AloudClips] = None,
+    ) -> None:
+        self._bridge = bridge
+        self._clips = clips
+        self._aloud = aloud
+        # One of its own clips is playing (a press stops it before listening).
+        self._speaking = False
+        # The card Auto Flip is held on while an item is said (None: none).
+        self._held: Optional[int] = None
+
+    @property
+    def speaking(self) -> bool:
+        """Whether one of the back's own clips is playing."""
+        return self._speaking
+
+    def warm(self, asking: str) -> None:
+        """Have the prompt ``asking`` made while the back's audio plays, so it is ready when
+        asked for (``""``: nothing is asked)."""
+        if self._aloud is not None and asking:
+            self._aloud.prompt(asking, lambda _clip: None)
+
+    def make(
+        self, step: Step, done: DoneSetup, ready: Callable[[Optional[Path]], None]
+    ) -> None:
+        """Make ``step``'s clip (the prompt, or an item's sound, in ``done``'s language) and
+        hand it to ``ready`` (None: there is none)."""
+        if self._aloud is None:
+            ready(None)
+        elif step.kind == PROMPT:
+            self._aloud.prompt(step.text, ready)
+        else:
+            self._aloud.item(
+                step.text, done.item_language, done.aloud.makes_sounds, ready
+            )
+
+    @staticmethod
+    def result(outcome: Outcome, done: DoneSetup) -> str:
+        """The verdict "Say the result and the item" says of a take on the items: "Correct"
+        for an item, "Incorrect" for another word (``""``: none)."""
+        if not done.aloud.says_result:
+            return ""
+        if outcome.move_on and outcome.item:
+            return CORRECT
+        return INCORRECT if outcome.missed else ""
+
+    def say(self, verdict: str) -> bool:
+        """Say ``verdict``'s clip (whether one is playing now; ``""``: none)."""
+        if self._clips is None or not verdict:
+            return False
+        try:
+            clip = self._clips.pick(verdict)
+        except KeyError as exc:
+            logger.warning("voice_answer: could not say %s: %s", verdict, exc)
+            return False
+        return self.play(str(clip))
+
+    def play(self, path: str) -> bool:
+        """Play one of the back's own clips (whether it is playing now)."""
+        try:
+            self._bridge.play_file(path)
+        # Boundary: a clip that cannot be played is no reason to stop moving on.
+        except OSError as exc:
+            logger.warning("voice_answer: could not play %s: %s", path, exc)
+            return False
+        self._speaking = True
+        return True
+
+    def stop(self) -> None:
+        """Stop the back's own clip, if one plays."""
+        if self._speaking:
+            self._speaking = False
+            self._bridge.stop_audio()
+
+    def quiet(self) -> None:
+        """No clip of its own plays any more (the side's audio ended, or the back reset)."""
+        self._speaking = False
+
+    def hold(self, card: Any) -> None:
+        """Keep Auto Flip from moving on while an item is said: the card goes after it."""
+        self._held = int(card.id)
+        self._bridge.hold_auto_flip_answer(self._held)
+
+    def release(self) -> None:
+        """Let Auto Flip time the card again: the item was not said to the end."""
+        if self._held is not None:
+            self._bridge.release_auto_flip_answer(self._held)
+            self._held = None
+
+    def let_go(self) -> None:
+        """Forget the hold without releasing it: answering the card (or its having gone)
+        ends Auto Flip's hold by itself."""
+        self._held = None

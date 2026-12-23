@@ -1,0 +1,198 @@
+"""What the back of a card does by voice, worked out for one card (:class:`BackReader`).
+
+A card's back reads its :class:`~..answer_side.plan.BackPlan` from the settings that card reads (nothing on a
+card Voice Answer does not run on), and the plan's action follows its first spoken answer's
+verdict (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`): move on,
+say it again, "done", or wait. What each take on that back listens for is its cue: the answer
+said again (:class:`~..answer_side.again.SayAgain`) or "done" (:class:`~..answer_side.DoneSetup`), moving on as
+well when a take says an item of the note's fields listed in "Fields whose items move on" (read
+with the core :class:`~omnia.core.language.notes.items.ItemReader`). Once saying it again is
+over with nothing moving on by itself, :meth:`BackReader.switch_to_done` listens for "done" (or
+"next") from then.
+
+No ``aqt`` import: the note is read through the bridge.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
+from typing import Any, Optional
+
+from omnia.core.components.logs import get_logger
+from omnia.core.language.notes.items import ItemReader, ItemSource
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictJudge
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    Cue,
+    DoneSetup,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    RULES_FOLDER,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
+    DONE,
+    SAY_AGAIN,
+    WAIT,
+    BackPlan,
+)
+from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.speaker import (
+    BackSpeaker,
+)
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
+
+logger = get_logger("voice_answer")
+
+
+class BackReader:
+    """Works out what one card's back does, and what its takes listen for.
+
+    Args:
+        card: Reads the settings each card reads (shared with the question's controller).
+        bridge: Reads the note's fields, for its items.
+        checker: The answer check a take said again (or an item) is judged with.
+        result_for: The card's first spoken answer (None: not answered by voice).
+        speaker: Makes the prompt asking for an item ahead of time.
+        user_files: The add-on's ``user_files``, where the learner's Python rules for "Fields
+            whose items move on" are kept (None: a Python rule reads the Auto way).
+    """
+
+    def __init__(
+        self,
+        *,
+        card: CardReader,
+        bridge: ReviewerBridge,
+        checker: AnswerChecker,
+        result_for: Callable[[Any], Any],
+        speaker: BackSpeaker,
+        user_files: Optional[Path] = None,
+    ) -> None:
+        self._card = card
+        self._bridge = bridge
+        self._checker = checker
+        self._result_for = result_for
+        self._speaker = speaker
+        self._items = (
+            ItemReader.in_folder(user_files, RULES_FOLDER)
+            if user_files is not None
+            else ItemReader()
+        )
+        self._judge = VerdictJudge()
+        # What this back does, for the card it was worked out on (``ready_for``).
+        self._action = WAIT
+        self._cue: Cue = DoneSetup()
+        self._plan = BackPlan()
+        # How this back listens for "done", with the note's items that move on too.
+        self._done = DoneSetup()
+        self._ready_for: Optional[int] = None
+
+    @property
+    def action(self) -> str:
+        """What the back does (``move_on``, ``say_again``, ``done``, ``wait``), as last worked
+        out."""
+        return self._action
+
+    @property
+    def cue(self) -> Cue:
+        """What a take on the back listens for now."""
+        return self._cue
+
+    @property
+    def plan(self) -> BackPlan:
+        """The plan of the card last worked out."""
+        return self._plan
+
+    @property
+    def done(self) -> DoneSetup:
+        """How the back listens for "done", with the note's items."""
+        return self._done
+
+    @property
+    def ready_for(self) -> Optional[int]:
+        """The card the back was last worked out on (None: none, or forgotten)."""
+        return self._ready_for
+
+    def ready(self, card: Any) -> BackPlan:
+        """Work out what ``card``'s back does, after its first answer's verdict (nothing on a
+        card Voice Answer does not run on)."""
+        plan = (
+            BackPlan.of(self._card.settings(card))
+            if self._card.runs_on(card)
+            else BackPlan()
+        )
+        self._plan = plan
+        self._action = plan.action(self._judge.judge(self._result_for(card)))
+        self._done = self._done_of(card, plan.done)
+        self._cue = self._cue_of(card, plan)
+        self._ready_for = int(card.id)
+        self._speaker.warm(self._cue.asking)
+        return plan
+
+    def forget(self) -> None:
+        """Work the back out again on the next press (the tries ran out)."""
+        self._ready_for = None
+
+    def switch_to_done(self, word: str) -> None:
+        """Saying it again is over: ``word`` ("done", or "next") is listened for from now on."""
+        self._action = DONE
+        self._cue = self._done.saying(word)
+        self._speaker.warm(self._cue.asking)
+
+    def _cue_of(self, card: Any, plan: BackPlan) -> Cue:
+        """What a take on ``card``'s back listens for: the answer again, or "done"."""
+        first = self._result_for(card)
+        if self._action != SAY_AGAIN or first is None:
+            return self._done
+        settings = self._card.settings(card)
+        return SayAgain(
+            first,
+            self._checker.using(settings),
+            self._card.hint(card),
+            settings,
+            plan.tries,
+            move_on=plan.when_right,
+            done=self._done,
+            practise=plan.practise,
+        )
+
+    def _done_of(self, card: Any, done: DoneSetup) -> DoneSetup:
+        """``done``, moving on as well when a take says an item of ``card``'s note in the
+        fields its settings list; ``done`` itself when there are none, or they cannot be read.
+        """
+        if not done.enabled:
+            return done
+        settings = self._card.settings(card)
+        sources = ItemSource.all_of(settings.done_items)
+        if not sources:
+            return done
+        try:
+            fields = self._bridge.note_fields(card)
+            answers: list[str] = []
+            seen: set[str] = set()
+            # The fields the note has items in: the ones the prompt names.
+            named: list[str] = []
+            for source in sources:
+                items = source.read(self._items, fields)
+                if items and source.field not in named:
+                    named.append(source.field)
+                for item in items:
+                    if item.answer.casefold() not in seen:
+                        seen.add(item.answer.casefold())
+                        answers.append(item.answer)
+            # The items' own language: an English word card answered in Vietnamese lists
+            # English synonyms.
+            language = DoneSetup.items_language(answers, self._card.language(card))
+        # Boundary: a note that cannot be read costs its items, never "done".
+        except Exception:
+            logger.exception("voice_answer: could not read the items that move on")
+            return done
+        said = partial(
+            self._checker.using(settings).said_any,
+            answers=tuple(answers),
+            language=language,
+            stem=settings.stem is not False,
+        )
+        return done.with_items(tuple(answers), language, said, tuple(named))

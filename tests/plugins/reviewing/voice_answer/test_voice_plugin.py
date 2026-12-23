@@ -1595,7 +1595,10 @@ class TestSpeakingAloudWithTheItems:
     def test_the_back_says_the_result_with_the_verdicts_clips(self, env):
         plugin = env.enable(**self._ON)
 
-        assert plugin._done._clips is not None and plugin._done._aloud is not None
+        assert (
+            plugin._done._speaker._clips is not None
+            and plugin._done._speaker._aloud is not None
+        )
 
     def test_its_own_clips_are_followed_even_in_manual(self, env):
         env.enable(**self._ON)
@@ -1611,7 +1614,7 @@ class TestSpeakingAloudWithTheItems:
     def test_its_sound_model_is_its_own_preset(self, env):
         plugin = env.enable(**self._ON)
 
-        hub = plugin._done._aloud._providers()
+        hub = plugin._done._speaker._aloud._providers()
         assert hub is env.ctx.providers
 
 

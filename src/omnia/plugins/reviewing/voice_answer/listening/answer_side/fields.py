@@ -2,7 +2,7 @@
 
 Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), while their words
-live beside the listener they configure (:mod:`.listener`). Every one may differ per note type
+live beside the listener they configure (:mod:`..moving_on`). Every one may differ per note type
 and per card (``per_note_type=True``).
 
 - Everything the answer side does is the "On the answer" view of the Mode row's switch
