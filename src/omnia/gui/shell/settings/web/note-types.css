@@ -60,9 +60,9 @@
 .omnia-nt-banner .omnia-btn[disabled] { opacity: .5; cursor: default; }
 .omnia-nt-banner .omnia-btn[hidden] { display: none; }
 
-/* A row whose value is the note type's own: a dot before its name, and the way back. */
-.omnia-nt-fields .omnia-field[data-overridden] .omnia-field-name::before {
-  content: "\25CF"; margin-right: 6px; font-size: 10px; vertical-align: 1px;
+/* A row whose value is the note type's own: a dot after its name, and the way back. */
+.omnia-nt-fields .omnia-field[data-overridden] .omnia-field-name::after {
+  content: "\25CF"; margin-left: 6px; font-size: 10px; vertical-align: 1px;
   color: var(--hue, var(--accent));
 }
 .omnia-nt-reset {
