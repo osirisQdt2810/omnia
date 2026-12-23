@@ -98,8 +98,9 @@ class FieldRowCodec:
 
         Each dict carries the row's editable state (``field``, ``enabled``, ``type``, ``prompt``,
         ``prompt_locked``, ``provider``, ``model``, ``voice``, ``language``, ``speed``,
-        ``overwrite``, ``depends_on``, ``tools``). A row with no ``field`` name is skipped; an invalid ``type``
-        falls back to ``"text"`` so a malformed payload can't raise during validation.
+        ``audio_split``, ``applies_when``, ``overwrite``, ``depends_on``, ``tools``). A row with
+        no ``field`` name is skipped; an invalid ``type`` falls back to ``"text"`` so a
+        malformed payload can't raise during validation.
 
         ``stored`` is the note type's CURRENTLY PERSISTED rows, and it stays load-bearing even now
         that the table renders a tools column: the payload wins ONLY when it actually carries a
@@ -141,6 +142,9 @@ class FieldRowCodec:
                 extra["audio_split"] = split
             if previous is not None and previous.prompt_mode:
                 extra["prompt_mode"] = previous.prompt_mode  # nor is this
+            condition = FieldRowCodec._applies_when_for_row(row, previous)
+            if condition:
+                extra["applies_when"] = condition
             configs.append(
                 SmartNotesFieldConfig(
                     field=name,
@@ -176,6 +180,16 @@ class FieldRowCodec:
         if "audio_split" in row:
             return str(row.get("audio_split") or "")
         return previous.audio_split if previous is not None else ""
+
+    @staticmethod
+    def _applies_when_for_row(
+        row: dict[str, object], previous: SmartNotesFieldConfig | None
+    ) -> str:
+        """One row's "Only notes with …" field: the POSTED one when the page sends it, else the
+        stored one (a page that never drew the picker must not clear it)."""
+        if "applies_when" in row:
+            return str(row.get("applies_when") or "").strip()
+        return previous.applies_when if previous is not None else ""
 
     @staticmethod
     def _speed_for_row(
@@ -447,6 +461,8 @@ class FieldRowCodec:
             "speed": row.speed,
             # Carried for the same reason as speed: the Clips picker posts what it shows.
             "audio_split": row.audio_split,
+            # And the "Only notes with …" picker under the field's name.
+            "applies_when": row.applies_when,
             "overwrite": row.overwrite,
             "depends_on": [dep.dict() for dep in row.depends_on],
             # The ordered tool chain the Tools picker edits, with the LEGACY DEFAULT MADE

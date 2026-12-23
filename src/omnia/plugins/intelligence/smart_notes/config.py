@@ -15,7 +15,7 @@ stores, stays a :class:`~omnia.core.components.config.base.StrictModel`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -142,6 +142,25 @@ def default_tool_chain() -> tuple[CompiledToolSpec, ...]:
     return (CompiledToolSpec(name=DEFAULT_TOOL_NAME),)
 
 
+def applies_to_note(applies_when: str, fields: Mapping[str, str]) -> bool:
+    """Whether a row whose condition is ``applies_when`` is meant for a note holding ``fields``.
+
+    The one definition every consumer asks (the run's gate, "did this run judge the whole
+    note", the empty-field checks that decide whether a note has work left, the clipper's
+    preview). A row with no condition is meant for every note. One that names a field is meant
+    only for the notes that fill it, matched whatever its case, as Anki matches field names; a
+    value of nothing but whitespace is empty, as the run's block gate reads it. A note the row is
+    not meant for is left alone: not generated, not blocked, not counted.
+    """
+    wanted = applies_when.strip().lower()
+    if not wanted:
+        return True
+    return any(
+        str(name).strip().lower() == wanted and str(value).strip()
+        for name, value in fields.items()
+    )
+
+
 class SmartNotesFieldRule(StrictModel):
     """A single, self-contained generation rule (the per-call shape the engine consumes).
 
@@ -201,12 +220,18 @@ class SmartNotesFieldRule(StrictModel):
     # How an image rule's prompt reaches the image model: "llm" -> through the text model
     # first, "direct"/"" -> word for word (``engine.models.ImagePromptMode``).
     prompt_mode: str = ""
+    # The field a note must fill for this rule to apply to it; "" -> every note.
+    applies_when: str = ""
 
     @validator("kind")
     def _validate_kind(cls, value: str) -> str:
         if value not in _GENERATION_TYPES:
             raise ValueError("kind must be 'text', 'image', or 'tts'")
         return value
+
+    def applies_to(self, fields: Mapping[str, str]) -> bool:
+        """Whether this rule is meant for a note holding ``fields`` (:func:`applies_to_note`)."""
+        return applies_to_note(self.applies_when, fields)
 
 
 class SmartNotesFieldConfig(PersistedModel):
@@ -265,6 +290,11 @@ class SmartNotesFieldConfig(PersistedModel):
     # whose reply is the image prompt; "direct" (and "", unset) sends it word for word.
     # Never serialized while "" (ADR-010).
     prompt_mode: str = ""
+    # The field a note must fill for this row to apply to it ("" = every note): a marker field,
+    # such as the one a card template asks for, for a row that is only for one kind of note.
+    # A note that leaves it empty is not this row's — see :meth:`applies_to`. Never serialized
+    # while "" (ADR-010).
+    applies_when: str = ""
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
         """Serialize the row, OMITTING ``tools`` and the other options below while unset.
@@ -287,8 +317,9 @@ class SmartNotesFieldConfig(PersistedModel):
         through that model's own ``dict()``, so this one override covers the whole tree.
 
         ``speed`` (zero: "use the central rate"), ``list_cleanup`` (None: no clean-up),
-        ``audio_tag`` ("": ``[sound:]``), ``audio_split`` ("": one clip) and ``prompt_mode``
-        ("": direct) are pruned on the same reasoning, for the same reader.
+        ``audio_tag`` ("": ``[sound:]``), ``audio_split`` ("": one clip), ``prompt_mode``
+        ("": direct) and ``applies_when`` ("": every note) are pruned on the same reasoning, for
+        the same reader.
 
         Args:
             **kwargs: Passed through to :meth:`pydantic.BaseModel.dict` unchanged.
@@ -303,10 +334,21 @@ class SmartNotesFieldConfig(PersistedModel):
             # save: the key came back absent, which reads as unset, which compiles to the AI
             # default. The field the user had switched off went on generating, and billing.
             data.pop("tools", None)
-        for key in ("speed", "list_cleanup", "audio_tag", "audio_split", "prompt_mode"):
+        for key in (
+            "speed",
+            "list_cleanup",
+            "audio_tag",
+            "audio_split",
+            "prompt_mode",
+            "applies_when",
+        ):
             if not data.get(key):
                 data.pop(key, None)
         return data
+
+    def applies_to(self, fields: Mapping[str, str]) -> bool:
+        """Whether this row is meant for a note holding ``fields`` (:func:`applies_to_note`)."""
+        return applies_to_note(self.applies_when, fields)
 
     def supports_generation(self) -> bool:
         """Whether THIS version implements the row's ``type`` (and may therefore generate it).
@@ -363,6 +405,14 @@ class SmartNotesNoteTypeConfig(PersistedModel):
             and not gen_status.is_status_field(field.field)
             and field.supports_generation()
         ]
+
+    def fields_for_note(self, fields: Mapping[str, str]) -> list[SmartNotesFieldConfig]:
+        """The generatable rows meant for a note holding ``fields`` (each row's ``applies_when``).
+
+        What "does this note still have work" asks: a row the note is not meant for stays
+        empty by design, so counting it would keep the note looking unfinished forever.
+        """
+        return [row for row in self.generatable_fields() if row.applies_to(fields)]
 
     def with_llm_providers(
         self, canonical: Callable[[str], str]

@@ -201,6 +201,19 @@ class TestGatewayGuards:
         _gateway(settings).on_note_will_be_added(_col, note, 1)
         assert calls == []
 
+    def test_skips_when_the_only_empty_row_is_not_meant_for_the_note(self, monkeypatch):
+        note = self._note(
+            [_SOURCE_TAG, AUTOGEN_TAG], {"Word": "cat", "Def": "", "ExamCard": ""}
+        )
+        _col, calls = _install(monkeypatch, {1: note})
+        config = _note_type_config()
+        config.fields[0] = config.fields[0].copy(update={"applies_when": "ExamCard"})
+        settings = SmartNotesSettings(
+            note_types=[config], auto_generate_integrations={"web_clipper": True}
+        )
+        _gateway(settings).on_note_will_be_added(_col, note, 1)
+        assert calls == []
+
     def test_schedules_and_clears_tag_when_all_guards_pass(self, monkeypatch):
         note = self._note([_SOURCE_TAG, AUTOGEN_TAG])
         col, calls = _install(monkeypatch, {1: note})

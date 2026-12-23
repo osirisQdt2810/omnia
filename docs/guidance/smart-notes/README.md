@@ -32,6 +32,10 @@ You set up a vocabulary note type, then add *resilient*.
    - an image row draws its **Prompt** as written, so keep it a short, concrete scene (the image
      model reads only about the first 50 words); the AnkiVocabulary sample's **Image** row instead
      asks the **Text** model to turn its prompt into such a scene, then draws that.
+   - a row meant for one kind of note only picks, under its name, **Only notes with** a field
+     that kind fills, such as the field that makes its card. On a note that leaves that field
+     empty, the row is left alone: not made, not *blocked*, not counted. The default is
+     **Every note**.
    - Not sure what to write? **✨ Auto-prompt** drafts the prompts.
 
    ![The Fields table scrolled right: each row's Type, Prompt, Provider and Model, and the sound row's Voice](images/02-fields.png)

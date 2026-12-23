@@ -119,11 +119,12 @@ class IntegrationGateway:
         config = settings.note_type_config(_note_type_name(note))
         if config is None or not applies_to_deck(config, int(deck_id)):
             return
-        # Only act when a generatable field's target is still empty — else nothing to fill.
+        # Only act when a generatable field meant for this note is still empty — else nothing
+        # to fill (a row the note is not meant for stays empty by design).
         fields = {name: note[name] for name in note.keys()}  # noqa: SIM118
         has_empty = any(
             not str(fields.get(f.field, "")).strip()
-            for f in config.generatable_fields()
+            for f in config.fields_for_note(fields)
         )
         if not has_empty:
             return

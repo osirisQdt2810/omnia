@@ -47,6 +47,8 @@ def _row(field: str, **kw) -> dict:
         "speed": 0.0,
         # Posted on every row like `speed`: "" is one clip, the page saying so.
         "audio_split": "",
+        # And "" is every note: the "Only notes with" picker under the field's name.
+        "applies_when": "",
         "overwrite": False,
         "depends_on": [],
         # The page posts the row's tool chain on every row (empty = the legacy AI default), so

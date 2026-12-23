@@ -183,6 +183,17 @@ class TestAPartialRunOnlyAddsTags:
 
         assert judges_whole_note(self._config(), ["image"], fields)
 
+    def test_an_empty_field_the_note_is_not_meant_for_does_not(self):
+        config = self._config()
+        config.fields[1] = config.fields[1].copy(update={"applies_when": "Picture?"})
+        fields = {"Word": "cat", "Definition": "", "Image": "", "Picture?": ""}
+
+        # Image is not this note's row, so a run of Definition alone judged all there is.
+        assert judges_whole_note(config, ["Definition"], fields)
+        assert not judges_whole_note(
+            config, ["Definition"], {**fields, "Picture?": "y"}
+        )
+
 
 class TestTheStatusField:
     def test_option_off_writes_no_field(self):

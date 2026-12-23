@@ -327,7 +327,9 @@ def compile_field_rule(
 
     The row's ``tools`` chain is compiled here too (see :func:`_compile_tools`), so an empty
     chain becomes the legacy single-``ai`` chain, and ``base_field`` is threaded onto the rule
-    so a tool whose params default to "the note type's base field" can resolve them.
+    so a tool whose params default to "the note type's base field" can resolve them. Its
+    ``applies_when`` rides along for the run's gate (``NoteRun``): a note that leaves that field
+    empty is not this rule's.
 
     Args:
         field_config: The persisted per-field config row.
@@ -358,6 +360,7 @@ def compile_field_rule(
         audio_tag=field_config.audio_tag,
         audio_split=field_config.audio_split,
         prompt_mode=field_config.prompt_mode,
+        applies_when=field_config.applies_when,
     )
 
 

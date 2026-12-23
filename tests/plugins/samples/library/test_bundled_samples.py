@@ -1190,6 +1190,39 @@ class TestEverySmartNotesRuleNamesRealFields:
         before("Meaning (vi)", "Meaning (vi, audio)")
 
 
+class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
+    """A row's ``applies_when`` keeps it off the notes that leave that field empty.
+
+    Only the IELTS rows whose note type holds two kinds of note declare one; every other
+    shipped row is meant for every note, exactly as before the option existed.
+    """
+
+    _DECLARED = {
+        ("ielts-listening", "Audio"): "Gap",
+        ("ielts-listening", "Audio 2"): "Gap",
+        ("ielts-listening", "Audio 3"): "Gap",
+        ("ielts-listening", "Echo audio"): "Echo",
+        ("ielts-listening", "Exam audio"): "ExamCard",
+        ("ielts-speaking", "Answer audio"): "Answer",
+        ("ielts-speaking", "Parts audio"): "Parts",
+    }
+
+    def test_exactly_the_ielts_rows_declare_one(self, catalog):
+        declared = {
+            (sample.id, row["field"]): row["applies_when"]
+            for sample in catalog.samples(include_hidden=True)
+            if sample.smart_notes_entry
+            for row in sample.smart_notes_entry["fields"]
+            if "applies_when" in row
+        }
+
+        assert declared == self._DECLARED
+
+    def test_each_names_a_field_of_its_note_type(self, catalog):
+        for (sample_id, field), condition in self._DECLARED.items():
+            assert condition in catalog.get(sample_id).note_type.fields, field
+
+
 class TestEveryVersionSaysWhatChanged:
     """Every version bump comes with learner-facing notes in English and Vietnamese."""
 

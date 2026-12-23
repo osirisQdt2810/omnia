@@ -20,7 +20,10 @@ from omnia.plugins.intelligence.smart_notes.generation.regen.outcome import (
     STATUS_NO_RULE,
     FieldOutcome,
 )
-from omnia.plugins.intelligence.smart_notes.generation.regen.wording import refusal
+from omnia.plugins.intelligence.smart_notes.generation.regen.wording import (
+    not_for_this_note,
+    refusal,
+)
 
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import (
@@ -96,6 +99,10 @@ class FieldClassifier:
                     STATUS_BLOCKED,
                     "This note's deck is outside the deck scope of its Smart Notes rules.",
                 )
+            elif not rows[name].applies_to(snapshot.fields):
+                # Not this note's row: refused as "no rule" rather than handed to the run,
+                # whose gate would drop it with nothing to say about why.
+                refusals[name] = not_for_this_note(rows[name])
             else:
                 candidates.append(name)
         # Deduplicated, because `candidates` becomes one RULE each and every rule is a provider

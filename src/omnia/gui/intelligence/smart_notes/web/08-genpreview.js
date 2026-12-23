@@ -9,7 +9,9 @@
  * those of them the field's tool actually READS also BLOCK it while they are empty. The two
  * are not the same set: an edge onto a field nothing in the chain opens orders without
  * blocking, and Python decides which is which (each edge carries a `blocks` flag). SOFT edges
- * order best-effort (the prerequisite generates first so the dependent is richer).
+ * order best-effort (the prerequisite generates first so the dependent is richer). A row with an
+ * "Only notes with" field the seed leaves out is passed over, as the run passes over a row the
+ * note is not meant for.
  *
  * It mirrors the order, NOT the timing. Generation runs a whole dependency LEVEL at a time (see
  * engine/ordering.order_rule_levels), so independent fields really finish together, while this
@@ -356,6 +358,25 @@ function gpPlay_() {
     const el = gpNodeEl(node.name);
     if (el) {
       el.classList.remove("sn-gp-pending");
+    }
+    // The run's first gate: a row the seed is not meant for (its "Only notes with" field is
+    // not given) is passed over — neither made nor blocked.
+    if (node.applies_when && !working[node.applies_when.toLowerCase()]) {
+      if (el) {
+        el.classList.add("sn-gp-off");
+      }
+      gpStatus.innerHTML =
+        "(" +
+        step +
+        "/" +
+        order.length +
+        ") ⤼ " +
+        t("<b>{field}</b> is not for this note: {when} is empty", "<b>{field}</b> không dành cho note này: {when} đang trống", {
+          field: esc(node.name),
+          when: esc(node.applies_when),
+        });
+      gpTimer = setTimeout(next, gpStepMs);
+      return;
     }
     // Held, not recomputed: the same list decides whether the node is blocked and, when it
     // is not, what the "←" annotation names. Removing one of its two readers and leaving the

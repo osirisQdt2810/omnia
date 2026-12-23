@@ -127,6 +127,30 @@ def _run(tool, params, fields, media):
     return outcome, speech
 
 
+def _gates(rules, fields) -> tuple[list[str], list[str]]:
+    """``(made, held)``: the rows a run sends to their tools on a note holding ``fields``, and
+    the rows it reports blocked. Each tool "makes" a clip, so later rows see their sources.
+    """
+    from omnia.plugins.intelligence.smart_notes.engine.generators import (
+        GenerationResult,
+    )
+    from omnia.plugins.intelligence.smart_notes.engine.note_run import NoteRun
+    from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
+        PipelineResult,
+    )
+
+    run = NoteRun(list(rules), dict(fields))
+    made: list[str] = []
+    while not run.done:
+        level = run.next_dispatch()
+        made += [rule.target_field for rule in level]
+        clip = PipelineResult(GenerationResult("text", text="<audio>"), ())
+        run.commit([clip for _rule in level])
+    _results, blocked, failed = run.finish()
+    assert failed == []
+    return made, [item.target_field for item in blocked]
+
+
 class TestTheToolCompiles:
     def test_with_smart_notes_own_loader(self, compiled):
         tool, _module = compiled
@@ -409,8 +433,115 @@ class TestTheRows:
             "Exam audio": ["ExamCard", "Script"],
         }
 
+    def test_each_audio_row_is_meant_for_its_kind_of_note(self, sample):
+        rows = {row["field"]: row for row in sample.smart_notes_entry["fields"]}
+
+        # The marker each kind's cards are made from: Catch (Gap), Echo (Echo), Exam (ExamCard).
+        assert {field: row.get("applies_when") for field, row in rows.items()} == {
+            "Audio": "Gap",
+            "Audio 2": "Gap",
+            "Audio 3": "Gap",
+            "Echo audio": "Echo",
+            "Exam audio": "ExamCard",
+        }
+
+    @pytest.mark.parametrize(
+        ("kind", "made"),
+        [
+            ("clip", ["Audio", "Audio 2", "Audio 3", "Echo audio"]),
+            ("exam", ["Exam audio"]),
+        ],
+    )
+    def test_a_note_gets_its_kinds_audio_and_is_blocked_on_none(
+        self, sample, rules, kind, made
+    ):
+        fields = dict.fromkeys(sample.note_type.fields, "")
+        fields.update(Accent="UK", Script=_FIELDS["Script"])
+        if kind == "clip":
+            fields.update(Gap=_FIELDS["Gap"], Echo=_FIELDS["Echo"])
+        else:
+            fields.update(ExamCard="y")
+
+        assert _gates(rules.values(), fields) == (made, [])
+
+    def test_a_clip_note_without_its_script_is_still_blocked(self, sample, rules):
+        fields = dict.fromkeys(sample.note_type.fields, "")
+        fields.update(Gap=_FIELDS["Gap"])
+
+        _made, held = _gates(rules.values(), fields)
+
+        assert held == ["Audio", "Audio 2", "Audio 3"]
+
     def test_the_entry_names_no_deck_and_no_layout(self, sample):
         entry = sample.smart_notes_entry
 
         assert entry["decks"] == [] and entry["node_positions"] == {}
         assert json.dumps(entry).count("custom:") == 0
+
+
+class TestAnUpdatedInstallLosesItsStaleBlockedTags:
+    """1.0.0 had no row conditions, so a full Generate tagged every exam note
+    ``omnia::gen::blocked`` on the clip rows (and every clip note on Exam audio). The update
+    merges 1.0.1's rows over the stored ones, as the library merges any update, and the next
+    Generate over those notes takes the tag off.
+    """
+
+    def _exam_note(self, sample):
+        from tests.plugins.intelligence.smart_notes.generation.batch.fakes import (
+            FakeNote,
+        )
+
+        fields = dict.fromkeys(sample.note_type.fields, "")
+        fields.update(
+            Accent="UK",
+            Script=_FIELDS["Script"],
+            ExamCard="y",
+            **{"Exam audio": '<audio src="ielts-0123456789ab.mp3"></audio>'},
+        )
+        note = FakeNote(1, "IELTS Listening", fields)
+        note.tags = ["topic::listening", "omnia::gen::blocked"]
+        return note
+
+    def _generate(self, monkeypatch, note, blob):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
+        from omnia.plugins.intelligence.smart_notes.generation.batch import (
+            BatchGenerator,
+        )
+        from tests.plugins.intelligence.smart_notes.generation.batch.fakes import (
+            FakeCompat,
+            generator_for,
+            patch_compat,
+        )
+
+        patch_compat(monkeypatch, FakeCompat({note.id: note}))
+        settings = SmartNotesSettings.parse_obj(
+            {**blob, "regenerate_when_batching": False}
+        )
+        summaries: list = []
+        BatchGenerator(generator_for(settings), settings).run([1], summaries.append)
+        return summaries[0]
+
+    def test_the_update_brings_the_conditions_and_the_next_generate_clears_the_tag(
+        self, sample, registered, monkeypatch
+    ):
+        from omnia.plugins.samples.library.install.smart_notes_entry import (
+            SmartNotesEntryMerge,
+        )
+
+        installed = json.loads(json.dumps(sample.smart_notes_entry))
+        for row in installed["fields"]:
+            row.pop("applies_when")
+        stored = {"note_types": [installed]}
+        note = self._exam_note(sample)
+
+        before = self._generate(monkeypatch, note, stored)
+        assert before.blocked == 4 and "omnia::gen::blocked" in note.tags
+
+        updated = SmartNotesEntryMerge(sample.smart_notes_entry).merge(
+            stored, "IELTS Listening"
+        )
+        after = self._generate(monkeypatch, note, updated.blob)
+
+        assert after.blocked == 0
+        assert note.tags == ["topic::listening"]
+        assert note["Audio"] == "" and note["Echo audio"] == ""

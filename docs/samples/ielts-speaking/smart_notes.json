@@ -51,6 +51,7 @@
    "voice": ""
   },
   {
+   "applies_when": "Answer",
    "audio_tag": "html5",
    "depends_on": [
     {
@@ -77,6 +78,7 @@
    "voice": "en-GB-HollieNeural"
   },
   {
+   "applies_when": "Parts",
    "audio_split": "items",
    "audio_tag": "html5",
    "depends_on": [
