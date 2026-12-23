@@ -20,6 +20,7 @@ The shortcuts, the 🎤 button and the shared model choices are read once, for e
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import Field, root_validator, validator
@@ -439,6 +440,10 @@ class VoiceAnswerSettings(PersistedModel):
     done_enabled: bool = back_fields.ENABLED
     done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
+    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
+    # keys (ADR-010): an older build ignores them and listens.
+    done_answer_by: str = back_fields.ANSWER_BY
+    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
     done_sensitivity: str = back_fields.SENSITIVITY
@@ -860,6 +865,27 @@ class VoiceAnswerSettings(PersistedModel):
         le=900,
         title=Text("Pronunciation check width", "Độ rộng Kiểm tra phát âm"),
     )
+
+    @staticmethod
+    def former_speech_choice(
+        section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """A stored ``section``'s ``speech_provider`` / ``local_model`` from before presets, as
+        the stt choice (``active``: this machine's providers by kind).
+
+        The same table every recording used to apply: the provider set here, else this
+        machine's; the local size only when that provider is the local engine. Nothing set — or
+        only a size the machine's own cloud provider would never use — is no choice at all.
+        """
+        provider = str(section.get("speech_provider") or "").strip()
+        resolved = provider or str(active.get("stt", ""))
+        size = str(section.get("local_model") or "").strip()
+        # "faster_whisper" (deleted, §5.1): the local engine's stored name, kept here as a
+        # literal since nothing imports the constant anymore (ADR-010: still a valid pin).
+        model = size if resolved == "faster_whisper" else ""
+        if not provider and not model:
+            return {}
+        return {"stt": AIChoice(resolved, model)}
 
     def speech_choice(self) -> AIChoice:
         """The speech model these settings name: a note type's or card's own, else the blank

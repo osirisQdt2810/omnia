@@ -1797,3 +1797,53 @@ class TestTheBluetoothHeadsetWiring:
         assert env.hooks.reviewer_will_end.count() == 0
         assert env.hooks.av_player_will_play.count() == 0
         assert "voice_answer.headset" not in env.ctx.web._dynamic
+
+
+class TestTypingTheItems:
+    """TODO 78: the ⌨ switch, its key and the typing bar's ops, wired by the plugin."""
+
+    def test_the_switch_key_is_bound_while_a_word_moves_on(self, env):
+        plugin = env.enable(done_enabled=True)
+        keys: list = []
+
+        plugin._on_shortcuts("review", keys)
+
+        assert ("Ctrl+Shift+V", plugin._on_answer_by_shortcut) in keys
+
+    def test_the_key_switches_and_the_switch_is_stored_on_this_computer(self, env):
+        plugin = env.enable(done_enabled=True)
+        stored: list = []
+        env.ctx.config.update_section = lambda section, values: stored.append(values)
+
+        plugin._on_answer_by_shortcut()
+
+        assert plugin._answer_by.keyboard and stored == [{"done_answer_by": "keyboard"}]
+        assert env.bridge.tooltips[-1] == "The items are typed now."
+
+    def test_its_button_sits_after_the_microphone(self, env):
+        env.enable(done_enabled=True)
+
+        (spec,) = [
+            s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.answer_by"
+        ]
+
+        assert 10 < spec["order"] < 15 and spec["icon"] == "🎙"
+
+    def test_the_bars_ops_are_routed(self, env):
+        plugin = env.enable(done_enabled=True)
+        stored: list = []
+        env.ctx.config.update_section = lambda section, values: stored.append(values)
+
+        env.ctx.web._router.dispatch(
+            'omnia:{"plugin": "voice_answer", "op": "answer_by", "data": {}}',
+            env.reviewer,
+        )
+
+        assert plugin._answer_by.keyboard
+
+    def test_disabled_the_bar_is_taken_off_the_page(self, env):
+        plugin = env.enable(done_enabled=True)
+
+        plugin.on_disable(env.ctx)
+
+        assert 'getElementById("omnia-typed")' in env.evals[-1]

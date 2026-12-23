@@ -297,3 +297,29 @@ class TestEarlyAccept:
         assert _with_items().accepts("courageous")
         assert not _with_items().accepts("dawn")
         assert not _with_items(done_word_too=False).accepts("done")
+
+
+class TestTyped:
+    """The items typed instead of said (TODO 78): what a typed take is shown against."""
+
+    def test_the_closest_item_by_edit_distance(self):
+        setup = _with_items()
+
+        assert setup.closest("coward") == "cowardly"
+        assert setup.closest("BRAV") == "brave"
+
+    def test_done_counts_while_it_is_accepted(self):
+        assert _with_items().closest("don") == "done"
+        assert _with_items(done_word_too=False).closest("don") != "done"
+
+    def test_the_word_alone_without_items(self):
+        assert DoneSetup.of(VoiceAnswerSettings(done_enabled=True)).closest("dome") == (
+            "done"
+        )
+
+    def test_the_bar_says_to_type(self):
+        label, title = _with_items().typing_prompt()
+
+        assert label == "Type an item…"
+        assert "Enter" in title and "Esc" in title
+        assert DoneSetup().typing_prompt()[0] == "Type “done”…"

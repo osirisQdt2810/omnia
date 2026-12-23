@@ -14,7 +14,8 @@ One module per part of Anki it speaks to:
 - ``collection``: note types, notes, decks and searches, read and written.
 - ``media``: the collection's media folder.
 - ``reviewer``: the reviewer on screen: its side, card, webviews, audio (and the one wrap of
-  its player's ``play_tags``), redraws, Enter key.
+  its player's ``play_tags``), redraws, Enter key, its typing keys held for a box in the card,
+  and Anki's comparison of a typed answer.
 - ``ui``: tooltips, file pickers, external links, the browser, a card drawn as the previewer
   draws it, and the Tools menu.
 
@@ -121,8 +122,10 @@ from omnia.core.system.anki_compat.media import (
 )
 from omnia.core.system.anki_compat.reviewer import (
     audio_still_playing,
+    compare_typed_answer,
     current_card,
     drop_audio,
+    hold_reviewer_typing_keys,
     is_reviewer_bottom_bar,
     main_web_eval,
     play_audio,
@@ -144,6 +147,7 @@ from omnia.core.system.anki_compat.reviewer import (
     set_mpv_speed,
     sound_tag,
     stage_answer_custom_data,
+    types_a_character,
     wrap_audio_play,
     wrap_reviewer_enter_key,
 )
@@ -214,6 +218,7 @@ __all__ = [
     "card_template_sources",
     "card_webview",
     "collection_today",
+    "compare_typed_answer",
     "create_deck",
     "current_card",
     "deck_name",
@@ -233,6 +238,7 @@ __all__ = [
     "get_note",
     "get_note_or_none",
     "gui_hooks",
+    "hold_reviewer_typing_keys",
     "is_reviewer_bottom_bar",
     "main_web_eval",
     "main_window",
@@ -311,6 +317,7 @@ __all__ = [
     "subscribe_anki_hook",
     "subscribe_hook",
     "trash_media_files",
+    "types_a_character",
     "undo_last_step",
     "unsubscribe_anki_hook",
     "unsubscribe_hook",

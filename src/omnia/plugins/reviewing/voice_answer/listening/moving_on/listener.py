@@ -78,6 +78,20 @@ take with no words, never a try) as the audio ends stands down, and the back goe
 it does after its audio: the wait, the prompt asking for an item (held back while the audio
 played), then listening.
 
+**Typing the items instead** (TODO 78): with "Answer the items by" Keyboard on this computer
+(``keyboard``, read at each listen, so the bar's ⌨ switch acts at once through
+:meth:`BackListener.switched`), a listen for "done" or the items opens no microphone: at the
+moment it would start (after the audio, or over it when "while the audio plays" is ticked, no
+headphones needed), the typing bar (:class:`~...panel.typing_bar.TypingBar`) shows under the
+card and takes the keyboard. Enter (:meth:`BackListener.typed`) is one take, read by the same
+cue as a spoken one, so everything after it is the same: "Correct" and the item's sound then
+moving on (a right item with nothing to say shows its comparison briefly first), "Incorrect"
+then another try. Anki's comparison of what was typed against the closest item is the reply the
+bar draws. While the bar has the keyboard (:meth:`BackListener.typing_focus`), Anki's typing
+keys are held, so Space, Enter and the digits never answer the card; Esc in the bar gives them
+back, and the bar goes (keys released) whenever the back stops waiting for an item. Saying it
+again stays spoken.
+
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
 :meth:`cancel` (a key, Auto Flip, moving on, the next question about to play its audio, the
@@ -100,6 +114,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from typing import Any, Optional
@@ -118,7 +133,10 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
     VerdictClips,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side import Outcome
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    DoneSetup,
+    Outcome,
+)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
     DONE,
     MOVE_ON,
@@ -141,6 +159,7 @@ from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
+from omnia.plugins.reviewing.voice_answer.panel.typing_bar import TypingBar
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     IDLE,
     LISTENING,
@@ -157,6 +176,11 @@ logger = get_logger("voice_answer")
 MEDIA_GRACE_MS = 400
 #: What the back listens for after each plan: an answer said again, or the word "done".
 _LISTENS = (DONE, SAY_AGAIN)
+#: The back waits for an item typed in its bar (TODO 78): no microphone is open.
+TYPING = "typing"
+#: A right item typed with nothing to say after it: how long its comparison shows before the
+#: card moves on (not a setting).
+TYPED_RIGHT_MS = 600
 
 
 class BackListener:
@@ -187,6 +211,8 @@ class BackListener:
             tick box asks may then run over the back's audio (TODO 77).
         interim: Hears a take so far at its short pauses (shared with the question's
             controller; None: one of its own).
+        keyboard: Whether this computer types the items rather than saying them ("Answer the
+            items by", read at each listen for them, TODO 78).
     """
 
     def __init__(
@@ -209,6 +235,7 @@ class BackListener:
         aloud: Optional[AloudClips] = None,
         private_output: Callable[[], bool] = lambda: False,
         interim: Optional[InterimPass] = None,
+        keyboard: Callable[[], bool] = lambda: False,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -265,11 +292,16 @@ class BackListener:
         # What a take that ended the listen while the back's audio played goes on with, once
         # that audio has ended (None: nothing waits).
         self._pending: Optional[Callable[[], None]] = None
+        self._keyboard = keyboard
+        # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
+        self._bar_up = False
+        self._keys_held = False
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
     def phase(self) -> str:
-        """``idle`` / ``waiting`` / ``listening`` / ``recording`` / ``transcribing``."""
+        """``idle`` / ``waiting`` / ``listening`` / ``recording`` / ``transcribing`` /
+        ``typing``."""
         return self._phase
 
     @property
@@ -392,8 +424,15 @@ class BackListener:
 
     def _overlaps(self) -> bool:
         """Whether the listen in progress may run while the back's own audio plays: its tick
-        box is ticked, and the sound goes where the microphone cannot hear it."""
-        return self._private and self._reader.plan.overlap(self._reader.action)
+        box is ticked, and the sound goes where the microphone cannot hear it, or the items are
+        typed (no microphone hears anything)."""
+        if not self._reader.plan.overlap(self._reader.action):
+            return False
+        return self._private or self._typing()
+
+    def _typing(self) -> bool:
+        """Whether the items (or "done") are typed rather than said, here and now."""
+        return self._reader.action == DONE and self._keyboard()
 
     def _over_audio(self) -> bool:
         """Whether a take now is heard over the back's own audio (it plays, and may)."""
@@ -553,6 +592,9 @@ class BackListener:
         if card is None:
             self._reset()
             return
+        if self._typing():
+            self._type(card)
+            return
         error = self._takes.record()
         if error is not None:
             self._failed(error)
@@ -576,6 +618,66 @@ class BackListener:
             self._feedback.listening_after(heard, right, title)
         else:
             self._feedback.push(LISTENING, label, title)
+
+    # --- the items typed instead (TODO 78) -----------------------------------------------
+    def _type(self, card: Any) -> None:
+        """Show the typing bar where the microphone would open: nothing listens. A bar already
+        on the page stays as it is (what is typed in it is kept)."""
+        self._take += 1
+        self._card_id = int(card.id)
+        self._phase = TYPING
+        cue = self._reader.cue
+        if cue.asking and not self._over_audio():
+            self._asked_on = self._card_id  # as a listen for what the prompt asks
+        label, title = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
+        self._bar_up = True
+        self._bridge.eval(TypingBar.show_js(label, title))
+        self._feedback.push(IDLE, label, title)
+
+    def typed(self, text: str) -> dict[str, Any]:
+        """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
+        items, then shown against the closest item by Anki's own comparison. Typed over a clip
+        of its own ("Incorrect", the prompt), that clip stops. Refused (``ok`` False) while
+        nothing waits for it: the card moving on, another side, no bar."""
+        waits = self._phase == TYPING or (self._phase == WAITING and self._typing())
+        if not (self._bar_up and waits and text.strip()):
+            return {"ok": False}
+        if self._moving_on or self._pending is not None or not self._here():
+            return {"ok": False}
+        card = self._bridge.current_card()
+        text = text.strip()
+        if self._phase == WAITING:
+            self._steps = []
+            self._making = None
+            self._speaker.stop()
+        self._take += 1
+        self._idle.heard()
+        cue = self._reader.cue
+        closest = cue.closest(text) if isinstance(cue, DoneSetup) else ""
+        compare = self._bridge.compare_typed(closest, text) if closest else ""
+        right = self._judge(card, text, typed=True)
+        return {"ok": True, "right": right, "compare": TypingBar.comparison(compare)}
+
+    def typing_focus(self, focused: bool) -> None:
+        """The typing bar took the keyboard (``focused``) or gave it up (Esc, a click
+        elsewhere): Anki's typing keys are held only while it has it and waits for an item.
+        """
+        waits = self._phase in (TYPING, WAITING)
+        self._hold_keys(focused and self._bar_up and waits)
+
+    def switched(self) -> None:
+        """ "Answer the items by" was switched (the bar's button, its key): a listen or the
+        bar waiting for an item starts over the other way."""
+        if self._reader.action != DONE or not self._here():
+            return
+        if self._phase in (LISTENING, RECORDING, TYPING):
+            self._abandon()
+            self._listen()
+
+    def _hold_keys(self, held: bool) -> None:
+        if held != self._keys_held:
+            self._keys_held = held
+            self._bridge.hold_typing_keys(held)
 
     # --- what the take heard (the pipeline's hooks, main thread) ------------------------
     def _speech_started(self, _event: TurnEvent) -> None:
@@ -661,20 +763,29 @@ class BackListener:
             self._reset()
             return
         text = self._cleaner.clean(str(getattr(transcript, "text", "") or ""))
+        self._judge(card, text)
+
+    def _judge(self, card: Any, text: str, *, typed: bool = False) -> bool:
+        """Read ``text`` (said, or ``typed`` in the bar) by the cue, and go on from it: move
+        on, try again, or stop. Whether it was right."""
         outcome = self._reader.cue.outcome(text, short(text))
+        if typed:
+            # What was typed is shown under the bar, never as "heard" in a tooltip.
+            outcome = replace(outcome, message="")
         logger.info("voice_answer: a take on the back of card %s: %s", card.id, outcome)
         verdict = outcome.clip or self._speaker.result(outcome, self._reader.done)
         right = outcome.move_on or verdict == CORRECT
         if self._over_audio():
             self._heard_over_audio(card, text, outcome, verdict, right)
-            return
+            return right
         if outcome.message:
             self._bridge.tooltip(outcome.message, 3000)
         said = self._speaker.say(verdict)
         # Off "Transcribing…": what was heard, marked, while the result is said; listening
         # again, moving on or stopping then shows what comes next.
         self._feedback.judged(text, right)
-        self._go_on(card, outcome, said)
+        self._go_on(card, outcome, said, typed=typed)
+        return right
 
     def _heard_over_audio(
         self, card: Any, text: str, outcome: Outcome, verdict: str, right: bool
@@ -701,13 +812,18 @@ class BackListener:
             self._bridge.tooltip(outcome.message, 3000)
         self._go_on(card, outcome, self._speaker.say(verdict))
 
-    def _go_on(self, card: Any, outcome: Outcome, said: bool) -> None:
+    def _go_on(
+        self, card: Any, outcome: Outcome, said: bool, *, typed: bool = False
+    ) -> None:
         """What follows a judged take: move on, the loop over, stop, or listen again (once the
-        clip, when ``said``, has played)."""
+        clip, when ``said``, has played; a ``typed`` item's comparison is seen first).
+        """
         if outcome.move_on:
             self._moving_on = True
             # "Correct", then the item's own sound between two pauses, before it moves on.
             self._steps = list(self._reader.done.aloud.after_item(outcome.item))
+            if typed and not (said or self._steps):
+                self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
             if self._steps:
                 self._speaker.hold(card)
             if said or self._steps:
@@ -786,6 +902,10 @@ class BackListener:
         self._reset()
 
     def _reset(self) -> None:
+        if self._bar_up:
+            self._bar_up = False
+            self._bridge.eval(TypingBar.remove_js())
+        self._hold_keys(False)
         self._phase = IDLE
         self._pending = None
         self._takes.reset()

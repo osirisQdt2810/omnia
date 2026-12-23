@@ -17,13 +17,14 @@ and per card (``per_note_type=True``).
   goes to headphones the microphone cannot hear (:class:`OverlapLine` says why not, greying
   the box).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
-  answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
-  (:data:`LISTEN_AFTER`) under it, then the rows both modes share (:data:`END_SILENCE`,
-  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`); then what moves on (:data:`ITEMS`,
-  :data:`WORD_TOO`) and, under the items, "Speak aloud with the items" (:data:`ALOUD`, TODO 58)
-  with "Ask for an item aloud" (:data:`ASK`, its wait on the same row, :data:`ASK_PAUSE`) and
-  "Say the result and the item" (:data:`RESULT`, whose "Make missing sounds with TTS" is
-  :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
+  answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
+  two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
+  (:data:`ANSWER_BY_SHORTCUT`), Auto's "Start listening after" (:data:`LISTEN_AFTER`), then
+  the rows both modes share (:data:`END_SILENCE`, :data:`SENSITIVITY`, :data:`IDLE_MINUTES`);
+  then what moves on (:data:`ITEMS`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
+  on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
+  "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -536,6 +537,88 @@ MODE = Field(
             "said while it still plays does not count.",
             "Tự động chờ toàn bộ audio của mặt sau phát xong; nói “done” (hoặc một mục) "
             "khi audio còn phát thì không được tính.",
+        ),
+    ),
+)
+#: How this computer answers the items: said, or typed in a bar under the card (TODO 78).
+VOICE = "voice"
+KEYBOARD = "keyboard"
+ANSWERED_BY = (VOICE, KEYBOARD)
+#: Two tabs, Voice | Keyboard, as Mode on the answer above it (no ``choice_help``). This
+#: computer's, like the microphone (``per_machine``): the office types, home speaks.
+ANSWER_BY = Field(
+    VOICE,
+    per_machine=True,
+    title=Text("Answer the items by", "Trả lời các mục bằng"),
+    choices=ANSWERED_BY,
+    choice_labels={
+        VOICE: Text("Voice", "Giọng"),
+        KEYBOARD: Text("Keyboard", "Bàn phím"),
+    },
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "Whether you say “done” (or an item) on the back of the card, or type it in a "
+            "bar under the card, on this computer only.",
+            "Bạn nói “done” (hoặc một mục) ở mặt sau của thẻ, hay gõ nó vào một thanh dưới "
+            "thẻ, chỉ trên máy tính này.",
+        ),
+        why=Text(
+            "Speak at home, type in the office, with the same cards.",
+            "Nói khi ở nhà, gõ khi ở văn phòng, với cùng các thẻ.",
+        ),
+        details=(
+            Text(
+                "Keyboard: the bar appears when it would start listening, with the keys "
+                "it needs; Enter checks what you typed as a spoken item would be checked, "
+                "and shows it letter by letter against the closest item.",
+                "Bàn phím: thanh gõ hiện ra lúc lẽ ra nó bắt đầu nghe, và nhận các phím; "
+                "Enter kiểm tra những gì bạn gõ như một mục được nói, và so từng chữ với "
+                "mục gần nhất.",
+            ),
+            Text(
+                "Esc gives the keys back to Anki; click the bar to type again.",
+                "Esc trả các phím lại cho Anki; bấm vào thanh để gõ tiếp.",
+            ),
+            Text(
+                "Switch at once with the ⌨ button in Anki's bottom bar, or its shortcut.",
+                "Đổi ngay bằng nút ⌨ ở thanh dưới cùng của Anki, hoặc phím tắt của nó.",
+            ),
+        ),
+        watch_out=Text(
+            "Keyboard never opens the microphone on the back; the question and Say it again "
+            "when it was wrong still listen.",
+            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Nói lại khi trả lời sai "
+            "vẫn nghe như cũ.",
+        ),
+    ),
+)
+ANSWER_BY_SHORTCUT = Field(
+    "Ctrl+Shift+V",
+    title=Text(
+        "Shortcut to switch voice / keyboard", "Phím tắt đổi giọng nói / bàn phím"
+    ),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    renders_as="shortcut",
+    description=Help(
+        what=Text(
+            "Switches Answer the items by between Voice and Keyboard, as the ⌨ button in "
+            "Anki's bottom bar does (reviewer only).",
+            "Đổi Trả lời các mục bằng giữa Giọng nói và Bàn phím, như nút ⌨ ở thanh dưới "
+            "cùng của Anki (chỉ trong màn hình ôn).",
+        ),
+        why=Text(
+            "One key when you move from home to the office.",
+            "Một phím khi bạn chuyển từ nhà tới văn phòng.",
+        ),
+        watch_out=Text(
+            "One that Anki or another add-on already uses is not bound; you are told why.",
+            "Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý "
+            "do.",
         ),
     ),
 )

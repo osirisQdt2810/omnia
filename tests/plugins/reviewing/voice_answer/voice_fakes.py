@@ -133,6 +133,10 @@ class FakeBridge:
         self.note_type_name = "Interview"
         self.template = "Card 1"
         self.expected_typed = ""
+        # Whether the reviewer's typing keys are held for the items' typing bar.
+        self.typing_keys_held = False
+        # Each comparison of a typed item asked of Anki: (expected, typed).
+        self.compared: list[tuple[str, str]] = []
 
     # --- the ReviewerBridge surface ---
     def current_card(self):
@@ -156,6 +160,13 @@ class FakeBridge:
 
     def play_file(self, path: str) -> None:
         self.played.append(path)
+
+    def hold_typing_keys(self, held: bool) -> None:
+        self.typing_keys_held = held
+
+    def compare_typed(self, expected: str, typed: str) -> str:
+        self.compared.append((expected, typed))
+        return f"<code id=typeans>{typed}<br><span id=typearrow>&darr;</span><br>{expected}</code>"
 
     def stop_audio(self) -> None:
         self.stops += 1

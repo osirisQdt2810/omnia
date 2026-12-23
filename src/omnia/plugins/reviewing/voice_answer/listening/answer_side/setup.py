@@ -18,6 +18,9 @@ word "done" (English) is accepted beside items in another: then the provider det
 Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
 title, and Say it again's words once its loop is over).
 
+Typed instead of said (TODO 78), what was typed is judged the same way; :meth:`DoneSetup.closest`
+picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
+
 It also carries what the back says aloud about its items ("Speak aloud with the items",
 :class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
 asking for one (:attr:`DoneSetup.asking`, naming the fields the note's items come from), and
@@ -63,6 +66,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import fit
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
 from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
+from omnia.plugins.reviewing.voice_answer.matching.tokens import levenshtein_ratio
 
 logger = get_logger("voice_answer")
 
@@ -223,6 +227,30 @@ class DoneSetup:
             "{line} {shortcut}: kiểm tra ngay.",
             line=self.move_on_line(),
             shortcut=shortcut,
+        )
+
+    def typing_prompt(self) -> tuple[str, str]:
+        """The typing bar's words (the 🎤's label while it waits too) and its title, when the
+        items are typed (TODO 78)."""
+        if self.items:
+            label = t("Type an item…", "Hãy gõ một mục…")
+        else:
+            label = t("Type “{word}”…", "Hãy gõ “{word}”…", word=self.word)
+        return label, t(
+            "Enter checks what you typed. Esc gives the keys back to Anki.",
+            "Enter kiểm tra những gì bạn gõ. Esc trả các phím lại cho Anki.",
+        )
+
+    def closest(self, text: str) -> str:
+        """What a typed ``text`` is shown against: the item (or the word, while it is
+        accepted) nearest to it by edit distance, case aside; the first on a tie (``""``:
+        nothing to compare with)."""
+        candidates = [*self.items, *([self.word] if self.accepts_word else [])]
+        typed = text.strip().casefold()
+        return max(
+            candidates,
+            key=lambda each: levenshtein_ratio(typed, each.casefold()),
+            default="",
         )
 
     def move_on_line(self) -> str:

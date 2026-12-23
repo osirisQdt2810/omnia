@@ -1,0 +1,35 @@
+/* Voice Answer: the bar the items are typed in on the back of a card (TODO 78), centred under
+ * the card inside #qa, so the next card's render removes it. Its colours follow the card's
+ * (inherit, translucent greys), so it reads in light and dark themes alike. The comparison under
+ * it is Anki's own markup: Anki's reviewer stylesheet colours .typeGood / .typeBad / .typeMissed
+ * (black on pale green, red, grey: readable on either theme); only its layout is set here. */
+#omnia-typed {
+  margin: 1.2em auto 0;
+  max-width: 30em;
+  text-align: center;
+}
+#omnia-typed-box {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.5);
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 1.1em;
+  text-align: center;
+}
+#omnia-typed-box:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+#omnia-typed-box[readonly] {
+  opacity: 0.7;
+}
+#omnia-typed .omnia-typed-result {
+  margin-top: 0.5em;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
+}

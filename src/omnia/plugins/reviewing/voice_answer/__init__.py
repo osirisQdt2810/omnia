@@ -138,16 +138,19 @@ from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.panel import (
     DEFAULT_CORNER,
+    AnswerBy,
     BarRecordButton,
     CardRecordButton,
     CheckBarButton,
     PronunciationView,
     RecordButton,
+    TypingBar,
     VoiceView,
 )
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     CSS as PRONUNCIATION_CSS,
 )
+from omnia.plugins.reviewing.voice_answer.panel.typing_bar import CSS as TYPED_CSS
 from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
@@ -157,6 +160,7 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKeys,
 )
 from omnia.plugins.reviewing.voice_answer.reviewer.microphone import MicrophoneChoice
+from omnia.plugins.reviewing.voice_answer.reviewer.typed_ops import TypedOps
 
 logger = get_logger("voice_answer")
 
@@ -352,26 +356,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # This computer's microphone, read at each recording and listen.
         self._microphone = MicrophoneChoice(self._bridge, self.id, self.guide)
         self._headset = HeadsetSession()
+        self._answer_by = AnswerBy()
 
     @classmethod
     def legacy_ai_choices(
         cls, section: Mapping[str, Any], active: Mapping[str, str]
     ) -> dict[str, AIChoice]:
-        """Its ``speech_provider`` / ``local_model`` from before presets, as the stt choice.
-
-        The same table every recording used to apply: the provider set here, else this
-        machine's; the local size only when that provider is the local engine. Nothing set — or
-        only a size the machine's own cloud provider would never use — is no choice at all.
-        """
-        provider = str(section.get("speech_provider") or "").strip()
-        resolved = provider or str(active.get("stt", ""))
-        size = str(section.get("local_model") or "").strip()
-        # "faster_whisper" (deleted, §5.1): the local engine's stored name, kept here as a
-        # literal since nothing imports the constant anymore (ADR-010: still a valid pin).
-        model = size if resolved == "faster_whisper" else ""
-        if not provider and not model:
-            return {}
-        return {"stt": AIChoice(resolved, model)}
+        """Its ``speech_provider`` / ``local_model`` from before presets, as the stt choice."""
+        return VoiceAnswerSettings.former_speech_choice(section, active)
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
         """The declared fields, without the older ones the form no longer offers; Hint
@@ -546,6 +538,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
             for s in every
         )
         clips = VerdictClips.bundled(ctx.paths.user_files_dir) if speaks else None
+        # This computer's Voice | Keyboard for the items, its ⌨ beside the 🎤 (TODO 78).
+        self._answer_by = AnswerBy.of(
+            settings,
+            every,
+            ctx,
+            self.id,
+            tell=lambda text: self._bridge.tooltip(text, 3000),
+            on_change=lambda: self._done.switched() if self._done else None,
+        )
+        self._answer_by.declare()
         self._done = BackListener(
             settings,
             bridge=self._bridge,
@@ -565,6 +567,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             private_output=self._headset.private_output,
             interim=controller.interim,
+            keyboard=lambda: self._answer_by.keyboard,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the
@@ -604,7 +607,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_asset(
             self.id,
             WebAsset(
-                css=CSS + PRONUNCIATION_CSS,
+                css=CSS + PRONUNCIATION_CSS + TYPED_CSS,
                 question_js=watch if hands_free else "",
                 answer_js=watch if hands_free_done else "",
             ),
@@ -618,7 +621,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "interact", self._on_interact)
         # The Pronunciation check's panel (diagnostic only; never a grade).
         check_ops = CheckOps(lambda: self._check, self._from_reviewer)
-        for op, handler in check_ops.handlers().items():
+        # The items typed on the back, and the switch between saying and typing them.
+        typed_ops = TypedOps(lambda: self._done, self._answer_by, self._from_reviewer)
+        for op, handler in {**check_ops.handlers(), **typed_ops.handlers()}.items():
             ctx.web.add_handler(self.id, op, handler)
         if self._grading:
             ctx.ease.add_transformer(
@@ -716,7 +721,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._check = None
         # The button lives on <body>, outside the card's HTML, so the next render would not
         # take it away; a feature switched off mid-review must leave nothing on screen.
-        anki_compat.reviewer_eval(VoiceView.remove_js() + PronunciationView.remove_js())
+        anki_compat.reviewer_eval(
+            VoiceView.remove_js()
+            + PronunciationView.remove_js()
+            + TypingBar.remove_js()
+        )
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
@@ -804,7 +813,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         )
 
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
-        """Add the record and check keys to the reviewer's, unless something holds them."""
+        """Add the record, check and Voice | Keyboard keys to the reviewer's, unless something
+        holds them."""
         if state != "review" or self._controller is None:
             return
         self._keys.bind(
@@ -813,6 +823,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 ReviewerKey(
                     self._settings.check_shortcut, self._on_check_shortcut, "🗣"
                 ),
+                ReviewerKey(self._answer_by.shortcut, self._on_answer_by_shortcut, "⌨"),
             ],
             shortcuts,
         )
@@ -842,6 +853,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _on_check_shortcut(self) -> None:
         if self._check is not None:
             self._check.toggle()
+
+    def _on_answer_by_shortcut(self) -> None:
+        if self._controller is not None:
+            self._answer_by.flip()
 
     # --- pycmd ------------------------------------------------------------------------
     def _on_toggle(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:

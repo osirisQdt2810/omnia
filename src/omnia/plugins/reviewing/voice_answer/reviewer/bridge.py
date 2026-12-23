@@ -49,6 +49,16 @@ class ReviewerBridge:
         """
         anki_compat.reviewer_answer_card(anki_compat.reviewer_default_ease())
 
+    def hold_typing_keys(self, held: bool) -> None:
+        """Keep the reviewer's typing keys (Space, Enter, digits, letters) from Anki while the
+        items' typing bar has the keyboard (``held``), or give them back."""
+        anki_compat.hold_reviewer_typing_keys(held)
+
+    def compare_typed(self, expected: str, typed: str) -> str:
+        """Anki's comparison of ``typed`` with ``expected`` (``typeGood``/``typeBad``/
+        ``typeMissed`` HTML), as the back of a typing card shows it."""
+        return anki_compat.compare_typed_answer(expected, typed)
+
     def play_file(self, path: str) -> None:
         """Play the audio file at ``path`` through Anki's player (its clip hooks fire)."""
         anki_compat.replay_audio_file(path)

@@ -294,6 +294,10 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
             "voice_answer.pron",
         ),
         ("src/omnia/core/reviewer/bottom_bar/button.py", "voice_answer.pron"),
+        (
+            "src/omnia/plugins/reviewing/voice_answer/panel/answer_by.py",
+            "voice_answer.answer_by",
+        ),
         # ``llm``/``tts`` naming which SIDE of the provider layer owns the class, not an
         # (unexported) import path — the real class lives deeper, in each side's own
         # ``openai_compatible`` package.

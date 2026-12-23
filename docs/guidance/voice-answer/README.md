@@ -609,6 +609,24 @@ Example: on *brave*, the voice asks *Say a synonym, or an antonym, or done, to m
 *courageous*: *Correct*, *courageous*, the next card. You say *happy*: *Incorrect*, and you can
 say another word at once.
 
+#### Type the items instead of saying them
+
+Somewhere you cannot speak, such as an office, type the items instead. Under **Mode on the
+answer**, set **Answer the items by** (*Voice* by default)<!-- setting: voice_answer.done_answer_by -->
+to **Keyboard**.
+It is this computer's own choice, like the microphone: the office computer can type while the home
+one speaks. To switch at once, click the ⌨ / 🎙 button right after the 🎤 in Anki's bottom bar, or
+press its key (**Ctrl+Shift+V** by default)<!-- setting: voice_answer.answer_by_shortcut -->.
+
+With Keyboard, the microphone never opens on the back. When it would start listening (after the
+card's audio, or during it with **while the audio plays** ticked), a bar appears under the card,
+ready to type in. Press Enter: what you typed is checked exactly as a spoken item, and shown under
+the bar letter by letter against the closest item, as Anki shows a typed answer (green right, red
+wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
+when the result is said aloud, and the bar empties for another try. While you type, Space, Enter
+and the digits stay in the bar; **Esc** hands them back to Anki, and a click on the bar takes
+them again. **Say it again when it was wrong** still listens.
+
 ### Hear the verdict when the answer shows
 
 With a headset you can review without looking: as the back of the card shows, a voice says

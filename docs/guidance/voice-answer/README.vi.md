@@ -600,6 +600,23 @@ Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or do
 *courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và bạn có
 thể nói ngay một từ khác.
 
+#### Gõ các mục thay vì nói
+
+Ở nơi không tiện nói, như văn phòng, hãy gõ các mục. Dưới **Chế độ ở đáp án**, đặt **Trả lời các
+mục bằng** (mặc định là *Giọng*)<!-- setting: voice_answer.done_answer_by --> thành **Bàn phím**. Đây là lựa chọn riêng
+của máy tính này, như micro: máy ở văn phòng có thể gõ trong khi máy ở nhà vẫn nói. Để đổi ngay,
+bấm nút ⌨ / 🎙 ngay sau nút 🎤 ở thanh dưới cùng của Anki, hoặc nhấn
+phím tắt của nó (mặc định là **Ctrl+Shift+V**)<!-- setting: voice_answer.answer_by_shortcut -->.
+
+Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ,
+hoặc ngay khi audio đang phát nếu đánh dấu **khi audio đang phát**), một thanh gõ hiện dưới thẻ,
+sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ được kiểm tra y như một mục được nói, và hiện dưới
+thanh, so từng chữ với mục gần nhất, như Anki hiện một câu trả lời đã gõ (xanh là đúng, đỏ là sai,
+xám là thiếu). Mục đúng (hoặc “done”) qua thẻ như trước; mục sai nói *Incorrect* khi kết quả được
+đọc thành tiếng, và thanh được xóa trống để thử lại. Khi bạn gõ, Space, Enter và các phím số ở
+lại trong thanh; **Esc** trả chúng lại cho Anki, và bấm vào thanh để nhận lại. **Nói lại khi trả
+lời sai** vẫn nghe như cũ.
+
 ### Nghe kết quả khi đáp án hiện
 
 Đeo tai nghe, bạn có thể ôn mà không cần nhìn: khi mặt sau của thẻ hiện ra, một giọng đọc cho biết

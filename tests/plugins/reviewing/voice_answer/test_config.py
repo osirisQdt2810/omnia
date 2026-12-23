@@ -124,10 +124,13 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
-            # Say a word to move on: how it listens first (its Mode, then Auto's wait under
-            # it, then what both modes share), then what moves on.
+            # Say a word to move on: how it listens first (its Mode, then this computer's
+            # Voice | Keyboard right after it and its key (TODO 78), then Auto's wait, then
+            # what both modes share), then what moves on.
             "done_enabled",
             "done_mode",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
@@ -214,6 +217,8 @@ class TestTheForm:
             "done_aloud_result": "answer",
             "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
+            "done_answer_by": "answer",
+            "answer_by_shortcut": "answer",
             "done_listen_after_seconds": "answer",
             "done_end_silence_seconds": "answer",
             "done_sensitivity": "answer",
@@ -303,6 +308,8 @@ class TestTheForm:
             "done_aloud_result": ("done_aloud", ""),
             "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
+            "done_answer_by": ("done_enabled", ""),
+            "answer_by_shortcut": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),
             "done_sensitivity": ("done_enabled", ""),
@@ -513,12 +520,13 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone, and what is done when it is a Bluetooth headset, are per
 #: machine, never per note type.
-_PER_MACHINE = {"microphone", "bluetooth_headset"}
+_PER_MACHINE = {"microphone", "bluetooth_headset", "done_answer_by"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",
     "show_button",
     "check_shortcut",
+    "answer_by_shortcut",
     "vad_model",
     "scoring_model",
     "sounds_scoring_model",
@@ -770,6 +778,7 @@ class TestHandsFree:
 _SAY_A_WORD = [
     "done_enabled",
     "done_mode",
+    "done_answer_by",
     "done_listen_after_seconds",
     "done_end_silence_seconds",
     "done_sensitivity",
@@ -834,6 +843,46 @@ class TestTheModeOnTheAnswer:
         )
         assert "Thủ công: ở mặt sau, nhấn phím ghi âm" in row["info"]
         assert "Tự động (rảnh tay): nó tự nghe" in row["info"]
+
+
+class TestAnswerTheItemsBy:
+    """Voice | Keyboard (TODO 78): right after Mode on the answer, two tabs, this computer's."""
+
+    @pytest.mark.parametrize("for_scope", [False, True])
+    def test_it_is_two_tabs_right_after_the_mode(self, for_scope):
+        rows = _rows(for_scope=for_scope)
+        keys = list(rows)
+
+        row = rows["done_answer_by"]
+        assert keys.index("done_answer_by") == keys.index("done_mode") + 1
+        assert row["control"] == "segmented"
+        assert (row["choices"], row["choiceLabels"]) == (
+            ["voice", "keyboard"],
+            ["Voice", "Keyboard"],
+        )
+        assert row["value"] == "voice"
+
+    def test_it_belongs_to_this_computer_and_acts_with_say_a_word(self):
+        row = _rows()["done_answer_by"]
+
+        assert row["perMachine"] and row["requires"] == "done_enabled"
+
+    def test_its_key_is_ctrl_shift_v_under_it(self):
+        rows = _rows()
+        keys = list(rows)
+
+        assert keys.index("answer_by_shortcut") == keys.index("done_answer_by") + 1
+        assert rows["answer_by_shortcut"]["value"] == "Ctrl+Shift+V"
+
+    def test_it_speaks_vietnamese(self):
+        i18n.set_language("vi")
+
+        row = _rows()["done_answer_by"]
+
+        assert (row["label"], row["choiceLabels"]) == (
+            "Trả lời các mục bằng",
+            ["Giọng", "Bàn phím"],
+        )
 
 
 class TestHandsFreeAndOlderBuilds:
