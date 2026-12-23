@@ -337,7 +337,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 ### Pick the microphone and the noise handling
 
-Both are under **Listening**, just above **How recording starts**.
+All three are under **Listening**, just above **How recording starts**.
 
 - **Microphone**: *System default* (the one your system's sound settings pick), or one of the
   microphones connected now. Voice Answer records and listens with it, in both modes. Example:
@@ -353,6 +353,21 @@ Both are under **Listening**, just above **How recording starts**.
     **How to fix**. Check its input meter in your system's sound settings. A Bluetooth headset
     that is also connected to your phone (multipoint), or has Speak-to-Chat on, can send nothing:
     disconnect it from the phone, or turn those off.
+- **Bluetooth headset**, right under **Microphone** (*Off* by default)<!-- setting: voice_answer.bluetooth_headset -->:
+  what Voice Answer does when your microphone and your speakers are the same Bluetooth headset.
+  Such a headset switches to call mode when its microphone opens and back when it closes; each
+  switch takes about a second and cuts the start of whatever plays then (*"Correct"* heard as
+  *"…rect"*). The line under it says whether your microphone and speakers are one headset now:
+  with two devices, nothing is done, whatever you pick. Like **Microphone**, it belongs to this
+  computer.
+  - *Wait for the switch*: after each answer, the next audio (the verdict, the card's own audio,
+    the items said aloud) waits until the headset has switched back. **Wait after each take**,
+    under it, sets how long (0.8 s by default)<!-- setting: voice_answer.headset_wait_seconds -->:
+    raise it if the first word is still cut. Pick it when you review away from the computer, where
+    its own microphone cannot hear you.
+  - *Keep the mic open*: the microphone stays open from the first card until you leave the review,
+    so the headset never switches between answers, and everything sounds like a phone call
+    meanwhile. Pick it when one steady sound matters more to you than full quality.
 - **How noise is handled**: **Standard | Robust | Neural**, *Standard* by default. It travels with
   your settings like the others, and a note type or a card may have its own (Robust on a deck
   you review on the bus, say).
@@ -672,7 +687,9 @@ audio. You say *pounce*: *Correct*, and the next card.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
   telephone quality for as long as Voice Answer listens or records. Pick the computer's
-  built-in microphone in **Microphone** to keep the headset for listening only.
+  built-in microphone in **Microphone** to keep the headset for listening only, or, when you need
+  the headset's microphone, set **Bluetooth headset** to *Wait for the switch* so what plays after
+  each answer is not cut.
 - **A Bluetooth headset connected to two devices** (multipoint, a phone and this computer) or
   with Speak-to-Chat on may send no sound at all: Voice Answer then says so and offers your
   computer's own microphone. **Check level…** under **Microphone** tells you before you review.
@@ -755,6 +772,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 | *No answer* although you spoke | It did not hear you start. Watch the dots after **Listening…**: few dots, set **How loud you must speak** to *High* or move closer; full dots with *not voice-like*, lower **How strict the voice check is**. Or raise **Wait for you to speak**. |
 | The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **How noise is handled** to *Robust*, and raise **How strict the voice check is** if it still waits. |
 | Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
+| With a Bluetooth headset, the start of the verdict or of the card's audio is cut after you answer | The headset is switching back from call mode. Set **Bluetooth headset** to *Wait for the switch*, and raise **Wait after each take** if it still is. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is off for this card"* | The card, or its note type, is switched off in **Note types / cards**. Open it there and switch it on with its **On/Off** icon. |
 | A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |

@@ -36,7 +36,8 @@
  *     pause) is not talked over by the card's own audio. An element that starts by itself
  *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
  *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
- *     (a new side is on screen, or the reviewer closes) drops what is held without playing it.
+ *     (a new side is about to be drawn, or the reviewer closes) drops what is held without
+ *     playing it.
  */
 (function (plugin) {
   "use strict";
@@ -162,12 +163,20 @@
     };
     W.deferred = [];
     W.holdTimer = null;
-    // Hold the template's plays for at most `ms` (the safety: a card never stays silent).
+    W.holdUntil = 0;
+    // Hold the template's plays for at most `ms` (the safety: a card never stays silent). Two
+    // holders (a spoken verdict, a headset switching back) never cut each other short: a hold
+    // that would end sooner than the one running leaves it as it is.
     W.hold = function (ms) {
       window.__omniaHoldMedia = true;
+      var until = Date.now() + ms;
+      if (W.holdTimer && until <= W.holdUntil) {
+        return;
+      }
       if (W.holdTimer) {
         clearTimeout(W.holdTimer);
       }
+      W.holdUntil = until;
       W.holdTimer = setTimeout(W.release, ms);
     };
     // End the hold; what was held is handed over, in the order it was asked for.
@@ -177,6 +186,7 @@
         clearTimeout(W.holdTimer);
         W.holdTimer = null;
       }
+      W.holdUntil = 0;
       return W.deferred.splice(0, W.deferred.length);
     }
     // Let the held plays go, in the order they were asked for.
@@ -185,7 +195,8 @@
         held.start();
       });
     };
-    // A new side is on screen, or the reviewer is closing: what was held never starts.
+    // A new side is about to be drawn, or the reviewer is closing: what was held never starts.
+    // Asked before the new side is drawn, so none of that side's own plays is among them.
     W.cancel = function () {
       unhold().forEach(function (held) {
         held.drop();

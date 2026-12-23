@@ -312,3 +312,79 @@ class TestTheTemplatesOwnAudioWaits:
         announcer.answer_sounds(card, card.answer_av_tags())
 
         assert announcer.answer_js(card) == ""
+
+
+class TestAHeadsetSwitchingBack:
+    """Right after a take on a Bluetooth headset switching back, its silence goes first: the
+    verdict is heard whole, and the sequence is still exactly what the player plays."""
+
+    class _Clock:
+        now = 10.0
+
+        def __call__(self) -> float:
+            return self.now
+
+    def _held(self, tmp_path, run_js=None):
+        from omnia.core.intelligence.speech.audio.headset import AudioSettle
+
+        clock = self._Clock()
+        settle = AudioSettle(
+            tmp_path / "settle", clock=clock, tag=lambda path: ("tag", Path(path).name)
+        )
+        settle.wait(0.8)
+        settle.switched()
+        announcer = VerdictAnnouncer(
+            lambda card: _short("pounced"),
+            lambda card: SpokenVerdictSetup(say=True, pause_s=1.0),
+            VerdictClips(_FOLDER, tmp_path, random.Random(3)),
+            lambda path: ("tag", Path(path).name),
+            run_js=run_js,
+            settle=settle,
+        )
+        return announcer, settle
+
+    def test_the_silence_goes_before_the_verdict(self, tmp_path):
+        announcer, settle = self._held(tmp_path)
+        sounds = ["card-audio"]
+
+        announcer.answer_sounds(_CARD, sounds)
+
+        assert sounds[0] == ("tag", "settle-800ms.wav")
+        assert sounds[2] == ("tag", "silence-1000ms.wav") and sounds[3] == "card-audio"
+        # The player's own wrap sees it held already: nothing more goes in front.
+        assert settle.settled(sounds) is sounds
+
+    def test_restore_takes_all_three_away(self, tmp_path):
+        announcer, _settle = self._held(tmp_path)
+        card = _FakeCard(["card-audio"])
+
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(card)
+
+        assert card.answer_av_tags() == ["card-audio"]
+
+    def test_the_templates_own_audio_waits_for_all_three(self, tmp_path):
+        ran: list[str] = []
+        announcer, _settle = self._held(tmp_path, run_js=ran.append)
+        card = _FakeCard([])
+        announcer.answer_sounds(card, card.answer_av_tags())
+
+        # The silence (0.8 s), the verdict (2 s at most), the pause, and 2 s to spare.
+        assert announcer.answer_js(card).endswith("hold(5800);")
+        announcer.clip_ended()  # the silence
+        announcer.clip_ended()  # the verdict
+        assert ran == []
+        announcer.clip_ended()  # the pause
+        assert ran == [
+            "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.release(); }"
+        ]
+
+    def test_once_settled_nothing_goes_first(self, tmp_path):
+        announcer, settle = self._held(tmp_path)
+        settle.wait(0)
+        settle.uninstall()
+        sounds = ["card-audio"]
+
+        announcer.answer_sounds(_CARD, sounds)
+
+        assert len(sounds) == 3 and sounds[1] == ("tag", "silence-1000ms.wav")

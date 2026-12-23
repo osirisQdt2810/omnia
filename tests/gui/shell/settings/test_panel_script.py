@@ -356,6 +356,8 @@ class TestTheShippedPanel:
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
+            # Bluetooth headset is Off: Wait's own row waits under it.
+            "headset_wait_seconds",
             # Noise handling is Standard: Robust's and Neural's rows wait under it.
             "voice_strictness",
             "vad_model",
@@ -1099,6 +1101,128 @@ class TestTheModeOnTheAnswerTabs:
         # The pause acts in either mode: a sibling of the Mode, never its child.
         for drawn in (auto, manual):
             assert seen(drawn, "done_end_silence_seconds") == (False, 2)
+
+
+#: Voice Answer's pane: a row by its key, and the Bluetooth headset row's n-th tab.
+_HEADSET_ROW = (
+    "function row(key) { return fields.querySelector('[data-key=\"' + key + '\"]'); }\n"
+    "function tab(n) {"
+    " return row('bluetooth_headset').querySelectorAll('.omnia-seg-btn')[n]; }\n"
+)
+
+
+class TestTheBluetoothHeadsetTabs:
+    """Under Microphone, at its level: Off | Wait for the switch | Keep the mic open, as tabs;
+    Wait after each take one level under it, shown only on Wait; a muted line about the
+    devices under it."""
+
+    @pytest.fixture
+    def pane(self) -> dict:
+        return panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={},
+        )
+
+    def test_it_is_drawn_right_under_the_microphone(self, run_in_page, pane):
+        (keys,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(pane),
+            "out.push(fields.querySelectorAll('.omnia-field').map(function (r) {"
+            " return r.getAttribute('data-key'); }));",
+        )
+
+        at = keys.index("microphone")
+        assert keys[at : at + 4] == [
+            "microphone",
+            "bluetooth_headset",
+            "headset_wait_seconds",
+            "noise_handling",
+        ]
+
+    def test_it_is_three_tabs(self, run_in_page, pane):
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(pane),
+            _HEADSET_ROW,
+            "const headset = row('bluetooth_headset');"
+            "out.push({control: headset.getAttribute('data-control'),"
+            " cards: headset.querySelectorAll('.omnia-choice').length > 0,"
+            " tabs: headset.querySelectorAll('.omnia-seg-btn').map(function (b) {"
+            "   return [b.textContent, b.getAttribute('aria-pressed')]; })});",
+        )
+
+        assert drawn["control"] == "segmented" and drawn["cards"] is False
+        assert drawn["tabs"] == [
+            ["Off", "true"],
+            ["Wait for the switch", "false"],
+            ["Keep the mic open", "false"],
+        ]
+
+    def test_each_tab_is_saved(self, run_in_page, pane):
+        wait, keep, off = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(pane),
+            _HEADSET_ROW,
+            "fire(tab(1), 'click'); saveNow(); out.push(saves().pop());",
+            "fire(tab(2), 'click'); saveNow(); out.push(saves().pop());",
+            "fire(tab(0), 'click'); saveNow(); out.push(saves().pop());",
+        )
+
+        def saved(message: str) -> str:
+            values = json.loads(message[len("omnia:") :])["data"]["values"]
+            return values["bluetooth_headset"]
+
+        assert (saved(wait), saved(keep), saved(off)) == ("wait", "keep_open", "off")
+
+    def test_wait_after_each_take_shows_only_under_wait_one_level_deeper(
+        self, run_in_page, pane
+    ):
+        keys = [field["key"] for field in pane["fields"]]
+        off, wait, keep = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(pane),
+            _HEADSET_ROW,
+            "out.push(rows());",
+            "fire(tab(1), 'click'); out.push(rows());",
+            "fire(tab(2), 'click'); out.push(rows());",
+        )
+
+        def seen(drawn: list, key: str) -> tuple:
+            shown = drawn[keys.index(key)]
+            return shown["hidden"], shown["depth"], shown["child"]
+
+        assert seen(wait, "bluetooth_headset") == seen(wait, "microphone")
+        headset_depth = seen(wait, "bluetooth_headset")[1]
+        assert seen(wait, "headset_wait_seconds") == (False, headset_depth + 1, True)
+        assert seen(off, "headset_wait_seconds")[0] is True
+        assert seen(keep, "headset_wait_seconds")[0] is True
+
+    def test_its_line_is_drawn_under_it(self, run_in_page, pane):
+        line = (
+            "Your microphone and speakers are the same Bluetooth headset: AeroPhones X2"
+        )
+        for field in pane["fields"]:
+            if field["key"] == "bluetooth_headset":
+                field["status"] = line
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(pane),
+            _HEADSET_ROW,
+            "const status = row('bluetooth_headset').querySelector('.omnia-field-status');"
+            "out.push([status.textContent,"
+            " !!row('microphone').querySelector('.omnia-field-status')]);",
+        )
+
+        assert drawn == [line, False]
 
 
 class TestTwoNumbersOnOneRow:

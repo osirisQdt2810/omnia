@@ -624,6 +624,24 @@ class TestASharedNote:
         assert fields["plain"].shared_note == ""
 
 
+def _headset_line(values) -> str:
+    return f"Listening with {values.get('microphone') or 'the default'}"
+
+
+class _Status(BaseModel):
+    headset: str = Field("off", status_from=_headset_line)
+    plain: str = Field("off", status_from="not a reader")
+
+
+class TestAStatusLine:
+    def test_a_row_may_read_a_line_about_this_computer(self):
+        fields = {field.key: field for field in schema_from_model(_Status)}
+
+        assert fields["headset"].status_from is _headset_line
+        # A wrong shape costs the line, never the field.
+        assert fields["plain"].status_from is None
+
+
 class _Sources(BaseModel):
     move_on: list = Field(
         default_factory=list, renders_as="item_sources", rules_folder="voice_rules"

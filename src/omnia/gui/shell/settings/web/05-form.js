@@ -345,6 +345,10 @@
       row.appendChild(holder);
       appendHelp(row, field.help || "");
     }
+    // What is true on this computer now (`status_from`): a muted line under the row's own.
+    if (field.status) {
+      row.appendChild(el("div", "omnia-field-status", field.status));
+    }
     // On the feature's own page, a row under a note type's own switch says where it acts; so
     // does a number on its line (`inline`).
     for (let member = field; member; member = member.inline) {

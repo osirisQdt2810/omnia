@@ -232,5 +232,42 @@ class TestTheHold:
         assert held == [True, []]
         assert released == [False, ["autoplay"]]
 
+    def test_a_shorter_hold_never_cuts_a_running_one_short(self, run_in_page):
+        # A verdict holds for its clip and pause; a headset's wait, set after it, is shorter.
+        (kept,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(3.5),
+            MediaWatch.hold_script(0.8),
+            "out.push([timers.length, timers.filter(Boolean).length]);",
+        )
+
+        assert kept == [1, 1]
+
+    def test_a_longer_hold_takes_over_from_a_shorter_one(self, run_in_page):
+        (taken,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(0.8),
+            MediaWatch.hold_script(3.5),
+            "out.push([timers.length, timers.filter(Boolean).length]);",
+        )
+
+        # The shorter one's timer is cleared; the longer one's runs.
+        assert taken == [2, 1]
+
+    def test_after_a_release_a_new_hold_starts_afresh(self, run_in_page):
+        held, released = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(3.5),
+            MediaWatch.release_script(),
+            MediaWatch.hold_script(0.8),
+            "named('word').play(); out.push(started.slice());",
+            "tick(); out.push(started.slice());",
+        )
+
+        assert (held, released) == ([], ["word"])
+
     def test_its_limit_is_in_milliseconds(self):
         assert MediaWatch.hold_script(3.25).endswith("hold(3250);")

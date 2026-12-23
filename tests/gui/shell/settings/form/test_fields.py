@@ -1,5 +1,6 @@
-"""Two numbers on one row, or a switch and a number (``inline_with``), and a view switch
-(``views``), as the payload folds them."""
+"""Two numbers on one row, or a switch and a number (``inline_with``), a view switch
+(``views``), and a line about this computer (``status_from``), as the payload folds them.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from omnia.core.components.config.fields import ConfigField, Views
 from omnia.core.components.config.schema import schema_from_model
+from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
 from omnia.gui.shell.settings.form.fields import field_payloads
 
@@ -223,6 +225,55 @@ class TestAButtonUnderTheControl:
         (row,) = field_payloads([ConfigField("name", "Name", "text", "")], {})
 
         assert "action" not in row
+
+
+class TestAStatusLine:
+    """A muted line under a row, read from the form's values each time it is drawn."""
+
+    @staticmethod
+    def _headset(reader) -> ConfigField:
+        return ConfigField(
+            "bluetooth_headset",
+            "Bluetooth headset",
+            "choice",
+            "off",
+            choices=("off", "wait", "keep_open"),
+            status_from=reader,
+        )
+
+    def test_it_reads_the_values_the_form_is_drawn_with(self):
+        def line(values):
+            return Text("Listening with {mic}", "Đang nghe bằng {mic}").format(
+                mic=values["microphone"]
+            )
+
+        (row,) = field_payloads([self._headset(line)], {"microphone": "USB"})
+
+        assert row["status"] == "Listening with USB"
+
+    def test_it_is_in_the_interface_language(self):
+        i18n.set_language("vi")
+
+        (row,) = field_payloads(
+            [self._headset(lambda _v: Text("Two devices", "Hai thiết bị"))], {}
+        )
+
+        assert row["status"] == "Hai thiết bị"
+
+    def test_an_empty_line_or_none_draws_none(self):
+        empty, plain = field_payloads(
+            [self._headset(lambda _v: ""), ConfigField("name", "Name", "text", "")], {}
+        )
+
+        assert "status" not in empty and "status" not in plain
+
+    def test_a_reader_that_fails_costs_the_line_not_the_form(self):
+        def broken(_values):
+            raise RuntimeError("no audio backend")
+
+        (row,) = field_payloads([self._headset(broken)], {})
+
+        assert "status" not in row and row["control"] == "segmented"
 
 
 class TestANumberThatSwitchesOff:

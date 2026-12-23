@@ -1,4 +1,5 @@
-"""The reviewer on screen: its side, card, webviews, audio, redraws and the Enter-key wrap."""
+"""The reviewer on screen: its side, card, webviews, audio, redraws, and the Enter-key and
+``play_tags`` wraps."""
 
 from __future__ import annotations
 
@@ -349,3 +350,66 @@ def restore_reviewer_enter_key(owner: str = "") -> None:
     reviewer_cls, orig = _ENTER_KEY_ORIG
     reviewer_cls.onEnterKey = orig  # type: ignore[method-assign]
     _ENTER_KEY_ORIG = None
+
+
+# --- the player's play_tags wrap (the audio held while a Bluetooth headset switches back) --
+#: What reshapes the clips Anki's player is asked to play, by owner, in the order added; while
+#: any is set, the player's ``play_tags`` is wrapped once, on the player itself, so every caller
+#: goes through it: the reviewer's sides, ``play_file``, a feature's own clips. The player, its
+#: own ``play_tags`` (when it had one of its own) and the wrap are kept here, so the wrap is
+#: undone exactly and never doubled.
+AudioPlayTransform = Callable[[list[Any]], list[Any]]
+_AUDIO_PLAY_TRANSFORMS: dict[str, AudioPlayTransform] = {}
+_AUDIO_PLAY_ORIG: Optional[tuple[Any, Optional[Callable[..., Any]], Any]] = None
+
+
+def wrap_audio_play(transform: AudioPlayTransform, owner: str = "") -> None:
+    """Let ``transform`` reshape every list of clips Anki's player plays, for ``owner``.
+
+    ``transform(tags)`` returns the list to play instead (a new list: the caller's, often a
+    card's own cached tags, is never changed). Several owners chain, the first added first.
+    Adding again for the same owner replaces its transform in place.
+    """
+    global _AUDIO_PLAY_ORIG
+    _AUDIO_PLAY_TRANSFORMS[owner] = transform
+    if _AUDIO_PLAY_ORIG is not None:
+        return
+    from aqt.sound import av_player
+
+    own = vars(av_player).get("play_tags")
+    orig = av_player.play_tags
+
+    def play_tags(tags: list[Any]) -> None:
+        played = tags
+        for owner, each in list(_AUDIO_PLAY_TRANSFORMS.items()):
+            # A transform's bug must not silence Anki: it costs its own change, logged.
+            try:
+                played = each(played)
+            except Exception:
+                from omnia.core.components.logs import get_logger
+
+                get_logger().exception("audio play transform %r failed", owner)
+        orig(played)
+
+    _AUDIO_PLAY_ORIG = (av_player, own, play_tags)
+    av_player.play_tags = play_tags
+
+
+def restore_audio_play(owner: str = "") -> None:
+    """Take ``owner``'s transform off; Anki's own ``play_tags`` comes back once none is left.
+
+    Safe when ``owner`` never added one. A wrap another add-on has put over this one since is
+    left in place (this one then passes the clips through unchanged).
+    """
+    global _AUDIO_PLAY_ORIG
+    _AUDIO_PLAY_TRANSFORMS.pop(owner, None)
+    if _AUDIO_PLAY_TRANSFORMS or _AUDIO_PLAY_ORIG is None:
+        return
+    player, own, wrapped = _AUDIO_PLAY_ORIG
+    _AUDIO_PLAY_ORIG = None
+    if vars(player).get("play_tags") is not wrapped:
+        return
+    if own is None:
+        del player.play_tags
+    else:
+        player.play_tags = own

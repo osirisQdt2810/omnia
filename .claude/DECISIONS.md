@@ -5996,3 +5996,35 @@ A rename that ADR-094's machinery could carry forever buys nothing when the only
 - ADR-094's one-way move at startup (`former_ids` + `SectionRename`): rejected — a compatibility path kept in core for one user's one-time move.
 - Keeping `word_mastery`: rejected — the name mismatch is paid by every reader of the code.
 - Renaming `omwl`/`omws` too: rejected — every locked card's custom data would have to be rewritten.
+
+## ADR-132: One wrap of Anki's audio player lets core hold every clip after the microphone closes
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+A Bluetooth headset that is both the microphone and the speakers switches from its music profile to its call profile when an input stream opens, and switches back when the stream closes. Each switch takes 0.5–1 s and drops whatever audio plays during it, so the first part of the clip right after a take is lost ("Correct", the back's own audio, an item's sound). Those clips come from several owners: Voice Answer's verdict announcer, the card's `[sound:]` tags when the side is shown, items-aloud, lent turns, and the template's HTML5 audio. Patching each caller to wait would spread one machine-level concern over every feature that plays sound.
+
+### Decision
+- `core/intelligence/speech/audio/headset/` owns the concern.
+  - `SharedHeadset` (pure) decides whether the chosen microphone and the current output are the same Bluetooth headset, from CoreAudio transport and UID on macOS, `bluez_*` ids on Linux and Hands-Free/Stereo endpoint names on Windows.
+  - `HeadsetProbe` lists the devices through Qt.
+  - `AudioSettle` remembers when the microphone last closed and how long the headset needs to settle.
+- The recorders (`MicRecorder`, `LiveMicInput`) take an `on_close` callback. A feature hands them its session's `mic_closed`, so every take closing starts the settle.
+- `anki_compat.wrap_audio_play(transform, owner)` wraps the player's `play_tags` **once**, with owners chained the way the Enter-key wrap chains them. While a settle runs, the transform puts a silence lasting what is left of it in front of the list played. The result is a new list, so the card's tags are untouched. A transform that fails is logged and the clips play as they were.
+- HTML5 audio in the template is held through the media watcher's provider hold. A hold never shortens one already running.
+- The feature decides the policy. Voice Answer's per-machine `bluetooth_headset` setting is Off (no hooks and no wrap), Wait (the settle above) or Keep the mic open (one input stream per review session that drops its frames, so the headset never switches).
+
+### Rationale
+The switch is a property of the machine, not of any feature. Holding at the one place every `[sound:]` clip passes through covers present and future players without them knowing, and anything that waits on the card's audio (the hands-free gate, Auto Flip's wait-for-audio) waits for the silence too, with no change.
+
+### Consequences
+- (+) One seam covers every clip owner; Auto Flip and the audio gate need no change.
+- (+) Off adds nothing to the play path.
+- (−) A second wrap of Anki's player exists beside the Enter-key wrap; another add-on that replaces `play_tags` without chaining would bypass the hold.
+- (−) Detection runs once per review session; a headset connected mid-session counts from the next session.
+
+### Alternatives considered
+- Each player waits on its own: rejected — five owners today, more later, each easy to forget.
+- A fixed `apad`/silence in mpv's config: rejected — it pads every clip all the time, including when no microphone was open, and does not reach HTML5 audio.
+- Only "Keep the mic open": rejected as the only choice — it trades the whole session's sound quality, which the learner did not want by default.

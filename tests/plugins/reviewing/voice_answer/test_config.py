@@ -103,6 +103,10 @@ class TestTheForm:
             "show_button",
             "language",
             "microphone",
+            # What is done when the microphone is a Bluetooth headset, at Microphone's level,
+            # and Wait's own row under it.
+            "bluetooth_headset",
+            "headset_wait_seconds",
             "noise_handling",
             "voice_strictness",
             "vad_model",
@@ -291,6 +295,7 @@ class TestTheForm:
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
+            "headset_wait_seconds": ("bluetooth_headset", "wait"),
             "voice_strictness": ("noise_handling", "robust"),
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
@@ -335,6 +340,100 @@ class TestTheForm:
 
         assert row["step"] == 0.05
         assert round(row["max"] / row["step"], 9) == 19
+
+
+class TestTheBluetoothHeadsetRow:
+    """What is done when the microphone is a Bluetooth headset the speakers are too: right under
+    Microphone, at its level, three tabs, this computer's own, with Wait's row under Wait.
+    """
+
+    def test_it_sits_right_under_the_microphone_at_its_level(self):
+        rows = _rows()
+        keys = list(rows)
+
+        at = keys.index("microphone")
+        assert keys[at + 1 : at + 3] == ["bluetooth_headset", "headset_wait_seconds"]
+        # A sibling of Microphone: no switch frees it, no view holds it.
+        for key in ("microphone", "bluetooth_headset"):
+            assert rows[key]["section"] == "Listening"
+            assert "requires" not in rows[key] and "view" not in rows[key]
+
+    def test_it_is_three_tabs_off_by_default(self):
+        row = _rows()["bluetooth_headset"]
+
+        assert (row["label"], row["control"], row["value"]) == (
+            "Bluetooth headset",
+            "segmented",
+            "off",
+        )
+        assert row["choices"] == ["off", "wait", "keep_open"]
+        assert row["choiceLabels"] == [
+            "Off",
+            "Wait for the switch",
+            "Keep the mic open",
+        ]
+        # Tabs, not cards: what each one does is behind the row's ⓘ.
+        assert "choiceHelp" not in row
+        assert "Keep the mic open:" in row["info"]
+
+    def test_it_reads_in_vietnamese_too(self):
+        i18n.set_language("vi")
+
+        row = _rows()["bluetooth_headset"]
+
+        assert row["label"] == "Tai nghe Bluetooth"
+        assert row["choiceLabels"] == ["Tắt", "Chờ chuyển xong", "Giữ micro mở"]
+
+    def test_both_belong_to_this_computer_like_the_microphone(self):
+        rows = _rows()
+
+        assert all(
+            rows[key].get("perMachine")
+            for key in ("microphone", "bluetooth_headset", "headset_wait_seconds")
+        )
+
+    def test_wait_after_each_take_is_waits_own_row(self):
+        row = _rows()["headset_wait_seconds"]
+
+        assert (row["requires"], row["requiresValue"]) == ("bluetooth_headset", "wait")
+        assert (row["label"], row["value"], row["unit"]) == (
+            "Wait after each take",
+            0.8,
+            "s",
+        )
+        assert (row["min"], row["max"], row["step"]) == (0.0, 3.0, 0.1)
+
+    def test_each_choice_is_kept(self):
+        for mode in ("off", "wait", "keep_open"):
+            assert VoiceAnswerSettings(bluetooth_headset=mode).bluetooth_headset == mode
+
+    def test_its_line_says_whether_the_two_are_one_headset(self, monkeypatch):
+        from omnia.core.intelligence.speech.audio.headset import HeadsetProbe
+
+        seen: list[str] = []
+
+        def shared(_probe, microphone: str = "") -> str:
+            seen.append(microphone)
+            return "AeroPhones X2" if not microphone else ""
+
+        monkeypatch.setattr(HeadsetProbe, "shared", shared)
+
+        same = _rows()["bluetooth_headset"]["status"]
+        other = _rows(microphone="MacBook Air Microphone")["bluetooth_headset"][
+            "status"
+        ]
+
+        assert same.endswith("the same Bluetooth headset: AeroPhones X2")
+        assert other.endswith("different devices — nothing to do")
+        assert seen == ["", "MacBook Air Microphone"]
+
+    def test_without_devices_to_read_there_is_no_line(self, monkeypatch):
+        import sys
+
+        # Headless: Qt is not there, so nothing can be told.
+        monkeypatch.setitem(sys.modules, "PyQt6.QtMultimedia", None)
+
+        assert "status" not in _rows()["bluetooth_headset"]
 
 
 class TestTheMeaningCheck:
@@ -420,8 +519,9 @@ class TestTheCardSettings:
 
 
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
-#: This computer's microphone is per machine, never per note type.
-_PER_MACHINE = {"microphone"}
+#: This computer's microphone, and what is done when it is a Bluetooth headset, are per
+#: machine, never per note type.
+_PER_MACHINE = {"microphone", "bluetooth_headset", "headset_wait_seconds"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",

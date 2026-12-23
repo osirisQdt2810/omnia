@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import types
+from pathlib import Path
 
 import pytest
 
@@ -1546,6 +1547,24 @@ class TestTheSpokenVerdictWiring:
 
         assert "__omniaMediaWatch.hold(" not in plugin._answer_js(env.bridge.card)
 
+    def test_what_is_held_goes_before_the_next_question_is_drawn(
+        self, env, monkeypatch
+    ):
+        """The answer side's held plays are dropped as the next question is about to show,
+        never after: its own template's plays (a detached ``new Audio()`` too) are not.
+        """
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        env.enable(say_verdict=True)
+        self._back(env)
+        cancel = "window.__omniaMediaWatch.cancel();"
+
+        env.hooks.reviewer_will_play_question_sounds.fire(env.bridge.card, [])
+        dropped = sum(cancel in js for js in env.evals)
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+
+        assert dropped == 1
+        assert sum(cancel in js for js in env.evals) == 1
+
     def test_disable_takes_the_hook_away(self, env, monkeypatch):
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         plugin = env.enable(say_verdict=True)
@@ -1657,3 +1676,89 @@ class TestAMicrophoneThatSendsNoSound:
         plugin.field_action("language", "en", "settings")
 
         assert opened == [("USB Mic", "settings"), "open"]
+
+
+class TestTheBluetoothHeadsetWiring:
+    """The Bluetooth headset setting (this computer's): Off changes nothing; Wait holds the
+    audio that follows each take, through the take's own microphone closing."""
+
+    @pytest.fixture
+    def played(self, monkeypatch):
+        """What Anki's player is asked to play, with the microphone and the speakers one
+        headset."""
+        import aqt.sound
+
+        from omnia.core.intelligence.speech.audio.headset import (
+            AudioSettle,
+            HeadsetProbe,
+        )
+
+        monkeypatch.setattr(
+            HeadsetProbe, "shared", lambda _probe, _mic="": "AeroPhones X2"
+        )
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        calls: list = []
+        monkeypatch.setattr(
+            aqt.sound.av_player, "play_tags", calls.append, raising=False
+        )
+        yield calls
+        anki_compat.restore_audio_play(AudioSettle.OWNER)
+
+    @staticmethod
+    def _take(env) -> None:
+        env.hooks.reviewer_will_play_question_sounds.fire(env.bridge.card, [])
+        env.plugin._controller.toggle()  # recording
+        env.plugin._controller.toggle()  # stopped: the microphone closes
+
+    @staticmethod
+    def _play(clips: list) -> None:
+        import aqt.sound
+
+        aqt.sound.av_player.play_tags(clips)
+
+    def test_off_hooks_nothing_and_holds_nothing(self, env, played):
+        env.enable()
+
+        self._take(env)
+        self._play(["card.mp3"])
+
+        assert played == [["card.mp3"]]
+        assert env.hooks.reviewer_will_play_question_sounds.count() == 0
+        assert "voice_answer.headset" not in env.ctx.web._dynamic
+
+    def test_wait_holds_the_next_audio_after_a_take(self, env, played):
+        env.enable(bluetooth_headset="wait", headset_wait_seconds=0.8)
+
+        self._take(env)
+        self._play(["card.mp3"])
+
+        ((silence, card),) = played
+        assert Path(silence).name.startswith("settle-") and card == "card.mp3"
+        assert "voice_answer.headset" in env.ctx.web._dynamic
+
+    def test_the_verdict_puts_the_silence_first_and_is_not_held_twice(
+        self, env, played
+    ):
+        env.enable(bluetooth_headset="wait", say_verdict=True)
+        self._take(env)
+        sounds = ["card.mp3"]
+
+        env.hooks.reviewer_will_play_answer_sounds.fire(env.bridge.card, sounds)
+        self._play(sounds)
+
+        silence, verdict, pause, card = played[0]
+        assert Path(silence).name.startswith("settle-")
+        assert verdict.endswith(".mp3") and pause.endswith(".wav")
+        assert card == "card.mp3"
+
+    def test_disable_lets_go_of_everything(self, env, played):
+        plugin = env.enable(bluetooth_headset="wait")
+        self._take(env)
+
+        plugin.on_disable(env.ctx)
+        self._play(["card.mp3"])
+
+        assert played == [["card.mp3"]]
+        assert env.hooks.reviewer_will_play_question_sounds.count() == 0
+        assert env.hooks.reviewer_will_end.count() == 0
+        assert "voice_answer.headset" not in env.ctx.web._dynamic

@@ -153,6 +153,7 @@ from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
 from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
+from omnia.plugins.reviewing.voice_answer.reviewer.headset import HeadsetSession
 from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKey,
     ReviewerKeys,
@@ -352,6 +353,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
         # This computer's microphone, read at each recording and listen.
         self._microphone = MicrophoneChoice(self._bridge, self.id, self.guide)
+        self._headset = HeadsetSession()
 
     @classmethod
     def legacy_ai_choices(
@@ -487,7 +489,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
             settings.microphone,
             getattr(ctx, "config", None),
         )
-        recorder = MicRecorder(device=lambda: self._microphone.name)
+        # When that microphone is a Bluetooth headset the speakers are too (this computer's).
+        self._headset = HeadsetSession.of(
+            settings, self._microphone, self._bridge, ctx.web, ctx.paths.user_files_dir
+        )
+        closed = self._headset.mic_closed
+        recorder = MicRecorder(device=lambda: self._microphone.name, on_close=closed)
         hint_aids = HintAids.of(lambda: ctx.providers, settings)
         self._check = PronunciationCheck(
             settings,
@@ -515,7 +522,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             recording=self._recording,
         )
         listener = TurnListener(
-            LiveMicInput(device=lambda: self._microphone.name),
+            LiveMicInput(device=lambda: self._microphone.name, on_close=closed),
             post=self._bridge.run_on_main,
         )
         button = self._record_button(ctx, settings)
@@ -636,7 +643,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 measures=frozenset({GradeSource.SPOKEN}),
                 describer=self._status,
             )
-        self._hooks = []
+        self._hooks = self._headset.hooks()
         if clips is not None and any(scope.say_verdict for scope in every):
             # First, so the audio gate below already sees the verdict clip (TODO 42).
             self._verdict = verdict = VerdictAnnouncer.for_settings(
@@ -646,6 +653,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 anki_compat.sound_tag,
                 anki_compat.replace_audio_queue,
                 anki_compat.reviewer_eval,
+                self._headset.settle,
             )
             self._hooks += verdict.hooks()  # TODO 42/44/45, see VerdictAnnouncer.hooks
         self._hooks += [
@@ -716,6 +724,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._controller is not None:
             self._controller.on_review_end()
         self._controller = None
+        self._headset.end()
         if self._check is not None:
             # The take is the learner's voice: it goes with the feature (and the profile).
             self._check.forget()

@@ -63,10 +63,17 @@ class LiveMicInput:
 
     Args:
         device: The chosen microphone's name, read at each start (``""``: the system default).
+        on_close: Called once an open stream is closed by :meth:`stop` (a Bluetooth headset
+            then switches back to its stereo profile).
     """
 
-    def __init__(self, device: Callable[[], str] = lambda: "") -> None:
+    def __init__(
+        self,
+        device: Callable[[], str] = lambda: "",
+        on_close: Callable[[], None] = lambda: None,
+    ) -> None:
         self._device = device
+        self._on_close = on_close
         self._source: Any = None
         self._stream: Any = None
         #: The name of the microphone the last stream opened (``""`` before one opens).
@@ -170,3 +177,4 @@ class LiveMicInput:
             source.stop()
         finally:
             source.deleteLater()
+        self._on_close()

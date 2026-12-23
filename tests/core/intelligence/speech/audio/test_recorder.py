@@ -117,6 +117,26 @@ class TestMicRecorder:
         assert out == [(b"", "Not recording.")]
 
 
+class TestTheMicrophoneClosing:
+    """``on_close``: told once a recording stops, before the take is handed on (a Bluetooth
+    headset then switches back, and what the take sets off must know)."""
+
+    def test_stopping_a_recording_says_the_microphone_closed_first(self, sound):
+        order: list = []
+        recorder = MicRecorder(on_close=lambda: order.append("closed"))
+        recorder.start()
+
+        recorder.stop(lambda _data, _error: order.append("handed on"))
+
+        assert order == ["closed", "handed on"]
+
+    def test_nothing_is_said_without_a_recording(self, sound):
+        closed: list = []
+        MicRecorder(on_close=lambda: closed.append(1)).stop(lambda *_a: None)
+
+        assert closed == []
+
+
 class _LiveInput:
     """The live input a chosen microphone is recorded through."""
 
@@ -172,6 +192,15 @@ class TestAChosenMicrophone:
         recorder.start()
 
         assert len(_FakeAnkiRecorder.instances) == 1
+
+    def test_its_microphone_closing_is_said_too(self, chosen):
+        closed: list = []
+        recorder = MicRecorder(device=lambda: "USB", on_close=lambda: closed.append(1))
+        recorder.start()
+
+        recorder.stop(lambda *_a: None)
+
+        assert closed == [1] and chosen.closed
 
     def test_a_microphone_that_stopped_is_an_error(self, chosen):
         chosen.stopped_with = "IOError"

@@ -10,7 +10,7 @@ declare them by hand. Pure: dataclasses only.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -346,6 +346,10 @@ class ConfigField:
             note types with key phrases"). ``""``: none.
         rules_folder: For an ``item_sources``: the ``user_files`` subfolder its Python rules
             are stored in (``voice_answer``), one plain folder name.
+        status_from: Reads what is true on this computer now, for a muted line under the row
+            (a ``Text`` pair, or ``""`` for none): called with the values the form is drawn
+            with, each time it is drawn (Voice Answer's "Your microphone and speakers are the
+            same Bluetooth headset"). Never stored. ``None``: no line.
     """
 
     key: str
@@ -395,6 +399,7 @@ class ConfigField:
     action_label: str = ""
     shared_note: str = ""
     rules_folder: str = ""
+    status_from: Optional[Callable[[Mapping[str, Any]], str]] = None
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

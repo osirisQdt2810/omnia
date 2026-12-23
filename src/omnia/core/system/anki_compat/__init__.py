@@ -13,15 +13,16 @@ One module per part of Anki it speaks to:
 - ``cards``: a card's scheduling facts, template and custom data.
 - ``collection``: note types, notes, decks and searches, read and written.
 - ``media``: the collection's media folder.
-- ``reviewer``: the reviewer on screen: its side, card, webviews, audio, redraws, Enter key.
+- ``reviewer``: the reviewer on screen: its side, card, webviews, audio (and the one wrap of
+  its player's ``play_tags``), redraws, Enter key.
 - ``ui``: tooltips, file pickers, external links, the browser, a card drawn as the previewer
   draws it, and the Tools menu.
 
 Callers use the package (``anki_compat.current_card()``), and so do the modules inside it: they
 call one another through the package attribute, never by bare name, so a test that patches a
 name on the package reaches every caller, inside the package or out. Private state (the guarded
-hooks, the Tools-menu labels, the Enter-key original) stays in its module; a test patches it
-there.
+hooks, the Tools-menu labels, the Enter-key and player originals) stays in its module; a test
+patches it there.
 """
 
 from omnia.core.system.anki_compat.cards import (
@@ -129,6 +130,7 @@ from omnia.core.system.anki_compat.reviewer import (
     redraw_reviewer_if_showing,
     replace_audio_queue,
     replay_audio_file,
+    restore_audio_play,
     restore_reviewer_enter_key,
     reviewer_answer_card,
     reviewer_bottom_eval,
@@ -141,6 +143,7 @@ from omnia.core.system.anki_compat.reviewer import (
     set_mpv_speed,
     sound_tag,
     stage_answer_custom_data,
+    wrap_audio_play,
     wrap_reviewer_enter_key,
 )
 from omnia.core.system.anki_compat.tasks import (
@@ -276,6 +279,7 @@ __all__ = [
     "replace_audio_queue",
     "replay_audio_file",
     "reschedule_answered_card",
+    "restore_audio_play",
     "restore_reviewer_enter_key",
     "review_pass_counts",
     "reviewer_answer_card",
@@ -311,5 +315,6 @@ __all__ = [
     "update_note",
     "update_notes",
     "update_progress",
+    "wrap_audio_play",
     "wrap_reviewer_enter_key",
 ]
