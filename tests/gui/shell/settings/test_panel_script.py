@@ -1049,11 +1049,11 @@ class TestTheModeOnTheAnswerTabs:
         assert keys == [
             "done_enabled",
             "done_mode",
-            "done_answer_by",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_answer_by",
             "done_items",
             "done_tries",
             "done_word_too",

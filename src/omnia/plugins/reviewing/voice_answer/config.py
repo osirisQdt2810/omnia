@@ -470,18 +470,19 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
     # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
-    # both modes share), then what moves on (the items, "done" too) and speaking aloud with them.
+    # both modes share; then Voice | Keyboard), then what moves on (the items, "done" too) and
+    # speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
     done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
-    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
-    # keys (ADR-010): an older build ignores them and listens.
-    done_answer_by: str = back_fields.ANSWER_BY
-    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
     done_sensitivity: str = back_fields.SENSITIVITY
     done_idle_minutes: int = back_fields.IDLE_MINUTES
+    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
+    # keys (ADR-010): an older build ignores them and listens.
+    done_answer_by: str = back_fields.ANSWER_BY
+    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_items: list[Any] = back_fields.ITEMS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES

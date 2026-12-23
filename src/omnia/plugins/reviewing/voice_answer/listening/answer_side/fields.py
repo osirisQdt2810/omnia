@@ -22,11 +22,11 @@ and per card (``per_note_type=True``).
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
-  answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
+  answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
+  (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
+  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), then "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
-  (:data:`ANSWER_BY_SHORTCUT`), Auto's "Start listening after" (:data:`LISTEN_AFTER`), then
-  the rows both modes share (:data:`END_SILENCE`, :data:`SENSITIVITY`, :data:`IDLE_MINUTES`);
-  then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
   with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
   on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
   "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
@@ -558,7 +558,7 @@ MODE = Field(
 VOICE = "voice"
 KEYBOARD = "keyboard"
 ANSWERED_BY = (VOICE, KEYBOARD)
-#: Two tabs, Voice | Keyboard, as Mode on the answer above it (no ``choice_help``). This
+#: Two tabs, Voice | Keyboard, as Mode on the answer (no ``choice_help``). This
 #: computer's, like the microphone (``per_machine``): the office types, home speaks.
 ANSWER_BY = Field(
     VOICE,

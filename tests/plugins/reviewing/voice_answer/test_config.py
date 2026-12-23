@@ -128,17 +128,17 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
-            # Say a word to move on: how it listens first (its Mode, then this computer's
-            # Voice | Keyboard right after it and its key (TODO 78), then Auto's wait, then
-            # what both modes share), then what moves on.
+            # Say a word to move on: how it listens first (its Mode with Auto's wait, then
+            # what both modes share, then this computer's Voice | Keyboard and its key, TODO
+            # 78), then what moves on.
             "done_enabled",
             "done_mode",
-            "done_answer_by",
-            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_items",
             "done_tries",
             "done_word_too",
@@ -265,12 +265,12 @@ class TestTheForm:
         assert tabs["move_on"] == [
             "done_enabled",
             "done_mode",
-            "done_answer_by",
-            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_items",
             "done_tries",
             "done_word_too",
@@ -887,11 +887,11 @@ class TestHandsFree:
 _SAY_A_WORD = [
     "done_enabled",
     "done_mode",
-    "done_answer_by",
     "done_listen_after_seconds",
     "done_end_silence_seconds",
     "done_sensitivity",
     "done_idle_minutes",
+    "done_answer_by",
     "done_items",
     "done_tries",
     "done_word_too",
@@ -956,15 +956,15 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard (TODO 78): right after Mode on the answer, two tabs, this computer's."""
+    """Voice | Keyboard (TODO 78): after how it listens, two tabs, this computer's."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
-    def test_it_is_two_tabs_right_after_the_mode(self, for_scope):
+    def test_it_is_two_tabs_after_how_it_listens(self, for_scope):
         rows = _rows(for_scope=for_scope)
         keys = list(rows)
 
         row = rows["done_answer_by"]
-        assert keys.index("done_answer_by") == keys.index("done_mode") + 1
+        assert keys.index("done_answer_by") == keys.index("done_idle_minutes") + 1
         assert row["control"] == "segmented"
         assert (row["choices"], row["choiceLabels"]) == (
             ["voice", "keyboard"],

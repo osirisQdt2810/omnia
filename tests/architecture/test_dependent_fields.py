@@ -76,3 +76,61 @@ class TestDependentFields:
                     orphans.append((form_id, field.key, field.requires))
 
         assert orphans == []
+
+
+#: What places a row (``form.fields._PLACE``): a child sits under a parent placed alike.
+_PLACE = ("section", "within", "view", "viewValue", "subtab")
+
+
+class TestChildrenSitUnderTheirParent:
+    """A row that acts under another is drawn right under it (after its earlier children), at
+    every depth, whatever order the fields were declared in."""
+
+    def test_every_drawn_form_keeps_each_child_under_its_parent(self):
+        from omnia.gui.shell.settings.form.fields import field_payloads
+
+        astray = []
+        for form_id, fields in _forms():
+            rows = field_payloads(list(fields), {})
+            index = {row["key"]: at for at, row in enumerate(rows)}
+            by_key = {row["key"]: row for row in rows}
+
+            def under(row: dict, ancestor: str, by_key: dict = by_key) -> bool:
+                seen: set[str] = set()
+                while row.get("requires") in by_key and row["key"] not in seen:
+                    seen.add(row["key"])
+                    if row["requires"] == ancestor:
+                        return True
+                    row = by_key[row["requires"]]
+                return False
+
+            for row in rows:
+                parent = by_key.get(row.get("requires", ""))
+                if parent is None or parent is row:
+                    continue
+                if any(row.get(key) != parent.get(key) for key in _PLACE):
+                    continue
+                between = rows[index[parent["key"]] + 1 : index[row["key"]]]
+                if index[row["key"]] < index[parent["key"]] or not all(
+                    under(other, parent["key"]) for other in between
+                ):
+                    astray.append((form_id, row["key"], parent["key"]))
+
+        assert astray == []
+
+    def test_a_child_declared_away_from_its_parent_is_drawn_under_it(self):
+        from omnia.gui.shell.settings.form.fields import children_under_parents
+
+        rows = [
+            {"key": "mode"},
+            {"key": "other"},
+            {"key": "wait", "requires": "mode"},
+            {"key": "deep", "requires": "wait"},
+            {"key": "early", "requires": "late"},
+            {"key": "late"},
+            {"key": "apart", "requires": "mode", "subtab": "sounds"},
+        ]
+
+        keys = [row["key"] for row in children_under_parents(rows)]
+
+        assert keys == ["mode", "wait", "deep", "other", "late", "early", "apart"]
