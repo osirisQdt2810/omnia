@@ -16,6 +16,7 @@ Modules:
   (:class:`~.setup.AloudSetup`).
 - ``clips``: the prompt and the items' sounds, found or made off the main thread
   (:class:`~.clips.AloudClips`).
+- ``fields``: its settings, "Speak aloud with the items" and the rows under it, declared once.
 
 Pure: no ``aqt``/``anki`` imports (the provider hub and the media folder are handed in).
 """

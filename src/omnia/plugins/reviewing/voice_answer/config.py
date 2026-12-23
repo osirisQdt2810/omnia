@@ -53,6 +53,9 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     overlap,
 )
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (
+    fields as aloud_fields,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -488,11 +491,11 @@ class VoiceAnswerSettings(PersistedModel):
     done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
-    done_aloud: bool = back_fields.ALOUD
-    done_aloud_ask: bool = back_fields.ASK
-    done_aloud_ask_pause_seconds: float = back_fields.ASK_PAUSE
-    done_aloud_result: bool = back_fields.RESULT
-    done_aloud_make_sounds: bool = back_fields.MAKE_SOUNDS
+    done_aloud: bool = aloud_fields.ALOUD
+    done_aloud_ask: bool = aloud_fields.ASK
+    done_aloud_ask_pause_seconds: float = aloud_fields.ASK_PAUSE
+    done_aloud_result: bool = aloud_fields.RESULT
+    done_aloud_make_sounds: bool = aloud_fields.MAKE_SOUNDS
 
     # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,
