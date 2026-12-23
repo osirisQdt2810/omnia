@@ -245,12 +245,16 @@ ASK = Field(
         ),
         details=(
             Text(
-                "Half a second after the card's audio or a clip, the question, then the wait "
-                "on this row (0.3 s by default), then it listens; again before each listen "
-                "that follows a word it heard.",
-                "Nửa giây sau audio của thẻ hoặc một câu đọc, câu hỏi, rồi khoảng chờ trên "
-                "dòng này (mặc định 0,3 giây), rồi nó nghe; lặp lại trước mỗi lần nghe sau "
-                "một từ nó đã nghe thấy.",
+                "Half a second after the card's audio, the question, then the wait on this "
+                "row (0.3 s by default), then it listens.",
+                "Nửa giây sau audio của thẻ, câu hỏi, rồi khoảng chờ trên dòng này (mặc định "
+                "0,3 giây), rồi nó nghe.",
+            ),
+            Text(
+                "It asks once on each back: after a word it heard, it listens again without "
+                "asking (half a second after a clip such as “Incorrect”).",
+                "Nó chỉ hỏi một lần ở mỗi mặt sau: sau một từ nó đã nghe thấy, nó nghe lại mà "
+                "không hỏi (nửa giây sau một câu đọc như “Incorrect”).",
             ),
             Text(
                 "A field is named only when the note has items in it, and “or done” only "

@@ -1,7 +1,8 @@
 """Speaking aloud with the items on the back of a card (TODO 58), headless: the prompt asked
-before each listen (0.5 s → the prompt → the row's wait → listening), and the result of a take
-("Correct" → 0.2 s → the item's own sound → 0.2 s → the next card; "Incorrect" → today's rule),
-never over the card's audio, and every way out.
+once on a back, before its first listen (0.5 s → the prompt → the row's wait → listening; a
+listen after that is never asked again), and the result of a take ("Correct" → 0.2 s → the
+item's own sound → 0.2 s → the next card; "Incorrect" → today's rule), never over the card's
+audio, and every way out: nothing of a back is heard once its card has gone.
 
 Timers are the bridge's, fired in turn; the player is faked: a clip played makes the audio
 gate busy until the test lets it end. A run of the back is read as a timeline of what was said,
@@ -32,7 +33,9 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import 
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
 from omnia.plugins.reviewing.voice_answer.panel.view import IDLE, LISTENING, WAITING
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
@@ -119,12 +122,16 @@ class _Bridge(FakeBridge):
 
 class _Rig:
     """The back's listener on a word card whose note type lists its Synonyms and Antonyms,
-    "Say a word to move on" on, and ``values`` for every note type."""
+    "Say a word to move on" on, and ``values`` for every note type; ``first`` is what the
+    card's first spoken answer to "brave" heard (None: not answered by voice)."""
 
-    def __init__(self, *, said: str = "", **values: Any) -> None:
+    def __init__(
+        self, *, said: str = "", first: Optional[str] = None, **values: Any
+    ) -> None:
         values = {"done_enabled": True, **values}
         settings = VoiceAnswerSettings(**values)
         self.timeline: list = []
+        self.now = 1000.0
         self.gate = FakeGate()
         self.bridge = _Bridge(self.gate, self.timeline)
         self.bridge.card = FakeCard(
@@ -139,6 +146,8 @@ class _Rig:
         self.aloud = _Aloud()
         section = scoped_section(note_type={"done_items": _SOURCES}, **values)
         reader = CardReader(settings, self.bridge, scoped(section))
+        checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
+        self.first = None if first is None else _first(checker, first)
         self.done = BackListener(
             settings,
             bridge=self.bridge,
@@ -148,13 +157,20 @@ class _Rig:
             gate=self.gate,
             transcriber=lambda **_pin: self.stt,
             button=_Button(),
-            checker=AnswerChecker(settings, embedder=lambda: None, llm=lambda: None),
+            clock=lambda: self.now,
+            checker=checker,
+            result_for=lambda _card: self.first,
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
         )
 
     def show_answer(self) -> None:
         self.done.on_answer(self.bridge.card)
+
+    def silence(self, seconds: float) -> None:
+        """A listen's window passes with nothing said."""
+        self.now += seconds
+        self.listener.emit(NO_SPEECH, REARM_MS)
 
     def run(self) -> list:
         """Each clip ends and each timer fires in turn, until it listens, moves on, or has
@@ -196,6 +212,15 @@ def _verdict(timeline: list) -> str:
     return next(verdict for verdict, names in _SAID.items() if name in names)
 
 
+def _first(checker: AnswerChecker, heard: str) -> VoiceResult:
+    """The first spoken answer to "brave", checked as the question's take checks it."""
+    answer = ModelAnswer("brave")
+    report = checker.first(heard, answer, "en")
+    return VoiceResult.taken(
+        7, heard, None, report=report, answer=answer, language="en"
+    )
+
+
 class TestAskForAnItemAloud:
     def test_half_a_second_the_prompt_the_rows_wait_then_it_listens(self):
         rig = _Rig(**_ASK)
@@ -233,7 +258,7 @@ class TestAskForAnItemAloud:
 
         assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
 
-    def test_it_is_asked_again_after_a_word_it_heard(self):
+    def test_it_is_asked_once_a_word_it_heard_is_listened_past_at_once(self):
         rig = _Rig(**_ASK)
         rig.show_answer()
         rig.run()
@@ -241,12 +266,81 @@ class TestAskForAnItemAloud:
         rig.say("timid")
 
         assert rig.bridge.tooltips[-1] == "Not one of them — heard: “timid”"
-        assert rig.run() == [
+        assert rig.run() == [("listen",)]
+        assert rig.bridge.played == ["prompt.mp3"]
+
+    def test_it_is_never_asked_again_on_the_same_back(self):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.run()
+
+        for word in ("timid", "brief", "happy"):
+            rig.say(word)
+            rig.run()
+
+        assert rig.bridge.played == ["prompt.mp3"]
+
+    def test_the_cards_audio_again_during_a_listen_is_followed_by_the_pause_alone(
+        self,
+    ):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.run()
+        rig.timeline.clear()
+
+        rig.gate.audio_starts()  # R: the card's audio again, before anything was said
+        rig.bridge.timers.clear()  # the dropped listen's own clock
+        rig.gate.audio_ends()
+
+        assert rig.run() == [("wait", 500), ("listen",)]
+        assert rig.bridge.played == ["prompt.mp3"]
+
+    def test_after_the_idle_pause_a_press_listens_at_once_unasked(self):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.run()
+        rig.silence(5 * 60)
+        assert rig.done.phase == IDLE
+
+        rig.done.toggle()
+
+        assert rig.done.phase == LISTENING and rig.bridge.played == ["prompt.mp3"]
+
+    def test_the_back_shown_again_is_asked_again(self):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.run()
+        rig.done.cancel()  # undone: the same card's back is shown again
+        rig.bridge.timers.clear()  # the cancelled listen's own clock
+        rig.timeline.clear()
+
+        rig.show_answer()
+
+        assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
+
+    def test_after_saying_it_again_the_items_are_asked_for_once(self):
+        rig = _Rig(
+            **_ASK,
+            first="brief",
+            say_again_when_wrong=True,
+            say_again_practise=False,
+        )
+        rig.show_answer()
+        # Saying the answer again is not asked for: the verdict's clip said it.
+        assert rig.run() == [("wait", 1000), ("listen",)]
+
+        rig.say("brave")  # right: "Correct", then the items move on from now on
+        assert _verdict(rig.run()) == CORRECT
+        assert rig.timeline[1:] == [
             ("wait", 500),
             ("play", "prompt.mp3"),
             ("wait", 300),
             ("listen",),
         ]
+        rig.say("timid")
+
+        assert rig.run() == [("listen",)]
+        assert rig.bridge.played.count("prompt.mp3") == 1
 
     def test_a_quiet_relisten_after_a_silence_is_not_asked(self):
         rig = _Rig(**_ASK)
@@ -388,7 +482,7 @@ class TestSayTheResultAndTheItem:
         assert timeline[1:] == [("wait", 1000), ("listen",)]
         assert rig.bridge.default_answers == 0 and rig.aloud.items == []
 
-    def test_wrong_with_asking_on_is_asked_again_after_the_clip(self):
+    def test_wrong_with_asking_on_listens_half_a_second_after_the_clip_unasked(self):
         rig = _Rig(**{**_RESULT, **_ASK})
         rig.show_answer()
         rig.run()
@@ -396,13 +490,10 @@ class TestSayTheResultAndTheItem:
         rig.say("timid")
         timeline = rig.run()
 
+        # "Incorrect", then the fixed half second (so the listen never hears its end).
         assert _verdict(timeline) == INCORRECT
-        assert timeline[1:] == [
-            ("wait", 500),
-            ("play", "prompt.mp3"),
-            ("wait", 300),
-            ("listen",),
-        ]
+        assert timeline[1:] == [("wait", 500), ("listen",)]
+        assert rig.bridge.played.count("prompt.mp3") == 1
 
     def test_done_moves_on_without_a_result(self):
         rig = _Rig(**_RESULT)

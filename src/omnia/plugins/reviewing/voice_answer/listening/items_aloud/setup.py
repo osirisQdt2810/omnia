@@ -3,10 +3,11 @@
 "Speak aloud with the items" (``done_aloud``, TODO 58) and its two children, per note type and
 card like every ``done_*`` setting:
 
-* **Ask for an item aloud** (``done_aloud_ask``): before a listen for an item, a fixed
-  :data:`ASK_AFTER_MS` pause (so the prompt never follows the card's audio or a clip at once),
-  the prompt (:class:`~.wording.ItemPrompt`) at :data:`PROMPT_SPEED`, then the pause set on the
-  same row (``done_aloud_ask_pause_seconds``), then it listens;
+* **Ask for an item aloud** (``done_aloud_ask``): once on a back, before its first listen for an
+  item, a fixed :data:`ASK_AFTER_MS` pause (so the prompt never follows the card's audio at
+  once), the prompt (:class:`~.wording.ItemPrompt`) at :data:`PROMPT_SPEED`, then the pause set
+  on the same row (``done_aloud_ask_pause_seconds``), then it listens; a listen after a clip
+  waits the fixed pause alone;
 * **Say the result and the item** (``done_aloud_result``): a right item says "Correct", then
   after :data:`AROUND_ITEM_MS` that item's own sound (:class:`~.item_sound.ItemSound`), then
   after the same pause the card moves on; a wrong take says "Incorrect". Its child **Make
@@ -101,10 +102,14 @@ class AloudSetup:
         """It says anything at all, so the back's own clips have to be followed."""
         return self.asks or self.says_result
 
-    def before_listening(self, words: str) -> tuple[Step, ...]:
-        """The pause, the prompt saying ``words`` and the pause after it (none: no prompt)."""
+    def before_listening(self, words: str, *, asked: bool = False) -> tuple[Step, ...]:
+        """The pause, the prompt saying ``words`` and the pause after it; once ``asked`` on
+        this back, the first pause alone, so a listen never hears the end of a clip (none: no
+        prompt)."""
         if not self.asks or not words:
             return ()
+        if asked:
+            return (Step(PAUSE, ASK_AFTER_MS),)
         return (
             Step(PAUSE, ASK_AFTER_MS),
             Step(PROMPT, text=words),

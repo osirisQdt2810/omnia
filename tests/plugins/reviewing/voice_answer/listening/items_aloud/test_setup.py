@@ -66,10 +66,18 @@ class TestTheSteps:
             Step(PAUSE, 700),
         )
 
+    def test_once_asked_on_the_back_only_the_half_second_is_left(self):
+        setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON))
+
+        assert setup.before_listening("Say a synonym to move on", asked=True) == (
+            Step(PAUSE, 500),
+        )
+
     def test_no_words_or_no_asking_is_no_step(self):
         setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON))
 
         assert setup.before_listening("") == ()
+        assert setup.before_listening("", asked=True) == ()
         assert AloudSetup().before_listening("Say a synonym to move on") == ()
 
     def test_after_an_item_a_pause_its_sound_and_a_pause(self):

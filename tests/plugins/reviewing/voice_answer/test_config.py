@@ -1333,6 +1333,11 @@ class TestSpeakingAloudWithTheItems:
         ]
         assert _rows()["done_aloud_ask"]["inline"]["joiner"] == "rồi chờ"
 
+    def test_the_ask_rows_info_says_it_asks_once_a_back(self):
+        assert "It asks once on each back" in _rows()["done_aloud_ask"]["info"]
+        i18n.set_language("vi")
+        assert "Nó chỉ hỏi một lần ở mỗi mặt sau" in _rows()["done_aloud_ask"]["info"]
+
     def test_the_results_info_says_how_an_item_names_its_sound(self):
         info = _rows()["done_aloud_result"]["info"]
 

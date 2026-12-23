@@ -550,14 +550,15 @@ màn hình.
 
 1. **Bật nó lên.** Trên trang của note type, dưới **“done” cũng qua thẻ**, bật **Đọc thành tiếng
    cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
-   - **Hỏi một mục thành tiếng**: nửa giây sau audio của thẻ (hoặc một câu đọc), một giọng đọc
+   - **Hỏi một mục thành tiếng**: nửa giây sau audio của thẻ, một giọng đọc
      hỏi *“Say a synonym, or an antonym, or done, to move on”*, dựa trên tên các field mà note có
      mục, và chỉ nói *or done* khi “done” còn qua thẻ. Rồi nó chờ (**rồi chờ** trên cùng dòng,
-     mặc định 0,3 giây)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> và bắt đầu nghe. Nó hỏi lại trước mỗi lần nghe sau một từ
-     nó đã nghe thấy. Lần chờ này thay cho **Bắt đầu nghe sau**.
+     mặc định 0,3 giây)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> và bắt đầu nghe. Nó chỉ hỏi một lần ở mỗi mặt sau
+     của thẻ: sau một từ nó đã nghe thấy, nó nghe lại ngay mà không hỏi. Lần chờ này thay cho
+     **Bắt đầu nghe sau**.
    - **Đọc kết quả và mục**: nói một mục thì bạn nghe *Correct*, ngừng một chút, âm thanh của
      chính mục đó, ngừng một chút, rồi thẻ tiếp theo. Nói một từ khác thì bạn nghe
-     *Incorrect*, và nó nghe lại như trước. “done” qua thẻ mà không đọc kết quả.
+     *Incorrect*, và nó nghe lại. “done” qua thẻ mà không đọc kết quả.
 2. **Cho các mục âm thanh của chúng.** Âm thanh của một mục là file media **\_omnia_tts_*mục*.mp3**
    trong thư mục media của bộ sưu tập: mục viết thường, dấu cách thành `_`, và bỏ các ký tự mà
    tên file không chứa được; chữ có dấu được giữ, nên *Dũng cảm* là *\_omnia_tts_dũng_cảm.mp3*. Đó
@@ -569,8 +570,8 @@ màn hình.
    model này.
 
 Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or done, to move on*. Bạn nói
-*courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và nó hỏi
-lại.
+*courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và bạn có
+thể nói ngay một từ khác.
 
 ### Nghe kết quả khi đáp án hiện
 

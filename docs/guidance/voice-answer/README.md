@@ -559,14 +559,15 @@ at the screen.
 
 1. **Switch it on.** On the note type's page, under **“done” moves on too**, turn on **Speak
    aloud with the items**. Two switches appear under it; turn on one or both:
-   - **Ask for an item aloud**: half a second after the card's audio (or a clip), a voice asks
+   - **Ask for an item aloud**: half a second after the card's audio, a voice asks
      *“Say a synonym, or an antonym, or done, to move on”*, built from the names of the fields
      the note has items in, and says *or done* only while “done” moves on. Then it waits (**then
-     wait** on the same row, 0.3 s by default)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> and listens. It asks again before each listen that
-     follows a word it heard. This wait takes the place of **Start listening after**.
+     wait** on the same row, 0.3 s by default)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> and listens. It asks only once on each card's back:
+     after a word it heard, it listens again straight away, without asking. This wait takes the
+     place of **Start listening after**.
    - **Say the result and the item**: say an item and you hear *Correct*, a short pause, that
      item's own sound, a short pause, then the next card. Say another word and you hear
-     *Incorrect*, and it listens again as before. “done” moves on without a result.
+     *Incorrect*, and it listens again. “done” moves on without a result.
 2. **Give the items their sound.** An item's sound is the media file **\_omnia_tts_*item*.mp3** in
    your collection's media folder: the item in lowercase, its spaces as `_`, and the characters a
    file name cannot hold left out; letters with accents stay, so *Dũng cảm* is
@@ -578,8 +579,8 @@ at the screen.
    name, and played. The question is spoken by the same model.
 
 Example: on *brave*, the voice asks *Say a synonym, or an antonym, or done, to move on*. You say
-*courageous*: *Correct*, *courageous*, the next card. You say *happy*: *Incorrect*, and it asks
-again.
+*courageous*: *Correct*, *courageous*, the next card. You say *happy*: *Incorrect*, and you can
+say another word at once.
 
 ### Hear the verdict when the answer shows
 
