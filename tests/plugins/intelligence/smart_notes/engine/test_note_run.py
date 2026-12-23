@@ -3,6 +3,8 @@
 The run is driven by hand — gates, then made-up outcomes, then commit — so each test says
 exactly what every field's chain "produced" and reads back what the run reported and chained.
 The note is generic: a word, its list of synonyms, the picked synonym, its audio and a quiz.
+The pick is free to remake (no provider), the audio is not: only a free follower also follows
+a source that was made but did not change.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from collections.abc import Callable, Mapping
 
 from omnia.plugins.intelligence.smart_notes.config import (
     FieldDep,
+    FieldToolConfig,
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
 )
@@ -20,6 +23,10 @@ from omnia.plugins.intelligence.smart_notes.engine.note_run import NoteRun
 from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
     PipelineResult,
     ToolAttempt,
+)
+from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+    OURS_ONLY,
+    stamp,
 )
 
 _Maker = Callable[[str, Mapping[str, str]], PipelineResult]
@@ -38,6 +45,11 @@ def _row(
     )
 
 
+# The real pick (a sample's ``user:pick-relation``) is deterministic and provider-free; ``cloze``
+# is the shipped tool that is too, so it stands in for it. The outcomes are made up by field name.
+_FREE = [FieldToolConfig(tool="cloze", params={"sentence_field": "Synonyms"})]
+
+
 def _config(
     *, follow: bool = True, synonyms_overwrite: bool = True
 ) -> SmartNotesNoteTypeConfig:
@@ -46,7 +58,12 @@ def _config(
         base_field="Word",
         fields=[
             _row("Synonyms", "Synonyms of {{Word}}", overwrite=synonyms_overwrite),
-            _row("Pick", "{{Synonyms}}", FieldDep(field="Synonyms", recompute=follow)),
+            _row(
+                "Pick",
+                "{{Synonyms}}",
+                FieldDep(field="Synonyms", recompute=follow),
+                tools=_FREE,
+            ),
             _row("Pick audio", "{{Pick}}", FieldDep(field="Pick", recompute=follow)),
             # The costly one: it reads the pick but does not follow it.
             _row("Quiz", "Quiz on {{Pick}}", FieldDep(field="Pick")),
@@ -176,6 +193,89 @@ class TestAFollowerFollowsAMadeSource:
 
         assert run.working["Synonyms"] == _FILLED["Synonyms"]
         assert _reported(run)["Pick"] == "cheerful"
+
+
+def _voice_config() -> SmartNotesNoteTypeConfig:
+    """A free pick set to overwrite and the named voice that follows it: a derived refresh."""
+    return SmartNotesNoteTypeConfig(
+        note_type="Vocab",
+        base_field="Word",
+        fields=[
+            _row(
+                "Pick",
+                "{{Synonyms}}",
+                FieldDep(field="Synonyms", recompute=True),
+                overwrite=True,
+                tools=_FREE,
+            ),
+            SmartNotesFieldConfig(
+                field="Pick voice",
+                type="tts",
+                prompt="{{Pick}}",
+                enabled=True,
+                provider="edge_tts",
+                voice="random:en",
+                depends_on=[FieldDep(field="Pick", recompute=True)],
+            ),
+        ],
+    )
+
+
+def _voicing(pick: str) -> _Maker:
+    """The pick comes out as ``pick``; the voice says whatever the pick holds."""
+
+    def make(field: str, fields: Mapping[str, str]) -> PipelineResult:
+        if field == "Pick":
+            return _made(pick)
+        clip = f"said: {fields['Pick']}".encode()
+        return PipelineResult(GenerationResult("tts", data=clip, ext="mp3"), ())
+
+    return make
+
+
+_VOICED = dict(_FILLED, Pick="cheerful", **{"Pick voice": "[sound:old.mp3]"})
+
+
+class TestAFollowerThatCostsFollowsOnlyAChange:
+    """A voice follows a source whose value CHANGED, not one that was only made again.
+
+    The bug these pin: a derived refresh makes its picks again on every note, and the voice
+    following one was made again on every note too, even where the pick came out the same —
+    thousands of new clips for one sample update, the old ones left behind.
+    """
+
+    def test_a_pick_that_came_out_the_same_is_not_voiced_again(self):
+        run = _run(_voice_config(), dict(_VOICED))
+
+        assert _drive(run, _voicing("cheerful")) == ["Pick"]
+
+    def test_a_pick_that_changed_is_voiced_again(self):
+        run = _run(_voice_config(), dict(_VOICED))
+
+        assert _drive(run, _voicing("joyful")) == ["Pick", "Pick voice"]
+
+    def test_an_empty_voice_is_still_filled(self):
+        run = _run(_voice_config(), dict(_VOICED, **{"Pick voice": ""}))
+
+        assert _drive(run, _voicing("cheerful")) == ["Pick", "Pick voice"]
+
+
+class TestAnOverwriteStillRemakesAsAsked:
+    """A normal generate with Overwrite on keeps making the rows it is asked to make."""
+
+    def test_overwrite_voices_again_although_the_pick_came_out_the_same(self):
+        rules = compile_note_type_rules(_voice_config())
+        run = NoteRun(rules, dict(_VOICED), force_overwrite=True)
+
+        assert _drive(run, _voicing("cheerful")) == ["Pick", "Pick voice"]
+
+    def test_the_scope_still_keeps_a_voice_the_learner_recorded(self):
+        # Omnia's pick may be replaced, the learner's own clip may not, changed pick or not.
+        fields = dict(_VOICED, Pick=stamp("cheerful"))
+        rules = compile_note_type_rules(_voice_config())
+        run = NoteRun(rules, fields, force_overwrite=True, overwrite_scope=OURS_ONLY)
+
+        assert _drive(run, _voicing("joyful")) == ["Pick"]
 
 
 class TestNothingFollowsAnUnchangedSource:

@@ -51,6 +51,7 @@ from omnia.plugins.intelligence.smart_notes.engine.tools import (
     unregister_tool,
 )
 from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import ToolAttempt
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import chain_is_free
 
 # Every fake tool appends its name here when it runs, so a test can prove a later tool was
 # never reached (or that a declining tool really did execute).
@@ -608,6 +609,26 @@ class TestToolCompilation:
         )
         assert config.tools == []
         assert "tools" not in config.dict()
+
+
+class TestAChainIsFreeToRemake:
+    """Free = every tool known, deterministic and provider-free: remaking it spends nothing."""
+
+    @staticmethod
+    def _chain(*names: str) -> tuple[CompiledToolSpec, ...]:
+        return tuple(CompiledToolSpec(name=name) for name in names)
+
+    def test_a_deterministic_provider_free_chain_is_free(self):
+        assert chain_is_free(self._chain("cloze")) is True
+
+    def test_a_chain_that_asks_a_provider_is_not(self):
+        assert chain_is_free(self._chain("cloze", "ai")) is False
+        # Deterministic, yet it speaks with the row's voice.
+        assert chain_is_free(self._chain("cloze_audio")) is False
+
+    def test_an_empty_or_unknown_chain_is_not(self):
+        assert chain_is_free(()) is False
+        assert chain_is_free(self._chain("user:not-on-this-computer")) is False
 
 
 class TestToolPrerequisites:

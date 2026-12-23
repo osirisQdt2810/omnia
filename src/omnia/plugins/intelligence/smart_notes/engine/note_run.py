@@ -26,15 +26,23 @@ implementation of the same gates drifting away from this one.
 **Following a source** (``FieldDep.recompute``). A field that already holds a value is normally
 skipped, which is right for the expensive rows and wrong for the cheap derived ones: when a run
 remakes ``Synonyms``, a ``Relation (synonym)`` picked from the OLD list would otherwise stay
-behind. A rule with a ``recompute`` edge onto a field this run MADE (dispatched for itself,
-whatever came of it) or CHANGED is therefore dispatched again even though it is filled (still
-under the overwrite scope), and picks from the source as it stands after the run. Following a
-source that was made — not only one that changed — is what keeps a follower right when the
-source came out the same or failed: a pick left over from an older list is put right too,
-instead of waiting for a change that may never come. Its remake is only reported when it
-differs from what the field holds, and a follower is never "made" for this purpose — so a chain
-of followers stops at the first one that came out the same. A follower whose chain now declines
-(the source no longer yields anything) is cleared rather than left describing the old source.
+behind. A rule with a ``recompute`` edge onto a field whose value this run CHANGED is therefore
+dispatched again even though it is filled (still under the overwrite scope), and picks from the
+source as it stands after the run.
+
+A FREE follower (:func:`~.tools.registry.chain_is_free`: a picker, no provider, no voice) also
+follows a source this run MADE (dispatched for itself, whatever came of it): that keeps it right
+when the source came out the same or failed — a pick left over from an older list is put right
+too, instead of waiting for a change that may never come — and checking costs nothing. A follower
+that costs something to make again (a voice, an image, an LLM call) follows only a CHANGED
+source: remaking every voice whose source came out the same is what had a derived refresh
+re-voice thousands of notes, leaving the old clips behind. An empty follower is not following
+anything: it is filled like any empty field.
+
+A follower's remake is only reported when it differs from what the field holds, and a follower
+is never "made" for this purpose — so a chain of followers stops at the first one that came out
+the same. A follower whose chain now declines (the source no longer yields anything) is cleared
+rather than left describing the old source.
 
 **Cleaning a list** (``list_cleanup``). A text result whose rule carries a
 :class:`~omnia.plugins.intelligence.smart_notes.config.ListCleanup` is cleaned by
@@ -62,6 +70,7 @@ from omnia.plugins.intelligence.smart_notes.engine.rules import (
     blocking_prerequisites,
     should_skip_rule,
 )
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import chain_is_free
 from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
     ALWAYS,
     unstamp,
@@ -183,7 +192,8 @@ class NoteRun:
         self._produced: set[str] = set()
         # Lower-cased target names whose value this run actually CHANGED, and those dispatched
         # for THEMSELVES (not as followers) whatever came of it: what a ``recompute`` edge
-        # follows. Then the rules dispatched only because they follow one.
+        # follows (the second only for a free follower). Then the rules dispatched only because
+        # they follow one.
         self._changed: set[str] = set()
         self._made: set[str] = set()
         self._following: set[int] = set()
@@ -350,17 +360,21 @@ class NoteRun:
         return ""
 
     def _follows_a_source(self, rule: SmartNotesFieldRule) -> bool:
-        """Whether a filled ``rule`` must be made again because a source it follows was made.
+        """Whether a filled ``rule`` must be made again because a source it follows moved.
 
         Asked only of a rule the skip predicate has just dropped. It runs again when one of its
-        ``recompute`` edges points at a field this run made or changed AND the predicate, with
-        the overwrite switch on, would let it — so the overwrite scope still protects what the
-        user wrote, and a rule whose sources are all blank still waits.
+        ``recompute`` edges points at a field this run changed — or, for a free rule only, made
+        (see the module docstring) — AND the predicate, with the overwrite switch on, would let
+        it: so the overwrite scope still protects what the user wrote, and a rule whose sources
+        are all blank still waits.
         """
         follows = {
             dep.field.strip().lower() for dep in rule.depends_on if dep.recompute
         }
-        if not follows & (self._changed | self._made):
+        moved = self._changed
+        if chain_is_free(rule.tools):
+            moved = moved | self._made
+        if not follows & moved:
             return False
         return not should_skip_rule(
             rule.copy(update={"overwrite": True}),
