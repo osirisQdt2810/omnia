@@ -12,6 +12,9 @@ from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
     PROMPT,
     PROMPT_SPEED,
 )
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.wording import (
+    ANSWER_IS,
+)
 
 _ALL_ON = {
     "done_aloud": True,
@@ -90,3 +93,16 @@ class TestTheSteps:
         )
         assert setup.after_item("") == ()
         assert AloudSetup().after_item("courageous") == ()
+
+    def test_once_the_tries_ran_out_the_answer_is_then_the_item(self):
+        setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON))
+
+        assert setup.giving("courageous") == (
+            Step(PAUSE, 200),
+            Step(PROMPT, text=ANSWER_IS),
+            Step(PAUSE, 200),
+            Step(ITEM, text="courageous"),
+            Step(PAUSE, 200),
+        )
+        assert ANSWER_IS == "The answer is"
+        assert AloudSetup().giving("courageous") == ()

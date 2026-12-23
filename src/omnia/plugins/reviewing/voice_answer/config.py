@@ -480,6 +480,8 @@ class VoiceAnswerSettings(PersistedModel):
     done_sensitivity: str = back_fields.SENSITIVITY
     done_idle_minutes: int = back_fields.IDLE_MINUTES
     done_items: list[Any] = back_fields.ITEMS
+    # A new key (ADR-010): an older build ignores it and listens until an item or "done".
+    done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
     done_aloud: bool = back_fields.ALOUD

@@ -140,6 +140,7 @@ class TestTheForm:
             "done_sensitivity",
             "done_idle_minutes",
             "done_items",
+            "done_tries",
             "done_word_too",
             # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
             "done_aloud",
@@ -216,6 +217,7 @@ class TestTheForm:
             "say_again_practise": "answer",
             "done_enabled": "answer",
             "done_items": "answer",
+            "done_tries": "answer",
             "done_word_too": "answer",
             "done_aloud": "answer",
             "done_aloud_ask": "answer",
@@ -308,6 +310,7 @@ class TestTheForm:
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
             "done_items": ("done_enabled", ""),
+            "done_tries": ("done_enabled", ""),
             "done_word_too": ("done_enabled", ""),
             "done_aloud": ("done_enabled", ""),
             "done_aloud_ask": ("done_aloud", ""),
@@ -772,6 +775,24 @@ class TestHandsFree:
             "Nghe trong lúc audio của thẻ đang phát"
         )
 
+    def test_tries_at_the_items_sit_under_the_items_three_or_no_limit(self):
+        rows = _rows(done_enabled=True)
+        keys = list(rows)
+        row = rows["done_tries"]
+
+        assert VoiceAnswerSettings().done_tries == 3
+        assert keys.index("done_tries") == keys.index("done_items") + 1
+        assert (row["label"], row["control"], row["offLabel"], row["onValue"]) == (
+            "Tries at most",
+            "number",
+            "No limit",
+            3,
+        )
+        assert (row["min"], row["max"], row["requires"]) == (0, 10, "done_enabled")
+        assert row["info"]  # its ⓘ
+        with pytest.raises(ValidationError):
+            VoiceAnswerSettings(done_tries=-1)
+
     def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
         row = _rows()["listen_again_seconds"]
 
@@ -811,6 +832,7 @@ _SAY_A_WORD = [
     "done_sensitivity",
     "done_idle_minutes",
     "done_items",
+    "done_tries",
     "done_word_too",
     "done_aloud",
     "done_aloud_ask",

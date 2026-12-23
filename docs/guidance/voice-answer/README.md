@@ -574,12 +574,18 @@ said aloud.
    lets “done” move on beside the items. Turn it off and only an item moves on when the note
    has one, so its card ends with an answer said aloud; a note whose fields are blank still
    listens for “done”.
+4. **Set how many tries.** **Tries at most** (3 by default, *No limit* at 0)<!-- setting: voice_answer.done_tries -->
+   counts the words that name no item, typed ones too; a silence or a noise is no try. After the
+   last one the back gives the answer, the note's first item, and moves on: the tooltip says
+   *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
+   and plays that item's sound first, and typed, the item is shown against what you typed.
 
    ![A note type's page, On the answer: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then “done” moves on too](images/17-words.png)
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
-say *happy*: *Not one of them — heard: “happy”*, and it listens again.
+say *happy*: *Not one of them — heard: “happy”*, and it listens again; after three such
+words, *The answer is “fearless”* and the next card.
 
 Saying any item of any listed field moves on. An item is matched as a short answer is: a
 compound said joined or apart (*well known*, *well-known*) and a small slip still count. A

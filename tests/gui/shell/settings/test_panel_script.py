@@ -366,6 +366,7 @@ class TestTheShippedPanel:
             "scoring_model",
             # "Say a word to move on" is off: its rows wait under it.
             "done_items",
+            "done_tries",
             "done_word_too",
             "done_aloud",
             "done_aloud_ask",
@@ -805,6 +806,7 @@ class TestTheShippedPanel:
         "say_again_practise",
         "done_enabled",
         "done_items",
+        "done_tries",
         "done_word_too",
         "done_aloud",
         "done_aloud_ask",
@@ -1044,6 +1046,7 @@ class TestTheModeOnTheAnswerTabs:
             "done_sensitivity",
             "done_idle_minutes",
             "done_items",
+            "done_tries",
             "done_word_too",
             "done_aloud",
             "done_aloud_ask",

@@ -323,3 +323,39 @@ class TestTyped:
         assert label == "Type an item…"
         assert "Enter" in title and "Esc" in title
         assert DoneSetup().typing_prompt()[0] == "Type “done”…"
+
+
+class TestTries:
+    """ "Tries at most" (``done_tries``): words naming no item before the answer is given."""
+
+    def test_three_by_default_and_read_per_card(self):
+        assert DoneSetup.of(VoiceAnswerSettings()).tries == 3
+        assert DoneSetup.of(VoiceAnswerSettings(done_tries=0)).tries == 0
+
+    def test_the_last_miss_gives_the_first_item_and_moves_on(self):
+        setup = _with_items(done_tries=2)
+        miss = setup.outcome("timid", "timid")
+
+        assert setup.after_misses(miss, 1) == miss
+        given = setup.after_misses(miss, 2)
+        assert (given.move_on, given.item, given.revealed, given.missed) == (
+            True,
+            "brave",
+            True,
+            False,
+        )
+        assert given.message == (
+            "Not one of them — heard: “timid”. The answer is “brave”."
+        )
+
+    def test_no_limit_never_gives_it(self):
+        setup = _with_items(done_tries=0)
+        miss = setup.outcome("timid", "timid")
+
+        assert setup.after_misses(miss, 99) == miss
+
+    def test_only_a_miss_counts(self):
+        setup = _with_items(done_tries=1)
+
+        for outcome in (setup.outcome("", ""), setup.outcome("brave", "brave")):
+            assert setup.after_misses(outcome, 5) == outcome

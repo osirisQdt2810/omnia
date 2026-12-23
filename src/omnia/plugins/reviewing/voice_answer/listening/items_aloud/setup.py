@@ -12,6 +12,8 @@ card like every ``done_*`` setting:
   after :data:`AROUND_ITEM_MS` that item's own sound (:class:`~.item_sound.ItemSound`), then
   after the same pause the card moves on; a wrong take says "Incorrect". Its child **Make
   missing sounds with TTS** (``done_aloud_make_sounds``) speaks an item that has no sound yet.
+  Once "Tries at most" words named no item, it says "The answer is" (:data:`~.wording.ANSWER_IS`)
+  and the first item's sound the same way (:meth:`AloudSetup.giving`), then the card moves on.
 
 What happens in what order is a run of :class:`Step` the back's listener plays one after
 another: each clip once the one before it has ended, each pause by the clock.
@@ -23,6 +25,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
+
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.wording import (
+    ANSWER_IS,
+)
 
 #: The pause before the prompt asking for an item, in ms: not a setting.
 ASK_AFTER_MS = 500
@@ -114,6 +120,17 @@ class AloudSetup:
             Step(PAUSE, ASK_AFTER_MS),
             Step(PROMPT, text=words),
             Step(PAUSE, self.ask_pause_ms),
+        )
+
+    def giving(self, item: str) -> tuple[Step, ...]:
+        """The tries ran out: the pause, "The answer is", the pause, ``item``'s own sound and
+        the pause (none: not said)."""
+        if not self.says_result or not item:
+            return ()
+        return (
+            Step(PAUSE, AROUND_ITEM_MS),
+            Step(PROMPT, text=ANSWER_IS),
+            *self.after_item(item),
         )
 
     def after_item(self, item: str) -> tuple[Step, ...]:

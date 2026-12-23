@@ -21,7 +21,7 @@ and per card (``per_note_type=True``).
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
   (:data:`ANSWER_BY_SHORTCUT`), Auto's "Start listening after" (:data:`LISTEN_AFTER`), then
   the rows both modes share (:data:`END_SILENCE`, :data:`SENSITIVITY`, :data:`IDLE_MINUTES`);
-  then what moves on (:data:`ITEMS`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
   with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
   on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
   "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
@@ -266,6 +266,41 @@ ITEMS = Field(
         watch_out=Text(
             "A blank field has no items: then only “done” moves on.",
             "Field trống thì không có mục: khi đó chỉ “done” qua thẻ.",
+        ),
+    ),
+)
+TRIES = Field(
+    3,
+    per_note_type=True,
+    ge=0,
+    le=10,
+    title=Text("Tries at most", "Số lần thử tối đa"),
+    unit=Text("tries", "lần"),
+    off_label=Text("No limit", "Không giới hạn"),
+    on_value=3,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "How many words that name no item before the back gives the answer and moves "
+            "on; 0 is no limit.",
+            "Bao nhiêu từ không phải mục nào trước khi mặt sau đưa ra đáp án và qua thẻ; 0 "
+            "là không giới hạn.",
+        ),
+        why=Text(
+            "An item you cannot recall does not keep you on the card.",
+            "Mục bạn không nhớ ra sẽ không giữ bạn lại mãi ở thẻ.",
+        ),
+        details=Text(
+            "With Say the result and the item on, it says “The answer is” and the first "
+            "item's sound first; typed, the first item is shown against what you typed.",
+            "Khi bật Đọc kết quả và mục, nó nói “The answer is” và âm thanh của mục đầu "
+            "tiên trước; khi gõ, mục đầu tiên được so với những gì bạn gõ.",
+        ),
+        watch_out=Text(
+            "A silence, or a noise with no words, is no try.",
+            "Im lặng, hoặc tiếng ồn không có lời, không tính là một lần thử.",
         ),
     ),
 )

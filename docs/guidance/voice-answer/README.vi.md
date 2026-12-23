@@ -564,12 +564,18 @@ thúc bằng thêm một từ nói thành tiếng.
 3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
+4. **Đặt số lần thử.** **Số lần thử tối đa** (mặc định 3, *Không giới hạn* khi là 0)<!-- setting: voice_answer.done_tries -->
+   đếm các từ không phải mục nào, kể cả khi gõ; im lặng hay tiếng ồn không tính là một lần thử.
+   Sau lần cuối, mặt sau đưa ra đáp án, mục đầu tiên của note, rồi qua thẻ: tooltip ghi *Đáp án
+   là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
+   đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
    ![Trang của một note type, Ở đáp án: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi “done” cũng qua thẻ](images/17-words.vi.png)
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:
-*Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp.
+*Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp; sau ba từ như vậy, *Đáp án là
+“fearless”* và thẻ tiếp theo.
 
 Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Một mục được so như một câu trả
 lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.

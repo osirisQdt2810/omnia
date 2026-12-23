@@ -78,6 +78,13 @@ take with no words, never a try) as the audio ends stands down, and the back goe
 it does after its audio: the wait, the prompt asking for an item (held back while the audio
 played), then listening.
 
+**Tries at the items** ("Tries at most", ``done_tries``, 0: no limit): each take with words
+that names no item and is not "done" is a try, typed ones too; a silence or a take with no
+words never is. Once the tries are used up on a back, the first item is the answer given
+(``Outcome.revealed``, :meth:`~..answer_side.DoneSetup.after_misses`): with "Say the result and
+the item" on, "The answer is" and that item's sound are said, then the card moves on as after a
+right item; typed, the item is shown against what was typed first.
+
 **Typing the items instead** (TODO 78): with "Answer the items by" Keyboard on this computer
 (``keyboard``, read at each listen, so the bar's ⌨ switch acts at once through
 :meth:`BackListener.switched`), a listen for "done" or the items opens no microphone: at the
@@ -286,6 +293,8 @@ class BackListener:
         self._making: Optional[int] = None
         # The card whose back has listened for what the prompt asks: it is asked once a back.
         self._asked_on: Optional[int] = None
+        # The takes on this back that named no item ("Tries at most").
+        self._misses = 0
         self._private_output = private_output
         # This back's sound goes where the microphone cannot hear it (read as it was shown).
         self._private = False
@@ -316,6 +325,7 @@ class BackListener:
         its audio; Manual "done" waits for a press; nothing else listens."""
         self._abandon()
         self._asked_on = None  # a back shown again (an undo) is asked again
+        self._misses = 0
         plan = self._reader.ready(card)
         action = self._reader.action
         self._moving_on = action == MOVE_ON
@@ -653,9 +663,14 @@ class BackListener:
         self._take += 1
         self._idle.heard()
         cue = self._reader.cue
-        closest = cue.closest(text) if isinstance(cue, DoneSetup) else ""
-        compare = self._bridge.compare_typed(closest, text) if closest else ""
-        right = self._judge(card, text, typed=True)
+        outcome = self._judge(card, text, typed=True)
+        right = outcome.move_on and not outcome.revealed
+        # The answer given once the tries ran out, else the item nearest to what was typed.
+        if outcome.revealed:
+            shown = outcome.item
+        else:
+            shown = cue.closest(text) if isinstance(cue, DoneSetup) else ""
+        compare = self._bridge.compare_typed(shown, text) if shown else ""
         return {"ok": True, "right": right, "compare": TypingBar.comparison(compare)}
 
     def typing_focus(self, focused: bool) -> None:
@@ -765,19 +780,23 @@ class BackListener:
         text = self._cleaner.clean(str(getattr(transcript, "text", "") or ""))
         self._judge(card, text)
 
-    def _judge(self, card: Any, text: str, *, typed: bool = False) -> bool:
+    def _judge(self, card: Any, text: str, *, typed: bool = False) -> Outcome:
         """Read ``text`` (said, or ``typed`` in the bar) by the cue, and go on from it: move
-        on, try again, or stop. Whether it was right."""
-        outcome = self._reader.cue.outcome(text, short(text))
+        on, try again, give the answer, or stop. What it came to."""
+        cue = self._reader.cue
+        outcome = cue.outcome(text, short(text))
+        if isinstance(cue, DoneSetup) and outcome.missed:
+            self._misses += 1
+            outcome = cue.after_misses(outcome, self._misses)
         if typed:
             # What was typed is shown under the bar, never as "heard" in a tooltip.
             outcome = replace(outcome, message="")
         logger.info("voice_answer: a take on the back of card %s: %s", card.id, outcome)
         verdict = outcome.clip or self._speaker.result(outcome, self._reader.done)
-        right = outcome.move_on or verdict == CORRECT
+        right = (outcome.move_on and not outcome.revealed) or verdict == CORRECT
         if self._over_audio():
             self._heard_over_audio(card, text, outcome, verdict, right)
-            return right
+            return outcome
         if outcome.message:
             self._bridge.tooltip(outcome.message, 3000)
         said = self._speaker.say(verdict)
@@ -785,7 +804,7 @@ class BackListener:
         # again, moving on or stopping then shows what comes next.
         self._feedback.judged(text, right)
         self._go_on(card, outcome, said, typed=typed)
-        return right
+        return outcome
 
     def _heard_over_audio(
         self, card: Any, text: str, outcome: Outcome, verdict: str, right: bool
@@ -820,8 +839,13 @@ class BackListener:
         """
         if outcome.move_on:
             self._moving_on = True
-            # "Correct", then the item's own sound between two pauses, before it moves on.
-            self._steps = list(self._reader.done.aloud.after_item(outcome.item))
+            # "Correct", then the item's own sound between two pauses, before it moves on; once
+            # the tries ran out, "The answer is" in place of "Correct".
+            aloud = self._reader.done.aloud
+            if outcome.revealed:
+                self._steps = list(aloud.giving(outcome.item))
+            else:
+                self._steps = list(aloud.after_item(outcome.item))
             if typed and not (said or self._steps):
                 self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
             if self._steps:

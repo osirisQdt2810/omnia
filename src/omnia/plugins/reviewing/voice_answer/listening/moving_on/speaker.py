@@ -86,8 +86,9 @@ class BackSpeaker:
     @staticmethod
     def result(outcome: Outcome, done: DoneSetup) -> str:
         """The verdict "Say the result and the item" says of a take on the items: "Correct"
-        for an item, "Incorrect" for another word (``""``: none)."""
-        if not done.aloud.says_result:
+        for an item, "Incorrect" for another word (``""``: none, or the answer given).
+        """
+        if not done.aloud.says_result or outcome.revealed:
             return ""
         if outcome.move_on and outcome.item:
             return CORRECT

@@ -25,6 +25,8 @@ It also carries what the back says aloud about its items ("Speak aloud with the 
 :class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
 asking for one (:attr:`DoneSetup.asking`, naming the fields the note's items come from), and
 which item a take said (``Outcome.item``) or that it said another word (``Outcome.missed``).
+After "Tries at most" such words on a back (:meth:`DoneSetup.after_misses`, 0: no limit), the
+first item is the answer given and the card moves on (``Outcome.revealed``).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -101,6 +103,8 @@ class DoneSetup:
         said_item: Which of :attr:`items` a transcript said (None: none); set with them.
         item_fields: The names of the fields :attr:`items` came from, in order.
         aloud: What the back says aloud about the items.
+        tries: "Tries at most": words naming no item before the answer is given (0: no
+            limit).
     """
 
     enabled: bool = False
@@ -118,6 +122,7 @@ class DoneSetup:
     )
     item_fields: tuple[str, ...] = ()
     aloud: AloudSetup = field(default_factory=AloudSetup)
+    tries: int = 3
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -136,6 +141,7 @@ class DoneSetup:
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
             word_too=settings.done_word_too is not False,
             aloud=AloudSetup.of(settings),
+            tries=max(0, int(settings.done_tries)),
         )
 
     def saying(self, word: str) -> DoneSetup:
@@ -327,6 +333,31 @@ class DoneSetup:
                 word=self.word,
                 text=shown,
             )
+        )
+
+    def after_misses(self, outcome: Outcome, misses: int) -> Outcome:
+        """``outcome``, the ``misses``-th take on this back naming no item: once they reach
+        :attr:`tries` (never with 0), the first item is the answer given and the card moves
+        on, as after an item; any other outcome as it is."""
+        if not (outcome.missed and self.items and self.tries and misses >= self.tries):
+            return outcome
+        item = self.items[0]
+        logger.info("voice_answer: the tries at the items ran out: the answer is given")
+        heard = outcome.message
+        return Outcome(
+            move_on=True,
+            item=item,
+            revealed=True,
+            message=(
+                t(
+                    "{heard}. The answer is “{item}”.",
+                    "{heard}. Đáp án là “{item}”.",
+                    heard=heard,
+                    item=item,
+                )
+                if heard
+                else ""
+            ),
         )
 
 

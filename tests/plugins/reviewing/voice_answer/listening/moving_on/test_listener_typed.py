@@ -431,3 +431,39 @@ class TestTheSwitch:
         rig.done.switched()
 
         assert rig.done.phase == IDLE and not rig.bar_shown()
+
+
+class TestTriesAtTheItems:
+    """ "Tries at most": a wrong item typed is a try; the last one gives the answer, shown
+    against what was typed, and the card moves on."""
+
+    def test_the_last_try_is_shown_against_the_first_item_then_it_moves_on(self):
+        rig = _Rig(done_tries=2)
+        rig.show_answer()
+        rig.run()
+        rig.done.typed("timid")
+        rig.run()
+        assert rig.done.phase == TYPING
+
+        reply = rig.done.typed("bold")
+
+        assert reply["ok"] and not reply["right"]
+        assert rig.bridge.compared[-1] == ("courageous", "bold")
+        assert rig.bridge.default_answers == 0  # the comparison shows first
+        rig.run()
+        assert rig.bridge.default_answers == 1
+
+    def test_with_the_result_on_it_says_the_answer_not_incorrect(self):
+        rig = _Rig(done_tries=1, **_RESULT)
+        rig.show_answer()
+        rig.run()
+
+        rig.done.typed("timid")
+        rig.run()
+
+        played = [Path(p).name for p in rig.bridge.played]
+        assert rig.said() == [] and played == [
+            "prompt.mp3",
+            "_omnia_tts_courageous.mp3",
+        ]
+        assert rig.bridge.default_answers == 1

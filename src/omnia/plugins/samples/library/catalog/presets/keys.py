@@ -52,6 +52,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done_mode",
             "done_overlap",
             "done_sensitivity",
+            "done_tries",
             "done_word_too",
             "easy_from",
             "end_silence_seconds",

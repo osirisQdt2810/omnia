@@ -796,3 +796,80 @@ class TestNothingOfTheBackOutlivesIt:
         self._later(rig)
 
         assert rig.bridge.played == [] and rig.done.phase == IDLE
+
+
+class TestTriesAtTheItems:
+    """ "Tries at most" (``done_tries``): a take with words naming no item is a try, a silence
+    or a take with no words never is; once they are used up, the first item is the answer
+    given and the card moves on."""
+
+    def test_misses_count_and_silences_do_not(self):
+        rig = _Rig(done_tries=2)
+        rig.show_answer()
+        rig.run()
+
+        rig.say("timid")
+        rig.silence(10)
+        rig.say("")  # a noise with no words in it
+        assert rig.run() == [("listen",)] and rig.bridge.default_answers == 0
+        rig.say("happy")
+
+        assert rig.bridge.default_answers == 1 and rig.bridge.played == []
+        assert rig.bridge.tooltips[-1] == (
+            "Not one of them — heard: “happy”. The answer is “courageous”."
+        )
+        assert "✗ happy" in [state.text for state in rig.button.states]
+
+    def test_with_the_result_on_it_says_the_answer_is_then_the_item(self):
+        rig = _Rig(done_tries=1, **_RESULT)
+        rig.show_answer()
+        rig.run()
+
+        rig.say("timid")
+
+        # No "Incorrect": "The answer is", the first item's own sound, then the next card.
+        assert rig.run() == [
+            ("wait", 200),
+            ("play", "prompt.mp3"),
+            ("wait", 200),
+            ("play", "_omnia_tts_courageous.mp3"),
+            ("wait", 200),
+            ("move on",),
+        ]
+        assert rig.aloud.asked[-1] == "The answer is"
+
+    def test_no_limit_keeps_listening(self):
+        rig = _Rig(done_tries=0)
+        rig.show_answer()
+        rig.run()
+
+        for word in ("timid", "brief", "happy", "small", "quiet"):
+            rig.say(word)
+            assert rig.run() == [("listen",)]
+
+        assert rig.bridge.default_answers == 0
+
+    def test_a_right_item_after_misses_is_correct_as_ever(self):
+        rig = _Rig(done_tries=2, **_RESULT)
+        rig.show_answer()
+        rig.run()
+        rig.say("timid")
+        rig.run()
+
+        rig.say("fearless")
+
+        assert _verdict(rig.run()) == CORRECT
+        assert rig.bridge.default_answers == 1
+
+    def test_the_back_shown_again_counts_anew(self):
+        rig = _Rig(done_tries=2)
+        rig.show_answer()
+        rig.run()
+        rig.say("timid")
+        rig.done.cancel()  # undone: the same card's back is shown again
+
+        rig.show_answer()
+        rig.run()
+        rig.say("brief")
+
+        assert rig.bridge.default_answers == 0
