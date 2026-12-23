@@ -196,8 +196,8 @@ weight_active_recall_typed = 1.0
 # Words per level: A1, A2, B1, B2, C1, C2 (Milton 2009, X_Lex bands), then 8k / 14k / 17k.
 level_thresholds = [0, 1500, 2500, 3250, 3750, 4500, 8000, 14000, 17000]
 
-# Memory Stages (section id `memory_stage`) — each card is asked as its
-# own memory calls for (choice / cue / type, from its FSRS stability and retrievability), and a
+# Memory Stages (section id `memory_stage`) — each card is asked as its own memory calls for
+# (choice / cue / type, from its FSRS stability and retrievability), and a
 # card template can wait for another card of its note. Idle until a note type is set up
 # (Tools → Omnia → Memory Stages), which writes, per note type (everything optional):
 #

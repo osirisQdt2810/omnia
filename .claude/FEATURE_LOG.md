@@ -33,6 +33,7 @@ Format for each entry:
 - **Why:** the live IELTS import left `omnia::gen::blocked` on every Listening note and 260 Speaking notes (rows that do not apply), and a one-field Generate wiped real status tags on 183 AnkiVocabulary notes; the SX model answers were invisible.
 - **Files:** `plugins/intelligence/smart_notes/{config.py,engine/,generation/batch/,generation/browser/,clippers/,transfer/remap.py}`, `gui/intelligence/smart_notes/web/`, `docs/samples/ielts{,-listening,-speaking}/`, Smart Notes + IELTS guides.
 - **How to verify:** `pytest tests/plugins/intelligence/smart_notes tests/gui/intelligence/smart_notes tests/plugins/samples`; in Anki: Sample Library → Update IELTS, then Browser `tag:omnia::gen::blocked` → Generate (Don't overwrite) clears the stale tags.
+- **Notes / rollback:** `applies_when` is optional and left out of saved settings while unset, so reverting the code leaves rows as before (every row applies to every note); IELTS rows then tag `blocked` again on notes they do not apply to — harmless.
 
 ## 2026-12-23 — Voice Answer: spoken item move-on (ask for an item aloud, say the result and the item)
 

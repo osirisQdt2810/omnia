@@ -288,10 +288,6 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
             "tests/plugins/general/word_lookup/sources/test_regeneration.py",
             "smart_notes.regeneration",
         ),
-        (
-            "src/omnia/plugins/reviewing/memory_stage/overlay/spec.py",
-            "memory_stage.note_types",
-        ),
         # A bottom-bar button id (``"<plugin id>.<button name>"``), not a path.
         (
             "src/omnia/plugins/reviewing/voice_answer/panel/check_button.py",

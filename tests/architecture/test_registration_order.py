@@ -16,6 +16,8 @@ Removed so far: ``thread_view`` from the plugins, when Conversation View became 
 
 Reordered so far: ``typed_accuracy`` became ``answer_grading`` (ADR-094), and moved to its
 alphabetical place at the top of the plugins.
+Renamed in place: ``word_mastery`` became ``memory_stage`` (ADR-131) and keeps its last slot,
+out of alphabetical order on purpose, so the activation and injection order did not move.
 """
 
 from __future__ import annotations
