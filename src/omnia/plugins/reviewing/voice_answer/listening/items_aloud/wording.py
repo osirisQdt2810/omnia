@@ -16,6 +16,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+#: What is said before the answer is given, once the tries at the items ran out (English, as
+#: the prompt and the verdict clips are).
+ANSWER_IS = "The answer is"
 #: What separates the words of a field's name ("Related_words", "Word-family").
 _SEPARATORS = re.compile(r"[\W_]+")
 #: Plural endings whose "es" goes with the "s" ("boxes" → "box", "matches" → "match").

@@ -818,6 +818,20 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-view-off] { display: none; }
 .omnia-field[data-view-away] > .omnia-field-control,
 .omnia-field[data-view-away] > .omnia-field-help { display: none; }
+/* A view's sub-tabs (05-views.js linkSubtabs), under its switch's row while that view shows,
+   right-aligned like the switch; a row of another tab is set aside as another view's is. A tab
+   whose switch is off is dimmed and still opens. */
+.omnia-subtabs { display: flex; justify-content: flex-end; padding: 2px 12px 8px; }
+.omnia-subtabs[hidden] { display: none; }
+.omnia-subtabs .omnia-seg-btn[data-dimmed] { opacity: .5; }
+.omnia-field[data-subtab-off] { display: none; }
+/* A row whose switch is on another sub-tab, while that switch is off: greyed (it keeps its
+   place and its value), the line under it naming the switch and its tab. */
+.omnia-field[data-across-off] .omnia-field-label,
+.omnia-field[data-across-off] .omnia-field-control,
+.omnia-field[data-across-off] > .omnia-field-help { opacity: .55; }
+.omnia-field-reason { grid-column: 1; margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-field-reason[hidden] { display: none; }
 /* Numbers on one row (`inline_with`): side by side, the joiner between them. Each "joiner +
    input + unit" group stays whole, and the groups wrap within the room the row's title leaves
    (at least 45% of the row is the title's), right-aligned like every control: a narrow window
@@ -840,6 +854,10 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-tick input { margin: 0; cursor: pointer; accent-color: var(--accent); }
 .omnia-companion[data-unavailable] .omnia-tick { opacity: .55; }
 .omnia-companion-why[hidden] { display: none; }
+/* A switch whose line under the row (`status_from`) says it cannot act on this computer now. */
+.omnia-field[data-unavailable] > .omnia-field-head > .omnia-field-control > .omnia-ctl--switch {
+  opacity: .55;
+}
 /* A button under a control (`action_label`): a microphone's level check. */
 .omnia-field-action { display: block; margin: 6px 0 0 auto; }
 /* Controls that need the width sit under the label, full width. */

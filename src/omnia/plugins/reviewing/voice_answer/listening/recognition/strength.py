@@ -33,12 +33,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import MutableMapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Optional
 
+from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Text, tr
 
 logger = get_logger("voice_answer")
 
@@ -132,6 +133,21 @@ class HintAvailability:
             found.setdefault(SOUND_ALIKES, _NO_INFER)
             found[ACOUSTIC] = NO_SCORING
         return found
+
+    def greyed(self, fields: list[ConfigField]) -> list[ConfigField]:
+        """``fields`` with Bias recognition's levels that cannot be picked now greyed with
+        why (the form's ``choice_unavailable``)."""
+        reasons = self.reasons()
+        return [
+            (
+                replace(
+                    field, choice_unavailable={k: tr(v) for k, v in reasons.items()}
+                )
+                if field.key == _KEY and reasons
+                else field
+            )
+            for field in fields
+        ]
 
     @classmethod
     def read(

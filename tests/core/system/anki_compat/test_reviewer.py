@@ -234,3 +234,102 @@ class TestDroppingAClip:
         anki_compat.drop_audio(object(), playing=True)
 
         assert av_player._enqueued == ["verdict.mp3"] and stopped == [True]
+
+
+class _Shortcut:
+    """A ``QShortcut`` of Anki's reviewer list: its key (portable text) and whether it is on;
+    ``gone`` raises as one Qt deleted with an earlier key list does."""
+
+    def __init__(self, key: str) -> None:
+        self._key = key
+        self.enabled = True
+        self.gone = False
+
+    def key(self) -> types.SimpleNamespace:
+        return types.SimpleNamespace(toString=lambda: self._key)
+
+    def isEnabled(self) -> bool:
+        self._check()
+        return self.enabled
+
+    def setEnabled(self, on: bool) -> None:
+        self._check()
+        self.enabled = on
+
+    def _check(self) -> None:
+        if self.gone:
+            raise RuntimeError("wrapped C/C++ object has been deleted")
+
+
+class TestTheTypingKeysHeldForABoxInTheCard:
+    """While a text box Omnia draws in the card has the keyboard, Anki's reviewer keys that
+    type a character are off, so the box gets them; Omnia's own Ctrl/Alt keys stay on.
+    """
+
+    @pytest.fixture
+    def keys(self, monkeypatch):
+        keys = {
+            name: _Shortcut(name)
+            for name in ("Space", "Return", "1", "4", "E", "Shift+A", "F5")
+        }
+        keys.update({name: _Shortcut(name) for name in ("Ctrl+Shift+V", "Alt+1")})
+        window = types.SimpleNamespace(stateShortcuts=list(keys.values()))
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        yield keys
+        anki_compat.hold_reviewer_typing_keys(False)
+
+    def test_space_enter_digits_and_letters_go_off(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True)
+
+        off = {name for name, key in keys.items() if not key.enabled}
+        assert off == {"Space", "Return", "1", "4", "E", "Shift+A", "F5"}
+
+    def test_keys_with_ctrl_or_alt_stay_on(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True)
+
+        assert keys["Ctrl+Shift+V"].enabled and keys["Alt+1"].enabled
+
+    def test_letting_go_switches_back_on_exactly_those(self, keys):
+        keys["4"].enabled = False  # off by another hand: stays off
+        anki_compat.hold_reviewer_typing_keys(True)
+
+        anki_compat.hold_reviewer_typing_keys(False)
+
+        assert {name for name, key in keys.items() if not key.enabled} == {"4"}
+
+    def test_holding_twice_and_letting_go_twice_are_harmless(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True)
+        anki_compat.hold_reviewer_typing_keys(True)
+        anki_compat.hold_reviewer_typing_keys(False)
+        anki_compat.hold_reviewer_typing_keys(False)
+
+        assert all(key.enabled for key in keys.values())
+
+    def test_a_key_list_rebuilt_meanwhile_is_skipped(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True)
+        keys["Space"].gone = True
+
+        anki_compat.hold_reviewer_typing_keys(False)
+
+        assert keys["Return"].enabled
+
+    def test_which_keys_type_a_character(self):
+        assert anki_compat.types_a_character("Space")
+        assert anki_compat.types_a_character("Shift+V")
+        assert not anki_compat.types_a_character("Ctrl+Shift+V")
+        assert not anki_compat.types_a_character("Meta+R")
+        assert not anki_compat.types_a_character("")
+
+
+class TestTheComparisonOfATypedAnswer:
+    def test_it_is_ankis_own(self, monkeypatch):
+        col = types.SimpleNamespace(compare_answer=lambda want, got: f"{got}→{want}")
+        window = types.SimpleNamespace(col=col)
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+
+        assert anki_compat.compare_typed_answer("brave", "brav") == "brav→brave"
+
+    def test_nothing_without_a_collection(self, monkeypatch):
+        monkeypatch.setattr(anki_compat, "main_window", types.SimpleNamespace)
+
+        assert anki_compat.compare_typed_answer("brave", "brav") == ""

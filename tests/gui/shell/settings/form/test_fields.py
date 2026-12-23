@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel, Field
 
-from omnia.core.components.config.fields import ConfigField, Views
+from omnia.core.components.config.fields import ConfigField, SubTab, Views
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
@@ -158,6 +158,101 @@ class TestAViewSwitch:
     def test_one_view_is_no_switch(self):
         with pytest.raises(ValueError):
             Views({"only": "Only"})
+
+
+_SPLIT = Views(
+    {"q": Text("On the question", "Ở câu hỏi"), "a": Text("On the answer", "Ở đáp án")},
+    subtabs={
+        "a": {
+            "mine": SubTab(Text("Yours", "Của bạn")),
+            "next": SubTab(Text("Next", "Tiếp"), switch="go"),
+            "loud": SubTab(Text("Loud", "To"), switch="missing"),
+        }
+    },
+)
+
+
+class TestAViewsSubTabs:
+    """A view split into sub-tabs (TODO 82): the lead carries each view's tabs, each row of
+    that view names its tab."""
+
+    def _form(self, *extra: ConfigField) -> list[ConfigField]:
+        return [
+            ConfigField(
+                "mode", "Mode", "choice", "x", choices=("x", "y"), views=_SPLIT
+            ),
+            ConfigField("ask", "Ask", "bool", True, view="mode=q", subtab="next"),
+            ConfigField("say", "Say", "bool", False, view="mode=a"),
+            ConfigField("go", "Go", "bool", False, view="mode=a", subtab="next"),
+            ConfigField("odd", "Odd", "bool", view="mode=a", subtab="nowhere"),
+            *extra,
+        ]
+
+    def test_the_lead_carries_each_views_tabs_with_the_switches_that_resolve(self):
+        rows = {row["key"]: row for row in field_payloads(self._form(), {})}
+
+        assert rows["mode"]["views"]["subtabs"] == {
+            "a": [
+                {"name": "mine", "label": "Yours", "switch": ""},
+                {"name": "next", "label": "Next", "switch": "go"},
+                # No such row on the form: never dimmed.
+                {"name": "loud", "label": "Loud", "switch": ""},
+            ]
+        }
+
+    def test_each_row_of_the_split_view_names_its_tab_else_the_first(self):
+        rows = {row["key"]: row for row in field_payloads(self._form(), {})}
+
+        assert rows["go"]["subtab"] == "next"
+        assert rows["say"]["subtab"] == "mine"
+        assert rows["odd"]["subtab"] == "mine"
+        # The question's view has no tabs: a name there is not drawn.
+        assert "subtab" not in rows["ask"]
+
+    def test_a_switch_that_is_not_a_bool_dims_nothing(self):
+        views = Views(
+            {"q": "Q", "a": "A"},
+            subtabs={"a": {"one": SubTab("One"), "two": SubTab("Two", switch="n")}},
+        )
+        form = [
+            ConfigField("mode", "Mode", "choice", "x", choices=("x",), views=views),
+            ConfigField("n", "N", "int", 1, view="mode=a"),
+        ]
+
+        lead = field_payloads(form, {})[0]
+
+        assert lead["views"]["subtabs"]["a"][1]["switch"] == ""
+
+    def test_the_language_follows(self):
+        i18n.set_language("vi")
+
+        lead = field_payloads(self._form(), {})[0]
+
+        assert [tab["label"] for tab in lead["views"]["subtabs"]["a"]] == [
+            "Của bạn",
+            "Tiếp",
+            "To",
+        ]
+
+    def test_the_schema_reads_the_tab_from_the_model(self):
+        class Model(BaseModel):
+            mode: str = Field("x", views=_SPLIT)
+            go: bool = Field(False, view="mode=a", subtab="next")
+
+        mode, go = schema_from_model(Model)
+
+        assert (mode.views, go.subtab) == (_SPLIT, "next")
+
+    @pytest.mark.parametrize(
+        "subtabs",
+        [
+            {"elsewhere": {"one": SubTab("One"), "two": SubTab("Two")}},
+            {"a": {"one": SubTab("One")}},
+        ],
+    )
+    def test_tabs_need_a_view_of_the_switch_and_two_of_them(self, subtabs):
+        with pytest.raises(ValueError):
+            Views({"q": "Q", "a": "A"}, subtabs=subtabs)
 
 
 class TestChoicesReadFromTheMachine:

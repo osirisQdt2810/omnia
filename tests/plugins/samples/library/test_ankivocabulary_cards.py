@@ -510,30 +510,90 @@ class TestWord2meanSynonymAndAntonymToggles:
         assert pressed == [False, True]
 
 
-class TestMean2wordFrontAsksFromTheDefinitionAlone:
-    """1.9.0: the question neither shows nor reads the Vietnamese meaning."""
+class TestMean2wordFrontShowsTheMeaningBelowTheDefinition:
+    """1.13.0: the question shows the Vietnamese meaning below the definition and reads it
+    about half a second after the definition, on the side's own player."""
 
-    def test_its_template_holds_no_vietnamese_meaning(self):
+    @staticmethod
+    def _source() -> str:
         sample = SampleDocument.read(
             REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
         )
         assert sample.note_type is not None
-        (mean2word,) = (
-            t for t in sample.note_type["templates"] if t["name"] == "mean2word"
+        (front,) = (
+            t["front"]
+            for t in sample.note_type["templates"]
+            if t["name"] == "mean2word"
         )
+        return front
 
-        assert "Meaning (vi" not in mean2word["front"]
-        assert "Meaning (vi)" in mean2word["back"]
+    def test_its_template_puts_the_meaning_below_the_definition(self):
+        front = self._source()
 
-    def test_the_rendered_front_shows_no_meaning(self, run_in_page, cards):
+        assert "GAP_BEFORE_VI_MS: 500" in front
+        assert front.index('class="definition"') < front.index(
+            '<div class="nghia">{{edit:Meaning (vi)}}</div>'
+        )
+        assert "hint:Meaning (vi)" not in front
+
+    def test_the_rendered_front_shows_the_meaning_after_the_definition(
+        self, run_in_page, cards
+    ):
         (shown,) = run_in_page(
             *_front(
                 cards["mean2word"],
-                "out.push(document.querySelectorAll('.nghia').length);",
+                "out.push(document.querySelectorAll('.definition, .nghia')"
+                ".map(function (n) { return n.className + ':' + n.textContent.trim(); }));",
             )
         )
 
+        assert shown == ["definition:able to recover quickly", "nghia:kiên cường"]
+
+    def test_an_empty_meaning_draws_nothing(self, run_in_page, cards):
+        fields = {**_FIELDS, "Meaning (vi)": "", "Meaning (vi, audio)": ""}
+        shown, played = run_in_page(
+            PRELUDE,
+            _PAGE,
+            PageScript.side(cards["mean2word"][0].render(fields)),
+            "out.push(document.querySelectorAll('.nghia').length);"
+            "playThrough(); out.push(played);",
+        )
+
         assert shown == 0
+        assert played == ["definition.mp3"]
+
+    def test_the_meaning_is_read_after_the_definition_with_the_gap(
+        self, run_in_page, cards
+    ):
+        played, gaps, again = run_in_page(
+            *_front(
+                cards["mean2word"],
+                "var gaps = playThrough(); out.push(played); out.push(gaps);"
+                "played = []; clock += 1000;"
+                "window.omniaReplay(); playThrough(); out.push(played);",
+            )
+        )
+
+        assert played == ["definition.mp3", "meaning-vi.mp3"]
+        assert 500 in gaps
+        assert again == ["definition.mp3", "meaning-vi.mp3"]
+
+    def test_example_1_swapped_in_keeps_the_meaning_after_it(self, run_in_page, cards):
+        # Memory Stages' front swap: Definition -> Example 1, with its audio. Example 1 says
+        # the word, so (no cloze version) it is not read; the meaning still follows.
+        swapped = self._source().replace("{{edit:Definition}}", "{{edit:Example 1}}")
+        swapped = swapped.replace("Definition (audio)", "Example 1 (audio)")
+        shown, played = run_in_page(
+            PRELUDE,
+            _PAGE,
+            PageScript.side(CardTemplate(swapped).render(_FIELDS)),
+            "out.push(document.querySelectorAll('.definition, .nghia')"
+            ".map(function (n) { return n.textContent.trim(); }));"
+            "playThrough(); out.push(played);",
+        )
+
+        assert shown == ["Children are often resilient.", "kiên cường"]
+        assert played == ["meaning-vi.mp3"]
 
 
 class TestMean2wordBackIsUnchanged:
@@ -1242,8 +1302,8 @@ class TestTheCardsPlayTheirOwnAudio:
             ("word2mean", ["word.mp3"]),
             # 1.10.0: wordweb's front plays the definition (its Audio button, the word).
             ("wordweb", ["definition.mp3"]),
-            # 1.9.0: the Vietnamese meaning waits for the back.
-            ("mean2word", ["definition.mp3"]),
+            # 1.13.0: the Vietnamese meaning follows the definition again.
+            ("mean2word", ["definition.mp3", "meaning-vi.mp3"]),
         ],
     )
     def test_each_front_plays_by_itself(self, run_in_page, cards, name, expected):

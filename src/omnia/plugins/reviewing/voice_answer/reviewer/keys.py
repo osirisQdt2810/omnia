@@ -1,4 +1,5 @@
-"""Voice Answer's keys in the reviewer: record, and the Pronunciation check (glue).
+"""Voice Answer's keys in the reviewer: record, the Pronunciation check, and switching how the
+items on the back are answered (glue).
 
 Each key is added to the reviewer's key list (``state_shortcuts_will_change``) unless something
 already holds it: Qt does not resolve a duplicate (two bindings of one sequence make it

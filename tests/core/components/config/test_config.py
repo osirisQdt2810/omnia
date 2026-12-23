@@ -187,14 +187,30 @@ class TestPerMachineKeys:
         assert (settings.microphone, settings.mode) == ("USB mic", "auto")
 
     def test_the_voice_answer_machine_keys(self, config_repo):
-        # The microphone and what is done when it is a Bluetooth headset: noise handling is
-        # a synced setting, per note type.
+        # The microphone, what is done when it is a Bluetooth headset, and whether the items
+        # on the back are said or typed here (TODO 78): noise handling is a synced setting,
+        # per note type.
         assert config_repo.machine_keys("voice_answer") == {
             "microphone",
             "bluetooth_headset",
+            "done_answer_by",
         }
         assert config_repo.machine_keys("auto_flip") == frozenset()
         assert config_repo.machine_keys("llm") == frozenset()
+
+    def test_the_items_typed_here_stay_on_this_computer(self, config_dir):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.update_section("voice_answer", {"done_answer_by": "keyboard"})
+
+        machine = tomllib.loads((config_dir / "machine.toml").read_text())
+        features = tomllib.loads((config_dir / "features.toml").read_text())
+        assert machine["voice_answer"] == {"done_answer_by": "keyboard"}
+        assert "done_answer_by" not in features.get("voice_answer", {})
+        settings = ConfigRepository(ConfigLoader(config_dir)).feature_settings(
+            "voice_answer"
+        )
+        assert settings.done_answer_by == "keyboard"
 
 
 class TestReleasingMachineKeys:

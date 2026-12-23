@@ -11,6 +11,8 @@ Modules:
   comes to (:class:`~.cue.Outcome`), pure.
 - ``fields``: the settings: ``done_*`` (the Mode row's "On the answer" view), and moving on
   after the verdict (After answering), declared once (pure).
+- ``overlap``: why listening while the card's audio plays cannot act on this computer now
+  (:class:`~.overlap.OverlapLine`, pure).
 - ``plan``: what one card's back does after the first answer's verdict
   (:class:`~.plan.BackPlan`, pure).
 - ``setup``: how one card listens for "done", from the settings it reads

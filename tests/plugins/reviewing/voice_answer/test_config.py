@@ -18,6 +18,9 @@ from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
+    OverlapLine,
+)
 
 
 def _rows(*, for_scope: bool = False, **values: object) -> dict[str, dict]:
@@ -110,6 +113,7 @@ class TestTheForm:
             "vad_model",
             "speech_threshold",
             "mode",
+            "question_overlap",
             "listen_after_seconds",
             "end_silence_seconds",
             "start_timeout_seconds",
@@ -124,15 +128,19 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
-            # Say a word to move on: how it listens first (its Mode, then Auto's wait under
-            # it, then what both modes share), then what moves on.
+            # Say a word to move on: how it listens first (its Mode, then this computer's
+            # Voice | Keyboard right after it and its key (TODO 78), then Auto's wait, then
+            # what both modes share), then what moves on.
             "done_enabled",
             "done_mode",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
             "done_items",
+            "done_tries",
             "done_word_too",
             # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
             "done_aloud",
@@ -187,12 +195,25 @@ class TestTheForm:
         assert rows["mode"]["views"] == {
             "options": ["question", "answer"],
             "labels": ["On the question", "On the answer"],
+            # TODO 82: "On the answer" in three sub-tabs, two dimmed by their switch.
+            "subtabs": {
+                "answer": [
+                    {"name": "your_answer", "label": "Your answer", "switch": ""},
+                    {
+                        "name": "move_on",
+                        "label": "Move on by voice",
+                        "switch": "done_enabled",
+                    },
+                    {"name": "sounds", "label": "Sounds", "switch": "done_aloud"},
+                ]
+            },
         }
         assert {
             key: row["viewValue"]
             for key, row in rows.items()
             if row.get("view") == "mode"
         } == {
+            "question_overlap": "question",
             "listen_after_seconds": "question",
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
@@ -208,22 +229,74 @@ class TestTheForm:
             "say_again_practise": "answer",
             "done_enabled": "answer",
             "done_items": "answer",
+            "done_tries": "answer",
             "done_word_too": "answer",
             "done_aloud": "answer",
             "done_aloud_ask": "answer",
             "done_aloud_result": "answer",
             "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
+            "done_answer_by": "answer",
+            "answer_by_shortcut": "answer",
             "done_listen_after_seconds": "answer",
             "done_end_silence_seconds": "answer",
             "done_sensitivity": "answer",
             "done_idle_minutes": "answer",
         }
 
+    def test_each_row_on_the_answer_is_on_its_sub_tab(self):
+        """TODO 82: the first answer's result, moving on by a word (with Speak aloud), and
+        the items' sounds; the question's rows have no sub-tab."""
+        rows = _rows()
+        tabs: dict[str, list[str]] = {}
+        for key, row in rows.items():
+            if row.get("view") == "mode":
+                tabs.setdefault(row.get("subtab", ""), []).append(key)
+
+        assert tabs["your_answer"] == [
+            "say_verdict",
+            "verdict_pause_seconds",
+            "verdict_when_correct",
+            "move_on_when_right",
+            "say_again_when_wrong",
+            "say_again_tries",
+            "say_again_practise",
+        ]
+        assert tabs["move_on"] == [
+            "done_enabled",
+            "done_mode",
+            "done_answer_by",
+            "answer_by_shortcut",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
+            "done_items",
+            "done_tries",
+            "done_word_too",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+        ]
+        assert tabs["sounds"] == ["done_aloud_make_sounds"]
+        assert all(
+            rows[key]["viewValue"] == "question" for key in tabs[""]
+        ), "only the question's rows have no sub-tab"
+        # The tick boxes and the joined wait are drawn on their switch's row, on its tab.
+        assert rows["say_again_when_wrong"]["companion"]["key"] == "say_again_overlap"
+        assert rows["done_enabled"]["companion"]["key"] == "done_overlap"
+        assert rows["done_aloud_ask"]["inline"]["key"] == "done_aloud_ask_pause_seconds"
+
     def test_the_view_names_follow_the_language(self):
         i18n.set_language("vi")
 
-        assert _rows()["mode"]["views"]["labels"] == ["Ở câu hỏi", "Ở đáp án"]
+        views = _rows()["mode"]["views"]
+        assert views["labels"] == ["Ở câu hỏi", "Ở đáp án"]
+        assert [tab["label"] for tab in views["subtabs"]["answer"]] == [
+            "Câu trả lời của bạn",
+            "Qua thẻ bằng giọng nói",
+            "Âm thanh",
+        ]
 
     def test_saying_done_is_off_until_switched_on(self):
         settings = VoiceAnswerSettings()
@@ -287,6 +360,7 @@ class TestTheForm:
             for key, row in rows.items()
             if "requires" in row
         } == {
+            "question_overlap": ("mode", "auto"),
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
             "listen_again_seconds": ("mode", "auto"),
@@ -297,12 +371,15 @@ class TestTheForm:
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
             "done_items": ("done_enabled", ""),
+            "done_tries": ("done_enabled", ""),
             "done_word_too": ("done_enabled", ""),
             "done_aloud": ("done_enabled", ""),
             "done_aloud_ask": ("done_aloud", ""),
             "done_aloud_result": ("done_aloud", ""),
             "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
+            "done_answer_by": ("done_enabled", ""),
+            "answer_by_shortcut": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),
             "done_sensitivity": ("done_enabled", ""),
@@ -513,12 +590,13 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone, and what is done when it is a Bluetooth headset, are per
 #: machine, never per note type.
-_PER_MACHINE = {"microphone", "bluetooth_headset"}
+_PER_MACHINE = {"microphone", "bluetooth_headset", "done_answer_by"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",
     "show_button",
     "check_shortcut",
+    "answer_by_shortcut",
     "vad_model",
     "scoring_model",
     "sounds_scoring_model",
@@ -737,6 +815,45 @@ class TestHandsFree:
         assert "headphones are not needed" in help_text
         assert "không cần tai nghe" in help_text.vi
 
+    def test_listening_over_the_questions_audio_is_off_per_card_and_says_why_not(self):
+        (field,) = [
+            field
+            for field in VoiceAnswerPlugin().config_schema()
+            if field.key == "question_overlap"
+        ]
+        row = _rows(mode="auto")["question_overlap"]
+
+        assert VoiceAnswerSettings().question_overlap is False
+        assert field.per_note_type and isinstance(field.status_from, OverlapLine)
+        assert (row["label"], row["control"], row["section"]) == (
+            "Listen while the card's audio plays",
+            "switch",
+            "Listening",
+        )
+        assert row["info"]  # its ⓘ
+        i18n.set_language("vi")
+        assert _rows()["question_overlap"]["label"] == (
+            "Nghe trong lúc audio của thẻ đang phát"
+        )
+
+    def test_tries_at_the_items_sit_under_the_items_three_or_no_limit(self):
+        rows = _rows(done_enabled=True)
+        keys = list(rows)
+        row = rows["done_tries"]
+
+        assert VoiceAnswerSettings().done_tries == 3
+        assert keys.index("done_tries") == keys.index("done_items") + 1
+        assert (row["label"], row["control"], row["offLabel"], row["onValue"]) == (
+            "Tries at most",
+            "number",
+            "No limit",
+            3,
+        )
+        assert (row["min"], row["max"], row["requires"]) == (0, 10, "done_enabled")
+        assert row["info"]  # its ⓘ
+        with pytest.raises(ValidationError):
+            VoiceAnswerSettings(done_tries=-1)
+
     def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
         row = _rows()["listen_again_seconds"]
 
@@ -770,11 +887,13 @@ class TestHandsFree:
 _SAY_A_WORD = [
     "done_enabled",
     "done_mode",
+    "done_answer_by",
     "done_listen_after_seconds",
     "done_end_silence_seconds",
     "done_sensitivity",
     "done_idle_minutes",
     "done_items",
+    "done_tries",
     "done_word_too",
     "done_aloud",
     "done_aloud_ask",
@@ -834,6 +953,46 @@ class TestTheModeOnTheAnswer:
         )
         assert "Thủ công: ở mặt sau, nhấn phím ghi âm" in row["info"]
         assert "Tự động (rảnh tay): nó tự nghe" in row["info"]
+
+
+class TestAnswerTheItemsBy:
+    """Voice | Keyboard (TODO 78): right after Mode on the answer, two tabs, this computer's."""
+
+    @pytest.mark.parametrize("for_scope", [False, True])
+    def test_it_is_two_tabs_right_after_the_mode(self, for_scope):
+        rows = _rows(for_scope=for_scope)
+        keys = list(rows)
+
+        row = rows["done_answer_by"]
+        assert keys.index("done_answer_by") == keys.index("done_mode") + 1
+        assert row["control"] == "segmented"
+        assert (row["choices"], row["choiceLabels"]) == (
+            ["voice", "keyboard"],
+            ["Voice", "Keyboard"],
+        )
+        assert row["value"] == "voice"
+
+    def test_it_belongs_to_this_computer_and_acts_with_say_a_word(self):
+        row = _rows()["done_answer_by"]
+
+        assert row["perMachine"] and row["requires"] == "done_enabled"
+
+    def test_its_key_is_ctrl_shift_v_under_it(self):
+        rows = _rows()
+        keys = list(rows)
+
+        assert keys.index("answer_by_shortcut") == keys.index("done_answer_by") + 1
+        assert rows["answer_by_shortcut"]["value"] == "Ctrl+Shift+V"
+
+    def test_it_speaks_vietnamese(self):
+        i18n.set_language("vi")
+
+        row = _rows()["done_answer_by"]
+
+        assert (row["label"], row["choiceLabels"]) == (
+            "Trả lời các mục bằng",
+            ["Giọng", "Bàn phím"],
+        )
 
 
 class TestHandsFreeAndOlderBuilds:

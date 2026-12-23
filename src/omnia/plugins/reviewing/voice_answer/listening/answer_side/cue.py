@@ -41,6 +41,9 @@ class Outcome:
             result and the item" says "Correct" and plays its own sound first.
         missed: The take said something else where items move on: "Say the result and the
             item" says "Incorrect" before listening again.
+        revealed: The tries at the items ran out ("Tries at most"): :attr:`item` is the
+            answer given, never said by the learner; "Say the result and the item" says "The
+            answer is" and its sound before the card moves on.
     """
 
     move_on: bool = False
@@ -51,6 +54,7 @@ class Outcome:
     then_word: str = DONE
     item: str = ""
     missed: bool = False
+    revealed: bool = False
 
 
 class Cue(Protocol):

@@ -14,16 +14,22 @@ and per card (``per_note_type=True``).
 - "Say it again when it was wrong" and "Say a word to move on" each carry a tick box on their
   own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
-  goes to headphones the microphone cannot hear (:class:`OverlapLine` says why not, greying
-  the box).
+  goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
+  greying the box).
+- "On the answer" is split into three sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
+  answer" (the verdict, moving on after it, saying it again: no ``subtab=``), "Move on by
+  voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud) and "Sounds"
+  (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
+  it).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
-  answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
-  (:data:`LISTEN_AFTER`) under it, then the rows both modes share (:data:`END_SILENCE`,
-  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`); then what moves on (:data:`ITEMS`,
-  :data:`WORD_TOO`) and, under the items, "Speak aloud with the items" (:data:`ALOUD`, TODO 58)
-  with "Ask for an item aloud" (:data:`ASK`, its wait on the same row, :data:`ASK_PAUSE`) and
-  "Say the result and the item" (:data:`RESULT`, whose "Make missing sounds with TTS" is
-  :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
+  answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
+  two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
+  (:data:`ANSWER_BY_SHORTCUT`), Auto's "Start listening after" (:data:`LISTEN_AFTER`), then
+  the rows both modes share (:data:`END_SILENCE`, :data:`SENSITIVITY`, :data:`IDLE_MINUTES`);
+  then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
+  on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
+  "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -32,18 +38,9 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Optional
-
 from pydantic import Field
 
-from omnia.core.components.config.fields import Views
-from omnia.core.intelligence.speech.audio.headset import (
-    SPEAKERS,
-    SWITCHES,
-    UNKNOWN,
-    HeadsetProbe,
-)
+from omnia.core.components.config.fields import SubTab, Views
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -53,19 +50,40 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
-from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
-    HEADSET_KEEP_OPEN,
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
+    ONLY_WITH_HEADPHONES,
+    OverlapLine,
 )
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MODES
 
 #: The views of the Mode row's switch: which side's listening rows are shown below it.
 QUESTION = "question"
 ANSWER = "answer"
+#: The sub-tabs of "On the answer" (TODO 82): the first answer's result (the verdict, moving
+#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word, and
+#: the items' sounds. Dimmed while the switch their rows are about is off.
+YOUR_ANSWER = "your_answer"
+MOVE_ON = "move_on"
+SOUNDS = "sounds"
 VIEWS = Views(
     {
         QUESTION: Text("On the question", "Ở câu hỏi"),
         ANSWER: Text("On the answer", "Ở đáp án"),
-    }
+    },
+    subtabs={
+        ANSWER: {
+            YOUR_ANSWER: SubTab(Text("Your answer", "Câu trả lời của bạn")),
+            MOVE_ON: SubTab(
+                Text("Move on by voice", "Qua thẻ bằng giọng nói"),
+                switch="done_enabled",
+            ),
+            SOUNDS: SubTab(
+                # The items' audio, not the pronunciation check's phoneme mode ("Âm").
+                Text("Sounds", "Âm thanh"),  # i18n: keep
+                switch="done_aloud",
+            ),
+        }
+    },
 )
 #: Declared on the question's own listening rows, and on these.
 ON_THE_QUESTION = f"mode={QUESTION}"
@@ -77,56 +95,7 @@ _IN_AUTO = f"done_mode={AUTO}"
 _ON = "done_enabled"
 #: The ``user_files`` folder the learner's Python rules for the items are kept in.
 RULES_FOLDER = "voice_answer"
-#: Why the back cannot listen while its audio plays on this computer now (TODO 77), by what
-#: :meth:`~omnia.core.intelligence.speech.audio.headset.HeadsetProbe.listen_over` says.
-_CANNOT_OVERLAP = {
-    SPEAKERS: Text(
-        "Sound goes to speakers — it listens after the audio",
-        "Âm thanh phát ra loa — nó nghe sau khi audio phát xong",
-    ),
-    UNKNOWN: Text(
-        "Can't tell if sound goes to headphones — it listens after the audio",
-        "Không rõ âm thanh có phát ra tai nghe không — nó nghe sau khi audio phát xong",
-    ),
-    SWITCHES: Text(
-        "Your microphone is your Bluetooth headphones — it listens after the audio "
-        "(Keep the mic open, or another microphone, lets it)",
-        "Micro của bạn là tai nghe Bluetooth — nó nghe sau khi audio phát xong (Giữ micro "
-        "mở, hoặc một micro khác, sẽ cho phép)",
-    ),
-}
-#: The watch-out both tick boxes share: when listening over the audio runs.
-_ONLY_WITH_HEADPHONES = Text(
-    "Only when the sound goes to headphones and the microphone is not that Bluetooth "
-    "headset (or Bluetooth headset is Keep the mic open); otherwise it listens after the "
-    "audio, and the box says why.",
-    "Chỉ khi âm thanh phát ra tai nghe và micro không phải chính tai nghe Bluetooth đó (hoặc "
-    "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và ô "
-    "này cho biết lý do.",
-)
 _WHILE_THE_AUDIO_PLAYS = Text("while the audio plays", "khi audio đang phát")
-
-
-class OverlapLine:
-    """Why a "while the audio plays" tick box cannot act on this computer now (its
-    ``status_from``, which greys it): the sound goes to speakers, or to an output that does not
-    say, or the microphone is the Bluetooth headset itself and is opened for each take.
-
-    Args:
-        probe: Reads this computer's devices.
-    """
-
-    def __init__(self, probe: Optional[HeadsetProbe] = None) -> None:
-        self._probe = probe or HeadsetProbe()
-
-    def __call__(self, values: Mapping[str, Any]) -> Any:
-        """The line for ``values``' microphone and Bluetooth headset (``""``: it can act, or
-        the devices cannot be read here)."""
-        why = self._probe.listen_over(
-            str(values.get("microphone") or ""),
-            kept_open=str(values.get("bluetooth_headset")) == HEADSET_KEEP_OPEN,
-        )
-        return _CANNOT_OVERLAP.get(why or "", "")
 
 
 ENABLED = Field(
@@ -135,6 +104,7 @@ ENABLED = Field(
     title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     companion="done_overlap",
     description=Help(
         what=Text(
@@ -187,6 +157,7 @@ DONE_OVERLAP = Field(
     title=_WHILE_THE_AUDIO_PLAYS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     status_from=OverlapLine(),
     description=Help(
@@ -211,7 +182,7 @@ DONE_OVERLAP = Field(
                 "R phát lại audio, và nó vẫn tiếp tục nghe.",
             ),
         ),
-        watch_out=_ONLY_WITH_HEADPHONES,
+        watch_out=ONLY_WITH_HEADPHONES,
     ),
 )
 ITEMS = Field(
@@ -223,6 +194,7 @@ ITEMS = Field(
     rules_folder=RULES_FOLDER,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -266,12 +238,49 @@ ITEMS = Field(
         ),
     ),
 )
+TRIES = Field(
+    3,
+    per_note_type=True,
+    ge=0,
+    le=10,
+    title=Text("Tries at most", "Số lần thử tối đa"),
+    unit=Text("tries", "lần"),
+    off_label=Text("No limit", "Không giới hạn"),
+    on_value=3,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "How many words that name no item before the back gives the answer and moves "
+            "on; 0 is no limit.",
+            "Bao nhiêu từ không phải mục nào trước khi mặt sau đưa ra đáp án và qua thẻ; 0 "
+            "là không giới hạn.",
+        ),
+        why=Text(
+            "An item you cannot recall does not keep you on the card.",
+            "Mục bạn không nhớ ra sẽ không giữ bạn lại mãi ở thẻ.",
+        ),
+        details=Text(
+            "With Say the result and the item on, it says “The answer is” and the first "
+            "item's sound first; typed, the first item is shown against what you typed.",
+            "Khi bật Đọc kết quả và mục, nó nói “The answer is” và âm thanh của mục đầu "
+            "tiên trước; khi gõ, mục đầu tiên được so với những gì bạn gõ.",
+        ),
+        watch_out=Text(
+            "A silence, or a noise with no words, is no try.",
+            "Im lặng, hoặc tiếng ồn không có lời, không tính là một lần thử.",
+        ),
+    ),
+)
 WORD_TOO = Field(
     True,
     per_note_type=True,
     title=Text("“done” moves on too", "“done” cũng qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -301,6 +310,7 @@ ALOUD = Field(
     title=Text("Speak aloud with the items", "Đọc thành tiếng cùng các mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -331,6 +341,7 @@ ASK = Field(
     title=Text("Ask for an item aloud", "Hỏi một mục thành tiếng"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ALOUD,
     inline_with="done_aloud_ask_pause_seconds",
     inline_joiner=Text("then wait", "rồi chờ"),
@@ -391,6 +402,7 @@ ASK_PAUSE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires="done_aloud_ask",
     description=Help(
         what=Text(
@@ -409,6 +421,7 @@ RESULT = Field(
     title=Text("Say the result and the item", "Đọc kết quả và mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ALOUD,
     description=Help(
         what=Text(
@@ -461,6 +474,7 @@ MAKE_SOUNDS = Field(
     title=Text("Make missing sounds with TTS", "Tạo âm thanh còn thiếu bằng TTS"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=SOUNDS,
     requires="done_aloud_result",
     description=Help(
         what=Text(
@@ -500,6 +514,7 @@ MODE = Field(
     choice_labels=MODE_LABELS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -539,6 +554,90 @@ MODE = Field(
         ),
     ),
 )
+#: How this computer answers the items: said, or typed in a bar under the card (TODO 78).
+VOICE = "voice"
+KEYBOARD = "keyboard"
+ANSWERED_BY = (VOICE, KEYBOARD)
+#: Two tabs, Voice | Keyboard, as Mode on the answer above it (no ``choice_help``). This
+#: computer's, like the microphone (``per_machine``): the office types, home speaks.
+ANSWER_BY = Field(
+    VOICE,
+    per_machine=True,
+    title=Text("Answer the items by", "Trả lời các mục bằng"),
+    choices=ANSWERED_BY,
+    choice_labels={
+        VOICE: Text("Voice", "Giọng"),
+        KEYBOARD: Text("Keyboard", "Bàn phím"),
+    },
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "Whether you say “done” (or an item) on the back of the card, or type it in a "
+            "bar under the card, on this computer only.",
+            "Bạn nói “done” (hoặc một mục) ở mặt sau của thẻ, hay gõ nó vào một thanh dưới "
+            "thẻ, chỉ trên máy tính này.",
+        ),
+        why=Text(
+            "Speak at home, type in the office, with the same cards.",
+            "Nói khi ở nhà, gõ khi ở văn phòng, với cùng các thẻ.",
+        ),
+        details=(
+            Text(
+                "Keyboard: the bar appears when it would start listening, with the keys "
+                "it needs; Enter checks what you typed as a spoken item would be checked, "
+                "and shows it letter by letter against the closest item.",
+                "Bàn phím: thanh gõ hiện ra lúc lẽ ra nó bắt đầu nghe, và nhận các phím; "
+                "Enter kiểm tra những gì bạn gõ như một mục được nói, và so từng chữ với "
+                "mục gần nhất.",
+            ),
+            Text(
+                "Esc gives the keys back to Anki; click the bar to type again.",
+                "Esc trả các phím lại cho Anki; bấm vào thanh để gõ tiếp.",
+            ),
+            Text(
+                "Switch at once with the ⌨ button in Anki's bottom bar, or its shortcut.",
+                "Đổi ngay bằng nút ⌨ ở thanh dưới cùng của Anki, hoặc phím tắt của nó.",
+            ),
+        ),
+        watch_out=Text(
+            "Keyboard never opens the microphone on the back; the question and Say it again "
+            "when it was wrong still listen.",
+            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Nói lại khi trả lời sai "
+            "vẫn nghe như cũ.",
+        ),
+    ),
+)
+ANSWER_BY_SHORTCUT = Field(
+    "Ctrl+Shift+V",
+    title=Text(
+        "Shortcut to switch voice / keyboard", "Phím tắt đổi giọng nói / bàn phím"
+    ),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires=_ON,
+    renders_as="shortcut",
+    description=Help(
+        what=Text(
+            "Switches Answer the items by between Voice and Keyboard, as the ⌨ button in "
+            "Anki's bottom bar does (reviewer only).",
+            "Đổi Trả lời các mục bằng giữa Giọng nói và Bàn phím, như nút ⌨ ở thanh dưới "
+            "cùng của Anki (chỉ trong màn hình ôn).",
+        ),
+        why=Text(
+            "One key when you move from home to the office.",
+            "Một phím khi bạn chuyển từ nhà tới văn phòng.",
+        ),
+        watch_out=Text(
+            "One that Anki or another add-on already uses is not bound; you are told why.",
+            "Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý "
+            "do.",
+        ),
+    ),
+)
 LISTEN_AFTER = Field(
     0.25,
     per_note_type=True,
@@ -549,6 +648,7 @@ LISTEN_AFTER = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_IN_AUTO,
     description=Help(
         what=Text(
@@ -576,6 +676,7 @@ END_SILENCE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -608,6 +709,7 @@ SENSITIVITY = Field(
     },
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -633,6 +735,7 @@ IDLE_MINUTES = Field(
     unit=Text("min", "phút"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -795,7 +898,7 @@ SAY_AGAIN_OVERLAP = Field(
                 "R phát lại audio, và nó vẫn tiếp tục nghe.",
             ),
         ),
-        watch_out=_ONLY_WITH_HEADPHONES,
+        watch_out=ONLY_WITH_HEADPHONES,
     ),
 )
 SAY_AGAIN_TRIES = Field(

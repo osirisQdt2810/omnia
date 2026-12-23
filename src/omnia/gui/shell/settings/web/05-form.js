@@ -380,9 +380,14 @@
       row.appendChild(holder);
       appendHelp(row, field.help || "");
     }
-    // What is true on this computer now (`status_from`): a muted line under the row's own.
+    // What is true on this computer now (`status_from`): a muted line under the row's own. On
+    // a switch it says why the switch cannot act here now: greyed, and it can still be
+    // switched, for where it can.
     if (field.status) {
       row.appendChild(el("div", "omnia-field-status", field.status));
+      if (field.control === "switch") {
+        row.setAttribute("data-unavailable", "");
+      }
     }
     if (why) {
       row.appendChild(why);
@@ -487,8 +492,10 @@
   function markDepths(fields, rows) {
     const byKey = {};
     fields.forEach(function (field) { byKey[field.key] = field; });
+    // A row whose switch is on another sub-tab of its view (`acrossTabs`) sits under the view
+    // switch, as the first rows of its tab do: its switch is not drawn above it.
     const parentOf = function (field) {
-      if (field.requires && rows[field.requires]) {
+      if (field.requires && rows[field.requires] && !acrossTabs(field, byKey)) {
         return field.requires;
       }
       return field.view && rows[field.view] ? field.view : null;
@@ -611,6 +618,31 @@
   }
 
   /**
+   * The switch that keeps field `key` from acting now: the nearest one up its `requires` chain
+   * that is off (or holds another value than the one it wants), or null when the whole chain
+   * frees it. Its row's reader is the switch's state.
+   * @param {string} key
+   * @param {!Object<string, !Object>} byKey The field payloads, by key.
+   * @param {!Object<string, !Object>} rows The built rows, by key.
+   * @param {!Object<string, boolean>=} seen The keys walked already (no loop).
+   * @return {?string}
+   */
+  function blockerOf(key, byKey, rows, seen) {
+    seen = seen || {};
+    const field = byKey[key];
+    if (!field || !field.requires || !rows[field.requires] || seen[key]) {
+      return null;
+    }
+    seen[key] = true;
+    const value = rows[field.requires].read();
+    const wanted = field.requiresValue;
+    // `requiresNot`: freed by any value but `wanted`.
+    const on = wanted === undefined ? !!value
+      : (String(value) === wanted) !== !!field.requiresNot;
+    return on ? blockerOf(field.requires, byKey, rows, seen) : field.requires;
+  }
+
+  /**
    * Hide each field whose switch is off (never grey it), and
    * follow the switches while the panel is open. A field whose switch is itself hidden is
    * hidden too, whatever that switch holds: nested dependents follow their whole chain. A
@@ -619,28 +651,16 @@
    * @param {!Object<string, !Object>} rows The built rows, by key.
    */
   function linkRequires(fields, rows) {
-    // Python sends `requires` only when it names a switch on this panel. Its row's reader is
-    // the switch's state, and the checkbox's change bubbles up to the row. A choice
+    // Python sends `requires` only when it names a switch on this panel. A choice
     // (`requiresValue`) frees the field while that value is picked; its controls are
-    // buttons, so a click or a key (the arrows move a card choice) is what changes it.
+    // buttons, so a click or a key (the arrows move a card choice) is what changes it. A row
+    // whose switch is on another sub-tab is greyed instead (`linkSubtabs`), never hidden.
     const byKey = {};
     fields.forEach(function (field) { byKey[field.key] = field; });
     const dependents = fields.filter(function (field) {
-      return field.requires && rows[field.requires];
+      return field.requires && rows[field.requires] && !acrossTabs(field, byKey);
     });
-    const available = function (key, seen) {
-      const field = byKey[key];
-      if (!field || !field.requires || !rows[field.requires] || seen[key]) {
-        return true;
-      }
-      seen[key] = true;
-      const value = rows[field.requires].read();
-      const wanted = field.requiresValue;
-      // `requiresNot`: freed by any value but `wanted`.
-      const on = wanted === undefined ? !!value
-        : (String(value) === wanted) !== !!field.requiresNot;
-      return on && available(field.requires, seen);
-    };
+    const available = function (key) { return blockerOf(key, byKey, rows) === null; };
     // The sub-groups a dependent row sits in: one whose every row is hidden goes with them.
     const groups = [];
     dependents.forEach(function (field) {
@@ -664,10 +684,10 @@
     });
     const follow = function () {
       dependents.forEach(function (field) {
-        rows[field.key].setAvailable(available(field.key, {}));
+        rows[field.key].setAvailable(available(field.key));
       });
       const off = switched.filter(function (s) {
-        return !(rows[s.key].read() && available(s.key, {}));
+        return !(rows[s.key].read() && available(s.key));
       }).map(function (s) { return s.node; });
       groups.forEach(function (group) {
         group.hidden = off.indexOf(group) >= 0 ||
@@ -691,42 +711,6 @@
       });
     });
     follow();
-  }
-
-  /**
-   * Show the rows of the view each view switch (`views`) is on, and follow it. A row of another
-   * view is set aside (`data-view-off`), whatever its own switch holds, and comes back as it
-   * was; away from its first view, the switch's own row keeps only its label and the switch
-   * (`data-view-away`). Separate from `hidden`, which a row's `requires` owns. Nothing here
-   * is saved.
-   * @param {!Array<!Object>} fields The field payloads.
-   * @param {!Object<string, !Object>} rows The built rows, by key.
-   */
-  function linkViews(fields, rows) {
-    fields.forEach(function (lead) {
-      const views = rows[lead.key] && rows[lead.key].views;
-      if (!views) {
-        return;
-      }
-      const mark = function (node, name, on) {
-        if (on) {
-          node.setAttribute(name, "");
-        } else {
-          node.removeAttribute(name);
-        }
-      };
-      const follow = function () {
-        const shown = views.read();
-        mark(rows[lead.key].node, "data-view-away", shown !== lead.views.options[0]);
-        fields.forEach(function (field) {
-          if (field.view === lead.key && rows[field.key]) {
-            mark(rows[field.key].node, "data-view-off", field.viewValue !== shown);
-          }
-        });
-      };
-      views.node.addEventListener("click", follow);
-      follow();
-    });
   }
 
   /**
@@ -924,12 +908,14 @@
    * @param {!Array<!Object>} fields The field payloads, in order.
    * @param {boolean=} nested A form inside another one's control (a note type's entry in a
    *     map): read through that control, so it is not one of the page's forms.
-   * @return {{readers: !Object<string, function(): *>, shortcuts: !Object}} One reader per
-   *     setting (a control that owns several settings registers each), and the shortcut
-   *     controls by key.
+   * @return {{readers: !Object<string, function(): *>, shortcuts: !Object, views: !Object}} One
+   *     reader per setting (a control that owns several settings registers each), the shortcut
+   *     controls by key, and the view switches by key (05-views.js).
    */
   function buildForm(container, fields, nested) {
-    const form = {readers: {}, shortcuts: {}};
+    // `views`: each view switch by its row's key (`linkViews`), to read and put back the view
+    // on screen when the form is drawn again.
+    const form = {readers: {}, shortcuts: {}, views: {}};
     const rows = {};
     // The numbers drawn on another row's line that a switch hides (`inline` with `requires`),
     // and the tick boxes drawn on a switch's row (`companion`).
@@ -961,10 +947,13 @@
       });
     });
     linkRequires(fields.concat(switched), rows);
-    linkViews(fields, rows);
+    linkViews(fields, rows, form);
     markDepths(fields, rows);
     frameSwitchGroups(fields, rows);
     toneFrames(container);
+    // After the frames: a view's sub-tabs are drawn right under its switch's row, wherever
+    // that row has gone.
+    linkSubtabs(fields, rows);
     if (!nested) {
       forms.push(form);
     }

@@ -38,11 +38,25 @@ scored and kept for the Pronunciation check (with the whole recording) as any ot
 else never ends it: the learner keeps talking, or corrects themselves, and the take is judged
 as ever once it ends. A card its own page answers (a choice, an order) is never accepted early.
 
+**Listening while the question's audio plays** (TODO 79): with the card's "Listen while the
+card's audio plays" on (``question_overlap``) and this computer's sound going to headphones the
+microphone cannot hear (``private_output``, read as each question shows; never by filtering
+what was heard), the question listens as it shows, over its own audio, which is never stopped or
+cut; nothing of Omnia's is said meanwhile. The question still has ONE graded take: the first
+take with words in it is the answer. Taken while the audio plays, it is judged silently (the 🎤
+shows what was heard, marked ✓ or ✗, :meth:`HandsFreeController._hold`), listening stops, and
+it is delivered (the card turns over, graded as ever) only once the audio has ended; the audio
+playing again (R) meanwhile is the audio playing. A take with no words (a silence, a noise) is
+no answer: it listens on at once, never counted. A listen that heard nothing as the audio ends
+stands down, and the question goes on exactly as it does after its audio (Start listening
+after, then listening). Early accept still ends a short answer's take at a short pause. An
+answer begun over the audio has no latency (it began before listening would have).
+
 The shortcut or the 🎤 stops a turn early (what was said is transcribed); Esc cancels it
 (:meth:`VoiceController.cancel`). Pressing a control of the card, typing into it, or showing
 its answer before speaking takes over from listening. The card's own audio starting again (R,
 or the template's) before anything was said sends the turn back to waiting, so it is never
-recorded.
+recorded (unless the question may listen over its audio: then it keeps listening).
 
 Two clocks guard the turn: the detector's (audio time, which is what the settings mean) and
 the main thread's, which ends a listen the detector never decided and a turn that outlives its
@@ -84,6 +98,7 @@ from omnia.core.intelligence.speech.listening.runtime import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.plugins.reviewing.voice_answer.feedback.take import short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
     VerdictJudge,
@@ -120,6 +135,9 @@ class HandsFreeController(VoiceController):
             (:class:`~omnia.plugins.reviewing.voice_answer.listening.audio_gate.QuestionAudioGate`).
         on_silent_mic: Called with the microphone's name when it sends only digital silence:
             offers another microphone and the guide.
+        private_output: Whether this computer's sound goes to headphones the microphone cannot
+            hear and opening it switches nothing, read as each question shows when its card
+            asks to listen over its audio (TODO 79).
         **kwargs: As :class:`VoiceController`.
     """
 
@@ -129,6 +147,7 @@ class HandsFreeController(VoiceController):
         listener: Any,
         gate: Any,
         on_silent_mic: Callable[[str], None] = lambda _device: None,
+        private_output: Callable[[], bool] = lambda: False,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -161,6 +180,13 @@ class HandsFreeController(VoiceController):
         # A take a right interim hearing ended: that hearing, its check prompt and the take
         # so far, until the recorder hands the whole take back.
         self._early: Optional[tuple[Hearing, str, bytes]] = None
+        self._private_output = private_output
+        # This question may listen while its own audio plays (decided as it shows, TODO 79).
+        self._over = False
+        # The listen in progress opened while that audio played.
+        self._opened_over = False
+        # The answer taken over the audio, delivered once the audio has ended (None: none).
+        self._held: Optional[Callable[[], None]] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
@@ -185,21 +211,42 @@ class HandsFreeController(VoiceController):
         super().on_question(card)
         self._rearm.reset()
         self._silent_retries.reset()
-        if self.hands_free(card):
+        self._over = False
+        if not self.hands_free(card):
+            return
+        self._over = self._listens_over(card)
+        if self._over and not self._gate.quiet:
+            self._listen()  # at once, over the audio
+        else:
             self._await_audio(card)
+
+    def _listens_over(self, card: Any) -> bool:
+        """Whether ``card``'s question may listen while its audio plays: its setting is on,
+        and the sound goes where the microphone cannot hear it (the devices read only then).
+        """
+        if self._card.settings(card).question_overlap is not True:
+            return False
+        return self._private_output()
 
     def on_answer_shown(self) -> None:
         """The answer was shown before anything was said: listening stands down.
 
-        Once speech has started the turn goes on, and its result is shown on this side.
+        Once speech has started the turn goes on, and its result is shown on this side; an
+        answer taken over the audio is delivered now.
         """
+        if self._held is not None:
+            self._release()
+            return
         if self._hands_free and self._phase in (WAITING, LISTENING):
             self._stand_down()
 
     def toggle(self) -> None:
         """Hands-free, a press listens at once (not waiting for the card's audio), and a press
-        while listening or recording stops the turn early and transcribes what was said.
+        while listening or recording stops the turn early and transcribes what was said. An
+        answer taken over the audio waits for its end, whatever is pressed.
         """
+        if self._held is not None:
+            return
         if self._phase == LISTENING:
             self._stop()
             return
@@ -261,17 +308,27 @@ class HandsFreeController(VoiceController):
             self._listen()
 
     def _audio_quiet(self) -> None:
-        """The card's own audio ended (the gate)."""
-        if self._phase == WAITING:
+        """The card's own audio ended (the gate): an answer taken over it is delivered; a listen
+        opened over it that heard nothing yet stands down, and the question goes on as it does
+        after its audio (Start listening after, then listening)."""
+        if self._held is not None:
+            self._release()
+        elif self._phase == WAITING:
             self._settle(self._take)
+        elif self._phase == LISTENING and self._opened_over:
+            card = self._bridge.current_card()
+            self._drop_listen()
+            if card is None:
+                self._reset()
+            else:
+                self._await_audio(card)
 
     def _audio_busy(self) -> None:
-        """The card's own audio started again: a listen that heard nothing yet waits again."""
-        if self._phase != LISTENING:
+        """The card's own audio started again: a listen that heard nothing yet waits again,
+        unless the question may listen over its audio."""
+        if self._phase != LISTENING or self._over:
             return
-        self._stop_listening()
-        if self._recorder.recording:
-            self._recorder.stop(lambda _data, _error: None)
+        self._drop_listen()
         self._take += 1
         self._phase = WAITING
         self._push(
@@ -282,6 +339,44 @@ class HandsFreeController(VoiceController):
                 "Thẻ đang phát audio; sẽ nghe tiếp khi nó kết thúc.",
             ),
         )
+
+    def _drop_listen(self) -> None:
+        """Close the listen and drop what the recorder has (nothing was said)."""
+        self._stop_listening()
+        if self._recorder.recording:
+            self._recorder.stop(lambda _data, _error: None)
+
+    # --- an answer taken over the audio (TODO 79) ---------------------------------------
+    def _hold(
+        self, card: Any, text: str, confidence: Optional[float], language: str
+    ) -> None:
+        """A take judged while the question's audio plays: one with no words listens on at
+        once (no answer, never counted); the first with words is the answer, shown on the 🎤
+        marked ✓ or ✗ while it waits for the audio's end."""
+        self._opened_over = False
+        if not text:
+            self._listen()
+            return
+        logger.info(
+            "voice_answer: card %s answered over its audio: delivered once it ends",
+            card.id,
+        )
+        if self._voice_input is not None and self._voice_input.expected(int(card.id)):
+            # Its own page judges it once delivered: no mark yet.
+            self._push(
+                WAITING, short(text), t("Heard: {text}", "Đã nghe: {text}", text=text)
+            )
+        else:
+            self._feedback.judged(text, self._is_right(card, text, language))
+        self._take += 1
+        self._phase = WAITING
+        self._held = partial(self._deliver, card, text, confidence, language)
+
+    def _release(self) -> None:
+        """Deliver the answer held for the audio's end (or the answer shown by hand)."""
+        held, self._held = self._held, None
+        if held is not None:
+            held()
 
     # --- a turn ---------------------------------------------------------------------------
     def _listen(self) -> None:
@@ -333,6 +428,7 @@ class HandsFreeController(VoiceController):
         self._phase = LISTENING
         self._hands_free = True
         self._fallback = False
+        self._opened_over = self._over and not self._gate.quiet
         self._card_id = int(card.id)
         self._language = self._card.language(card)
         if not held and self._bridge.side() == "question":
@@ -352,8 +448,9 @@ class HandsFreeController(VoiceController):
     def _speech_started(self, event: TurnEvent) -> None:
         if self._phase == LISTENING:
             # The answer's latency: from listening (the card's audio over, plus Start
-            # listening after) to where its first sound began.
-            self._latency_s = event.at_ms / 1000
+            # listening after) to where its first sound began; none for one begun over the
+            # audio, before listening would have started.
+            self._latency_s = 0.0 if self._opened_over else event.at_ms / 1000
             self._phase = RECORDING
             self._push(
                 RECORDING,
@@ -492,17 +589,19 @@ class HandsFreeController(VoiceController):
         """
         transcript = hearing.transcript
         text = self._cleaner.clean(getattr(transcript, "text", ""))
-        if not text:
-            return False
+        heard_in = str(getattr(transcript, "language", "") or "")
+        return bool(text) and self._is_right(card, text, heard_in)
+
+    def _is_right(self, card: Any, text: str, heard_in: str) -> bool:
+        """Whether ``text`` (heard in ``heard_in``) is ``card``'s answer: the check's first
+        tier with the card's matching strategy, then the verdict's Correct."""
         typed = self._bridge.has_typing_box(card)
         answer = (
             self._card.box_answer(card, text)
             if typed
             else self._card.model_answer(card)
         )
-        language = self._card.language(card) or str(
-            getattr(transcript, "language", "") or ""
-        )
+        language = self._card.language(card) or heard_in
         checker = self._checker.using(self._card.settings(card))
         result = VoiceResult.taken(
             int(card.id),
@@ -555,7 +654,12 @@ class HandsFreeController(VoiceController):
         """An empty hands-free answer first listens again, as the card's "When nothing is
         heard, listen again after" says; then it goes as its "When still nothing is heard"
         says: shown (the card flips), or left on the question until the learner presses. Any
-        answer with words in it, right or wrong, is delivered as always."""
+        answer with words in it, right or wrong, is delivered as always; one taken while the
+        question's audio plays, once that audio has ended (:meth:`_hold`)."""
+        over = self._opened_over and self._bridge.side() == "question"
+        if over and not self._gate.quiet:
+            self._hold(card, text, confidence, language)
+            return
         if not text and self._hands_free and self._listen_again(card):
             return
         if text or not self._hands_free or not self._card.after(card).stays_when_silent:
@@ -640,6 +744,8 @@ class HandsFreeController(VoiceController):
         self._hands_free = False
         self._fallback = False
         self._early = None
+        self._opened_over = False
+        self._held = None
         super()._reset()
 
     def _stand_down(self) -> None:

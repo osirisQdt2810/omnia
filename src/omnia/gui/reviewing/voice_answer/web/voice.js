@@ -202,7 +202,8 @@
   // Hands-free listening is stopped from the card itself: Esc cancels it, and answering the
   // card another way (pressing one of its buttons or boxes, typing into a box) takes over from
   // it. Python acts on these only while a hands-free take is open. The 🎤 button's own presses
-  // are the button's, never a takeover, and so are those in the Pronunciation check's box.
+  // are the button's, never a takeover, and so are those in the Pronunciation check's box and
+  // in the items' typing bar (typed.js), whose keys, Esc among them, are its own.
   // While it waits to listen again after a silence (RETRY), any key and any click stop it.
   // Installed once per page; REMOVE takes it away.
   if (window.__omniaVoiceWatch) {
@@ -217,9 +218,12 @@
     }
   }
 
+  // Omnia's own controls on the card: never an answer given another way.
+  var OWN = ["omnia-voice-btn", "omnia-pron", "omnia-typed"];
+
   function answers(node) {
     for (; node && node !== document.body; node = node.parentNode) {
-      if (node.id === "omnia-voice-btn" || node.id === "omnia-pron") {
+      if (OWN.indexOf(node.id) >= 0) {
         return false;
       }
       var role = node.getAttribute ? node.getAttribute("role") : null;
@@ -230,10 +234,10 @@
     return false;
   }
 
-  // Anywhere on the card but the 🎤 and the Pronunciation check's box.
+  // Anywhere on the card but Omnia's own controls.
   function mine(node) {
     for (; node && node !== document.body; node = node.parentNode) {
-      if (node.id === "omnia-voice-btn" || node.id === "omnia-pron") {
+      if (OWN.indexOf(node.id) >= 0) {
         return false;
       }
     }
@@ -247,6 +251,10 @@
 
   var watch = window.__omniaVoiceWatch = {
     key: function (event) {
+      var bar = document.getElementById("omnia-typed");
+      if (bar && bar.contains(event.target)) {
+        return;
+      }
       if (event.key === "Escape") {
         send("cancel");
       } else if (window.__omniaVoiceRetry) {

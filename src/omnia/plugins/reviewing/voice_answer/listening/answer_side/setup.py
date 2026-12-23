@@ -18,10 +18,15 @@ word "done" (English) is accepted beside items in another: then the provider det
 Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
 title, and Say it again's words once its loop is over).
 
+Typed instead of said (TODO 78), what was typed is judged the same way; :meth:`DoneSetup.closest`
+picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
+
 It also carries what the back says aloud about its items ("Speak aloud with the items",
 :class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
 asking for one (:attr:`DoneSetup.asking`, naming the fields the note's items come from), and
 which item a take said (``Outcome.item``) or that it said another word (``Outcome.missed``).
+After "Tries at most" such words on a back (:meth:`DoneSetup.after_misses`, 0: no limit), the
+first item is the answer given and the card moves on (``Outcome.revealed``).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -63,6 +68,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import fit
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
 from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
+from omnia.plugins.reviewing.voice_answer.matching.tokens import levenshtein_ratio
 
 logger = get_logger("voice_answer")
 
@@ -97,6 +103,8 @@ class DoneSetup:
         said_item: Which of :attr:`items` a transcript said (None: none); set with them.
         item_fields: The names of the fields :attr:`items` came from, in order.
         aloud: What the back says aloud about the items.
+        tries: "Tries at most": words naming no item before the answer is given (0: no
+            limit).
     """
 
     enabled: bool = False
@@ -114,6 +122,7 @@ class DoneSetup:
     )
     item_fields: tuple[str, ...] = ()
     aloud: AloudSetup = field(default_factory=AloudSetup)
+    tries: int = 3
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -132,6 +141,7 @@ class DoneSetup:
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
             word_too=settings.done_word_too is not False,
             aloud=AloudSetup.of(settings),
+            tries=max(0, int(settings.done_tries)),
         )
 
     def saying(self, word: str) -> DoneSetup:
@@ -225,6 +235,30 @@ class DoneSetup:
             shortcut=shortcut,
         )
 
+    def typing_prompt(self) -> tuple[str, str]:
+        """The typing bar's words (the 🎤's label while it waits too) and its title, when the
+        items are typed (TODO 78)."""
+        if self.items:
+            label = t("Type an item…", "Hãy gõ một mục…")
+        else:
+            label = t("Type “{word}”…", "Hãy gõ “{word}”…", word=self.word)
+        return label, t(
+            "Enter checks what you typed. Esc gives the keys back to Anki.",
+            "Enter kiểm tra những gì bạn gõ. Esc trả các phím lại cho Anki.",
+        )
+
+    def closest(self, text: str) -> str:
+        """What a typed ``text`` is shown against: the item (or the word, while it is
+        accepted) nearest to it by edit distance, case aside; the first on a tie (``""``:
+        nothing to compare with)."""
+        candidates = [*self.items, *([self.word] if self.accepts_word else [])]
+        typed = text.strip().casefold()
+        return max(
+            candidates,
+            key=lambda each: levenshtein_ratio(typed, each.casefold()),
+            default="",
+        )
+
     def move_on_line(self) -> str:
         """How the learner moves on: say :attr:`word`, one of the items, or either."""
         if not self.items:
@@ -299,6 +333,31 @@ class DoneSetup:
                 word=self.word,
                 text=shown,
             )
+        )
+
+    def after_misses(self, outcome: Outcome, misses: int) -> Outcome:
+        """``outcome``, the ``misses``-th take on this back naming no item: once they reach
+        :attr:`tries` (never with 0), the first item is the answer given and the card moves
+        on, as after an item; any other outcome as it is."""
+        if not (outcome.missed and self.items and self.tries and misses >= self.tries):
+            return outcome
+        item = self.items[0]
+        logger.info("voice_answer: the tries at the items ran out: the answer is given")
+        heard = outcome.message
+        return Outcome(
+            move_on=True,
+            item=item,
+            revealed=True,
+            message=(
+                t(
+                    "{heard}. The answer is “{item}”.",
+                    "{heard}. Đáp án là “{item}”.",
+                    heard=heard,
+                    item=item,
+                )
+                if heard
+                else ""
+            ),
         )
 
 

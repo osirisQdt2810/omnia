@@ -306,6 +306,58 @@ def reviewing() -> bool:
     return bool(window is not None and getattr(window, "state", "") == "review")
 
 
+# --- a text box Omnia draws in the card: Anki's typing keys and its comparison -------------
+#: A key held with one of these is a command, never a typed character (Qt's portable text).
+_COMMAND_MODIFIERS = ("ctrl+", "alt+", "meta+")
+#: The reviewer's keys switched off while a box in the card has the keyboard, to switch back.
+_HELD_TYPING_KEYS: list[Any] = []
+
+
+def types_a_character(sequence: str) -> bool:
+    """Whether the key ``sequence`` (Qt's portable text, ``"Shift+A"``, ``"Space"``) types
+    into a focused text box: any key held with no Ctrl, Alt or Meta (Space, Enter, a digit, a
+    letter, Shift and a letter)."""
+    text = str(sequence).casefold()
+    return bool(text) and not any(mod in text for mod in _COMMAND_MODIFIERS)
+
+
+def hold_reviewer_typing_keys(held: bool) -> None:
+    """While ``held``, switch off the reviewer's own keys that type a character, so a text box
+    in the card gets them; ``False`` switches back on exactly those it switched off.
+
+    Anki binds its reviewer keys (Space and Enter answer, the digits grade, letters edit,
+    replay, bury…) as window shortcuts, and a shortcut fires before the focused web page sees
+    the key. A switched-off ``QShortcut`` is not matched at all, so the key reaches the box;
+    keys with Ctrl, Alt or Meta (Omnia's own shortcuts among them) stay on. A key list Anki
+    rebuilds meanwhile (another state) is new and on; a shortcut it deleted is skipped.
+    Idempotent both ways.
+    """
+    if not held:
+        for shortcut in _HELD_TYPING_KEYS:
+            with contextlib.suppress(RuntimeError):  # deleted with an earlier key list
+                shortcut.setEnabled(True)
+        _HELD_TYPING_KEYS.clear()
+        return
+    if _HELD_TYPING_KEYS:
+        return
+    window = anki_compat.main_window()
+    for shortcut in list(getattr(window, "stateShortcuts", None) or ()):
+        with contextlib.suppress(RuntimeError):
+            if shortcut.isEnabled() and types_a_character(shortcut.key().toString()):
+                shortcut.setEnabled(False)
+                _HELD_TYPING_KEYS.append(shortcut)
+
+
+def compare_typed_answer(expected: str, typed: str) -> str:
+    """Anki's own comparison of ``typed`` with ``expected``, as the back of a typing card
+    shows it: HTML whose characters are marked ``typeGood``, ``typeBad`` and ``typeMissed``
+    (Anki's reviewer stylesheet colours them). ``""`` without a collection."""
+    collection = getattr(anki_compat.main_window(), "col", None)
+    if collection is None:
+        return ""
+    return str(collection.compare_answer(expected, typed))
+
+
 # --- Reviewer.onEnterKey wrap (Auto Flip's two-stage Enter, the step-through's next part) -----
 #: The features that decide what Enter does, by owner, in the order they were added; while any
 #: is set, ``Reviewer.onEnterKey`` is wrapped once (the class and its original are kept here, so

@@ -19,7 +19,8 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 * :mod:`.models`, :mod:`.schema` — the core sections' models, and a model's settings-form schema;
 * :mod:`.fields` — what that schema is made of: :class:`~.fields.ConfigField`, and the
   :class:`~.fields.Bands` track several cutoffs share, a :class:`~.fields.Group` heading, and
-  the :class:`~.fields.Views` switch between sets of rows;
+  the :class:`~.fields.Views` switch between sets of rows (each view's :class:`~.fields.SubTab`
+  tabs);
 * :mod:`.repository` — the read/write facade and its collaborators (the AI presets, the
   provider sections, the learner's endpoints, secret resolution, and the one-time move of the
   retired self-hosted slot, ADR-022);
@@ -35,6 +36,7 @@ from omnia.core.components.config.fields import (
     Bands,
     ConfigField,
     Group,
+    SubTab,
     Views,
 )
 from omnia.core.components.config.models import (
@@ -67,6 +69,7 @@ __all__ = [
     "OmniaConfig",
     "STTSettings",
     "SecretsStore",
+    "SubTab",
     "TTSSettings",
     "TomlConfigLoader",
     "Views",

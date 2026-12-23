@@ -646,10 +646,13 @@
     }
     const working = scopeValues(open);
     (open.payload.owned[key] || [key]).forEach(function (each) { delete working[each]; });
+    // Drawn again on the view it was reset from ("On the answer"); its sub-tab is remembered.
+    const shown = shownViews(open.form);
     send("note-type", {id: open.id, action: "render", noteType: open.noteTypeId,
                        card: open.card, values: working}, function (payload) {
       if (payload && !payload.error && noteType === open) {
         drawNoteType(open.id, payload, open.loaded, true);
+        showViews(noteType.form, shown);
       }
     });
   }

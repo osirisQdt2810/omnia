@@ -20,6 +20,7 @@ The shortcuts, the 🎤 button and the shared model choices are read once, for e
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import Field, root_validator, validator
@@ -48,6 +49,9 @@ from omnia.plugins.reviewing.voice_answer.cards import (
 from omnia.plugins.reviewing.voice_answer.listening import input_fields
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as back_fields,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    overlap,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -218,16 +222,47 @@ class VoiceAnswerSettings(PersistedModel):
                 "lời khi bạn ngừng nói.",
             ),
             details=Text(
-                "Listening starts only after the card's audio, so headphones are not "
-                "needed; they help only if you replay audio while it listens.",
-                "Chỉ bắt đầu nghe sau khi audio của thẻ phát xong, nên không cần tai "
-                "nghe; tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó đang "
-                "nghe.",
+                "Listening starts after the card's audio, so headphones are not needed, "
+                "unless Listen while the card's audio plays is on.",
+                "Bắt đầu nghe sau khi audio của thẻ phát xong, nên không cần tai nghe, "
+                "trừ khi bật Nghe trong lúc audio của thẻ đang phát.",
             ),
             watch_out=Text(
                 "In Auto, saying nothing in time is an empty answer.",
                 "Ở chế độ Tự động, không nói gì kịp lúc là một câu trả lời trống.",
             ),
+        ),
+    )
+    # A new key (ADR-010): an older build ignores it and listens after the audio (TODO 79).
+    question_overlap: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text(
+            "Listen while the card's audio plays",
+            "Nghe trong lúc audio của thẻ đang phát",
+        ),
+        section=_LISTENING,
+        requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
+        status_from=overlap.OverlapLine(),
+        description=Help(
+            what=Text(
+                "Listening starts as the question shows, while its own audio still plays.",
+                "Bắt đầu nghe ngay khi câu hỏi hiện ra, trong lúc audio của nó còn đang phát.",
+            ),
+            why=Text(
+                "Answer as soon as you know it, without waiting for the audio to end.",
+                "Trả lời ngay khi bạn biết, không phải chờ audio phát xong.",
+            ),
+            details=Text(
+                "The audio is never stopped: your answer shows ✓ or ✗ on the 🎤, and the "
+                "card turns over once the audio ends. A silence or a noise does not count; "
+                "say nothing and it listens after the audio as usual.",
+                "Audio không bao giờ bị dừng: câu trả lời của bạn hiện ✓ hoặc ✗ trên nút "
+                "🎤, và thẻ lật khi audio phát xong. Im lặng hay tiếng ồn không được tính; "
+                "không nói gì thì nó nghe sau audio như thường.",
+            ),
+            watch_out=overlap.ONLY_WITH_HEADPHONES,
         ),
     )
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
@@ -439,11 +474,17 @@ class VoiceAnswerSettings(PersistedModel):
     done_enabled: bool = back_fields.ENABLED
     done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
+    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
+    # keys (ADR-010): an older build ignores them and listens.
+    done_answer_by: str = back_fields.ANSWER_BY
+    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
     done_sensitivity: str = back_fields.SENSITIVITY
     done_idle_minutes: int = back_fields.IDLE_MINUTES
     done_items: list[Any] = back_fields.ITEMS
+    # A new key (ADR-010): an older build ignores it and listens until an item or "done".
+    done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
     done_aloud: bool = back_fields.ALOUD
@@ -792,36 +833,7 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    llm_feedback: bool = Field(
-        False,
-        per_note_type=True,
-        title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
-        section=_AFTER,
-        description=Help(
-            what=Text(
-                "After each answer, the AI lists the points you covered, the ones you "
-                "missed, and one tip.",
-                "Sau mỗi câu trả lời, AI liệt kê các ý bạn đã nói tới, các ý còn "
-                "thiếu và một mẹo.",
-            ),
-            why=Text(
-                "Learn what a fuller answer would have said.",
-                "Biết một câu trả lời đầy đủ hơn sẽ nói gì.",
-            ),
-            details=Text(
-                "Your transcript and the model answer go to Voice Answer's text "
-                "model, chosen just below once this is on (Omnia's default until you "
-                "pick one).",
-                "Bản chép lời và đáp án mẫu được gửi tới model văn bản của Voice "
-                "Answer, chọn ngay bên dưới khi mục này được bật (mặc định của Omnia "
-                "cho tới khi bạn chọn).",
-            ),
-            watch_out=Text(
-                "Costs one request per answer; never changes the grade.",
-                "Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
-            ),
-        ),
-    )
+    llm_feedback: bool = note_type_fields.LLM_FEEDBACK
 
     # --- Off the form (``_OFF_FORM_FIELDS``).
     # The two settings below are kept for older builds and read as Voice Answer's first
@@ -860,6 +872,27 @@ class VoiceAnswerSettings(PersistedModel):
         le=900,
         title=Text("Pronunciation check width", "Độ rộng Kiểm tra phát âm"),
     )
+
+    @staticmethod
+    def former_speech_choice(
+        section: Mapping[str, Any], active: Mapping[str, str]
+    ) -> dict[str, AIChoice]:
+        """A stored ``section``'s ``speech_provider`` / ``local_model`` from before presets, as
+        the stt choice (``active``: this machine's providers by kind).
+
+        The same table every recording used to apply: the provider set here, else this
+        machine's; the local size only when that provider is the local engine. Nothing set — or
+        only a size the machine's own cloud provider would never use — is no choice at all.
+        """
+        provider = str(section.get("speech_provider") or "").strip()
+        resolved = provider or str(active.get("stt", ""))
+        size = str(section.get("local_model") or "").strip()
+        # "faster_whisper" (deleted, §5.1): the local engine's stored name, kept here as a
+        # literal since nothing imports the constant anymore (ADR-010: still a valid pin).
+        model = size if resolved == "faster_whisper" else ""
+        if not provider and not model:
+            return {}
+        return {"stt": AIChoice(resolved, model)}
 
     def speech_choice(self) -> AIChoice:
         """The speech model these settings name: a note type's or card's own, else the blank

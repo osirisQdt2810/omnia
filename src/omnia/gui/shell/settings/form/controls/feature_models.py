@@ -185,9 +185,9 @@ class FeatureModels:
         a ``requires`` that is a switch on this form the row is that switch's dependent row
         (``requires``, ``requiresLabel``) and is hidden while the switch is off, as every
         dependent row is: a model for work that is not done is not a setting anyone needs to
-        see. A row placed in one view of a view switch is drawn in that view only. A field the
-        form does not draw (a typo, a hidden field) costs the placement, never the choice: the
-        row goes to the end of the form.
+        see. A row placed in one view of a view switch is drawn in that view only (on the sub-tab
+        of the row it is placed by). A field the form does not draw (a typo, a hidden field)
+        costs the placement, never the choice: the row goes to the end of the form.
 
         Args:
             fields: The form's field payloads (``form.panel_payload``'s ``fields``).
@@ -203,6 +203,9 @@ class FeatureModels:
         preset = repo.ai_preset(self.owner)
         canonical = _canonical(repo)
         rows = [dict(field) for field in fields]
+        # The model rows placed before a field: they belong to the field after them, so a row
+        # placed after the field before them goes ahead of them.
+        leading: set[str] = set()
         for need in self.needs:
             value = models.shown(
                 need.kind, canonical(preset.choice(need.kind).to_raw())
@@ -228,8 +231,14 @@ class FeatureModels:
                 row["requiresLabel"] = rows[switch].get("label", "")
             if before is None:
                 at += 1
-                while at < len(rows) and rows[at].get("control") == AI_MODEL_CONTROL:
+                while (
+                    at < len(rows)
+                    and rows[at].get("control") == AI_MODEL_CONTROL
+                    and rows[at]["key"] not in leading
+                ):
                     at += 1
+            else:
+                leading.add(row["key"])
             rows.insert(at, row)
         return rows
 
@@ -328,8 +337,9 @@ class FeatureModels:
 
 #: What a row says of the group it opens (``form.fields.field_payload``).
 _GROUP_KEYS = ("collapsible", "within", "sectionHelp", "sectionInfo")
-#: What a model row takes from the row it is placed by: the view it is drawn in.
-_VIEW_KEYS = ("view", "viewValue")
+#: What a model row takes from the row it is placed by: the view (and its sub-tab) it is drawn
+#: in.
+_VIEW_KEYS = ("view", "viewValue", "subtab")
 
 
 def _index_of(rows: Sequence[Mapping[str, Any]], key: str) -> Optional[int]:
