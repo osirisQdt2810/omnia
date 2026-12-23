@@ -484,13 +484,21 @@ chấm.
    một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi bật **Nói một từ để
    qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
    (**Note type / thẻ**).
-2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**):
+2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**, hàng đầu tiên dưới công tắc):
    - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
      xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
    - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
 3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
    không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
    một từ của note*, bên dưới). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
+
+Dưới **Nói một từ để qua thẻ**, **Chế độ ở đáp án** đứng đầu, gồm hai tab: **Thủ công | Tự động
+(rảnh tay)**. **Bắt đầu nghe sau** nằm dưới *Tự động* và chỉ hiện ở đó. Các hàng tiếp theo dùng
+cho cả hai tab: **Kết thúc sau khi ngừng nói**, **Độ to cần để nghe “done” hoặc một mục** và
+**Tắt micro nếu bạn vắng mặt quá**. Những gì để qua thẻ nằm cuối: **Field có mục để qua thẻ**
+(trên trang của một note type), **“done” cũng qua thẻ** và **Đọc thành tiếng cùng các mục**.
+
+![Ở đáp án: Nói một từ để qua thẻ đang bật; hai tab của Chế độ ở đáp án đang ở Tự động (rảnh tay), Bắt đầu nghe sau nằm dưới, rồi Kết thúc sau khi ngừng nói, Độ to cần để nghe “done” hoặc một mục và Tắt micro nếu bạn vắng mặt quá](images/18-answer-mode.vi.png)
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
 cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
@@ -513,7 +521,7 @@ thúc bằng thêm một từ nói thành tiếng.
 
 1. **Mở note type.** **Note type / thẻ** → thêm note type, **Tùy chỉnh**, rồi **Ở đáp án** bên
    phải **Cách bắt đầu ghi âm**. **Field có mục để qua thẻ** nằm dưới **Nói một từ để qua thẻ**,
-   chỉ có trên trang của một note type hoặc một thẻ.
+   sau các hàng về cách nghe, chỉ có trên trang của một note type hoặc một thẻ.
 2. **Thêm các field.** **+ Thêm field**, rồi chọn **Field** của nó (ví dụ *Synonyms*). **Các
    mục** cho biết field được cắt thành các mục thế nào, **Phần đáp án** cho biết phần nào của mỗi
    mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
@@ -524,7 +532,7 @@ thúc bằng thêm một từ nói thành tiếng.
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
 
-   ![Trang của một note type, Ở đáp án: Nói một từ để qua thẻ đang bật, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập](images/17-words.vi.png)
+   ![Trang của một note type, Ở đáp án: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi “done” cũng qua thẻ](images/17-words.vi.png)
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:

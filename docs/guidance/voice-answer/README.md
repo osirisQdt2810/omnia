@@ -487,7 +487,7 @@ graded itself.
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
    turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
-2. **Pick how it starts** (**Mode on the answer**):
+2. **Pick how it starts** (**Mode on the answer**, the first row under the switch):
    - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
      has finished and **Start listening after** (1 s) has passed. A “done” said while the audio
      still plays does not count.
@@ -497,6 +497,14 @@ graded itself.
    not), and the note's own words when its note type lists them (*Move on by saying one of the
    note's words*, below). Another word shows *Say “done” to go on — heard: “…”*, and it listens
    again straight away.
+
+Under **Say a word to move on**, **Mode on the answer** comes first, as two tabs: **Manual |
+Auto (hands-free)**. **Start listening after** sits under *Auto* and shows only there. The rows
+that follow act on both tabs: **End after a pause of**, **How loud “done” or an item must be**
+and **Turn the mic off if you’re away for**. What moves on comes last: **Fields whose items move
+on** (on a note type's page), **“done” moves on too** and **Speak aloud with the items**.
+
+![On the answer: Say a word to move on is on; Mode on the answer's two tabs on Auto (hands-free) with Start listening after under them, then End after a pause of, How loud “done” or an item must be and Turn the mic off if you’re away for](images/18-answer-mode.png)
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
@@ -520,7 +528,8 @@ said aloud.
 
 1. **Open the note type.** **Note types / cards** → add the note type, **Customise**, then
    **On the answer** at the right of **How recording starts**. **Fields whose items move on**
-   is under **Say a word to move on**, on a note type's or a card's page only.
+   is under **Say a word to move on**, after its listening rows, on a note type's or a card's
+   page only.
 2. **Add its fields.** **+ Add a field**, then pick its **Field** (e.g. *Synonyms*). **Items**
    says how the field is cut into items and **Answer part** what of each item is said: leave
    both on **Auto**, or pick **Custom** for a **Regex** or your own **Python**. A folded card
@@ -532,7 +541,7 @@ said aloud.
    has one, so its card ends with an answer said aloud; a note whose fields are blank still
    listens for “done”.
 
-   ![A note type's page, On the answer: Say a word to move on is on, the Synonyms card is open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card is folded](images/17-words.png)
+   ![A note type's page, On the answer: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then “done” moves on too](images/17-words.png)
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
