@@ -159,6 +159,8 @@ class Endpointing:
         sensitivity: The stored sensitivity (:data:`SENSITIVITIES`).
         calibration_ms: How long the room is measured first.
         noise: How a voice is told from noise.
+        pause_ms: Each pause this long after speech is reported while the turn goes on (an
+            interim pass hears the take so far at it); 0: none is. Never a setting.
     """
 
     start_timeout_ms: int = 6000
@@ -167,6 +169,7 @@ class Endpointing:
     sensitivity: str = MEDIUM
     calibration_ms: int = CALIBRATION_MS
     noise: NoiseHandling = field(default_factory=NoiseHandling)
+    pause_ms: int = 0
 
     @classmethod
     def from_settings(cls, settings: Any) -> Endpointing:

@@ -515,6 +515,20 @@ class ProviderHub:
             provider, model
         )
 
+    def read_catalog(self, provider: str) -> None:
+        """Read endpoint ``provider``'s omnia-infer catalog now, so :meth:`can_score` knows its
+        Scoring models without a model picker drawn this session (TODO 71).
+
+        Blocking: call it off the Qt thread. Only an endpoint of the learner's own has one;
+        reading it never starts a runtime, and one that cannot be read is logged by the lister
+        and stays unknown (no Scoring model by default, as before).
+        """
+        from omnia.core.components.config.models import custom_provider_label
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+        if custom_provider_label(provider):
+            EndpointModelLister(self._configs.llm_settings).fetch(provider, "score")
+
     def sound_alikes(self) -> InferSoundAlikes:
         """The words that sound like a word, asked of the learner's endpoints (omnia-infer
         1.3's ``GET /v1/audio/neighbours``, no model): this hub's speech endpoint first when it

@@ -6081,3 +6081,26 @@ The tick box keeps a sub-choice beside the switch it qualifies, the way the lear
 - Reusing `inline_with` for a bool: rejected — it draws typed numbers with a joiner and chains; a tick box has its own words and ⓘ.
 - Filtering what was heard against the card's text: rejected — fragile, and wrong exactly when the learner says the answer the card is saying.
 
+
+## ADR-135: Early accept: a short answer may end its take at a short pause
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+A take ended only after "End after a pause of" (1.0 s on the question side, 0.8 s on the answer side). For a one-word answer the wait after the word is most of the take. The maintainer asked for an earlier end that never cuts a word and never applies to sentences.
+
+### Decision
+- The turn detector may report `PAUSED` once per pause of `Endpointing.pause_ms` after speech (opt-in, default 0, never a setting). `HandsFreePipeline.listen(interim=…)` arms an `InterimPass` (`core/.../pipelines/hands_free/interim.py`): at each pause it transcribes the **whole take from its start**, off the main thread; closing the listen disarms it and drops late results.
+- Only short answers (the checker's short-answer path: no key phrases, one line of at most `MAX_TARGET_TOKENS` words) and only when the partial is **accepted** — the question side's verdict must be CORRECT; on the back, the cue's side-effect-free `accepts(text)`. A partial that is not accepted changes nothing; a wrong answer never ends a take early.
+- Cost guard: one interim at a time; only for a speech model whose last measured transcription took ≤ 0.5 s (`TranscriptionSpeed`), so a slow or remote model is never asked and the first take after start waits the full pause.
+
+### Rationale
+Transcribing the whole take at a pause, rather than fixed windows, never splits a word; requiring acceptance keeps the one-graded-take rule intact.
+
+### Consequences
+- (+) A right short answer ends ~0.5–0.8 s sooner per take.
+- (−) Extra transcriptions on fast local models; the first take after Anki starts gets no early accept.
+
+### Alternatives considered
+- Fixed 0.3 s windows: rejected — cuts words, and fails for multi-word answers.

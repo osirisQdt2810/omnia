@@ -51,7 +51,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
-from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.checker import (
+    AnswerChecker,
+    short_answer,
+)
 
 
 class SayAgain:
@@ -136,6 +139,24 @@ class SayAgain:
     def asking(self) -> str:
         """Nothing: the answer is not asked for aloud (the verdict's clip said it)."""
         return ""
+
+    @property
+    def short(self) -> bool:
+        """Whether the answer is a short one (and, once a practice try was right, what moves
+        on is short too)."""
+        first = self._first
+        return short_answer(first.answer, first.language) and (
+            not self._got_it or self._done.short
+        )
+
+    def accepts(self, text: str) -> bool:
+        """Whether ``text`` is right (or, once a practice try was right, moves on): never a
+        miss, and no try is counted."""
+        if not text:
+            return False
+        if self._got_it and self._done.moving_on(text) is not None:
+            return True
+        return self._right(text)
 
     @property
     def misses(self) -> int:

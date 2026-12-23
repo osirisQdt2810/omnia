@@ -57,6 +57,8 @@ class _Providers:
     def __init__(self, stt: FakeSTT) -> None:
         self._stt = stt
         self.stt_calls: list[dict] = []
+        #: The endpoints whose catalog was read (TODO 71).
+        self.catalogs_read: list[str] = []
 
     def stt(self, *, provider: str = "", model: str = "", mode: str = ""):
         call = {"provider": provider, "model": model}
@@ -73,6 +75,9 @@ class _Providers:
 
     def llm(self):
         raise AssertionError("AI feedback is off in these tests")
+
+    def read_catalog(self, provider: str) -> None:
+        self.catalogs_read.append(provider)
 
 
 @pytest.fixture
@@ -239,6 +244,15 @@ class TestLifecycle:
         assert env.ctx.providers.stt_calls == [
             {"provider": "custom:home", "model": "tiny"}
         ]
+        plugin.on_disable(env.ctx)
+
+    def test_turning_on_reads_each_speech_endpoint_s_catalog(self, env):
+        # So a By-words take is scored by default from its first take (TODO 71).
+        own = {"own_speech_provider": "custom:home", "own_speech_model": "tiny"}
+
+        plugin = env.enable(section=scoped_section(own))
+
+        assert env.ctx.providers.catalogs_read == ["custom:home"]
         plugin.on_disable(env.ctx)
 
 
@@ -1595,7 +1609,10 @@ class TestSpeakingAloudWithTheItems:
     def test_the_back_says_the_result_with_the_verdicts_clips(self, env):
         plugin = env.enable(**self._ON)
 
-        assert plugin._done._clips is not None and plugin._done._aloud is not None
+        assert (
+            plugin._done._speaker._clips is not None
+            and plugin._done._speaker._aloud is not None
+        )
 
     def test_its_own_clips_are_followed_even_in_manual(self, env):
         env.enable(**self._ON)
@@ -1611,7 +1628,7 @@ class TestSpeakingAloudWithTheItems:
     def test_its_sound_model_is_its_own_preset(self, env):
         plugin = env.enable(**self._ON)
 
-        hub = plugin._done._aloud._providers()
+        hub = plugin._done._speaker._aloud._providers()
         assert hub is env.ctx.providers
 
 

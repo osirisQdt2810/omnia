@@ -26,6 +26,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     LOUD_AT_TIMEOUT,
     MAX_DURATION,
     NO_SPEECH,
+    PAUSED,
     SILENCE,
     SPEAKING,
     SPEECH_STARTED,
@@ -121,6 +122,40 @@ class TestATurn:
 
         assert detector.state == DONE
         assert detector.feed(VOICE) is None
+
+
+class TestShortPauses:
+    def test_each_pause_is_reported_once_and_the_turn_goes_on(self):
+        events = _run(
+            frames(
+                (500, ROOM),
+                (600, VOICE),  # "nail"
+                (400, ROOM),  # a short pause
+                (500, VOICE),  # "brush"
+                (1200, ROOM),
+            ),
+            pause_ms=300,
+        )
+
+        assert [(e.kind, e.at_ms) for e in events] == [
+            (SPEECH_STARTED, 500),
+            (PAUSED, 500 + 600 + 300),
+            (PAUSED, 500 + 600 + 400 + 500 + 300),
+            (TURN_ENDED, 500 + 600 + 400 + 500 + 1200),
+        ]
+
+    def test_none_are_reported_unless_asked_for(self):
+        events = _run(frames((500, ROOM), (600, VOICE), (400, ROOM), (1200, ROOM)))
+
+        assert PAUSED not in [e.kind for e in events]
+
+    def test_a_pause_as_long_as_the_end_of_speech_silence_is_the_end(self):
+        events = _run(
+            frames((500, ROOM), (600, VOICE), (1200, ROOM)),
+            pause_ms=1200,
+        )
+
+        assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
 
 
 class TestTheStartTimeout:

@@ -11,6 +11,8 @@ the main thread's clock as well as the audio's own, because a stream can stall o
   stream cannot tell a turn (:attr:`TurnHooks.on_lost`), and the surface falls back;
 * a live meter (:attr:`TurnHooks.on_meter`, optional): what the listen hears, a few times a
   second, while no speech has started;
+* an interim pass (:class:`~.interim.InterimPass`, optional, when armed): the take's audio kept,
+  and the take so far transcribed at each short pause after speech;
 * by the clock: no audio at all by :data:`~...endpointing.NO_AUDIO_MS` (when ``check_input``);
   still undecided past the start timeout plus :data:`LISTEN_GRACE_MS` (nothing said, or, with
   ``deaf_is_lost``, a stream that measured no audio); past the start timeout and the maximum
@@ -35,6 +37,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPipeline
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
+    PAUSED,
     SPEECH_STARTED,
     TURN_ENDED,
     TurnEvent,
@@ -42,6 +45,9 @@ from omnia.core.intelligence.speech.listening.turn import (
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
+    from omnia.core.intelligence.speech.listening.pipelines.hands_free.interim import (
+        InterimPass,
+    )
     from omnia.core.intelligence.speech.listening.runtime import MeterReading
 
 logger = get_logger("speech_input")
@@ -95,6 +101,7 @@ class HandsFreePipeline(ListenPipeline):
         self._phase = IDLE
         self._hooks: Optional[TurnHooks] = None
         self._deaf_is_lost = True
+        self._interim: Optional[InterimPass] = None
 
     @property
     def phase(self) -> str:
@@ -109,6 +116,7 @@ class HandsFreePipeline(ListenPipeline):
         check_input: bool = True,
         deaf_is_lost: bool = True,
         on_audio: Optional[Callable[[bytes, PcmFormat], None]] = None,
+        interim: Optional[InterimPass] = None,
     ) -> None:
         """Open the live input and listen for one turn (a listen still open is dropped).
 
@@ -120,6 +128,8 @@ class HandsFreePipeline(ListenPipeline):
                 (:attr:`TurnHooks.on_lost`) rather than a silence (:attr:`TurnHooks.on_nothing`).
             on_audio: Each chunk and its format, ON THE LISTENER'S WORKER THREAD (live
                 speech-to-text, ADR-120); None: the audio is only measured.
+            interim: Hears the take so far at each short pause, when armed (it then takes the
+                audio, so ``on_audio`` is not given with it); disarmed when the listen closes.
 
         Raises:
             Exception: Whatever opening the live input raises; nothing is left open then.
@@ -132,6 +142,10 @@ class HandsFreePipeline(ListenPipeline):
             if hooks.on_meter is not None
             else {}
         )
+        self._interim = interim if interim is not None and interim.armed else None
+        if self._interim is not None:
+            endpointing = self._interim.endpointing(endpointing)
+            on_audio = self._interim.hear
         if on_audio is not None:
             meter["on_audio"] = on_audio
         self._listener.start(
@@ -159,6 +173,9 @@ class HandsFreePipeline(ListenPipeline):
         self._next_take()
         self._phase = IDLE
         self._listener.stop()
+        if self._interim is not None:
+            self._interim.disarm()
+            self._interim = None
 
     # --- what the listener and the clocks say ----------------------------------------------
     def _heard(self, take: int, event: TurnEvent) -> None:
@@ -171,6 +188,9 @@ class HandsFreePipeline(ListenPipeline):
             self._hooks.on_end()
         elif event.kind == NO_SPEECH and self._phase == LISTENING:
             self._hooks.on_nothing()
+        elif event.kind == PAUSED and self._phase == SPEAKING:
+            if self._interim is not None:
+                self._interim.paused()
 
     def _metered(self, take: int, reading: MeterReading) -> None:
         live = take == self._take and self._phase == LISTENING

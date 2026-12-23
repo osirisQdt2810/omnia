@@ -113,9 +113,6 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     VerdictAnnouncer,
     VerdictClips,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
-    BackListener,
-)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import BackPlan
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
@@ -125,9 +122,11 @@ from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
 from omnia.plugins.reviewing.voice_answer.listening.lent import LentAnswers
+from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListener
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintAvailability,
+    SpeechCatalogs,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
     WHICH_MODELS_ANCHOR,
@@ -496,6 +495,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         closed = self._headset.mic_closed
         recorder = MicRecorder(device=lambda: self._microphone.name, on_close=closed)
         hint_aids = HintAids.of(lambda: ctx.providers, settings)
+        # So a By-words take is scored by default from the start (TODO 71).
+        SpeechCatalogs(lambda: ctx.providers, self._bridge).read(hint_aids, every)
         self._check = PronunciationCheck(
             settings,
             bridge=self._bridge,
@@ -581,6 +582,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 lambda: ctx.providers, self._bridge, ctx.paths.user_files_dir
             ),
             private_output=self._headset.private_output,
+            interim=controller.interim,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the

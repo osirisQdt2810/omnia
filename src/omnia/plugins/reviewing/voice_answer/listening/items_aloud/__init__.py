@@ -4,7 +4,7 @@ Under "Say a word to move on", a note type's "Speak aloud with the items" asks f
 aloud once on a back, before it listens ("Say a synonym, or an antonym, or done, to move
 on"), and says the result of a take: "Correct" then the item's own sound before the card moves
 on, or "Incorrect".
-The back's listener (:mod:`..answer_side.listener`) plays what this package says, in turn.
+The back's listener (:mod:`..moving_on`) plays what this package says, in turn.
 
 Modules:
 

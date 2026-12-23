@@ -332,6 +332,12 @@ Answer Grading đo thêm chính tả.
    kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ; *Dừng* tắt tính năng này.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
+4. **Đáp án ngắn nói đúng thì dừng ngay.** Khi đáp án của thẻ là một từ hoặc một cụm ngắn và
+   model giọng nói của bạn đủ nhanh (chép lời câu trả lời trước trong chưa tới nửa giây), chỉ
+   cần ngừng một chút sau khi nói đúng là câu trả lời kết thúc ngay, không phải chờ hết **Kết
+   thúc sau khi ngừng nói**. Câu trả lời sai không bao giờ bị dừng sớm: cứ nói tiếp hoặc tự sửa,
+   và nó được kiểm tra khi bạn ngừng, như mọi khi. Nói lại đáp án và “done” ở mặt sau cũng vậy.
+   Câu trả lời đầu tiên sau khi mở Anki luôn chờ đủ thời gian ngừng.
 
 ### Chọn micro và cách xử lý tiếng ồn
 

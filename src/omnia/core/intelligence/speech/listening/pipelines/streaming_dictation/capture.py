@@ -82,7 +82,10 @@ class LiveCapture:
         self.live = False
 
     def wav(self) -> bytes:
-        """What was kept, as a complete 16-bit mono WAV (b"" when nothing was)."""
-        if not self._pcm or self._downmix is None:
-            return b""
-        return WavClip(1, 2, self.sample_rate, bytes(self._pcm)).to_bytes()
+        """What was kept so far, as a complete 16-bit mono WAV (b"" when nothing was); safe
+        while chunks still arrive (an interim pass reads the turn it keeps)."""
+        with self._lock:
+            if not self._pcm or self._downmix is None:
+                return b""
+            pcm, rate = bytes(self._pcm), self.sample_rate
+        return WavClip(1, 2, rate, pcm).to_bytes()

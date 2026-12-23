@@ -1,6 +1,6 @@
 """What a listen on the back of a card waits to hear, and what one take comes to (pure).
 
-The back's listener (:class:`~.listener.BackListener`) runs one kind of take after another, each
+The back's listener (:class:`~..moving_on.BackListener`) runs one kind of take after another, each
 heard and read by its :class:`Cue`: the word "done" or the items of the fields chosen to move on
 (:class:`~.setup.DoneSetup`), or the answer said again after a wrong one
 (:class:`~.again.SayAgain`). What a take comes to is an :class:`Outcome`: move on, a clip and a
@@ -80,6 +80,16 @@ class Cue(Protocol):
     def asking(self) -> str:
         """What is said aloud to ask for it, once on a back, before its first listen
         (``""``: nothing)."""
+
+    @property
+    def short(self) -> bool:
+        """Whether what it waits to hear is short (a word or a short answer): only then may a
+        take end at a short pause, once what it heard so far is accepted."""
+
+    def accepts(self, text: str) -> bool:
+        """Whether a take that heard ``text`` moves on or is right, so it may end at once.
+        Reads the take only: nothing is counted (an early take is judged again in full).
+        """
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens, and its title (``shortcut``: the record key)."""

@@ -334,6 +334,12 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
    click on the card or showing the answer stops the waiting; *Stop* turns it off.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
+4. **A right short answer ends at once.** When the card's answer is a word or a short phrase
+   and your speech model is quick (it wrote down your last answer in under half a second), a
+   short pause after the right answer ends it straight away, without waiting for **End after a
+   pause of**. A wrong answer is never ended early: keep talking or correct yourself, and it is
+   checked when you pause, as always. Saying it again and “done” on the back work the same way.
+   The first answer after Anki starts always waits the full pause.
 
 ### Pick the microphone and the noise handling
 

@@ -12,6 +12,8 @@ Modules:
 - ``registry``: :data:`HINTS`, the levels by the id the setting stores.
 - ``aids``: :class:`HintAids`, what a level may ask beyond the speech model (sound-alikes, the
   Scoring model).
+- ``catalogs``: :class:`SpeechCatalogs`, the speech endpoints' catalogs read once as
+  Voice Answer turns on, so scoring by default is known.
 - ``fields``: Voice Answer's recognition settings (under Recognition), declared once.
 
 One subpackage per level: ``off`` (no prompt), ``acoustic`` (no prompt, the take scored against
@@ -31,6 +33,9 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic import 
 from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import (
     HintAids,
     TranscriptScoring,
+)
+from omnia.plugins.reviewing.voice_answer.listening.recognition.catalogs import (
+    SpeechCatalogs,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.full import AnswerHint
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
@@ -85,6 +90,7 @@ __all__ = [
     "NoHint",
     "RecognitionHint",
     "SoundAlikeHint",
+    "SpeechCatalogs",
     "TranscriptScoring",
     "register_hint",
 ]

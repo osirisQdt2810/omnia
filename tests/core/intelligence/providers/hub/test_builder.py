@@ -971,12 +971,10 @@ class TestCanScore:
         EndpointModelLister.forget()
 
     @staticmethod
-    def _picker_read(hub, provider, *capabilities):
-        """A model picker listed ``provider``'s speech models: its catalog was read, naming
-        ``whisper-base`` with ``capabilities``."""
+    def _catalog_http(*capabilities):
+        """An omnia-infer whose catalog names ``whisper-base`` with ``capabilities``."""
         from urllib.parse import urlsplit
 
-        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
         from tests.core.system.native_runtimes.omnia_infer.report import samples
 
         whisper = samples.model(
@@ -1006,7 +1004,15 @@ class TestCanScore:
                     )
             raise ProviderError(f"HTTP 404 from {url}", status_code=404)
 
-        http = FakeHttpClient(responder=answer)
+        return FakeHttpClient(responder=answer)
+
+    @classmethod
+    def _picker_read(cls, hub, provider, *capabilities):
+        """A model picker listed ``provider``'s speech models: its catalog was read, naming
+        ``whisper-base`` with ``capabilities``."""
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+        http = cls._catalog_http(*capabilities)
         EndpointModelLister(hub.llm_settings(), http=lambda: http).fetch(
             provider, "stt"
         )
@@ -1047,6 +1053,59 @@ class TestCanScore:
         ScoreSupport.refuse("http://home.example/v1", "whisper-base")
 
         assert not hub.can_score(home, "whisper-base")
+
+
+class TestReadingACatalog:
+    """``read_catalog`` (TODO 71): the speech endpoint's catalog read once, off the Qt thread,
+    so scoring by default is known with no model picker drawn this session."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh_catalogs(self):
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+        EndpointModelLister.forget()
+        yield
+        EndpointModelLister.forget()
+
+    @staticmethod
+    def _served(monkeypatch, http) -> None:
+        """The catalog reader's HTTP client is ``http``."""
+        from omnia.core.intelligence.providers.endpoints import model_listing
+
+        monkeypatch.setattr(model_listing, "UrllibHttpClient", lambda **_kw: http)
+
+    def test_once_read_its_scoring_model_scores(self, config_repo, monkeypatch):
+        home = _named_endpoint(config_repo, "home")
+        hub = ProviderHub(config=config_repo)
+        self._served(monkeypatch, TestCanScore._catalog_http("prompt", "score"))
+        assert not hub.can_score(home, "whisper-base")
+
+        hub.read_catalog(home)
+
+        assert hub.can_score(home, "whisper-base")
+
+    def test_an_endpoint_that_cannot_be_reached_stays_unknown(
+        self, config_repo, monkeypatch
+    ):
+        home = _named_endpoint(config_repo, "home")
+        hub = ProviderHub(config=config_repo)
+
+        def refuse(*_args):
+            raise ProviderError("connection refused")
+
+        self._served(monkeypatch, FakeHttpClient(responder=refuse))
+
+        hub.read_catalog(home)  # no raise: the lister logs it
+
+        assert not hub.can_score(home, "whisper-base")
+
+    def test_a_cloud_service_is_never_asked(self, config_repo, monkeypatch):
+        http = FakeHttpClient()
+        self._served(monkeypatch, http)
+
+        ProviderHub(config=config_repo).read_catalog("openai")
+
+        assert http.calls == []
 
 
 class TestTheLiveSpeechProvider:

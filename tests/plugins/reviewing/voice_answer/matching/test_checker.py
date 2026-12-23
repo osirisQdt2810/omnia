@@ -6,7 +6,10 @@ import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.checker import (
+    AnswerChecker,
+    short_answer,
+)
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
     KeyPhraseCoverage,
@@ -496,3 +499,15 @@ class TestSaidAny:
 
 def _unused():
     raise AssertionError("this tier must not be built")
+
+
+class TestShortAnswer:
+    def test_a_word_a_phrase_or_a_short_sentence_is_one(self):
+        assert short_answer(ModelAnswer("pounce"), "en")
+        assert short_answer(ModelAnswer("nail brush"), "en")
+
+    def test_key_phrases_an_explanation_or_several_lines_are_not(self):
+        assert not short_answer(ModelAnswer("It pays off.", ("pay off",)), "en")
+        assert not short_answer(ModelAnswer(" ".join(["word"] * 16)), "en")
+        assert not short_answer(ModelAnswer("pounce\nspring"), "en")
+        assert not short_answer(ModelAnswer(""), "en")

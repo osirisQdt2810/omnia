@@ -330,7 +330,7 @@ _WRONG = "It will pay off."
 @pytest.mark.parametrize("review", [{"move_on_when_right": True}], indirect=True)
 class TestMovingOnWhenItWasRight:
     def test_right_moves_on_at_once_with_the_measured_grade(self, review):
-        from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+        from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
             MEDIA_GRACE_MS,
         )
 
@@ -363,7 +363,7 @@ class TestSayingItAgainWhenItWasWrong:
     def test_a_match_says_correct_moves_on_and_the_first_grade_stands(
         self, review, played, gui_hooks
     ):
-        from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+        from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
             MEDIA_GRACE_MS,
         )
 

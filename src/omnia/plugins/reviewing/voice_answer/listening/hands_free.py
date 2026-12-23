@@ -26,6 +26,18 @@ base controller answers it). Like a voice chat, a question is answered in turns:
 While it listens, the chip shows a live meter of what it hears and why the answer has not
 started (:class:`~omnia.plugins.reviewing.voice_answer.panel.MeterChip`).
 
+**Early accept** (a short answer): a take ends after the end-of-speech silence, but when the
+card's answer is short (one target the matching strategy looks for, no key phrases:
+:func:`~omnia.plugins.reviewing.voice_answer.matching.checker.short_answer`) and its speech model
+is fast, the take so far is also transcribed at each short pause (:class:`~omnia.core.
+intelligence.speech.listening.pipelines.InterimPass`). When that transcript is the card's
+answer, judged exactly as the final answer is (the same check and matching strategy, then
+the spoken verdict's rule: :class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.judge.
+VerdictJudge` says Correct), the take ends at once and that hearing is the take's: delivered,
+scored and kept for the Pronunciation check (with the whole recording) as any other. Anything
+else never ends it: the learner keeps talking, or corrects themselves, and the take is judged
+as ever once it ends. A card its own page answers (a choice, an order) is never accepted early.
+
 The shortcut or the 🎤 stops a turn early (what was said is transcribed); Esc cancels it
 (:meth:`VoiceController.cancel`). Pressing a control of the card, typing into it, or showing
 its answer before speaking takes over from listening. The card's own audio starting again (R,
@@ -53,6 +65,7 @@ one log line of its device, format and levels, which tells which of those happen
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -60,7 +73,9 @@ from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.intelligence.speech.listening.pipelines import (
     LISTEN_GRACE_MS,
     HandsFreePipeline,
+    InterimPass,
     Rearm,
+    TranscriptionSpeed,
     TurnHooks,
 )
 from omnia.core.intelligence.speech.listening.runtime import (
@@ -69,7 +84,14 @@ from omnia.core.intelligence.speech.listening.runtime import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
+    CORRECT,
+    VerdictJudge,
+)
 from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
+from omnia.plugins.reviewing.voice_answer.listening.recognition import Hearing
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
+from omnia.plugins.reviewing.voice_answer.matching.checker import short_answer
 from omnia.plugins.reviewing.voice_answer.panel.meter_chip import MeterChip
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     IDLE,
@@ -134,7 +156,17 @@ class HandsFreeController(VoiceController):
         self._silent_retries = Rearm(times=MAX_SILENT_RETRIES)
         # Whether the card's page is told that any key or click stops a wait to listen again.
         self._retry_armed = False
+        # Hears a short answer's take so far at its short pauses (shared with the back).
+        self._interim = InterimPass(self._bridge.run_in_background, self._speed)
+        # A take a right interim hearing ended: that hearing, its check prompt and the take
+        # so far, until the recorder hands the whole take back.
+        self._early: Optional[tuple[Hearing, str, bytes]] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
+
+    @property
+    def interim(self) -> InterimPass:
+        """What hears a take so far at its short pauses (the back shares it)."""
+        return self._interim
 
     def hands_free(self, card: Any) -> bool:
         """Whether ``card`` is answered hands-free (Auto mode, for its card's setup)."""
@@ -280,8 +312,9 @@ class HandsFreeController(VoiceController):
         self._take += 1
         self._latency_s = None
         self._endpointing = Endpointing.from_settings(self._card.settings(card))
+        self._arm_interim(card)
         try:
-            self._turns.listen(self._endpointing, self._hooks)
+            self._turns.listen(self._endpointing, self._hooks, interim=self._interim)
         # Boundary: Qt's audio input failing to open (no device, no permission) is a message.
         except Exception as exc:
             logger.warning("voice_answer: could not listen: %s", exc)
@@ -417,6 +450,93 @@ class HandsFreeController(VoiceController):
             lambda: self._auto_stop(take),
         )
 
+    # --- early accept: the take so far, right at a short pause ------------------------------
+    def _arm_interim(self, card: Any) -> None:
+        """Hear this take so far at its short pauses when a right answer may end it early: a
+        short answer to the question, not one the card's own page takes, on a fast speech
+        model."""
+        pin = self._card.speech_pin(card)
+        model = TranscriptionSpeed.model_of(pin)
+        if not (self._interim.speed.fast(model) and self._early_answer(card)):
+            self._interim.disarm()
+            return
+        hint, language = self._card.hint(card), self._card.language(card)
+
+        def transcribe(audio: bytes) -> Callable[[], Hearing]:
+            provider = self._transcriber(**pin)
+            return lambda: hint.transcribe(provider, audio, language=language)
+
+        self._interim.arm(
+            model,
+            transcribe,
+            partial(self._right, card),
+            partial(self._accept_early, self._take, hint.check_prompt),
+        )
+
+    def _early_answer(self, card: Any) -> bool:
+        """Whether ``card`` may be answered early: a short answer on its question, which its
+        own page does not take."""
+        if self._bridge.side() != "question":
+            return False
+        if self._voice_input is not None and self._voice_input.expected(int(card.id)):
+            return False
+        if self._bridge.has_typing_box(card):
+            answer = self._card.box_answer(card)
+        else:
+            answer = self._card.model_answer(card)
+        return short_answer(answer, self._card.language(card))
+
+    def _right(self, card: Any, hearing: Hearing) -> bool:
+        """Whether ``hearing`` is ``card``'s answer, exactly as the final answer is judged: the
+        check's first tier with the card's matching strategy, then the verdict's Correct.
+        """
+        transcript = hearing.transcript
+        text = self._cleaner.clean(getattr(transcript, "text", ""))
+        if not text:
+            return False
+        typed = self._bridge.has_typing_box(card)
+        answer = (
+            self._card.box_answer(card, text)
+            if typed
+            else self._card.model_answer(card)
+        )
+        language = self._card.language(card) or str(
+            getattr(transcript, "language", "") or ""
+        )
+        checker = self._checker.using(self._card.settings(card))
+        result = VoiceResult.taken(
+            int(card.id),
+            text,
+            None,
+            report=checker.first(text, answer, language),
+            answer=answer,
+            language=language,
+        )
+        return VerdictJudge().judge(result) == CORRECT
+
+    def _accept_early(self, take: int, prompt: str, hearing: Hearing) -> None:
+        """The take so far is right: end it now, with that hearing for its transcript."""
+        if take != self._take or self._phase != RECORDING:
+            return
+        logger.info(
+            "voice_answer: card %s answered right at a short pause: the take ends early",
+            self._card_id,
+        )
+        self._early = (hearing, prompt, self._interim.recording())
+        self._stop()
+
+    def _on_recorded(self, take: int, data: bytes, error: str) -> None:
+        """A take ended early is not transcribed again: its right hearing is delivered, with
+        the whole recording (the take so far, should the recorder fail) for the check.
+        """
+        early, self._early = self._early, None
+        if early is None or take != self._take:
+            super()._on_recorded(take, data, error)
+            return
+        hearing, prompt, kept = early
+        self._recording = data if data and not error else kept
+        self._on_heard(take, hearing, prompt)
+
     def _no_answer(self) -> None:
         """Nothing was said in time: an empty answer, delivered like any other."""
         self._stop_listening()
@@ -519,6 +639,7 @@ class HandsFreeController(VoiceController):
         self._disarm_retry()
         self._hands_free = False
         self._fallback = False
+        self._early = None
         super()._reset()
 
     def _stand_down(self) -> None:

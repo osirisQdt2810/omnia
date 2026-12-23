@@ -277,3 +277,23 @@ class TestSpeakingAloud:
         setup = DoneSetup.of(VoiceAnswerSettings(done_enabled=True))
 
         assert not setup.outcome("timid", "timid").missed
+
+
+class TestEarlyAccept:
+    """What moves on, read at a short pause."""
+
+    def test_the_word_and_short_items_are_short(self):
+        assert DoneSetup(enabled=True).short
+        assert _with_items().short
+
+    def test_an_item_that_is_a_long_explanation_is_not(self):
+        long_item = " ".join(["word"] * 16)
+        setup = DoneSetup(enabled=True).with_items((long_item,), "en", _said)
+
+        assert not setup.short
+
+    def test_the_word_or_an_item_is_accepted_anything_else_is_not(self):
+        assert _with_items().accepts("um, done")
+        assert _with_items().accepts("courageous")
+        assert not _with_items().accepts("dawn")
+        assert not _with_items(done_word_too=False).accepts("done")

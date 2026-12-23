@@ -27,12 +27,12 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     INCORRECT,
     VerdictClips,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
+from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     STOP_WATCHDOG_MS,
     BackListener,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
-from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
