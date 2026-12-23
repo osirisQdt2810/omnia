@@ -6104,3 +6104,34 @@ Transcribing the whole take at a pause, rather than fixed windows, never splits 
 
 ### Alternatives considered
 - Fixed 0.3 s windows: rejected — cuts words, and fails for multi-word answers.
+
+
+## ADR-136: A view may split into sub-tabs; a switch's `status_from` line greys it; the question side may listen over its audio (amends ADR-134)
+
+**Date:** 2026-12-23
+**Status:** Accepted (amends ADR-134)
+
+### Context
+Three form and listening changes landed together on one branch (TODO 79, 82, 83).
+(a) Voice Answer's "On the answer" view had grown to about 25 rows in one column: the spoken verdict, moving on after it, saying it again, "Say a word to move on" with its listening rows, Speak aloud, and the items' sounds. The learner asked for three sub-tabs inside that view, drawn generically so other forms can reuse them.
+(b) ADR-134 greyed a `companion` tick box by its `status_from` line, but a plain switch with such a line (the question's new "Listen while the card's audio plays") showed the line and looked as usable as any other switch.
+(c) ADR-134 limited listening over the card's audio to the back. With headphones, a learner who knows the answer also had to wait out the question's audio.
+
+### Decision
+- **(a) Sub-tabs.** `Views(options, subtabs={view: {name: SubTab(label, switch="<bool key>")}})` (`core/components/config/fields.py`) splits a view into named tabs (at least two); a field of that view names its tab with `Field(..., subtab="<name>")`, and one that names none, or a name the view lacks, is on the first. The payload carries `views.subtabs` on the lead, with each tab's `switch` kept only when it is a `bool` row of the form, and `subtab` on each row of the view; a model row placed by `FeatureModels.place` takes its anchor row's `subtab`. The page (`gui/shell/settings/web/05-views.js`, which also took `linkViews` out of 05-form.js) draws the tabs as a segmented control right under the switch's row while that view shows. The other tabs' rows are set aside (`data-subtab-off`) as another view's rows are, so `requires` still owns `hidden` and children keep hiding and indenting inside a tab. A tab whose switch is off, or not freed by its own chain, is dimmed (`data-dimmed`) and still opens. The tab picked is remembered per viewer under `localStorage["omnia.settings.subtab"]["<lead>=<view>"]` (try/except, as the collapsible groups are); the view itself still opens on the first, except that a note type's Reset draws the form again on the view it was on (`shownViews` / `showViews`). A row whose `requires` switch is on another tab of the same view is not hidden: it is greyed (`data-across-off`) with a line naming the top-most switch that is off and its tab, it sits one level under the view switch, and it stays editable and saved. Search reveals a row on a hidden view or tab before scrolling to it (`row._reveal`). Voice Answer: "Your answer" (verdict, Move on when it was right, Say it again), "Move on by voice" (`done_enabled` with every row under it, and Speak aloud, dimmed by `done_enabled`) and "Sounds" (`done_aloud_make_sounds` and the Sound model row, dimmed by `done_aloud`). No stored key or value changes.
+- **(b) A switch's `status_from` line greys it.** A `bool` row whose `status_from` returns a line is drawn with `data-unavailable` (the switch dimmed) and the line under it; it can still be switched, because the value is per note type and synced while the reason is this computer's.
+- **(c) The question side may listen over its audio.** `question_overlap` ("Listen while the card's audio plays", per note type and card, under Auto) uses ADR-134's gate (`HeadsetSession.private_output`): the first take with words is the answer, judged silently, and delivered when the audio ends; a take without words listens on; a listen that heard nothing stands down at the audio's end and the usual flow runs. This replaces ADR-134's "back only" scope; everything else in ADR-134 stands.
+
+### Rationale
+Sub-tabs keep one view to one screen of related rows without new settings or new keys, and declaring them on `Views` keeps the form generic: a field says where it is drawn, the page decides how. Greying a cross-tab child rather than hiding it keeps a row reachable on its own tab with a reason, where hiding would leave an empty-looking tab. The same headphone gate on both sides keeps one rule for when Omnia may listen over audio.
+
+### Consequences
+- (+) Any form can split a view with one declaration; search, note-type forms, view mode, Save, Reset and the changed mark need nothing per plugin.
+- (+) A row's place on a tab is declared next to the row (`subtab=`), next to its `view=`.
+- (−) A greyed cross-tab row can still be changed, which can look odd; the line under it says what to turn on.
+- (−) The guide's screenshots of "On the answer" predate the tabs until they are retaken.
+
+### Alternatives considered
+- A separate view per tab ("On the answer: moving on", …): rejected — the view switch would grow to five options, and the tabs belong to one side of the card.
+- Inheriting a row's tab from its `requires` parent: rejected — implicit, and wrong for "Make missing sounds with TTS", whose parent lives on another tab.
+- Hiding a row whose switch is on another tab: rejected — the Sounds tab would read empty with no hint why.
