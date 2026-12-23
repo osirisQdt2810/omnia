@@ -206,6 +206,28 @@ class TestStart:
         assert stopped == [] and not mic.active
 
 
+class TestTheMicrophoneClosing:
+    """``on_close``: told once an open stream is closed (a Bluetooth headset switches back)."""
+
+    def test_closing_an_open_stream_is_said(self, qt):
+        closed: list = []
+        mic = LiveMicInput(on_close=lambda: closed.append(1))
+        mic.start(lambda _chunk: None)
+
+        mic.stop()
+
+        assert closed == [1]
+
+    def test_closing_with_nothing_open_says_nothing(self, qt):
+        closed: list = []
+        mic = LiveMicInput(on_close=lambda: closed.append(1))
+
+        mic.stop()
+        mic.start(lambda _chunk: None)  # a start closes nothing first: none was open
+
+        assert closed == []
+
+
 class TestAfterStop:
     def test_a_ready_read_queued_before_stop_never_touches_the_deleted_stream(self, qt):
         # Qt can deliver a readyRead already queued when stop() ran; reading the stream then

@@ -1,9 +1,12 @@
-"""The reviewer shims: a value written into the custom data an answer saves."""
+"""The reviewer shims: a value written into the custom data an answer saves, the Enter-key
+chain, and the wrap of Anki's player."""
 
 from __future__ import annotations
 
 import json
 import types
+
+import pytest
 
 from omnia.core.system import anki_compat
 
@@ -112,3 +115,89 @@ class TestEnterKeyChain:
         anki_compat.restore_reviewer_enter_key("nobody")
 
         assert Reviewer.onEnterKey is original
+
+
+class TestAudioPlayWrap:
+    """Every list of clips Anki's player plays may be reshaped first; Anki's own comes back."""
+
+    @pytest.fixture
+    def player(self, monkeypatch):
+        import aqt.sound
+
+        played: list = []
+        monkeypatch.setattr(
+            aqt.sound.av_player, "play_tags", played.append, raising=False
+        )
+        yield aqt.sound.av_player, played
+        for owner in ("", "a", "b"):
+            anki_compat.restore_audio_play(owner)
+
+    def test_every_play_goes_through_the_transform(self, player):
+        av_player, played = player
+        anki_compat.wrap_audio_play(lambda tags: ["silence", *tags])
+
+        av_player.play_tags(["clip"])
+
+        assert played == [["silence", "clip"]]
+
+    def test_owners_chain_in_the_order_added_and_the_wrap_is_never_doubled(
+        self, player
+    ):
+        av_player, played = player
+        anki_compat.wrap_audio_play(lambda tags: [*tags, "a"], "a")
+        wrapped = av_player.play_tags
+        anki_compat.wrap_audio_play(lambda tags: [*tags, "b"], "b")
+
+        av_player.play_tags(["clip"])
+
+        assert av_player.play_tags is wrapped
+        assert played == [["clip", "a", "b"]]
+
+    def test_the_last_owner_gone_brings_back_ankis_own(self, player):
+        av_player, played = player
+        own = av_player.play_tags
+        anki_compat.wrap_audio_play(lambda tags: [*tags, "a"], "a")
+        anki_compat.wrap_audio_play(lambda tags: [*tags, "b"], "b")
+        anki_compat.restore_audio_play("a")
+
+        av_player.play_tags(["clip"])
+        anki_compat.restore_audio_play("b")
+
+        assert played == [["clip", "b"]]
+        assert av_player.play_tags is own
+
+    def test_a_wrap_another_add_on_put_over_it_is_left_in_place(self, player):
+        av_player, played = player
+        anki_compat.wrap_audio_play(lambda tags: ["silence", *tags])
+        ours = av_player.play_tags
+
+        def theirs(tags):
+            ours(tags)
+
+        av_player.play_tags = theirs
+        anki_compat.restore_audio_play()
+        av_player.play_tags(["clip"])
+
+        # Theirs still runs, and ours under it passes the clips through unchanged.
+        assert av_player.play_tags is theirs
+        assert played == [["clip"]]
+
+    def test_a_transform_that_fails_never_silences_anki(self, player):
+        av_player, played = player
+
+        def broken(_tags):
+            raise RuntimeError("a bug")
+
+        anki_compat.wrap_audio_play(broken, "a")
+        anki_compat.wrap_audio_play(lambda tags: [*tags, "b"], "b")
+        av_player.play_tags(["clip"])
+
+        assert played == [["clip", "b"]]
+
+    def test_restoring_an_owner_that_never_wrapped_is_harmless(self, player):
+        av_player, _played = player
+        own = av_player.play_tags
+
+        anki_compat.restore_audio_play("nobody")
+
+        assert av_player.play_tags is own

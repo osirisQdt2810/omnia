@@ -14,6 +14,9 @@ Modules:
   only).
 - ``recorder``: The microphone, through Anki's OWN recorder — no new native dependency.
 - ``wav``: 16-bit PCM WAV toolkit built on nothing but ``wave``/``struct``/``math``.
+
+Subpackage ``headset``: a Bluetooth headset that is both the microphone and the speakers (telling
+one, and holding the audio while it switches profile).
 """
 
 from __future__ import annotations

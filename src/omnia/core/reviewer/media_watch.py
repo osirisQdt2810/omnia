@@ -15,7 +15,8 @@ something Anki's player says goes first (Voice Answer's spoken verdict and its p
 front of the side's sounds), a ``play()`` the template asks for, or an element that starts by
 itself (``autoplay``), waits, in order, until :meth:`MediaWatch.release_script` (or the hold's
 own timeout, so a card never stays silent); :meth:`MediaWatch.cancel_script` drops what is held
-when a new side shows. Anki's own ``[sound:]`` tags never pass through it.
+when a new side shows. Anki's own ``[sound:]`` tags never pass through it. Two holds never cut
+each other short: the one that ends later stands.
 """
 
 from __future__ import annotations

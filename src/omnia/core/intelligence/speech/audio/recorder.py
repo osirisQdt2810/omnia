@@ -47,10 +47,17 @@ class MicRecorder:
     Args:
         device: The chosen microphone's name, read at each start (``""``: the system default,
             recorded by Anki's own recorder).
+        on_close: Called once a recording in progress is stopped (the microphone closes, and a
+            Bluetooth headset switches back to its stereo profile).
     """
 
-    def __init__(self, device: Callable[[], str] = lambda: "") -> None:
+    def __init__(
+        self,
+        device: Callable[[], str] = lambda: "",
+        on_close: Callable[[], None] = lambda: None,
+    ) -> None:
         self._device = device
+        self._on_close = on_close
         self._recorder: Any = None
         self._path = ""
 
@@ -114,6 +121,8 @@ class MicRecorder:
         if recorder is None:
             on_done(b"", "Not recording.")
             return
+        # Said before the take is handed on, so whatever it sets off knows the microphone closed.
+        self._on_close()
         if isinstance(recorder, _DeviceRecording):
             recorder.stop(on_done)
             return
