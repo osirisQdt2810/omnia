@@ -69,7 +69,7 @@ The document is GENERATED (by the exporter) and read STRICTLY:
   manifest holding a key a section carries (:attr:`SampleDocument.DERIVED_KEYS`).
 
 The ``json`` blocks are the stdlib's ``json`` with key order kept, so a manifest key a newer
-Omnia added (ADR-010) and the raw ``word_mastery`` block (ADR-027) pass through untouched.
+Omnia added (ADR-010) and the raw ``memory_stage`` block (ADR-027) pass through untouched.
 
 Pure logic — no ``aqt``/``anki`` — so the format unit-tests headless.
 """

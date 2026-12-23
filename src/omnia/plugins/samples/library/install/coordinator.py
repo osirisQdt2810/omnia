@@ -40,7 +40,7 @@ from omnia.plugins.samples.library.install.installer import (
     SampleInstaller,
 )
 from omnia.plugins.samples.library.install.ledger import (
-    WORD_MASTERY_SECTION,
+    MEMORY_STAGE_SECTION,
     ConfigSections,
     InstalledRecord,
     InstallLedger,
@@ -67,7 +67,7 @@ class InstallReport:
 
     headline: str
     tools: ToolCopyResult
-    mastery_written: bool = False
+    memory_stage_written: bool = False
     #: The features (by name) whose settings for the note type or its cards the install
     #: preset, in the manifest's order.
     presets_written: tuple[str, ...] = ()
@@ -117,7 +117,7 @@ class InstallReport:
                     reason=reason,
                 )
             )
-        if self.mastery_written:
+        if self.memory_stage_written:
             lines.append(
                 i18n.t(
                     "Its card templates were set up for Memory Stages.",
@@ -175,7 +175,7 @@ class SampleLibrary:
     Args:
         catalog: The samples.
         ledger: The install record.
-        mastery: Word Mastery's link (its ``note_types`` entries).
+        memory_stage: Memory Stages' link (its ``note_types`` entries).
         presets: One link per feature a sample may preset (:data:`~..catalog.PRESET_KEYS`),
             by section.
         tools: The user tools folder.
@@ -185,13 +185,13 @@ class SampleLibrary:
         self,
         catalog: SampleCatalog,
         ledger: InstallLedger,
-        mastery: NoteTypeEntryLink,
+        memory_stage: NoteTypeEntryLink,
         presets: Mapping[str, NoteTypeScopeLink],
         tools: UserToolFolder,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
-        self._mastery = mastery
+        self._memory_stage = memory_stage
         self._presets = dict(presets)
         self._tools = tools
 
@@ -203,7 +203,7 @@ class SampleLibrary:
         return cls(
             catalog,
             InstallLedger(repo),
-            NoteTypeEntryLink(repo, WORD_MASTERY_SECTION),
+            NoteTypeEntryLink(repo, MEMORY_STAGE_SECTION),
             {section: NoteTypeScopeLink(repo, section) for section in PRESET_KEYS},
             tools,
         )
@@ -365,12 +365,12 @@ class SampleLibrary:
         """
         copied = self._tools.apply(actions, sample.tools, replace=replace)
         renames = FieldRenameSeed(sample.manifest.retired_fields.successors())
-        if not renames.is_empty and self._mastery.has_entry(plan.target_name):
+        if not renames.is_empty and self._memory_stage.has_entry(plan.target_name):
             # Before the sample's preset: a stored swap naming a retired field would keep the
             # sample's new swap out (``merged_into`` keeps what the learner has).
-            self._mastery.write(plan.target_name, renames)
-        mastery_written = self._mastery.write(
-            plan.target_name, sample.manifest.word_mastery
+            self._memory_stage.write(plan.target_name, renames)
+        memory_stage_written = self._memory_stage.write(
+            plan.target_name, sample.manifest.memory_stage
         )
         presets_written = self._write_presets(sample, plan.target_name)
         self._ledger.save(
@@ -398,7 +398,7 @@ class SampleLibrary:
         return InstallReport(
             headline=headline,
             tools=copied,
-            mastery_written=mastery_written,
+            memory_stage_written=memory_stage_written,
             presets_written=presets_written,
         )
 

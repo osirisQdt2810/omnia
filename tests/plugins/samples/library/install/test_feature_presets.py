@@ -58,7 +58,7 @@ def library(repo, col, tmp_path):
     return SampleLibrary(
         SampleCatalog(tmp_path / "samples"),
         InstallLedger(repo),
-        NoteTypeEntryLink(repo, "word_mastery"),
+        NoteTypeEntryLink(repo, "memory_stage"),
         {s: NoteTypeScopeLink(repo, s, note_type_id) for s in PRESET_KEYS},
         UserToolFolder(tmp_path / "tools"),
     )

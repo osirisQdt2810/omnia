@@ -12,7 +12,7 @@
     {"key": "q2", "note_type": "Quiz (demo)", "fields": {"Prompt": "How do you copy a list?", "Answer": "a.copy()"}}
   ],
   "deck": {"name": "Python::01 Lists"},
-  "enable": ["auto_flip", "word_mastery"],
+  "enable": ["auto_flip", "memory_stage"],
   "shots": [
     {"id": "01-open", "surface": "settings", "pane": "omnia:assistant", "crop": "window"},
     {

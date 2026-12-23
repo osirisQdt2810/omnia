@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.4.0",
+  "version": "1.4.1",
   "changes": [
+    {
+      "version": "1.4.1",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [

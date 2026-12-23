@@ -72,7 +72,7 @@ class TestTheBridge:
         assert "JSON.parse(JSON.stringify(res))" in with_bridge("<head></head>", "p")
 
     def test_a_page_that_saves_as_it_changes_can_tell_the_window(self):
-        page = with_bridge("<head></head>", "word_mastery")
+        page = with_bridge("<head></head>", "memory_stage")
 
         assert "window.omniaHost" in page
         assert "parent.omniaEmbed.saved(id, summary, note)" in page
@@ -322,23 +322,23 @@ class TestShownAgain:
     def test_the_host_follows_a_guide_link_over_its_own_pane(self):
         followed: list = []
         frames = EmbeddedFrames(
-            {"word_mastery": _Page},
+            {"memory_stage": _Page},
             eval_js=lambda js: None,
             parent_widget=lambda: None,
             show_guide_link=lambda *args: followed.append(args),
         )
-        frames.open("word_mastery")
+        frames.open("memory_stage")
 
-        frames._pages["word_mastery"].host.show_guide_link(
+        frames._pages["memory_stage"].host.show_guide_link(
             "memory-stages/README.md", "../glossary/README.md#stage"
         )
 
         assert followed == [
-            ("word_mastery", "memory-stages/README.md", "../glossary/README.md#stage")
+            ("memory_stage", "memory-stages/README.md", "../glossary/README.md#stage")
         ]
 
     def test_without_a_window_to_follow_it_the_host_says_so(self):
-        frames = _frames(**{"word_mastery": _Page})
-        frames.open("word_mastery")
+        frames = _frames(**{"memory_stage": _Page})
+        frames.open("memory_stage")
 
-        assert frames._pages["word_mastery"].host.show_guide_link is None
+        assert frames._pages["memory_stage"].host.show_guide_link is None

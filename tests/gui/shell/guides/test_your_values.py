@@ -30,7 +30,7 @@ class _FakeRepo:
         self.asked.append(plugin_id)
         if self._broken:
             raise ValueError("unparseable section")
-        if plugin_id != "word_mastery" or self._stored is None:
+        if plugin_id != "memory_stage" or self._stored is None:
             return None
         return _Settings.parse_obj(self._stored)
 
@@ -39,39 +39,39 @@ class TestYourValues:
     def test_reads_the_models_default_and_the_stored_value(self):
         repo = _FakeRepo({"unlock_stability_days": 14})
 
-        assert YourValues(repo)("word_mastery", "unlock_stability_days") == (21.0, 14.0)
-        assert repo.asked == ["word_mastery"]
+        assert YourValues(repo)("memory_stage", "unlock_stability_days") == (21.0, 14.0)
+        assert repo.asked == ["memory_stage"]
 
     def test_a_component_is_read_once_for_every_setting_of_it_a_page_quotes(self):
         repo = _FakeRepo({"unlock_stability_days": 14})
         yours = YourValues(repo)
 
-        yours("word_mastery", "unlock_stability_days")
-        yours("word_mastery", "label")
+        yours("memory_stage", "unlock_stability_days")
+        yours("memory_stage", "label")
 
-        assert repo.asked == ["word_mastery"]
+        assert repo.asked == ["memory_stage"]
 
     def test_an_unknown_field_or_component_reads_nothing(self):
         repo = _FakeRepo({})
 
-        assert YourValues(repo)("word_mastery", "nope") is None
+        assert YourValues(repo)("memory_stage", "nope") is None
         assert YourValues(repo)("other", "unlock_stability_days") is None
 
     def test_an_unreadable_section_reads_nothing(self):
         repo = _FakeRepo({}, broken=True)
 
-        assert YourValues(repo)("word_mastery", "unlock_stability_days") is None
+        assert YourValues(repo)("memory_stage", "unlock_stability_days") is None
 
 
 _EN = (
     "# Memory Stages\n\n## How to use\n\n"
     "Unlocks at **Unlock relations: word stability at least** (21 days by default)"
-    "<!-- setting: word_mastery.unlock_stability_days -->.\n"
+    "<!-- setting: memory_stage.unlock_stability_days -->.\n"
 )
 _VI = (
     "# Memory Stages\n\n## Cách dùng\n\n"
     "Mở khóa ở **Mở khóa thẻ quan hệ: stability của từ tối thiểu** (mặc định 21 ngày)"
-    "<!-- setting: word_mastery.unlock_stability_days -->.\n"
+    "<!-- setting: memory_stage.unlock_stability_days -->.\n"
 )
 
 

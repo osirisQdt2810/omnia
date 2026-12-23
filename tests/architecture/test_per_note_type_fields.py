@@ -145,9 +145,9 @@ class TestTheTrackCheck:
 
 class TestOwnPage:
     def test_memory_stages_flags_nothing(self):
-        word_mastery = get_registered()["word_mastery"]
-        assert word_mastery.config_model is not None
-        assert NoteTypeSettings.overridable_keys(word_mastery.config_model) == set()
+        memory_stage = get_registered()["memory_stage"]
+        assert memory_stage.config_model is not None
+        assert NoteTypeSettings.overridable_keys(memory_stage.config_model) == set()
 
     def test_the_five_features_flag_their_per_card_settings(self):
         flagged = {

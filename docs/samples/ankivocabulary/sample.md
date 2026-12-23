@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.12.0",
+  "version": "1.12.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.12.1",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.12.0",
       "en": [
@@ -426,7 +435,7 @@
     "en": "guide.md",
     "vi": "guide.vi.md"
   },
-  "word_mastery": {
+  "memory_stage": {
     "templates": {
       "word2mean": {
         "back_swaps": [
@@ -4627,7 +4636,7 @@ border-color: #82c4fd;
 .nightMode .btn-play-de[data-clip]{ color: #FFB344; } .nightMode .btn-play-de[data-clip].on{ color: black; }
 .nightMode .btn-play1[data-clip]{ color: #81c784; } .nightMode .btn-play1[data-clip].on{ color: #fff; }
 
-/* ===== v4: Word web card + focus highlight (Omnia word_mastery) ===== */
+/* ===== v4: Word web card + focus highlight (Omnia Memory Stages) ===== */
 .wwPanel{ max-width: 860px; margin: 14px auto 4px; padding: 14px 16px 12px; border-radius: 18px;
   background: #fbfaf3; box-shadow: 0 6px 18px rgba(0,0,0,.12); border: 2px solid #035397; }
 .nightMode .wwPanel{ background: #111; border-color: #82c4fd; box-shadow: 0 6px 18px rgba(0,0,0,.45); }

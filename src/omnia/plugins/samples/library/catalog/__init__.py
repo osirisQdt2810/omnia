@@ -48,9 +48,9 @@ from omnia.plugins.samples.library.catalog.declarations import (
     TEMPLATE_KEYS,
     TEMPLATE_TEXT_KEYS,
     FieldRenameSeed,
+    MemoryStageEntry,
     RecommendedSetting,
     SampleFeatureDecl,
-    WordMasteryEntry,
 )
 from omnia.plugins.samples.library.catalog.folder import (
     Sample,
@@ -85,6 +85,7 @@ __all__ = [
     "FeaturePresets",
     "FieldRenameSeed",
     "ManifestError",
+    "MemoryStageEntry",
     "RecommendedSetting",
     "Sample",
     "SampleCatalog",
@@ -92,6 +93,5 @@ __all__ = [
     "SampleFeatureDecl",
     "SampleManifest",
     "ScopedPreset",
-    "WordMasteryEntry",
     "parse_version",
 ]

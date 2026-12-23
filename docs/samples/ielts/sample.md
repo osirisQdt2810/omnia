@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "changes": [
+    {
+      "version": "1.0.3",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.0.2",
       "en": [

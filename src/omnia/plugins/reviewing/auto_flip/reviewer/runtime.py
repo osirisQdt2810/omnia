@@ -11,7 +11,7 @@ from typing import Any
 #: bool``, for one that must know whether a timer will turn THIS question over (false in
 #: Semi-auto move on, where the learner flips it), ``hold_question(card_id)``,
 #: for a plugin that draws a question on the card which the learner must answer before it may
-#: be turned over (word_mastery's answer overlay), and ``hold_answer(card_id)`` /
+#: be turned over (memory_stage's answer overlay), and ``hold_answer(card_id)`` /
 #: ``release_answer(card_id)``, for a plugin that opens something on the answer side the
 #: learner is reading (voice_answer's Pronunciation check): the answer is not graded by timer
 #: until it is released. Calls are only ever added to it.

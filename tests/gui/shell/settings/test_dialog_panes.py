@@ -510,7 +510,7 @@ class TestMemoryStagesInItsPane:
     def test_its_pane_draws_its_page_and_a_save_re_applies_it(
         self, dialog, monkeypatch
     ):
-        import omnia.gui.reviewing.word_mastery.page as memory_stages
+        import omnia.gui.reviewing.memory_stage.page as memory_stages
 
         built: dict = {}
         monkeypatch.setattr(
@@ -524,14 +524,14 @@ class TestMemoryStagesInItsPane:
         pushed: list[str] = []
         dialog._push_card_state = pushed.append
 
-        assert "word_mastery" in dialog._feature_pages()
+        assert "memory_stage" in dialog._feature_pages()
         assert dialog._pane_pages.memory_stages("host") == "the page"
         built["on_saved"]()
 
-        assert dialog.reloaded == ["word_mastery"] and pushed == ["word_mastery"]
+        assert dialog.reloaded == ["memory_stage"] and pushed == ["memory_stage"]
 
     def test_what_its_page_writes_is_remembered_for_undo(self, dialog, monkeypatch):
-        import omnia.gui.reviewing.word_mastery.page as memory_stages
+        import omnia.gui.reviewing.memory_stage.page as memory_stages
 
         built: dict = {}
         monkeypatch.setattr(
@@ -549,10 +549,10 @@ class TestMemoryStagesInItsPane:
         dialog._pane_pages.memory_stages("host")
         built["before_write"]({"daily_unlock_cap": 3})
 
-        assert remembered == [{"word_mastery": {"daily_unlock_cap": 3}}]
+        assert remembered == [{"memory_stage": {"daily_unlock_cap": 3}}]
 
     def test_it_stays_when_memory_stages_is_switched_off(self):
-        from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
+        from omnia.gui.reviewing.memory_stage.page import MemoryStagesPage
 
         assert MemoryStagesPage.follows_feature is False
 

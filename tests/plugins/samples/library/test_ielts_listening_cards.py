@@ -805,22 +805,22 @@ def _sample():
 
 
 class TestTheMemoryStagesEntry:
-    """ADR-027: the sample's ``word_mastery`` block is written as raw JSON, so what it sets is
+    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
     pinned by reading it back with Memory Stages' own model."""
 
     @staticmethod
     def _setup():
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
+        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
         from omnia.plugins.samples.library.install.ledger import NoteTypeEntryLink
         from tests.plugins.samples.library.library_fakes import FakeRepo
 
         sample = _sample()
         repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "word_mastery").write(
-            sample.note_type.name, sample.manifest.word_mastery
+        assert NoteTypeEntryLink(repo, "memory_stage").write(
+            sample.note_type.name, sample.manifest.memory_stage
         )
         return sample, (
-            WordMasterySettings(**repo.raw_section("word_mastery"))
+            MemoryStageSettings(**repo.raw_section("memory_stage"))
             .note_type_map()
             .setup(
                 sample.note_type.name, [t.name for t in sample.note_type.templates], []
@@ -828,8 +828,8 @@ class TestTheMemoryStagesEntry:
         )
 
     def test_catch_asks_from_the_traps_and_swaps_its_accent_then_opens_echo(self):
-        from omnia.plugins.reviewing.word_mastery.quiz.hints import HintStyle
-        from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
+        from omnia.plugins.reviewing.memory_stage.quiz.hints import HintStyle
+        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 
         _sample, setup = self._setup()
         catch = setup.templates["Catch"]
@@ -849,7 +849,7 @@ class TestTheMemoryStagesEntry:
         assert dict(UnlockChain.of(setup.templates).after) == {"Echo": "Catch"}
 
     def test_memory_stages_own_check_finds_nothing_wrong(self):
-        from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
+        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
             NoteTypeModel,
             SetupChecks,
             TemplateFront,
@@ -942,14 +942,14 @@ class TestTheFeaturePresets:
         from omnia.plugins.grading.answer_grading.scoring.comparison import (
             GradingBands,
         )
-        from omnia.plugins.reviewing.word_mastery.quiz.hints import (
+        from omnia.plugins.reviewing.memory_stage.quiz.hints import (
             DEFAULT_PENALTIES,
             HintStyle,
         )
 
         catch = self._settings("answer_grading").for_note_type(77, "Catch")
         penalty = DEFAULT_PENALTIES[HintStyle.FIRST_LAST]
-        assert _sample().manifest.word_mastery.templates["Catch"]["cue_style"] == (
+        assert _sample().manifest.memory_stage.templates["Catch"]["cue_style"] == (
             HintStyle.FIRST_LAST.value
         )
         assert catch.again_threshold == round(1 - penalty, 4)

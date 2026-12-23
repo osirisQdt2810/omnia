@@ -266,11 +266,11 @@
     }
   ],
   "enable": [
-    "word_mastery",
+    "memory_stage",
     "answer_grading"
   ],
   "config": {
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "Basic+Example": {
           "enabled": true,
@@ -306,9 +306,9 @@
     {
       "id": "01-add",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {}
         }
       },
@@ -327,9 +327,9 @@
     {
       "id": "19-note-type-rows",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -386,7 +386,7 @@
     {
       "id": "02-thresholds",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "steps": [
         {
           "do": "js",
@@ -402,7 +402,7 @@
     {
       "id": "03-template-tabs",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "steps": [
         {
           "do": "wait_for",
@@ -437,9 +437,9 @@
     {
       "id": "18-swap-groups",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Vocab+Audio": {
               "enabled": true,
@@ -491,7 +491,7 @@
     {
       "id": "04-unlock-chain",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "steps": [
         {
           "do": "wait_for",
@@ -527,9 +527,9 @@
     {
       "id": "05-check-blocking",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -588,7 +588,7 @@
         "bounce_back_new"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -627,7 +627,7 @@
         "resilient_cue"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -666,7 +666,7 @@
         "resilient_type"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -701,7 +701,7 @@
         "resilient_type"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -764,7 +764,7 @@
         "resilient_cue"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -818,7 +818,7 @@
     {
       "id": "12-journey-choice",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "cards": [
         "resilient",
         "curious",
@@ -855,7 +855,7 @@
       "id": "13-journey-cue",
       "surface": "settings",
       "seed": "12-journey-choice",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "cards": [
         "resilient",
         "curious",
@@ -912,7 +912,7 @@
       "id": "14-journey-swap",
       "surface": "settings",
       "seed": "12-journey-choice",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "cards": [
         "resilient",
         "curious",
@@ -921,7 +921,7 @@
         "bounce_back"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -1003,7 +1003,7 @@
     {
       "id": "15-level-two",
       "surface": "settings",
-      "pane": "word_mastery",
+      "pane": "memory_stage",
       "steps": [
         {
           "do": "wait_for",
@@ -1073,7 +1073,7 @@
         "bounce_back_pool"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,
@@ -1126,7 +1126,7 @@
         "bounce_back_pool"
       ],
       "config": {
-        "word_mastery": {
+        "memory_stage": {
           "note_types": {
             "Basic+Example": {
               "enabled": true,

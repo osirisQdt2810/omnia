@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.plugins.samples.library.catalog.declarations import WordMasteryEntry
+from omnia.plugins.samples.library.catalog.declarations import MemoryStageEntry
 from omnia.plugins.samples.library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
@@ -107,7 +107,7 @@ class Sample:
         elif (
             manifest.smart_notes_file
             or manifest.tools
-            or not manifest.word_mastery.is_empty
+            or not manifest.memory_stage.is_empty
             or not manifest.settings.is_empty
         ):
             raise ManifestError(
@@ -121,7 +121,7 @@ class Sample:
         if entry is not None:
             _require_shipped_tools(entry, manifest.tools)
         if note_type is not None:
-            _require_known_templates(manifest.word_mastery, note_type)
+            _require_known_templates(manifest.memory_stage, note_type)
             _require_preset_names(manifest.settings, note_type)
             _require_retired_fields(manifest, note_type)
         guides = {}
@@ -178,15 +178,15 @@ def _require_shipped_tools(entry: Mapping[str, Any], shipped: Sequence[str]) -> 
         )
 
 
-def _require_known_templates(entry: WordMasteryEntry, note_type: NoteTypeSpec) -> None:
+def _require_known_templates(entry: MemoryStageEntry, note_type: NoteTypeSpec) -> None:
     unknown = sorted(entry.template_names() - {t.name for t in note_type.templates})
     if unknown:
         raise ManifestError(
-            f"word_mastery names templates that do not exist: {unknown}"
+            f"memory_stage names templates that do not exist: {unknown}"
         )
     missing = sorted(entry.field_names() - set(note_type.fields))
     if missing:
-        raise ManifestError(f"word_mastery names fields that do not exist: {missing}")
+        raise ManifestError(f"memory_stage names fields that do not exist: {missing}")
 
 
 def _require_retired_fields(manifest: SampleManifest, note_type: NoteTypeSpec) -> None:

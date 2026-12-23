@@ -75,7 +75,7 @@
     "name": "Python::01 Lists",
     "description": "<b>Goal:</b> read and change a Python list with confidence.<br><b>Lessons:</b> indexing, sorting in place, copying a list.<br>Four cards: pick, type, order, explain."
   },
-  "enable": ["word_mastery"],
+  "enable": ["memory_stage"],
   "shots": [
     {
       "id": "01-module",

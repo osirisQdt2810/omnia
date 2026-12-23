@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note đoạn nghe tạo hai thẻ lần lượt mở ra: Catch (nghe một đoạn hội thoại ngắn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Echo (nghe một câu và nói lại, đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, các câu hỏi trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "changes": [
+    {
+      "version": "1.0.2",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.0.1",
       "en": [
@@ -35,7 +44,7 @@
     }
   ],
   "smart_notes": "smart_notes.json",
-  "word_mastery": {
+  "memory_stage": {
     "unlock_stability_days": 10,
     "unlock_retrievability": 0.85,
     "daily_unlock_cap": 10,

@@ -18,9 +18,9 @@
     {"key": "take-up", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to start a new hobby", "Phrasal": "take up", "Cue": "I ___ ___ the guitar last year."}, "suspended": true},
     {"key": "find-out", "note_type": "Phrasal Verbs (demo)", "fields": {"Meaning": "to discover a fact", "Phrasal": "find out", "Cue": "Did you ___ ___ who called?"}, "suspended": true}
   ],
-  "enable": ["word_mastery"],
+  "enable": ["memory_stage"],
   "config": {
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "Phrasal Verbs (demo)": {
           "enabled": true,

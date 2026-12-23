@@ -137,7 +137,7 @@ class TestAPythonRule:
     def test_a_rule_importing_the_old_path_is_told_what_is_allowed(self, tmp_path):
         old = SKELETONS["items"].replace(
             "omnia.core.language.notes.items.splitting",
-            "omnia.plugins.reviewing.word_mastery.extraction.items",
+            "omnia.plugins.reviewing.memory_stage.extraction.items",
         )
 
         out = _check(tmp_path).check(

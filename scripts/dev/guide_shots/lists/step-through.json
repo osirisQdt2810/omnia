@@ -121,11 +121,11 @@
     }
   ],
   "enable": [
-    "word_mastery",
+    "memory_stage",
     "answer_grading"
   ],
   "config": {
-    "word_mastery": {
+    "memory_stage": {
       "note_types": {
         "Interview Speaking": {
           "enabled": true,

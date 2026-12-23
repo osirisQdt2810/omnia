@@ -27,7 +27,7 @@ _PLUGINS = SRC_ROOT / "omnia" / "plugins"
 GRADING = {
     "answer_grading": _PLUGINS / "grading" / "answer_grading",
     "voice_answer": _PLUGINS / "reviewing" / "voice_answer",
-    "word_mastery": _PLUGINS / "reviewing" / "word_mastery",
+    "memory_stage": _PLUGINS / "reviewing" / "memory_stage",
     "overdue_guard": _PLUGINS / "grading" / "overdue_guard",
 }
 _ORDER_OWNER = _PLUGINS / "grading" / "settings" / "grading_status"
@@ -110,7 +110,7 @@ class TestMemoryStagesGradesNothing:
     def test_it_registers_no_transformer_and_no_describer(self):
         found = [
             f"{path.relative_to(SRC_ROOT)}:{line}: {name}"
-            for path in _files(GRADING["word_mastery"])
+            for path in _files(GRADING["memory_stage"])
             for line, name in _calls(path, {"add_describer", "add_transformer"})
         ]
 

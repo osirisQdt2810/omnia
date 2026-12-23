@@ -9,9 +9,9 @@ from typing import Any
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.library.catalog.changes import ChangeLog
 from omnia.plugins.samples.library.catalog.declarations import (
+    MemoryStageEntry,
     RecommendedSetting,
     SampleFeatureDecl,
-    WordMasteryEntry,
 )
 from omnia.plugins.samples.library.catalog.presets import FeaturePresets
 from omnia.plugins.samples.library.catalog.validation import (
@@ -69,8 +69,8 @@ class SampleManifest:
     changed, in the learner's words.
 
     ``settings`` presets the sample's note type and cards in the features that read settings
-    per note type or card (:class:`~.presets.FeaturePresets`, ADR-129); ``word_mastery`` is
-    Memory Stages' entry for it (:class:`~.declarations.WordMasteryEntry`).
+    per note type or card (:class:`~.presets.FeaturePresets`, ADR-129); ``memory_stage`` is
+    Memory Stages' entry for it (:class:`~.declarations.MemoryStageEntry`).
 
     ``members`` makes the sample a BUNDLE (ADR-107): the ids of other samples it installs and
     updates as one, under its own version, change notes and sample features. A bundle has no
@@ -96,7 +96,7 @@ class SampleManifest:
         default_factory=lambda: {DEFAULT_LANGUAGE: "guide.md"}
     )
     tools: tuple[str, ...] = ()
-    word_mastery: WordMasteryEntry = field(default_factory=WordMasteryEntry)
+    memory_stage: MemoryStageEntry = field(default_factory=MemoryStageEntry)
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
     settings: FeaturePresets = field(default_factory=FeaturePresets)
@@ -164,7 +164,7 @@ class SampleManifest:
             smart_notes_file=string_value(data, "smart_notes", required=False),
             guide_files=_guide_files(data),
             tools=tools,
-            word_mastery=WordMasteryEntry.from_dict(data.get("word_mastery")),
+            memory_stage=MemoryStageEntry.from_dict(data.get("memory_stage")),
             recommended=_recommended(data.get("recommended", [])),
             features=features,
             settings=FeaturePresets.from_dict(data.get("settings")),

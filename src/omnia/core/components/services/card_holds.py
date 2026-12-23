@@ -31,7 +31,7 @@ class HoldMark:
     """One owner's mark: ``custom_data[key] == value`` means the owner holds the card.
 
     Attributes:
-        owner: The component's id (``word_mastery``, ``study_path``).
+        owner: The component's id (``memory_stage``, ``study_path``).
         key: The custom-data key it writes (at most 8 bytes, ADR-026).
         value: The value of that key that means "held" (its other values do not hold).
     """

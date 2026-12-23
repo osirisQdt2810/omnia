@@ -8,7 +8,7 @@ be there, whatever they score.
 
 A name counts the way the scope lexicon counts it: a one-word name as that word, a longer one
 only as its adjacent pairs ("memory+stage"), so "memory" alone is not Memory Stages. A feature
-is named by its name or its id ("word_mastery" reads "word mastery"), a sample by its title.
+is named by its name or its id ("memory_stage" reads "memory stage"), a sample by its title.
 Words are compared folded, so a name typed without its accents or capitals still counts.
 
 Pure: stdlib only.

@@ -44,7 +44,7 @@ _ORDER = (
 _GRADERS = (
     "plugins/grading/answer_grading",
     "plugins/grading/overdue_guard",
-    "plugins/reviewing/word_mastery",
+    "plugins/reviewing/memory_stage",
 )
 
 

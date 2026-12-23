@@ -183,11 +183,11 @@ class TestAFramedPagesGuideLink:
 
     def test_a_framed_pages_term_is_read_over_its_pane(self, dialog):
         dialog._guide_ops.show_guide_link(
-            "word_mastery", "memory-stages/README.md", "../glossary/README.md#stage"
+            "memory_stage", "memory-stages/README.md", "../glossary/README.md#stage"
         )
 
         assert dialog.pushed == [
-            'window.omniaSettings.showGuideLink("word_mastery", '
+            'window.omniaSettings.showGuideLink("memory_stage", '
             '"memory-stages/README.md", "../glossary/README.md#stage");'
         ]
 

@@ -324,7 +324,7 @@ class TestSetLanguage:
         window = dialog(_Repo())
 
         class _Plugin:
-            id = "word_mastery"
+            id = "memory_stage"
 
             def custom_config_dialog(self, _repo, _parent):
                 class _Modal:

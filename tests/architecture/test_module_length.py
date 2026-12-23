@@ -29,8 +29,8 @@ LONG_MODULES: dict[str, int] = {}
 #: Modules that hold words rather than logic, exempt from the limit.
 CONTENT_MODULES = frozenset(
     {
-        "gui/reviewing/word_mastery/help/en.py",
-        "gui/reviewing/word_mastery/help/vi.py",
+        "gui/reviewing/memory_stage/help/en.py",
+        "gui/reviewing/memory_stage/help/vi.py",
     }
 )
 

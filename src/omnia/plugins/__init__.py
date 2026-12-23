@@ -19,7 +19,9 @@ from __future__ import annotations
 #
 # The order IS the registration order (activation, the order reviewer assets are injected in,
 # PINNED_FEATURES): alphabetical by plugin id, as it was before the plugins moved into their
-# sections. isort would sort them by section instead, so it must leave this block alone.
+# sections, with one exception: ``memory_stage`` keeps ``word_mastery``'s last slot (ADR-131),
+# so the rename left the activation and injection order unchanged. isort would sort them by
+# section instead, so it must leave this block alone.
 # isort: off
 from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
@@ -34,6 +36,6 @@ from omnia.plugins.samples.library import SampleLibraryFacility
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility
-from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin
+from omnia.plugins.reviewing.memory_stage import MemoryStagePlugin
 
 # isort: on

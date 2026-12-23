@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.14.0",
+  "version": "1.14.1",
   "changes": [
+    {
+      "version": "1.14.1",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.14.0",
       "en": [
@@ -209,7 +218,7 @@
     "en": "guide.md",
     "vi": "guide.vi.md"
   },
-  "word_mastery": {
+  "memory_stage": {
     "templates": {
       "Ask": {
         "answer_field": "Answer",

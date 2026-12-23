@@ -8,7 +8,7 @@ seam; never ``mw.addonManager``, never another plugin's module):
   "a note type with this name exists" into "installed", "update available", "already in your
   collection" or "someone else's note type with the same name";
 * :class:`NoteTypeEntryLink` — another feature's ``note_types`` map, filled in for the note
-  type a sample installs: Word Mastery's (which card template plays which role, and how its
+  type a sample installs: Memory Stages' (which card template plays which role, and how its
   answer overlay asks);
 * :class:`NoteTypeScopeLink` — another feature's note type and card settings (its
   ``note_type_overrides``, the shared Note types / cards editor's map, ADR-098), filled in for
@@ -42,8 +42,8 @@ logger = get_logger("sample_library")
 
 #: This plugin's config namespace (its registry id).
 SECTION = "sample_library"
-#: Word Mastery's config namespace — a contract with that plugin, not an import.
-WORD_MASTERY_SECTION = "word_mastery"
+#: Memory Stages' config namespace — a contract with that plugin, not an import.
+MEMORY_STAGE_SECTION = "memory_stage"
 
 
 class ConfigSections(Protocol):

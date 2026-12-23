@@ -28,7 +28,7 @@ class RecommendedSetting:
 
 
 #: The keys a sample may set in one card template's table of its Memory Stages entry, restated
-#: from that plugin's ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test,
+#: from that plugin's ``asking/template_spec.py`` (never imported, ADR-019; pinned by a test,
 #: ADR-027). The ``*_field`` text keys and both sides of each swap pair name fields of the
 #: sample's note type; ``unlocks_after`` names one of its card templates.
 TEMPLATE_FIELD_KEYS = (
@@ -92,8 +92,8 @@ TEMPLATE_KEYS = (
 )
 
 #: The thresholds every card of the note type shares that a sample may set in its entry, with
-#: the largest value Memory Stages reads for each, restated from its ``stages/forms/policy.py``
-#: and ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test, ADR-027): when a
+#: the largest value Memory Stages reads for each, restated from its ``asking/forms/policy.py``
+#: and ``asking/template_spec.py`` (never imported, ADR-019; pinned by a test, ADR-027): when a
 #: card is secure enough to open the next card of its chain (stability in days, retrievability
 #: 0..1), and how many notes may open a next card a day (a whole number).
 ENTRY_KEYS: Mapping[str, float] = {
@@ -105,7 +105,7 @@ _WHOLE_ENTRY_KEYS = frozenset({"daily_unlock_cap"})
 
 
 @dataclass(frozen=True)
-class WordMasteryEntry:
+class MemoryStageEntry:
     """The sample's Memory Stages entry: the note type's own thresholds, and a table of
     settings per card template.
 
@@ -189,18 +189,18 @@ class WordMasteryEntry:
         return entry
 
     @classmethod
-    def from_dict(cls, data: Any) -> WordMasteryEntry:
-        """Parse the manifest's ``word_mastery`` object (absent → nothing to set up)."""
+    def from_dict(cls, data: Any) -> MemoryStageEntry:
+        """Parse the manifest's ``memory_stage`` object (absent → nothing to set up)."""
         if data is None:
             return cls()
         if not isinstance(data, Mapping):
-            raise ManifestError("'word_mastery' must be an object")
+            raise ManifestError("'memory_stage' must be an object")
         unknown = sorted(set(data) - {"templates", *ENTRY_KEYS})
         if unknown:
-            raise ManifestError(f"word_mastery has unknown keys: {unknown}")
+            raise ManifestError(f"memory_stage has unknown keys: {unknown}")
         tables = data.get("templates", {})
         if not isinstance(tables, Mapping):
-            raise ManifestError("word_mastery 'templates' must be an object")
+            raise ManifestError("memory_stage 'templates' must be an object")
         return cls(
             {str(name): _template_keys(name, table) for name, table in tables.items()},
             {key: _entry_value(key, data[key]) for key in ENTRY_KEYS if key in data},
@@ -305,18 +305,18 @@ def _entry_value(key: str, value: Any) -> float:
         or not 0 <= value <= top
     ):
         kind = "a whole number" if whole else "a number"
-        raise ManifestError(f"word_mastery {key} must be {kind} 0..{top:g}")
+        raise ManifestError(f"memory_stage {key} must be {kind} 0..{top:g}")
     return value if whole else float(value)
 
 
 def _template_keys(name: str, table: Any) -> dict[str, Any]:
-    """One template's table of a manifest's ``word_mastery`` object, type-checked."""
+    """One template's table of a manifest's ``memory_stage`` object, type-checked."""
     if not isinstance(table, Mapping):
-        raise ManifestError(f"word_mastery template {name!r} must be an object")
+        raise ManifestError(f"memory_stage template {name!r} must be an object")
     unknown = sorted(set(table) - set(TEMPLATE_KEYS))
     if unknown:
         raise ManifestError(
-            f"word_mastery template {name!r} has unknown keys: {unknown}"
+            f"memory_stage template {name!r} has unknown keys: {unknown}"
         )
     keys: dict[str, Any] = {}
     for key in TEMPLATE_TEXT_KEYS:
@@ -330,14 +330,14 @@ def _template_keys(name: str, table: Any) -> dict[str, Any]:
             or not 0 <= share <= 1
         ):
             raise ManifestError(
-                f"word_mastery template {name!r}: swap_share must be 0..1"
+                f"memory_stage template {name!r}: swap_share must be 0..1"
             )
         keys["swap_share"] = float(share)
     for flag in ("swap_mask", "swap_by_type"):
         if flag in table:
             if not isinstance(table[flag], bool):
                 raise ManifestError(
-                    f"word_mastery template {name!r}: {flag} must be true or false"
+                    f"memory_stage template {name!r}: {flag} must be true or false"
                 )
             keys[flag] = table[flag]
     for key, top in TEMPLATE_SWAP_THRESHOLDS.items():
@@ -349,7 +349,7 @@ def _template_keys(name: str, table: Any) -> dict[str, Any]:
                 or not 0 <= value <= top
             ):
                 raise ManifestError(
-                    f"word_mastery template {name!r}: {key} must be 0..{top:g}"
+                    f"memory_stage template {name!r}: {key} must be 0..{top:g}"
                 )
             keys[key] = float(value)
     for key in TEMPLATE_SWAP_KEYS:
@@ -370,7 +370,7 @@ def _forms(name: str, value: Any) -> dict[str, bool]:
         or not all(isinstance(v, bool) for v in value.values())
     ):
         raise ManifestError(
-            f"word_mastery template {name!r}: forms must be an object of "
+            f"memory_stage template {name!r}: forms must be an object of "
             "choice/cue/type set to true or false"
         )
     return dict(value)
@@ -380,12 +380,12 @@ def _level_two(name: str, value: Any) -> dict[str, Any]:
     """A template's Level 2, type-checked: its keys known, each target naming a field."""
     if not isinstance(value, Mapping) or not set(value) <= _LEVEL_TWO:
         raise ManifestError(
-            f"word_mastery template {name!r}: level_two has unknown keys or is not an "
+            f"memory_stage template {name!r}: level_two has unknown keys or is not an "
             "object"
         )
     targets = value.get("targets", [])
     if not isinstance(targets, list):
-        raise ManifestError(f"word_mastery template {name!r}: targets must be a list")
+        raise ManifestError(f"memory_stage template {name!r}: targets must be a list")
     for target in targets:
         rules = (
             [target.get(k) for k in ("items", "answer_part")]
@@ -407,7 +407,7 @@ def _level_two(name: str, value: Any) -> dict[str, Any]:
             )
         ):
             raise ManifestError(
-                f"word_mastery template {name!r}: each Level 2 target names its field, "
+                f"memory_stage template {name!r}: each Level 2 target names its field, "
                 "and reads it the auto or the regex way"
             )
     out = {**value, "targets": [dict(target) for target in targets]}
@@ -419,14 +419,14 @@ def _level_two(name: str, value: Any) -> dict[str, Any]:
 def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, Any]]:
     """A swap list of a manifest's template table, type-checked: its groups, written out."""
     if not isinstance(value, list):
-        raise ManifestError(f"word_mastery template {name!r}: {key} must be a list")
+        raise ManifestError(f"memory_stage template {name!r}: {key} must be a list")
     groups = []
     for pair in value:
         head = _swap_row(name, key, pair, {"from", "to", "both", "with"})
         links = pair.get("with", [])
         if not isinstance(links, list):
             raise ManifestError(
-                f"word_mastery template {name!r}: a {key} group's with must be a list"
+                f"memory_stage template {name!r}: a {key} group's with must be a list"
             )
         head["with"] = [
             _swap_row(name, key, link, {"from", "to", "both"}) for link in links
@@ -445,7 +445,7 @@ def _swap_row(name: str, key: str, row: Any, allowed: set[str]) -> dict[str, Any
         or not isinstance(row.get("both", False), bool)
     ):
         raise ManifestError(
-            f"word_mastery template {name!r}: each {key} entry must be "
+            f"memory_stage template {name!r}: each {key} entry must be "
             '{"from": field, "to": another field} (optionally "both" and "with")'
         )
     out: dict[str, Any] = {"from": row["from"], "to": row["to"]}

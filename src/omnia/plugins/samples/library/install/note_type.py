@@ -202,7 +202,7 @@ class NoteTypeNames:
     def carries(self, spec: NoteTypeSpec) -> bool:
         """Every field and card type of ``spec`` is here, spelled exactly the same.
 
-        Exact, not Anki's case-insensitive match: Smart Notes rules and Word Mastery roles
+        Exact, not Anki's case-insensitive match: Smart Notes rules and Memory Stages roles
         match names exactly, so a case-only difference is not the sample. Extra fields and
         card types of the user's own do not matter.
         """
@@ -265,7 +265,7 @@ class NoteTypeDiff:
         templates_kept: The user's own card types, which an update leaves alone.
         css_changes: The styling differs, so an update would replace the user's.
         case_mismatches: ``(theirs, the sample's)`` names that differ only in case. Anki
-            treats them as one name, but Smart Notes rules and Word Mastery roles match
+            treats them as one name, but Smart Notes rules and Memory Stages roles match
             names exactly, so an update over them would configure fields that do not exist.
         blank_fields: Added fields that the rewritten/added templates render outside their
             own ``{{#Field}}`` section — existing notes have them empty, so those cards show

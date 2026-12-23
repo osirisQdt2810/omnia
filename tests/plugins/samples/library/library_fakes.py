@@ -290,7 +290,7 @@ def write_sample(
         "hidden": False,
         "smart_notes": "smart_notes.json",
         "guide": "guide.md",
-        "word_mastery": {
+        "memory_stage": {
             "templates": {"Recall": {"unlocks_after": "Recognise"}},
         },
         "recommended": [

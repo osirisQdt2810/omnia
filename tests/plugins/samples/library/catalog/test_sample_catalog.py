@@ -222,13 +222,13 @@ class TestBrokenSamplesAreSkipped:
             ({"manifest": {"summaries": {"vi": 3}}}, "'summaries' must map 'vi'"),
             ({"tools": {}}, "does not ship"),
             (
-                {"manifest": {"word_mastery": {"templates": {"No such card": {}}}}},
+                {"manifest": {"memory_stage": {"templates": {"No such card": {}}}}},
                 "templates that do not exist",
             ),
             (
                 {
                     "manifest": {
-                        "word_mastery": {
+                        "memory_stage": {
                             "templates": {"Recall": {"unlocks_after": "Ghost"}}
                         }
                     }
@@ -238,18 +238,18 @@ class TestBrokenSamplesAreSkipped:
             (
                 {
                     "manifest": {
-                        "word_mastery": {
+                        "memory_stage": {
                             "templates": {"Recall": {"answer_field": "Ghost"}}
                         }
                     }
                 },
                 "fields that do not exist",
             ),
-            ({"manifest": {"word_mastery": {"answer_field": "Word"}}}, "unknown keys"),
+            ({"manifest": {"memory_stage": {"answer_field": "Word"}}}, "unknown keys"),
             (
                 {
                     "manifest": {
-                        "word_mastery": {"templates": {"Recall": {"answer_feild": "W"}}}
+                        "memory_stage": {"templates": {"Recall": {"answer_feild": "W"}}}
                     }
                 },
                 "unknown keys",
@@ -257,7 +257,7 @@ class TestBrokenSamplesAreSkipped:
             (
                 {
                     "manifest": {
-                        "word_mastery": {"templates": {"Recall": {"swap_mask": "on"}}}
+                        "memory_stage": {"templates": {"Recall": {"swap_mask": "on"}}}
                     }
                 },
                 "true or false",
@@ -265,7 +265,7 @@ class TestBrokenSamplesAreSkipped:
             (
                 {
                     "manifest": {
-                        "word_mastery": {"templates": {"Recall": {"answer_mode": 3}}}
+                        "memory_stage": {"templates": {"Recall": {"answer_mode": 3}}}
                     }
                 },
                 "'answer_mode'",

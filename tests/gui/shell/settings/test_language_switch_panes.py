@@ -323,7 +323,7 @@ class TestWhatIsCovered:
         assert {
             "auto_flip",
             "note_maintenance",
-            "word_mastery",
+            "memory_stage",
             "smart_notes",
             "settings:Grading",
             "settings:AI",
@@ -334,7 +334,7 @@ class TestWhatIsCovered:
         assert any(pane.startswith("sample:") for pane in found)
         assert {
             "note_maintenance",
-            "word_mastery",
+            "memory_stage",
             "smart_notes",
             "settings:AI",
         } <= set(_FRAMED)
