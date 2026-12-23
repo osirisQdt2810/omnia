@@ -912,7 +912,8 @@ class TestHandsFreeWiring:
 
         assert web._assets["voice_answer"].question_js == ""
         assert ("voice_answer", "media_busy") not in web._router._handlers
-        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [0, 0, 0]
+        # The one side hook is the Bluetooth headset session's, which starts a session.
+        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [1, 0, 0]
 
     def test_auto_mode_watches_the_cards_own_audio(self, env):
         env.enable(mode="auto")
@@ -923,7 +924,8 @@ class TestHandsFreeWiring:
         assert {("voice_answer", "media_busy"), ("voice_answer", "media_idle")} <= set(
             web._router._handlers
         )
-        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [1, 1, 1]
+        # The gate's three, and the Bluetooth headset session's side hook.
+        assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [2, 1, 1]
 
     def test_one_note_type_in_auto_mode_is_enough(self, env):
         env.enable(section=scoped_section({"mode": "auto"}))
@@ -1405,7 +1407,8 @@ class TestSayingDoneWiring:
         env.bridge.fire_all_timers()
 
         assert env.plugin._done.phase == "idle" and env.listener.starts == 0
-        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+        # Only the Bluetooth headset session's own side hook.
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 1
 
     def test_on_the_back_listens_and_done_answers_with_the_default_ease(self, env):
         env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
@@ -1509,7 +1512,8 @@ class TestTheSpokenVerdictWiring:
     def test_off_nothing_is_added(self, env):
         env.enable()
         assert self._back(env) == ["card.mp3"]
-        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+        # Only the Bluetooth headset session's own side hook.
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 1
 
     def test_on_a_wrong_answer_is_said_then_the_pause_then_the_card(
         self, env, monkeypatch
@@ -1679,13 +1683,14 @@ class TestAMicrophoneThatSendsNoSound:
 
 
 class TestTheBluetoothHeadsetWiring:
-    """The Bluetooth headset setting (this computer's): Off changes nothing; Wait holds the
-    audio that follows each take, through the take's own microphone closing."""
+    """The Bluetooth headset setting (this computer's): Wait, the default, holds the audio that
+    follows each take, through the take's own microphone closing; with no shared headset,
+    nothing is held or wrapped."""
 
     @pytest.fixture
     def played(self, monkeypatch):
         """What Anki's player is asked to play, with the microphone and the speakers one
-        headset."""
+        headset whose profile cannot be read (the fixed wait)."""
         import aqt.sound
 
         from omnia.core.intelligence.speech.audio.headset import (
@@ -1696,6 +1701,7 @@ class TestTheBluetoothHeadsetWiring:
         monkeypatch.setattr(
             HeadsetProbe, "shared", lambda _probe, _mic="": "AeroPhones X2"
         )
+        monkeypatch.setattr(HeadsetProbe, "output", lambda _probe: None)
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         calls: list = []
         monkeypatch.setattr(
@@ -1716,18 +1722,25 @@ class TestTheBluetoothHeadsetWiring:
 
         aqt.sound.av_player.play_tags(clips)
 
-    def test_off_hooks_nothing_and_holds_nothing(self, env, played):
+    def test_with_no_shared_headset_nothing_is_held_or_wrapped(
+        self, env, played, monkeypatch
+    ):
+        from omnia.core.intelligence.speech.audio.headset import HeadsetProbe
+
+        monkeypatch.setattr(HeadsetProbe, "shared", lambda _probe, _mic="": "")
         env.enable()
 
         self._take(env)
         self._play(["card.mp3"])
 
         assert played == [["card.mp3"]]
-        assert env.hooks.reviewer_will_play_question_sounds.count() == 0
+        assert env.hooks.av_player_will_play.count() == 0
         assert "voice_answer.headset" not in env.ctx.web._dynamic
 
-    def test_wait_holds_the_next_audio_after_a_take(self, env, played):
-        env.enable(bluetooth_headset="wait", headset_wait_seconds=0.8)
+    def test_wait_is_the_default_and_holds_the_next_audio_after_a_take(
+        self, env, played
+    ):
+        env.enable()
 
         self._take(env)
         self._play(["card.mp3"])
@@ -1735,6 +1748,8 @@ class TestTheBluetoothHeadsetWiring:
         ((silence, card),) = played
         assert Path(silence).name.startswith("settle-") and card == "card.mp3"
         assert "voice_answer.headset" in env.ctx.web._dynamic
+        # The player's hooks follow the silence, only now there is a shared headset.
+        assert env.hooks.av_player_will_play.count() == 1
 
     def test_the_verdict_puts_the_silence_first_and_is_not_held_twice(
         self, env, played
@@ -1761,4 +1776,5 @@ class TestTheBluetoothHeadsetWiring:
         assert played == [["card.mp3"]]
         assert env.hooks.reviewer_will_play_question_sounds.count() == 0
         assert env.hooks.reviewer_will_end.count() == 0
+        assert env.hooks.av_player_will_play.count() == 0
         assert "voice_answer.headset" not in env.ctx.web._dynamic

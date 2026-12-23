@@ -5,21 +5,24 @@ Such a headset switches to its call profile when its microphone opens and back w
 and whatever plays during a switch loses its start. The Bluetooth headset setting (this
 computer's, ``listening.input_fields``) picks what is done:
 
-* **Off**: nothing, as before. No hook, no wrap: the session does not run.
-* **Wait for the switch**: each time the take's microphone closes (the recorder's and the live
-  stream's ``on_close``), the next audio waits **Wait after each take** from then
+* **Wait for the switch** (the default): each time the take's microphone closes (the recorder's and the live
+  stream's ``on_close``), the next audio waits until the headset is seen back in its music
+  profile, plus a short margin
   (:class:`~omnia.core.intelligence.speech.audio.headset.AudioSettle`): Anki's next clips start
-  after a silence, whoever plays them (the verdict, the side's own sounds, the items said aloud),
-  and the template's own HTML5 audio is held by the page's media watcher.
+  after a silence cut at that moment, whoever plays them (the verdict, the side's own sounds,
+  the items said aloud), and the template's own HTML5 audio is held by the page's media watcher
+  until then. No switch seen, no wait.
 * **Keep the mic open**: one input stream, opened as the session's first card shows and kept
   open (its sound dropped) until the session ends, so the headset stays in its call profile and
   never switches between takes. The first card's audio waits through that one switch the same
-  way. A stream Qt stops (the switch itself can) is opened again, a few times at most.
+  way, until the headset is seen in its call profile. A stream Qt stops (the switch itself can)
+  is opened again, a few times at most.
 
 A session runs from the first side the reviewer shows to ``reviewer_will_end`` (the reviewer
 closing, or Anki going to the deck list), or to the feature switching off (a setting changed):
 whether the microphone and the speakers are one headset is looked up once, as it starts, and
-when they are not, nothing is done.
+when they are not, nothing is done: no wrap of Anki's player, no hook of it, no page script.
+With one, the player's wrap adds nothing until a switch is seen.
 """
 
 from __future__ import annotations
@@ -54,8 +57,8 @@ class HeadsetSession:
     """Runs the Bluetooth headset setting over one review session.
 
     Args:
-        mode: The setting (``wait`` or ``keep_open``; anything else does nothing).
-        wait_s: How long the audio waits after each switch, in seconds.
+        mode: The setting (``wait`` or ``keep_open``; ``""``, the session before the feature
+            is enabled, does nothing).
         microphone: This computer's microphone's name (``""``: the system default), read as a
             session starts.
         settle: Holds the audio after a switch (None: nothing is done).
@@ -69,7 +72,6 @@ class HeadsetSession:
     def __init__(
         self,
         mode: str = "",
-        wait_s: float = 0.0,
         microphone: Callable[[], str] = lambda: "",
         *,
         settle: Optional[AudioSettle] = None,
@@ -80,7 +82,6 @@ class HeadsetSession:
         probe: Optional[HeadsetProbe] = None,
     ) -> None:
         self._mode = mode
-        self._wait_s = wait_s
         self._microphone = microphone
         self._settle = settle if mode in (HEADSET_WAIT, HEADSET_KEEP_OPEN) else None
         self._keeper = keeper if mode == HEADSET_KEEP_OPEN else None
@@ -94,6 +95,8 @@ class HeadsetSession:
         self._reopens = 0
         # Whether the page may still hold the template's audio for this session.
         self._page_held = False
+        if self._settle is not None:
+            self._settle.when_settled(self._page_release)
 
     @classmethod
     def of(
@@ -105,19 +108,17 @@ class HeadsetSession:
         user_files: Path,
     ) -> HeadsetSession:
         """The session ``settings`` ask for, on ``microphone`` (whose ``name`` is read as it
-        starts); with Off, one that does nothing."""
-        mode = str(settings.bluetooth_headset)
-        if mode not in (HEADSET_WAIT, HEADSET_KEEP_OPEN):
-            return cls()
+        starts): Keep the mic open, or else Wait for the switch."""
+        keep = str(settings.bluetooth_headset) == HEADSET_KEEP_OPEN
+        mode = HEADSET_KEEP_OPEN if keep else HEADSET_WAIT
 
         def name() -> str:
             return str(microphone.name)
 
         return cls(
             mode,
-            float(settings.headset_wait_seconds),
             name,
-            settle=AudioSettle(user_files / "voice_answer"),
+            settle=AudioSettle(user_files / "voice_answer", bridge.single_shot),
             keeper=LiveMicInput(device=name) if mode == HEADSET_KEEP_OPEN else None,
             web=web,
             run_js=bridge.eval,
@@ -126,12 +127,13 @@ class HeadsetSession:
 
     @property
     def settle(self) -> Optional[AudioSettle]:
-        """What holds the audio after a switch (None with Off): a feature putting clips in
+        """What holds the audio after a switch (None: no session): a feature putting clips in
         front of a side's sounds asks it for the silence first."""
         return self._settle
 
     def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
-        """``(hook, callback)`` pairs the plugin subscribes with its own (none with Off)."""
+        """``(hook, callback)`` pairs the plugin subscribes with its own (none without a
+        session)."""
         if self._settle is None:
             return []
         return [
@@ -154,10 +156,10 @@ class HeadsetSession:
     def mic_closed(self) -> None:
         """A take's microphone closed: with Wait, the next audio waits for the switch back."""
         if self._mode == HEADSET_WAIT and self.headset and self._settle is not None:
-            self._settle.switched()
+            self._settle.mic_closed()
 
     def page_js(self, _card: Any) -> str:
-        """A side's script: the template's own audio held for what is left of the wait."""
+        """A side's script: the template's own audio held while the headset switches."""
         script = self._settle.page_hold() if self._settle is not None else ""
         self._page_held = self._page_held or bool(script)
         return script
@@ -193,7 +195,6 @@ class HeadsetSession:
             self.headset,
             self._mode,
         )
-        self._settle.wait(self._wait_s)
         self._settle.install()
         if self._web is not None:
             self._web.add_dynamic(
@@ -213,7 +214,7 @@ class HeadsetSession:
             logger.exception("voice_answer: could not keep the microphone open")
             return
         if self._settle is not None:
-            self._settle.switched()
+            self._settle.mic_opened()
 
     def _stopped(self, why: str) -> None:
         """Qt stopped the kept stream (main thread): it is opened again, a few times at most."""
@@ -225,6 +226,12 @@ class HeadsetSession:
     def _reopen(self) -> None:
         if self._running and self.headset:
             self._keep()
+
+    def _page_release(self) -> None:
+        """The headset has switched: the template's plays it held may go."""
+        if self._page_held:
+            self._page_held = False
+            self._run_js(AudioSettle.page_release())
 
     def _drop_page_hold(self) -> None:
         """Drop what the page holds for this session (a new side, or the reviewer closing)."""

@@ -176,7 +176,6 @@ class VoiceAnswerSettings(PersistedModel):
     # noise handling (per note type). New keys (ADR-010): an older build ignores them.
     microphone: str = input_fields.MICROPHONE
     bluetooth_headset: str = input_fields.BLUETOOTH_HEADSET
-    headset_wait_seconds: float = input_fields.HEADSET_WAIT_SECONDS
     noise_handling: str = input_fields.NOISE_HANDLING
     voice_strictness: str = input_fields.VOICE_STRICTNESS
     vad_model: str = input_fields.VAD_MODEL
@@ -912,6 +911,16 @@ class VoiceAnswerSettings(PersistedModel):
         if not isinstance(value, list):
             return []
         return [entry for entry in value if isinstance(entry, dict)]
+
+    # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
+    @validator("bluetooth_headset")  # type: ignore[misc]
+    @classmethod
+    def _known_headset_mode(cls, value: str) -> str:
+        """A Bluetooth headset value this build does not offer (an earlier ``off``) reads as
+        the default, Wait for the switch; the stored value is left as it is."""
+        if value in input_fields.HEADSET_MODES:
+            return value
+        return input_fields.HEADSET_WAIT
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(pre=True)  # type: ignore[misc]

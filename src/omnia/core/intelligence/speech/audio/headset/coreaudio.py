@@ -1,4 +1,4 @@
-"""How each audio device is connected, on macOS: CoreAudio's transport type (:class:`CoreAudio`).
+"""How each audio device is connected, and the speakers' sample rate, on macOS (:class:`CoreAudio`).
 
 Qt says what a device is called and its id (CoreAudio's UID, on macOS) but not how it is
 connected; CoreAudio does (``kAudioDevicePropertyTransportType``): ``blue`` for Bluetooth,
@@ -7,6 +7,11 @@ with the standard library's :mod:`ctypes`, so nothing is vendored and nothing is
 only on macOS: anywhere else, or when a call fails, it knows nothing, and
 :class:`~.shared.SharedHeadset` goes by ids and names instead.
 
+The default output's nominal sample rate (``kAudioDevicePropertyNominalSampleRate``) tells a
+Bluetooth headset's profile: it drops to the call rate while the headset's microphone is open
+(:class:`~.speakers.OutputProfile`). It is read every few milliseconds while a switch is
+watched, so the frameworks are loaded once.
+
 Pure: no ``aqt``/``anki`` import.
 """
 
@@ -14,9 +19,10 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import functools
 import struct
 import sys
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 
@@ -62,6 +68,26 @@ class CoreAudio:
             logger.exception("speech_input: could not read CoreAudio's devices")
             return {}
 
+    @classmethod
+    def default_output(cls) -> Optional[tuple[str, float]]:
+        """The default output's UID and nominal sample rate in Hz (None off macOS, or when
+        CoreAudio cannot be read)."""
+        if sys.platform != "darwin":
+            return None
+        try:
+            audio, foundation = cls._frameworks()
+            device = cls._number(audio, _SYSTEM, "dOut")
+            if not device:
+                return None
+            uid = cls._text(audio, foundation, device, "uid ")
+            rate = cls._rate(audio, device)
+        # Boundary: an output that cannot be read costs the watch (the audio waits a fixed
+        # time), never the caller.
+        except (OSError, AttributeError, ValueError, struct.error):
+            logger.exception("speech_input: could not read the default output")
+            return None
+        return (uid, rate) if uid and rate else None
+
     @staticmethod
     def four_chars(code: int) -> str:
         """A ``UInt32`` four-character code as its characters (``0x626C7565`` is ``"blue"``)."""
@@ -69,8 +95,21 @@ class CoreAudio:
 
     @classmethod
     def _read(cls) -> dict[str, str]:
-        audio = cls._library("CoreAudio")
-        foundation = cls._library("CoreFoundation")
+        audio, foundation = cls._frameworks()
+        found: dict[str, str] = {}
+        for device in cls._devices(audio):
+            uid = cls._text(audio, foundation, device, "uid ")
+            transport = cls._number(audio, device, "tran")
+            if uid and transport is not None:
+                found[uid] = cls.four_chars(transport)
+        return found
+
+    @staticmethod
+    @functools.cache
+    def _frameworks() -> tuple[Any, Any]:
+        """CoreAudio and CoreFoundation, loaded and typed once."""
+        audio = CoreAudio._library("CoreAudio")
+        foundation = CoreAudio._library("CoreFoundation")
         audio.AudioObjectGetPropertyDataSize.restype = ctypes.c_int32
         audio.AudioObjectGetPropertyData.restype = ctypes.c_int32
         foundation.CFStringGetCString.restype = ctypes.c_bool
@@ -81,13 +120,7 @@ class CoreAudio:
             ctypes.c_uint32,
         )
         foundation.CFRelease.argtypes = (ctypes.c_void_p,)
-        found: dict[str, str] = {}
-        for device in cls._devices(audio):
-            uid = cls._text(audio, foundation, device, "uid ")
-            transport = cls._number(audio, device, "tran")
-            if uid and transport is not None:
-                found[uid] = cls.four_chars(transport)
-        return found
+        return audio, foundation
 
     @staticmethod
     def _library(name: str) -> Any:
@@ -133,6 +166,23 @@ class CoreAudio:
         ):
             return None
         return int(value.value)
+
+    @classmethod
+    def _rate(cls, audio: Any, device: int) -> float:
+        """``device``'s nominal sample rate in Hz (0: it has none)."""
+        value = ctypes.c_double(0.0)
+        size = ctypes.c_uint32(ctypes.sizeof(value))
+        address = cls._address("nsrt")
+        if audio.AudioObjectGetPropertyData(
+            device,
+            ctypes.byref(address),
+            0,
+            None,
+            ctypes.byref(size),
+            ctypes.byref(value),
+        ):
+            return 0.0
+        return float(value.value)
 
     @classmethod
     def _text(cls, audio: Any, foundation: Any, device: int, selector: str) -> str:

@@ -271,3 +271,41 @@ class TestTheHold:
 
     def test_its_limit_is_in_milliseconds(self):
         assert MediaWatch.hold_script(3.25).endswith("hold(3250);")
+
+    def test_the_plays_wait_until_every_holder_lets_go(self, run_in_page):
+        # A verdict said after a headset's switch: the switch ends first, then the verdict.
+        held, released = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(300, "audio_settle"),
+            MediaWatch.hold_script(3.5),
+            "named('word').play();",
+            MediaWatch.release_script("audio_settle"),
+            "out.push(started.slice());",
+            MediaWatch.release_script(),
+            "out.push(started.slice());",
+        )
+
+        assert (held, released) == ([], ["word"])
+
+    def test_a_holders_own_timeout_lets_go_of_its_hold_only(self, run_in_page):
+        (held,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(300, "audio_settle"),
+            MediaWatch.hold_script(3.5),
+            "named('word').play();",
+            # Only the verdict's timer is due; the headset still holds.
+            "timers[1](); out.push(started.slice());",
+        )
+
+        assert held == []
+
+    def test_a_named_hold_and_its_release_name_their_holder(self):
+        assert MediaWatch.hold_script(1, "audio_settle").endswith(
+            'hold(1000, "audio_settle");'
+        )
+        assert MediaWatch.release_script("audio_settle") == (
+            "if (window.__omniaMediaWatch) "
+            '{ window.__omniaMediaWatch.release("audio_settle"); }'
+        )

@@ -7,9 +7,14 @@ to do about it; this is what it is built with:
 
 - ``shared``: whether a microphone and the speakers are one Bluetooth headset
   (:class:`SharedHeadset`, over :class:`AudioEndpoint`; pure).
-- ``coreaudio``: how each device is connected, on macOS (:class:`CoreAudio`, ``ctypes``).
-- ``probe``: this computer's devices read through Qt, and the headset they share
-  (:class:`HeadsetProbe`).
+- ``coreaudio``: how each device is connected, and the speakers' sample rate, on macOS
+  (:class:`CoreAudio`, ``ctypes``).
+- ``probe``: this computer's devices read through Qt, the headset they share, and what the
+  speakers are doing now (:class:`HeadsetProbe`).
+- ``speakers``: whether the speakers are in their music or their call profile
+  (:class:`OutputProfile`, over :class:`OutputState`; pure).
+- ``switch``: when the audio held over one switch may play: seen over plus a margin, at most
+  five minutes, never when no switch is seen (:class:`ProfileSwitch`; pure).
 - ``settle``: the audio that follows a switch, held until it is over (:class:`AudioSettle`).
 """
 
@@ -23,12 +28,26 @@ from omnia.core.intelligence.speech.audio.headset.shared import (
     AudioEndpoint,
     SharedHeadset,
 )
+from omnia.core.intelligence.speech.audio.headset.speakers import (
+    CALL,
+    ELSEWHERE,
+    MUSIC,
+    OutputProfile,
+    OutputState,
+)
+from omnia.core.intelligence.speech.audio.headset.switch import ProfileSwitch
 
 __all__ = [
     "BLUETOOTH_TRANSPORTS",
+    "CALL",
+    "ELSEWHERE",
+    "MUSIC",
     "AudioEndpoint",
     "AudioSettle",
     "CoreAudio",
     "HeadsetProbe",
+    "OutputProfile",
+    "OutputState",
+    "ProfileSwitch",
     "SharedHeadset",
 ]

@@ -351,17 +351,17 @@ Cả ba nằm trong **Nghe**, ngay trên **Cách bắt đầu ghi âm**.
     **Cách khắc phục**. Hãy xem thanh mức âm đầu vào của nó trong cài đặt âm thanh của hệ thống.
     Tai nghe Bluetooth đang kết nối cả với điện thoại (multipoint), hoặc bật Speak-to-Chat, có
     thể không gửi gì: ngắt kết nối nó khỏi điện thoại, hoặc tắt các tính năng đó.
-- **Tai nghe Bluetooth**, ngay dưới **Micro** (mặc định *Tắt*)<!-- setting: voice_answer.bluetooth_headset -->:
+- **Tai nghe Bluetooth**, ngay dưới **Micro** (mặc định *Chờ chuyển xong*)<!-- setting: voice_answer.bluetooth_headset -->:
   Voice Answer làm gì khi micro và loa của bạn là cùng một tai nghe Bluetooth. Tai nghe như vậy
   chuyển sang chế độ gọi khi micro của nó mở và chuyển lại khi micro đóng; mỗi lần chuyển mất
-  khoảng một giây và làm mất phần đầu của âm thanh đang phát lúc đó (*"Correct"* nghe thành
+  từ một tới vài giây và làm mất phần đầu của âm thanh đang phát lúc đó (*"Correct"* nghe thành
   *"…rect"*). Dòng bên dưới cho biết lúc này micro và loa của bạn có phải là một tai nghe không:
   nếu là hai thiết bị, không có gì được làm, dù bạn chọn gì. Giống **Micro**, mục này thuộc về
   máy tính này.
   - *Chờ chuyển xong*: sau mỗi câu trả lời, âm thanh tiếp theo (kết quả, audio của thẻ, các mục
-    được đọc) chờ tới khi tai nghe đã chuyển lại. **Chờ sau mỗi lần nói**, ngay dưới, đặt thời
-    gian chờ (mặc định 0,8 giây)<!-- setting: voice_answer.headset_wait_seconds -->: tăng lên nếu
-    từ đầu tiên vẫn bị mất. Hãy chọn khi bạn ôn xa máy tính, nơi micro của máy không nghe được bạn.
+    được đọc) tự chờ tới khi tai nghe trở lại chất lượng đầy đủ, rồi phát ngay lúc đó: không có
+    gì phải chỉnh. Nếu tai nghe không chuyển, không có gì phải chờ, nên cứ để nguyên lựa chọn
+    này. Nó hợp khi bạn ôn xa máy tính, nơi micro của máy không nghe được bạn.
   - *Giữ micro mở*: micro mở từ thẻ đầu tiên cho tới khi bạn rời màn hình ôn, nên tai nghe không
     chuyển qua lại giữa các câu trả lời, và mọi âm thanh nghe như cuộc gọi trong lúc đó. Hãy chọn
     khi một âm thanh ổn định quan trọng với bạn hơn chất lượng đầy đủ.
@@ -677,8 +677,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở
-  **Micro** để tai nghe chỉ dùng để nghe, hoặc, khi bạn cần micro của tai nghe, đặt **Tai nghe
-  Bluetooth** thành *Chờ chuyển xong* để âm thanh phát sau mỗi câu trả lời không bị mất.
+  **Micro** để tai nghe chỉ dùng để nghe, hoặc, khi bạn cần micro của tai nghe, giữ **Tai nghe
+  Bluetooth** ở *Chờ chuyển xong* (mặc định) để âm thanh phát sau mỗi câu trả lời không bị mất.
 - **Tai nghe Bluetooth kết nối với hai thiết bị** (multipoint, điện thoại và máy tính này) hoặc
   bật Speak-to-Chat có thể không gửi âm thanh nào: khi đó Voice Answer báo như vậy và đề nghị
   micro có sẵn của máy. **Kiểm tra mức âm…** dưới **Micro** cho bạn biết trước khi ôn.
@@ -763,7 +763,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Xem các chấm sau **Đang nghe…**: ít chấm, đặt **Độ to cần khi trả lời** thành *Cao* hoặc lại gần hơn; đầy chấm kèm *chưa giống giọng nói*, hạ **Độ khắt khe với giọng nói**. Hoặc tăng **Chờ bạn bắt đầu nói**. |
 | Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Cách xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
 | Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
-| Với tai nghe Bluetooth, phần đầu của kết quả hoặc audio của thẻ bị mất sau khi bạn trả lời | Tai nghe đang chuyển lại từ chế độ gọi. Đặt **Tai nghe Bluetooth** thành *Chờ chuyển xong*, và tăng **Chờ sau mỗi lần nói** nếu vẫn bị mất. |
+| Với tai nghe Bluetooth, phần đầu của kết quả hoặc audio của thẻ bị mất sau khi bạn trả lời | Tai nghe đang chuyển lại từ chế độ gọi. Kiểm tra **Tai nghe Bluetooth** đang ở *Chờ chuyển xong* và dòng bên dưới có tên tai nghe của bạn. Nếu vẫn bị mất, chọn *Giữ micro mở*. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer đang tắt cho thẻ này"* | Thẻ, hoặc note type của nó, đang bị tắt ở **Note type / thẻ**. Mở nó ở đó và bật lại bằng biểu tượng **Bật/Tắt** của nó. |
 | Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |

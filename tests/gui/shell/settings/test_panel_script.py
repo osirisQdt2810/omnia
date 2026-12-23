@@ -356,8 +356,6 @@ class TestTheShippedPanel:
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
-            # Bluetooth headset is Off: Wait's own row waits under it.
-            "headset_wait_seconds",
             # Noise handling is Standard: Robust's and Neural's rows wait under it.
             "voice_strictness",
             "vad_model",
@@ -1112,9 +1110,8 @@ _HEADSET_ROW = (
 
 
 class TestTheBluetoothHeadsetTabs:
-    """Under Microphone, at its level: Off | Wait for the switch | Keep the mic open, as tabs;
-    Wait after each take one level under it, shown only on Wait; a muted line about the
-    devices under it."""
+    """Under Microphone, at its level: Wait for the switch | Keep the mic open, as tabs, with
+    nothing to set under either; a muted line about the devices under it."""
 
     @pytest.fixture
     def pane(self) -> dict:
@@ -1135,14 +1132,13 @@ class TestTheBluetoothHeadsetTabs:
         )
 
         at = keys.index("microphone")
-        assert keys[at : at + 4] == [
+        assert keys[at : at + 3] == [
             "microphone",
             "bluetooth_headset",
-            "headset_wait_seconds",
             "noise_handling",
         ]
 
-    def test_it_is_three_tabs(self, run_in_page, pane):
+    def test_it_is_two_tabs_waiting_by_default(self, run_in_page, pane):
         (drawn,) = run_in_page(
             _PAGE,
             _script(),
@@ -1157,20 +1153,18 @@ class TestTheBluetoothHeadsetTabs:
 
         assert drawn["control"] == "segmented" and drawn["cards"] is False
         assert drawn["tabs"] == [
-            ["Off", "true"],
-            ["Wait for the switch", "false"],
+            ["Wait for the switch", "true"],
             ["Keep the mic open", "false"],
         ]
 
     def test_each_tab_is_saved(self, run_in_page, pane):
-        wait, keep, off = run_in_page(
+        keep, wait = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _open(pane),
             _HEADSET_ROW,
             "fire(tab(1), 'click'); saveNow(); out.push(saves().pop());",
-            "fire(tab(2), 'click'); saveNow(); out.push(saves().pop());",
             "fire(tab(0), 'click'); saveNow(); out.push(saves().pop());",
         )
 
@@ -1178,13 +1172,11 @@ class TestTheBluetoothHeadsetTabs:
             values = json.loads(message[len("omnia:") :])["data"]["values"]
             return values["bluetooth_headset"]
 
-        assert (saved(wait), saved(keep), saved(off)) == ("wait", "keep_open", "off")
+        assert (saved(keep), saved(wait)) == ("keep_open", "wait")
 
-    def test_wait_after_each_take_shows_only_under_wait_one_level_deeper(
-        self, run_in_page, pane
-    ):
+    def test_no_tab_shows_a_row_of_its_own(self, run_in_page, pane):
         keys = [field["key"] for field in pane["fields"]]
-        off, wait, keep = run_in_page(
+        wait, keep = run_in_page(
             _PAGE,
             _script(),
             _READ,
@@ -1192,18 +1184,11 @@ class TestTheBluetoothHeadsetTabs:
             _HEADSET_ROW,
             "out.push(rows());",
             "fire(tab(1), 'click'); out.push(rows());",
-            "fire(tab(2), 'click'); out.push(rows());",
         )
 
-        def seen(drawn: list, key: str) -> tuple:
-            shown = drawn[keys.index(key)]
-            return shown["hidden"], shown["depth"], shown["child"]
-
-        assert seen(wait, "bluetooth_headset") == seen(wait, "microphone")
-        headset_depth = seen(wait, "bluetooth_headset")[1]
-        assert seen(wait, "headset_wait_seconds") == (False, headset_depth + 1, True)
-        assert seen(off, "headset_wait_seconds")[0] is True
-        assert seen(keep, "headset_wait_seconds")[0] is True
+        # Wait for the switch waits on its own: switching tabs shows or hides nothing.
+        assert "headset_wait_seconds" not in keys
+        assert wait == keep
 
     def test_its_line_is_drawn_under_it(self, run_in_page, pane):
         line = (

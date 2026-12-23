@@ -6028,3 +6028,28 @@ The switch is a property of the machine, not of any feature. Holding at the one 
 - Each player waits on its own: rejected — five owners today, more later, each easy to forget.
 - A fixed `apad`/silence in mpv's config: rejected — it pads every clip all the time, including when no microphone was open, and does not reach HTML5 audio.
 - Only "Keep the mic open": rejected as the only choice — it trades the whole session's sound quality, which the learner did not want by default.
+
+## ADR-133: The headset settle ends when the output is back in its music profile (amends ADR-132)
+
+**Date:** 2026-12-23
+**Status:** Accepted (amends ADR-132)
+
+### Context
+ADR-132 held the clips after a take for a fixed, learner-set time ("Wait after each take", 0.8 s). Measured on a Bluetooth headset that is mic and speakers, the output returns to its music profile 2.3–2.4 s after the mic closes, so the fixed 0.8 s ended about 1.5 s too early; and a value the learner must tune by ear is a setting nobody can set right. The learner asked for no setting, and for "Off" to go once waiting costs nothing when nothing switches.
+
+### Decision
+- The hold ends when the output is observed back in its music profile, plus a 0.3 s margin, with a 5-minute hard cap. macOS reads CoreAudio's nominal sample rate (44.1/48 kHz music, 8/16/24 kHz call); Windows and Linux read Qt's default output (Stereo vs Hands-Free endpoint; `bluez` `a2dp_sink` vs `headset_head_unit`). A 25 ms one-shot Qt timer polls; a read costs ~0.07 ms.
+- No switch seen: no hold. Output unreadable: a fixed 0.8 s, logged once. Output becomes another device: the hold ends at once.
+- Anki's player is handed one capped silence in front of its clips, cut when the hold ends (`anki_compat.drop_audio`). The media watcher holds per named holder and releases only when every holder has let go.
+- "Wait after each take" and the Off choice are removed; Wait is the default and a stored `off` reads as Wait. Without a shared headset there is no wrap, no `av_player_*` hook and no page script.
+
+### Rationale
+The switch is observable, so waiting exactly as long as it lasts beats guessing a constant, and removing the guess removes the setting.
+
+### Consequences
+- (+) Clips start as soon as the headset is back; no tuning.
+- (−) Windows and Linux detection is unit-tested on endpoint timelines only, not yet on a real machine.
+- (−) Whether the headset's own buffer clips the first instant after the rate returns is covered only by the 0.3 s margin.
+
+### Alternatives considered
+- Keep the fixed wait as a setting: rejected — measured wrong by 1.5 s on the learner's headset, and not something a learner can tune.

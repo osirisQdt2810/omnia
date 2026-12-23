@@ -8,6 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
 
+import pytest
+
 from omnia.plugins.reviewing.voice_answer.cards.spoken_verdict import (
     SpokenVerdictSetup,
 )
@@ -324,15 +326,27 @@ class TestAHeadsetSwitchingBack:
         def __call__(self) -> float:
             return self.now
 
+    @pytest.fixture(autouse=True)
+    def _no_wrap(self, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        monkeypatch.setattr(anki_compat, "wrap_audio_play", lambda *_a: None)
+        monkeypatch.setattr(anki_compat, "subscribe_hook", lambda *_a: None)
+
     def _held(self, tmp_path, run_js=None):
         from omnia.core.intelligence.speech.audio.headset import AudioSettle
 
         clock = self._Clock()
+        # Speakers it cannot read: the fixed wait (0.8 s), so the numbers below are known.
         settle = AudioSettle(
-            tmp_path / "settle", clock=clock, tag=lambda path: ("tag", Path(path).name)
+            tmp_path / "settle",
+            lambda _ms, _then: None,
+            output=lambda: None,
+            clock=clock,
+            tag=lambda path: ("tag", Path(path).name),
         )
-        settle.wait(0.8)
-        settle.switched()
+        settle.install()
+        settle.mic_closed()
         announcer = VerdictAnnouncer(
             lambda card: _short("pounced"),
             lambda card: SpokenVerdictSetup(say=True, pause_s=1.0),
@@ -349,7 +363,7 @@ class TestAHeadsetSwitchingBack:
 
         announcer.answer_sounds(_CARD, sounds)
 
-        assert sounds[0] == ("tag", "settle-800ms.wav")
+        assert sounds[0] == ("tag", "settle-300s.wav")
         assert sounds[2] == ("tag", "silence-1000ms.wav") and sounds[3] == "card-audio"
         # The player's own wrap sees it held already: nothing more goes in front.
         assert settle.settled(sounds) is sounds
@@ -381,7 +395,6 @@ class TestAHeadsetSwitchingBack:
 
     def test_once_settled_nothing_goes_first(self, tmp_path):
         announcer, settle = self._held(tmp_path)
-        settle.wait(0)
         settle.uninstall()
         sounds = ["card-audio"]
 

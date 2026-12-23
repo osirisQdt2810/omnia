@@ -31,8 +31,8 @@
  *     every new side, so a still-playing element must re-assert busy and a clean side must not
  *     inherit a stale one.
  *   - The hold (MediaWatch.hold_script): while window.__omniaHoldMedia is set, a play() the
- *     template asks for is deferred, in order, until release() (or the hold's own safety
- *     timeout), so something Anki's player says first (Voice Answer's spoken verdict and its
+ *     template asks for is deferred, in order, until every holder has called release(who)
+ *     (or its hold's own safety timeout), so something Anki's player says first (Voice Answer's spoken verdict and its
  *     pause) is not talked over by the card's own audio. An element that starts by itself
  *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
  *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
@@ -162,35 +162,48 @@
       return origPlay.apply(this, arguments);
     };
     W.deferred = [];
-    W.holdTimer = null;
-    W.holdUntil = 0;
-    // Hold the template's plays for at most `ms` (the safety: a card never stays silent). Two
-    // holders (a spoken verdict, a headset switching back) never cut each other short: a hold
-    // that would end sooner than the one running leaves it as it is.
-    W.hold = function (ms) {
+    // Who holds the template's plays, by name ("" when unnamed), each for at most its own
+    // `until` (the safety: a card never stays silent). The plays go once every holder has let
+    // go, so two holders (a spoken verdict, a headset switching back) never cut each other
+    // short; and one holder's hold that would end sooner than its running one leaves it as it is.
+    W.holds = {};
+    W.hold = function (ms, who) {
+      who = who || "";
       window.__omniaHoldMedia = true;
       var until = Date.now() + ms;
-      if (W.holdTimer && until <= W.holdUntil) {
+      var held = W.holds[who];
+      if (held && until <= held.until) {
         return;
       }
-      if (W.holdTimer) {
-        clearTimeout(W.holdTimer);
+      if (held) {
+        clearTimeout(held.timer);
       }
-      W.holdUntil = until;
-      W.holdTimer = setTimeout(W.release, ms);
+      W.holds[who] = {
+        until: until,
+        timer: setTimeout(function () {
+          W.release(who);
+        }, ms),
+      };
     };
-    // End the hold; what was held is handed over, in the order it was asked for.
+    // End every hold; what was held is handed over, in the order it was asked for.
     function unhold() {
       window.__omniaHoldMedia = false;
-      if (W.holdTimer) {
-        clearTimeout(W.holdTimer);
-        W.holdTimer = null;
-      }
-      W.holdUntil = 0;
+      Object.keys(W.holds).forEach(function (who) {
+        clearTimeout(W.holds[who].timer);
+      });
+      W.holds = {};
       return W.deferred.splice(0, W.deferred.length);
     }
-    // Let the held plays go, in the order they were asked for.
-    W.release = function () {
+    // `who` lets go; once no holder is left, the held plays go, in the order they were asked.
+    W.release = function (who) {
+      who = who || "";
+      if (W.holds[who]) {
+        clearTimeout(W.holds[who].timer);
+        delete W.holds[who];
+      }
+      if (Object.keys(W.holds).length) {
+        return;
+      }
       unhold().forEach(function (held) {
         held.start();
       });

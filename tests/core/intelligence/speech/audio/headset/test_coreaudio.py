@@ -21,6 +21,7 @@ class TestTheTransports:
     ):
         monkeypatch.setattr(sys, "platform", "darwin")
         monkeypatch.setattr(module.ctypes.util, "find_library", lambda _name: None)
+        CoreAudio._frameworks.cache_clear()
 
         assert CoreAudio.transports() == {}
 
@@ -31,6 +32,28 @@ class TestTheTransports:
         # A runner may have no audio device at all; each one it has reads as four characters.
         assert all(isinstance(uid, str) and uid for uid in found)
         assert all(len(transport) == 4 for transport in found.values())
+
+
+class TestTheDefaultOutput:
+    def test_off_macos_it_knows_nothing(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "linux")
+
+        assert CoreAudio.default_output() is None
+
+    def test_a_framework_that_cannot_be_loaded_tells_nothing(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "darwin")
+        monkeypatch.setattr(module.ctypes.util, "find_library", lambda _name: None)
+        CoreAudio._frameworks.cache_clear()
+
+        assert CoreAudio.default_output() is None
+
+    @pytest.mark.skipif(sys.platform != "darwin", reason="CoreAudio is macOS's")
+    def test_on_macos_it_is_a_uid_and_a_rate(self):
+        CoreAudio._frameworks.cache_clear()
+        read = CoreAudio.default_output()
+
+        # A runner may have no output at all; one it has reads as a UID and a rate in Hz.
+        assert read is None or (read[0] and read[1] > 0)
 
 
 class TestFourCharacterCodes:

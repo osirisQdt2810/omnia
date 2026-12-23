@@ -42,6 +42,20 @@ def replace_audio_queue(tags: list) -> None:
     av_player._enqueued = list(tags)
 
 
+def drop_audio(tag: Any, playing: bool = False) -> None:
+    """Take ``tag`` out of what ``av_player`` plays: out of its queue, and stopped when it is
+    the clip ``playing`` now, so the next one starts (its ``av_player_did_end_playing`` fires
+    as for any clip that ends)."""
+    from aqt.sound import av_player
+
+    queued = getattr(av_player, "_enqueued", None)
+    if isinstance(queued, list):
+        queued[:] = [each for each in queued if each is not tag]
+    current = getattr(av_player, "current_player", None)
+    if playing and current is not None:
+        current.stop()
+
+
 def set_mpv_speed(rate: float) -> bool:
     """Set the playback speed of every ``[sound:]`` clip Anki plays from now on.
 
