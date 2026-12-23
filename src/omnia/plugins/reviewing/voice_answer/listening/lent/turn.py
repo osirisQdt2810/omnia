@@ -55,6 +55,7 @@ from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
+from omnia.plugins.reviewing.voice_answer.matching.judging import Judgement
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 
 logger = get_logger("voice_answer")
@@ -262,7 +263,7 @@ class LentTurn:
         )
         verdict = VerdictJudge().judge(result)
         right = verdict == CORRECT
-        if report is None or report.grade_score is None:
+        if report is None or Judgement.of(report).correctness is None:
             score = 1.0 if right else 0.0
         else:
             spoken = CoverageGrader.from_settings(self._settings).model()

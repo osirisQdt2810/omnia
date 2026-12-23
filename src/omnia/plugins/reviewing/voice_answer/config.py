@@ -53,6 +53,9 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     overlap,
 )
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud import (
+    fields as aloud_fields,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -470,28 +473,31 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
     # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
-    # both modes share), then what moves on (the items, "done" too) and speaking aloud with them.
+    # both modes share; then Voice | Keyboard), then what moves on (the items, "done" too) and
+    # speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
     done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
-    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
-    # keys (ADR-010): an older build ignores them and listens.
-    done_answer_by: str = back_fields.ANSWER_BY
-    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
     done_sensitivity: str = back_fields.SENSITIVITY
     done_idle_minutes: int = back_fields.IDLE_MINUTES
+    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
+    # keys (ADR-010): an older build ignores them and listens.
+    done_answer_by: str = back_fields.ANSWER_BY
+    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_items: list[Any] = back_fields.ITEMS
+    # A new key (ADR-010): an older build ignores it and leaves the items' blocks shown.
+    done_hide_items: bool = back_fields.HIDE_ITEMS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
-    done_aloud: bool = back_fields.ALOUD
-    done_aloud_ask: bool = back_fields.ASK
-    done_aloud_ask_pause_seconds: float = back_fields.ASK_PAUSE
-    done_aloud_result: bool = back_fields.RESULT
-    done_aloud_make_sounds: bool = back_fields.MAKE_SOUNDS
+    done_aloud: bool = aloud_fields.ALOUD
+    done_aloud_ask: bool = aloud_fields.ASK
+    done_aloud_ask_pause_seconds: float = aloud_fields.ASK_PAUSE
+    done_aloud_result: bool = aloud_fields.RESULT
+    done_aloud_make_sounds: bool = aloud_fields.MAKE_SOUNDS
 
     # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,
@@ -589,25 +595,7 @@ class VoiceAnswerSettings(PersistedModel):
         section=_KEY_PHRASES,
         requires=WITH_KEY_PHRASES,
         shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
-        description=Help(
-            what=Text(
-                "How much of a key phrase you must say for it to count.",
-                "Bạn phải nói được bao nhiêu phần của một cụm từ khóa thì nó mới được "
-                "tính.",
-            ),
-            why=Text(
-                "A phrase said with a word missing can still count.",
-                "Cụm từ nói thiếu một từ vẫn có thể được tính.",
-            ),
-            example=Text(
-                "0.6: two words of three.",
-                "0.6: hai trên ba từ.",
-            ),
-            details=Text(
-                "Word forms match unless Reduce words to their stem is off.",
-                "Các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ gốc.",
-            ),
-        ),
+        description=match_fields.PHRASE_HELP,
     )
     semantic_check: bool = Field(
         False,
@@ -616,35 +604,7 @@ class VoiceAnswerSettings(PersistedModel):
         section=_KEY_PHRASES,
         requires=WITH_KEY_PHRASES,
         shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
-        description=Help(
-            what=Text(
-                "Also counts a key phrase said in other words.",
-                "Tính cả cụm từ khóa được nói theo cách khác.",
-            ),
-            why=Text(
-                "A paraphrase shows you know the idea; it also shows how close your "
-                "answer's meaning is to the model answer.",
-                "Nói theo cách khác cho thấy bạn hiểu ý; nó cũng cho thấy nghĩa câu "
-                "trả lời của bạn gần với đáp án mẫu tới đâu.",
-            ),
-            example=Text(
-                "“over time” for “in the long run”.",
-                "“over time” cho “in the long run”.",
-            ),
-            details=Text(
-                "Uses Voice Answer's Sentence embedding model, chosen just below once "
-                "this is on (Omnia's default until you pick one). It lists the models "
-                "installed on your endpoints, such as omnia-infer on this computer.",
-                "Dùng model nhúng câu (sentence embedding) của Voice Answer, chọn "
-                "ngay bên dưới khi mục này được bật (mặc định của Omnia cho tới khi "
-                "bạn chọn). Danh sách gồm các model đã cài trên endpoint của bạn, như "
-                "omnia-infer trên máy tính này.",
-            ),
-            watch_out=Text(
-                "MiniLM reads English only; a multilingual model reads every language.",
-                "MiniLM chỉ đọc tiếng Anh; model đa ngôn ngữ đọc được mọi ngôn ngữ.",
-            ),
-        ),
+        description=match_fields.MEANING_HELP,
     )
     semantic_threshold: float = Field(
         0.6,
@@ -657,18 +617,7 @@ class VoiceAnswerSettings(PersistedModel):
         format="percent",
         section=_KEY_PHRASES,
         requires="semantic_check",
-        description=Help(
-            what=Text(
-                "How close in meaning a missed phrase must be to count as paraphrased.",
-                "Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói "
-                "theo cách khác.",
-            ),
-            why=Text(
-                "Higher accepts only close paraphrases; lower accepts looser ones.",
-                "Cao hơn chỉ nhận cách nói gần nghĩa; thấp hơn nhận cả cách nói lỏng "
-                "hơn.",
-            ),
-        ),
+        description=match_fields.MEANING_CLOSE_HELP,
     )
     # Grade spoken answers, after the matching it grades by; the spoken score and the grade
     # bands below are its children (TODO 52). The key keeps its first name (ADR-010); only its
@@ -750,13 +699,13 @@ class VoiceAnswerSettings(PersistedModel):
         bands=grading.CoverageGrader.BANDS,
         description=Help(
             what=Text(
-                "Graded from the card's key phrases you said, else from how closely "
-                "you said a short answer (up to 15 words), on speaking, typing-box "
+                "Graded from the answer's one judgement: its key phrases you said or "
+                "how closely you said it, whichever is higher, on speaking, typing-box "
                 "and choice cards alike; no AI model decides the grade.",
-                "Điểm được chấm theo các cụm từ khóa của thẻ mà bạn đã nói, nếu không "
-                "có thì theo mức bạn nói khớp một đáp án ngắn (tối đa 15 từ), ở thẻ "
-                "nói, thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết "
-                "định điểm.",
+                "Điểm được chấm theo cùng một cách chấm câu trả lời: các cụm từ khóa "
+                "bạn đã nói hoặc mức bạn nói khớp đáp án, lấy mức cao hơn, ở thẻ nói, "
+                "thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết định "
+                "điểm.",
             ),
             why=Text(
                 "Three marks split the spoken score into four bands: Again, Hard, "
@@ -777,8 +726,8 @@ class VoiceAnswerSettings(PersistedModel):
                 ),
             ),
             watch_out=Text(
-                "A long answer without key phrases is not graded.",
-                "Đáp án dài mà không có cụm từ khóa thì không được chấm.",
+                "An answer in a language written without spaces is not graded.",
+                "Câu trả lời bằng ngôn ngữ viết không có dấu cách thì không được chấm.",
             ),
         ),
     )

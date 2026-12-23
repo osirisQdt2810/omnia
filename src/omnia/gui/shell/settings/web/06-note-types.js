@@ -29,17 +29,18 @@
    * (`note-type` `unlisted`), says whether the feature runs on the note types it lists nothing
    * for: off, it runs only on the ones listed (and their cards), with Undo in the toast.
    *
-   * Nothing here saves as it changes: Save for this note type / card (or Ctrl+S / ⌘S) keeps a
-   * full copy of the values on screen, with Undo in the toast (enabled at once for one not saved
-   * yet, so a Save pins the defaults); Discard draws the stored ones again, in view mode; Back
-   * to default leaves the mode. Unsaved changes hold the pane (`noteTypeHeld`), as a framed
-   * page's do. A feature that keeps a page of its own for its note types (Memory Stages) has no
-   * button: that page lists them.
+   * While it is edited, each change is saved as the feature's own form saves (05-apply's
+   * `autoApply`): half a second after the last one (Ctrl+S / ⌘S at once), a full copy of the
+   * values on screen, with Undo in the toast and a refusal said under the pane's header. There
+   * is no Save button: a scope not stored yet is stored by its first change, and Reset to
+   * default is a change like any other. Back to default leaves the mode; leaving it, the pane
+   * or the language first saves what was still waiting (`noteTypeHeld`). A feature that keeps a
+   * page of its own for its note types (Memory Stages) has no button: that page lists them.
    */
 
   // The note type open in a pane: the feature's id, its pane, the note type, the payload the
-  // form was drawn from, the form, its preview, whether it is being edited (else viewed), and
-  // the values it opened with (Save follows a change).
+  // form was drawn from, the form, its preview, whether it is being edited (else viewed), the
+  // values last saved (or opened with), and while edited what saves it as it changes.
   let noteType = null;
   // The open popover of a Note types button: the button, the feature's id, its popup layer.
   let ntPopover = null;
@@ -320,10 +321,7 @@
    * @param {boolean} editing Edit mode, else view mode.
    */
   function enterNoteType(id, noteTypeId, card, editing) {
-    if (noteType && noteTypeDirty()) {
-      holdNoteType();
-      return;
-    }
+    flushNoteType();
     const open = function () {
       send("note-type", {id: id, action: "open", noteType: noteTypeId, card: card},
         function (payload) {
@@ -465,8 +463,11 @@
     closeCopy();
     if (noteType && noteType.pane !== pane) {
       leaveNoteType();
-    } else if (noteType && noteType.preview) {
-      noteType.preview.stop();  // drawn again, with the form
+    } else if (noteType) {
+      stopSaving(noteType);  // drawn again, with the form; what it saves from is new
+      if (noteType.preview) {
+        noteType.preview.stop();
+      }
     }
     const fields = payload.fields || [];
     // Drawn again on the same pane: this computer's settings it already saved still count.
@@ -535,16 +536,66 @@
     // A scope with nothing of its own yet is customised; one stored is edited.
     banner.querySelector(".omnia-nt-start-edit").textContent = payload.stored
       ? t("Edit", "Sửa") : t("Customise", "Tùy chỉnh");
-    const save = banner.querySelector(".omnia-nt-save");
-    save.textContent = noteType.card ? t("Save for this card", "Lưu cho thẻ này") : t(
-      "Save for this note type", "Lưu cho note type này"
-    );
-    save.hidden = !editing;
-    banner.querySelector(".omnia-nt-discard").hidden = !editing;
     showOffNote(banner, payload);
     banner.querySelector(".omnia-nt-start-edit").hidden = editing;
     refuse(pane, "");
+    if (editing) {
+      noteType.apply = saveAsItChanges(noteType);
+    }
     followNoteType();
+  }
+
+  /**
+   * Keep the note type or card being edited saved as it changes (05-apply's `autoApply`):
+   * its values on screen, this computer's rows aside, from what it was last saved with.
+   * @param {!Object} open The note type open in a pane, in edit mode.
+   * @return {!Object} The applier.
+   */
+  function saveAsItChanges(open) {
+    return autoApply(open.form, {
+      values: function () { return scopeValues(open); },
+      since: open.loaded,
+      save: function (values, done) {
+        send("note-type", {id: open.id, action: "save", noteType: open.noteTypeId,
+                           card: open.card, values: values}, function (res) {
+          if (!res || res.error) {
+            done((res && res.error) || t("Not saved.", "Chưa lưu."));
+            return;
+          }
+          setNoteTypeCount(open.id, res.count);
+          open.payload.stored = true;
+          open.savedAs = res.saved;
+          done("");
+        });
+      },
+      saved: function (before, after) {
+        open.loaded = JSON.stringify(after);
+        refuse(open.pane, "");
+        toast(t("Saved for {name}", "Đã lưu cho {name}", {name: open.savedAs || open.name}),
+          function () { undoNoteType(open.id, open.noteTypeId, open.card); });
+      },
+      refused: function (reason) {
+        refuse(open.pane, reason);
+      },
+    });
+  }
+
+  /**
+   * Stop saving `open` as it changes (it is drawn again, or left).
+   * @param {!Object} open
+   */
+  function stopSaving(open) {
+    if (open.apply) {
+      open.apply.stop();
+      open.apply = null;
+    }
+  }
+
+  /** Save now what the note type being edited still waits to save (none: nothing). */
+  function flushNoteType() {
+    if (noteType && noteType.apply) {
+      noteType.apply.flush();
+    }
   }
 
   /**
@@ -585,12 +636,7 @@
     return JSON.stringify(left) === JSON.stringify(right);
   }
 
-  /** @return {boolean} Whether the note type's form holds a change not saved yet. */
-  function noteTypeDirty() {
-    return !!noteType && JSON.stringify(scopeValues(noteType)) !== noteType.loaded;
-  }
-
-  /** Mark each row that differs from the default, and offer Save and Discard on a change. */
+  /** Mark each row that differs from the default, and save this computer's rows. */
   function followNoteType() {
     if (!noteType) {
       return;
@@ -620,23 +666,11 @@
       }
     });
     saveMachineRows();
-    const dirty = noteTypeDirty();
-    // One not saved yet can be saved as it is: that pins the defaults it shows.
-    noteType.banner.querySelector(".omnia-nt-save").disabled = !savable(dirty);
-    noteType.banner.querySelector(".omnia-nt-discard").disabled = !dirty;
-  }
-
-  /**
-   * @param {boolean} dirty Whether the form holds a change not saved yet.
-   * @return {boolean} Whether Save has something to keep: a change, or a scope not stored yet.
-   */
-  function savable(dirty) {
-    return !!noteType && noteType.editing && (dirty || !noteType.payload.stored);
   }
 
   /**
    * Put one row back to the feature's value: the form is drawn again from what is on screen,
-   * without that row's settings. Nothing is saved until Save.
+   * without that row's settings, and saved as any change is.
    * @param {string} key The row's setting.
    */
   function resetNoteTypeRow(key) {
@@ -653,37 +687,13 @@
       if (payload && !payload.error && noteType === open) {
         drawNoteType(open.id, payload, open.loaded, true);
         showViews(noteType.form, shown);
-      }
-    });
-  }
-
-  /** Keep a full copy of the values on screen for the note type or card being edited. */
-  function saveNoteType() {
-    const open = noteType;
-    if (!open || !savable(noteTypeDirty())) {
-      return;
-    }
-    send("note-type", {id: open.id, action: "save", noteType: open.noteTypeId,
-                       card: open.card, values: scopeValues(open)}, function (res) {
-      if (!res) {
-        return;
-      }
-      if (res.error) {
-        refuse(open.pane, res.error);
-        return;
-      }
-      setNoteTypeCount(open.id, res.count);
-      toast(t("Saved for {name}", "Đã lưu cho {name}", {name: res.saved}), function () {
-        undoNoteType(open.id, open.noteTypeId, open.card);
-      });
-      if (noteType === open) {
-        reopenNoteType(true);
+        noteType.apply.poke();  // the reset row differs from what was saved
       }
     });
   }
 
   /**
-   * Draw the note type's page again from what is stored (Discard, after a save, after an Undo).
+   * Draw the note type's page again from what is stored (after an Undo, a switch viewed).
    * @param {boolean=} editing In edit mode, else view mode; the mode it is in when not given.
    */
   function reopenNoteType(editing) {
@@ -798,7 +808,7 @@
 
   /**
    * The open page is being edited and one of its scopes was switched: its form is not drawn
-   * again (the edits on screen are not saved yet), only its switch is read and shown.
+   * again (a change may still wait to be saved), only its switch is read and shown.
    */
   function followSwitch() {
     const open = noteType;
@@ -901,19 +911,10 @@
       });
   }
 
-  /** Say that the note type's changes must be saved or discarded first. */
-  function holdNoteType() {
-    toast(t(
-      "Save or discard your changes for {name} first.",
-      "Hãy lưu hoặc bỏ thay đổi cho {name} trước.",
-      {name: noteType ? noteType.name : ""}
-    ));
-  }
-
   /**
    * A link from a shared row (not a note type's own) to the same row on the feature's own form,
-   * where it is changed for every note type: note-type mode is left (unless it holds changes
-   * not saved yet) and the row is scrolled to and marked for a moment.
+   * where it is changed for every note type: note-type mode is left (what still waits to be
+   * saved is saved first) and the row is scrolled to and marked for a moment.
    * @param {!Element} pane
    * @param {string} key
    * @return {!Element}
@@ -923,10 +924,6 @@
       t("Change it for every note type \u203a", "Đổi cho mọi note type \u203a"));
     link.type = "button";
     link.addEventListener("click", function () {
-      if (noteTypeDirty()) {
-        holdNoteType();
-        return;
-      }
       leaveNoteType();
       // The note type's form is emptied on leaving, so the one row left is the feature's own.
       const row = pane.querySelector(".omnia-field[data-key='" + key + "']");
@@ -947,6 +944,10 @@
       return;
     }
     const open = noteType;
+    if (open.apply) {
+      open.apply.flush();  // what still waited is saved; its answer still comes back
+    }
+    stopSaving(open);
     noteType = null;
     if (open.preview) {
       open.preview.stop();
@@ -968,50 +969,37 @@
   }
 
   /**
-   * Whether going to view `id` must wait: the note type's form holds changes not saved yet.
-   * It says so, and the pane stays.
+   * Whether going to view `id` must wait: never, as a note type's form saves as it changes;
+   * what still waits to be saved is saved now.
    * @param {string} id
    * @return {boolean}
    */
   function noteTypeHeld(id) {
-    if (!noteTypeDirty()) {
-      return false;
-    }
-    holdNoteType();
-    return true;
+    flushNoteType();
+    return false;
   }
 
   document.querySelectorAll(".omnia-nt-button").forEach(function (button) {
     button.addEventListener("click", function () { pressNoteTypes(button); });
   });
   document.querySelectorAll(".omnia-nt-banner").forEach(function (banner) {
-    banner.querySelector(".omnia-nt-save").addEventListener("click", saveNoteType);
-    banner.querySelector(".omnia-nt-discard").addEventListener("click", function () {
-      reopenNoteType(false);
-    });
     banner.querySelector(".omnia-nt-start-edit").addEventListener("click", function () {
       if (noteType && !noteType.editing) {
         drawNoteType(noteType.id, noteType.payload, null, true);
       }
     });
-    banner.querySelector(".omnia-nt-back").addEventListener("click", function () {
-      if (noteTypeDirty()) {
-        holdNoteType();
-        return;
-      }
-      leaveNoteType();
-    });
+    banner.querySelector(".omnia-nt-back").addEventListener("click", leaveNoteType);
   });
   // Document-wide, like the feature form's own poke (05-apply.js): a model row's cascading
   // menu (OmniaModelMenu) draws its open levels in a popup layer on document.body, never
-  // inside this container, so a pick there would otherwise bubble past it and leave Save
-  // looking unoffered until some other row's event caught the form up. `followNoteType`
-  // itself does nothing while no note type is open.
+  // inside this container, so a pick there would otherwise bubble past it and leave its mark
+  // unshown until some other row's event caught the form up. `followNoteType` itself does
+  // nothing while no note type is open.
   ["input", "change", "click", "keyup", "mouseup"].forEach(function (type) {
     document.addEventListener(type, followNoteType);
   });
   // Before the page's own keys: Escape closes the popover (not the pane), and Ctrl+S / ⌘S
-  // saves the note type being edited.
+  // saves the note type being edited at once.
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape" && (ntPopover || ntCopy)) {
       if (!closeOpenDropdown()) {
@@ -1026,6 +1014,6 @@
       String(ev.key || "").toLowerCase() === "s";
     if (save && noteType) {
       ev.preventDefault();
-      saveNoteType();
+      flushNoteType();
     }
   }, true);

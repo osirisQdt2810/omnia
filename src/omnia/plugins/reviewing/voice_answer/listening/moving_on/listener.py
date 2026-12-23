@@ -4,13 +4,13 @@ When a back is shown, :class:`BackListener` asks the card's :class:`~..answer_si
 after the first answer's spoken verdict (today's
 :class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`):
 
-* **move on** (right, with "Move on when it was right"): once ALL of the back's own audio has
+* **move on** (right, with "When the answer is right: move on"): once ALL of the back's own audio has
   ended (the verdict said, the card's audio played), the card is answered at once;
-* **say it again** (wrong or nothing heard, with "Say it again when it was wrong"): it listens
-  for the answer again (:class:`~..answer_side.again.SayAgain`), "Not quite" after a miss and again, until
-  it is right ("Correct", then the card moves on when "Move on when it was right" is on) or the
-  tries run out; a loop over with nothing moving on by itself falls back to "done" ("next"
-  once the tries ran out) when "Say a word to move on" is on, else the card waits;
+* **say it again** (wrong or nothing heard, with "When the answer is wrong: say it again"): it
+  listens for the answer again (:class:`~..answer_side.again.SayAgain`), "Not quite" after a
+  miss and again, until it is right ("Correct", then the card moves on, or with "Keep
+  practising after saying it right" it keeps listening until "done") or the tries run out,
+  which falls back to "next" when "Say a word to move on" is on, else the card waits;
 * **"done"** (any other card, with "Say a word to move on"): a take that says the word "done"
   (:class:`~..answer_side.DoneSetup`), or any item of the note's fields listed in "Fields whose items
   move on" (read with the core :class:`~omnia.core.language.notes.items.ItemReader`), moves on;
@@ -63,7 +63,7 @@ pause, and only then moves on, with Auto Flip held meanwhile. A press while it s
 clip and listens at once.
 
 **Listening while the back's audio plays** (TODO 77): with "while the audio plays" ticked on
-"Say it again when it was wrong" (on by default) or on "Say a word to move on" (off), and this
+"When the answer is wrong: say it again" (on by default) or on "Say a word to move on" (off), and this
 computer's sound going to headphones the microphone cannot hear (``private_output``, read as
 each back is shown; never by filtering what was heard), that listen starts as the back shows,
 over its audio, which is never stopped or cut, and nothing of Omnia's is said over it. While
@@ -98,6 +98,11 @@ bar draws. While the bar has the keyboard (:meth:`BackListener.typing_focus`), A
 keys are held, so Space, Enter and the digits never answer the card; Esc in the bar gives them
 back, and the bar goes (keys released) whenever the back stops waiting for an item. Saying it
 again stays spoken.
+
+**Hiding the items** ("Hide them until moved on"): while the back waits for an item, the
+note's item fields' blocks the card template marks fold into "Show <field>" buttons
+(:class:`~.item_blocks.ItemBlocks`); moving on (a right item, the answer given) or leaving the
+card shows them again.
 
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
@@ -151,7 +156,13 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips, Step
-from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import PAUSE
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
+    ASK_AFTER_MS,
+    PAUSE,
+)
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    ItemBlocks,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.reader import (
     BackReader,
 )
@@ -302,6 +313,8 @@ class BackListener:
         # that audio has ended (None: nothing waits).
         self._pending: Optional[Callable[[], None]] = None
         self._keyboard = keyboard
+        # The items' blocks on the card, folded while it waits for an item.
+        self._blocks = ItemBlocks(bridge.eval)
         # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
         self._bar_up = False
         self._keys_held = False
@@ -328,6 +341,8 @@ class BackListener:
         self._misses = 0
         plan = self._reader.ready(card)
         action = self._reader.action
+        if action == DONE:
+            self._blocks.fold(self._reader.done)
         self._moving_on = action == MOVE_ON
         self._started = action in (MOVE_ON, SAY_AGAIN) or (
             action == DONE and plan.done.hands_free
@@ -352,6 +367,7 @@ class BackListener:
         a clip of its own still playing (the plugin calls this before the next card's audio
         plays), so nothing of this back is heard over the next card."""
         self._started = self._moving_on = False
+        self._blocks.unfold()
         if self._phase == IDLE:
             return
         self._speaker.stop()
@@ -527,6 +543,11 @@ class BackListener:
         """
         self._speaker.quiet()
         if self._phase == WAITING:
+            if self._steps and self._steps[0].kind != PAUSE:
+                # The pause before what is said next ran before the audio began (a template
+                # plays a moment after its side shows, or between its clips): it runs again
+                # from the audio's end, so nothing is said over the clip that follows.
+                self._steps.insert(0, Step(PAUSE, ASK_AFTER_MS))
             self._settle(self._take)
         elif self._phase == LISTENING and self._overlaps() and self._here():
             self._takes.discard()
@@ -839,6 +860,7 @@ class BackListener:
         """
         if outcome.move_on:
             self._moving_on = True
+            self._blocks.unfold()  # a right item, or the answer given
             # "Correct", then the item's own sound between two pauses, before it moves on; once
             # the tries ran out, "The answer is" in place of "Correct".
             aloud = self._reader.done.aloud
@@ -881,6 +903,7 @@ class BackListener:
         in Auto; in Manual from the next press).
         """
         self._reader.switch_to_done(word)
+        self._blocks.fold(self._reader.done)
         if not self._reader.done.hands_free:
             self._started = False
             self._reset()

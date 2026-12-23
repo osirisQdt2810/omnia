@@ -34,7 +34,7 @@ Bạn học một thẻ luyện nói:
    - **Một note type hoặc một thẻ theo cách riêng:** nhấn **Note type / thẻ** cạnh **Hướng dẫn**,
      rồi **Thêm note type hoặc thẻ…**. Tới khi bạn đổi, một thẻ dùng cài đặt của
      [note type](../glossary/README.vi.md#note-type) của nó, còn note type dùng cài đặt của trang (dải thông báo nói rõ); nhấn
-     **Tùy chỉnh**, đổi những gì khác, rồi **Lưu**. Mọi cài đặt đều có thể khác theo cách này, từ
+     **Tùy chỉnh** rồi đổi những gì khác: mỗi thay đổi được lưu ngay khi bạn đổi. Mọi cài đặt đều có thể khác theo cách này, từ
      **Cách bắt đầu ghi âm** tới **Điểm câu trả lời nói**, và cả **Model giọng nói** lẫn **Model chấm điểm**
      ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)); phím tắt và nút 🎤
      giống nhau ở mọi nơi.
@@ -221,7 +221,8 @@ nhiều hơn **Số từ thừa trên mỗi từ của đáp án**, 3): Again. C
 
 Cho từng cụm từ khóa (*A*). Các từ của cụm ghép với các từ bạn nói, theo thứ tự của cụm (từ khác có
 thể nằm giữa, và các cụm có thể theo thứ tự bất kỳ); một cặp được tính từ **Khớp từ**, từ không
-được ghép cộng 0; cụm lấy tổng điểm các cặp ÷ số từ của nó, và dưới 34% thì được 0. Rồi, khi bật
+được ghép cộng 0; cụm lấy tổng điểm các cặp ÷ số từ của nó, và dưới 60% (**Phần cụm từ khóa cần
+nói**) thì được 0 và coi như chưa nói. Rồi, khi bật
 **Kiểm tra cả nghĩa**, mọi cụm từ khóa có từ hai từ trở lên được kiểm tra theo nghĩa: cụm đủ gần
 (**Độ gần nghĩa cần đạt**, 0,60) được 1,00.
 
@@ -231,23 +232,25 @@ picnic because it rained a lot"*.
 | Cụm từ khóa | Chỉ theo từ | Nghĩa (điểm của model) | Cụm được |
 |---|---|---|---|
 | postpone the picnic | (0 + 1 + 1) ÷ 3 = 0,67 | 0,63 ≥ 0,60 ✓ | **1,00** |
-| heavy rain | (0 + 0,90) ÷ 2 = 0,45 | 0,54 < 0,60 ✗ | **0,45** |
+| heavy rain | (0 + 0,90) ÷ 2 = 0,45, dưới 60%: 0 | 0,54 < 0,60 ✗ | **0** |
 
-*A* = (1,00 + 0,45) ÷ 2 = **0,725**; chỉ theo từ thì là (0,67 + 0,45) ÷ 2 = 0,56. *rained* được tính
-cho *rain* với 0,90, một dạng khác của từ.
+*A* = (1,00 + 0) ÷ 2 = **0,50**; chỉ theo từ thì là (0,67 + 0) ÷ 2 = 0,33. *rained* được tính cho
+*rain* với 0,90, một dạng khác của từ.
 
 #### 5. Đúng
 
-- **Có cụm từ khóa:** đúng = giá trị lớn hơn giữa *A* và *B*.
-- **Không có cụm từ khóa:** đúng = *B*, cho đáp án tối đa 15 từ; đáp án dài hơn mà không có cụm từ
-  khóa thì không được chấm.
+- Nói đúng từng từ (bỏ qua từ đệm, hoa thường và dấu câu): đúng = 1,00, và câu trả lời đúng.
+- Nếu không, đúng = giá trị lớn hơn giữa *A* và *B*, và câu trả lời đúng khi một trong hai đúng:
+  mọi cụm từ khóa đều đã nói, hoặc *B* tìm thấy chính đáp án.
+- **Không có cụm từ khóa:** chỉ có *B*, cho đáp án tối đa 15 từ; đáp án dài hơn là *A*, cả đáp án
+  được coi là một cụm, theo **Phần câu cần nói**.
 
 Đáp án *the meeting was moved to friday at eleven in the morning*; bạn nói thiếu *at*:
 
-| Thẻ | A | B | Đúng |
-|---|---|---|---|
-| cụm từ khóa *moved to friday*, *at eleven*, *in the morning* | (1 + 0,50 + 1) ÷ 3 = 0,83 | 10 ÷ 11 = 0,91 | **0,91** |
-| không có cụm từ khóa | – | 0,91 | **0,91** |
+| Thẻ | A | B | Đúng | Kết quả |
+|---|---|---|---|---|
+| cụm từ khóa *moved to friday*, *at eleven*, *in the morning* | (1 + 0 + 1) ÷ 3 = 0,67 | 10 ÷ 11 = 0,91 | **0,91** | Incorrect |
+| không có cụm từ khóa | – | 0,91 | **0,91** | Incorrect |
 
 Đáp án *book a table for two at seven*, với các cụm từ khóa *book a table*, *for two*, *at seven*:
 
@@ -255,8 +258,11 @@ cho *rain* với 0,90, một dạng khác của từ.
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1,00 | 1,00 | 1,00 | 1,00 |
 | *"book a tabel for two at seven"* | 0,98 | 0,98 | 0,98 | 0,98 |
-| *"book a table for two at eleven"* | 0,83 | 0 (X 86%) | 0,83 | 0 |
+| *"book a table for two at eleven"* | 0,67 | 0 (X 86%) | 0,67 | 0 |
 | *"book a table at seven"* | 0,67 | 0 (X 71%) | 0,67 | 0 |
+
+*"book a tabel for two at seven"*: mọi cụm từ khóa đều đã nói: Correct, dù *B* tìm thấy *tabel*;
+*"book a table at seven"*: thiếu *for two* và *B* không tìm thấy: Incorrect.
 
 #### 6. Tốc độ, ngập ngừng, tự sửa
 
@@ -307,8 +313,8 @@ Answer Grading đo thêm chính tả.
 
 - **Chỉ những thẻ trả lời bằng giọng nói:** thẻ tắt Voice Answer (công tắc riêng của thẻ, nếu
   không có thì của note type) không được ghi âm.
-- **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
-  khóa thì chỉ được hiện ra, không bao giờ được chấm.
+- **Phải có gì đó để chấm:** ngôn ngữ viết không có dấu cách (tiếng Nhật, tiếng Trung, tiếng Thái)
+  chỉ được hiện ra, không bao giờ được chấm.
 - **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice
   Answer không chấm nó (Answer Grading chấm lựa chọn); từ không ứng với lựa chọn nào thì "không
   hiểu".
@@ -495,7 +501,7 @@ model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời 
    …*: model mà trang đang dùng. Chọn model khác ở mục nào bạn muốn.
 
    ![Trang của một note type: Model chấm điểm và Model giọng nói ghi "Như mọi note type — …"](images/11-note-type-models.vi.png)
-3. **Lưu cho note type này**. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
+3. Nó được lưu ngay khi bạn chọn. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
    type khác giữ model của trang. Cũng model đó nghe các thẻ của nó khi luyện nói trong
    Conversation View và Step-through, **Kiểm tra lại bằng** trong Kiểm tra phát âm bắt đầu bằng
    nó, và **Nghiêng nhận dạng** trên trang của note type làm mờ những mức model đó không dùng được.
@@ -560,8 +566,7 @@ thúc bằng thêm một từ nói thành tiếng.
    mục** cho biết field được cắt thành các mục thế nào, **Phần đáp án** cho biết phần nào của mỗi
    mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
    của bạn. Thẻ gập lại ghi *Synonyms · 3 mục*; thẻ mở ra kết thúc bằng *ví dụ* và các mục nó đọc
-   được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*), rồi **Lưu cho
-   note type này**.
+   được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*).
 3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
@@ -572,15 +577,23 @@ thúc bằng thêm một từ nói thành tiếng.
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
    ![Trang của một note type, Ở đáp án, tab Qua thẻ bằng giọng nói: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
+5. **Ẩn chúng cho tới khi qua thẻ.** Tick **Ẩn chúng cho tới khi qua thẻ** trên cùng dòng (mặc
+   định tắt)<!-- setting: voice_answer.done_hide_items -->: khi mặt sau chờ một mục, ô của mỗi
+   field đã liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*; bấm vào để xem. Một mục
+   đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ tiếp theo sẽ hiện lại chúng. Card template
+   đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"` (tên của field), như mẫu AnkiVocabulary làm
+   cho Synonyms và Antonyms; field không có ô được đánh dấu thì vẫn hiện.
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:
 *Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp; sau ba từ như vậy, *Đáp án là
 “fearless”* và thẻ tiếp theo.
 
-Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Một mục được so như một câu trả
-lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
-Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Nói lại khi trả lời sai** hết
+Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Những gì bạn nói được đối chiếu
+với từng mục bằng **Khớp đáp án**; mục gần nhất rồi được đo bằng **Kiểm tra âm học** khi nó bật
+(*ban* chép thành *Bang* qua thẻ khi âm của bạn khớp *ban*; *bang* giữ là *Bang*), và **Khớp đáp
+án** quyết định: từ ghép liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
+Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Khi trả lời sai: nói lại** hết
 số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
 #### Nghe hỏi mục và nghe đọc lại mục
@@ -622,6 +635,8 @@ mục bằng** (mặc định là *Giọng*)<!-- setting: voice_answer.done_answ
 của máy tính này, như micro: máy ở văn phòng có thể gõ trong khi máy ở nhà vẫn nói. Để đổi ngay,
 bấm nút ⌨ / 🎙 ngay sau nút 🎤 ở thanh dưới cùng của Anki, hoặc nhấn
 phím tắt của nó (mặc định là **Ctrl+Shift+V**)<!-- setting: voice_answer.answer_by_shortcut -->.
+Nút chỉ hiện ở mặt sau của thẻ có nói một từ để qua thẻ; phím tắt dùng được cả ở mặt câu hỏi, để
+bạn đổi trước khi lật thẻ.
 
 Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ,
 hoặc ngay khi audio đang phát nếu đánh dấu **khi audio đang phát**), một thanh gõ hiện dưới thẻ,
@@ -654,11 +669,10 @@ Bạn sẽ nghe:
   *Yes* hoặc *Well done*.
 - **Không nghe thấy gì:** *No answer* hoặc *I didn't hear an answer*.
 
-Câu đọc đổi ngẫu nhiên mỗi lần và không lặp lại hai lần liền. Câu trả lời đúng khi mọi cụm từ
-khóa đều đạt **Phần cụm từ khóa cần nói**; với câu trả lời ngắn, khi những gì nghe được (sau
-Kiểm tra âm học) đúng từng từ với đáp án, không tính chữ hoa và dấu câu: *pounced* cho *pounce*
-là chưa đúng. Câu trả lời dài không có cụm từ khóa, và thẻ không trả lời bằng giọng nói, thì không
-đọc gì. Nó vẫn phát cả ở deck không tự phát audio, trên mọi note type, và không bao giờ sửa card
+Câu đọc đổi ngẫu nhiên mỗi lần và không lặp lại hai lần liền. Câu trả lời đúng khi được nói đúng
+từng từ, hoặc khi Khớp đáp án hay các cụm từ khóa đúng (xem [Từ lời bạn nói tới đúng hay
+sai](#từ-lời-bạn-nói-tới-đúng-hay-sai)); khi tắt **Đưa về từ gốc**, *pounced* cho *pounce* là chưa
+đúng. Thẻ không trả lời bằng giọng nói thì không đọc gì. Nó vẫn phát cả ở deck không tự phát audio, trên mọi note type, và không bao giờ sửa card
 template của bạn. Template tự phát audio của nó (một trình phát audio trong thẻ, như của
 AnkiVocabulary) cũng chờ câu đọc kết quả và khoảng nghỉ, tối đa vài giây.
 
@@ -678,33 +692,36 @@ làm theo công tắc của nó:
 
 1. **Bật chúng lên.** Trên trang của Voice Answer, trong **Nghe**, ở **Cách bắt đầu ghi âm** →
    **Ở đáp án**, tab **Câu trả lời của bạn**, dưới các hàng đọc kết quả:
-   - **Qua thẻ khi trả lời đúng**: câu trả lời đúng thì qua thẻ ngay, khi câu đọc kết quả và
-     audio của thẻ đã phát xong.
-   - **Nói lại khi trả lời sai**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
-     án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct*, và qua thẻ
-     nếu bật **Qua thẻ khi trả lời đúng**. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng
-     nó sau ngần ấy lần sai; khi tắt thì không giới hạn. **Tiếp tục luyện khi đã nói đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
-     giữ thẻ lại sau khi nói đúng, kể cả khi bật **Qua thẻ khi trả lời đúng**: nói lại đáp án để
-     luyện phát âm, hoặc nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
-     thử tối đa**.
+   - **Khi trả lời đúng: qua thẻ**: câu trả lời đầu tiên đúng thì qua thẻ ngay, khi câu đọc kết
+     quả và audio của thẻ đã phát xong. Khi tắt, thẻ ở lại: **Qua thẻ bằng giọng nói** (hoặc một
+     phím) sẽ qua thẻ.
+   - **Khi trả lời sai: nói lại**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
+     án. Nói sai thì nghe *Not quite* và nó nghe tiếp. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries -->
+     dừng nó sau ngần ấy lần sai; khi tắt thì không giới hạn. Nói đúng thì nghe *Correct*, rồi
+     **Tiếp tục luyện sau khi nói lại đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
+     quyết định: tắt thì thẻ tự qua; bật thì thẻ ở lại và tiếp tục nghe, để bạn nói lại đáp án
+     luyện phát âm, rồi nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
+     thử tối đa**. Quy tắc đầu (đúng: qua thẻ) không ảnh hưởng ở đây. Khi tắt, câu trả lời sai giữ
+     thẻ lại: **Qua thẻ bằng giọng nói** (hoặc một phím) sẽ qua thẻ.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).
 
-   ![Ở đáp án, tab Câu trả lời của bạn: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
+   ![Ở đáp án, tab Câu trả lời của bạn: Khi trả lời đúng: qua thẻ và Khi trả lời sai: nói lại đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
-3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới
-   khi bạn nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
+3. **Đúng:** thẻ tiếp theo đến (khi tắt **Khi trả lời đúng: qua thẻ**, thẻ ở lại cho tới khi bạn
+   qua thẻ bằng giọng nói hoặc một phím). **Sai:** nói lại đáp án cho tới khi nghe *Correct*: rồi
+   thẻ tiếp theo đến (khi bật **Tiếp tục luyện sau khi nói lại đúng**, thẻ ở lại cho tới khi bạn
+   nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng).
 
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.
 
 - **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
 - **Một từ là phương án dự phòng:** khi bật **Nói một từ để qua thẻ**, “done” (hoặc một mục) dùng được mỗi khi không
-  có gì tự qua thẻ: câu đúng khi tắt **Qua thẻ khi trả lời đúng**, câu sai khi tắt **Nói lại khi
-  trả lời sai**, và khi việc nói lại đã xong (đúng mà tắt **Qua thẻ khi trả lời đúng**, hoặc hết
-  số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
+  có gì tự qua thẻ: câu đúng khi tắt **Khi trả lời đúng: qua thẻ**, câu sai khi tắt **Khi trả lời
+  sai: nói lại**, khi đã nói đúng trong lúc luyện, và khi hết số lần thử. Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
   tính): bạn chưa nói đúng,
   nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
@@ -712,7 +729,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   Nếu nó qua thẻ quá sớm, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán tự động: chỉ tự lật*
   để mặt đáp án chỉ do giọng nói quyết định.
 
-**Nói lại khi audio đang phát.** Trên dòng **Nói lại khi trả lời sai**, khi công tắc đang bật,
+**Nói lại khi audio đang phát.** Trên dòng **Khi trả lời sai: nói lại**, khi công tắc đang bật,
 có một ô tick ngay bên trái công tắc: **khi audio đang phát** (mặc định bật)<!-- setting: voice_answer.say_again_overlap -->.
 Khi tick, nó nghe ngay khi mặt sau hiện ra, trong lúc audio của thẻ còn phát; audio không bao
 giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤 hiện ✗ cùng điều đã nghe và được tính
@@ -723,12 +740,69 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 *Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Qua thẻ bằng giọng nói**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 
+## Từ lời bạn nói tới đúng hay sai
+
+Cách một câu trả lời nói thành *Correct* hay *Not quite*, và một điểm số: một quy trình trong đó
+mỗi mục nhận những gì mục trước đưa ra. Các cài đặt in đậm thay đổi nó.
+
+### Quy trình
+
+1. **Nghe.** Lượt nói của bạn → chữ được chép. Model giọng nói chép lại, nghiêng về đáp án của
+   thẻ tới mức **Nghiêng nhận dạng** cho phép.
+2. **Sửa phần nghe** (chỉ khi có **Kiểm tra âm học**). Chữ được chép và âm thanh của bạn → chữ
+   được chép. **Model chấm điểm** đo âm thanh của bạn với những gì được chép và với đáp án; đáp
+   án thay vào khi nó có khả năng ít nhất bằng mức **Chấp nhận khi đáp án có khả năng ít nhất**.
+3. **Không nghe được gì?** → *Không có câu trả lời*; nếu chấm điểm thì là Again.
+4. **Lối tắt.** Chữ được chép → *Correct* với 100% khi chúng đúng là đáp án, hoặc một dòng của
+   nó, từng từ một: bỏ qua từ đệm, hoa thường và dấu câu, mỗi từ được đưa về gốc khi bật **Đưa
+   về từ gốc**, từ viết liền hay tách như nhau. Rồi đi thẳng tới mục 8.
+5. **Khớp đáp án** (đáp án một dòng, tối đa 15 từ). Chữ được chép → đúng hay không, và một điểm.
+   **Cách so đáp án ngắn** tìm đáp án, ghép các từ từ mức **Khớp từ**, trong giới hạn **Lần thử
+   tối đa cho mỗi từ**, **Phần câu cần nói** và **Số từ thừa trên mỗi từ của đáp án**. Đúng khi
+   các từ nó tìm được chính là đáp án; nó được điểm theo mức khớp khi tìm thấy đáp án, nếu không
+   thì 0. Nói thêm một đáp án khác là đoán.
+6. **Cụm từ khóa** (các cụm từ khóa của thẻ; đáp án dài không có cụm nào thì cả đáp án là một
+   cụm). Chữ được chép → từng cụm đã nói hay chưa, và một điểm. Mỗi cụm được xếp thẳng hàng với
+   các từ theo thứ tự, các cặp được tính từ mức **Khớp từ**: tổng điểm các cặp ÷ số từ của cụm.
+   Dưới **Phần cụm từ khóa cần nói** (**Phần câu cần nói** với cả đáp án) thì được 0 và coi như
+   chưa nói. Với **Kiểm tra cả nghĩa**, cụm nói bằng từ khác được 100%, và độ giống nghĩa của
+   cả câu trả lời được đo. Đúng khi mọi cụm đều đã nói; điểm là trung bình của chúng.
+7. **Kết hợp.** Đoán → *Not quite*, độ đúng 0. Nếu không, *Correct* khi mục 5 HOẶC mục 6 đúng,
+   và độ đúng là điểm CAO HƠN trong hai.
+8. **Chấm điểm** (chỉ khi bật **Chấm câu trả lời nói**). Độ đúng × mức bạn bắt đầu sớm × (1 −
+   ngập ngừng) × (1 − tự sửa) → **Các dải điểm cho câu trả lời nói** → Again, Hard, Good hay Easy.
+   Lối tắt cũng tính các yếu tố này.
+
+### Mỗi kết quả dùng vào đâu
+
+- Kết quả đúng/sai, *Correct* hay *Not quite*: câu đọc, **Khi trả lời sai: nói lại**, việc chấp
+  nhận sớm khi bạn ngừng, và các mục của **Field có mục để qua thẻ**.
+- Điểm số: Hard, Good hay Easy.
+- Độ giống nghĩa của cả câu trả lời (**Kiểm tra cả nghĩa**): chỉ hiện trên khung; nó không
+  quyết định kết quả đúng/sai lẫn điểm số.
+
+### Bốn trường hợp
+
+- **Đáp án ngắn.** Đáp án *pounce*; bạn nói *um, Pounce.*: mục 4, Correct với 100%; nói ngay
+  thì Easy. Bạn nói *pounds*: mục 5 không tìm thấy, Not quite với 0%, Again.
+- **Một cách đúng, cách kia không.** Đáp án *book a table for two at seven*, với các cụm từ khóa
+  *book a table*, *for two*, *at seven*; bạn nói *book a tabel for two at seven*. Mục 5 tìm thấy
+  đáp án với *tabel*, 98%, nhưng các từ đó không đúng là đáp án: không đúng. Mục 6 nói đủ mọi
+  cụm, 98%: đúng. Correct, với 98%: Easy.
+- **Đáp án dài không có cụm từ khóa.** Đáp án *we moved the meeting to friday because two of the
+  team were travelling and needed more time* (17 từ) là một cụm. Nói đủ: Correct với 100%. Nói
+  *we moved the meeting to friday*: 6 trên 17 từ, dưới 90%: 0, Not quite.
+- **Các mục.** Các mục *ban, prohibit, forbid*, và *Bang* được chép. Mỗi mục được chấm như trên,
+  và *ban* hợp nhất; với **Kiểm tra âm học** âm của bạn khớp với *ban*, nên nó thành *ban*: mục
+  4, Correct, và thẻ qua. Nói *bang* thì giữ *Bang*: Not quite, không phải mục. Mục được gõ bỏ
+  qua mục 2; không có gì ở mặt sau được chấm điểm.
+
 ## Lưu ý
 
 - **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
   khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
-  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Nói lại khi
-  trả lời sai** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
+  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Khi trả lời
+  sai: nói lại** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
   do, và nó nghe sau khi audio phát xong.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
@@ -752,9 +826,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
   chấm đứng thấp hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
 - **Overdue Guard** giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) trên thẻ quá hạn khi **Câu trả lời nói giữ điểm** được tick trong
   các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
-- **Không có cụm từ khóa** thì thẻ được chấm theo mức bạn nói khớp đáp án, khi đáp án ngắn (tối
-  đa 15 từ); đáp án dài hơn thì không được chấm. Câu trả lời tiếng Nhật, tiếng Trung hay
-  tiếng Thái không có điểm.
+- **Không có cụm từ khóa** thì thẻ được chấm theo mức bạn nói khớp đáp án; đáp án dài (hơn 15 từ)
+  được coi là một cụm. Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
 - **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** bật **Kiểm tra cả nghĩa**, rồi chọn
@@ -823,7 +896,7 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 | Với tai nghe Bluetooth, phần đầu của kết quả hoặc audio của thẻ bị mất sau khi bạn trả lời | Tai nghe đang chuyển lại từ chế độ gọi. Kiểm tra **Tai nghe Bluetooth** đang ở *Chờ chuyển xong* và dòng bên dưới có tên tai nghe của bạn. Nếu vẫn bị mất, chọn *Giữ micro mở*. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer đang tắt cho thẻ này"* | Thẻ, hoặc note type của nó, đang bị tắt ở **Note type / thẻ**. Mở nó ở đó và bật lại bằng biểu tượng **Bật/Tắt** của nó. |
-| Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |
+| Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc ngôn ngữ của nó viết không có dấu cách. Mở **Note type / thẻ**, thêm note type của nó và xem **Ngôn ngữ bạn trả lời**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |

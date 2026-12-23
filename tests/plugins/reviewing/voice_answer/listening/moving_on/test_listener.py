@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
@@ -33,6 +35,7 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     MEDIA_GRACE_MS,
     BackListener,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -90,7 +93,9 @@ class _Rig:
     """The back's listener over fakes, on the back of card 7, whose first spoken answer to
     "pounce" heard ``first`` (None: not answered by voice)."""
 
-    def __init__(self, settings=ON, *, said="Done.", section=None, first=None) -> None:
+    def __init__(
+        self, settings=ON, *, said="Done.", section=None, first=None, aids=None
+    ) -> None:
         self.bridge = FakeBridge(side="answer")
         self.recorder = FakeRecorder()
         self.listener = FakeListener()
@@ -105,6 +110,7 @@ class _Rig:
             settings,
             self.bridge,
             scoped(section) if section is not None else None,
+            aids=aids,
         )
         checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
         self.result = None if first is None else _first(checker, first)
@@ -681,34 +687,49 @@ class TestSayItAgainWhenItWasWrong:
         rig.bridge.fire_timers(MEDIA_GRACE_MS)
         assert rig.bridge.default_answers == 1
 
-    def test_a_match_with_move_on_off_falls_back_to_done(self):
-        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+    @pytest.mark.parametrize("move_on_when_right", [False, True])
+    @pytest.mark.parametrize("done_enabled", [False, True])
+    def test_a_match_moves_on_whatever_move_on_when_right_says(
+        self, move_on_when_right, done_enabled
+    ):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True,
+            move_on_when_right=move_on_when_right,
+            done_enabled=done_enabled,
+        )
         rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
         rig.settle()
 
         rig.say()
-
         assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
-        assert rig.bridge.tooltips[-1] == "Right. Say “done” to move on."
-        assert rig.bridge.default_answers == 0
         rig.clip_plays()
-        rig.settle()
-        assert rig.done.phase == LISTENING and rig.done.action == "done"
-        rig.say("Done.")
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+
         assert rig.bridge.default_answers == 1
 
-    def test_a_match_with_move_on_and_done_off_waits(self):
-        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+    @pytest.mark.parametrize("move_on_when_right", [False, True])
+    def test_keep_practising_stays_whatever_move_on_when_right_says(
+        self, move_on_when_right
+    ):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True,
+            say_again_practise=True,
+            move_on_when_right=move_on_when_right,
+            done_enabled=True,
+        )
+        rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
         rig.settle()
 
         rig.say()
+        assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
         rig.clip_plays()
-        rig.bridge.fire_all_timers()
+        rig.settle()
+        assert rig.bridge.default_answers == 0 and rig.done.phase == LISTENING
 
-        assert rig.bridge.tooltips[-1] == "Right. The card waits for you."
-        assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
+        rig.say("Done.")
+        assert rig.bridge.default_answers == 1
 
     def test_out_of_tries_falls_back_to_next(self):
         settings = VoiceAnswerSettings(
@@ -790,7 +811,7 @@ class TestSayItAgainWhenItWasWrong:
 _SOURCES = [{"field": "Synonyms"}, {"field": "Antonyms"}]
 
 
-def _items_rig(*, first=None, said="Done.", **values) -> _Rig:
+def _items_rig(*, first=None, said="Done.", aids=None, **values) -> _Rig:
     """A rig on a word card whose note type lists its Synonyms and Antonyms, "Say a word to
     move on" on, and ``values`` for every note type."""
     values = {"done_enabled": True, **values}
@@ -799,6 +820,7 @@ def _items_rig(*, first=None, said="Done.", **values) -> _Rig:
         section=scoped_section(note_type={"done_items": _SOURCES}, **values),
         first=first,
         said=said,
+        aids=aids,
     )
     rig.bridge.card = _word_card()
     return rig
@@ -814,6 +836,74 @@ def _word_card() -> FakeCard:
     )
 
 
+def _hiding_rig(**values) -> _Rig:
+    """An items rig whose note type ticks "Hide them until moved on"."""
+    values = {"done_enabled": True, **values}
+    rig = _Rig(
+        VoiceAnswerSettings(**values),
+        section=scoped_section(
+            note_type={"done_items": _SOURCES, "done_hide_items": True}, **values
+        ),
+    )
+    rig.bridge.card = _word_card()
+    return rig
+
+
+def _folds(rig: _Rig) -> list[str]:
+    """What the bridge was told of the items' blocks, in order: fold or unfold."""
+    return [
+        "fold" if "omnia-folded-css" in js else "unfold"
+        for js in rig.bridge.evals
+        if "omnia-folded" in js
+    ]
+
+
+class TestHidingTheItems:
+    """ "Hide them until moved on": the items' blocks fold while the back waits for an item."""
+
+    def test_they_fold_as_the_back_shows(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+
+        assert _folds(rig) == ["fold"]
+
+    def test_a_right_item_shows_them_again(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("timid")
+        assert _folds(rig) == ["fold"]
+        rig.say("cowardly")
+        assert _folds(rig) == ["fold", "unfold"] and rig.bridge.default_answers == 1
+
+    def test_the_answer_given_after_the_tries_shows_them_again(self):
+        rig = _hiding_rig(done_tries=1)
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("timid")
+
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_leaving_the_card_shows_them_again(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+
+        rig.done.cancel()
+
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_off_by_default_nothing_folds(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+        rig.say("cowardly")
+        rig.done.cancel()
+
+        assert _folds(rig) == []
+
+
 class TestItems:
     def test_an_item_said_answers_the_card(self):
         rig = _items_rig()
@@ -823,6 +913,33 @@ class TestItems:
         rig.say("cowardly")
 
         assert rig.bridge.default_answers == 1
+
+    def test_the_acoustic_check_corrects_a_take_to_its_closest_item(self):
+        scored = []
+
+        def score(audio, candidates, language):
+            scored.append(list(candidates))
+            fits = {"Fearful.": -1.0, "Fearless.": -1.05}
+            return [fits.get(candidate, -9.0) for candidate in candidates]
+
+        rig = _items_rig(aids=HintAids(scorer=score), hint_strength="acoustic")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Fearful.")
+
+        assert rig.bridge.default_answers == 1
+        assert scored == [["Fearful.", "Fearless."]]
+
+    def test_without_the_acoustic_check_a_take_off_an_item_is_no_item(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Fearful.")
+
+        assert rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips[-1] == "Not one of them — heard: “Fearful”"
 
     def test_done_still_moves_on_and_another_word_is_said_back(self):
         rig = _items_rig()

@@ -7,11 +7,11 @@ and per card (``per_note_type=True``).
 
 - Everything the answer side does is the "On the answer" view of the Mode row's switch
   (:data:`VIEWS`, ``view=``, under Listening; the question's rows are its "On the question"
-  view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "Move on
-  when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
+  view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "When
+  the answer is right: move on" (:data:`MOVE_ON_WHEN_RIGHT`), and "When the answer is wrong: say it again"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
   or any item of the fields listed (``done_*``), the fallback.
-- "Say it again when it was wrong" and "Say a word to move on" each carry a tick box on their
+- "When the answer is wrong: say it again" and "Say a word to move on" each carry a tick box on their
   own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
   goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
@@ -22,14 +22,15 @@ and per card (``per_note_type=True``).
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
-  answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
+  answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
+  (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
+  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), then "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
-  (:data:`ANSWER_BY_SHORTCUT`), Auto's "Start listening after" (:data:`LISTEN_AFTER`), then
-  the rows both modes share (:data:`END_SILENCE`, :data:`SENSITIVITY`, :data:`IDLE_MINUTES`);
-  then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
-  with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
-  on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
-  "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
+  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, with "Hide them until moved on" on its row,
+  :data:`HIDE_ITEMS`; its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  with the items" (TODO 58; its rows are declared beside what they configure,
+  :mod:`..items_aloud.fields`). The settings model declares them in that order, which is the
+  form's.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -137,16 +138,18 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” and the listed items count, and nothing is graded "
-                "from them.",
-                "Chỉ từ “done” và các mục đã liệt kê được tính, và không có gì được chấm "
-                "từ chúng.",
+                "Only the word “done” and the listed items count, each judged as the "
+                "card's own answer is, for the verdict (Fields whose items move on says "
+                "how); nothing is graded from them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được chấm như đáp "
+                "án của thẻ, cho kết quả đúng/sai (Field có mục để qua thẻ nói cách làm); "
+                "không có gì được chấm điểm từ chúng.",
             ),
             Text(
-                "Not after a right answer while Move on when it was right is on, nor "
-                "after a wrong one while Say it again when it was wrong is on.",
-                "Không dùng sau câu trả lời đúng khi bật Qua thẻ khi trả lời đúng, cũng "
-                "không dùng sau câu sai khi bật Nói lại khi trả lời sai.",
+                "Not after a right answer while When the answer is right: move on is on, "
+                "nor after a wrong one while When the answer is wrong: say it again is on.",
+                "Không dùng sau câu trả lời đúng khi bật Khi trả lời đúng: qua thẻ, cũng "
+                "không dùng sau câu sai khi bật Khi trả lời sai: nói lại.",
             ),
         ),
     ),
@@ -191,6 +194,7 @@ ITEMS = Field(
     scoped_only=True,
     title=Text("Fields whose items move on", "Field có mục để qua thẻ"),
     renders_as="item_sources",
+    companion="done_hide_items",
     rules_folder=RULES_FOLDER,
     section=LISTENING,
     view=ON_THE_ANSWER,
@@ -220,12 +224,27 @@ ITEMS = Field(
                 "Each field is split into items by its rules (Auto, a pattern or your "
                 "own Python), as Memory Stages reads its targets; an item is heard in "
                 "its own language (English or Vietnamese, else the card's answer "
-                "language) and matched as a short answer is.",
+                "language).",
                 "Mỗi field được tách thành các mục theo quy tắc của nó (Tự động, một "
                 "mẫu hoặc Python của bạn), như Memory Stages đọc các mục tiêu; một mục "
                 "được nghe theo ngôn ngữ của chính nó (tiếng Anh hoặc tiếng Việt, nếu "
-                "không thì theo ngôn ngữ đáp án của thẻ) và so khớp như một câu trả lời "
-                "ngắn.",
+                "không thì theo ngôn ngữ đáp án của thẻ).",
+            ),
+            Text(
+                "What you said is judged against every item as the card's own answer is "
+                "(word for word, or by Answer match), and the closest item is checked "
+                "alone: the Acoustic check, when Bias recognition uses it, weighs your audio "
+                "against that item by Accept when the answer is at least (“ban” written as "
+                "“Bang” becomes “ban”), then the same judgement decides: Correct moves on.",
+                "Những gì bạn nói được chấm với từng mục như đáp án của thẻ (đúng từng từ, "
+                "hoặc bằng Khớp đáp án), và mục gần nhất được kiểm tra riêng: Kiểm tra âm "
+                "học, khi Nghiêng phần nhận dạng dùng nó, đo âm thanh của bạn với mục đó theo "
+                "Chấp nhận khi đáp án có khả năng ít nhất (“ban” bị chép thành “Bang” sẽ "
+                "thành “ban”), rồi cùng cách chấm đó quyết định: Correct thì qua thẻ.",
+            ),
+            Text(
+                "Typed items have no audio: the judgement alone decides.",
+                "Mục được gõ không có âm thanh: chỉ cách chấm đó quyết định.",
             ),
             Text(
                 "Another word: a tooltip says what was heard, and it listens again.",
@@ -235,6 +254,48 @@ ITEMS = Field(
         watch_out=Text(
             "A blank field has no items: then only “done” moves on.",
             "Field trống thì không có mục: khi đó chỉ “done” qua thẻ.",
+        ),
+    ),
+)
+#: The tick on the items' row: their blocks on the card fold until it moves on.
+HIDE_ITEMS = Field(
+    False,
+    per_note_type=True,
+    scoped_only=True,
+    title=Text("Hide them until moved on", "Ẩn chúng cho tới khi qua thẻ"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    # Drawn on the items' row (their ``companion``), shown while it is.
+    requires="done_items",
+    description=Help(
+        what=Text(
+            "While the back waits for an item, each listed field's block on the card folds "
+            "into a small “Show <field>” button; click it to see the block.",
+            "Khi mặt sau chờ một mục, khối của mỗi field đã liệt kê trên thẻ thu lại thành "
+            "một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
+        ),
+        why=Text(
+            "Recall the items yourself instead of reading them off the card.",
+            "Tự nhớ ra các mục thay vì đọc chúng trên thẻ.",
+        ),
+        details=(
+            Text(
+                "A right item, the answer given after Tries at most, or leaving the card shows "
+                "them all again.",
+                "Một mục đúng, đáp án được đưa ra sau Số lần thử tối đa, hoặc rời thẻ sẽ hiện "
+                "lại tất cả.",
+            ),
+            Text(
+                'The card template marks each block with data-omnia-field="<field>"; the '
+                "AnkiVocabulary sample marks its Synonyms and Antonyms.",
+                'Card template đánh dấu mỗi khối bằng data-omnia-field="<field>"; mẫu '
+                "AnkiVocabulary đánh dấu Synonyms và Antonyms của nó.",
+            ),
+        ),
+        watch_out=Text(
+            "A field with no marked block in the template is not hidden.",
+            "Field không có khối được đánh dấu trong template thì không bị ẩn.",
         ),
     ),
 )
@@ -301,208 +362,6 @@ WORD_TOO = Field(
         ),
     ),
 )
-#: "Speak aloud with the items", under the items (TODO 58): what the back says about them
-#: (``listening.items_aloud``), its two children hidden while it is off.
-_ALOUD = "done_aloud"
-ALOUD = Field(
-    False,
-    per_note_type=True,
-    title=Text("Speak aloud with the items", "Đọc thành tiếng cùng các mục"),
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
-    requires=_ON,
-    description=Help(
-        what=Text(
-            "On the back of a card with items to say, a voice speaks too: it asks for an "
-            "item, and says whether yours was right.",
-            "Ở mặt sau của thẻ có mục để nói, một giọng đọc cũng lên tiếng: nó hỏi một mục, "
-            "và cho biết mục bạn nói có đúng không.",
-        ),
-        why=Text(
-            "Review without looking: you hear what to say, and hear the word said back.",
-            "Ôn mà không cần nhìn: bạn nghe điều cần nói, và nghe lại từ vừa nói.",
-        ),
-        details=Text(
-            "Pick what it says below: Ask for an item aloud, Say the result and the item, "
-            "or both.",
-            "Chọn những gì nó nói ở bên dưới: Hỏi một mục thành tiếng, Đọc kết quả và mục, "
-            "hoặc cả hai.",
-        ),
-        watch_out=Text(
-            "Only on a card whose note has items in Fields whose items move on.",
-            "Chỉ trên thẻ mà note có mục trong Field có mục để qua thẻ.",
-        ),
-    ),
-)
-ASK = Field(
-    False,
-    per_note_type=True,
-    title=Text("Ask for an item aloud", "Hỏi một mục thành tiếng"),
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
-    requires=_ALOUD,
-    inline_with="done_aloud_ask_pause_seconds",
-    inline_joiner=Text("then wait", "rồi chờ"),
-    description=Help(
-        what=Text(
-            "Before it listens for an item, a voice asks for one by its fields' names: “Say "
-            "a synonym, or an antonym, or done, to move on”.",
-            "Trước khi nghe một mục, một giọng đọc hỏi mục đó theo tên các field: “Say a "
-            "synonym, or an antonym, or done, to move on”.",
-        ),
-        why=Text(
-            "You know what to say without looking at the screen.",
-            "Bạn biết cần nói gì mà không phải nhìn màn hình.",
-        ),
-        details=(
-            Text(
-                "Half a second after the card's audio, the question, then the wait on this "
-                "row (0.3 s by default), then it listens.",
-                "Nửa giây sau audio của thẻ, câu hỏi, rồi khoảng chờ trên dòng này (mặc định "
-                "0,3 giây), rồi nó nghe.",
-            ),
-            Text(
-                "It asks once on each back: after a word it heard, it listens again without "
-                "asking (half a second after a clip such as “Incorrect”).",
-                "Nó chỉ hỏi một lần ở mỗi mặt sau: sau một từ nó đã nghe thấy, nó nghe lại mà "
-                "không hỏi (nửa giây sau một câu đọc như “Incorrect”).",
-            ),
-            Text(
-                "A field is named only when the note has items in it, and “or done” only "
-                "while “done” moves on.",
-                "Một field chỉ được nêu khi note có mục trong đó, và “or done” chỉ khi “done” "
-                "còn qua thẻ.",
-            ),
-            Text(
-                "Each wording is spoken once by Voice Answer's Sound model (the first row under "
-                "Speak aloud with the items), a little faster than normal, and kept on this "
-                "computer.",
-                "Mỗi câu hỏi được đọc một lần bằng Model âm thanh của Voice Answer (dòng đầu "
-                "dưới Đọc thành tiếng cùng các mục), nhanh hơn bình thường một chút, và được "
-                "giữ trên máy tính này.",
-            ),
-        ),
-        watch_out=Text(
-            "It replaces Start listening after: the wait is the half second, the question "
-            "and the wait on this row.",
-            "Nó thay cho Bắt đầu nghe sau: khoảng chờ là nửa giây, câu hỏi và khoảng chờ "
-            "trên dòng này.",
-        ),
-    ),
-)
-ASK_PAUSE = Field(
-    0.3,
-    per_note_type=True,
-    ge=0.0,
-    le=5.0,
-    step=0.1,
-    title=Text("Wait after asking", "Chờ sau khi hỏi"),
-    unit=_SECONDS,
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
-    requires="done_aloud_ask",
-    description=Help(
-        what=Text(
-            "The wait between the end of the question and listening.",
-            "Khoảng chờ từ khi câu hỏi đọc xong tới khi bắt đầu nghe.",
-        ),
-        why=Text(
-            "Time to think of an item before it listens.",
-            "Thời gian để nghĩ ra một mục trước khi nó nghe.",
-        ),
-    ),
-)
-RESULT = Field(
-    False,
-    per_note_type=True,
-    title=Text("Say the result and the item", "Đọc kết quả và mục"),
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
-    requires=_ALOUD,
-    description=Help(
-        what=Text(
-            "After you say an item: “Correct”, then that item's own sound, then the next "
-            "card. After another word: “Incorrect”, and it listens again.",
-            "Sau khi bạn nói một mục: “Correct”, rồi âm thanh của chính mục đó, rồi thẻ "
-            "tiếp theo. Sau một từ khác: “Incorrect”, và nó nghe lại.",
-        ),
-        why=Text(
-            "Hear the word said right once more before you go on.",
-            "Nghe từ đó được đọc đúng thêm một lần trước khi qua thẻ.",
-        ),
-        example=Text(
-            "On brave you say “courageous”: “Correct”, “courageous”, the next card.",
-            "Ở brave bạn nói “courageous”: “Correct”, “courageous”, thẻ tiếp theo.",
-        ),
-        details=(
-            Text(
-                "An item's sound is the media file _omnia_tts_<item>.mp3: the item in "
-                "lowercase, its spaces as _, and characters a file name cannot hold left "
-                "out; letters with accents stay (“Dũng cảm” is _omnia_tts_dũng_cảm.mp3).",
-                "Âm thanh của một mục là file media _omnia_tts_<mục>.mp3: mục viết thường, "
-                "dấu cách thành _, bỏ các ký tự mà tên file không chứa được; chữ có dấu "
-                "được giữ (“Dũng cảm” là _omnia_tts_dũng_cảm.mp3).",
-            ),
-            Text(
-                "One name for all of Omnia, whatever the note type: every note with that word "
-                "plays the same file, kept in the collection's media folder, so it syncs.",
-                "Một tên chung cho cả Omnia, dù là note type nào: mọi note có từ đó phát cùng "
-                "một file, nằm trong thư mục media của bộ sưu tập, nên được đồng bộ.",
-            ),
-            Text(
-                "There is a short pause before and after the item's sound; the card moves on "
-                "only once it has played.",
-                "Có một khoảng dừng ngắn trước và sau âm thanh của mục; thẻ chỉ qua khi nó đã "
-                "phát xong.",
-            ),
-        ),
-        watch_out=Text(
-            "No such file, and Make missing sounds with TTS off: no sound, and the card "
-            "still moves on.",
-            "Không có file đó, và Tạo âm thanh còn thiếu bằng TTS đang tắt: không có âm "
-            "thanh, và thẻ vẫn qua.",
-        ),
-    ),
-)
-MAKE_SOUNDS = Field(
-    False,
-    per_note_type=True,
-    title=Text("Make missing sounds with TTS", "Tạo âm thanh còn thiếu bằng TTS"),
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=SOUNDS,
-    requires="done_aloud_result",
-    description=Help(
-        what=Text(
-            "An item with no sound yet is spoken by the Sound model (the first row under Speak "
-            "aloud with the items), saved as "
-            "_omnia_tts_<item>.mp3 in the media folder, then played.",
-            "Mục chưa có âm thanh được đọc bằng Model âm thanh (dòng đầu dưới Đọc thành tiếng "
-            "cùng các mục), lưu thành "
-            "_omnia_tts_<mục>.mp3 trong thư mục media, rồi được phát.",
-        ),
-        why=Text(
-            "Every item gets its own sound, made once.",
-            "Mục nào cũng có âm thanh riêng, chỉ tạo một lần.",
-        ),
-        details=Text(
-            "Spoken in the item's own language: English or Vietnamese, else the card's "
-            "answer language.",
-            "Được đọc theo ngôn ngữ của chính mục đó: tiếng Anh hoặc tiếng Việt, nếu không "
-            "thì theo ngôn ngữ đáp án của thẻ.",
-        ),
-        watch_out=Text(
-            "A new sound takes a moment and one request to the Sound model; if it fails, "
-            "the card moves on without it.",
-            "Một âm thanh mới mất một lúc và một request tới Model âm thanh; nếu không tạo "
-            "được, thẻ vẫn qua mà không có nó.",
-        ),
-    ),
-)
 #: Drawn as two tabs, Manual | Auto, like the view switch of the row it sits under: it has no
 #: ``choice_help``, which would draw each option as a card with its line. What each one does is
 #: said behind the row's ⓘ instead.
@@ -558,7 +417,7 @@ MODE = Field(
 VOICE = "voice"
 KEYBOARD = "keyboard"
 ANSWERED_BY = (VOICE, KEYBOARD)
-#: Two tabs, Voice | Keyboard, as Mode on the answer above it (no ``choice_help``). This
+#: Two tabs, Voice | Keyboard, as Mode on the answer (no ``choice_help``). This
 #: computer's, like the microphone (``per_machine``): the office types, home speaks.
 ANSWER_BY = Field(
     VOICE,
@@ -603,9 +462,9 @@ ANSWER_BY = Field(
             ),
         ),
         watch_out=Text(
-            "Keyboard never opens the microphone on the back; the question and Say it again "
-            "when it was wrong still listen.",
-            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Nói lại khi trả lời sai "
+            "Keyboard never opens the microphone on the back; the question and When the "
+            "answer is wrong: say it again still listen.",
+            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Khi trả lời sai: nói lại "
             "vẫn nghe như cũ.",
         ),
     ),
@@ -766,12 +625,12 @@ IDLE_MINUTES = Field(
         ),
     ),
 )
-#: "Move on when it was right", "Say it again when it was wrong" and its tries: what the
-#: back does after the spoken verdict (TODO 48).
+#: "When the answer is right: move on", "When the answer is wrong: say it again" and its
+#: tries: what the back does after the spoken verdict (TODO 48).
 MOVE_ON_WHEN_RIGHT = Field(
     False,
     per_note_type=True,
-    title=Text("Move on when it was right", "Qua thẻ khi trả lời đúng"),
+    title=Text("When the answer is right: move on", "Khi trả lời đúng: qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     description=Help(
@@ -809,15 +668,19 @@ MOVE_ON_WHEN_RIGHT = Field(
             ),
         ),
         watch_out=Text(
-            "While it is on, “done” is not listened for after a right answer.",
-            "Khi bật, sau câu trả lời đúng sẽ không nghe “done”.",
+            "Off, the card stays after a right answer: Move on by voice (“done” or an "
+            "item) or a key moves it on. On, “done” is not listened for after a right "
+            "answer.",
+            "Khi tắt, thẻ ở lại sau câu trả lời đúng: Qua thẻ bằng giọng nói (“done” hoặc "
+            "một mục) hoặc một phím sẽ qua thẻ. Khi bật, sau câu trả lời đúng sẽ không nghe "
+            "“done”.",
         ),
     ),
 )
 SAY_AGAIN = Field(
     False,
     per_note_type=True,
-    title=Text("Say it again when it was wrong", "Nói lại khi trả lời sai"),
+    title=Text("When the answer is wrong: say it again", "Khi trả lời sai: nói lại"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     companion="say_again_overlap",
@@ -851,8 +714,16 @@ SAY_AGAIN = Field(
                 "Giữa các lần thử chỉ đọc câu ngắn; audio của thẻ không phát lại.",
             ),
             Text(
-                "After the last try the card waits for a key or Auto Flip.",
-                "Sau lần thử cuối, thẻ chờ bạn nhấn phím hoặc Auto Flip.",
+                "Said right, the card moves on by itself, whatever When the answer is right: "
+                "move on says; Keep practising after saying it right keeps it instead.",
+                "Nói lại đúng thì thẻ tự qua, dù Khi trả lời đúng: qua thẻ bật hay tắt; Tiếp "
+                "tục luyện sau khi nói lại đúng thì giữ thẻ lại.",
+            ),
+            Text(
+                "After the last try the card stays: Move on by voice, a key or Auto Flip "
+                "moves it on.",
+                "Sau lần thử cuối, thẻ ở lại: Qua thẻ bằng giọng nói, một phím hoặc Auto Flip "
+                "sẽ qua thẻ.",
             ),
         ),
         watch_out=Text(
@@ -936,16 +807,20 @@ SAY_AGAIN_TRIES = Field(
 SAY_AGAIN_PRACTISE = Field(
     False,
     per_note_type=True,
-    title=Text("Keep practising when it is right", "Tiếp tục luyện khi đã nói đúng"),
+    title=Text(
+        "Keep practising after saying it right", "Tiếp tục luyện sau khi nói lại đúng"
+    ),
     section=LISTENING,
     view=ON_THE_ANSWER,
     requires="say_again_when_wrong",
     description=Help(
         what=Text(
-            "Once you say it right, the card does not move on: say the answer again to "
-            "practise its pronunciation, or say “done” to move on.",
-            "Khi bạn đã nói đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
-            "hoặc nói “done” để qua thẻ.",
+            "Once you say it again right, the card does not move on: say the answer again "
+            "to practise its pronunciation, or say “done” (or an item) to move on. Off, "
+            "the card moves on by itself once you say it right.",
+            "Khi bạn đã nói lại đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
+            "hoặc nói “done” (hoặc một mục) để qua thẻ. Khi tắt, thẻ tự qua khi bạn nói lại "
+            "đúng.",
         ),
         why=Text(
             "Repeat a word you just got wrong until it sounds right, then go on when you "
@@ -959,10 +834,10 @@ SAY_AGAIN_PRACTISE = Field(
             "“Correct”; “done”: thẻ tiếp theo.",
         ),
         details=Text(
-            "Tries at most counts only the misses before the first right one; Auto Flip "
-            "waits while you practise.",
-            "Số lần thử tối đa chỉ tính các lần sai trước lần đúng đầu tiên; Auto Flip "
-            "chờ trong lúc bạn luyện.",
+            "It does not depend on When the answer is right: move on. Tries at most counts "
+            "only the misses before the first right one; Auto Flip waits while you practise.",
+            "Nó không phụ thuộc Khi trả lời đúng: qua thẻ. Số lần thử tối đa chỉ tính các "
+            "lần sai trước lần đúng đầu tiên; Auto Flip chờ trong lúc bạn luyện.",
         ),
     ),
 )

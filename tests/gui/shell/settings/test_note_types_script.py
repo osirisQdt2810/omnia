@@ -39,8 +39,6 @@ banner.hidden = true;
 make(banner, "span", {class: "omnia-nt-editing"});
 const offNote = make(banner, "span", {class: "omnia-nt-off"});
 offNote.hidden = true;
-const save = make(banner, "button", {class: "omnia-nt-save"});
-const discard = make(banner, "button", {class: "omnia-nt-discard"});
 const startEdit = make(banner, "button", {class: "omnia-nt-start-edit"});
 const back = make(banner, "button", {class: "omnia-nt-back"});
 const ntFields = make(view, "div", {class: "omnia-config-fields omnia-nt-fields",
@@ -60,8 +58,8 @@ function state() {
     banner: banner.hidden,
     fields: ntFields.hidden,
     editing: banner.querySelector(".omnia-nt-editing").textContent,
-    save: save.disabled,
-    buttons: [startEdit.hidden, save.hidden, discard.hidden],
+    saved: sent("note-type", "save").length,
+    edit: startEdit.hidden,
     marked: ntFields.querySelectorAll(".omnia-field").filter(function (row) {
       return row.hasAttribute("data-overridden");
     }).map(function (row) { return row.getAttribute("data-key"); }),
@@ -377,11 +375,13 @@ class TestViewMode:
             _script(),
             _bridge(stored),
             _view(),
-            "out.push(Object.assign(state(), {edit: startEdit.textContent}));",
+            "out.push(Object.assign(state(), {edit: startEdit.textContent,"
+            " editHidden: startEdit.hidden}));",
         )
 
+        assert shown["editHidden"] is False
+
         assert (shown["editing"], shown["edit"]) == ("Viewing Vocab", "Edit")
-        assert shown["buttons"] == [False, True, True]  # Edit shown; Save, Discard not
         assert shown["banner"] is False and shown["fields"] is False
 
     def test_a_scope_with_nothing_of_its_own_uses_the_default_and_is_customised(
@@ -447,7 +447,7 @@ class TestViewMode:
             _view(),
             "fire(startEdit, 'click');"
             " out.push([state().mode, state().editing, readOnly('mode'),"
-            " readOnly('wait_for_audio'), state().buttons]);",
+            " readOnly('wait_for_audio'), state().edit]);",
         )
 
         assert shown == [
@@ -455,7 +455,7 @@ class TestViewMode:
             "Editing for Vocab",
             [False, None, True],
             [True, "Same for every note type", False],
-            [True, False, False],
+            True,
         ]
 
     def test_the_page_under_the_form_is_read_only_until_back(self, run_in_page):
@@ -501,13 +501,13 @@ class TestReadOnlyControls:
             " return Object.keys(m.data.values).some(function (k) {"
             f" return {json.dumps(sorted(machine))}.indexOf(k) < 0; }}); }}).length,"
             " sent('save-ai-choice').length,"
-            " sent('note-type', 'save').length, state().save]);",
+            " sent('note-type', 'save').length]);",
         )
 
         assert kinds  # the whole form is drawn
         assert inert is True
         assert after == before
-        assert written == [0, 0, 0, True]
+        assert written == [0, 0, 0]
 
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_edit_mode_frees_only_the_own_rows(self, run_in_page, plugin_id):
@@ -550,7 +550,7 @@ class TestReadOnlyControls:
             _view(),
             "actOnEveryControl(); tick(); fire(startEdit, 'click');"
             " pickSemiAuto(); actOnEveryControl(); tick(); tick();"
-            " fire(save, 'click'); tick(); saveNow(); tick();"
+            " saveNow(); tick();"
             " fire(back, 'click'); tick();"
             " out.push(saves().length);",
         )
@@ -588,6 +588,12 @@ class TestTheModeOnTheAnswer:
 
     def _run(self, run_in_page, opening: str, *steps: str) -> list:
         opened = _note_type_payload({"done_enabled": True}, "voice_answer")
+        for row in opened["fields"]:
+            if row["key"] == "done_items":
+                # As the note-type op draws it (``ItemSources.decorate``).
+                row["scope"] = {"id": "va", "noteType": "7", "card": ""}
+                row["skeletons"] = {}
+                row["ruleSources"] = []
         return run_in_page(
             _PAGE, _PANE, _script(), _bridge(opened), opening, _SAY_A_WORD, *steps
         )
@@ -650,7 +656,8 @@ function tickSeen() {
 
 class TestATickBoxOnASwitchsRow:
     """A note type's "while the audio plays" box (TODO 77): drawn as on the feature's own page,
-    read-only while viewing, and while editing marked with its row and kept by Save."""
+    read-only while viewing, and while editing marked with its row and saved as it changes.
+    """
 
     def _run(self, run_in_page, opening: str, *steps: str) -> list:
         opened = _note_type_payload({"say_again_when_wrong": True}, "voice_answer")
@@ -669,18 +676,18 @@ class TestATickBoxOnASwitchsRow:
         assert before == {"hidden": False, "inert": True, "ticked": True}
         assert after == before
 
-    def test_editing_marks_its_row_and_save_keeps_it(self, run_in_page):
+    def test_editing_marks_its_row_and_saves_it(self, run_in_page):
         shown, saves = self._run(
             run_in_page,
             _edit(),
             "const box = tickBox(); box.checked = false; fire(box, 'change');"
-            "out.push([state().marked, state().save]);",
-            "fire(save, 'click');"
+            "out.push([state().marked, state().saved]);",
+            "tick();"
             " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
         )
 
-        marked, save_disabled = shown
-        assert "say_again_when_wrong" in marked and save_disabled is False
+        marked, before = shown
+        assert "say_again_when_wrong" in marked and before == 0
         assert saves[0]["values"]["say_again_overlap"] is False
         assert saves[0]["values"]["say_again_when_wrong"] is True
 
@@ -693,6 +700,53 @@ class TestATickBoxOnASwitchsRow:
         )
 
         assert hidden is True
+
+
+class TestTheItemsHidingTick:
+    """ "Fields whose items move on [✓] Hide them until moved on": the tick sits on the items'
+    row's title line, read-only while viewing, and saved under its own key while editing.
+    """
+
+    def _run(self, run_in_page, opening: str, *steps: str) -> list:
+        opened = _note_type_payload({"done_enabled": True}, "voice_answer")
+        for row in opened["fields"]:
+            if row["key"] == "done_items":
+                # As the note-type op draws it (``ItemSources.decorate``).
+                row["scope"] = {"id": "va", "noteType": "7", "card": ""}
+                row["skeletons"] = {}
+                row["ruleSources"] = []
+        return run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(opened),
+            opening,
+            "const itemsRow = ntRow('done_items');"
+            " const hideTick = itemsRow.querySelector('.omnia-companion');"
+            " const hideBox = hideTick.querySelector('input');",
+            *steps,
+        )
+
+    def test_it_is_on_the_items_title_line(self, run_in_page):
+        (seen,) = self._run(
+            run_in_page,
+            _view(),
+            "out.push([hideTick.parentNode.className,"
+            " hideTick.querySelector('.omnia-tick').textContent.trim(),"
+            " !!hideBox.checked, !!hideTick.querySelector('.omnia-ctl').inert]);",
+        )
+
+        assert seen == ["omnia-field-head", "Hide them until moved on", False, True]
+
+    def test_ticked_while_editing_it_is_saved(self, run_in_page):
+        (values,) = self._run(
+            run_in_page,
+            _edit(),
+            "hideBox.checked = true; fire(hideBox, 'change'); tick();"
+            " out.push(sent('note-type', 'save').pop().data.values);",
+        )
+
+        assert values["done_hide_items"] is True
 
 
 def _with_a_second_microphone() -> dict:
@@ -761,9 +815,11 @@ class TestThisComputersRows:
             _script(),
             _bridge(_with_a_second_microphone()),
             _edit(),
+            # A row of the note type's own changes too, so its values are saved.
+            "const tidy = ntRow('ignore_speech_case').querySelector('input');"
+            " tidy.checked = !tidy.checked; fire(tidy, 'change');",
             _PICK_USB_MIC,
-            "fire(save, 'click');"
-            "out.push(sent('note-type', 'save').pop().data.values);",
+            "tick(); out.push(sent('note-type', 'save').pop().data.values);",
         )
 
         assert "microphone" not in values
@@ -785,40 +841,77 @@ class TestThisComputersRows:
 
 
 class TestNoteTypeMode:
+    """Edited, a note type's page saves as it changes, as the feature's own form does: half a
+    second after the last change, with Undo in the toast; there is no Save button."""
+
     def test_edit_enters_the_mode_with_the_banner(self, run_in_page):
-        (shown,) = _run(run_in_page, _edit(), "out.push(state());")
+        (shown,) = _run(run_in_page, _edit(), "tick(); out.push(state());")
 
         assert shown["mode"] == "edit"
         assert shown["banner"] is False and shown["fields"] is False
         assert shown["editing"] == "Editing for Vocab"
-        # Not saved yet: Save is offered at once, and pins the defaults it shows.
-        assert shown["save"] is False
+        # Nothing changed: nothing is saved (the first change stores a scope not stored yet).
+        assert shown["saved"] == 0
 
-    def test_a_stored_one_offers_save_only_after_a_change(self, run_in_page):
-        stored = _note_type_payload({"mode": "auto"})
-        before, after = run_in_page(
-            _PAGE,
-            _PANE,
-            _script(),
-            _bridge(stored),
-            _edit(),
-            "out.push(state().save);",
-            "pickSemiAuto(); out.push(state().save);",
-        )
-
-        assert (before, after) == (True, False)
-
-    def test_save_with_no_change_sends_the_values_shown(self, run_in_page):
-        (saves,) = _run(
+    def test_a_change_is_saved_half_a_second_later(self, run_in_page):
+        waiting, saves = _run(
             run_in_page,
             _edit(),
-            "fire(save, 'click');"
+            "pickSemiAuto(); out.push(state().saved);",
+            "tick();"
             " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
         )
 
-        assert len(saves) == 1 and saves[0]["values"]["mode"] == "auto"
+        assert waiting == 0
+        assert len(saves) == 1
+        assert saves[0]["noteType"] == "7" and saves[0]["card"] == ""
+        assert saves[0]["values"]["mode"] == "semi_auto"
 
-    def test_a_card_says_save_for_this_card_and_names_it(self, run_in_page):
+    def test_the_toast_says_where_it_was_saved_and_offers_undo(self, run_in_page):
+        said, undone = _run(
+            run_in_page,
+            _edit(),
+            "pickSemiAuto(); tick();"
+            " out.push(document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-text').textContent);",
+            "fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push(sent('undo-config').length);",
+        )
+
+        assert (said, undone) == ("Saved for Vocab", 1)
+
+    def test_one_change_after_another_is_one_save_each(self, run_in_page):
+        (count,) = _run(
+            run_in_page,
+            _edit(),
+            "pickSemiAuto(); tick(); tick();"
+            " fire(ntFields.querySelectorAll('.omnia-choice')[0], 'click'); tick();"
+            " out.push(sent('note-type', 'save').map(function (m) {"
+            " return m.data.values.mode; }));",
+        )
+
+        assert count == ["semi_auto", "auto"]
+
+    def test_a_refusal_is_said_under_the_header(self, run_in_page):
+        (said,) = _run(
+            run_in_page,
+            _edit(),
+            "ANSWERS.save = {error: 'Not saved — no.'}; pickSemiAuto(); tick();"
+            " out.push(refused.querySelector('.omnia-callout-text').textContent);",
+        )
+
+        assert said == "Not saved — no."
+
+    def test_ctrl_s_saves_at_once(self, run_in_page):
+        (count,) = _run(
+            run_in_page,
+            _edit(),
+            "pickSemiAuto(); saveNow(); out.push(state().saved);",
+        )
+
+        assert count == 1
+
+    def test_a_card_names_itself(self, run_in_page):
         card = _note_type_payload({}, card="word2mean")
         (shown,) = run_in_page(
             _PAGE,
@@ -826,10 +919,11 @@ class TestNoteTypeMode:
             _script(),
             _bridge(card),
             _edit(),
-            "out.push([state().editing, save.textContent]);",
+            "pickSemiAuto(); tick();"
+            " out.push([state().editing, sent('note-type', 'save').pop().data.card]);",
         )
 
-        assert shown == ["Editing for Vocab › word2mean", "Save for this card"]
+        assert shown == ["Editing for Vocab › word2mean", "word2mean"]
 
     def test_add_offers_cards_by_label(self, run_in_page):
         placeholder, opened = _run(
@@ -846,18 +940,15 @@ class TestNoteTypeMode:
         assert placeholder == "Add a note type or card…"
         assert opened == [["7", "mean2word"]]
 
-    def test_a_changed_control_is_marked_and_save_is_offered(self, run_in_page):
+    def test_a_changed_control_is_marked(self, run_in_page):
         (shown,) = _run(run_in_page, _edit(), "pickSemiAuto(); out.push(state());")
 
         assert shown["marked"] == ["mode"]
-        assert shown["save"] is False
 
-    def test_a_models_cascading_menu_pick_also_offers_save_on_the_first_pick(
-        self, run_in_page, config_dir
-    ):
+    def test_a_models_cascading_menu_pick_is_saved_too(self, run_in_page, config_dir):
         # A model row's picks land in a popup layer on `document.body` (model-menu.js), never
-        # inside `.omnia-nt-fields`: Save must follow the first pick there too, not only once
-        # some other row's event (inside the container) catches the form up.
+        # inside `.omnia-nt-fields`: the first pick there is saved, not only once some other
+        # row's event (inside the container) catches the form up.
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.update_section("stt", {"openai": {"api_key": "sk-test"}})
         stored = _note_type_payload(
@@ -865,42 +956,35 @@ class TestNoteTypeMode:
             plugin_id="voice_answer",
             models=ModelChoices.read(repo),
         )
-        before, after = run_in_page(
+        (saves,) = run_in_page(
             _PAGE,
             _PANE,
             _script(),
             MENU_STEPS,
             _bridge(stored),
             _edit(),
-            "out.push(state().save);",
             "menuPick(ntRow('own_speech_model'), ['OpenAI', 'gpt-4o-transcribe']);"
-            " out.push(state().save);",
+            " tick(); out.push(sent('note-type', 'save').map(function (m) {"
+            " return m.data.values.own_speech_model; }));",
         )
 
-        assert (before, after) == (True, False)
+        assert saves == ["gpt-4o-transcribe"]
 
-    def test_save_sends_the_values(self, run_in_page):
-        (saves,) = _run(
-            run_in_page,
+    def test_a_reset_row_is_saved(self, run_in_page):
+        stored = _note_type_payload({"mode": "semi_auto"})
+        (saves,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(stored),
+            "ANSWERS.render = " + json.dumps(_note_type_payload({})) + ";",
             _edit(),
-            "pickSemiAuto(); fire(save, 'click');"
-            " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
+            "fire(ntRow('mode').querySelector('.omnia-nt-reset'), 'click'); tick();"
+            " out.push(sent('note-type', 'save').map(function (m) {"
+            " return m.data.values.mode; }));",
         )
 
-        assert len(saves) == 1
-        assert saves[0]["noteType"] == "7"
-        assert saves[0]["values"]["mode"] == "semi_auto"
-
-    def test_discard_opens_the_stored_values_again(self, run_in_page):
-        opened, shown = _run(
-            run_in_page,
-            _edit(),
-            "pickSemiAuto(); fire(discard, 'click');"
-            " out.push(sent('note-type', 'open').length); out.push(state());",
-        )
-
-        assert opened == 2
-        assert shown["marked"] == [] and shown["save"] is True
+        assert saves == ["auto"]
 
     def test_back_to_default_restores_the_features_form(self, run_in_page):
         (shown,) = _run(run_in_page, _edit(), "fire(back, 'click'); out.push(state());")
@@ -908,48 +992,34 @@ class TestNoteTypeMode:
         assert shown["mode"] is None
         assert shown["banner"] is True and shown["fields"] is True
 
-    def test_unsaved_changes_hold_back_and_the_pane(self, run_in_page):
-        held, toast = _run(
+    def test_back_saves_what_still_waits_then_leaves(self, run_in_page):
+        (shown,) = _run(
             run_in_page,
             _edit(),
-            "pickSemiAuto(); fire(back, 'click');"
-            " fire(document.body, 'keydown', {key: 'Escape'});"
-            " out.push([state().mode, view.hidden]);"
-            " out.push(document.getElementById('omnia-toast')"
-            ".querySelector('.omnia-toast-text').textContent);",
+            "pickSemiAuto(); fire(back, 'click'); tick();"
+            " out.push([state().mode, sent('note-type', 'save').length]);",
         )
 
-        assert held == ["edit", False]
-        assert toast == "Save or discard your changes for Vocab first."
+        assert shown == [None, 1]
 
-    def test_nothing_is_saved_as_it_changes(self, run_in_page):
-        (count,) = _run(
-            run_in_page,
-            _edit(),
-            "pickSemiAuto(); tick(); tick(); out.push(saves().length);",
-        )
-
-        assert count == 0
-
-    def test_unsaved_changes_hold_a_language_switch(self, run_in_page):
+    def test_a_language_switch_saves_what_still_waits_first(self, run_in_page):
         lang = (
             'const toVi = make(document.body, "button",'
             ' {"data-op": "set-language", "data-lang": "vi", "aria-pressed": "false"});\n'
         )
-        held, toast = run_in_page(
+        (order,) = run_in_page(
             _PAGE,
             _PANE + lang,
             _script(),
             _bridge(),
             _edit(),
             "pickSemiAuto(); fire(toVi, 'click');"
-            " out.push([state().mode, sent('set-language').length]);"
-            " out.push(document.getElementById('omnia-toast')"
-            ".querySelector('.omnia-toast-text').textContent);",
+            " out.push(calls.map(function (m) { const d = JSON.parse(m.slice(6));"
+            " return d.op === 'note-type' ? d.data.action : d.op; }).filter(function (op) {"
+            " return op === 'save' || op === 'set-language'; }));",
         )
 
-        assert held == ["edit", 0]
-        assert toast == "Save or discard your changes for Vocab first."
+        assert order == ["save", "set-language"]
 
     def test_a_clean_note_type_form_lets_the_language_switch(self, run_in_page):
         lang = (
@@ -1278,19 +1348,19 @@ class TestSwitch:
         payload = _note_type_payload({"mode": "auto"})
         unsaved, after = _run_switch(
             run_in_page,
-            _edit() + "pickSemiAuto(); out.push(save.disabled);",
+            _edit() + "pickSemiAuto(); out.push(state().saved);",
             # The page now reads the scope off: only its banner says so.
             "ANSWERS.open.noteType.enabled = false;"
             " fire(ntButton, 'click');"
             " fire(document.querySelector('.omnia-nt-switch'), 'click');"
             " out.push([sent('note-type', 'open').length, state().mode,"
-            " save.disabled, offNote.hidden,"
+            " offNote.hidden,"
             " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
             opened=payload,
         )
 
-        assert unsaved is False  # Save is offered: an edit is on screen
-        assert after == [2, "edit", False, False, "true"]
+        assert unsaved == 0  # the edit still waits to be saved
+        assert after == [2, "edit", False, "true"]
 
     def test_undo_of_a_switch_keeps_the_edits_on_screen(self, run_in_page):
         payload = _note_type_payload({"mode": "auto"})
@@ -1300,12 +1370,12 @@ class TestSwitch:
             " fire(ntButton, 'click');"
             " fire(document.querySelector('.omnia-nt-switch'), 'click');"
             " fire(document.querySelector('.omnia-toast-undo'), 'click');"
-            " out.push([sent('undo-config').length, state().mode, save.disabled,"
+            " out.push([sent('undo-config').length, state().mode,"
             " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
             opened=payload,
         )
 
-        assert after == [1, "edit", False, "true"]
+        assert after == [1, "edit", "true"]
 
 
 class TestTheBanner:
@@ -1446,12 +1516,12 @@ class TestRunOnOtherNoteTypes:
             _edit() + "pickSemiAuto(); fire(ntButton, 'click');"
             f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
             " fire(document.querySelector('.omnia-toast-undo'), 'click');"
-            " out.push([sent('undo-config').length, state().mode, save.disabled,"
+            " out.push([sent('undo-config').length, state().mode,"
             " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
             opened=payload,
         )
 
-        assert after == [1, "edit", False, "true"]
+        assert after == [1, "edit", "true"]
 
     def test_a_switch_already_as_asked_says_nothing_and_offers_no_undo(
         self, run_in_page

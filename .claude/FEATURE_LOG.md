@@ -19,6 +19,21 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-24 — Voice Answer: one judgement for verdict and grade; clearer Your answer rules; note-type form autosave; hide item fields (PR #500)
+
+**What:**
+- One `Judgement` (ADR-138) drives the verdict, Say it again, early accept, the items and the grade. Items go through the card's own pipeline (best item, acoustic check, judgement).
+- The Your answer tab reads as two rules, with "Keep practising after saying it right".
+- The note-type / card form autosaves; Save and Discard are gone.
+- "Hide them until moved on" folds `data-omnia-field` blocks while items are awaited (AnkiVocabulary 1.13.1).
+- Child rows are drawn under their parent.
+- The ask prompt respects the overlap tick.
+- Word match defaults to 0.9.
+
+**Why:** the maintainer hit disagreeing verdicts and grades, and loose item matches ("mention" for "mansion"), while studying.
+
+**Where:** `matching/judging/`, `listening/moving_on/item_match.py`, `item_blocks.py`, `listening/items_aloud/`, the settings form JS, and the guide tab "From what you said to right or wrong".
+
 ## 2026-12-23 — Assistant: follow-up directives re-answer the last question; the reply's language follows the current message (TODO 85)
 
 - **What:** a message that asks for the last answer again, done differently ("answer in Vietnamese", "translate to English", "answer the question you were asked", "shorter", "simpler", "give an example", and the VI forms) is a follow-up directive. `answering/directives/` reads the common phrasings deterministically (`DirectiveReader`: once the languages named and the directive phrases are taken out, only courtesy words may be left, so a real question is never one), before the guard's small-talk/out-of-scope replies and never over an injection; the rest are caught by the existing rewrite call, which may now answer `REDO [SHORTER|LONGER|SIMPLER|EXAMPLE]` (a closed set; `QueryRewriter.rewrite` returns a `Rewrite(query, directive)`). A directive re-answers the previous in-scope question in one call (`WorkflowTurn`), searched with that question, carrying every passage its answer cited (in the answer's language), under the guard's verdict on that question, with a fixed English instruction before "Answer in …" (`PromptBuilder.build(directive=)`), never the learner's words. With no earlier question, `SmallTalk.nothing_to_redo` says so in the message's language. The answer's language: a language the CURRENT message asks for (`LanguageRequest`: a verb of answering before it, or a directive-only message), else the message's own language; nothing sticky. `AssistantReply.redo_of` (saved in the conversation JSON) makes a redone turn read as the question it answered, so two directives in a row redo the same question.

@@ -6,6 +6,10 @@
 under the card. :class:`AnswerBy` keeps it, switches it at once from Voice Answer's third bar
 button (ADR-038, ``name="answer_by"``, after the 🎤) or its shortcut, and stores the switch, so the
 next session starts the way the last one ended. Which way a take goes is the back listener's.
+
+The button shows only on the back of a card that says a word to move on (``done_enabled``): on
+a question, or a back without one, there is nothing to say or type. Its shortcut works on both
+sides, so the way can be switched before the card is turned over.
 """
 
 from __future__ import annotations
@@ -44,6 +48,7 @@ class AnswerBy:
         remember: Stores a switch (``{KEY: value}`` into Voice Answer's section).
         tell: Says a switch in a tooltip.
         on_change: Told after each switch (a take on the items in progress starts over).
+        used_on: Whether a card says a word to move on on its back (the button shows there).
     """
 
     def __init__(
@@ -56,6 +61,7 @@ class AnswerBy:
         remember: Callable[[Mapping[str, Any]], None] = lambda _values: None,
         tell: Callable[[str], None] = lambda _text: None,
         on_change: Callable[[], None] = lambda: None,
+        used_on: Callable[[Any], bool] = lambda _card: False,
     ) -> None:
         self._way = KEYBOARD if value == KEYBOARD else VOICE
         self._bar = bar
@@ -64,6 +70,9 @@ class AnswerBy:
         self._remember = remember
         self._tell = tell
         self.on_change = on_change
+        self._used_on = used_on
+        # Shown on the back of a card that says a word to move on; hidden elsewhere.
+        self._shown = False
 
     @classmethod
     def of(
@@ -75,11 +84,12 @@ class AnswerBy:
         *,
         tell: Callable[[str], None],
         on_change: Callable[[], None],
+        used_on: Callable[[Any], bool] = lambda _card: False,
     ) -> AnswerBy:
         """The switch Voice Answer's ``settings`` ask for, stored in ``plugin_id``'s section of
         ``ctx.config``, used only while any of the settings each note type and card reads
         (``every``) says a word to move on: then its key is bound, and it sits in ``ctx.bar``
-        while the 🎤 does (``show_button``)."""
+        while the 🎤 does (``show_button``), on the back of a card ``used_on`` names."""
         used = any(scope.done_enabled for scope in every)
         return cls(
             settings.done_answer_by,
@@ -89,6 +99,7 @@ class AnswerBy:
             remember=lambda values: ctx.config.update_section(plugin_id, dict(values)),
             tell=tell,
             on_change=on_change,
+            used_on=used_on,
         )
 
     @property
@@ -102,11 +113,28 @@ class AnswerBy:
         return self._shortcut
 
     def declare(self) -> None:
-        """Put the switch in the bar, showing the way in use."""
+        """Put the switch in the bar, drawn from the first back that uses it."""
         if self._bar is None:
             return
         button = BarButton(order=ORDER, click_op=CLICK_OP)
         self._bar.add_button(self._plugin_id, button, name=NAME)
+
+    def hooks(self) -> list[tuple[str, Callable[[Any], None]]]:
+        """The reviewer hooks that show the button on a back that uses it, and hide it (none
+        without a button)."""
+        if self._bar is None:
+            return []
+        return [
+            ("reviewer_did_show_question", self._on_question),
+            ("reviewer_did_show_answer", self._on_answer),
+        ]
+
+    def _on_question(self, _card: Any) -> None:
+        self._shown = False
+        self._show()
+
+    def _on_answer(self, card: Any) -> None:
+        self._shown = self._used_on(card)
         self._show()
 
     def flip(self) -> None:
@@ -124,7 +152,7 @@ class AnswerBy:
     def _show(self) -> None:
         if self._bar is None:
             return
-        look = ButtonLook(ICONS[self._way], "", self._tip())
+        look = ButtonLook(ICONS[self._way], "", self._tip()) if self._shown else None
         self._bar.show(self._plugin_id, look, name=NAME)
 
     def _tip(self) -> str:
@@ -133,21 +161,23 @@ class AnswerBy:
         if self.keyboard:
             if keys:
                 return t(
-                    "The items are typed. Click or press {keys} to say them.",
-                    "Các mục được gõ. Bấm hoặc nhấn {keys} để nói.",
+                    "Items on the back: typed (⌨). Click or press {keys} to say them "
+                    "instead.",
+                    "Mục ở mặt sau: gõ (⌨). Bấm hoặc nhấn {keys} để nói thay vì gõ.",
                     keys=keys,
                 )
             return t(
-                "The items are typed. Click to say them.",
-                "Các mục được gõ. Bấm để nói.",
+                "Items on the back: typed (⌨). Click to say them instead.",
+                "Mục ở mặt sau: gõ (⌨). Bấm để nói thay vì gõ.",
             )
         if keys:
             return t(
-                "The items are said. Click or press {keys} to type them.",
-                "Các mục được nói. Bấm hoặc nhấn {keys} để gõ.",
+                "Items on the back: said (🎙). Click or press {keys} to type them "
+                "instead.",
+                "Mục ở mặt sau: nói (🎙). Bấm hoặc nhấn {keys} để gõ thay vì nói.",
                 keys=keys,
             )
         return t(
-            "The items are said. Click to type them.",
-            "Các mục được nói. Bấm để gõ.",
+            "Items on the back: said (🎙). Click to type them instead.",
+            "Mục ở mặt sau: nói (🎙). Bấm để gõ thay vì nói.",
         )

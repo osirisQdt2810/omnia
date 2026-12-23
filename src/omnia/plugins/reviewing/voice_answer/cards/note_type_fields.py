@@ -113,8 +113,12 @@ KEY_PHRASES_FIELD = Field(
             "hoặc mỗi dòng một cụm); field nào cũng được, như Word.",
         ),
         why=Text(
-            "A spoken answer is graded on these phrases.",
-            "Câu trả lời nói được chấm theo các cụm từ này.",
+            "With key phrases, each one is lined up with what you said (Share of a key phrase "
+            "to say), beside the Answer match of a short answer: the answer is right when "
+            "either is, and the higher score counts. Used for: verdict and grade.",
+            "Có cụm từ khóa thì từng cụm được xếp thẳng hàng với lời bạn nói (Phần cụm từ khóa "
+            "cần nói), bên cạnh Khớp đáp án của đáp án ngắn: câu trả lời đúng khi một trong "
+            "hai đúng, và điểm cao hơn được tính. Dùng cho: kết quả đúng/sai và điểm.",
         ),
         example=Text(
             "“pay off || in the long run”; you say “it will pay off”: 1 of 2.",
@@ -123,11 +127,11 @@ KEY_PHRASES_FIELD = Field(
         details=(
             Text(
                 "Detect from the card: a field named like Key phrases (“KeyPhrases”, "
-                "“Key Phrases”), else none: what you say is shown, graded only as a "
-                "short answer.",
+                "“Key Phrases”), else none: a short answer is judged by its Answer match "
+                "alone, a long one lined up whole.",
                 "Tự nhận ra từ thẻ: field có tên như Key phrases (“KeyPhrases”, “Key "
-                "Phrases”), nếu không có thì không dùng: lời bạn nói được hiển thị, "
-                "chỉ chấm như đáp án ngắn.",
+                "Phrases”), nếu không có thì không dùng: đáp án ngắn chỉ được chấm bằng Khớp "
+                "đáp án, đáp án dài được xếp thẳng hàng cả câu.",
             ),
             Text(
                 "Optional. None: the note type has no key phrases, and the rows that "

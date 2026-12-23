@@ -329,13 +329,16 @@
         }});
       }
     }
-    // A tick box on this switch's row (`companion`), just before the switch: its own words and
+    // A tick box on this switch's row (`companion`), just before the switch (on a wide row's
+    // title line): its own words and
     // ⓘ (outside the box's label, so opening it ticks nothing), saved under its own key through
     // `extra`. Shown only while the switch is on: `linkRequires` follows it as it follows a
     // number on the line. Greyed, with a line under the row saying why, while it cannot act on
     // this computer now (`unavailable`); it can still be ticked, for where it can.
     let why = null;
-    if (field.companion) {
+    // A row drawn with no control of its own (a note-type-only list on the feature's page)
+    // carries no tick box either.
+    if (field.companion && control.read) {
       const companion = field.companion;
       const tick = tickControl(companion);
       tick.node.classList.add("omnia-ctl", "omnia-ctl--tick");
@@ -345,9 +348,14 @@
       if (about) {
         group.appendChild(omniaInfoMarker(companion.label, about, null));
       }
-      holder.classList.add("omnia-field-control--inline");
-      row.setAttribute("data-inline", "");
-      holder.insertBefore(group, lead || control.node);
+      if (isWide(field)) {
+        // A row as wide as the form (a list of fields): on its title's line instead.
+        head.appendChild(group);
+      } else {
+        holder.classList.add("omnia-field-control--inline");
+        row.setAttribute("data-inline", "");
+        holder.insertBefore(group, lead || control.node);
+      }
       extra[companion.key] = tick.read;
       if (companion.unavailable) {
         group.setAttribute("data-unavailable", "");

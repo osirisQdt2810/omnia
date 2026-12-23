@@ -1,0 +1,18 @@
+/* Voice Answer: a note's item field folded on the back while it waits for an item ("Hide them
+ * until moved on"). The block is out of the way; the button in its place looks like the
+ * AnkiVocabulary card's own Note button (a dashed, golden outline), readable on either theme. */
+[data-omnia-folded] {
+  display: none !important;
+}
+.omnia-folded-show {
+  border: 2px dashed #c9b26b;
+  background: transparent;
+  color: #a08a3c;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.omnia-folded-show:hover {
+  background: rgba(201, 178, 107, 0.12);
+}

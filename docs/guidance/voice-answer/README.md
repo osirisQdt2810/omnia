@@ -35,7 +35,7 @@ You study a [speaking card](terms.md#speaking-card):
    - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
-     **Customise**, change what differs, then **Save**. Every setting can differ this way, from
+     **Customise** and change what differs: each change is saved as you make it. Every setting can differ this way, from
      **How recording starts** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
      ([A model per note type](#a-model-per-note-type)); the shortcuts and the 🎤 button are the
      same everywhere.
@@ -223,7 +223,8 @@ into a typing box: *"Headstand… handstand"* types *handstand*.
 
 For each key phrase (*A*). Its words pair with words you said, in the phrase's order (other words
 may sit between them, and the phrases come in any order); a pair counts from **Word match**, an
-unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 34% it scores 0.
+unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 60% (**Share of a
+key phrase to say**) it scores 0 and is not said.
 Then, with **Also check meaning** on, every key phrase of two or more words is checked by meaning:
 a phrase close enough (**How close the meaning must be**, 0.60) scores 1.00.
 
@@ -233,23 +234,25 @@ the picnic because it rained a lot"*.
 | Key phrase | Words alone | Meaning (the model's score) | Phrase scores |
 |---|---|---|---|
 | postpone the picnic | (0 + 1 + 1) ÷ 3 = 0.67 | 0.63 ≥ 0.60 ✓ | **1.00** |
-| heavy rain | (0 + 0.90) ÷ 2 = 0.45 | 0.54 < 0.60 ✗ | **0.45** |
+| heavy rain | (0 + 0.90) ÷ 2 = 0.45, under 60%: 0 | 0.54 < 0.60 ✗ | **0** |
 
-*A* = (1.00 + 0.45) ÷ 2 = **0.725**; on words alone it is (0.67 + 0.45) ÷ 2 = 0.56. *rained* counts
-for *rain* at 0.90, another form of the word.
+*A* = (1.00 + 0) ÷ 2 = **0.50**; on words alone it is (0.67 + 0) ÷ 2 = 0.33. *rained* counts for
+*rain* at 0.90, another form of the word.
 
 #### 5. Correct
 
-- **With key phrases:** correct = the better of *A* and *B*.
-- **Without key phrases:** correct = *B*, for an answer of up to 15 words; a longer answer without
-  key phrases is not graded.
+- Said word for word (fillers, case and punctuation aside): correct = 1.00, and the answer is right.
+- Else correct = the better of *A* and *B*, and the answer is right when either is: every key
+  phrase covered, or *B* found the answer itself.
+- **Without key phrases:** *B* alone, for an answer of up to 15 words; a longer one is *A*, the
+  whole answer taken as one phrase, at **Share of a sentence to say**.
 
 The answer *the meeting was moved to friday at eleven in the morning*; you say it without *at*:
 
-| Card | A | B | Correct |
-|---|---|---|---|
-| key phrases *moved to friday*, *at eleven*, *in the morning* | (1 + 0.50 + 1) ÷ 3 = 0.83 | 10 ÷ 11 = 0.91 | **0.91** |
-| no key phrases | – | 0.91 | **0.91** |
+| Card | A | B | Correct | Verdict |
+|---|---|---|---|---|
+| key phrases *moved to friday*, *at eleven*, *in the morning* | (1 + 0 + 1) ÷ 3 = 0.67 | 10 ÷ 11 = 0.91 | **0.91** | Incorrect |
+| no key phrases | – | 0.91 | **0.91** | Incorrect |
 
 The answer *book a table for two at seven*, with the key phrases *book a table*, *for two*, *at
 seven*:
@@ -258,8 +261,11 @@ seven*:
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1.00 | 1.00 | 1.00 | 1.00 |
 | *"book a tabel for two at seven"* | 0.98 | 0.98 | 0.98 | 0.98 |
-| *"book a table for two at eleven"* | 0.83 | 0 (X 86%) | 0.83 | 0 |
+| *"book a table for two at eleven"* | 0.67 | 0 (X 86%) | 0.67 | 0 |
 | *"book a table at seven"* | 0.67 | 0 (X 71%) | 0.67 | 0 |
+
+*"book a tabel for two at seven"*: every key phrase covered: Correct, though *B* found
+*tabel*; *"book a table at seven"*: *for two* missed and *B* not found: Incorrect.
 
 #### 6. Speed, hesitation, self-correction
 
@@ -310,8 +316,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 - **Only the cards answered by voice:** a card with **Voice Answer** switched off (its own switch,
   else its note type's) is not recorded.
-- **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
-  key phrases is shown, never graded.
+- **Something to grade by:** a language written without spaces (Japanese, Chinese, Thai) is
+  shown, never graded.
 - **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not
   grade it (Answer Grading grades the pick); a word that names no option is "not understood".
 
@@ -500,7 +506,7 @@ fast model for short word cards, a bigger one for long answers.
    note type — …*: what the page uses. Pick another model in either.
 
    ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
-3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
+3. It is saved as you pick it. Its answers are now heard (and scored) by that model; other note
    types keep the page's. The same model also hears its cards in Conversation View's spoken
    practice and Step-through, **Re-check with** in the Pronunciation check starts on it, and
    **Bias recognition** on the note type's page greys the levels that model cannot use.
@@ -569,8 +575,7 @@ said aloud.
    says how the field is cut into items and **Answer part** what of each item is said: leave
    both on **Auto**, or pick **Custom** for a **Regex** or your own **Python**. A folded card
    reads *Synonyms · 3 items*; an open one ends with *e.g.* and the items it read from one of
-   your notes. Add as many fields as you like (e.g. *Antonyms* too), then **Save for this note
-   type**.
+   your notes. Add as many fields as you like (e.g. *Antonyms* too).
 3. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
    lets “done” move on beside the items. Turn it off and only an item moves on when the note
    has one, so its card ends with an answer said aloud; a note whose fields are blank still
@@ -582,16 +587,24 @@ said aloud.
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
    ![A note type's page, On the answer, the Move on by voice tab: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
+5. **Hide them until you move on.** Tick **Hide them until moved on** on the same row (off by
+   default)<!-- setting: voice_answer.done_hide_items -->: while the back waits for an item, each
+   listed field's box on the card folds into a small *Show Synonyms* button; click it to look.
+   A right item, the answer given after the last try, or the next card shows them again. The
+   card's template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
+   AnkiVocabulary sample does for Synonyms and Antonyms; a field with no marked box stays shown.
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
 say *happy*: *Not one of them — heard: “happy”*, and it listens again; after three such
 words, *The answer is “fearless”* and the next card.
 
-Saying any item of any listed field moves on. An item is matched as a short answer is: a
-compound said joined or apart (*well known*, *well-known*) and a small slip still count. A
-note whose fields are blank has no items: it listens for “done”. After **Say it again when it
-was wrong** runs out of tries, an item or *“next”* moves on.
+Saying any item of any listed field moves on. What you said is matched against every item by
+**Answer match**; the closest item is then weighed by the **Acoustic check** when it is on
+(*ban* written *Bang* moves on when your sounds fit *ban*; *bang* stays *Bang*), and **Answer
+match** decides: a compound joined or apart (*well known*, *well-known*) and a small slip count. A
+note whose fields are blank has no items: it listens for “done”. After **When the answer is
+wrong: say it again** runs out of tries, an item or *“next”* moves on.
 
 #### Hear the items asked for and said back
 
@@ -633,6 +646,8 @@ to **Keyboard**.
 It is this computer's own choice, like the microphone: the office computer can type while the home
 one speaks. To switch at once, click the ⌨ / 🎙 button right after the 🎤 in Anki's bottom bar, or
 press its key (**Ctrl+Shift+V** by default)<!-- setting: voice_answer.answer_by_shortcut -->.
+The button shows only on the back of a card that says a word to move on; the key works on the
+question too, so you can switch before you turn the card over.
 
 With Keyboard, the microphone never opens on the back. When it would start listening (after the
 card's audio, or during it with **while the audio plays** ticked), a bar appears under the card,
@@ -641,7 +656,7 @@ the bar letter by letter against the closest item, as Anki shows a typed answer 
 wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
 when the result is said aloud, and the bar empties for another try. While you type, Space, Enter
 and the digits stay in the bar; **Esc** hands them back to Anki, and a click on the bar takes
-them again. **Say it again when it was wrong** still listens.
+them again. **When the answer is wrong: say it again** still listens.
 
 ### Hear the verdict when the answer shows
 
@@ -667,10 +682,9 @@ What you hear:
 - **Nothing heard:** *No answer* or *I didn't hear an answer*.
 
 The words change at random each time and never repeat twice in a row. An answer is right when
-every key phrase reached **Share of a key phrase to say**; a short answer when what was heard
-(after the Acoustic check) is the answer word for word, case and punctuation aside: *pounced* for
-*pounce* is not right. A long answer without key phrases, and a card not answered by voice, say
-nothing. It plays even on a deck that does not play audio by itself, on every note type, and
+said word for word, or when Answer match or the key phrases are right (see [From what you said
+to right or wrong](#from-what-you-said-to-right-or-wrong)); with **Reduce words to their stem**
+off, *pounced* for *pounce* is not right. A card not answered by voice says nothing. It plays even on a deck that does not play audio by itself, on every note type, and
 never changes your card templates. A template that plays its own audio (an audio player in the
 card, as AnkiVocabulary's) waits for the verdict and the pause too, a few seconds at most.
 
@@ -690,33 +704,36 @@ switch says:
 
 1. **Switch them on.** On Voice Answer's page, under **Listening**, in **How recording starts** →
    **On the answer**, on the **Your answer** tab, under the verdict's rows:
-   - **Move on when it was right**: a right answer moves on at once, once the verdict and the
-     card's own audio have played.
-   - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
-     again. A miss says *Not quite* and listens again; a match says *Correct*, and moves on when
-     **Move on when it was right** is on. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after
-     that many misses; switched off, there is no limit. **Keep practising when it is right** (off by default)<!-- setting: voice_answer.say_again_practise -->
-     keeps the card after a match, even with **Move on when it was right** on: say the answer
-     again to practise its pronunciation, or *“done”* to move on. Misses after that match are not
-     counted in **Tries at most**.
+   - **When the answer is right: move on**: a right first answer moves on at once, once the
+     verdict and the card's own audio have played. Off, the card stays: **Move on by voice** (or
+     a key) moves it on.
+   - **When the answer is wrong: say it again**: after a wrong answer, or none, it listens for the
+     answer again. A miss says *Not quite* and listens again. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries -->
+     stops it after that many misses; switched off, there is no limit. A match says *Correct*,
+     then **Keep practising after saying it right** (off by default)<!-- setting: voice_answer.say_again_practise -->
+     decides: off, the card moves on by itself; on, the card stays and keeps listening, so you
+     can say the answer again to practise its pronunciation, then *“done”* to move on. Misses
+     after that match are not counted in **Tries at most**. The first rule (right: move on) has
+     no say here. Off, a wrong answer keeps the card: **Move on by voice** (or a key) moves it on.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
 
-   ![On the answer, the Your answer tab: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
+   ![On the answer, the Your answer tab: When the answer is right: move on and When the answer is wrong: say it again on, Tries at most 3](images/14-move-on.png)
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
-3. **Right:** the next card comes (with **Keep practising when it is right** on, the card stays
-   until you say *“done”*, or one of the note's words when its note type lists them). **Wrong:** say the answer again until you hear *Correct*.
+3. **Right:** the next card comes (with **When the answer is right: move on** off, the card stays
+   until you move on by voice or a key). **Wrong:** say the answer again until you hear *Correct*:
+   then the next card comes (with **Keep practising after saying it right** on, the card stays
+   until you say *“done”*, or one of the note's words when its note type lists them).
 
 Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
 audio. You say *pounce*: *Correct*, and the next card.
 
 - **The grade is your first answer's:** moving on is Enter; saying it again is practice.
 - **A word is the fallback:** with **Say a word to move on** on, “done” (or an item) works whenever nothing moves
-  on by itself: a right answer with **Move on when it was right** off, a wrong one with **Say it
-  again when it was wrong** off, and once saying it again is over (matched with **Move on when it
-  was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*
+  on by itself: a right answer with **When the answer is right: move on** off, a wrong one with
+  **When the answer is wrong: say it again** off, a match while practising, and out of tries. Out of tries, the word is *“next”* instead of *“done”*
   (an item still counts): the answer was not got, so you skip on. Otherwise the card waits for
   a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
@@ -724,7 +741,7 @@ audio. You say *pounce*: *Correct*, and the next card.
   If it moves on too soon, lengthen its answer time or use *Semi-auto: flip only* to leave the
   answer side to your voice.
 
-**Say it again while the audio plays.** On the **Say it again when it was wrong** row, a tick
+**Say it again while the audio plays.** On the **When the answer is wrong: say it again** row, a tick
 box sits just left of the switch while the switch is on: **while the audio plays**
 (on by default)<!-- setting: voice_answer.say_again_overlap -->. Ticked, it listens as soon as the back
 shows, while the card's audio still plays; the audio is never stopped, and nothing is said over
@@ -736,12 +753,72 @@ is heard over the audio too, and the question asking for an item, *Correct* and 
 sound come once the audio ends (it is on the **Move on by voice** tab). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
+## From what you said to right or wrong
+
+How a spoken answer becomes *Correct* or *Not quite*, and a score: a workflow in which each step
+takes what the one before gave. The settings in bold change it.
+
+### The workflow
+
+1. **Hear.** Your take → written words. The speech model writes it down, leaning toward the
+   card's answer as much as **Bias recognition** says.
+2. **Correct the hearing** (only with **Acoustic check**). Written words and your audio →
+   written words. The **Scoring model** weighs your audio against what was written and against
+   the answer; the answer takes its place when it is at least **Accept when the answer is at
+   least** as likely.
+3. **Nothing heard?** → *No answer*; graded, it is Again.
+4. **Shortcut.** Written words → *Correct* at 100% when they are the answer, or one of its
+   lines, word for word: fillers, case and punctuation aside, each word reduced to its stem
+   while **Reduce words to their stem** is on, a word written joined or apart the same. Then
+   straight to step 8.
+5. **Answer match** (an answer of one line, up to 15 words). Written words → right or not, and a
+   score. **How a short answer is matched** looks for the answer, pairing words from **Word
+   match**, within **Tries allowed per word**, **Share of a sentence to say** and **Extra words
+   per answer word**. Right when the words it found are the answer itself; it scores its match
+   when it found the answer, else 0. Another answer said as well is a guess.
+6. **Key phrases** (the card's key phrases; a long answer without them is one phrase, the whole
+   answer). Written words → each phrase covered or not, and a score. Each phrase is lined up with
+   the words in order, pairs counting from **Word match**: its pairs, added up, ÷ its words. Under
+   **Share of a key phrase to say** (**Share of a sentence to say** for a whole answer) it scores
+   0 and is not covered. With **Also check meaning**, a phrase said in other words scores 100%,
+   and the whole answer's meaning similarity is measured. Right when every phrase is covered; the
+   score is their mean.
+7. **Combine.** A guess → *Not quite*, correctness 0. Else *Correct* when step 5 OR step 6 is
+   right, and the correctness is the HIGHER of their two scores.
+8. **Grade** (only with **Grade spoken answers**). Correctness × how soon you started × (1 −
+   hesitation) × (1 − self-correction) → **Grade bands for spoken answers** → Again, Hard, Good
+   or Easy. The shortcut pays these too.
+
+### What each result is for
+
+- The verdict, *Correct* or *Not quite*: the clip, **When the answer is wrong: say it again**,
+  the early accept at a pause, and the items of **Fields whose items move on**.
+- The score: Hard, Good or Easy.
+- The whole answer's meaning similarity (**Also check meaning**): shown on the panel only; it
+  decides neither the verdict nor the score.
+
+### Four cases
+
+- **A short answer.** The answer *pounce*; you say *um, Pounce.*: step 4, Correct at 100%; said
+  at once, Easy. You say *pounds*: step 5 does not find it, Not quite at 0%, Again.
+- **One check right, the other not.** The answer *book a table for two at seven*, with the key
+  phrases *book a table*, *for two*, *at seven*; you say *book a tabel for two at seven*. Step 5
+  finds the answer with *tabel*, 98%, but those words are not the answer itself: not right. Step
+  6 covers every phrase, 98%: right. Correct, at 98%: Easy.
+- **A long answer without key phrases.** The answer *we moved the meeting to friday because two
+  of the team were travelling and needed more time* (17 words) is one phrase. Said in full:
+  Correct at 100%. Said *we moved the meeting to friday*: 6 of 17 words, under 90%: 0, Not quite.
+- **Items.** The items *ban, prohibit, forbid*, and *Bang* is written. Each item is judged as
+  above, and *ban* fits best; with **Acoustic check** your sounds fit *ban*, so it becomes *ban*:
+  step 4, Correct, and the card moves on. Said *bang*, it stays *Bang*: Not quite, no item. A
+  typed item skips step 2; nothing on the back is graded.
+
 ## Watch out
 
 - **Listening while the audio plays needs headphones:** with speakers the microphone would hear
   the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
   microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.
-  Otherwise the box under **Say it again when it was wrong** and the **Listen while the card's
+  Otherwise the box under **When the answer is wrong: say it again** and the **Listen while the card's
   audio plays** switch are greyed and say why, and it listens after the audio.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
@@ -766,9 +843,8 @@ sound goes to speakers: then it listens after the audio, as before.
   phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers keep their grade** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
-- **Without key phrases** a card is graded by how closely you said its answer, when that answer
-  is short (up to 15 words); a longer one is not graded. Japanese, Chinese or Thai answers get no
-  score.
+- **Without key phrases** a card is graded by how closely you said its answer; a long one (over
+  15 words) is taken whole. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
 - **The meaning check needs a Sentence embedding model:** turn on **Also check meaning**, then pick
@@ -835,7 +911,7 @@ sound goes to speakers: then it listens after the audio, as before.
 | With a Bluetooth headset, the start of the verdict or of the card's audio is cut after you answer | The headset is switching back from call mode. Check that **Bluetooth headset** is on *Wait for the switch* and that the line under it names your headset. If it still is cut, pick *Keep the mic open*. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is off for this card"* | The card, or its note type, is switched off in **Note types / cards**. Open it there and switch it on with its **On/Off** icon. |
-| A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
+| A card is never graded | **Grade spoken answers** is off for it, or its language is written without spaces. Open **Note types / cards**, add its note type and check its **Language you answer in**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |

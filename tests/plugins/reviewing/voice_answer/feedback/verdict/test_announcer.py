@@ -19,8 +19,8 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
 )
 from tests.plugins.reviewing.voice_answer.feedback.verdict.test_clips import _FOLDER
 from tests.plugins.reviewing.voice_answer.feedback.verdict.test_judge import (
-    _long,
-    _short,
+    _phrases,
+    _said,
 )
 
 _CARD = SimpleNamespace(id=7)
@@ -69,7 +69,7 @@ class TestTheHook:
         self, tmp_path
     ):
         sounds = ["card-audio"]
-        _announcer(tmp_path, _short("pounced")).answer_sounds(_CARD, sounds)
+        _announcer(tmp_path, _said("pounds")).answer_sounds(_CARD, sounds)
 
         (kind, clip), pause, rest = sounds[0], sounds[1], sounds[2:]
         assert kind == "tag" and clip in {
@@ -80,19 +80,19 @@ class TestTheHook:
     def test_it_plays_when_the_deck_does_not_autoplay(self, tmp_path):
         # Anki hands the hook an empty list then, and plays whatever it holds after.
         sounds: list = []
-        _announcer(tmp_path, _long(True, False)).answer_sounds(_CARD, sounds)
+        _announcer(tmp_path, _phrases(True, False)).answer_sounds(_CARD, sounds)
         assert len(sounds) == 2
 
     def test_the_pause_follows_the_setting(self, tmp_path):
         sounds: list = []
-        _announcer(tmp_path, _short("x"), pause=2.5).answer_sounds(_CARD, sounds)
+        _announcer(tmp_path, _said("x"), pause=2.5).answer_sounds(_CARD, sounds)
         assert sounds[1] == ("tag", "silence-2500ms.wav")
 
     def test_a_correct_answer_is_said_only_when_asked(self, tmp_path):
         quiet: list = []
-        _announcer(tmp_path, _short("pounce")).answer_sounds(_CARD, quiet)
+        _announcer(tmp_path, _said("pounce")).answer_sounds(_CARD, quiet)
         said: list = []
-        _announcer(tmp_path, _short("pounce"), when_correct=True).answer_sounds(
+        _announcer(tmp_path, _said("pounce"), when_correct=True).answer_sounds(
             _CARD, said
         )
         assert quiet == []
@@ -100,12 +100,12 @@ class TestTheHook:
 
     def test_no_answer_is_said(self, tmp_path):
         sounds: list = []
-        _announcer(tmp_path, _short("")).answer_sounds(_CARD, sounds)
+        _announcer(tmp_path, _said("")).answer_sounds(_CARD, sounds)
         assert sounds[0][1] in {"no-answer.mp3", "didnt-hear.mp3"}
 
     def test_off_or_no_spoken_answer_says_nothing(self, tmp_path):
         off: list = []
-        _announcer(tmp_path, _short("x"), say=False).answer_sounds(_CARD, off)
+        _announcer(tmp_path, _said("x"), say=False).answer_sounds(_CARD, off)
         none: list = []
         _announcer(tmp_path, None).answer_sounds(_CARD, none)
         assert off == [] and none == []
@@ -114,7 +114,7 @@ class TestTheHook:
         blocked = tmp_path / "file"
         blocked.write_text("not a folder")
         announcer = VerdictAnnouncer(
-            lambda card: _short("x"),
+            lambda card: _said("x"),
             lambda card: SpokenVerdictSetup(say=True),
             VerdictClips(_FOLDER, blocked / "cache"),
             lambda path: path,
@@ -131,7 +131,7 @@ class TestRestoringTheCardsOwnTags:
         self, tmp_path
     ):
         card = _FakeCard(["card-audio"])
-        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer = _announcer(tmp_path, _said("pounds"))
 
         announcer.answer_sounds(card, card.answer_av_tags())
         assert (
@@ -145,7 +145,7 @@ class TestRestoringTheCardsOwnTags:
 
     def test_restore_is_a_no_op_once_already_restored(self, tmp_path):
         card = _FakeCard(["card-audio"])
-        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer = _announcer(tmp_path, _said("pounds"))
         announcer.answer_sounds(card, card.answer_av_tags())
         announcer.restore(card)
 
@@ -157,7 +157,7 @@ class TestRestoringTheCardsOwnTags:
 
     def test_no_verdict_leaves_nothing_pending_to_restore(self, tmp_path):
         card = _FakeCard(["card-audio"])
-        announcer = _announcer(tmp_path, _short("x"), say=False)
+        announcer = _announcer(tmp_path, _said("x"), say=False)
         announcer.answer_sounds(card, card.answer_av_tags())
 
         announcer.restore(card)
@@ -170,9 +170,9 @@ class TestSwallowingATemplatesAutoClick:
 
     _PASS = (False, None)
 
-    def _queued(self, tmp_path, verdict="pounced", card_audio="card-audio"):
+    def _queued(self, tmp_path, verdict="pounds", card_audio="card-audio"):
         card = _FakeCard([card_audio])
-        announcer = _announcer(tmp_path, _short(verdict))
+        announcer = _announcer(tmp_path, _said(verdict))
         announcer.answer_sounds(card, card.answer_av_tags())
         announcer.restore(
             card
@@ -195,7 +195,7 @@ class TestSwallowingATemplatesAutoClick:
         # would play the word alone, so the example sentence after it must not play either.
         queued: list = []
         card = _FakeCard(["word-audio", "example-audio"])
-        announcer = _announcer(tmp_path, _short("taxis"), requeue=queued.extend)
+        announcer = _announcer(tmp_path, _said("taxis"), requeue=queued.extend)
         announcer.answer_sounds(card, card.answer_av_tags())
         announcer.restore(card)
 
@@ -221,7 +221,7 @@ class TestSwallowingATemplatesAutoClick:
         # A deck that replays the question audio on the answer side queues it as well; the
         # card's `question_av_tags()` is what a `play:q:N` click indexes.
         card = _FakeCard(["front-audio", "card-audio"], question_tags=["front-audio"])
-        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer = _announcer(tmp_path, _said("pounds"))
         announcer.answer_sounds(card, card.answer_av_tags())
         announcer.restore(card)
 
@@ -244,7 +244,7 @@ class TestSwallowingATemplatesAutoClick:
 
     def test_no_verdict_never_swallows_a_click(self, tmp_path):
         card = _FakeCard(["card-audio"])
-        announcer = _announcer(tmp_path, _short("x"), say=False)
+        announcer = _announcer(tmp_path, _said("x"), say=False)
         announcer.answer_sounds(card, card.answer_av_tags())
         announcer.restore(card)
 
@@ -256,7 +256,7 @@ class TestTheTemplatesOwnAudioWaits:
 
     def _said(self, tmp_path, result=None):
         ran: list[str] = []
-        announcer = _announcer(tmp_path, result or _short("pounced"), run_js=ran.append)
+        announcer = _announcer(tmp_path, result or _said("pounds"), run_js=ran.append)
         card = _FakeCard([])
         announcer.answer_sounds(card, card.answer_av_tags())
         return announcer, card, ran
@@ -309,7 +309,7 @@ class TestTheTemplatesOwnAudioWaits:
         assert announcer.answer_js(_FakeCard([])) == ""
 
     def test_without_a_way_to_run_a_script_nothing_is_held(self, tmp_path):
-        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer = _announcer(tmp_path, _said("pounds"))
         card = _FakeCard([])
         announcer.answer_sounds(card, card.answer_av_tags())
 
@@ -348,7 +348,7 @@ class TestAHeadsetSwitchingBack:
         settle.install()
         settle.mic_closed()
         announcer = VerdictAnnouncer(
-            lambda card: _short("pounced"),
+            lambda card: _said("pounds"),
             lambda card: SpokenVerdictSetup(say=True, pause_s=1.0),
             VerdictClips(_FOLDER, tmp_path, random.Random(3)),
             lambda path: ("tag", Path(path).name),

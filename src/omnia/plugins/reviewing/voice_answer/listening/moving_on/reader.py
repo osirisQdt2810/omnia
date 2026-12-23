@@ -6,7 +6,8 @@ verdict (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJ
 say it again, "done", or wait. What each take on that back listens for is its cue: the answer
 said again (:class:`~..answer_side.again.SayAgain`) or "done" (:class:`~..answer_side.DoneSetup`), moving on as
 well when a take says an item of the note's fields listed in "Fields whose items move on" (read
-with the core :class:`~omnia.core.language.notes.items.ItemReader`). Once saying it again is
+with the core :class:`~omnia.core.language.notes.items.ItemReader`) and judged by the card's own
+answer check (:class:`~.item_match.ItemMatch`). Once saying it again is
 over with nothing moving on by itself, :meth:`BackReader.switch_to_done` listens for "done" (or
 "next") from then.
 
@@ -16,7 +17,7 @@ No ``aqt`` import: the note is read through the bridge.
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import partial
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -38,9 +39,13 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
     BackPlan,
 )
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_match import (
+    ItemMatch,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.speaker import (
     BackSpeaker,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition import AcousticCheck
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 
@@ -153,7 +158,6 @@ class BackReader:
             self._card.hint(card),
             settings,
             plan.tries,
-            move_on=plan.when_right,
             done=self._done,
             practise=plan.practise,
         )
@@ -189,10 +193,26 @@ class BackReader:
         except Exception:
             logger.exception("voice_answer: could not read the items that move on")
             return done
-        said = partial(
-            self._checker.using(settings).said_any,
-            answers=tuple(answers),
-            language=language,
+        match = ItemMatch(
+            answers,
+            self._checker.using(settings),
+            language,
             stem=settings.stem is not False,
+            word_match=float(settings.word_match),
+            acoustic=self._acoustic(card, language),
         )
-        return done.with_items(tuple(answers), language, said, tuple(named))
+        return done.with_items(
+            tuple(answers), language, match.said, tuple(named), match.recheck
+        )
+
+    def _acoustic(
+        self, card: Any, language: str
+    ) -> Callable[[str], Optional[AcousticCheck]]:
+        """``card``'s Acoustic check on one item alone, in the items' ``language`` (None: its
+        Bias recognition is another level). Read here, on the Qt thread: the check itself runs
+        with the take, off it, and reads nothing of the note."""
+        hint = self._card.hint(card, expected="")
+        if not isinstance(hint, AcousticCheck):
+            return lambda _item: None
+        base, aids = replace(hint.card, language=language), hint.aids
+        return lambda item: AcousticCheck(replace(base, expected=item), aids)

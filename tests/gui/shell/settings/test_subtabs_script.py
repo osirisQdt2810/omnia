@@ -411,18 +411,17 @@ class TestInANoteTypesForm:
         assert row == {"tabOff": False, "hidden": False, "inert": True, "checked": True}
         assert after == before
 
-    def test_editing_marks_a_row_on_a_tab_and_save_keeps_it(self, run_in_page):
+    def test_editing_marks_a_row_on_a_tab_and_saves_it(self, run_in_page):
         marked, saves = self._run(
             run_in_page,
             _edit(),
             "fire(sides()[1], 'click'); fire(subtab(1), 'click');"
-            "ntFlip('done_word_too', false); out.push([state().marked, state().save]);",
-            "fire(save, 'click');"
+            "ntFlip('done_word_too', false); out.push(state().marked);",
+            "tick();"
             " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
         )
 
-        rows, save_disabled = marked
-        assert "done_word_too" in rows and save_disabled is False
+        assert "done_word_too" in marked
         assert saves[0]["values"]["done_word_too"] is False
         assert saves[0]["values"]["done_enabled"] is True
 

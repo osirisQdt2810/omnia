@@ -31,20 +31,26 @@
    * Keep `form` saved as it changes.
    * @param {!Object} form What `buildForm` returned.
    * @param {{save: function(!Object, function(string)),
-   *     saved: function(!Object, !Object), refused: function(string)}} how
+   *     saved: function(!Object, !Object), refused: function(string),
+   *     values: (function(): !Object|undefined), since: (string|undefined)}} how
    *     `save(values, done)` sends the values and calls `done("")` once kept, or `done(reason)`
    *     when refused; `saved(before, after)` follows a save that was kept; `refused(reason)`
    *     one that was not — the values stay on screen, and the next change tries again.
-   * @return {{flush: function(function()=), pending: function(): boolean, stop: function()}}
+   *     `values()` says what of the form is saved (all of it by default); `since` is what was
+   *     last saved, as JSON, when the form was drawn with a change not saved yet (by default,
+   *     what it shows).
+   * @return {{flush: function(function()=), poke: function(), pending: function(): boolean,
+   *     stop: function()}}
    */
   function autoApply(form, how) {
-    let saved = JSON.stringify(formValues(form));
+    const current = how.values || function () { return formValues(form); };
+    let saved = how.since !== undefined ? how.since : JSON.stringify(current());
     let timer = null;
     let inFlight = false;
     let waiting = [];
 
     const changed = function () {
-      return JSON.stringify(formValues(form)) !== saved;
+      return JSON.stringify(current()) !== saved;
     };
 
     const applier = {
@@ -71,7 +77,7 @@
           return;
         }
         const before = JSON.parse(saved);
-        const values = formValues(form);
+        const values = current();
         inFlight = true;
         how.save(values, function (reason) {
           inFlight = false;

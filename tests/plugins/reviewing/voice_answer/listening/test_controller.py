@@ -775,9 +775,9 @@ class TestTheAcousticCheck:
         result = controller.result_for(FakeCard(42))
         assert stt.prompts == []
         assert result.transcript == "Pounce" and result.acceptance.heard == "Pounds."
-        assert "accepted by acoustic check" in str(result.notes[0]).lower()
+        assert "→ acoustic check: “pounce.”" in str(result.notes[0]).lower()
         assert result.payload()["acoustic"]["heard"] == "Pounds."
-        assert "accepted by acoustic check" in str(taken[0][4]).lower()
+        assert "→ acoustic check: “pounce.”" in str(taken[0][4]).lower()
 
     def test_below_the_ratio_what_was_heard_is_graded(self):
         controller, *_ = self._controller(scores=(-0.5, -3.0))
@@ -786,16 +786,16 @@ class TestTheAcousticCheck:
 
         result = controller.result_for(FakeCard(42))
         assert result.transcript == "Pounds" and result.acceptance is None
-        assert result.notes == []
+        # The panel says why what was heard stays.
+        (note,) = result.notes
+        assert "→ Acoustic check: kept “Pounds.”" in str(note)
 
     def test_a_typed_take_says_it_in_the_button_s_line(self):
         controller, bridge, *_ = self._controller(side="question", box=True)
 
         _speak(controller)
 
-        assert any(
-            "accepted by acoustic check" in str(js).lower() for js in bridge.evals
-        )
+        assert any("acoustic check" in str(js).lower() for js in bridge.evals)
 
 
 class TestTheCardsOwnSpeechModel:

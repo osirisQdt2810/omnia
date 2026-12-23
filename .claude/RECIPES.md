@@ -75,3 +75,16 @@ How a short spoken answer is found in a transcript is pluggable
 2. Decorate it with `@register_strategy` and import the package in `strategies/__init__.py`.
 3. The settings offer it at once; `tests/.../matching/strategies/test_strategy.py` runs it on the
    shared fixtures. Add its own tests at the mirrored path (`strategies/<name>/test_<module>.py`).
+
+## Marking a card template's field blocks (`data-omnia-field`)
+Voice Answer's "Hide them until moved on" (on the row of "Fields whose items move on") folds a
+note's item fields on the back while it waits for an item. It finds them by one convention:
+1. In the back template, put `data-omnia-field="<Field name>"` on the element that holds the
+   field's block, the name exactly as the note type's field (`<div class="..."
+   data-omnia-field="Synonyms">{{edit:Synonyms}}</div>`). Mark every block of that field the back
+   draws; a field with no marked block is simply not hidden.
+2. Nothing else: the attribute is inert without Omnia (the template keeps working on AnkiDroid,
+   AnkiMobile and AnkiWeb), and the fold (`listening/moving_on/item_blocks.py`, its snippets in
+   `gui/reviewing/voice_answer/web/folded.js`) puts a "Show <field>" button in its place.
+3. A shipped sample that adds the attribute bumps its version with a `changes` note (the
+   AnkiVocabulary sample marks Synonyms and Antonyms since 1.13.1).

@@ -2,7 +2,7 @@
 
 Off by default: the button the learner presses stands. With "Grade spoken answers" on, the
 spoken score becomes a MEASURED grade through the ease pipeline (ADR-023), on any card it heard
-an answer on, typing box or not (ADR-095); a card with neither key phrases nor a short answer
+an answer on, typing box or not (ADR-095); only a language the check cannot split into words
 is never graded. Three cutoffs make four bands, and every band always grades:
 
 * score >= ``easy_from`` (default 0.95) -> Easy;
@@ -13,11 +13,10 @@ is never graded. Three cutoffs make four bands, and every band always grades:
 The score is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation) × (1 −
 self-correction)``, then the adjustments declared for a spoken answer (a hint's penalty, a
 Level-2 reward: ``adjust``, the ease pipeline's, ADR-112); a guess scores 0. Its
-correctness is the card's KEY PHRASES (each scored, then the mean; paraphrases Tier 2 accepted
-count), lifted by a short answer the matching strategy accepted.
-A card without key phrases is graded by that answer match alone, when its answer is short (at
-most ``MAX_TARGET_TOKENS`` words); with a long answer it is never graded, as the overlap with
-its words says too little about whether it was right.
+correctness is the answer's one judgement (:class:`.judging.Judgement`, the one the spoken
+verdict reads): 1.0 for the answer said word for word, else the higher of the answer match
+(a short answer's strategy score) and the units' mean (its key phrases, or a long answer
+without them taken whole, each lined up; paraphrases Tier 2 accepted count).
 
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
 hands-free take that heard nothing in time) is Again: nothing was recalled.
@@ -40,6 +39,7 @@ from omnia.core.reviewer.ease_pipeline import (
     MeasuredEase,
 )
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
+from omnia.plugins.reviewing.voice_answer.matching.judging import Judgement
 from omnia.plugins.reviewing.voice_answer.matching.score import (
     CORRECT,
     SELF_CORRECTION,
@@ -181,7 +181,7 @@ class CoverageGrader:
         """
         if empty:
             return self.missed(adjust)
-        if report is None or report.grade_score is None:
+        if report is None or Judgement.of(report).correctness is None:
             return None
         return self.scored(report, spoken=spoken, adjust=adjust)
 
@@ -209,7 +209,7 @@ class CoverageGrader:
         """What :meth:`measure` will do, said for Grading Status (None: nothing graded)."""
         if empty:
             return self.empty_status(plugin_id, name, self.missed(adjust))
-        if report is None or report.grade_score is None:
+        if report is None or Judgement.of(report).correctness is None:
             return None
         return self.status(plugin_id, name, report, spoken=spoken, adjust=adjust)
 
@@ -231,7 +231,7 @@ class CoverageGrader:
         """What grading will do to the card on screen (waiting, or the measured grade, with
         its breakdown: "correct 100% × speed 0.92 = 92% → Good")."""
         label = self.label()
-        if report is None or report.grade_score is None:
+        if report is None or Judgement.of(report).correctness is None:
             return GraderStatus(
                 plugin_id,
                 name,
@@ -260,8 +260,12 @@ class CoverageGrader:
             spoken_score.deductions(SELF_CORRECTION)
             or adjusted
             or not (
-                GraderStatus.reaches(spoken_score.correctness, report.grade_score)
-                and GraderStatus.reaches(report.grade_score, spoken_score.correctness)
+                GraderStatus.reaches(
+                    spoken_score.correctness, report.summary_score or 0
+                )
+                and GraderStatus.reaches(
+                    report.summary_score or 0, spoken_score.correctness
+                )
             )
         ):
             breakdown = spoken_score.breakdown(SELF_CORRECTION)

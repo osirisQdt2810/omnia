@@ -179,7 +179,6 @@ class BackTake:
                 error or t("Nothing was recorded.", "Không ghi âm được gì.")
             )
             return
-        hint, language = cue.hint, cue.language
         pin = self._card.speech_pin(self._bridge.current_card())
         try:
             # The card's own speech model: the one its question was heard with, never a swap.
@@ -192,7 +191,7 @@ class BackTake:
         self._bridge.run_in_background(
             self._interim.speed.timed(
                 TranscriptionSpeed.model_of(pin),
-                lambda: hint.transcribe(provider, data, language=language).transcript,
+                lambda: cue.hear(provider, data),
             ),
             lambda heard: self._heard(take, heard),
             lambda exc: self._transcribe_failed(take, exc),

@@ -33,6 +33,7 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     STOP_WATCHDOG_MS,
     BackListener,
 )
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import TYPING
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -179,6 +180,7 @@ class _Rig:
             result_for=lambda _card: self.first,
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
+            keyboard=lambda: settings.done_answer_by == "keyboard",
         )
 
     def show_answer(self) -> None:
@@ -236,6 +238,52 @@ def _first(checker: AnswerChecker, heard: str) -> VoiceResult:
     return VoiceResult.taken(
         7, heard, None, report=report, answer=answer, language="en"
     )
+
+
+class TestAskAndWhileTheAudioPlays:
+    """ "Ask for an item aloud" decides whether the prompt is said; the items' "while the audio
+    plays" tick whether the items may overlap the card's audio, the prompt included."""
+
+    @pytest.mark.parametrize("overlap", [False, True])
+    def test_ask_off_no_prompt_whatever_the_tick(self, overlap):
+        rig = _Rig(done_aloud=True, done_aloud_ask=False, done_overlap=overlap)
+        rig.show_answer()
+        rig.run()
+
+        assert rig.aloud.asked == [] and "prompt.mp3" not in rig.bridge.played
+
+    @pytest.mark.parametrize("way", ["voice", "keyboard"])
+    def test_ask_on_tick_off_the_prompt_starts_only_after_the_audio(self, way):
+        rig = _Rig(**_ASK, done_answer_by=way)
+        rig.show_answer()  # the template's audio has not started yet
+        rig.bridge.timers.pop(0)[1]()  # no wait: the pause before the prompt starts
+        assert rig.bridge.timers[0][0] == 500
+
+        # The template plays its word a moment after the side shows, during that pause; a gap
+        # before its definition reads as quiet, and the definition starts in the next pause.
+        rig.gate.audio_starts()
+        rig.bridge.timers.pop(0)[1]()
+        rig.gate.audio_ends()
+        rig.bridge.timers.pop(0)[1]()
+        assert rig.bridge.timers[0][0] == 500
+        rig.gate.audio_starts()
+        rig.bridge.timers.pop(0)[1]()
+        assert rig.bridge.played == []
+        rig.timeline.clear()
+
+        rig.gate.audio_ends()
+
+        assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
+
+    def test_ask_on_tick_on_the_phase_may_overlap(self):
+        rig = _Rig(**_ASK, done_overlap=True, done_answer_by="keyboard")
+        rig.gate.quiet = False  # the back plays its audio
+        rig.show_answer()
+
+        rig.bridge.timers.pop(0)[1]()
+
+        # The bar waits for an item over the audio, as today; the prompt follows its end.
+        assert rig.done.phase == TYPING and rig.bridge.played == []
 
 
 class TestAskForAnItemAloud:
@@ -335,19 +383,19 @@ class TestAskForAnItemAloud:
 
         assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
 
-    def test_after_saying_it_again_the_items_are_asked_for_once(self):
+    def test_out_of_tries_the_items_are_asked_for_once(self):
         rig = _Rig(
             **_ASK,
             first="brief",
             say_again_when_wrong=True,
-            say_again_practise=False,
+            say_again_tries=1,
         )
         rig.show_answer()
         # Saying the answer again is not asked for: the verdict's clip said it.
         assert rig.run() == [("wait", SETTLE_MS), ("listen",)]
 
-        rig.say("brave")  # right: "Correct", then the items move on from now on
-        assert _verdict(rig.run()) == CORRECT
+        rig.say("bold")  # the last try missed: the items move on from now on
+        assert _verdict(rig.run()) == INCORRECT
         assert rig.timeline[1:] == [
             ("wait", 500),
             ("play", "prompt.mp3"),
@@ -429,7 +477,13 @@ class TestAskForAnItemAloud:
         rig.aloud.defer = False
         rig.timeline.clear()
 
-        assert rig.run() == [("play", "prompt.mp3"), ("wait", 300), ("listen",)]
+        # The pause before it runs again from the audio's end.
+        assert rig.run() == [
+            ("wait", 500),
+            ("play", "prompt.mp3"),
+            ("wait", 300),
+            ("listen",),
+        ]
 
     def test_leaving_the_card_while_it_is_made_says_nothing(self):
         rig = _Rig(**_ASK)

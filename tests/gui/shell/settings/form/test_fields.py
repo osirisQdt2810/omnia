@@ -492,6 +492,24 @@ class TestATickBoxOnASwitchsRow:
 
         assert "unavailable" not in row["companion"]
 
+    def test_a_list_of_fields_carries_one_on_its_row(self):
+        # "Fields whose items move on [✓] Hide them until moved on": shown while the row is.
+        fields = [
+            ConfigField(
+                "items",
+                "Fields whose items move on",
+                "item_sources",
+                [],
+                companion="hide",
+                rules_folder="voice_answer",
+            ),
+            ConfigField("hide", "Hide them until moved on", "bool", False),
+        ]
+        (row,) = field_payloads(fields, {"hide": True})
+
+        tick = row["companion"]
+        assert (tick["key"], tick["value"], tick["requires"]) == ("hide", True, "items")
+
     @pytest.mark.parametrize(
         "fields",
         [

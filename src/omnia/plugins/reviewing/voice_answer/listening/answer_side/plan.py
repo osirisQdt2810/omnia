@@ -4,11 +4,14 @@ Three per-card switches decide it (After answering; TODO 48), with today's spoke
 (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`, unchanged) as the
 judge of the first answer:
 
-* **Move on when it was right** (``move_on_when_right``): a *correct* answer moves to the next
-  card as soon as the verdict and the card's own audio have played (:data:`MOVE_ON`);
-* **Say it again when it was wrong** (``say_again_when_wrong``, at most ``say_again_tries``
-  tries, 0 = no limit): an *incorrect* answer, or none heard, is listened for again, the answer
-  said once more, until it is right or the tries run out (:data:`SAY_AGAIN`);
+* **When the answer is right: move on** (``move_on_when_right``): a *correct* first answer
+  moves to the next card as soon as the verdict and the card's own audio have played
+  (:data:`MOVE_ON`);
+* **When the answer is wrong: say it again** (``say_again_when_wrong``, at most
+  ``say_again_tries`` tries, 0 = no limit): an *incorrect* answer, or none heard, is listened
+  for again, the answer said once more, until it is right or the tries run out
+  (:data:`SAY_AGAIN`). Said right, the card moves on, or keeps listening for practice with
+  ``say_again_practise``: the first switch has no say over a retry;
 * otherwise, "Say a word to move on" (``done_enabled``) listens for "done", or any item of the
   note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
   too the card waits for a key or Auto Flip (:data:`WAIT`).
@@ -20,9 +23,8 @@ headphones the microphone cannot hear.
 
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing
-moves on by itself: a say-it-again loop that matched with "Move on when it was right" off, or
-ran out of tries, listens for "done" from then (:class:`~.again.SayAgain`). A card not answered
-by voice has no verdict: "done" only. A card Voice Answer does not run on (switched off) has
+moves on by itself: a say-it-again loop that ran out of tries listens for "next" from then
+(:class:`~.again.SayAgain`). A card not answered by voice has no verdict: "done" only. A card Voice Answer does not run on (switched off) has
 no plan at all: the listener reads :class:`BackPlan` ``()`` for it.
 
 Pure: no ``aqt``/``anki`` imports.
@@ -57,10 +59,11 @@ class BackPlan:
     """What one card's back does about moving on.
 
     Attributes:
-        when_right: "Move on when it was right" (on a card answered by voice).
-        say_again: "Say it again when it was wrong" (on a card answered by voice).
+        when_right: "When the answer is right: move on" (the first answer, by voice).
+        say_again: "When the answer is wrong: say it again" (on a card answered by voice).
         tries: "At most [N] tries" of saying it again; 0 is no limit.
-        practise: "Keep practising when it is right": a right try keeps it listening.
+        practise: "Keep practising after saying it right": a right try keeps it listening;
+            off, it moves on.
         done: How the back listens for "done", when it may.
         again_overlap: Saying it again listens while the back's audio plays.
         done_overlap: Listening for "done" (or an item) runs while the back's audio plays.

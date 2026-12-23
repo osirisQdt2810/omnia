@@ -25,6 +25,8 @@ Object.defineProperty(Node.prototype, "innerHTML", {
   get: function () { return this._html || ""; },
   set: function (v) { this._html = String(v); },
 });
+var scrolled = [];
+Node.prototype.scrollIntoView = function (how) { scrolled.push([this.id, how]); };
 var replies = [];
 pycmd = function (msg, cb) { calls.push(msg); if (cb) { cb(replies.shift() || null); } };
 var qa = make(document.body, "div", {id: "qa"});
@@ -129,6 +131,33 @@ class TestTheBarInAPage:
         )
 
         assert out == ["", True, "<b>x</b>", False]
+
+    def test_the_reply_is_scrolled_into_view_with_the_keys_kept(self, run_in_page):
+        # A long back puts the bar near the window's foot: the comparison drawn under it would
+        # be below the window.
+        wrong, right = run_in_page(
+            _PAGE,
+            _show(),
+            "replies.push({ok: true, right: false, compare: '<b>x</b>'});",
+            "replies.push({ok: true, right: true, compare: 'ok'});",
+            "box().value = 'timid'; key('Enter');"
+            " out.push([scrolled.slice(), focused === box()]);",
+            "box().value = 'fearless'; key('Enter');"
+            " out.push([scrolled.slice(), focused === box()]);",
+        )
+
+        assert wrong == [[["omnia-typed", {"block": "nearest"}]], True]
+        assert right == [[["omnia-typed", {"block": "nearest"}]] * 2, True]
+
+    def test_nothing_is_scrolled_before_a_reply(self, run_in_page):
+        (out,) = run_in_page(
+            _PAGE,
+            _show(),
+            "box().value = 'timid'; key('Enter');",
+            "out.push(scrolled.length);",
+        )
+
+        assert out == 0
 
     def test_a_right_one_stays_and_takes_no_more(self, run_in_page):
         (out,) = run_in_page(

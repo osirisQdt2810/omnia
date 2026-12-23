@@ -518,6 +518,14 @@ class TestTheNoteTypesButton:
             "the feature does not run on these cards.</span>" in pane
         )
 
+    def test_the_banner_has_no_save_or_discard(self):
+        # A note type's page saves as it changes (06-note-types).
+        model = dataclasses.replace(feature("a", configurable=True), note_type_count=1)
+        pane = _pane(_panes(model), "a")
+
+        assert "omnia-nt-save" not in pane and "omnia-nt-discard" not in pane
+        assert "omnia-nt-start-edit" in pane and "omnia-nt-back" in pane
+
     def test_a_feature_without_note_type_settings_has_no_banner(self):
         assert "omnia-nt-banner" not in _pane(
             _panes(feature("a", configurable=True)), "a"

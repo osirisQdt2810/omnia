@@ -1,10 +1,13 @@
 """Runs the three tiers of the spoken-answer check in the order they can answer (pure).
 
-Tier 1 (:class:`.coverage.KeyPhraseCoverage`) is instant and always runs, and with it the
-matching strategy's verdict on a short answer (:meth:`AnswerChecker.attempt`: fluent,
-self-corrected, not said, or a guess), on every card it runs on, a typing box included; an
-accepted answer found among repairs carries its cleaned words (``MatchResult.said``), which
-are what is typed and shown. Tiers 2 and 3 block
+Tier 1 is instant and always runs (:meth:`AnswerChecker.first`), on every card it runs on, a
+typing box included: the shortcut (the answer said word for word, :class:`.judging.ExactWords`),
+the matching strategy's find on a short answer (:meth:`AnswerChecker.attempt`: fluent,
+self-corrected, not said, or a guess; an accepted answer found among repairs carries its
+cleaned words, ``MatchResult.said``, which are what is typed and shown), and the units lined up
+(:class:`.coverage.KeyPhraseCoverage`: the key phrases, or a long answer without them taken
+whole). :class:`.judging.Judgement` reads that report as one verdict and one correctness
+(:meth:`AnswerChecker.judge`). Tiers 2 and 3 block
 (a local model, a remote LLM) and are switched on separately; the controller runs each one off
 the main thread and merges its result into what is already on screen, so the learner sees the
 key phrases at once and the slower verdicts as they arrive. The slow tiers' collaborators are
@@ -24,6 +27,12 @@ from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
     KeyPhraseCoverage,
     primary_language,
+)
+from omnia.plugins.reviewing.voice_answer.matching.judging import (
+    NO_ANSWER,
+    ExactWords,
+    Judgement,
+    PhraseLineUp,
 )
 from omnia.plugins.reviewing.voice_answer.matching.llm_feedback import (
     LLMFeedback,
@@ -113,16 +122,49 @@ class AnswerChecker:
         answer: ModelAnswer,
         language: str = "",
     ) -> Optional[CoverageReport]:
-        """Tier 1's report with the strategy's verdict, or None when the note has nothing
-        to compare with."""
+        """Tier 1's report: the units lined up, the strategy's find and the shortcut; None
+        when the note has nothing to compare with."""
         if answer.is_empty():
             return None
-        coverage = KeyPhraseCoverage(
-            self._settings.phrase_threshold, language, stem=answer.stem
+        settings = self._settings
+        # The key phrases, else a long answer taken whole, at its own share.
+        whole = not answer.key_phrases and not target_words(answer.text, language)
+        units = (answer.text,) if whole and answer.text.strip() else answer.key_phrases
+        line_up = PhraseLineUp(
+            language, stem=answer.stem, word_match=settings.word_match
         )
-        report = coverage.check(transcript, answer)
+        coverage = KeyPhraseCoverage(
+            settings.match_coverage if whole else settings.phrase_threshold,
+            language,
+            stem=answer.stem,
+            line_up=line_up.score,
+        )
+        report = coverage.check(transcript, answer, units)
+        if report.unsupported:
+            return report
         attempt = self.attempt(transcript, answer, language)
-        return replace(report, attempt=attempt) if attempt is not None else report
+        exact = ExactWords(language, stem=answer.stem)
+        found = bool(
+            attempt is not None
+            and attempt.accepted
+            and exact.found(attempt.said or transcript, answer.text)
+        )
+        return replace(
+            report,
+            attempt=attempt,
+            exact=exact.said(transcript, answer.text),
+            found_exactly=found,
+            whole=bool(units) and whole,
+        )
+
+    def judge(
+        self, transcript: str, answer: ModelAnswer, language: str = ""
+    ) -> Judgement:
+        """The verdict and the correctness of ``transcript`` as an answer to ``answer``: the
+        one judgement every reader takes (no answer for an empty transcript)."""
+        if not transcript.strip():
+            return Judgement(NO_ANSWER)
+        return Judgement.of(self.first(transcript, answer, language))
 
     def attempt(
         self,
@@ -181,27 +223,6 @@ class AnswerChecker:
             # The best attempt of each target word, in order: no wrong tries, no restarts.
             result = replace(result, said=" ".join(heard.tokens[i] for i in kept))
         return result
-
-    def said_any(
-        self,
-        transcript: str,
-        answers: Sequence[str],
-        language: str = "",
-        *,
-        stem: bool = True,
-    ) -> Optional[str]:
-        """The first of ``answers`` the ``match_strategy`` accepts in ``transcript`` (None:
-        none).
-
-        Each is judged alone, as :meth:`attempt` judges a short answer (a compound joined or
-        split, a small misspelling, fillers around it); one longer than
-        :data:`MAX_TARGET_TOKENS` words is never said.
-        """
-        for answer in answers:
-            result = self.attempt(transcript, ModelAnswer(answer, stem=stem), language)
-            if result is not None and result.accepted:
-                return answer
-        return None
 
     def meaning(
         self, report: CoverageReport, transcript: str, answer: ModelAnswer

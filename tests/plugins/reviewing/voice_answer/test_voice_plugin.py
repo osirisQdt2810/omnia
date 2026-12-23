@@ -30,6 +30,7 @@ from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
+from omnia.plugins.reviewing.voice_answer.matching.score.options import ScoreOptions
 from omnia.plugins.reviewing.voice_answer.reviewer.shortcut import (
     ReviewerShortcut,
     normalise_shortcut,
@@ -458,6 +459,10 @@ class TestShortcut:
         assert not ReviewerShortcut("Ctrl+Shift+R").clashes_with([(16777220, None)])
 
 
+#: The score options a card reads by default: Word match's own default (0.9), not the scorer's floor.
+_DEFAULT_SCORE_OPTIONS = ScoreOptions(word_match=VoiceAnswerSettings().word_match)
+
+
 class TestGrading:
     def _speak(self, env, card=None):
         if card is not None:
@@ -524,7 +529,9 @@ class TestGrading:
         env.enable(
             grade_from_coverage=True, hard_from=0.4, good_from=0.6, easy_from=0.9
         )
-        assert env.plugin._marks(env.bridge.card) == CoverageGrader(0.4, 0.6, 0.9)
+        assert env.plugin._marks(env.bridge.card) == CoverageGrader(
+            0.4, 0.6, 0.9, options=_DEFAULT_SCORE_OPTIONS
+        )
 
     def test_a_card_reads_its_note_types_marks_and_another_the_global_ones(self, env):
         section = scoped_section({"hard_from": 0.2, "good_from": 0.3, "easy_from": 0.4})
@@ -537,8 +544,12 @@ class TestGrading:
         )
         other = FakeCard(note_type_id=2002)
 
-        assert env.plugin._marks(env.bridge.card) == CoverageGrader(0.2, 0.3, 0.4)
-        assert env.plugin._marks(other) == CoverageGrader(0.4, 0.6, 0.9)
+        assert env.plugin._marks(env.bridge.card) == CoverageGrader(
+            0.2, 0.3, 0.4, options=_DEFAULT_SCORE_OPTIONS
+        )
+        assert env.plugin._marks(other) == CoverageGrader(
+            0.4, 0.6, 0.9, options=_DEFAULT_SCORE_OPTIONS
+        )
 
     def test_one_note_type_grading_is_enough_to_grade_there_only(self, env):
         env.enable(section=scoped_section({"grade_from_coverage": True}))
@@ -1820,8 +1831,14 @@ class TestTypingTheItems:
         assert plugin._answer_by.keyboard and stored == [{"done_answer_by": "keyboard"}]
         assert env.bridge.tooltips[-1] == "The items are typed now."
 
-    def test_its_button_sits_after_the_microphone(self, env):
+    def test_its_button_sits_after_the_microphone_on_the_back(self, env):
         env.enable(done_enabled=True)
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        assert "voice_answer.answer_by" not in [
+            s["plugin"] for s in env.ctx.bar.specs()
+        ]
+
+        env.hooks.reviewer_did_show_answer.fire(env.bridge.card)
 
         (spec,) = [
             s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.answer_by"

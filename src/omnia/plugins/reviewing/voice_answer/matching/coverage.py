@@ -1,25 +1,18 @@
 """Tier 1 of the spoken-answer check: key-phrase coverage, offline and model-free (pure).
 
-The default check, because it needs nothing — no runtime, no key, no network — and because its
-verdict can be explained in one line ("3 of 4 key phrases"). It compares WORDS, not meaning:
+The default check: it needs no runtime, key or network, and its result reads in one line ("3 of
+4 key phrases"). It compares WORDS, not meaning:
 
-1. both texts are normalised — Unicode NFC, case-folded, punctuation dropped — into words of
-   any script ("tiết kiệm", "économie"). In English (or when no language is set) contractions
-   are joined ("don't" -> "dont"), stopwords are dropped and every word is reduced to a crude
-   stem, so "invested" matches "investing" (unless the card's "Reduce words to their stem" is
-   off: then "resilience" does not match "resilient"); other languages compare whole words,
-   split at apostrophes ("l'économie" -> "l", "économie");
-2. each key phrase is covered when at least ``threshold`` of its content words appear in the
-   transcript (in any order: speech reorders, and a phrase said as "the long run, in" is still
-   said);
-3. separately, the share of the model answer's content words the transcript used.
+1. each key phrase (a long answer without key phrases: the whole answer, one unit) is lined up
+   with the transcript in order, pairs counting at or above Word match (``line_up``, handed in);
+   each key phrase is covered when at least ``threshold`` of it lines up, else it scores 0;
+2. shown, never judged, the share of the model answer's content words the transcript used: both
+   texts are normalised (NFC, case-folded, punctuation dropped; in English contractions are
+   joined, stopwords are dropped and every word is reduced to a crude stem, unless the card's
+   "Reduce words to their stem" is off).
 
-The score shown is the key-phrase coverage when the card has key phrases, else the word
-overlap. What is GRADED (:attr:`CoverageReport.grade_score`) is the key-phrase coverage
-(covered phrases out of the card's phrases, "N of M"); on a card without key phrases, the
-answer match of a short answer (the matching strategy's score, "answer match 91%"). The word
-overlap of a long answer says little about whether it was right: such a card without key
-phrases is never graded.
+The checker adds the strategy's find and the shortcut; ``matching.judging.Judgement`` reads
+the report as one verdict and one correctness.
 
 Languages written without spaces between words (Japanese, Chinese, Thai …) cannot be split into
 words this way, so for them the report carries no score at all — the transcript is shown, and
@@ -33,6 +26,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -270,12 +264,13 @@ class TextNormaliser:
 
 @dataclass(frozen=True)
 class PhraseResult:
-    """One key phrase and whether the spoken answer covered it.
+    """One unit (a key phrase, or a whole long answer) and whether the spoken answer covered it.
 
     Attributes:
-        phrase: The phrase as the note lists it.
+        phrase: The phrase as the note lists it (a whole answer: its text).
         covered: Whether it counts as said.
-        score: Share of its content words heard, ``0.0``-``1.0``.
+        score: Its line-up's score, ``0.0``-``1.0``; 0 below its share; 1.0 accepted by
+            meaning.
         how: ``"words"`` (Tier 1 matched it), ``"meaning"`` (Tier 2 accepted a paraphrase),
             or ``""`` when missed.
         meant: Tier 2 found its meaning in the answer, covered by words or not (the spoken
@@ -304,6 +299,10 @@ class CoverageReport:
         attempt: The matching strategy's verdict on a short answer (:mod:`.strategies`:
             fluent, self-corrected, not said, a guess), or None when the answer is no
             single word, phrase or sentence.
+        exact: What was heard is the answer word for word (the judge's shortcut).
+        found_exactly: The words the strategy found are the answer word for word (its find
+            is right).
+        whole: :attr:`phrases` is the whole long answer, which has no key phrases.
     """
 
     phrases: tuple[PhraseResult, ...] = ()
@@ -312,6 +311,9 @@ class CoverageReport:
     feedback: Optional[Any] = field(default=None, compare=False)
     unsupported: str = ""
     attempt: Optional[MatchResult] = None
+    exact: bool = False
+    found_exactly: bool = False
+    whole: bool = False
 
     @property
     def phrase_coverage(self) -> Optional[float]:
@@ -321,12 +323,11 @@ class CoverageReport:
         return sum(1 for p in self.phrases if p.covered) / len(self.phrases)
 
     @property
-    def grade_score(self) -> Optional[float]:
-        """What grading reads: covered key phrases ÷ phrases; without key phrases, the answer
-        match of a short answer (its strategy score when accepted, else 0); else None.
-
-        Never the word overlap nor Tier 2's whole-answer similarity (ADR-095).
-        """
+    def summary_score(self) -> Optional[float]:
+        """The share :meth:`summary` names: a whole answer's line-up, the key phrases
+        covered, else the answer match (None: none of them)."""
+        if self.whole:
+            return self.phrases[0].score
         if self.phrases:
             return self.phrase_coverage
         return self.answer_match
@@ -355,6 +356,12 @@ class CoverageReport:
                 "Phần kiểm tra cụm từ khóa không tách được {language} thành từ, nên "
                 "chỉ hiện những gì bạn đã nói.",
                 language=repr(self.unsupported),
+            )
+        if self.whole:
+            return t(
+                "the answer said {percent}%",
+                "đã nói {percent}% đáp án",
+                percent=round(100 * self.phrases[0].score),
             )
         if self.phrases:
             return t(
@@ -402,14 +409,14 @@ class CoverageReport:
         }
 
     def with_paraphrases(self, accepted: dict[str, float]) -> CoverageReport:
-        """A copy with the phrases in ``accepted`` marked meant, the missed ones also covered
-        by meaning."""
+        """A copy with the phrases in ``accepted`` marked meant (scoring 1.0), the missed ones
+        also covered by meaning."""
         phrases = tuple(
             (
                 (
-                    replace(p, covered=True, how="meaning", meant=True)
+                    replace(p, covered=True, score=1.0, how="meaning", meant=True)
                     if not p.covered
-                    else replace(p, meant=True)
+                    else replace(p, score=1.0, meant=True)
                 )
                 if p.phrase in accepted
                 else p
@@ -424,38 +431,46 @@ def _rounded(value: Optional[float]) -> Optional[float]:
 
 
 class KeyPhraseCoverage:
-    """Tier 1: which key phrases a transcript covered, by word overlap.
+    """Tier 1: which units a transcript covered, each lined up in order.
 
     Args:
-        threshold: Share of a phrase's content words that must be heard for it to count
-            (``0.6``: two of three words, three of four).
+        threshold: The share of a unit's line-up that covers it (below: it scores 0).
         language: The answer's language code (``""``: English rules).
-        stem: Whether English words are reduced to their stem before matching.
+        stem: Whether English words are reduced to their stem for the word overlap.
+        line_up: Scores a unit against the transcript, ``(unit, transcript) -> 0..1``
+            (``matching.judging.PhraseLineUp.score``); by default nothing of it is heard.
     """
 
     def __init__(
-        self, threshold: float = 0.6, language: str = "", *, stem: bool = True
+        self,
+        threshold: float = 0.6,
+        language: str = "",
+        *,
+        stem: bool = True,
+        line_up: Callable[[str, str], float] = lambda _unit, _transcript: 0.0,
     ) -> None:
         self._threshold = min(1.0, max(0.0, threshold))
         self._language = primary_language(language)
         self._normaliser = TextNormaliser(language, stem=stem)
+        self._line_up = line_up
 
-    def check(self, transcript: str, answer: ModelAnswer) -> CoverageReport:
-        """Compare ``transcript`` with ``answer`` and return the report."""
+    def check(
+        self, transcript: str, answer: ModelAnswer, units: Sequence[str] = ()
+    ) -> CoverageReport:
+        """Compare ``transcript`` with ``answer``'s ``units`` and return the report."""
         if self._language in UNSPACED_LANGUAGES:
             return CoverageReport(unsupported=self._language)
-        heard = set(self._normaliser.stems(transcript, content_only=False))
-        phrases = tuple(self._phrase(phrase, heard) for phrase in answer.key_phrases)
+        phrases = tuple(self._unit(unit, transcript) for unit in units)
         overlap = None
         if answer.text:
+            heard = set(self._normaliser.stems(transcript, content_only=False))
             expected = set(self._normaliser.stems(answer.text))
             overlap = len(expected & heard) / len(expected) if expected else None
         return CoverageReport(phrases=phrases, answer_overlap=overlap)
 
-    def _phrase(self, phrase: str, heard: set[str]) -> PhraseResult:
-        wanted = self._normaliser.stems(phrase)
-        if not wanted:
-            return PhraseResult(phrase, False, 0.0)
-        score = sum(1 for stem in wanted if stem in heard) / len(wanted)
-        covered = score >= self._threshold
-        return PhraseResult(phrase, covered, score, "words" if covered else "")
+    def _unit(self, unit: str, transcript: str) -> PhraseResult:
+        score = self._line_up(unit, transcript)
+        # A rounding error never keeps a unit said at its share from being covered.
+        if score + 1e-9 < self._threshold or score <= 0:
+            return PhraseResult(unit, False, 0.0)
+        return PhraseResult(unit, True, score, "words")

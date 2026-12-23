@@ -128,17 +128,17 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
-            # Say a word to move on: how it listens first (its Mode, then this computer's
-            # Voice | Keyboard right after it and its key (TODO 78), then Auto's wait, then
-            # what both modes share), then what moves on.
+            # Say a word to move on: how it listens first (its Mode with Auto's wait, then
+            # what both modes share, then this computer's Voice | Keyboard and its key, TODO
+            # 78), then what moves on.
             "done_enabled",
             "done_mode",
-            "done_answer_by",
-            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_items",
             "done_tries",
             "done_word_too",
@@ -265,12 +265,12 @@ class TestTheForm:
         assert tabs["move_on"] == [
             "done_enabled",
             "done_mode",
-            "done_answer_by",
-            "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_answer_by",
+            "answer_by_shortcut",
             "done_items",
             "done_tries",
             "done_word_too",
@@ -887,11 +887,11 @@ class TestHandsFree:
 _SAY_A_WORD = [
     "done_enabled",
     "done_mode",
-    "done_answer_by",
     "done_listen_after_seconds",
     "done_end_silence_seconds",
     "done_sensitivity",
     "done_idle_minutes",
+    "done_answer_by",
     "done_items",
     "done_tries",
     "done_word_too",
@@ -956,15 +956,15 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard (TODO 78): right after Mode on the answer, two tabs, this computer's."""
+    """Voice | Keyboard (TODO 78): after how it listens, two tabs, this computer's."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
-    def test_it_is_two_tabs_right_after_the_mode(self, for_scope):
+    def test_it_is_two_tabs_after_how_it_listens(self, for_scope):
         rows = _rows(for_scope=for_scope)
         keys = list(rows)
 
         row = rows["done_answer_by"]
-        assert keys.index("done_answer_by") == keys.index("done_mode") + 1
+        assert keys.index("done_answer_by") == keys.index("done_idle_minutes") + 1
         assert row["control"] == "segmented"
         assert (row["choices"], row["choiceLabels"]) == (
             ["voice", "keyboard"],
@@ -1147,11 +1147,11 @@ class TestTheGradeBands:
         track = _rows()["good_from"]
 
         assert track["help"] == (
-            "Graded from the card's key phrases you said, else from how closely you said "
-            "a short answer (up to 15 words), on speaking, typing-box and choice cards "
-            "alike; no AI model decides the grade."
+            "Graded from the answer's one judgement: its key phrases you said or how "
+            "closely you said it, whichever is higher, on speaking, typing-box and choice "
+            "cards alike; no AI model decides the grade."
         )
-        assert "A long answer without key phrases is not graded." in track["info"]
+        assert "written without spaces is not graded." in track["info"]
 
     def test_it_speaks_vietnamese(self):
         i18n.set_language("vi")
@@ -1185,7 +1185,7 @@ class TestTheMatchingSettings:
             settings.word_match,
             settings.self_correction_penalty,
             settings.penalty_per_try,
-        ) == (3, 0.9, 3.0, 0.8, 0.25, False)
+        ) == (3, 0.9, 3.0, 0.9, 0.25, False)
 
     def test_a_strategy_from_a_newer_build_still_loads(self):
         # ADR-010: a choice this build does not offer is kept, never refused.
@@ -1214,8 +1214,9 @@ class TestTheMatchingSettings:
         # One row of its own, above both matchings that use it.
         assert keys.index("word_match") < keys.index("match_strategy")
         assert keys.index("word_match") < keys.index("phrase_threshold")
-        assert "both answer matchings" in row["info"]
-        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.80" in row["info"]
+        assert "Answer match and by each key phrase's line-up" in row["info"]
+        assert "Used for: verdict and grade." in row["info"]
+        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.90" in row["info"]
 
     def test_the_word_match_example_is_what_the_scorer_says(self):
         from omnia.plugins.reviewing.voice_answer.matching.tokens import (
@@ -1273,7 +1274,7 @@ class TestFieldsDeclaredInOtherModules:
             settings.neighbours,
             settings.word_match,
             settings.self_correction_penalty,
-        ) == ("full", 0.85, 3, 0.8, 0.25)
+        ) == ("full", 0.85, 3, 0.9, 0.25)
 
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):

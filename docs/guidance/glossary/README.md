@@ -339,7 +339,7 @@ note type the default page's: the page says so, with **Customise**.
 **Example**
 
 Auto Flip shows the answer for 3 s. Under **Note types / cards** add *Vocab*, set **Answer shown for** to
-6 s, **Save for this note type**; add *Vocab › Synonym*, set 2 s, **Save for this card**. A deck's
+6 s; add *Vocab › Synonym*, set 2 s. Each is saved as you set it. A deck's
 own delays still win.
 
 ### Switching note type settings off

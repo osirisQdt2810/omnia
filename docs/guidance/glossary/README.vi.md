@@ -337,7 +337,7 @@ trang nói rõ điều đó, kèm nút **Tùy chỉnh**.
 **Ví dụ**
 
 Auto Flip hiện đáp án trong 3 giây. Trong **Note type / thẻ**, thêm *Vocab*, đặt **Đáp án hiện trong** là
-6 giây, **Lưu cho note type này**; thêm *Vocab › Synonym*, đặt 2 giây, **Lưu cho thẻ này**. Khoảng
+6 giây; thêm *Vocab › Synonym*, đặt 2 giây. Mỗi giá trị được lưu ngay khi bạn đặt. Khoảng
 chờ riêng của deck vẫn được ưu tiên.
 
 ### Tắt cài đặt theo note type

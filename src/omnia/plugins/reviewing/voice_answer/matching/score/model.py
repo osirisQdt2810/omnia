@@ -1,9 +1,10 @@
 """The spoken score: its four factors, composed (pure).
 
-``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``. The ease pipeline
-then applies the adjustments declared for the showing (ADR-112), and the grade bands map the
-result to an ease. A guess (a
-competing answer said, too many tries or words) scores 0, whatever its factors.
+``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``, the correctness the
+answer's one judgement (:class:`~..judging.Judgement`: the same the spoken verdict reads). The
+ease pipeline then applies the adjustments declared for the showing (ADR-112), and the grade
+bands map the result to an ease. A guess (a competing answer said) scores 0, whatever its
+factors.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -13,7 +14,7 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
-from omnia.plugins.reviewing.voice_answer.matching.score.correctness import Correctness
+from omnia.plugins.reviewing.voice_answer.matching.judging import Judgement
 from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
     HesitationFactor,
 )
@@ -26,7 +27,6 @@ from omnia.plugins.reviewing.voice_answer.matching.score.spoken import (
     SpokenAnswer,
     SpokenScore,
 )
-from omnia.plugins.reviewing.voice_answer.matching.strategies import AMBIGUOUS
 
 
 class ScoreModel:
@@ -45,7 +45,6 @@ class ScoreModel:
         penalty_per_try: bool = False,
     ) -> None:
         self._options = options
-        self._correctness = Correctness(word_match=options.word_match)
         self._speed = SpeedFactor(
             options.grace_s,
             options.slow_floor,
@@ -67,9 +66,10 @@ class ScoreModel:
         answer: Optional[SpokenAnswer] = None,
     ) -> SpokenScore:
         """The score of ``report`` (and of ``answer``, when known), its parts kept."""
-        attempt = report.attempt
-        if attempt is not None and attempt.verdict == AMBIGUOUS:
+        judgement = Judgement.of(report)
+        if judgement.guess:
             return SpokenScore(guess=True)
+        attempt = report.attempt
         answer = answer or SpokenAnswer()
         phrases = len(report.phrases)
         hesitations = 0
@@ -81,7 +81,7 @@ class ScoreModel:
             )
             hesitation = self._hesitation.penalty(hesitations, phrases)
         return SpokenScore(
-            correctness=self._correctness.value(report, answer),
+            correctness=judgement.correctness or 0.0,
             speed=self._speed.value(answer.latency_s, phrases),
             hesitation=hesitation,
             hesitations=hesitations,

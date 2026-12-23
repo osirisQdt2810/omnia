@@ -265,15 +265,21 @@ class TestSayingItAgainOverTheAudio:
 
         assert rig.bridge.default_answers == 1 and rig.clips == []
 
-    def test_a_right_try_starts_the_items_once_the_audio_ends(self):
-        rig = _Rig(**_AGAIN, done_enabled=True, done_aloud=True, done_aloud_ask=True)
+    def test_out_of_tries_starts_the_items_once_the_audio_ends(self):
+        rig = _Rig(
+            **_AGAIN,
+            say_again_tries=1,
+            done_enabled=True,
+            done_aloud=True,
+            done_aloud_ask=True,
+        )
         rig.show_answer_over_its_audio()
 
-        rig.say("brave")
+        rig.say("bold")
         assert rig.clips == [] and rig.done.action == "say_again"
         rig.audio_ends()
 
-        # Asked once, as today, never "Correct": what was skipped is not said later.
+        # Asked once, as today, never "Not quite": what was skipped is not said later.
         assert rig.clips == ["prompt.mp3"]
         assert (rig.done.action, rig.done.phase) == ("done", LISTENING)
         rig.say("courageous")

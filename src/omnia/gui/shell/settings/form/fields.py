@@ -449,7 +449,55 @@ def field_payloads(
             # What is true on this computer now, in a muted line under the row.
             payload["status"] = status
         payloads.append(payload)
-    return payloads
+    return children_under_parents(payloads)
+
+
+#: What places a row on the page: its section (and the one it is drawn inside), and the view and
+#: sub-tab it shows in. A child moves under its parent only when they share all of these.
+_PLACE = ("section", "within", "view", "viewValue", "subtab")
+
+
+def children_under_parents(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``rows`` with each child (a row whose ``requires`` names another row) drawn right under
+    its parent, after that parent's earlier children, at every depth, whatever the order the
+    fields were declared in.
+
+    Only a child placed like its parent moves (:data:`_PLACE`): one in another section or
+    sub-tab stays where it was declared. Rows keep their declared order otherwise.
+    """
+    by_key = {row["key"]: row for row in rows}
+
+    def parent_of(row: dict[str, Any]) -> str:
+        parent = by_key.get(row.get("requires", ""))
+        if parent is None or parent is row:
+            return ""
+        same = all(row.get(key) == parent.get(key) for key in _PLACE)
+        return parent["key"] if same else ""
+
+    children: dict[str, list[dict[str, Any]]] = {}
+    roots: list[dict[str, Any]] = []
+    for row in rows:
+        parent = parent_of(row)
+        if parent:
+            children.setdefault(parent, []).append(row)
+        else:
+            roots.append(row)
+    ordered: list[dict[str, Any]] = []
+    placed: set[str] = set()
+
+    def place(row: dict[str, Any]) -> None:
+        if row["key"] in placed:
+            return
+        placed.add(row["key"])
+        ordered.append(row)
+        for child in children.get(row["key"], ()):
+            place(child)
+
+    for row in roots:
+        place(row)
+    # A loop of rows requiring one another has no root: kept where declared.
+    ordered += [row for row in rows if row["key"] not in placed]
+    return ordered
 
 
 def _status(field: ConfigField, values: dict[str, Any]) -> str:
@@ -594,8 +642,8 @@ def _companion_payload(
     field: ConfigField, tick: ConfigField, values: dict[str, Any]
 ) -> dict[str, Any]:
     """The payload of the tick box ``field``'s row draws before its switch: shown only while
-    that switch is on, whatever ``tick`` declares, and greyed with its ``status_from`` line
-    (``unavailable``) when it has one."""
+    that switch is on (a list row: while the row is shown), whatever ``tick`` declares, and
+    greyed with its ``status_from`` line (``unavailable``) when it has one."""
     payload = {
         **field_payload(tick, values.get(tick.key, tick.default)),
         "control": "tick",
@@ -613,14 +661,15 @@ def _companion_of(
 ) -> Optional[ConfigField]:
     """The ``bool`` ``field`` draws as a tick box on its row (``companion``), or None.
 
-    Both must be switches of the same form, not the same field and not drawn elsewhere (a
+    Both must be of the same form, ``field`` a switch or a list of a note type's fields
+    (``item_sources``) and the tick a switch, not the same field and not drawn elsewhere (a
     track's, another row's); anything else does not resolve and each keeps its own row.
     """
     tick = by_key.get(field.companion) if field.companion else None
     if (
         tick is None
         or tick.key == field.key
-        or field.kind != "bool"
+        or field.kind not in ("bool", "item_sources")
         or tick.kind != "bool"
         or {field.key, tick.key} & owned
     ):

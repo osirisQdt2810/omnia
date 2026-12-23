@@ -11,7 +11,7 @@ join: "losterpot" for "lobster pot" scores 0.90, while "pom pon" for "pom-pom" (
 not reach the default Word match.
 
 A run is tried beside the single words, never instead of them: the alignments that use it
-(:mod:`..strategies`, :mod:`..score.correctness`) keep the line-up that earns the most, and a
+(:mod:`..strategies`, :mod:`..judging.line_up`) keep the line-up that earns the most, and a
 word said exactly as written still pairs one to one.
 
 Pure: no ``aqt``/``anki`` import.
