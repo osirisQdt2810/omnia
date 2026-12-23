@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.12.1",
+  "version": "1.13.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.13.0",
+      "en": [
+        "mean2word's question shows the Vietnamese meaning again, below the definition, and reads it after the definition."
+      ],
+      "vi": [
+        "Câu hỏi của mean2word hiện lại nghĩa tiếng Việt, ngay dưới định nghĩa, và đọc nó sau định nghĩa."
+      ]
+    },
     {
       "version": "1.12.1",
       "en": [
@@ -1588,6 +1597,7 @@
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
         START_DELAY_MS: 150,    // the side waits this long before its first clip
+        GAP_BEFORE_VI_MS: 500,  // definition → Vietnamese meaning
         AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
         AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
         AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
@@ -1596,6 +1606,10 @@
 </script>
 <div class="definition">{{#Definition (cloze)}}{{edit:Definition (cloze)}}{{/Definition (cloze)}}{{^Definition (cloze)}}{{edit:Definition}}{{/Definition (cloze)}}</div>
 <div class="space"></div>
+{{#Meaning (vi)}}
+<div class="nghia">{{edit:Meaning (vi)}}</div>
+<div class="space"></div>
+{{/Meaning (vi)}}
 
 {{type:Word}}
 
@@ -1611,10 +1625,13 @@
         data-aud="def" onclick="playNoTag(this);">Definition</button>
 <span id="fWord" style="display:none">{{text:Word}}</span>
 {{/Definition (audio)}}{{/Definition (cloze audio)}}
+{{#Meaning (vi, audio)}}
+<span id="fVi" data-aud="vi" style="display:none"></span>
+{{/Meaning (vi, audio)}}
 
 <script>
-    /* Question side of Mean->Word: the definition (the hidden word is a soft beep), on the side's
-       player (see Audio below). The Vietnamese meaning waits for the answer side.
+    /* Question side of Mean->Word: the definition (the hidden word is a soft beep), then about
+       half a second later the Vietnamese meaning, chained on the side's player (see Audio below).
        No field reference may appear in a script: Anki renders it. */
     function frontFile(id){ return avFileOf(document.getElementById(id)); }
     function playFront(file, onEnded){
@@ -1633,13 +1650,16 @@
             var d = ((document.querySelector(".definition") || {}).textContent || "").toLowerCase();
             if (w && d.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0) def = "";
         }
-        playFront(def, null);
+        playFront(def, function(){
+            setTimeout(function(){ playFront(frontFile("fVi"), null); }, CFG.GAP_BEFORE_VI_MS);
+        });
     }
     setTimeout(function(){ avReplayWith(playFrontSide); playFrontSide(); }, CFG.START_DELAY_MS);
 </script>
 <div id="avAud" hidden>
     <span data-aud="dcloze">{{Definition (cloze audio)}}</span>
     <span data-aud="def">{{Definition (audio)}}</span>
+    <span data-aud="vi">{{Meaning (vi, audio)}}</span>
 </div>
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,

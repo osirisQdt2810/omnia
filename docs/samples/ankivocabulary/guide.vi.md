@@ -12,7 +12,7 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 | Thẻ | Hỏi gì | Bạn làm gì | Cần field |
 |---|---|---|---|
 | **word2mean** | từ, được đọc to: nghĩa là gì? | nhớ lại nghĩa, để thẻ lật | **Word** (mọi note); mặt sau hiện **Definition**, **Example 1**, **Example 2**, **Synonyms** và **Antonyms** (mỗi danh sách 3 đến 5 từ, gần nghĩa nhất trước), và **Etymology** khi có nội dung |
-| **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Definition (cloze)**; mặt sau thêm **Meaning (vi)**; bốn từ lấy từ **Word (quiz)** |
+| **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Definition (cloze)** và **Meaning (vi)** ngay dưới nó; bốn từ lấy từ **Word (quiz)** |
 | **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
 Ở mặt sau word2mean và mean2word, **Synonyms** (trên trái) đối diện **Antonyms** (trên phải); **Word
@@ -53,7 +53,7 @@ Bạn học từ *resilient*:
 
    ![Mặt sau word2mean: định nghĩa, các nút audio và các câu ví dụ](images/03-word2mean.vi.png)
 4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững (21 ngày và 85%), mỗi ngày
-   tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa (nghĩa tiếng Việt chờ ở mặt sau); khi thẻ còn mới hoặc
+   tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa và nghĩa tiếng Việt ngay dưới nó, rồi đọc định nghĩa, sau đó đến nghĩa; khi thẻ còn mới hoặc
    chưa chắc, bốn từ lấy từ **Word (quiz)** hiện bên dưới và ô gõ bị ẩn. Bấm một từ: đúng là Good,
    sai là Again (Answer Grading chấm; đúng mà chậm hơn 10 giây là Hard), và thẻ được lật.
 

@@ -12,7 +12,7 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 | Card | What it asks | What you do | Needs fields |
 |---|---|---|---|
 | **word2mean** | the word, read aloud: what does it mean? | recall the meaning, let it turn over | **Word** (every note); the back shows **Definition**, **Example 1**, **Example 2**, **Synonyms** and **Antonyms** (3 to 5 words each, closest first), and **Etymology** when it is filled |
-| **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Definition (cloze)**; the back adds **Meaning (vi)**; the four words come from **Word (quiz)** |
+| **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Definition (cloze)** with **Meaning (vi)** below it; the four words come from **Word (quiz)** |
 | **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
 On word2mean's and mean2word's backs, **Synonyms** face **Antonyms** at the top, **Word (family)** is a
@@ -52,8 +52,8 @@ You learn the word *resilient*:
 
    ![word2mean's back: the definition, its audio buttons and the examples](images/03-word2mean.png)
 4. **mean2word, while weak: pick the word.** It opens once word2mean is secure (21 days and
-   85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition (the Vietnamese
-   meaning waits for the back); while the card is new or shaky, four words from **Word (quiz)** show under it and the
+   85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition with the Vietnamese
+   meaning below it, and reads the definition, then the meaning; while the card is new or shaky, four words from **Word (quiz)** show under it and the
    box is hidden. Click one: Answer Grading grades it, right is Good (Hard if slower than 10
    seconds), wrong is Again, and the card turns over.
 
