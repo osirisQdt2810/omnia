@@ -23,7 +23,10 @@ or a word model, and says so.
 
 Every take is uploaded small (:class:`~..upload.TakeUpload`): mono 16 kHz FLAC with the silence
 around the speech cut off, its timings put back in the take's own time. A server that refuses
-FLAC while the same take as WAV goes through is sent WAV from then on (:class:`FlacSupport`).
+FLAC while the same take as WAV goes through is sent WAV from then on
+(:class:`~..upload.FlacSupport`). Only a refusal of the audio is tried again as WAV: one whose
+words name the audio, or one of the plain request (no field of its own to blame). A refusal of
+the word timings' fields is not: the plain request that follows it says which it was.
 
 A reply that names another model than the one asked for is refused, never shown: a server that
 answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
@@ -61,7 +64,8 @@ from omnia.core.intelligence.providers.stt.provider import (
 )
 from omnia.core.intelligence.providers.stt.registry import register_stt
 from omnia.core.intelligence.providers.stt.upload import (
-    FLAC,
+    REFUSALS,
+    FlacSupport,
     PreparedTake,
     TakeUpload,
 )
@@ -94,9 +98,12 @@ _WORD_TIMESTAMPS = {
 }
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
-#: What a server answers an upload it cannot read with (a FastAPI one: 422).
-_FORMAT_REFUSALS = (400, 415, 422)
 _logger = get_logger("providers")
+#: A take with nothing in it: no bytes, or a WAV header with no frames.
+_NO_AUDIO = Text(
+    "There is no recorded audio to transcribe.",
+    "Không có đoạn ghi âm nào để chuyển thành chữ.",
+)
 #: A reply from another model than the one asked for (the server swapped it in).
 _ANOTHER_MODEL = Text(
     "This server answered with {answered} instead of {model}. Pick a model it has installed, "
@@ -152,33 +159,6 @@ class PromptSupport:
         """Drop every answer (a test, or a server whose models changed)."""
         with cls._lock:
             cls._known.clear()
-
-
-class FlacSupport:
-    """Whether a server reads a take uploaded as FLAC, per base URL and model, for the session.
-
-    Every server is sent FLAC first (omnia-infer, OpenAI and Groq read it); one that refuses
-    it while the same take as WAV goes through is remembered, and sent WAV from then on.
-    """
-
-    _refused: ClassVar[set[tuple[str, str]]] = set()
-    _lock: ClassVar[threading.Lock] = threading.Lock()
-
-    @classmethod
-    def reads(cls, base_url: str, model: str) -> bool:
-        with cls._lock:
-            return (base_url, model) not in cls._refused
-
-    @classmethod
-    def refuse(cls, base_url: str, model: str) -> None:
-        with cls._lock:
-            cls._refused.add((base_url, model))
-
-    @classmethod
-    def forget(cls) -> None:
-        """Drop every refusal (a test, or a server that changed)."""
-        with cls._lock:
-            cls._refused.clear()
 
 
 def upload_http_client() -> HttpClient:
@@ -288,13 +268,8 @@ class OpenAICompatibleSTT(STTProvider):
             fields: Form fields added to the standard ones, for one request (a subclass asking
                 its own server for more than the protocol's ``json`` reply).
         """
-        if not audio:
-            raise ProviderError(
-                Text(
-                    "There is no recorded audio to transcribe.",
-                    "Không có đoạn ghi âm nào để chuyển thành chữ.",
-                )
-            )
+        if TakeUpload.empty(audio, mime):
+            raise ProviderError(_NO_AUDIO)
         form = {"model": self._model, "response_format": "json"}
         if language:
             form["language"] = language
@@ -303,22 +278,19 @@ class OpenAICompatibleSTT(STTProvider):
         form.update(self._extra_fields())
         form.update(fields or {})
         base = require_base_url(self._base_url)
-        # Made small before it is sent: mono 16 kHz FLAC, the silence around the speech cut.
-        upload = TakeUpload.shared().prepare(
-            audio, mime, flac=FlacSupport.reads(base, self._model)
-        )
+        # Made small before it is sent: mono 16 kHz FLAC, the silence around the speech cut;
+        # WAV again only for a refusal of the FLAC itself.
         try:
-            response = self._send(base, form, upload)
+            upload, response = TakeUpload.shared().send(
+                audio,
+                mime,
+                lambda take: self._send(base, form, take),
+                server=(base, self._model),
+                error=ProviderError,
+                refuses_flac=lambda exc: _refuses_flac(exc, bool(fields)),
+            )
         except ProviderError as exc:
-            if upload.mime != FLAC or exc.status_code not in _FORMAT_REFUSALS:
-                raise readable(exc) from exc
-            # A server that cannot read FLAC: the same take again as WAV, and remembered.
-            upload = TakeUpload.shared().prepare(audio, mime, flac=False)
-            try:
-                response = self._send(base, form, upload)
-            except ProviderError as again:
-                raise readable(again) from again
-            FlacSupport.refuse(base, self._model)
+            raise readable(exc) from exc
         answered = response.get("model")
         if isinstance(answered, str) and answered and answered != self._model:
             # Never another model's words under the learner's pick (no silent fallback).
@@ -486,6 +458,18 @@ class OpenAICompatibleSTT(STTProvider):
             model=str(response.get("model") or model),
             duration=_seconds(response.get("duration")),
         )
+
+
+def _refuses_flac(exc: ProviderError, fields: bool) -> bool:
+    """Whether ``exc`` is a server refusing a FLAC take itself, so it may read the same take as
+    WAV: a refusal whose words name the audio (:meth:`FlacSupport.about_audio`), or any refusal
+    of a request with no ``fields`` of its own (the plain one, asked after the one with the word
+    timings' fields was refused: those fields cannot be what it refuses).
+    """
+    if exc.status_code not in REFUSALS:
+        return False
+    said = exc.body.decode("utf-8", "replace") if exc.body else ""
+    return not fields or FlacSupport.about_audio(exc.status_code, said)
 
 
 def _whole_words(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:

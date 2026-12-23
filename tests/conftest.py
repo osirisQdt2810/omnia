@@ -1011,3 +1011,13 @@ def _forget_prompt_support():
     PromptSupport.forget()
     yield
     PromptSupport.forget()
+
+
+@pytest.fixture(autouse=True)
+def _forget_upload_refusals():
+    """Each test starts with no server known to refuse FLAC (a class-level set)."""
+    from omnia.core.intelligence.providers.stt.upload import FlacSupport
+
+    FlacSupport.forget()
+    yield
+    FlacSupport.forget()

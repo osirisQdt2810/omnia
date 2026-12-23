@@ -9,6 +9,9 @@ mean per phoneme, with no prior over words, and it says what it heard
 Whisper and Distil-Whisper model, and the sounds model from 1.4); the Scoring model picker
 lists only those (model kind ``score``).
 
+The take goes as small as the transcription's, FLAC first, WAV to a server that refused FLAC
+(:class:`~omnia.core.intelligence.providers.stt.upload.FlacSupport`, shared with it).
+
 Pure, apart from the HTTP client it builds: no ``aqt``/``anki``. Blocking.
 """
 
@@ -21,7 +24,7 @@ from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import audio_filename
-from omnia.core.intelligence.providers.stt.upload import TakeUpload
+from omnia.core.intelligence.providers.stt.upload import FlacSupport, TakeUpload
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
 
@@ -112,15 +115,24 @@ class InferScorer:
         if not model:
             raise ProviderError(NO_MODEL)
         client = self._factory.client(self._config)
-        # The same small upload as the transcription's (omnia-infer reads FLAC).
-        upload = TakeUpload.shared().prepare(audio, mime)
+        server = (str(self._config.get("base_url", "") or ""), model)
         try:
-            reply = client.score(
-                model,
-                upload.data,
-                list(candidates),
-                audio_filename(upload.mime),
-                language=language,
+            # The same small upload as the transcription's: FLAC, or WAV where it was refused.
+            _upload, reply = TakeUpload.shared().send(
+                audio,
+                mime,
+                lambda take: client.score(
+                    model,
+                    take.data,
+                    list(candidates),
+                    audio_filename(take.mime),
+                    language=language,
+                ),
+                server=server,
+                error=InferError,
+                refuses_flac=lambda exc: FlacSupport.about_audio(
+                    exc.status, str(exc.message)
+                ),
             )
         except InferError as exc:
             from omnia.core.system.native_runtimes.omnia_infer.report import (

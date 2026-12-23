@@ -124,7 +124,8 @@ def test_a_whisper_sheet_has_only_the_numbers(fake_transport):
     assert (sheet.phonemes, sheet.heard) == ((), ())
 
 
-def test_a_recorded_take_is_scored_from_the_same_small_flac(fake_transport):
+def _take() -> bytes:
+    """Five seconds at 44.1 kHz, its speech in the second one."""
     import io
     import math
     import wave
@@ -142,7 +143,15 @@ def test_a_recorded_take_is_scored_from_the_same_small_flac(fake_transport):
                 for i in range(44100 * 5)
             )
         )
-    take = out.getvalue()
+    return out.getvalue()
+
+
+def _refusal(message: str, code: str = "bad_request") -> dict:
+    return {"error": {"message": message, "type": code, "code": code}}
+
+
+def test_a_recorded_take_is_scored_from_the_same_small_flac(fake_transport):
+    take = _take()
     transport = fake_transport([(200, _REPLY)])
 
     _scorer(transport).score(take, ["Pounds.", "Pounce."], language="en")
@@ -150,3 +159,39 @@ def test_a_recorded_take_is_scored_from_the_same_small_flac(fake_transport):
     _method, _url, body = transport.calls[0]
     assert b'filename="audio.flac"' in body and b"fLaC" in body
     assert len(body) < len(take) / 10
+
+
+class TestFlacOrWav:
+    """The transcription's fallback, shared: WAV where the FLAC itself was refused."""
+
+    @staticmethod
+    def _sent(transport) -> list[str]:
+        return [
+            "flac" if b'filename="audio.flac"' in body else "wav"
+            for _method, _url, body in transport.calls
+        ]
+
+    def test_a_server_that_cannot_read_the_flac_is_sent_wav_from_then_on(
+        self, fake_transport
+    ):
+        transport = fake_transport(
+            [
+                (400, _refusal("could not decode the audio file")),
+                (200, _REPLY),
+                (200, _REPLY),
+            ]
+        )
+        scorer = _scorer(transport)
+
+        assert scorer.score(_take(), ["Pounds.", "Pounce."]) == [-0.9004, -1.3648]
+        scorer.score(_take(), ["Pounds.", "Pounce."])
+
+        assert self._sent(transport) == ["flac", "wav", "wav"]
+
+    def test_a_model_that_cannot_score_is_not_sent_again_as_wav(self, fake_transport):
+        transport = fake_transport([(400, _refusal("whisper-base cannot score"))])
+
+        with pytest.raises(ProviderError, match="cannot score transcripts"):
+            _scorer(transport).score(_take(), ["a"])
+
+        assert self._sent(transport) == ["flac"]

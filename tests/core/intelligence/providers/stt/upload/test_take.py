@@ -9,7 +9,12 @@ import wave
 
 import pytest
 
-from omnia.core.intelligence.providers.stt.upload.take import FLAC, WAV, TakeUpload
+from omnia.core.intelligence.providers.stt.upload.take import (
+    FLAC,
+    WAV,
+    FlacSupport,
+    TakeUpload,
+)
 from tests.core.intelligence.providers.stt.upload.flac_reader import read_flac
 
 
@@ -92,3 +97,107 @@ class TestTakeUpload:
         assert restored["phonemes"][0]["start"] == -1  # no time stays no time
         assert restored["duration"] == pytest.approx(4.5, abs=0.01)
         assert "KB flac" in prepared.summary()
+
+    def test_a_take_of_its_wav_header_alone_is_empty_and_never_encoded(self):
+        header = _wav(16000, 1, before=0.0, speech=0.0, after=0.0)
+
+        prepared = TakeUpload().prepare(header)
+
+        assert TakeUpload.empty(header) and TakeUpload.empty(b"", "audio/webm")
+        assert (prepared.data, prepared.changed) == (b"", False)
+
+    @pytest.mark.parametrize(
+        "audio,mime", [(b"a", "audio/wav"), (b"ID3...", "audio/mpeg")]
+    )
+    def test_a_take_it_cannot_read_is_not_empty(self, audio, mime):
+        assert not TakeUpload.empty(audio, mime)
+
+    def test_every_thread_shares_one_instance(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(8) as pool:
+            found = set(pool.map(lambda _: id(TakeUpload.shared()), range(32)))
+
+        assert found == {id(TakeUpload.shared())}
+
+
+class _RefusedError(Exception):
+    def __init__(self, of_audio: bool) -> None:
+        super().__init__("refused")
+        self.of_audio = of_audio
+
+
+class TestSend:
+    """FLAC first, WAV again only for a refusal of the FLAC itself, remembered per server."""
+
+    _SERVER = ("https://h/v1", "whisper-1")
+
+    def _send(self, upload, refuse):
+        sent = []
+
+        def post(take):
+            sent.append(take.mime)
+            refusal = refuse(take.mime)
+            if refusal is not None:
+                raise refusal
+            return "heard"
+
+        take = _wav(16000, 1, before=0.5, speech=0.5, after=0.5)
+        found = upload.send(
+            take,
+            WAV,
+            post,
+            server=self._SERVER,
+            error=_RefusedError,
+            refuses_flac=lambda exc: exc.of_audio,
+        )
+        return found, sent
+
+    def test_a_refusal_of_the_flac_is_sent_as_wav_and_remembered(self):
+        upload = TakeUpload()
+
+        (take, reply), sent = self._send(
+            upload, lambda mime: _RefusedError(True) if mime == FLAC else None
+        )
+
+        assert (take.mime, reply, sent) == (WAV, "heard", [FLAC, WAV])
+        assert not FlacSupport.reads(*self._SERVER)
+        assert self._send(upload, lambda mime: None)[1] == [WAV]
+
+    def test_any_other_refusal_is_raised_and_never_sent_as_wav(self):
+        sent = []
+
+        def refuse(mime):
+            sent.append(mime)
+            return _RefusedError(False)
+
+        with pytest.raises(_RefusedError):
+            self._send(TakeUpload(), refuse)
+
+        assert sent == [FLAC] and FlacSupport.reads(*self._SERVER)
+
+
+class TestAboutAudio:
+    @pytest.mark.parametrize(
+        ("status", "said"),
+        [
+            (415, ""),
+            (400, "Invalid file format. Supported formats: wav"),
+            (422, "could not decode audio"),
+            (400, "file must be one of the following types: [flac mp3 wav]"),
+        ],
+    )
+    def test_a_refusal_of_the_audio(self, status, said):
+        assert FlacSupport.about_audio(status, said)
+
+    @pytest.mark.parametrize(
+        ("status", "said"),
+        [
+            (400, "timestamp_granularities is not supported for this model"),
+            (400, "response_format verbose_json is not supported"),
+            (422, '{"detail":[{"loc":["body","timestamp_granularities[]"]}]}'),
+            (500, "could not decode audio"),
+        ],
+    )
+    def test_a_refusal_of_something_else(self, status, said):
+        assert not FlacSupport.about_audio(status, said)

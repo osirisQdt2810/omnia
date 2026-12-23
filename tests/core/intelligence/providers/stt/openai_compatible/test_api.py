@@ -3,6 +3,8 @@ one."""
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from omnia.core.intelligence.providers.endpoints.waking.stt import (
@@ -203,16 +205,6 @@ def _files(http):
 class TestSmallUpload:
     """A take goes as small FLAC; a server that refuses FLAC gets WAV, remembered."""
 
-    @pytest.fixture(autouse=True)
-    def _fresh(self):
-        from omnia.core.intelligence.providers.stt.openai_compatible.api import (
-            FlacSupport,
-        )
-
-        FlacSupport.forget()
-        yield
-        FlacSupport.forget()
-
     def test_a_recorded_take_is_sent_as_small_flac(self):
         take = _take_wav()
         http = FakeHttpClient(json={"text": "surf"})
@@ -273,3 +265,80 @@ class TestSmallUpload:
 
         assert detailed.words[0].start == pytest.approx(0.6 + 0.9, abs=0.02)
         assert detailed.duration == pytest.approx(5.1, abs=0.01)
+
+    def test_a_take_of_its_wav_header_alone_is_never_sent(self):
+        import io
+        import wave
+
+        out = io.BytesIO()
+        with wave.open(out, "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(44100)
+        http = FakeHttpClient(json={"text": "surf"})
+
+        with pytest.raises(ProviderError, match="no recorded audio"):
+            OpenAICompatibleSTT("k", "https://h/v1", http=http).transcribe(
+                out.getvalue()
+            )
+        assert http.calls == []
+
+
+def _refused(said: str) -> ProviderError:
+    body = json.dumps({"error": {"message": said}}).encode()
+    return ProviderError(f"HTTP 400: {said}", status_code=400, body=body)
+
+
+class TestWavOnlyForARefusalOfTheAudio:
+    """WAV, the largest upload, is sent again only when the FLAC itself was refused."""
+
+    @staticmethod
+    def _provider(refuse):
+        def responder(method, url, fields, headers):
+            sent = http.calls[-1][2]["files"]["file"]
+            refusal = refuse(fields, sent.content_type)
+            if refusal is not None:
+                raise refusal
+            return {"text": "surf", "words": [{"word": " surf", "start": 0.1}]}
+
+        http = FakeHttpClient(responder=responder)
+        return OpenAICompatibleSTT("k", "https://h/v1", "whisper-1", http=http), http
+
+    def test_a_server_refusing_the_word_timings_field_is_never_sent_wav(self):
+        def refuse(fields, content_type):
+            if "timestamp_granularities[]" in fields:
+                return _refused("timestamp_granularities is not supported")
+            return None
+
+        provider, http = self._provider(refuse)
+
+        assert provider.transcribe_detailed(_take_wav()).text == "surf"
+        assert [f.content_type for f in _files(http)] == ["audio/flac", "audio/flac"]
+
+    def test_a_refusal_naming_the_audio_is_sent_again_as_wav_with_its_fields(self):
+        def refuse(fields, content_type):
+            if content_type == "audio/flac":
+                return _refused("Invalid file format. Supported formats: wav, mp3")
+            return None
+
+        provider, http = self._provider(refuse)
+
+        detailed = provider.transcribe_detailed(_take_wav())
+
+        assert [w.text for w in detailed.words] == ["surf"]
+        assert [f.content_type for f in _files(http)] == ["audio/flac", "audio/wav"]
+
+    def test_a_plain_request_still_refused_is_the_flac_s_fault(self):
+        def refuse(fields, content_type):
+            if content_type == "audio/flac":
+                return _refused("bad request")
+            return None
+
+        provider, http = self._provider(refuse)
+
+        assert provider.transcribe_detailed(_take_wav()).text == "surf"
+        assert [f.content_type for f in _files(http)] == [
+            "audio/flac",  # with the word timings' fields: they may be what it refused
+            "audio/flac",  # plain, refused still: it is the FLAC
+            "audio/wav",
+        ]
