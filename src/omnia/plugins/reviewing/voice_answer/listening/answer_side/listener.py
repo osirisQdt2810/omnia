@@ -53,8 +53,13 @@ each listen (half a second after the back's audio or a clip, then the prompt, th
 wait; not before the quiet re-listen after a silence); **Say the result and the item** says
 "Incorrect" after a word that is no item (then it listens again, as before), and after an item
 "Correct", a pause, that item's own sound, a pause, and only then moves on, with Auto Flip held
-meanwhile. A press while it speaks stops its clip and listens at once; leaving the card, a key
-that answers it, or the reviewer closing drops whatever was still to be said.
+meanwhile. A press while it speaks stops its clip and listens at once.
+
+Nothing of a back outlives its card: once the card is being answered (the reviewer's
+"transition") or another side is shown, no clip of it starts, however late it was made, and
+:meth:`cancel` (a key, Auto Flip, moving on, the next question about to play its audio, the
+reviewer closing) stops a clip of its own still playing and drops whatever was still to be
+said.
 
 Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
 HandsFreePipeline`, with no early input check, and a stream that measured nothing is a silence
@@ -261,10 +266,13 @@ class BackListener:
                 self._await_audio(card)
 
     def cancel(self) -> None:
-        """Leaving the card, a key press, Auto Flip answering, or switched off: stop."""
+        """Leaving the card, a key press, Auto Flip answering, or switched off: stop, and stop
+        a clip of its own still playing (the plugin calls this before the next card's audio
+        plays), so nothing of this back is heard over the next card."""
         self._started = self._moving_on = False
         if self._phase == IDLE:
             return
+        self._stop_own_audio()
         self._abandon()
         self._feedback.push(IDLE, "", self._feedback.idle_state().title)
 
@@ -413,6 +421,17 @@ class BackListener:
         if self._gate.quiet:
             self._settle(self._take)
 
+    def _here(self) -> bool:
+        """Whether the card this back is about is still on screen, on its back. Not while the
+        card is being answered (the reviewer's "transition"), nor once the next card shows:
+        nothing of this back may start then."""
+        card = self._bridge.current_card()
+        return (
+            card is not None
+            and int(card.id) == self._card_id
+            and self._bridge.side() == "answer"
+        )
+
     def _settle(self, take: int) -> None:
         if self._steps:
             wait = 0  # the steps carry their own pauses
@@ -424,6 +443,9 @@ class BackListener:
 
     def _after_audio(self, take: int) -> None:
         if take != self._take or self._phase != WAITING or not self._gate.quiet:
+            return
+        if not self._here():
+            self.cancel()  # its card is going or gone: nothing more of this back
             return
         if self._making == take:
             return  # a clip is still being made: its readiness goes on, not the gate
@@ -483,6 +505,9 @@ class BackListener:
             self._making = None
         if take != self._take or self._phase != WAITING:
             return  # the card changed, or a press, while it was being made
+        if not self._here():
+            self.cancel()  # made while its card was answered: never said over the next one
+            return
         if clip is not None and not self._gate.quiet:
             # The card's own audio started while it was made: said once that has ended.
             self._steps.insert(0, step)

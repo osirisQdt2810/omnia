@@ -1463,6 +1463,27 @@ class TestSayingDoneWiring:
 
         assert env.plugin._done.phase == "idle" and not env.listener.listening
 
+    def test_the_next_question_stops_the_backs_clip_before_its_own_audio(self, env):
+        env.enable(
+            bridge=FakeBridge(side="answer"),
+            done_enabled=True,
+            say_again_when_wrong=True,
+        )
+        env.plugin._controller.toggle()  # "It will pay off.": 1 of 2 key phrases, wrong
+        env.plugin._controller.toggle()
+        self._show_back(env)
+        env.bridge.fire_timers(1000)
+        env.stt.text = "Something else."
+        env.listener.emit(SPEECH_STARTED, 300)
+        env.listener.emit(TURN_ENDED, 900)
+        assert env.bridge.played  # "Not quite" plays before it listens again
+        stops = env.bridge.stops
+
+        # A card that was not answered (a bury, an undo) shows its question next.
+        env.hooks.reviewer_will_play_question_sounds.fire(object(), [])
+
+        assert env.bridge.stops == stops + 1 and env.plugin._done.phase == "idle"
+
     def test_disable_leaves_no_answer_side_hook(self, env):
         plugin = env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
 

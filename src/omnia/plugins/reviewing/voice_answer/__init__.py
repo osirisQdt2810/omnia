@@ -670,9 +670,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 ("av_player_did_end_playing", self._gate.clip_ended),
             ]
         if hands_free_done:
-            self._hooks.append(
-                ("reviewer_will_play_answer_sounds", self._gate.answer_sounds)
-            )
+            self._hooks += [
+                ("reviewer_will_play_answer_sounds", self._gate.answer_sounds),
+                # Before the next question plays its audio (``reviewer_did_show_question``
+                # comes after it): the back stops, a clip of its own with it.
+                ("reviewer_will_play_question_sounds", self._on_question_sounds),
+            ]
         for hook, callback in self._hooks:
             anki_compat.subscribe_hook(hook, callback)
 
@@ -735,6 +738,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._controller.on_answer_shown()
         if self._done is not None:
             self._done.on_answer(card)
+
+    def _on_question_sounds(self, *_args: Any) -> None:
+        """A question is about to play its audio: whatever the back before it was saying
+        stops first, so it is never heard over the new card (one that was not answered too:
+        a bury, a suspend, an undo)."""
+        if self._done is not None:
+            self._done.cancel()
 
     def _drop_own_takes(self) -> None:
         """A lent answer takes the microphone: the question's and the back's takes stop."""

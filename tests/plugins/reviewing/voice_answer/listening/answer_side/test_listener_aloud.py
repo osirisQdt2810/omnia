@@ -13,6 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+import pytest
+
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     SPEECH_STARTED,
@@ -492,3 +494,162 @@ class TestSayTheResultAndTheItem:
 
         assert rig.bridge.played[1:] == [] and rig.run()[-1] == ("wait", 200)
         assert rig.bridge.default_answers == 0
+
+
+#: The ways a key or Auto Flip answers the card: both through the reviewer's own answer, which
+#: is "transition" while the answer is saved, then ``reviewer_did_answer_card`` (the back's
+#: ``cancel``) and the next card's question.
+_ANSWERED = ("a key", "Auto Flip")
+
+
+class TestNothingOfTheBackOutlivesIt:
+    """The card changes while the prompt is being made, waits its turn or plays: nothing of the
+    old back is heard after the change, and a clip of its own still playing is stopped.
+    """
+
+    @staticmethod
+    def _answered(rig: _Rig, meanwhile=lambda: None) -> None:
+        """The card is answered (``meanwhile`` happens while the answer is saved), then the
+        next card's question shows and its own audio plays."""
+        rig.bridge.side_value = "transition"
+        meanwhile()
+        rig.done.cancel()  # reviewer_did_answer_card
+        TestNothingOfTheBackOutlivesIt._next_question(rig)
+
+    @staticmethod
+    def _next_question(rig: _Rig) -> None:
+        """The next card's question shows (``reviewer_will_play_question_sounds``, then
+        ``reviewer_did_show_question``), and its own audio plays."""
+        rig.bridge.card = FakeCard(8)
+        rig.bridge.side_value = "question"
+        rig.done.cancel()
+        rig.gate.audio_starts()
+
+    @staticmethod
+    def _later(rig: _Rig) -> None:
+        """Whatever was still under way ends: the clip is made, the timers fire, the new
+        card's audio ends."""
+        rig.aloud.deliver()
+        rig.bridge.fire_all_timers()
+        rig.gate.audio_ends()
+        rig.bridge.fire_all_timers()
+        rig.bridge.fire_all_timers()
+
+    @staticmethod
+    def _making_the_prompt() -> _Rig:
+        """A back whose prompt is still being made (a slow Sound model) when the card goes."""
+        rig = _Rig(**_ASK)
+        rig.aloud.defer = True
+        rig.show_answer()
+        rig.run()
+        assert rig.done.phase == WAITING and rig.bridge.played == []
+        return rig
+
+    @pytest.mark.parametrize("way", _ANSWERED)
+    def test_a_prompt_made_while_the_card_is_answered_is_never_said(self, way):
+        rig = self._making_the_prompt()
+
+        self._answered(rig, meanwhile=rig.aloud.deliver)
+        self._later(rig)
+
+        assert rig.bridge.played == []
+        assert rig.done.phase == IDLE
+
+    @pytest.mark.parametrize("way", _ANSWERED)
+    def test_a_prompt_made_after_the_card_was_answered_is_never_said(self, way):
+        rig = self._making_the_prompt()
+
+        self._answered(rig)
+        self._later(rig)
+
+        assert rig.bridge.played == []
+
+    @pytest.mark.parametrize("way", _ANSWERED)
+    def test_a_prompt_whose_turn_comes_while_the_card_is_answered_is_never_said(
+        self, way
+    ):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.bridge.fire_all_timers()  # the settle: half a second before the prompt is set
+
+        self._answered(rig, meanwhile=rig.bridge.fire_all_timers)
+        self._later(rig)
+
+        assert rig.bridge.played == []
+
+    @pytest.mark.parametrize("way", _ANSWERED)
+    def test_a_prompt_still_playing_is_stopped_before_the_next_card_plays(self, way):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.bridge.fire_all_timers()  # the settle
+        rig.bridge.fire_all_timers()  # half a second: the prompt plays
+        assert rig.bridge.playing and rig.bridge.played == ["prompt.mp3"]
+
+        rig.bridge.side_value = "transition"
+        rig.done.cancel()  # reviewer_did_answer_card
+        assert rig.bridge.stops == 1  # before the next card's question plays its audio
+        self._next_question(rig)
+        self._later(rig)
+
+        assert rig.bridge.played == ["prompt.mp3"] and rig.bridge.stops == 1
+
+    def test_an_items_sound_still_playing_is_stopped_when_a_key_answers(self):
+        rig = _Rig(**_RESULT)
+        rig.show_answer()
+        rig.run()
+        rig.say("courageous")
+        rig.end_clip()  # "Correct"
+        rig.bridge.fire_all_timers()  # the settle
+        rig.bridge.fire_all_timers()  # 0.2 s: the item's sound plays
+        assert rig.bridge.played[-1] == "_omnia_tts_courageous.mp3"
+        played = len(rig.bridge.played)
+
+        self._answered(rig)
+        self._later(rig)
+
+        assert rig.bridge.stops == 1
+        assert len(rig.bridge.played) == played and rig.bridge.default_answers == 0
+
+    def test_moved_on_by_voice_the_prompt_made_later_is_never_said(self):
+        rig = self._making_the_prompt()
+        rig.done.toggle()  # a press: it listens at once, the prompt still being made
+        assert rig.done.phase == LISTENING
+
+        rig.say("Done.")
+        assert rig.timeline == [("move on",)]
+        self._answered(rig)
+        self._later(rig)
+
+        assert rig.bridge.played == []
+
+    def test_the_next_question_shown_drops_a_prompt_being_made(self):
+        rig = self._making_the_prompt()
+
+        self._next_question(rig)
+        self._later(rig)
+
+        assert rig.bridge.played == [] and rig.done.phase == IDLE
+
+    def test_the_next_question_shown_stops_a_prompt_still_playing(self):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.bridge.fire_all_timers()  # the settle
+        rig.bridge.fire_all_timers()  # half a second: the prompt plays
+
+        self._next_question(rig)
+        self._later(rig)
+
+        assert rig.bridge.played == ["prompt.mp3"] and rig.bridge.stops == 1
+
+    def test_the_prompt_is_never_started_on_a_question(self):
+        rig = _Rig(**_ASK)
+        rig.show_answer()
+        rig.bridge.fire_all_timers()  # the settle
+
+        # The next question is on screen, before any hook has told the back.
+        rig.bridge.card = FakeCard(8)
+        rig.bridge.side_value = "question"
+        rig.bridge.fire_all_timers()
+        self._later(rig)
+
+        assert rig.bridge.played == [] and rig.done.phase == IDLE
