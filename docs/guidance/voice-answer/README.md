@@ -453,6 +453,10 @@ answer** in the Pronunciation check link here (**Which models? →**).
 - The **Scoring model** list shows only the models of the chosen **Scoring method**. It may
   differ from the speech model: a cloud model can write your answer while Whisper or the sound
   recogniser on omnia-infer scores it.
+- Left empty (*By words*), the **Scoring model** is the speech model itself when that is a
+  Whisper model on omnia-infer: your answer is sent once.
+- A **Scoring model** on another server than the speech model sends every checked answer twice.
+  On a slow connection that is a wait after each answer: pick one on the same server.
 - On your own omnia-infer, the model's card in **🔑 Keys** lists what it can do.
 
 ### A model per note type
@@ -756,6 +760,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |
 | A level of **Bias recognition** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
+| Every answer takes several seconds to be checked | Your answers go over a slow connection to the server. Pick a **Speech model** on this computer, and a **Scoring model** on the same server as the **Speech model**. |
 | The **Scoring model** list is empty | By words: install a Whisper model (omnia-infer 1.3 or newer); by sounds: the sound recogniser (1.4 or newer), on omnia-infer's card in **🔑 Keys**. |
 | A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |

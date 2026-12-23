@@ -74,6 +74,8 @@ class CardReader:
         self._scoped = scoped or NoteTypeSettings(type(settings), {}, base=settings)
         self._accepted = accepted
         self._aids = aids or HintAids()
+        # The (speech, scoring) endpoint pairs already warned about.
+        self._warned: set[tuple[str, str]] = set()
 
     def settings(self, card: Any) -> VoiceAnswerSettings:
         """The settings ``card`` reads: its card's, else its note type's, else the global."""
@@ -179,7 +181,21 @@ class CardReader:
         return self._scoped.derived(card, self._aids_of)
 
     def _aids_of(self, settings: VoiceAnswerSettings) -> HintAids:
-        return self._aids.scoring_with(settings.scoring_choice())
+        aids = self._aids.scoring_with(settings.scoring_choice())
+        speech = aids.speech(settings.speech_choice())
+        aids = aids.scoring_by_default(speech, settings.by_sounds)
+        apart = aids.endpoints_apart(speech)
+        if apart is not None and apart not in self._warned:
+            # Once per pair: every checked take is uploaded twice, once to each endpoint.
+            self._warned.add(apart)
+            logger.warning(
+                "voice_answer: the Scoring model is on %s, the speech model on %s: each "
+                "take the Acoustic check weighs is uploaded to both; a Scoring model on the "
+                "speech model's endpoint saves the second upload",
+                apart[1],
+                apart[0],
+            )
+        return aids
 
     def hint(
         self,

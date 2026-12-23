@@ -335,8 +335,16 @@ SCORING_MODEL = Field(
             "Một model trên mây chép lời còn Whisper trên máy này chấm điểm.",
         ),
         details=Text(
-            "Used by every note type that does not pick its own (Note types / cards).",
-            "Dùng cho mọi note type không tự chọn model riêng (Note type / thẻ).",
+            "Used by every note type that does not pick its own (Note types / cards). Left "
+            "empty, a Whisper speech model scores too: its endpoint already has your audio. "
+            "A Scoring model on another endpoint than the speech model sends each checked "
+            "take twice, which a slow link makes you wait for: pick one on the same "
+            "endpoint.",
+            "Dùng cho mọi note type không tự chọn model riêng (Note type / thẻ). Để trống "
+            "thì model giọng nói Whisper chấm điểm luôn: endpoint của nó đã có âm thanh của "
+            "bạn. Model chấm điểm ở endpoint khác với model giọng nói sẽ gửi mỗi lượt được "
+            "kiểm tra hai lần, và đường truyền chậm làm bạn phải chờ: hãy chọn một model "
+            "trên cùng endpoint.",
         ),
     ),
 )
