@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-23 — Voice Answer back side: Mode first as tabs, ask once, nothing plays after the card moves on
+
+- **What:** "Say a word to move on" now opens with **Mode on the answer** as Manual | Auto tabs (the existing `segmented` control; its explanations moved to the row's ⓘ), Start listening after under Auto only, then End after a pause / How loud / Turn the mic off, then the items rows. "Ask for an item aloud" asks once per back (re-listens keep only the 0.5 s guard). The listener starts nothing unless its card is still shown on its back (`_here()`), `cancel()` stops the back's own clip, and the plugin cancels the back on `reviewer_will_play_question_sounds`, so a prompt made late never plays over the next question. A checked back take shows the heard word ✓/✗ instead of "Transcribing…".
+- **Why:** maintainer feedback while studying with #486: mode belongs first; the prompt repeated after every miss; it once played over the next card's definition; the label stuck.
+- **Files:** `plugins/reviewing/voice_answer/{config.py,__init__.py,listening/answer_side/,listening/items_aloud/}`, `docs/guidance/voice-answer/` (+ pictures 17, 18).
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/gui/shell/settings`; in Anki: Voice Answer → On the answer shows Mode tabs first; answer a back by voice and press a key while the prompt is still being made — nothing plays on the next card.
+- **Notes / rollback:** stored keys unchanged; reverting restores the old order and behaviour.
+
 ## 2026-12-23 — Memory Stages' id renamed: `word_mastery` → `memory_stage` (ADR-131)
 
 - **What:** the feature the learner sees as Memory Stages now has the id `memory_stage` everywhere: `plugins/reviewing/memory_stage/` and `gui/reviewing/memory_stage/` (tests mirror them), `MemoryStagePlugin` / `MemoryStageSettings` / `MemoryStageDialog` / `MemoryStageEntry`, `@register("memory_stage")`, its config section and `[plugins]` entry, `omnia:memory_stage:<op>`, the `memory_stage.forms` capability, the card-hold owner, the Sample Library's `MEMORY_STAGE_SECTION` link and `InstallReport.memory_stage_written`, the UI-language first guess (`UiLanguage.LEGACY`), the guides' `<!-- setting: memory_stage.… -->` markers, the example configs and the guide-shot lists. R8 then flagged `memory_stage/stages` and `stages/memory.py`, so the package that works out how a card is asked is `asking/` (`recall.py`, `forms/asker.py`). The six samples with the manifest block (AnkiVocabulary 1.12.1, IELTS Listening 1.0.2 / Reading 1.0.1 / Speaking 1.0.3 / Writing 1.0.1, Interview Speaking 1.14.1) carry the `memory_stage` key, and the two bundles holding them bump too (IELTS 1.0.3, Interview Prep 1.4.1), all written through `SampleDocument` with an EN/VI "nothing to do" note.
