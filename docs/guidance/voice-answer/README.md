@@ -742,6 +742,71 @@ is heard over the audio too, and the question asking for an item, *Correct* and 
 sound come once the audio ends (it is on the **Move on by voice** tab). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
+## From what you said to right or wrong
+
+What happens to a spoken answer, from the words written down to *Correct* or *Not quite* and a
+score, in order; the settings named in bold change it.
+
+### 1. What was heard
+
+The speech model writes your take down, leaning toward the card's answer as much as **Bias
+recognition** says. With **Acoustic check**, the **Scoring model** then weighs your audio
+against what was written and against the answer: the answer takes its place when it is at least
+**Accept when the answer is at least** as likely.
+
+Example: you say *pounce* and it is written *Pounds.*; by sounds your audio fits *pounce* far
+better, so *pounce* is what goes on.
+
+### 2. Two checks on every card
+
+- **Key phrases**, on a card that has them: a phrase counts as said when at least **Share of a
+  key phrase to say** of its words (any form of each, in any order) are in what was heard.
+  With **Also check meaning** on, a phrase you said in other words can count too, and the whole
+  answer's meaning similarity is measured.
+- **Answer match**, on an answer of one line of up to 15 words: **How a short answer is
+  matched** (*Tolerant* or *Exact*) looks for the answer in what was heard, pairing words that
+  score at least **Word match**, within **Tries allowed per word**, **Share of a sentence to
+  say** and **Extra words per answer word**. It says whether it found the answer, and with which
+  words.
+
+Example: the key phrase *bounce back quickly*, said as *bounce back*: two of its three words,
+67%, at least the 60% needed: covered.
+
+### 3. Correct or not
+
+- Nothing heard: *No answer*.
+- A card with key phrases: *Correct* only when every key phrase is covered.
+- A short answer: *Correct* only when Answer match found it and the words it found are the
+  answer itself, word for word. A word written joined or apart counts (*nail brush* for
+  *nailbrush*); another form of the word does not.
+- A long answer without key phrases: no verdict.
+
+Example: *pounced* said for *pounce*: Answer match finds it (another form of the word), but it
+is not the word itself: *Not quite*.
+
+### 4. The score
+
+- Each key phrase is lined up with what was heard, in order; only word pairs that score at
+  least **Word match** count, and the phrase scores what its pairs score, added up, ÷ its words.
+- The phrases' mean, raised to the short answer's own score when Answer match found it.
+- Then × how soon you started × (1 − hesitation) × (1 − self-correction).
+- **Grade bands for spoken answers** turn the result into Again, Hard, Good or Easy.
+
+Example: *deliverd on time* for *delivered on time*: (0.89 + 1 + 1) ÷ 3 = 96%; said at once,
+with no hesitation: 96%, Easy.
+
+### 5. What each result is for
+
+- The verdict: the *Correct* / *Not quite* clip, **When the answer is wrong: say it again**,
+  the early accept at a pause, and the items of **Fields whose items move on**.
+- The score: Hard, Good or Easy, with **Grade spoken answers** on.
+- The whole answer's meaning similarity (**Also check meaning**): shown on the panel only; it
+  decides neither the verdict nor the score.
+
+Example: on the back, *Bang* is written for an item *ban*. Answer match picks *ban* as the
+closest item; with **Acoustic check** your sounds fit *ban*, so it becomes *ban*: *Correct*,
+and the card moves on. Nothing on the back is graded.
+
 ## Watch out
 
 - **Listening while the audio plays needs headphones:** with speakers the microphone would hear

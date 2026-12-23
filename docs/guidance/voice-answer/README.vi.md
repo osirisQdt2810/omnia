@@ -729,6 +729,70 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 *Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Qua thẻ bằng giọng nói**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 
+## Từ lời bạn nói tới đúng hay sai
+
+Điều gì xảy ra với một câu trả lời nói, từ những chữ được chép lại tới *Correct* hay *Not quite*
+và một điểm số. Mỗi bước là một cài đặt bạn đổi được.
+
+### 1. Những gì nghe được
+
+Model giọng nói chép lại lượt nói của bạn, nghiêng về đáp án của thẻ tới mức **Nghiêng nhận
+dạng** cho phép. Với **Kiểm tra âm học**, **Model chấm điểm** rồi đo âm thanh của bạn với những
+gì được chép và với đáp án: đáp án thay vào khi nó có khả năng ít nhất bằng mức **Chấp nhận khi
+đáp án có khả năng ít nhất**.
+
+Ví dụ: bạn nói *pounce* và nó được chép là *Pounds.*; theo âm, âm thanh của bạn khớp với
+*pounce* hơn hẳn, nên *pounce* đi tiếp sang bước sau.
+
+### 2. Hai phép kiểm tra trên mọi thẻ
+
+- **Cụm từ khóa**, trên thẻ có chúng: một cụm được tính là đã nói khi ít nhất **Phần cụm từ khóa
+  cần nói** số từ của nó (dạng nào cũng được, thứ tự nào cũng được) có trong những gì nghe được.
+  Khi bật **Kiểm tra cả nghĩa**, một cụm bạn nói bằng từ khác cũng có thể được tính, và độ giống
+  nghĩa của toàn bộ câu trả lời được đo.
+- **Khớp đáp án**, trên đáp án một dòng tối đa 15 từ: **Cách so đáp án ngắn** (*Dễ tính* hay
+  *Chính xác*) tìm đáp án trong những gì nghe được, ghép các từ đạt ít nhất **Khớp từ**, trong
+  giới hạn **Lần thử tối đa cho mỗi từ**, **Phần câu cần nói** và **Số từ thừa trên mỗi từ của
+  đáp án**. Nó cho biết có tìm thấy đáp án không, và bằng những từ nào.
+
+Ví dụ: cụm từ khóa *bounce back quickly*, nói là *bounce back*: hai trong ba từ, 67%, ít nhất
+bằng 60% cần có: đã nói.
+
+### 3. Đúng hay không
+
+- Không nghe được gì: *Không có câu trả lời*.
+- Thẻ có cụm từ khóa: *Correct* chỉ khi mọi cụm từ khóa đều đã nói.
+- Đáp án ngắn: *Correct* chỉ khi Khớp đáp án tìm thấy nó và những từ nó tìm thấy đúng là đáp án,
+  từng từ một. Từ viết liền hay tách vẫn được tính (*nail brush* cho *nailbrush*); dạng khác của
+  từ thì không.
+- Đáp án dài không có cụm từ khóa: không có kết quả.
+
+Ví dụ: nói *pounced* cho *pounce*: Khớp đáp án tìm thấy (một dạng khác của từ), nhưng đó không
+phải chính từ đó: *Not quite*.
+
+### 4. Điểm số
+
+- Mỗi cụm từ khóa được xếp thẳng hàng với những gì nghe được, theo thứ tự; chỉ các cặp từ đạt ít
+  nhất **Khớp từ** mới được tính, và cụm đó được điểm bằng tổng điểm các cặp ÷ số từ của nó.
+- Trung bình của các cụm, nâng lên bằng điểm của chính đáp án ngắn khi Khớp đáp án tìm thấy nó.
+- Rồi × mức bạn bắt đầu sớm × (1 − ngập ngừng) × (1 − tự sửa).
+- **Các dải điểm cho câu trả lời nói** đổi kết quả thành Again, Hard, Good hay Easy.
+
+Ví dụ: *deliverd on time* cho *delivered on time*: (0,89 + 1 + 1) ÷ 3 = 96%; nói ngay, không
+ngập ngừng: 96%, Easy.
+
+### 5. Mỗi kết quả dùng vào đâu
+
+- Kết quả đúng/sai: câu đọc *Correct* / *Not quite*, **Khi trả lời sai: nói lại**, việc chấp
+  nhận sớm khi bạn ngừng, và các mục của **Field có mục để qua thẻ**.
+- Điểm số: Hard, Good hay Easy, khi bật **Chấm câu trả lời nói**.
+- Độ giống nghĩa của toàn bộ câu trả lời (**Kiểm tra cả nghĩa**): chỉ hiện trên khung; nó không
+  quyết định kết quả đúng/sai lẫn điểm số.
+
+Ví dụ: ở mặt sau, *Bang* được chép cho mục *ban*. Khớp đáp án chọn *ban* là mục gần nhất; với
+**Kiểm tra âm học** âm của bạn khớp với *ban*, nên nó thành *ban*: *Correct*, và thẻ qua. Không
+có gì ở mặt sau được chấm điểm.
+
 ## Lưu ý
 
 - **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
