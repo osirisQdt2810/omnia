@@ -1,5 +1,6 @@
-"""Two numbers on one row, or a switch and a number (``inline_with``), a view switch
-(``views``), and a line about this computer (``status_from``), as the payload folds them.
+"""Two numbers on one row, or a switch and a number (``inline_with``), a tick box on a switch's
+row (``companion``), a view switch (``views``), and a line about this computer
+(``status_from``), as the payload folds them.
 """
 
 from __future__ import annotations
@@ -343,3 +344,76 @@ class TestAGroupUnderASwitch:
         _switch, child = field_payloads(fields, {})
 
         assert "sectionRequires" not in child
+
+
+class TestATickBoxOnASwitchsRow:
+    """``companion``: one ``bool`` drawn as a tick box just before a switch, shown only while it
+    is on, greyed with its ``status_from`` line when it cannot act here (TODO 77)."""
+
+    @staticmethod
+    def _pair(**tick) -> list[ConfigField]:
+        return [
+            ConfigField("again", "Say it again", "bool", False, companion="over"),
+            ConfigField("over", "while the audio plays", "bool", True, **tick),
+        ]
+
+    def test_it_rides_on_the_switchs_row_under_its_own_key(self):
+        rows = field_payloads(self._pair(), {"again": True, "over": False})
+
+        assert [row["key"] for row in rows] == ["again"]
+        tick = rows[0]["companion"]
+        assert (tick["key"], tick["value"], tick["control"]) == ("over", False, "tick")
+        assert tick["label"] == "while the audio plays"
+
+    def test_it_is_shown_only_while_its_switch_is_on(self):
+        (row,) = field_payloads(self._pair(), {})
+
+        assert (row["companion"]["requires"], row["companion"]["requiresLabel"]) == (
+            "again",
+            "Say it again",
+        )
+
+    def test_it_carries_its_own_explanation(self):
+        help_text = Text(
+            "**What it is**\n- Listens over the audio.\n\n**What it's for**\n- No wait.",
+            "**Đây là gì**\n- Nghe khi audio phát.\n\n**Dùng để làm gì**\n- Không chờ.",
+        )
+        (row,) = field_payloads(self._pair(help=help_text), {})
+
+        assert "Listens over the audio." in (
+            row["companion"]["info"] or row["companion"]["help"]
+        )
+
+    def test_a_line_saying_why_it_cannot_act_greys_it(self):
+        (row,) = field_payloads(
+            self._pair(status_from=lambda _v: Text("Speakers", "Loa")), {}
+        )
+
+        assert row["companion"]["unavailable"] == "Speakers"
+        assert "status" not in row  # the switch's own row says nothing
+
+    def test_one_that_can_act_is_not_greyed(self):
+        (row,) = field_payloads(self._pair(status_from=lambda _v: ""), {})
+
+        assert "unavailable" not in row["companion"]
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            [ConfigField("again", "Again", "bool", False, companion="missing")],
+            [ConfigField("again", "Again", "bool", False, companion="again")],
+            [
+                ConfigField("again", "Again", "bool", False, companion="n"),
+                _number("n"),
+            ],
+            [
+                _number("n", companion="over"),
+                ConfigField("over", "Over", "bool", True),
+            ],
+        ],
+    )
+    def test_one_that_does_not_resolve_keeps_its_own_row(self, fields):
+        rows = field_payloads(fields, {})
+
+        assert all("companion" not in row for row in rows)
+        assert len(rows) == len(fields)

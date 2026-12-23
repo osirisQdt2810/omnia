@@ -388,6 +388,13 @@ def field_payloads(
         if (joined := _inline_member(field, by_key, owned)) is not None
     }
     owned |= {joined.key for joined in inline.values()}
+    # A tick box drawn on a switch's row (``companion``), resolved once.
+    companions = {
+        field.key: tick
+        for field in fields
+        if (tick := _companion_of(field, by_key, owned)) is not None
+    }
+    owned |= {tick.key for tick in companions.values()}
     payloads: list[dict[str, Any]] = []
     for field in fields:
         if field.key in owned:
@@ -416,6 +423,9 @@ def field_payloads(
             if field.kind != "bool":
                 payload["control"] = "number"
             payload["inline"] = inlined
+        tick = companions.get(field.key)
+        if tick is not None:
+            payload["companion"] = _companion_payload(field, tick, values)
         payload.update(_requires_payload(field, by_key, owned))
         group_switch = _group_switch(field, by_key, owned)
         if group_switch is not None:
@@ -539,6 +549,44 @@ def _inline_payload(
     if further is not None:
         payload["inline"] = further
     return payload
+
+
+def _companion_payload(
+    field: ConfigField, tick: ConfigField, values: dict[str, Any]
+) -> dict[str, Any]:
+    """The payload of the tick box ``field``'s row draws before its switch: shown only while
+    that switch is on, whatever ``tick`` declares, and greyed with its ``status_from`` line
+    (``unavailable``) when it has one."""
+    payload = {
+        **field_payload(tick, values.get(tick.key, tick.default)),
+        "control": "tick",
+        "requires": field.key,
+        "requiresLabel": tr(field.label),
+    }
+    why = _status(tick, values)
+    if why:
+        payload["unavailable"] = why
+    return payload
+
+
+def _companion_of(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[ConfigField]:
+    """The ``bool`` ``field`` draws as a tick box on its row (``companion``), or None.
+
+    Both must be switches of the same form, not the same field and not drawn elsewhere (a
+    track's, another row's); anything else does not resolve and each keeps its own row.
+    """
+    tick = by_key.get(field.companion) if field.companion else None
+    if (
+        tick is None
+        or tick.key == field.key
+        or field.kind != "bool"
+        or tick.kind != "bool"
+        or {field.key, tick.key} & owned
+    ):
+        return None
+    return tick
 
 
 def _inline_member(

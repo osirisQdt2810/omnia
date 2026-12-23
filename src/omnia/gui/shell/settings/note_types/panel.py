@@ -98,7 +98,8 @@ class NoteTypePanel:
         )
 
     def owned_keys(self) -> dict[str, list[str]]:
-        """Each overridable row's key, and every setting it writes (a track: its cutoffs, bands)."""
+        """Each overridable row's key, and every setting it writes (a track: its cutoffs, bands;
+        a switch: the tick box on its row, ``companion``)."""
         owned: dict[str, list[str]] = {}
         claimed: set[str] = set()
         for field in self._by_key.values():
@@ -124,6 +125,16 @@ class NoteTypePanel:
         for half, field in self._halves.items():
             if field.key in rows:
                 rows[field.key].append(half)
+        for field in self._by_key.values():
+            tick = self._by_key.get(field.companion) if field.companion else None
+            if (
+                tick is not None
+                and tick.key != field.key
+                and field.kind == tick.kind == "bool"
+                and field.key in rows
+                and tick.key in rows
+            ):
+                rows[field.key] += rows.pop(tick.key)
         return rows
 
     def values(self) -> dict[str, Any]:
