@@ -419,8 +419,11 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
 - **Kiểm tra âm học**
   1. **Chấp nhận khi đáp án có khả năng ít nhất** (85%, cả hai cách): đáp án thay cho những gì nghe
      được khi P(đáp án) ÷ P(nghe được) đạt mức này (từ nghe được chỉ được giữ khi có khả năng cao
-     hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, giữ nguyên; theo âm ≈ 335%, nên
-     kết quả ghi *Nghe thành “Pounds.” → “pounce” theo âm*, rồi được chấm như thường.
+     hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, nên kết quả ghi *Nghe được:
+     “Pounds.” → Kiểm tra âm học: giữ “Pounds.” Lý do: âm thanh của bạn chỉ khớp với đáp án 16% so
+     với những gì nghe được (cần 85%).*; theo âm ≈ 335%, nên kết quả ghi *Nghe được: “Pounds.” →
+     Kiểm tra âm học: “pounce” Lý do: âm của bạn /…/ khớp với nó 100%, ngang với những gì nghe
+     được.*, rồi đáp án được chấm như thường.
   2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
      tính mà không cần cả câu.
      Đáp án dài không có cụm từ khóa thì từng đoạn bị nghe sai (tối đa bốn từ) được so như vậy,
@@ -841,7 +844,7 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 | Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |
 | *"… nên nó được nghe không có gợi ý"* | Thẻ không dùng được mức của nó (không có ngữ cảnh cho Nhẹ, nhiều từ cho Từ nghe giống). Chọn **Field ngữ cảnh, theo thứ tự** của nó, hoặc một mức khác cho note type của nó. |
 | *"… nên nó được nghe ở mức Nhẹ"* | Không **Field câu dẫn, theo thứ tự** nào của thẻ có câu với chữ đứng trước đáp án. Chọn **Field câu dẫn, theo thứ tự** của nó, hoặc thêm một câu ví dụ vào note. |
-| Một câu trả lời sai lại *được chấp nhận nhờ kiểm tra âm học* | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
+| Một câu trả lời sai lại được chấp nhận (*→ Kiểm tra âm học: “…”*) | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |

@@ -423,8 +423,11 @@ Each level shows its own rows just under it:
 - **Acoustic check**
   1. **Accept when the answer is at least** (85%, both methods): the answer replaces what was
      heard when P(answer) ÷ P(heard) reaches it (the heard word is kept only if over 1.18× as
-     likely). *pounce* heard as *Pounds.*: by words ≈ 16%, kept; by sounds ≈ 335%, so the result
-     says *Heard “Pounds.” → “pounce” by sounds*, and it is then graded as usual.
+     likely). *pounce* heard as *Pounds.*: by words ≈ 16%, so the result says *Heard: “Pounds.” →
+     Acoustic check: kept “Pounds.” Reason: your audio fits the answer only 16% as well as what
+     was heard (85% needed).*; by sounds ≈ 335%, so it says *Heard: “Pounds.” → Acoustic check:
+     “pounce” Reason: your sounds /…/ fit it 100%, as well as what was heard.*, and the answer
+     is then graded as usual.
   2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
      A long answer without key phrases has each misheard stretch (up to four words) weighed
@@ -853,7 +856,7 @@ sound goes to speakers: then it listens after the audio, as before.
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields, in order**, or another level for its note type. |
 | *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields, in order**, or add an example sentence to the note. |
-| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
+| A wrong answer was accepted (*→ Acoustic check: “…”*) | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |

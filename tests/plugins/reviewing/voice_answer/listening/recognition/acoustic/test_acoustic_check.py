@@ -46,8 +46,10 @@ def test_the_answer_is_accepted_and_marked_when_the_audio_fits_it():
     assert hearing.prompt == "" and calls == [(b"wav", ["Pounds.", "Pounce."], "en")]
     assert hearing.acceptance is not None and hearing.acceptance.heard == "Pounds."
     assert round(hearing.acceptance.ratio, 2) == 0.63
-    assert "accepted by acoustic check" in hearing.note.lower()
-    assert "63%" in hearing.note
+    assert hearing.note == (
+        "Heard: “Pounds.” → Acoustic check: “Pounce.” Reason: your audio fits it 63%, "
+        "as well as what was heard."
+    )
 
 
 def test_below_the_ratio_what_was_heard_is_kept():
@@ -55,6 +57,10 @@ def test_below_the_ratio_what_was_heard_is_kept():
         PromptedStt(Transcript("Pounds.", 0.38), Transcript("", 0)), b"wav"
     )
     assert hearing.transcript.text == "Pounds." and hearing.acceptance is None
+    assert hearing.note == (
+        "Heard: “Pounds.” → Acoustic check: kept “Pounds.” Reason: your audio fits the "
+        "answer only 63% as well as what was heard (80% needed)."
+    )
 
 
 def test_a_transcript_that_says_the_answer_is_not_scored():
@@ -187,14 +193,22 @@ class TestBySounds:
         assert (
             hearing.acceptance.by == "sounds" and hearing.acceptance.heard == "Pounds."
         )
-        assert "→ “Pounce.” by sounds" in hearing.note and "/p aʊ n s/" in hearing.note
-        assert "100% as well" in hearing.note
+        assert hearing.note == (
+            "Heard: “Pounds.” → Acoustic check: “Pounce.” Reason: your sounds /p aʊ n s/ "
+            "fit it 100%, as well as what was heard."
+        )
 
     def test_what_was_heard_stays_when_it_is_more_than_1_over_r_as_likely(self):
         hearing = self._hear({"Pounds.": -0.28, "Pounce.": -1.08})
 
         assert hearing.transcript.text == "Pounds."
-        assert hearing.acceptance is None and hearing.note is None
+        assert hearing.acceptance is None
+        assert hearing.note.startswith(
+            "Heard: “Pounds.” → Acoustic check: kept “Pounds.”"
+        )
+        assert (
+            "fit the answer only 45%" in hearing.note and "(85% needed)" in hearing.note
+        )
 
     def test_the_ratio_decides_as_by_words(self):
         # e^(-1.0 - -0.9) ≈ 0.905: accepted at 85%, kept at 95%.
@@ -262,4 +276,4 @@ class TestALongAnswerWithoutKeyPhrases:
         assert calls == [list(self.SCORES)]
         assert hearing.transcript.text == "Felt yes then."
         assert hearing.acceptance.by == "sounds"
-        assert "→ “Felt yes then.” by sounds" in hearing.note
+        assert "→ Acoustic check: “Felt yes then.” Reason" in hearing.note

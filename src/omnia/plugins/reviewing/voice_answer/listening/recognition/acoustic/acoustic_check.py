@@ -6,13 +6,14 @@ The speech model hears the take untold, so what is written is what it heard. The
 weighs words, or from 1.4 the sounds model, which weighs only their phonemes) then weighs the same
 audio against what was heard and against the expected answer (:mod:`.candidates`). When the
 answer is at least "Accept when the answer is at least …% as likely" as likely, it is graded
-instead, and the panel says "accepted by acoustic check". "pounce" said slightly off and heard
+instead, and the panel says so ("Heard: … → Acoustic check: … Reason: …"; when what was heard
+stays, the line says that too, and how far the answer fell short). "pounce" said slightly off and heard
 as "Pounds." is accepted when the audio fits "Pounce." well enough; said as "pounds", it is not.
 
 With Scoring method By sounds (a phoneme model, omnia-infer 1.4) the scores are the mean
 log-likelihood per phoneme instead of Whisper's per token, under the same rule and the same
 "Accept when the answer is at least" ratio: it is a recognition step, fixing what was written, and
-the graders then grade the result as usual ("heard “Pounds.” → “Pounce.” by sounds"), but only
+the graders then grade the result as usual ("Heard: “Pounds.” → Acoustic check: “Pounce.”"), but only
 a candidate whose phonemes are close to the ones the model recognised in the take can be
 accepted (:mod:`.sound_gate`).
 
@@ -24,6 +25,7 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Optional
 
@@ -60,17 +62,31 @@ FAILED = Text(
     "Acoustic check could not run ({error}), so what was heard is graded as it is.",
     "Không chạy được Kiểm tra âm học ({error}), nên những gì nghe được được chấm như vậy.",
 )
+#: Every line the check says of a take has one shape: what was heard, what the check made of
+#: it, and why (``{percent}`` is how well the audio fits the answer next to what was heard).
 ACCEPTED = Text(
-    "Accepted by acoustic check: heard “{heard}”, but your audio fits “{answer}” {percent}% "
-    "as well.",
-    "Được chấp nhận nhờ kiểm tra âm học: nghe thành “{heard}”, nhưng âm thanh của bạn khớp "
-    "với “{answer}” bằng {percent}% mức đó.",
+    "Heard: “{heard}” → Acoustic check: “{answer}” Reason: your audio fits it {percent}%, "
+    "as well as what was heard.",
+    "Nghe được: “{heard}” → Kiểm tra âm học: “{answer}” Lý do: âm thanh của bạn khớp với nó "
+    "{percent}%, ngang với những gì nghe được.",
 )
 BY_SOUNDS = Text(
-    "Heard “{heard}” → “{answer}” by sounds: your sounds /{sounds}/ fit it {percent}% as "
-    "well.",
-    "Nghe thành “{heard}” → “{answer}” theo âm: các âm /{sounds}/ của bạn khớp với nó bằng "
-    "{percent}% mức đó.",
+    "Heard: “{heard}” → Acoustic check: “{answer}” Reason: your sounds /{sounds}/ fit it "
+    "{percent}%, as well as what was heard.",
+    "Nghe được: “{heard}” → Kiểm tra âm học: “{answer}” Lý do: âm của bạn /{sounds}/ khớp "
+    "với nó {percent}%, ngang với những gì nghe được.",
+)
+KEPT = Text(
+    "Heard: “{heard}” → Acoustic check: kept “{heard}” Reason: your audio fits the answer "
+    "only {percent}% as well as what was heard ({needed}% needed).",
+    "Nghe được: “{heard}” → Kiểm tra âm học: giữ “{heard}” Lý do: âm thanh của bạn chỉ khớp "
+    "với đáp án {percent}% so với những gì nghe được (cần {needed}%).",
+)
+KEPT_BY_SOUNDS = Text(
+    "Heard: “{heard}” → Acoustic check: kept “{heard}” Reason: your sounds /{sounds}/ fit "
+    "the answer only {percent}% as well as what was heard ({needed}% needed).",
+    "Nghe được: “{heard}” → Kiểm tra âm học: giữ “{heard}” Lý do: âm của bạn /{sounds}/ chỉ "
+    "khớp với đáp án {percent}% so với những gì nghe được (cần {needed}%).",
 )
 TOO_OLD = Text(
     "Acoustic check by sounds needs omnia-infer 1.4 or newer on the phoneme model's endpoint, "
@@ -79,10 +95,10 @@ TOO_OLD = Text(
     "những gì nghe được được chấm như vậy.",
 )
 ACCEPTED_PHRASES = Text(
-    "Accepted by acoustic check: “{phrases}” in “{heard}”, your audio fitting it at least "
-    "{percent}% as well as what was heard.",
-    "Được chấp nhận nhờ kiểm tra âm học: “{phrases}” trong “{heard}”, âm thanh của bạn khớp "
-    "với nó ít nhất bằng {percent}% so với những gì nghe được.",
+    "Heard: “{heard}” → Acoustic check: “{phrases}” Reason: your audio fits it at least "
+    "{percent}%, as well as what was heard.",
+    "Nghe được: “{heard}” → Kiểm tra âm học: “{phrases}” Lý do: âm thanh của bạn khớp với "
+    "nó ít nhất {percent}%, ngang với những gì nghe được.",
 )
 
 
@@ -141,7 +157,7 @@ class AcousticCheck(RecognitionHint):
             "accepted" if verdict is not None else "kept what was heard",
         )
         if verdict is None:
-            return Hearing(heard)
+            return Hearing(heard, note=self._kept(KEPT, candidates, scores, heard))
         return Hearing(
             replace(heard, text=verdict.text),
             note=self._note(heard.text.strip(), verdict),
@@ -181,7 +197,10 @@ class AcousticCheck(RecognitionHint):
         said = heard.text.strip()
         if verdict is None:
             logger.info("voice_answer: by sounds, what was heard is kept")
-            return Hearing(heard)
+            note = self._kept(
+                KEPT_BY_SOUNDS, candidates, scores, heard, sounds=" ".join(scored.heard)
+            )
+            return Hearing(heard, note=note)
         logger.info("voice_answer: heard %r → %r by sounds", said, verdict.text)
         note = BY_SOUNDS.format(
             heard=said,
@@ -193,6 +212,27 @@ class AcousticCheck(RecognitionHint):
             replace(heard, text=verdict.text),
             note=note,
             acceptance=Acceptance(said, verdict.ratio, verdict.phrases, by=SOUNDS),
+        )
+
+    def _kept(
+        self,
+        line: Text,
+        candidates: AcousticCandidates,
+        scores: Sequence[float],
+        heard: Transcript,
+        **words: str,
+    ) -> Optional[Text]:
+        """Why what was heard stays: how well the audio fits the likeliest candidate next to
+        it, against the ratio it needed (None: nothing was rated)."""
+        rated = candidates.rated(scores)
+        if not rated:
+            return None
+        best = max(ratio for ratio, _candidate in rated)
+        return line.format(
+            heard=heard.text.strip(),
+            percent=round(min(best, 1.0) * 100),
+            needed=round(self.card.accept_ratio * 100),
+            **words,
         )
 
     @staticmethod
