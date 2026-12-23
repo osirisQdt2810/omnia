@@ -113,9 +113,9 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Phần câu cần nói** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
-- **Khớp từ (chữ viết + âm)** (0,90, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
+- **Khớp từ (chữ viết + âm)** (0,80, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
   đáp án (chữ viết, âm và dạng từ); thấp hơn thì cặp từ được 0. *hacksaw* so với *hackstar* được
-  0,75: không được tính ở 0,90. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
+  0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
   0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
   Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
 - **Từ viết liền hay viết rời** được tính như một: *lobster pot*, *lobster-pot* và *lobsterpot*
@@ -138,12 +138,8 @@ từ 0% đến 100%:
 Rồi **Các dải điểm cho câu trả lời nói** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status cho thấy điểm được tính thế nào, từng yếu tố một.
 
-Trong **Chấm điểm**, **Khớp đáp án ›** và **Cụm từ khóa ›** đứng trước. Thẻ có cụm từ khóa được chấm
-từng cụm (**Phần cụm từ khóa cần nói**); thẻ không có thì chấm như đáp án ngắn (**Cách so đáp án
-ngắn**). Một cách chấm đó quyết định điểm câu trả lời nói, kết quả *Correct* / *Not quite*, **Khi
-trả lời sai: nói lại** (đúng hay sai, và số lần thử), việc chấp nhận sớm khi bạn ngừng và các dòng
-ở khung câu trả lời, nên vẫn có tác dụng khi tắt chấm điểm. Các mục ở mặt sau không chấm theo nó:
-chúng luôn được so chính xác. **Kiểm tra cả nghĩa** chỉ thêm dòng về nghĩa và phần điểm của nó. **Điểm câu trả
+Trong **Chấm điểm**, **Khớp đáp án ›** và **Cụm từ khóa ›** đứng trước: chúng cũng quyết định câu
+đọc kết quả và việc qua thẻ bằng giọng nói, nên vẫn có tác dụng khi tắt chấm điểm. **Điểm câu trả
 lời nói ›** và **Các dải điểm** thụt vào dưới **Chấm câu trả lời nói** và chỉ hiện khi nó bật.
 
 ![Chấm điểm: Khớp đáp án và Cụm từ khóa, rồi Chấm câu trả lời nói với Điểm câu trả lời nói và Các dải điểm bên dưới](images/16-grading.vi.png)
@@ -178,8 +174,7 @@ chữ hoa và dấu câu cuối từ giọng nói** bỏ chữ hoa và dấu ch�
 *B* dành cho đáp án mẫu, khi nó có tối đa 15 từ. Mọi cách ghép các từ của đáp án với các từ bạn nói, **theo đúng thứ
 tự**, đều được thử, và cách xếp có tổng cao nhất thắng:
 
-- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (mặc định 0,90; các ví dụ bên dưới dùng
-  0,80): + điểm của cặp;
+- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (0,80): + điểm của cặp;
 - **bỏ qua một từ bạn nói** bên trong đáp án: −0,1;
 - **bỏ qua một từ của đáp án**: −1,0;
 - các từ trước và sau đáp án thì miễn phí.
@@ -424,11 +419,8 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
 - **Kiểm tra âm học**
   1. **Chấp nhận khi đáp án có khả năng ít nhất** (85%, cả hai cách): đáp án thay cho những gì nghe
      được khi P(đáp án) ÷ P(nghe được) đạt mức này (từ nghe được chỉ được giữ khi có khả năng cao
-     hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, nên kết quả ghi *Nghe được:
-     “Pounds.” → Kiểm tra âm học: giữ “Pounds.” Lý do: âm thanh của bạn chỉ khớp với đáp án 16% so
-     với những gì nghe được (cần 85%).*; theo âm ≈ 335%, nên kết quả ghi *Nghe được: “Pounds.” →
-     Kiểm tra âm học: “pounce” Lý do: âm của bạn /…/ khớp với nó 100%, ngang với những gì nghe
-     được.*, rồi đáp án được chấm như thường.
+     hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, giữ nguyên; theo âm ≈ 335%, nên
+     kết quả ghi *Nghe thành “Pounds.” → “pounce” theo âm*, rồi được chấm như thường.
   2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
      tính mà không cần cả câu.
      Đáp án dài không có cụm từ khóa thì từng đoạn bị nghe sai (tối đa bốn từ) được so như vậy,
@@ -849,7 +841,7 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 | Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |
 | *"… nên nó được nghe không có gợi ý"* | Thẻ không dùng được mức của nó (không có ngữ cảnh cho Nhẹ, nhiều từ cho Từ nghe giống). Chọn **Field ngữ cảnh, theo thứ tự** của nó, hoặc một mức khác cho note type của nó. |
 | *"… nên nó được nghe ở mức Nhẹ"* | Không **Field câu dẫn, theo thứ tự** nào của thẻ có câu với chữ đứng trước đáp án. Chọn **Field câu dẫn, theo thứ tự** của nó, hoặc thêm một câu ví dụ vào note. |
-| Một câu trả lời sai lại được chấp nhận (*→ Kiểm tra âm học: “…”*) | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
+| Một câu trả lời sai lại *được chấp nhận nhờ kiểm tra âm học* | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |
@@ -864,8 +856,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt, từ trên
   xuống theo thứ tự một câu trả lời đi qua: **Nghe**, **Nhận dạng**, **Đáp án của thẻ**, **Chấm
-  điểm** (**Khớp đáp án ›** và **Cụm từ khóa ›**, cũng quyết định câu đọc kết quả và việc nói
-  lại, rồi **Chấm câu trả lời nói** với **Điểm câu trả lời nói ›** và **Các dải
+  điểm** (**Khớp đáp án ›** và **Cụm từ khóa ›**, cũng quyết định câu đọc kết quả và việc qua
+  thẻ bằng giọng nói, rồi **Chấm câu trả lời nói** với **Điểm câu trả lời nói ›** và **Các dải
   điểm** bên dưới, chỉ hiện khi nó bật) và **Sau khi trả lời**. Nhóm có › mở bằng tiêu đề và giữ
   như bạn để lại.
 - **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc

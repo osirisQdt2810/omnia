@@ -115,9 +115,9 @@ Again.
 - **Answer match ›** (in **Grading**, a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
 - **Share of a sentence to say** (90%): how much of a phrase or sentence answer you must say, in its order.
-- **Word match (spelling + sound)** (0.90, always shown): the score at which a word you said
+- **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
   counts as the answer word (spelling, sound and word forms); below it the pair scores 0.
-  *hacksaw* against *hackstar* scores 0.75: not counted at 0.90. *headstand* against *handstand*
+  *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
   scores 0.78: not accepted at 0.80, accepted at 0.75. Both answer matchings and the spoken
   score use it. How it all fits together: [4a. Answer match](#4a-answer-match-b).
 - **Words written joined or apart** count as one: *lobster pot*, *lobster-pot* and *lobsterpot*
@@ -140,13 +140,8 @@ a score from 0% to 100%:
 The **Grade bands for spoken answers** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status shows how the score was worked out, factor by factor.
 
-In **Grading**, **Answer match ›** and **Key phrases ›** come first. A card with key phrases is
-judged phrase by phrase (**Share of a key phrase to say**); one without, as a short answer
-(**How a short answer is matched**). That one judgement drives the spoken grade, the *Correct* /
-*Not quite* verdict, **When the answer is wrong: say it again** (right or wrong, and its tries),
-the early accept at a pause and the answer panel's lines, so they act with grading off too. The
-items on the back are not judged by it: they are always matched exactly. **Also check meaning**
-only adds the meaning line and its credit to the grade. **Spoken score ›** and **Grade
+In **Grading**, **Answer match ›** and **Key phrases ›** come first: they also decide the spoken
+verdict and moving on by voice, so they act with grading off too. **Spoken score ›** and **Grade
 bands** are indented under **Grade spoken answers** and show only while it is on.
 
 ![Grading: Answer match and Key phrases, then Grade spoken answers with Spoken score and Grade bands under it](images/16-grading.png)
@@ -181,8 +176,7 @@ and end punctuation from speech** drops the capitals and the final full stop it 
 *B* is for the model answer, when it has up to 15 words. Every way of pairing the answer's words with the words you
 said, **in order**, is tried, and the line-up with the highest total wins:
 
-- **pair** two words, when they score at least **Word match** (0.90 by default; the examples
-  below use 0.80): + their score;
+- **pair** two words, when they score at least **Word match** (0.80): + their score;
 - **skip a word you said** inside the answer: −0.1;
 - **skip an answer word**: −1.0;
 - words before and after the answer are free.
@@ -429,11 +423,8 @@ Each level shows its own rows just under it:
 - **Acoustic check**
   1. **Accept when the answer is at least** (85%, both methods): the answer replaces what was
      heard when P(answer) ÷ P(heard) reaches it (the heard word is kept only if over 1.18× as
-     likely). *pounce* heard as *Pounds.*: by words ≈ 16%, so the result says *Heard: “Pounds.” →
-     Acoustic check: kept “Pounds.” Reason: your audio fits the answer only 16% as well as what
-     was heard (85% needed).*; by sounds ≈ 335%, so it says *Heard: “Pounds.” → Acoustic check:
-     “pounce” Reason: your sounds /…/ fit it 100%, as well as what was heard.*, and the answer
-     is then graded as usual.
+     likely). *pounce* heard as *Pounds.*: by words ≈ 16%, kept; by sounds ≈ 335%, so the result
+     says *Heard “Pounds.” → “pounce” by sounds*, and it is then graded as usual.
   2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
      A long answer without key phrases has each misheard stretch (up to four words) weighed
@@ -862,7 +853,7 @@ sound goes to speakers: then it listens after the audio, as before.
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields, in order**, or another level for its note type. |
 | *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields, in order**, or add an example sentence to the note. |
-| A wrong answer was accepted (*→ Acoustic check: “…”*) | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
+| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |
@@ -878,7 +869,7 @@ sound goes to speakers: then it listens after the audio, as before.
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
   bottom in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
   **Grading** (**Answer match ›** and **Key phrases ›**, which also decide the spoken verdict
-  and saying it again, then **Grade spoken answers** with **Spoken score ›** and **Grade
+  and moving on by voice, then **Grade spoken answers** with **Spoken score ›** and **Grade
   bands** under it, shown only while it is on) and **After answering**. A group with › opens by
   its title and stays as you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,
