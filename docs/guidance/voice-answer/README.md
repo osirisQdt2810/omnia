@@ -35,7 +35,7 @@ You study a [speaking card](terms.md#speaking-card):
    - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
-     **Customise**, change what differs, then **Save**. Every setting can differ this way, from
+     **Customise** and change what differs: each change is saved as you make it. Every setting can differ this way, from
      **How recording starts** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
      ([A model per note type](#a-model-per-note-type)); the shortcuts and the 🎤 button are the
      same everywhere.
@@ -500,7 +500,7 @@ fast model for short word cards, a bigger one for long answers.
    note type — …*: what the page uses. Pick another model in either.
 
    ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
-3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
+3. It is saved as you pick it. Its answers are now heard (and scored) by that model; other note
    types keep the page's. The same model also hears its cards in Conversation View's spoken
    practice and Step-through, **Re-check with** in the Pronunciation check starts on it, and
    **Bias recognition** on the note type's page greys the levels that model cannot use.
@@ -569,8 +569,7 @@ said aloud.
    says how the field is cut into items and **Answer part** what of each item is said: leave
    both on **Auto**, or pick **Custom** for a **Regex** or your own **Python**. A folded card
    reads *Synonyms · 3 items*; an open one ends with *e.g.* and the items it read from one of
-   your notes. Add as many fields as you like (e.g. *Antonyms* too), then **Save for this note
-   type**.
+   your notes. Add as many fields as you like (e.g. *Antonyms* too).
 3. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
    lets “done” move on beside the items. Turn it off and only an item moves on when the note
    has one, so its card ends with an answer said aloud; a note whose fields are blank still

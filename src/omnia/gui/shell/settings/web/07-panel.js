@@ -14,8 +14,8 @@
    * pane's tabs (06-sections), a sample's state and features (06-samples), the Features pane's
    * tabs (06-sample-features), or the page a pane draws in its frame (06-embed) — only the first
    * time, as the frame keeps it. Leaving a pane saves what was still waiting to be saved; a
-   * pane whose framed page holds unsaved changes is not left at all (`heldByUnsaved`), nor one
-   * editing a note type's settings with changes not saved (`noteTypeHeld`, 06-note-types).
+   * pane whose framed page holds unsaved changes is not left at all (`heldByUnsaved`); a note
+   * type's settings being edited save what still waits first (`noteTypeHeld`, 06-note-types).
    * @param {string} id
    * @param {string} key A setting to point at once the pane is drawn, or "".
    * @param {string=} tab The tab of a settings pane that setting is on.

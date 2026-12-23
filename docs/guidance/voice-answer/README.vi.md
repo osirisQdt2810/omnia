@@ -34,7 +34,7 @@ Bạn học một thẻ luyện nói:
    - **Một note type hoặc một thẻ theo cách riêng:** nhấn **Note type / thẻ** cạnh **Hướng dẫn**,
      rồi **Thêm note type hoặc thẻ…**. Tới khi bạn đổi, một thẻ dùng cài đặt của
      [note type](../glossary/README.vi.md#note-type) của nó, còn note type dùng cài đặt của trang (dải thông báo nói rõ); nhấn
-     **Tùy chỉnh**, đổi những gì khác, rồi **Lưu**. Mọi cài đặt đều có thể khác theo cách này, từ
+     **Tùy chỉnh** rồi đổi những gì khác: mỗi thay đổi được lưu ngay khi bạn đổi. Mọi cài đặt đều có thể khác theo cách này, từ
      **Cách bắt đầu ghi âm** tới **Điểm câu trả lời nói**, và cả **Model giọng nói** lẫn **Model chấm điểm**
      ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)); phím tắt và nút 🎤
      giống nhau ở mọi nơi.
@@ -495,7 +495,7 @@ model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời 
    …*: model mà trang đang dùng. Chọn model khác ở mục nào bạn muốn.
 
    ![Trang của một note type: Model chấm điểm và Model giọng nói ghi "Như mọi note type — …"](images/11-note-type-models.vi.png)
-3. **Lưu cho note type này**. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
+3. Nó được lưu ngay khi bạn chọn. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
    type khác giữ model của trang. Cũng model đó nghe các thẻ của nó khi luyện nói trong
    Conversation View và Step-through, **Kiểm tra lại bằng** trong Kiểm tra phát âm bắt đầu bằng
    nó, và **Nghiêng nhận dạng** trên trang của note type làm mờ những mức model đó không dùng được.
@@ -560,8 +560,7 @@ thúc bằng thêm một từ nói thành tiếng.
    mục** cho biết field được cắt thành các mục thế nào, **Phần đáp án** cho biết phần nào của mỗi
    mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
    của bạn. Thẻ gập lại ghi *Synonyms · 3 mục*; thẻ mở ra kết thúc bằng *ví dụ* và các mục nó đọc
-   được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*), rồi **Lưu cho
-   note type này**.
+   được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*).
 3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
