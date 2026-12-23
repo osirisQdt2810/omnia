@@ -18,7 +18,7 @@ from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
     OverlapLine,
 )
 

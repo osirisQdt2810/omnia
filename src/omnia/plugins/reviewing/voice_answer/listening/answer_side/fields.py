@@ -14,8 +14,8 @@ and per card (``per_note_type=True``).
 - "Say it again when it was wrong" and "Say a word to move on" each carry a tick box on their
   own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
-  goes to headphones the microphone cannot hear (:class:`OverlapLine` says why not, greying
-  the box).
+  goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
+  greying the box).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
   answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
@@ -33,18 +33,9 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Optional
-
 from pydantic import Field
 
 from omnia.core.components.config.fields import Views
-from omnia.core.intelligence.speech.audio.headset import (
-    SPEAKERS,
-    SWITCHES,
-    UNKNOWN,
-    HeadsetProbe,
-)
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -54,8 +45,9 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
-from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
-    HEADSET_KEEP_OPEN,
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
+    ONLY_WITH_HEADPHONES,
+    OverlapLine,
 )
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MODES
 
@@ -78,58 +70,7 @@ _IN_AUTO = f"done_mode={AUTO}"
 _ON = "done_enabled"
 #: The ``user_files`` folder the learner's Python rules for the items are kept in.
 RULES_FOLDER = "voice_answer"
-#: Why the back cannot listen while its audio plays on this computer now (TODO 77), by what
-#: :meth:`~omnia.core.intelligence.speech.audio.headset.HeadsetProbe.listen_over` says.
-_CANNOT_OVERLAP = {
-    SPEAKERS: Text(
-        "Sound goes to speakers — it listens after the audio",
-        "Âm thanh phát ra loa — nó nghe sau khi audio phát xong",
-    ),
-    UNKNOWN: Text(
-        "Can't tell if sound goes to headphones — it listens after the audio",
-        "Không rõ âm thanh có phát ra tai nghe không — nó nghe sau khi audio phát xong",
-    ),
-    SWITCHES: Text(
-        "Your microphone is your Bluetooth headphones — it listens after the audio "
-        "(Keep the mic open, or another microphone, lets it)",
-        "Micro của bạn là tai nghe Bluetooth — nó nghe sau khi audio phát xong (Giữ micro "
-        "mở, hoặc một micro khác, sẽ cho phép)",
-    ),
-}
-#: The watch-out every "while the audio plays" setting shares (both tick boxes here and the
-#: question's "Listen while the card's audio plays"): when listening over the audio runs.
-ONLY_WITH_HEADPHONES = Text(
-    "Only when the sound goes to headphones and the microphone is not that Bluetooth "
-    "headset (or Bluetooth headset is Keep the mic open); otherwise it listens after the "
-    "audio, and a line under it says why.",
-    "Chỉ khi âm thanh phát ra tai nghe và micro không phải chính tai nghe Bluetooth đó (hoặc "
-    "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và một "
-    "dòng bên dưới cho biết lý do.",
-)
 _WHILE_THE_AUDIO_PLAYS = Text("while the audio plays", "khi audio đang phát")
-
-
-class OverlapLine:
-    """Why a "while the audio plays" setting (a tick box here, the question's row in the
-    settings model) cannot act on this computer now (its ``status_from``, which greys it):
-    the sound goes to speakers, or to an output that does not say, or the microphone is the
-    Bluetooth headset itself and is opened for each take.
-
-    Args:
-        probe: Reads this computer's devices.
-    """
-
-    def __init__(self, probe: Optional[HeadsetProbe] = None) -> None:
-        self._probe = probe or HeadsetProbe()
-
-    def __call__(self, values: Mapping[str, Any]) -> Any:
-        """The line for ``values``' microphone and Bluetooth headset (``""``: it can act, or
-        the devices cannot be read here)."""
-        why = self._probe.listen_over(
-            str(values.get("microphone") or ""),
-            kept_open=str(values.get("bluetooth_headset")) == HEADSET_KEEP_OPEN,
-        )
-        return _CANNOT_OVERLAP.get(why or "", "")
 
 
 ENABLED = Field(

@@ -9,7 +9,7 @@ from typing import Optional
 import pytest
 
 from omnia.core.language.i18n import tr
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
     OverlapLine,
 )
 

@@ -50,6 +50,9 @@ from omnia.plugins.reviewing.voice_answer.listening import input_fields
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as back_fields,
 )
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    overlap,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -241,7 +244,7 @@ class VoiceAnswerSettings(PersistedModel):
         section=_LISTENING,
         requires=_IN_AUTO,
         view=_ON_THE_QUESTION,
-        status_from=back_fields.OverlapLine(),
+        status_from=overlap.OverlapLine(),
         description=Help(
             what=Text(
                 "Listening starts as the question shows, while its own audio still plays.",
@@ -259,7 +262,7 @@ class VoiceAnswerSettings(PersistedModel):
                 "🎤, và thẻ lật khi audio phát xong. Im lặng hay tiếng ồn không được tính; "
                 "không nói gì thì nó nghe sau audio như thường.",
             ),
-            watch_out=back_fields.ONLY_WITH_HEADPHONES,
+            watch_out=overlap.ONLY_WITH_HEADPHONES,
         ),
     )
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
