@@ -171,9 +171,12 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # What is listened to (``listening.input_fields``): this computer's microphone (stored per
-    # machine), and the noise handling (per note type).
+    # What is listened to (``listening.input_fields``): this computer's microphone and what is
+    # done when it is a Bluetooth headset that is the speakers too (stored per machine), and the
+    # noise handling (per note type). New keys (ADR-010): an older build ignores them.
     microphone: str = input_fields.MICROPHONE
+    bluetooth_headset: str = input_fields.BLUETOOTH_HEADSET
+    headset_wait_seconds: float = input_fields.HEADSET_WAIT_SECONDS
     noise_handling: str = input_fields.NOISE_HANDLING
     voice_strictness: str = input_fields.VOICE_STRICTNESS
     vad_model: str = input_fields.VAD_MODEL

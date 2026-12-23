@@ -23,6 +23,9 @@ _MIN_WORDS = 3
 #: ``{"Model.key": why}``: short titles that are clear as they are.
 CLEAR_AS_IS: dict[str, str] = {
     "VoiceAnswerSettings.microphone": "one device, named as the system names it",
+    "VoiceAnswerSettings.bluetooth_headset": (
+        "the device it acts on, under Microphone; its three tabs say what it does"
+    ),
     "VoiceAnswerSettings.own_speech_model": (
         "stands in for the feature's Speech model row on a note type's page, so it keeps "
         "that row's name"

@@ -9,6 +9,12 @@ them in that order while their words live beside the listening they configure.
   (``per_machine=True``): stored in ``machine.toml``, never synced or shared, so the Mac's
   built-in microphone is not asked for on the Windows PC; the same on every note type. Its
   **Check level…** button opens a level check of the microphone on screen (ADR-117).
+* **Bluetooth headset**, right under it: what is done when that microphone and the speakers are
+  one Bluetooth headset, which switches to its call profile whenever its microphone opens
+  (``[ Off | Wait for the switch | Keep the mic open ]``, :data:`HEADSET_MODES`; the session it
+  runs is ``reviewer.headset``), with **Wait after each take** one level under Wait. This
+  computer's too, like the microphone. Its muted line (:class:`HeadsetLine`) says whether the
+  two are one headset now, read each time the form is drawn.
 * **Noise handling**: how a voice is told from noise (``[ Standard | Robust | Neural ]``,
   :data:`~omnia.core.intelligence.speech.listening.NOISE_MODES`), with the rows of its tab below
   it: Robust's Voice strictness; Neural's voice-activity model and Speech threshold. Synced like
@@ -24,9 +30,13 @@ Pure: no ``aqt``/``anki`` imports (the microphones are listed lazily, when the f
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any, Optional
+
 from pydantic import Field
 
 from omnia.core.intelligence.speech.audio.devices import Microphones
+from omnia.core.intelligence.speech.audio.headset import HeadsetProbe
 from omnia.core.intelligence.speech.listening.activity import (
     ACTIVITIES,
     STRICTNESS_LABELS,
@@ -45,6 +55,42 @@ from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 
 _ROBUST = f"noise_handling={ROBUST}"
 _NEURAL = f"noise_handling={NEURAL}"
+
+#: What the Bluetooth headset row offers: nothing (as before), the next audio held after each
+#: take until the headset has switched back, or the microphone kept open all session.
+HEADSET_OFF = "off"
+HEADSET_WAIT = "wait"
+HEADSET_KEEP_OPEN = "keep_open"
+HEADSET_MODES = (HEADSET_OFF, HEADSET_WAIT, HEADSET_KEEP_OPEN)
+#: The line under the Bluetooth headset row, one headset (by its name) or two devices.
+_ONE_HEADSET = Text(
+    "Your microphone and speakers are the same Bluetooth headset: {name}",
+    "Micro và loa của bạn là cùng một tai nghe Bluetooth: {name}",
+)
+_TWO_DEVICES = Text(
+    "Your microphone and speakers are different devices — nothing to do",
+    "Micro và loa của bạn là hai thiết bị khác nhau — không cần làm gì",
+)
+
+
+class HeadsetLine:
+    """The line under the Bluetooth headset row (its ``status_from``): whether the microphone
+    the form shows and this computer's speakers are one Bluetooth headset now.
+
+    Args:
+        probe: Reads this computer's devices.
+    """
+
+    def __init__(self, probe: Optional[HeadsetProbe] = None) -> None:
+        self._probe = probe or HeadsetProbe()
+
+    def __call__(self, values: Mapping[str, Any]) -> str:
+        """The line for ``values``' microphone (``""``: the devices cannot be read)."""
+        name = self._probe.shared(str(values.get("microphone") or ""))
+        if name is None:
+            return ""
+        return _ONE_HEADSET.format(name=name) if name else _TWO_DEVICES
+
 
 MICROPHONE = Field(
     "",
@@ -95,6 +141,94 @@ MICROPHONE = Field(
             "Trình ghi âm của Anki luôn dùng micro mặc định, nên khi chọn micro khác "
             "Omnia sẽ ghi âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc "
             "định.",
+        ),
+    ),
+)
+BLUETOOTH_HEADSET = Field(
+    HEADSET_OFF,
+    per_machine=True,
+    title=Text("Bluetooth headset", "Tai nghe Bluetooth"),
+    choices=HEADSET_MODES,
+    choice_labels={
+        HEADSET_OFF: Text("Off", "Tắt"),
+        HEADSET_WAIT: Text("Wait for the switch", "Chờ chuyển xong"),
+        HEADSET_KEEP_OPEN: Text("Keep the mic open", "Giữ micro mở"),
+    },
+    section=LISTENING,
+    status_from=HeadsetLine(),
+    description=Help(
+        what=Text(
+            "What Voice Answer does when your microphone and speakers are one Bluetooth "
+            "headset, on this computer only.",
+            "Voice Answer làm gì khi micro và loa của bạn là cùng một tai nghe Bluetooth, "
+            "chỉ trên máy tính này.",
+        ),
+        why=Text(
+            "Such a headset switches to call mode when its microphone opens, and back when "
+            "it closes; each switch takes about a second and cuts the start of what plays.",
+            "Tai nghe như vậy chuyển sang chế độ gọi khi micro của nó mở, và chuyển lại khi "
+            "micro đóng; mỗi lần chuyển mất khoảng một giây và làm mất phần đầu của âm thanh "
+            "đang phát.",
+        ),
+        example=Text(
+            "You review away from the desk with the headset on: pick Wait for the switch, "
+            "and you hear “Correct” whole.",
+            "Bạn ôn xa bàn làm việc, đeo tai nghe: chọn Chờ chuyển xong, và bạn nghe trọn "
+            "“Correct”.",
+        ),
+        details=(
+            Text(
+                "Off: nothing changes; a clip played right after you answer may lose its "
+                "start.",
+                "Tắt: không có gì thay đổi; âm thanh phát ngay sau khi bạn trả lời có thể "
+                "mất phần đầu.",
+            ),
+            Text(
+                "Wait for the switch: after each answer, the next audio (the verdict, the "
+                "card's own audio, the items said aloud) waits until the headset has "
+                "switched back (Wait after each take).",
+                "Chờ chuyển xong: sau mỗi câu trả lời, âm thanh tiếp theo (kết quả, audio "
+                "của thẻ, các mục được đọc) chờ tới khi tai nghe đã chuyển lại (Chờ sau mỗi "
+                "lần nói).",
+            ),
+            Text(
+                "Keep the mic open: the microphone stays open from the first card to the end "
+                "of the review, so the headset never switches back; it sounds like a phone "
+                "call all the while.",
+                "Giữ micro mở: micro mở từ thẻ đầu tiên tới hết lượt ôn, nên tai nghe không "
+                "chuyển lại; âm thanh nghe như cuộc gọi suốt thời gian đó.",
+            ),
+        ),
+        watch_out=Text(
+            "It acts only when the microphone and the speakers are the same Bluetooth "
+            "headset, as the line under it says.",
+            "Nó chỉ có tác dụng khi micro và loa là cùng một tai nghe Bluetooth, như dòng "
+            "bên dưới cho biết.",
+        ),
+    ),
+)
+HEADSET_WAIT_SECONDS = Field(
+    0.8,
+    per_machine=True,
+    ge=0.0,
+    le=3.0,
+    step=0.1,
+    title=Text("Wait after each take", "Chờ sau mỗi lần nói"),
+    unit=Text("s", "giây"),
+    section=LISTENING,
+    requires=f"bluetooth_headset={HEADSET_WAIT}",
+    description=Help(
+        what=Text(
+            "How long the next audio waits after the microphone closes.",
+            "Âm thanh tiếp theo chờ bao lâu sau khi micro đóng.",
+        ),
+        why=Text(
+            "Long enough for the headset to switch back, so nothing is cut.",
+            "Đủ lâu để tai nghe chuyển lại, nên không có gì bị mất.",
+        ),
+        example=Text(
+            "0.8 s suits most headsets; raise it if the first word is still cut.",
+            "0.8 giây hợp với hầu hết tai nghe; tăng lên nếu từ đầu tiên vẫn bị mất.",
         ),
     ),
 )

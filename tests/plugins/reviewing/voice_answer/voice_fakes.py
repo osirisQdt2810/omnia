@@ -251,11 +251,17 @@ class FakeRecorder:
     """``stop`` answers at once with ``audio``/``error`` unless ``hold`` keeps the callback."""
 
     def __init__(
-        self, audio: bytes = b"RIFF-audio", error: str = "", device: Any = None
+        self,
+        audio: bytes = b"RIFF-audio",
+        error: str = "",
+        device: Any = None,
+        on_close: Any = None,
     ) -> None:
         self.audio = audio
         self.error = error
         self.device = device
+        # Told when a recording stops, as the real recorder's microphone closes.
+        self.on_close = on_close or (lambda: None)
         self.recording = False
         self.fail_start: Optional[Exception] = None
         self.hold = False
@@ -271,6 +277,8 @@ class FakeRecorder:
 
     def stop(self, on_done) -> None:
         self.stops += 1
+        if self.recording:
+            self.on_close()
         self.recording = False
         if self.hold:
             self.held.append(on_done)

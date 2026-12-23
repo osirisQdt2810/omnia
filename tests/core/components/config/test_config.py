@@ -187,8 +187,13 @@ class TestPerMachineKeys:
         assert (settings.microphone, settings.mode) == ("USB mic", "auto")
 
     def test_the_voice_answer_machine_keys(self, config_repo):
-        # The microphone only: noise handling is a synced setting, per note type.
-        assert config_repo.machine_keys("voice_answer") == {"microphone"}
+        # The microphone and what is done when it is a Bluetooth headset: noise handling is
+        # a synced setting, per note type.
+        assert config_repo.machine_keys("voice_answer") == {
+            "microphone",
+            "bluetooth_headset",
+            "headset_wait_seconds",
+        }
         assert config_repo.machine_keys("auto_flip") == frozenset()
         assert config_repo.machine_keys("llm") == frozenset()
 

@@ -25,6 +25,12 @@ watcher's hold, :class:`~omnia.core.reviewer.media_watch.MediaWatch`); once both
 them unplayed (a template's own play a beat after its side is drawn comes after that and is not
 held); the hold also lets go by itself after the verdict, the pause and :data:`HOLD_SPARE_S`.
 
+Right after a take on a Bluetooth headset that is switching back (the Bluetooth headset setting's
+Wait for the switch), the silence that holds Anki's next clips
+(:class:`~omnia.core.intelligence.speech.audio.headset.AudioSettle`) goes in front of the verdict,
+put there by the announcer itself: its sequence is then exactly what ``av_player`` plays, and the
+player's own wrap sees it held already.
+
 Pure: no ``aqt``/``anki`` import (the plugin hands in how a file becomes a sound tag).
 """
 
@@ -34,6 +40,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.speech.audio.headset import AudioSettle
 from omnia.core.reviewer.media_watch import MediaWatch
 from omnia.plugins.reviewing.voice_answer.cards.spoken_verdict import (
     SpokenVerdictSetup,
@@ -50,8 +57,6 @@ logger = get_logger("voice_answer")
 CLIP_MAX_S = 2.0
 #: How long the template's own audio may wait past the verdict and its pause, at most.
 HOLD_SPARE_S = 2.0
-#: What is said before the card's own audio: the verdict clip, then the pause.
-_SAID_FIRST = 2
 
 
 class VerdictAnnouncer:
@@ -65,6 +70,8 @@ class VerdictAnnouncer:
         requeue: Replaces what ``av_player`` plays after the current clip (None: leave it).
         run_js: Runs a script in the reviewer webview (None: the template's own audio is
             never held).
+        settle: Holds the audio while a Bluetooth headset switches back after a take (None:
+            nothing is held).
     """
 
     def __init__(
@@ -75,12 +82,16 @@ class VerdictAnnouncer:
         tag: Callable[[str], Any],
         requeue: Optional[Callable[[list[Any]], None]] = None,
         run_js: Optional[Callable[[str], None]] = None,
+        settle: Optional[AudioSettle] = None,
     ) -> None:
         self._result_for = result_for
         self._run_js = run_js
-        # The template's own plays are held until the verdict and its pause have ended: how
-        # many of the two are still to end, and the hold's own limit, in seconds.
+        self._settle = settle
+        # The template's own plays are held until what is said first (the settle's silence,
+        # the verdict and its pause) has ended: how many clips are still to end, and the
+        # hold's own limit, in seconds. ``_prepended`` is how many went in front of the card's.
         self._said_first = 0
+        self._prepended = 0
         self._hold_s = 0.0
         self._requeue = requeue
         self._setup_for = setup_for
@@ -104,6 +115,7 @@ class VerdictAnnouncer:
         tag: Callable[[str], Any],
         requeue: Optional[Callable[[list[Any]], None]] = None,
         run_js: Optional[Callable[[str], None]] = None,
+        settle: Optional[AudioSettle] = None,
     ) -> VerdictAnnouncer:
         """Saying ``clips``, with each card's settings read by ``settings_for``."""
         return cls(
@@ -113,6 +125,7 @@ class VerdictAnnouncer:
             tag,
             requeue,
             run_js,
+            settle,
         )
 
     def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
@@ -139,12 +152,16 @@ class VerdictAnnouncer:
         except OSError as exc:
             logger.warning("voice_answer: could not say the verdict: %s", exc)
             return
-        sounds[:0] = [self._tag(str(clip)), self._tag(str(pause))]
+        # A headset still switching back: its silence first, so the verdict is heard whole.
+        settling = self._settle.remaining() if self._settle is not None else 0.0
+        lead = self._settle.lead_in() if self._settle is not None else []
+        front = [*lead, self._tag(str(clip)), self._tag(str(pause))]
+        sounds[:0] = front
         self._pending = sounds
         self._card = card
         self._queued = list(sounds)
-        self._said_first = _SAID_FIRST
-        self._hold_s = CLIP_MAX_S + setup.pause_s + HOLD_SPARE_S
+        self._said_first = self._prepended = len(front)
+        self._hold_s = settling + CLIP_MAX_S + setup.pause_s + HOLD_SPARE_S
 
     def answer_js(self, card: Any) -> str:
         """The answer side's script: hold the template's own plays while ``card``'s verdict
@@ -172,7 +189,7 @@ class VerdictAnnouncer:
         tags, never the verdict this plugin put in front of them.
         """
         if self._pending is not None:
-            del self._pending[:2]
+            del self._pending[: self._prepended]
             self._pending = None
 
     def reset(self, *_args: Any) -> None:
@@ -188,7 +205,8 @@ class VerdictAnnouncer:
 
     def clip_ended(self, *_args: Any) -> None:
         """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order);
-        once the verdict and its pause have, the template's own audio may play."""
+        once what is said first has (the verdict and its pause), the template's own audio may
+        play."""
         if self._queued:
             self._queued.pop(0)
         if self._said_first:
