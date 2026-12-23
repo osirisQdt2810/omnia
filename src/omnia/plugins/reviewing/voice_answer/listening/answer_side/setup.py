@@ -12,8 +12,7 @@ When the card lists fields whose items move on ("Fields whose items move on"), t
 hands it the note's items (:meth:`DoneSetup.with_items`): saying any of them moves on, as
 "done" does, and "done" still does while "“done” moves on too" is on. The items are matched as
 a short answer is (:meth:`~omnia.plugins.reviewing.voice_answer.matching.checker.AnswerChecker.
-said_any`), always by the exact strategy whatever the card's own (the listener's reader picks
-it: a near form is no item), in their own language (:meth:`DoneSetup.items_language`: an English word card
+said_any`) in their own language (:meth:`DoneSetup.items_language`: an English word card
 answered in Vietnamese lists English synonyms). A take is heard in that language, unless the
 word "done" (English) is accepted beside items in another: then the provider detects it.
 Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's

@@ -841,22 +841,6 @@ class TestItems:
 
         assert rig.bridge.default_answers == 1
 
-    def test_items_are_matched_exactly_whatever_the_cards_strategy(self):
-        """A near form is no item ("mention" is not "mansion", "Bang" is not "ban"); case,
-        punctuation and fillers still go."""
-        rig = _items_rig(match_strategy="tolerant")
-        rig.bridge.card = FakeCard(
-            fields={"Word": "manor", "Synonyms": "mansion<br>ban", "Antonyms": ""}
-        )
-        rig.show_answer()
-        rig.settle()
-
-        for near in ("mention", "Bang"):
-            rig.say(near)
-            assert rig.bridge.default_answers == 0
-        rig.say("Mansion.")
-        assert rig.bridge.default_answers == 1
-
     def test_done_still_moves_on_and_another_word_is_said_back(self):
         rig = _items_rig()
         rig.show_answer()
