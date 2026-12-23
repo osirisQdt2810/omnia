@@ -6160,3 +6160,35 @@ The learner's message is an instruction about the last answer; re-answering from
 
 ### Alternatives considered
 - A sticky conversation language: rejected by the maintainer — the language follows each message.
+
+## ADR-138: One judgement for the spoken verdict and the grade (amends ADR-095)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+The spoken verdict and the grade were computed differently. A key phrase was "covered" (verdict) by exact stem overlap in any order, but scored (grade) by an in-order line-up with Word match and a hidden 0.34 floor, so the two could disagree. A long answer without key phrases got neither a verdict nor a grade, even when said word for word. The items on the back used a third path (strategy only), so "mention" was accepted for "mansion".
+
+### Decision
+- Every reader of a spoken answer (the verdict clip, Say it again, the early accept, the items on the back and the grade) reads one `Judgement` of the answer check's report (`matching/judging`).
+- **Shortcut:** the answer said word for word (fillers, case and punctuation aside; stemmed while Stem is on; compounds joined or split) → Correct, correctness 1.0.
+- **Answer match**, for one line of at most 15 words: right only when it found the answer itself. Its score is the strategy score when found, else 0.
+- **Key phrases**, over the key phrases, or the whole answer when a long answer has none:
+  - each unit is lined up in order, with pairs counted at or above Word match;
+  - a unit below Share of a key phrase to say (Share of a sentence to say for a whole answer) scores 0 and is not covered;
+  - a unit accepted by meaning scores 1.0;
+  - right when every unit is covered; the score is the mean.
+- A guess → Incorrect, correctness 0. Otherwise the verdict is the OR of the matchers and the correctness is their MAX.
+- Grade = correctness × speed × (1 − hesitation) × (1 − self-correction), then the bands.
+- Items: the best item by Answer-match score, then the acoustic check against it (when on), then the same judgement.
+
+### Rationale
+One threshold and one line-up mean the verdict and the grade can never contradict each other, and the learner can reason about one flow (documented as a numbered workflow in the Voice Answer guide).
+
+### Consequences
+- (+) Consistent verdicts and grades; long answers without key phrases are judged; items follow the card's own matching and the acoustic check.
+- (−) Key phrases now need their words in order ("staff who are skilled" no longer covers "skilled staff"); a misspelt typed item no longer moves on.
+
+### Alternatives considered
+- Forcing exact matching for items only: rejected by the maintainer in favour of the shared pipeline.
+- Separate verdict and grade thresholds: rejected, since that is the source of the disagreement.
