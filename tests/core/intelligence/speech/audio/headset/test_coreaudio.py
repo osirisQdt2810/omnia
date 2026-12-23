@@ -56,6 +56,27 @@ class TestTheDefaultOutput:
         assert read is None or (read[0] and read[1] > 0)
 
 
+class TestTheOutputsDataSource:
+    def test_off_macos_it_knows_nothing(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "win32")
+
+        assert CoreAudio.output_source() == ""
+
+    def test_a_framework_that_cannot_be_loaded_tells_nothing(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "darwin")
+        monkeypatch.setattr(module.ctypes.util, "find_library", lambda _name: None)
+        CoreAudio._frameworks.cache_clear()
+
+        assert CoreAudio.output_source() == ""
+
+    @pytest.mark.skipif(sys.platform != "darwin", reason="CoreAudio is macOS's")
+    def test_on_macos_it_is_four_characters_or_none(self):
+        CoreAudio._frameworks.cache_clear()
+
+        # A runner may have no output, or one without a data source (a USB or Bluetooth one).
+        assert len(CoreAudio.output_source()) in (0, 4)
+
+
 class TestFourCharacterCodes:
     @pytest.mark.parametrize(
         ("code", "chars"),
