@@ -438,7 +438,7 @@ MODE = Field(
     ),
 )
 LISTEN_AFTER = Field(
-    1.0,
+    0.25,
     per_note_type=True,
     ge=0.0,
     le=10.0,

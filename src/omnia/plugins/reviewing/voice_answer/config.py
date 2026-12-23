@@ -232,7 +232,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
     listen_after_seconds: float = Field(
-        1.0,
+        0.25,
         per_note_type=True,
         ge=0.0,
         le=10.0,
@@ -260,7 +260,7 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
     end_silence_seconds: float = Field(
-        1.2,
+        1.0,
         per_note_type=True,
         ge=0.5,
         le=3.0,
