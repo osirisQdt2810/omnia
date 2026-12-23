@@ -121,9 +121,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.5.1** gives a word with an apostrophe its phonemes when the dictionary lists it without
 #: one ("D'oh" as "doh", "what's" as "what"), so a sounds score no longer floors it; the client
 #: is unchanged.
-VERSION = "1.5.1"
+#: **1.6.0** reads the text off a page (``POST /v1/ocr``, the ``ocr`` model kind, served by
+#: ``pp-ocrv6-small``; Apple's Vision on a Mac); the client gains ``ocr`` and ``OcrPage``
+#: (``OcrBlock``, ``OcrLine``, ``OcrWord``) and ``ApiPaths.OCR``.
+VERSION = "1.6.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "a210a720fef8f58302c3ad2e87690bf2fa98aa08659f57a5b27f48ffe9076437"
+_SHA256 = "7604e684bfd9ef02a6ab8b0da2386edc14cae074432e424490a0825f97c2cd63"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

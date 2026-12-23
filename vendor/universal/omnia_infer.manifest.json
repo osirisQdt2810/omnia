@@ -1,12 +1,12 @@
 {
   "files": {
-    "__init__.py": "3b3b17810716d287d40f428e0d175ba304f44090c84d939b57daeb6e9597ddd8",
+    "__init__.py": "04dc3ebbaf03fec6454040f06fc93d79a7d4575ee85c4461beecb39fbc6ffec1",
     "client/__init__.py": "82c9a89934dd84c94dbc8db0b0a57fcad92e0881d9be4cefb7b6c66bc6dce292",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
-    "client/api_paths.py": "7f859582694b1ea726b78e2f3aeb7edc46fc97ff2f2ab1adb723f2fb89145404",
+    "client/api_paths.py": "a6f75d6f54000e6ff406a5dc4c7a3f5746836915cb10ba289783c21686e2b835",
     "client/codec.py": "5413f0c4a8e7839c67ec81bf860f8896ecfca3c284796a2c115519e155952373",
     "client/errors.py": "a449a23a27d2c5e3d6cbf5fe16061283f90e5d4171d1cc26d5f9299b84fca15e",
-    "client/inference.py": "ed63fbfb4671f8de8c0774d09ba8d24017c11b5fc31b7e5980c4b8c7699cfc86",
+    "client/inference.py": "0b28df6dcfb17aa7a5cbafc3f1822447cb254a1d819c273f7bc554ae3082b7af",
     "client/schemas/__init__.py": "096cfee3bb8cc07d68eece913876b1c9f9b0d8326032cfd076fd65f6dc631308",
     "client/schemas/admin/__init__.py": "a795d7bf2e9fc07dd938b9c157315d55afcbd4cb4d0936e8447d293d365badac",
     "client/schemas/admin/engines.py": "302c0e417a8d2c308c7142856c32e980a4d78b2f5163d6c2ab51690e73816715",
@@ -15,20 +15,20 @@
     "client/schemas/admin/machine.py": "ccf456e874b4b2d27e714bc181489003db2e1aa9c70a87ba906e11f325e873b2",
     "client/schemas/admin/settings.py": "96535abc8d55c134de5384208ea6b34502bc9ce49ace73469c593c0bfaa10915",
     "client/schemas/admin/status.py": "4375f4c145f9cc01fe6268b76f61cd6502ac41d249424b661763a4a7eb7650f9",
-    "client/schemas/openai/__init__.py": "ab5163e59fc2802ecf3df48460c81f541d9c1b066091e798dfd219c15647dd29",
+    "client/schemas/openai/__init__.py": "37997dded7c4621e7fdc1d8f8a2a23fb231d04f09b5e2450c2e9bffa91cc2895",
     "client/schemas/openai/chat.py": "7ae7b3f155515d1cd61049bee3e697ff04c12b83dc514e93b39a22e7fceeeffb",
     "client/schemas/openai/completions.py": "e92a4a58c8d01971701a5523079a755975ade6b078234c3be3dce5df791b12ec",
     "client/schemas/openai/embeddings.py": "0bd77814c9ba3a3e84f82e671ead040290ca20c6fac039ba891c801bef721bed",
-    "client/schemas/openai/images.py": "97aa1e58eb1a85832d5f84baacdde2ac658f6e828caff60e22cfc13efd8bc349",
+    "client/schemas/openai/images.py": "eef981f15b1ec8f0fdf59abddf5aa2fa14971138a2762266e53b1d416d826aad",
     "client/schemas/openai/models.py": "a15ccf767846372c4427e9f3e3502c10a021fd15fd4aa0df99dde8bf11aa2925",
     "client/schemas/openai/speech.py": "8a4ae4c7c29e7ba9c9d8dfec96458799fc93311290b66fa95693dbf2ced6ed84",
     "client/schemas/openai/transcription.py": "f1fb30f501cef7f3300e475bb382021877384239317e936d29e69560d5e0ec70",
-    "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
+    "client/schemas/values.py": "84081e5fd3fa1f330ebd10ec00e4bc2875e02202399fb90396f351cf975940a3",
     "client/streaming/__init__.py": "aa60b50b9ee71050be16c97a8fee658177122d9e8c20317303b253ecb275d42f",
     "client/streaming/transcript_stream.py": "7f85da6cded8bde82ba4ee553532bab5339baf738c45295ae4a016b57bba4a02",
     "client/streaming/websocket.py": "69601a96d4056a866de921e7d9f24aee1e41a0ea9b7cafd5ef728fe866c4ebed",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "a210a720fef8f58302c3ad2e87690bf2fa98aa08659f57a5b27f48ffe9076437",
-  "version": "1.5.1"
+  "sha256": "7604e684bfd9ef02a6ab8b0da2386edc14cae074432e424490a0825f97c2cd63",
+  "version": "1.6.0"
 }
