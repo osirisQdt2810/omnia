@@ -552,10 +552,17 @@ def deck_name(deck_id: int, col: Optional[Any] = None) -> str:
     return str(col.decks.name_if_exists(deck_id) or "")
 
 
-def find_note_ids(query: str, col: Optional[Any] = None) -> list[int]:
-    """Return the note ids matching a search ``query`` (e.g. ``'note:"Basic"'``)."""
+def find_note_ids(query: Any, col: Optional[Any] = None) -> list[int]:
+    """Return the note ids matching a search ``query``.
+
+    ``query`` is a search string (e.g. ``'note:"Basic"'``) or an ``anki.collection.SearchNode``,
+    which Anki writes out itself (``build_search_string``): the way to search for text a learner
+    typed or selected, every character of it escaped by Anki.
+    """
     if col is None:
         col = anki_compat.main_window().col
+    if not isinstance(query, str):
+        query = col.build_search_string(query)
     return [int(nid) for nid in col.find_notes(query)]
 
 

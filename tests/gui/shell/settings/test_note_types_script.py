@@ -16,12 +16,16 @@ from typing import Optional
 import pytest
 
 import omnia.plugins  # noqa: F401 — registers the plugins
+from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.schema import schema_from_model
+from omnia.core.components.config.storage import ConfigLoader
 from omnia.core.registry import get_registered
 from omnia.gui.shell.settings.form import panel_payload
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.note_types import NoteTypePanel
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+from tests.gui.model_menu_page import MENU_STEPS
 from tests.gui.shell.settings.test_panel_script import _PAGE, _script
 
 #: Auto Flip's pane as the page draws it, with the Note types button and note-type mode's
@@ -162,7 +166,10 @@ _LISTING = {
 
 
 def _note_type_payload(
-    override: dict, plugin_id: Optional[str] = None, card: str = ""
+    override: dict,
+    plugin_id: Optional[str] = None,
+    card: str = "",
+    models: Optional[ModelChoices] = None,
 ) -> dict:
     fields = (
         get_registered()[plugin_id]().config_schema()
@@ -180,6 +187,7 @@ def _note_type_payload(
             "parent": False,
         },
         stored=bool(override),
+        models=models,
     )
 
 
@@ -782,6 +790,33 @@ class TestNoteTypeMode:
 
         assert shown["marked"] == ["mode"]
         assert shown["save"] is False
+
+    def test_a_models_cascading_menu_pick_also_offers_save_on_the_first_pick(
+        self, run_in_page, config_dir
+    ):
+        # A model row's picks land in a popup layer on `document.body` (model-menu.js), never
+        # inside `.omnia-nt-fields`: Save must follow the first pick there too, not only once
+        # some other row's event (inside the container) catches the form up.
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.update_section("stt", {"openai": {"api_key": "sk-test"}})
+        stored = _note_type_payload(
+            {"tidy": False},
+            plugin_id="voice_answer",
+            models=ModelChoices.read(repo),
+        )
+        before, after = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            MENU_STEPS,
+            _bridge(stored),
+            _edit(),
+            "out.push(state().save);",
+            "menuPick(ntRow('own_speech_model'), ['OpenAI', 'gpt-4o-transcribe']);"
+            " out.push(state().save);",
+        )
+
+        assert (before, after) == (True, False)
 
     def test_save_sends_the_values(self, run_in_page):
         (saves,) = _run(

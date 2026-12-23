@@ -74,7 +74,7 @@ class CollectionReader:
             dict(profile.search_fields),
             match_word_forms=bool(profile.match_word_forms),
         )
-        note_ids = anki_compat.find_note_ids(query) if query else []
+        note_ids = anki_compat.find_note_ids(self._search(query)) if query else []
         limit = max(1, int(profile.max_results))
         cards: list[LookupCard] = []
         for nid in note_ids[
@@ -188,6 +188,40 @@ class CollectionReader:
             return str(mw.col.media.dir()) if mw and mw.col else ""
         except Exception:
             return ""
+
+    @staticmethod
+    def _search(query: LookupQuery) -> Any:
+        """``query`` as Anki's ``SearchNode``, so Anki escapes the selection and the note types.
+
+        The word goes in as ``literal_text`` and a note type as ``note``: a ``"``, ``*``, ``_``,
+        ``:``, ``(``, ``)``, ``-`` or backslash then matches itself, where a hand-built string
+        broke the search (``"``: ``SearchError``) or quietly searched something else (``a:b``
+        searched a field called ``a``). A field-limited match is the one clause Anki cannot
+        write, so it arrives as text from :meth:`LookupQuery.field_clause`, which says why.
+        """
+        from anki.collection import SearchNode
+
+        joiner = SearchNode.Group.Joiner
+
+        def joined(nodes: list[Any], how: Any) -> Any:
+            if len(nodes) == 1:
+                return nodes[0]
+            return SearchNode(group=SearchNode.Group(nodes=nodes, joiner=how))
+
+        word = SearchNode(literal_text=query.word)
+        clauses = []
+        for scope in query.scopes:
+            match = word
+            if scope.fields:
+                fields = [
+                    SearchNode(parsable_text=query.field_clause(name))
+                    for name in scope.fields
+                ]
+                match = joined(fields, joiner.OR)
+            clauses.append(
+                joined([SearchNode(note=scope.note_type), match], joiner.AND)
+            )
+        return joined(clauses, joiner.OR) if clauses else word
 
     @staticmethod
     def _note_type_name(note: Any) -> str:

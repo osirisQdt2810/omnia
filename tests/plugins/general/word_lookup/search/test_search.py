@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
+import pytest
+
 from omnia.plugins.general.word_lookup.search import (
     KIND_AUDIO,
     KIND_IMAGE,
@@ -12,61 +16,137 @@ from omnia.plugins.general.word_lookup.search import (
     LookupCard,
     LookupField,
     LookupQuery,
+    LookupScope,
 )
 
 
 class TestBuildQuery:
-    def test_quotes_the_term(self):
-        assert LookupQuery.build("plunge") == '"plunge"'
+    def test_a_word_alone_is_searched_everywhere(self):
+        assert LookupQuery.build(" plunge ") == LookupQuery("plunge")
 
     def test_scopes_to_note_types(self):
-        assert (
-            LookupQuery.build("plunge", ["AnkiVocabulary"])
-            == '(note:"AnkiVocabulary" "plunge")'
-        )
+        query = LookupQuery.build("plunge", ["AnkiVocabulary"])
 
-    def test_ors_multiple_note_types(self):
-        # One clause per note type, so each can carry its own field scope.
-        assert LookupQuery.build("plunge", ["A", "B"]) == (
-            '((note:"A" "plunge") OR (note:"B" "plunge"))'
-        )
+        assert query is not None
+        assert query.scopes == (LookupScope("AnkiVocabulary"),)
+        assert query.pattern == ""  # no field to match a pattern in
+
+    def test_one_scope_per_note_type(self):
+        # One scope per note type, so each can carry its own fields.
+        query = LookupQuery.build("plunge", ["A", "B"])
+
+        assert query is not None
+        assert query.scopes == (LookupScope("A"), LookupScope("B"))
 
     def test_ignores_blank_note_type_entries(self):
-        assert LookupQuery.build("x", ["", "  ", "A"]) == '(note:"A" "x")'
+        query = LookupQuery.build("x", ["", "  ", "A"])
+
+        assert query is not None
+        assert query.scopes == (LookupScope("A"),)
 
     def test_restricts_to_the_configured_search_fields(self):
         query = LookupQuery.build("level", ["V"], {"V": ["Word", "Meaning"]})
-        assert query == (
-            '(note:"V" ("Word:re:(?i)\\blevel\\b" OR "Meaning:re:(?i)\\blevel\\b"))'
-        )
+
+        assert query is not None
+        assert query.scopes == (LookupScope("V", ("Word", "Meaning")),)
+        assert query.field_clause("Word") == '"Word:re:(?i)\\blevel\\b"'
 
     def test_configured_fields_match_whole_words_not_substrings(self):
         # Measured on a real collection for "port": exact 5 (misses "port of call"),
         # substring 146 (Deport, Portion, Reporter, important…), word boundary 7 — correct.
         query = LookupQuery.build("port", ["V"], {"V": ["Word"]})
-        assert "*" not in query  # not a substring search
-        assert r"\bport\b" in query
+
+        assert query is not None
+        assert "*" not in query.pattern  # not a substring search
+        assert r"\bport\b" in query.pattern
 
     def test_field_names_with_spaces_and_parens_stay_quoted(self):
         query = LookupQuery.build("verb", ["V"], {"V": ["Word (part of speech)"]})
-        assert '"Word (part of speech):re:' in query
+
+        assert query is not None
+        assert query.field_clause("Word (part of speech)").startswith(
+            '"Word (part of speech):re:'
+        )
 
     def test_unlisted_note_type_still_searches_all_its_fields(self):
         query = LookupQuery.build("x", ["A", "B"], {"A": ["W"]})
-        assert '(note:"A" ("W:re:' in query
-        assert '(note:"B" "x")' in query
+
+        assert query is not None
+        assert query.scopes == (LookupScope("A", ("W",)), LookupScope("B"))
 
     def test_blank_field_entries_are_ignored(self):
-        assert LookupQuery.build("x", ["A"], {"A": ["", "  "]}) == '(note:"A" "x")'
+        query = LookupQuery.build("x", ["A"], {"A": ["", "  "]})
+
+        assert query is not None
+        assert query.scopes == (LookupScope("A"),)
 
     def test_blank_word_yields_no_query(self):
-        assert LookupQuery.build("   ") == ""
-        assert LookupQuery.build("", ["A"]) == ""
+        assert LookupQuery.build("   ") is None
+        assert LookupQuery.build("", ["A"]) is None
 
-    def test_escapes_anki_search_syntax(self):
-        # `*` and `_` are wildcards and `"` ends the phrase: unescaped they break/widen the search.
-        assert LookupQuery.escape('a"b*c_d') == 'a\\"b\\*c\\_d'
-        assert LookupQuery.build('a"b') == '"a\\"b"'
+
+# Every character Anki's search reads as syntax: a selection holding one broke the lookup
+# (``"``: ``SearchError``) or quietly searched for something else (``a:b``: a field ``a``).
+_SYNTAX = ['"', "*", "_", ":", "(", ")", "-", "\\"]
+
+
+def _regex_anki_reads(clause: str) -> tuple[str, str]:
+    """``(field, regex)`` as Anki reads ``"Field:re:regex"``: a ``\\"`` inside is a ``"``."""
+    assert clause.startswith('"') and clause.endswith('"')
+    field, regex = clause[1:-1].split(":re:", 1)
+    return field, regex.replace('\\"', '"')
+
+
+def _quotes_balance(clause: str) -> bool:
+    """Whether the only quotes Anki's reader sees unescaped are the clause's own two."""
+    bare, index = [], 0
+    while index < len(clause):
+        if clause[index] == "\\":
+            index += 2
+            continue
+        if clause[index] == '"':
+            bare.append(index)
+        index += 1
+    return bare == [0, len(clause) - 1]
+
+
+class TestTheSelectionIsNeverSearchSyntax:
+    """The word is kept as selected: Anki escapes it when it writes the search."""
+
+    @pytest.mark.parametrize("char", _SYNTAX)
+    def test_the_word_is_kept_unescaped(self, char):
+        word = f"a{char}b"
+
+        query = LookupQuery.build(word, ["V"])
+
+        assert query is not None
+        assert query.word == word
+
+    @pytest.mark.parametrize("char", _SYNTAX)
+    def test_a_field_clause_stays_one_quoted_term(self, char):
+        query = LookupQuery.build(f"say {char}hi{char}", ["V"], {"V": ["Word"]})
+
+        assert query is not None
+        assert _quotes_balance(query.field_clause("Word"))
+
+    @pytest.mark.parametrize("char", _SYNTAX)
+    def test_a_field_clause_finds_the_word_as_written(self, char):
+        word = f"a{char}b"
+        query = LookupQuery.build(word, ["V"], {"V": ["Word"]}, match_word_forms=False)
+        assert query is not None
+
+        _field, regex = _regex_anki_reads(query.field_clause("Word"))
+
+        assert re.search(regex, f"see {word} here")
+        assert not re.search(regex, "see axb here")  # no character is a wildcard
+
+    def test_a_field_name_is_escaped_as_anki_writes_one(self):
+        query = LookupQuery.build("x", ["V"], {"V": ["Word_1*"]})
+        assert query is not None
+
+        field, _regex = _regex_anki_reads(query.field_clause("Word_1*"))
+
+        assert field == "Word\\_1\\*"
 
 
 class TestStripHtml:
@@ -380,15 +460,20 @@ class TestExplicitDisplayFields:
 class TestVariantsInTheQuery:
     def test_forms_are_one_alternation(self):
         query = LookupQuery.build("loved", ["V"], {"V": ["Word"]})
-        assert "(?:" in query and "love" in query
-        assert query.count("Word:re:") == 1  # one clause, not one per form
+
+        assert query is not None
+        assert "(?:" in query.pattern and "love" in query.pattern
+        clause = query.field_clause("Word")
+        assert clause.count("Word:re:") == 1  # one clause, not one per form
 
     def test_can_be_switched_off(self):
         query = LookupQuery.build(
             "loved", ["V"], {"V": ["Word"]}, match_word_forms=False
         )
-        assert "(?:" not in query
-        assert r"\bloved\b" in query
+
+        assert query is not None
+        assert "(?:" not in query.pattern
+        assert r"\bloved\b" in query.pattern
 
 
 class TestLineStructureIsKept:

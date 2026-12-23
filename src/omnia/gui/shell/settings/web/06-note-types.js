@@ -999,10 +999,13 @@
       leaveNoteType();
     });
   });
-  document.querySelectorAll(".omnia-nt-fields").forEach(function (container) {
-    ["input", "change", "click", "keyup", "mouseup"].forEach(function (type) {
-      container.addEventListener(type, followNoteType);
-    });
+  // Document-wide, like the feature form's own poke (05-apply.js): a model row's cascading
+  // menu (OmniaModelMenu) draws its open levels in a popup layer on document.body, never
+  // inside this container, so a pick there would otherwise bubble past it and leave Save
+  // looking unoffered until some other row's event caught the form up. `followNoteType`
+  // itself does nothing while no note type is open.
+  ["input", "change", "click", "keyup", "mouseup"].forEach(function (type) {
+    document.addEventListener(type, followNoteType);
   });
   // Before the page's own keys: Escape closes the popover (not the pane), and Ctrl+S / ⌘S
   // saves the note type being edited.

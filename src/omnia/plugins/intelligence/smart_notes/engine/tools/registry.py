@@ -185,6 +185,33 @@ def chain_reads_prompt(specs: Iterable[CompiledToolSpec]) -> bool:
     return False
 
 
+def chain_is_free(specs: Iterable[CompiledToolSpec]) -> bool:
+    """Whether running a compiled chain again costs nothing and makes the same value.
+
+    True when every tool is known here, ``deterministic`` and provider-free — a picker, a
+    filename extractor. That is what lets a run make such a row again just to check it (a
+    derived refresh; a follower whose source was made but came out the same): the remake
+    spends nothing, and is only written when it differs. A voice, an image or an LLM call
+    is never free, even when deterministic (``cloze_audio`` speaks with the row's voice).
+
+    False for an empty chain (it compiles to the ``ai`` tool) and for a tool this build cannot
+    resolve: what it would do cannot be known, so it is never run again on the learner's
+    behalf. A class that does not declare its flags counts as costly.
+    """
+    chain = list(specs)
+    if not chain:
+        return False
+    for spec in chain:
+        cls = get_tool(spec.name)
+        if (
+            cls is None
+            or not getattr(cls, "deterministic", False)
+            or getattr(cls, "uses_provider", True)
+        ):
+            return False
+    return True
+
+
 def tool_kinds(cls: type[Tool]) -> frozenset[str]:
     """Return ``cls.kinds`` defensively, as an empty set when the class is malformed.
 

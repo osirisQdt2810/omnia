@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Optional
 
 from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.plugins.intelligence.smart_notes.engine import compile_note_type_rules
-from omnia.plugins.intelligence.smart_notes.engine.tools.registry import get_tool
+from omnia.plugins.intelligence.smart_notes.engine.tools.registry import chain_is_free
 
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import (
@@ -45,7 +45,7 @@ class DerivedRows:
         self.derived: frozenset[str] = frozenset(
             _key(rule.target_field)
             for rule in rules
-            if _is_free_derivation(rule)
+            if chain_is_free(rule.tools)
             and any(dep.recompute for dep in rule.depends_on)
         )
         self.followers: frozenset[str] = _followers(rules, self.derived)
@@ -75,21 +75,6 @@ class DerivedRows:
             update={"fields": fields}
         )
         return narrowed
-
-
-def _is_free_derivation(rule: SmartNotesFieldRule) -> bool:
-    """Whether every tool of ``rule``'s chain is known here, deterministic and provider-free.
-
-    An unknown tool (a user tool this computer does not have) answers no: what it would do
-    cannot be known, so it is never run on the learner's behalf.
-    """
-    if not rule.tools:
-        return False
-    for spec in rule.tools:
-        cls = get_tool(spec.name)
-        if cls is None or not cls.deterministic or cls.uses_provider:
-            return False
-    return True
 
 
 def _may_follow(rule: SmartNotesFieldRule) -> bool:
