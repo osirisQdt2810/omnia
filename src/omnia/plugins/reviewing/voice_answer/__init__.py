@@ -523,6 +523,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             listener=listener,
             gate=self._gate,
             on_silent_mic=self._microphone.silent,
+            private_output=self._headset.private_output,
             voice_input=ctx.voice,
             on_take=self._check.keep,
             scoped=self._scoped,

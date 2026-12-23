@@ -380,9 +380,14 @@
       row.appendChild(holder);
       appendHelp(row, field.help || "");
     }
-    // What is true on this computer now (`status_from`): a muted line under the row's own.
+    // What is true on this computer now (`status_from`): a muted line under the row's own. On
+    // a switch it says why the switch cannot act here now: greyed, and it can still be
+    // switched, for where it can.
     if (field.status) {
       row.appendChild(el("div", "omnia-field-status", field.status));
+      if (field.control === "switch") {
+        row.setAttribute("data-unavailable", "");
+      }
     }
     if (why) {
       row.appendChild(why);

@@ -67,8 +67,9 @@ class TakeFeedback:
         self.push(IDLE, short(text), t("Heard: {text}", "Đã nghe: {text}", text=text))
 
     def judged(self, text: str, right: bool) -> None:
-        """A take on the back of a card was checked: the button shows what was heard, marked
-        ✓ or ✗, while the back says its result, until it listens again or moves on."""
+        """A take was checked: the button shows what was heard, marked ✓ or ✗, while the back
+        says its result, until it listens again or moves on (or, on a question answered over
+        its audio, until that audio ends and the answer is delivered)."""
         mark = _RIGHT if right else _WRONG
         self.push(
             WAITING,

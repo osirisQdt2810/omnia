@@ -356,7 +356,9 @@ class ConfigField:
         status_from: Reads what is true on this computer now, for a muted line under the row
             (a ``Text`` pair, or ``""`` for none): called with the values the form is drawn
             with, each time it is drawn (Voice Answer's "Your microphone and speakers are the
-            same Bluetooth headset"). Never stored. ``None``: no line.
+            same Bluetooth headset"). On a switch, the line says why it cannot act on this
+            computer now: the switch is drawn greyed with it (and can still be switched: the
+            value is kept for where it can). Never stored. ``None``: no line.
     """
 
     key: str

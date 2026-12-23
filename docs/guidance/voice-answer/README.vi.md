@@ -338,6 +338,12 @@ Answer Grading đo thêm chính tả.
    thúc sau khi ngừng nói**. Câu trả lời sai không bao giờ bị dừng sớm: cứ nói tiếp hoặc tự sửa,
    và nó được kiểm tra khi bạn ngừng, như mọi khi. Nói lại đáp án và “done” ở mặt sau cũng vậy.
    Câu trả lời đầu tiên sau khi mở Anki luôn chờ đủ thời gian ngừng.
+5. **Trả lời trong lúc audio của câu hỏi đang phát.** Bật **Nghe trong lúc audio của thẻ đang
+   phát** (dưới *Tự động*, mặc định tắt)<!-- setting: voice_answer.question_overlap --> thì nó
+   nghe ngay khi câu hỏi hiện ra, trong lúc audio còn đang phát; audio không bao giờ bị dừng. Câu
+   trả lời đầu tiên có lời là câu trả lời của bạn: nút 🎤 hiện ✓ hoặc ✗ và những gì nghe được, và
+   thẻ lật (được chấm như mọi khi) khi audio phát xong; R phát lại audio và nó cũng chờ phần đó.
+   Im lặng hay tiếng ồn không được tính, và không nói gì thì nó nghe sau audio, như trước.
 
 ### Chọn micro và cách xử lý tiếng ồn
 
@@ -713,7 +719,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 - **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
   khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
   Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Nói lại khi
-  trả lời sai** bị làm mờ và cho biết lý do.
+  trả lời sai** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
+  do, và nó nghe sau khi audio phát xong.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở
@@ -784,7 +791,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
-  (và sau **Bắt đầu nghe sau**, 0,25 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc
+  (và sau **Bắt đầu nghe sau**, 0,25 giây), trừ khi bật **Nghe trong lúc audio của thẻ đang
+  phát**. Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc
   nó đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
 
 ## Khi có gì đó không đúng

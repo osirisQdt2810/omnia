@@ -92,6 +92,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "own_speech_provider",
             "penalty_per_try",
             "phrase_threshold",
+            "question_overlap",
             "say_again_overlap",
             "say_again_practise",
             "say_again_tries",

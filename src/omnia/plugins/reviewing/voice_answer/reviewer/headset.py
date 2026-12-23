@@ -24,9 +24,10 @@ whether the microphone and the speakers are one headset is looked up once, as it
 when they are not, nothing is done: no wrap of Anki's player, no hook of it, no page script.
 With one, the player's wrap adds nothing until a switch is seen.
 
-Whether the back may listen while its own audio plays (TODO 77) is asked here too, as each back
-is shown (:meth:`HeadsetSession.private_output`): only when the sound goes to headphones and
-opening the microphone for a take switches nothing (another microphone, or Keep the mic open).
+Whether a side may listen while its own audio plays (the back, TODO 77; the question, TODO 79)
+is asked here too, as each side is shown (:meth:`HeadsetSession.private_output`): only when the
+sound goes to headphones and opening the microphone for a take switches nothing (another
+microphone, or Keep the mic open).
 """
 
 from __future__ import annotations

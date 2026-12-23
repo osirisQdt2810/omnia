@@ -840,6 +840,10 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-tick input { margin: 0; cursor: pointer; accent-color: var(--accent); }
 .omnia-companion[data-unavailable] .omnia-tick { opacity: .55; }
 .omnia-companion-why[hidden] { display: none; }
+/* A switch whose line under the row (`status_from`) says it cannot act on this computer now. */
+.omnia-field[data-unavailable] > .omnia-field-head > .omnia-field-control > .omnia-ctl--switch {
+  opacity: .55;
+}
 /* A button under a control (`action_label`): a microphone's level check. */
 .omnia-field-action { display: block; margin: 6px 0 0 auto; }
 /* Controls that need the width sit under the label, full width. */

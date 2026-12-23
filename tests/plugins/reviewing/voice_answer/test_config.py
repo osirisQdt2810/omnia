@@ -18,6 +18,9 @@ from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    OverlapLine,
+)
 
 
 def _rows(*, for_scope: bool = False, **values: object) -> dict[str, dict]:
@@ -110,6 +113,7 @@ class TestTheForm:
             "vad_model",
             "speech_threshold",
             "mode",
+            "question_overlap",
             "listen_after_seconds",
             "end_silence_seconds",
             "start_timeout_seconds",
@@ -196,6 +200,7 @@ class TestTheForm:
             for key, row in rows.items()
             if row.get("view") == "mode"
         } == {
+            "question_overlap": "question",
             "listen_after_seconds": "question",
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
@@ -292,6 +297,7 @@ class TestTheForm:
             for key, row in rows.items()
             if "requires" in row
         } == {
+            "question_overlap": ("mode", "auto"),
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
             "listen_again_seconds": ("mode", "auto"),
@@ -744,6 +750,27 @@ class TestHandsFree:
 
         assert "headphones are not needed" in help_text
         assert "không cần tai nghe" in help_text.vi
+
+    def test_listening_over_the_questions_audio_is_off_per_card_and_says_why_not(self):
+        (field,) = [
+            field
+            for field in VoiceAnswerPlugin().config_schema()
+            if field.key == "question_overlap"
+        ]
+        row = _rows(mode="auto")["question_overlap"]
+
+        assert VoiceAnswerSettings().question_overlap is False
+        assert field.per_note_type and isinstance(field.status_from, OverlapLine)
+        assert (row["label"], row["control"], row["section"]) == (
+            "Listen while the card's audio plays",
+            "switch",
+            "Listening",
+        )
+        assert row["info"]  # its ⓘ
+        i18n.set_language("vi")
+        assert _rows()["question_overlap"]["label"] == (
+            "Nghe trong lúc audio của thẻ đang phát"
+        )
 
     def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
         row = _rows()["listen_again_seconds"]

@@ -96,22 +96,24 @@ _CANNOT_OVERLAP = {
         "mở, hoặc một micro khác, sẽ cho phép)",
     ),
 }
-#: The watch-out both tick boxes share: when listening over the audio runs.
-_ONLY_WITH_HEADPHONES = Text(
+#: The watch-out every "while the audio plays" setting shares (both tick boxes here and the
+#: question's "Listen while the card's audio plays"): when listening over the audio runs.
+ONLY_WITH_HEADPHONES = Text(
     "Only when the sound goes to headphones and the microphone is not that Bluetooth "
     "headset (or Bluetooth headset is Keep the mic open); otherwise it listens after the "
-    "audio, and the box says why.",
+    "audio, and a line under it says why.",
     "Chỉ khi âm thanh phát ra tai nghe và micro không phải chính tai nghe Bluetooth đó (hoặc "
-    "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và ô "
-    "này cho biết lý do.",
+    "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và một "
+    "dòng bên dưới cho biết lý do.",
 )
 _WHILE_THE_AUDIO_PLAYS = Text("while the audio plays", "khi audio đang phát")
 
 
 class OverlapLine:
-    """Why a "while the audio plays" tick box cannot act on this computer now (its
-    ``status_from``, which greys it): the sound goes to speakers, or to an output that does not
-    say, or the microphone is the Bluetooth headset itself and is opened for each take.
+    """Why a "while the audio plays" setting (a tick box here, the question's row in the
+    settings model) cannot act on this computer now (its ``status_from``, which greys it):
+    the sound goes to speakers, or to an output that does not say, or the microphone is the
+    Bluetooth headset itself and is opened for each take.
 
     Args:
         probe: Reads this computer's devices.
@@ -212,7 +214,7 @@ DONE_OVERLAP = Field(
                 "R phát lại audio, và nó vẫn tiếp tục nghe.",
             ),
         ),
-        watch_out=_ONLY_WITH_HEADPHONES,
+        watch_out=ONLY_WITH_HEADPHONES,
     ),
 )
 ITEMS = Field(
@@ -878,7 +880,7 @@ SAY_AGAIN_OVERLAP = Field(
                 "R phát lại audio, và nó vẫn tiếp tục nghe.",
             ),
         ),
-        watch_out=_ONLY_WITH_HEADPHONES,
+        watch_out=ONLY_WITH_HEADPHONES,
     ),
 )
 SAY_AGAIN_TRIES = Field(

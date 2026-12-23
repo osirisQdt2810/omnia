@@ -350,6 +350,7 @@ class TestTheShippedPanel:
         # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
         # is on.
         assert hidden == {
+            "question_overlap",
             "listen_after_seconds",
             "start_timeout_seconds",
             "listen_again_seconds",
@@ -757,6 +758,7 @@ class TestTheShippedPanel:
     ):
         keys = [field["key"] for field in voice_payload["fields"]]
         hands_free = (
+            "question_overlap",
             "start_timeout_seconds",
             "end_silence_seconds",
             "max_duration_seconds",
@@ -770,11 +772,22 @@ class TestTheShippedPanel:
 
         auto, manual = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), pick)
 
-        assert [auto[keys.index(key)]["hidden"] for key in hands_free] == [False] * 4
-        assert [manual[keys.index(key)]["hidden"] for key in hands_free] == [True] * 4
+        assert [auto[keys.index(key)]["hidden"] for key in hands_free] == [False] * 5
+        assert [manual[keys.index(key)]["hidden"] for key in hands_free] == [True] * 5
+        # Listen while the card's audio plays: one level under Mode, beside Start listening
+        # after, right after Mode's row.
+        overlap, after = keys.index("question_overlap"), keys.index(
+            "listen_after_seconds"
+        )
+        assert (overlap, auto[overlap]["depth"]) == (
+            keys.index("mode") + 1,
+            auto[after]["depth"],
+        )
+        assert auto[overlap]["depth"] == auto[keys.index("mode")]["depth"] + 1
 
     #: The rows each view of the Mode row's switch shows.
     _QUESTION_ROWS = (
+        "question_overlap",
         "listen_after_seconds",
         "end_silence_seconds",
         "start_timeout_seconds",
@@ -841,9 +854,9 @@ class TestTheShippedPanel:
             return [drawn[keys.index(key)]["viewOff"] for key in names]
 
         on_answer = len(self._ANSWER_ROWS)
-        assert set_aside(question, self._QUESTION_ROWS) == [False] * 6
+        assert set_aside(question, self._QUESTION_ROWS) == [False] * 7
         assert set_aside(question, self._ANSWER_ROWS) == [True] * on_answer
-        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 6
+        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 7
         assert set_aside(answer, self._ANSWER_ROWS) == [False] * on_answer
         # The Mode row keeps its label and the switch; its Manual / Auto is the question's.
         mode = keys.index("mode")
@@ -1469,6 +1482,62 @@ class TestATickBoxOnASwitchsRow:
 
         assert ".omnia-companion[data-unavailable] .omnia-tick { opacity:" in css
         assert ".omnia-companion-why[hidden] { display: none; }" in css
+
+
+class TestASwitchThatCannotActHere:
+    """A switch's ``status_from`` line says why it cannot act on this computer now: the switch
+    is greyed, the line under it says why, and it still switches (TODO 79: "Listen while the
+    card's audio plays" without headphones)."""
+
+    _ROW = """
+const row = fields.querySelector('[data-key="question_overlap"]');
+function seen() {
+  return {greyed: row.hasAttribute('data-unavailable'),
+    why: row.querySelectorAll('.omnia-field-status').map(function (w) {
+      return w.textContent; })};
+}
+"""
+
+    @staticmethod
+    def _payload(status: str) -> dict:
+        payload = panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={"mode": "auto"},
+        )
+        for field in payload["fields"]:
+            if field["key"] == "question_overlap":
+                field.pop("status", None)
+                if status:
+                    field["status"] = status
+        return payload
+
+    def test_it_is_greyed_with_why(self, run_in_page):
+        (seen,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(self._payload("Sound goes to speakers")),
+            self._ROW,
+            "out.push(seen());",
+        )
+
+        assert seen == {"greyed": True, "why": ["Sound goes to speakers"]}
+
+    def test_one_that_can_act_is_drawn_as_ever(self, run_in_page):
+        (seen,) = run_in_page(
+            _PAGE, _script(), _open(self._payload("")), self._ROW, "out.push(seen());"
+        )
+
+        assert seen == {"greyed": False, "why": []}
+
+    def test_the_page_greys_only_the_switch(self):
+        css = read_asset(settings_html.__file__, "web", "page.css")
+
+        assert (
+            ".omnia-field[data-unavailable] > .omnia-field-head > .omnia-field-control"
+            " > .omnia-ctl--switch {" in css
+        )
 
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's

@@ -340,6 +340,13 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
    pause of**. A wrong answer is never ended early: keep talking or correct yourself, and it is
    checked when you pause, as always. Saying it again and “done” on the back work the same way.
    The first answer after Anki starts always waits the full pause.
+5. **Answer while the question's audio plays.** Turn on **Listen while the card's audio
+   plays** (under *Auto*, off by default)<!-- setting: voice_answer.question_overlap --> and it
+   listens as soon as the question shows, while its audio still plays; the audio is never
+   stopped. Your first answer with words in it is your answer: the 🎤 shows ✓ or ✗ and what was
+   heard, and the card turns over (graded as always) once the audio ends; R replays the audio
+   and it waits for that too. A silence or a noise does not count, and saying nothing just
+   means it listens after the audio, as before.
 
 ### Pick the microphone and the noise handling
 
@@ -724,7 +731,8 @@ sound goes to speakers: then it listens after the audio, as before.
 - **Listening while the audio plays needs headphones:** with speakers the microphone would hear
   the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
   microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.
-  Otherwise the box under **Say it again when it was wrong** is greyed and says why.
+  Otherwise the box under **Say it again when it was wrong** and the **Listen while the card's
+  audio plays** switch are greyed and say why, and it listens after the audio.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
   telephone quality for as long as Voice Answer listens or records. Pick the computer's
@@ -793,7 +801,8 @@ sound goes to speakers: then it listens after the audio, as before.
 - **Python rules stay on this computer:** a field read by your own **Python** is read the
   **Auto** way on another computer, and its card says so.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
-  audio has finished (and **Start listening after**, 0.25 s). They help only if you replay the
+  audio has finished (and **Start listening after**, 0.25 s), unless **Listen while the card's
+  audio plays** is on. They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
   listening after**.
 

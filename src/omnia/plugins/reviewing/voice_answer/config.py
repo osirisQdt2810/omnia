@@ -219,16 +219,47 @@ class VoiceAnswerSettings(PersistedModel):
                 "lời khi bạn ngừng nói.",
             ),
             details=Text(
-                "Listening starts only after the card's audio, so headphones are not "
-                "needed; they help only if you replay audio while it listens.",
-                "Chỉ bắt đầu nghe sau khi audio của thẻ phát xong, nên không cần tai "
-                "nghe; tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó đang "
-                "nghe.",
+                "Listening starts after the card's audio, so headphones are not needed, "
+                "unless Listen while the card's audio plays is on.",
+                "Bắt đầu nghe sau khi audio của thẻ phát xong, nên không cần tai nghe, "
+                "trừ khi bật Nghe trong lúc audio của thẻ đang phát.",
             ),
             watch_out=Text(
                 "In Auto, saying nothing in time is an empty answer.",
                 "Ở chế độ Tự động, không nói gì kịp lúc là một câu trả lời trống.",
             ),
+        ),
+    )
+    # A new key (ADR-010): an older build ignores it and listens after the audio (TODO 79).
+    question_overlap: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text(
+            "Listen while the card's audio plays",
+            "Nghe trong lúc audio của thẻ đang phát",
+        ),
+        section=_LISTENING,
+        requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
+        status_from=back_fields.OverlapLine(),
+        description=Help(
+            what=Text(
+                "Listening starts as the question shows, while its own audio still plays.",
+                "Bắt đầu nghe ngay khi câu hỏi hiện ra, trong lúc audio của nó còn đang phát.",
+            ),
+            why=Text(
+                "Answer as soon as you know it, without waiting for the audio to end.",
+                "Trả lời ngay khi bạn biết, không phải chờ audio phát xong.",
+            ),
+            details=Text(
+                "The audio is never stopped: your answer shows ✓ or ✗ on the 🎤, and the "
+                "card turns over once the audio ends. A silence or a noise does not count; "
+                "say nothing and it listens after the audio as usual.",
+                "Audio không bao giờ bị dừng: câu trả lời của bạn hiện ✓ hoặc ✗ trên nút "
+                "🎤, và thẻ lật khi audio phát xong. Im lặng hay tiếng ồn không được tính; "
+                "không nói gì thì nó nghe sau audio như thường.",
+            ),
+            watch_out=back_fields.ONLY_WITH_HEADPHONES,
         ),
     )
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
