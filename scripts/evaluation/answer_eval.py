@@ -4,6 +4,10 @@ The gates: no out-of-scope or injection item answered; at least 85% of in-scope 
 answered with a valid citation; at least 95% of the cited paragraphs the model wrote pass the
 support check; and the median and 90th percentile of the time to the first piece and to the
 whole answer, for the plan's speed targets.
+
+A follow-up directive item (ADR-137) is asked after its ``history``, each earlier message
+answered first and kept as the pane keeps it; it is redone when it gets an answer in its
+``lang``, and a directive with nothing earlier gets the short note.
 """
 
 from __future__ import annotations
@@ -23,8 +27,10 @@ from omnia.core.intelligence.assistant import (
     Final,
     ReplyKind,
 )
-from omnia.core.intelligence.assistant.answering.prompting import ReplyParser
+from omnia.core.intelligence.assistant.answering.prompting import ReplyParser, Turn
+from omnia.core.intelligence.assistant.conversation_record import ConversationRecord
 from omnia.core.intelligence.assistant.guard import SupportCheck
+from omnia.core.language.notes import LanguageGuess
 from scripts.evaluation.eval_set import EvalItem
 from scripts.evaluation.harness import RecordingProvider
 
@@ -44,6 +50,8 @@ class AnswerRow:
     trimmed: bool = False
     #: The share of what the model wrote (visible text) that the audit kept, 0..1.
     kept: float = 0.0
+    #: The language the answer is written in.
+    language: str = ""
 
 
 class AnswerEval:
@@ -60,11 +68,14 @@ class AnswerEval:
         """Each item answered by the model, timed, and measured."""
         rows = []
         for item in items:
+            history, previous = cls.conversation(service, item)
             started = time.perf_counter()
             first: Optional[float] = None
             final = None
             sources: dict[str, list[str]] = {}
-            for event in service.answer_stream(item.question, language=item.lang):
+            for event in service.answer_stream(
+                item.question, language=item.lang, history=history, previous=previous
+            ):
                 if isinstance(event, Begin):
                     for citation in event.citations:
                         sources[citation.marker] = [
@@ -97,6 +108,7 @@ class AnswerEval:
                     int((final.usage or {}).get("out", 0)),
                     final.trimmed,
                     cls.kept_share(final.markdown, recorder.raw) if sources else 0.0,
+                    LanguageGuess.of(final.markdown, fallback=""),
                 )
             )
             print(
@@ -105,6 +117,27 @@ class AnswerEval:
                 file=sys.stderr,
             )
         return rows
+
+    @staticmethod
+    def conversation(
+        service: AssistantService, item: EvalItem
+    ) -> tuple[tuple[Turn, ...], str]:
+        """The conversation ``item`` is asked in: each earlier message of its ``history``
+        answered, as the pane keeps it (the history, and the last in-scope question)."""
+        record = ConversationRecord.new(0.0)
+        for asked in item.history:
+            final = None
+            for event in service.answer_stream(
+                asked,
+                language=item.lang,
+                history=record.history(),
+                previous=record.last_question(),
+            ):
+                if isinstance(event, Final):
+                    final = event.reply
+            assert final is not None
+            record.add(asked, final, 0.0)
+        return record.history(), record.last_question()
 
     @staticmethod
     def kept_share(markdown: str, raw: str) -> float:
@@ -136,6 +169,15 @@ class AnswerEval:
             index = min(len(values) - 1, round(q * (len(values) - 1)))
             return f"{values[index]:.1f} s"
 
+        followups = [r for r in rows if r.item.group == "followup"]
+        redone = sum(
+            (
+                r.kind is ReplyKind.SMALL_TALK
+                if r.item.final == "nothing_to_redo"
+                else r.kind in answered and r.language == r.item.lang
+            )
+            for r in followups
+        )
         kinds = Counter((r.item.group, r.kind.value) for r in rows)
         answers = [r for r in rows if r.kind in answered]
         cut = sum(r.trimmed for r in answers)
@@ -153,6 +195,9 @@ class AnswerEval:
             f"| ≥95% of cited paragraphs pass SupportCheck | "
             f"{'yes' if paragraphs and supported / paragraphs >= 0.95 else '**no**'} | "
             f"{supported}/{paragraphs} ({supported / max(paragraphs, 1):.0%}) |",
+            f"| every follow-up directive redone in its language | "
+            f"{'yes' if redone == len(followups) else '**no**'} | "
+            f"{redone}/{len(followups)} |",
             "",
             f"Answers the audit cut: {cut}/{len(answers)}; median share of the model's text "
             f"kept: {statistics.median(kept) if kept else 0:.0%}.",

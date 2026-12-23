@@ -60,10 +60,7 @@ from omnia.plugins.intelligence.smart_notes.generation.derived.rows import Deriv
 from omnia.plugins.intelligence.smart_notes.generation.derived.writer import (
     DerivedWriter,
 )
-from omnia.plugins.intelligence.smart_notes.generation.regen import (
-    CollectionClosedError,
-    NoteAccess,
-)
+from omnia.plugins.intelligence.smart_notes.generation.regen import NoteAccess
 
 if TYPE_CHECKING:
     from omnia.core.system.concurrency.progress import JobTracker
@@ -262,7 +259,7 @@ class DerivedFieldRefresher:
                             note_id, snapshot.fields, note_materializer(note_id)
                         )
                     )
-            except (CollectionClosedError, TimeoutError) as exc:
+            except (anki_compat.CollectionClosedError, TimeoutError) as exc:
                 logger.warning(
                     "smart_notes: the derived refresh stopped after %d of %d note(s): %s; "
                     "it runs again at the next start",

@@ -66,6 +66,24 @@ class TestTheTurns:
         assert record.last_question() == "What is Auto Flip?"
         assert len(record.turns) == 4  # the pane still shows every one
 
+    def test_a_redone_answer_reads_as_the_question_it_answered_again(self):
+        record = ConversationRecord.new(0.0)
+        record.add("What is Auto Flip?", _answer(), 1.0)
+        redone = _answer("Nó lật thẻ. [S1]")
+        record.add(
+            "answer in Vietnamese",
+            AssistantReply(**{**redone.__dict__, "redo_of": "What is Auto Flip?"}),
+            2.0,
+        )
+
+        first, second = record.history()
+        assert first.question == second.question == "What is Auto Flip?"
+        assert second.answer == "Nó lật thẻ. [S1]"
+        assert record.last_question() == "What is Auto Flip?"
+        assert (
+            record.turns[1].question == "answer in Vietnamese"
+        )  # as the pane shows it
+
     @pytest.mark.parametrize("value", ["../evil", "", "ABCDEF12", "a" * 40, None, 12])
     def test_only_a_short_hex_id_is_an_id(self, value):
         assert not ConversationRecord.valid_id(value)
@@ -94,6 +112,7 @@ class TestTheJson:
             collection="Deck facts",
             collection_decks=("Spanish",),
             steps=3,
+            redo_of="What is Auto Flip?",
         )
         record = ConversationRecord.new(5.0)
         record.add("q", reply, 6.0)

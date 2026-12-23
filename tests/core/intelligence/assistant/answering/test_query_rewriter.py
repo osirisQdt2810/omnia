@@ -1,4 +1,5 @@
-"""A follow-up rewritten as a standalone search query: only after earlier turns, never fatal."""
+"""A follow-up rewritten as a standalone search query, or read as a directive: only after earlier
+turns, never fatal."""
 
 from __future__ import annotations
 
@@ -6,8 +7,15 @@ import logging
 
 import pytest
 
+from omnia.core.intelligence.assistant.answering.directives import (
+    Directive,
+    DirectiveKind,
+)
 from omnia.core.intelligence.assistant.answering.prompting import ReplyParser, Turn
-from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
+from omnia.core.intelligence.assistant.answering.query_rewriter import (
+    QueryRewriter,
+    Rewrite,
+)
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatTurn
 from omnia.core.intelligence.providers.llm.provider import StreamChunk
@@ -38,9 +46,15 @@ class _Model:
         yield ChatTurn(str(self.written), (), {"in": 50, "out": 9})
 
 
-def _rewrite(question: str, history=_HISTORY, model=None):
+def _read(question: str, history=_HISTORY, model=None) -> tuple[Rewrite, _Model]:
     model = model or _Model()
     return QueryRewriter(ReplyParser()).rewrite(question, history, model), model
+
+
+def _rewrite(question: str, history=_HISTORY, model=None) -> tuple[str, _Model]:
+    rewrite, model = _read(question, history, model)
+    assert rewrite.directive is None
+    return rewrite.query, model
 
 
 class TestWhenItIsAsked:
@@ -125,3 +139,35 @@ class TestWhenItFails:
     @pytest.mark.parametrize("written", ["", "<think>all of it thinking", "\n\n"])
     def test_nothing_usable_searches_with_the_question(self, written):
         assert _rewrite("and?", model=_Model(written))[0] == "and?"
+
+
+class TestADirective:
+    @pytest.mark.parametrize(
+        ("written", "kinds"),
+        [
+            ("REDO", ()),
+            ("REDO SHORTER", (DirectiveKind.SHORTER,)),
+            ("redo: simpler, example", (DirectiveKind.SIMPLER, DirectiveKind.EXAMPLE)),
+            ("Query: REDO LONGER", (DirectiveKind.LONGER,)),
+            ("<think>they want it again</think>\nREDO", ()),
+        ],
+    )
+    def test_a_redo_line_is_a_directive_of_its_kinds(self, written, kinds):
+        rewrite, _model = _read("put that in simpler words", model=_Model(written))
+
+        assert rewrite == Rewrite("put that in simpler words", Directive(kinds))
+
+    def test_the_rewrite_is_told_how_to_say_so(self):
+        _query, model = _rewrite("and?")
+        system = model.asked[0]["messages"][0].content
+        assert "REDO" in system and "SHORTER" in system and "EXAMPLE" in system
+
+    def test_a_query_that_only_mentions_redo_is_a_query(self):
+        rewrite, _model = _read("and?", model=_Model("Redo button in Smart Notes"))
+
+        assert rewrite == Rewrite("Redo button in Smart Notes")
+
+    def test_with_no_earlier_turn_nothing_is_read(self):
+        rewrite, model = _read("answer in Vietnamese", history=(), model=_Model("REDO"))
+
+        assert rewrite == Rewrite("answer in Vietnamese") and model.asked == []

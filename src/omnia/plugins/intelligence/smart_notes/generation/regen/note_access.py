@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
 from omnia.core.system import anki_compat
+from omnia.core.system.anki_compat import CollectionClosedError
 from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
     GenerationStatus,
@@ -38,11 +39,6 @@ _MAIN_THREAD_TIMEOUT_SECONDS = 30.0
 # How often a wait for the main thread looks up to see whether the profile is closing: a close
 # ends the wait at once rather than after the whole timeout.
 _CLOSING_POLL_SECONDS = 0.25
-
-
-class CollectionClosedError(RuntimeError):
-    """The collection is gone (the profile is closing or closed): nothing more can be read
-    or written, so a pass over many notes stops rather than failing on each of them."""
 
 
 @dataclass(frozen=True)

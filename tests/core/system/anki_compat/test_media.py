@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.system.anki_compat import (
     media_still_referenced,
 )
@@ -50,6 +52,19 @@ class TestWritingMediaFromAWorker:
         col = type("C", (), {"media": _Media()})()
 
         assert anki_compat.add_media_file("b.mp3", b"y", col) == "direct-b.mp3"
+
+    def test_a_closed_collection_is_reported_not_an_attribute_error(self, monkeypatch):
+        # Anki closing: the main window is still there but its collection is gone. The write
+        # must say so in a way a long pass can stop on, not as an AttributeError on None.
+        from omnia.core.system import anki_compat
+
+        monkeypatch.setattr(anki_compat, "call_on_main_and_wait", lambda work: work())
+        monkeypatch.setattr(
+            anki_compat, "main_window", lambda: type("W", (), {"col": None})()
+        )
+
+        with pytest.raises(anki_compat.CollectionClosedError):
+            anki_compat.add_media_file("c.mp3", b"z")
 
 
 class TestAskingWhoElseStillPlaysAFile:

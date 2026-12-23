@@ -539,7 +539,7 @@ that follow act on both tabs: **End after a pause of**, **How loud “done” or
 and **Turn the mic off if you’re away for**. What moves on comes last: **Fields whose items move
 on** (on a note type's page), **“done” moves on too** and **Speak aloud with the items**.
 
-![On the answer: Say a word to move on is on; Mode on the answer's two tabs on Auto (hands-free) with Start listening after under them, then End after a pause of, How loud “done” or an item must be and Turn the mic off if you’re away for](images/18-answer-mode.png)
+![On the answer, the Move on by voice tab: Say a word to move on is on; Mode on the answer's two tabs on Auto (hands-free), Answer the items by, Shortcut to switch voice / keyboard, then Start listening after](images/18-answer-mode.png)
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
@@ -581,7 +581,7 @@ said aloud.
    *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
-   ![A note type's page, On the answer: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then “done” moves on too](images/17-words.png)
+   ![A note type's page, On the answer, the Move on by voice tab: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
@@ -657,7 +657,7 @@ whether your spoken answer was right, then the card's own answer audio plays.
 3. **Choose what is said.** Off by default, **Also say when correct** keeps right answers quiet:
    only a wrong or a missing answer is said. Turn it on to hear right answers too.
 
-   ![On the answer: Say the verdict when the answer shows on, with Pause before the answer audio and Also say when correct under it](images/12-verdict.png)
+   ![On the answer, the Your answer tab: Say the verdict when the answer shows on, with Pause before the answer audio and Also say when correct under it](images/12-verdict.png)
 
 What you hear:
 
@@ -703,7 +703,7 @@ switch says:
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
 
-   ![On the answer: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
+   ![On the answer, the Your answer tab: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
 3. **Right:** the next card comes (with **Keep practising when it is right** on, the card stays

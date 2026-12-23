@@ -96,6 +96,9 @@ class AssistantReply:
         collection_decks: The decks those facts and the agent's deck sources describe (the
             sources offer to browse them).
         steps: How many tools the agent called for it (0: answered in one call).
+        redo_of: The earlier question it answered again, for a follow-up directive ("answer
+            in Vietnamese", ADR-137): the next question reads this turn as that question
+            (``""``: it answered its own).
     """
 
     kind: ReplyKind
@@ -112,6 +115,7 @@ class AssistantReply:
     collection: str = ""
     collection_decks: tuple[str, ...] = ()
     steps: int = 0
+    redo_of: str = ""
 
 
 @dataclass(frozen=True)

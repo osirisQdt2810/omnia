@@ -33,6 +33,7 @@ def _build(question="What is Auto Flip?", *, hits=(), history=(), **kw):
         budget=ContextBudget(),
         canary="omnia-canary-xyz",
         collection=kw.get("collection", ""),
+        directive=kw.get("directive", ""),
     )
 
 
@@ -63,6 +64,14 @@ class TestStructure:
         prompt = _build(language="vi", collection="Deck facts.")
 
         assert prompt.parts.suffix.rstrip().endswith("Answer in Vietnamese.")
+
+    def test_a_directive_is_said_just_before_the_language(self):
+        said = "The learner asked for this question to be answered again."
+
+        prompt = _build(language="vi", directive=said)
+
+        assert prompt.parts.suffix.rstrip().endswith(f"{said} Answer in Vietnamese.")
+        assert said not in prompt.system and said not in _build().parts.suffix
 
     def test_general_anki_is_offered_for_a_question_about_anki(self):
         assert "[ANKI]" in _build(general=True).system.split("2.")[1].split("3.")[0]

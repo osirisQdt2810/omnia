@@ -532,7 +532,7 @@ cho cả hai tab: **Kết thúc sau khi ngừng nói**, **Độ to cần để n
 **Tắt micro nếu bạn vắng mặt quá**. Những gì để qua thẻ nằm cuối: **Field có mục để qua thẻ**
 (trên trang của một note type), **“done” cũng qua thẻ** và **Đọc thành tiếng cùng các mục**.
 
-![Ở đáp án: Nói một từ để qua thẻ đang bật; hai tab của Chế độ ở đáp án đang ở Tự động (rảnh tay), Bắt đầu nghe sau nằm dưới, rồi Kết thúc sau khi ngừng nói, Độ to cần để nghe “done” hoặc một mục và Tắt micro nếu bạn vắng mặt quá](images/18-answer-mode.vi.png)
+![Ở đáp án, tab Qua thẻ bằng giọng nói: Nói một từ để qua thẻ đang bật; hai tab của Chế độ ở đáp án đang ở Tự động (rảnh tay), Trả lời các mục bằng, Phím tắt đổi giọng nói / bàn phím, rồi Bắt đầu nghe sau](images/18-answer-mode.vi.png)
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
 cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
@@ -571,7 +571,7 @@ thúc bằng thêm một từ nói thành tiếng.
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
-   ![Trang của một note type, Ở đáp án: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi “done” cũng qua thẻ](images/17-words.vi.png)
+   ![Trang của một note type, Ở đáp án, tab Qua thẻ bằng giọng nói: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:
@@ -645,7 +645,7 @@ câu trả lời nói của bạn đúng hay sai, rồi audio đáp án của th
 3. **Chọn đọc những gì.** Mặc định tắt, **Đọc cả khi trả lời đúng** giữ yên lặng khi bạn trả lời
    đúng: chỉ câu sai hoặc thiếu được đọc. Bật lên để nghe cả khi đúng.
 
-   ![Ở đáp án: Đọc kết quả khi hiện đáp án đang bật, bên dưới là Khoảng nghỉ trước audio đáp án và Đọc cả khi trả lời đúng](images/12-verdict.vi.png)
+   ![Ở đáp án, tab Câu trả lời của bạn: Đọc kết quả khi hiện đáp án đang bật, bên dưới là Khoảng nghỉ trước audio đáp án và Đọc cả khi trả lời đúng](images/12-verdict.vi.png)
 
 Bạn sẽ nghe:
 
@@ -691,7 +691,7 @@ làm theo công tắc của nó:
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).
 
-   ![Ở đáp án: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
+   ![Ở đáp án, tab Câu trả lời của bạn: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
 3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới

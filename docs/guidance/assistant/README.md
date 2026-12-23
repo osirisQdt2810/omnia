@@ -61,7 +61,9 @@ You ask how two features work together, then about one of your decks.
 ### Conversations
 
 1. **Ask a follow-up.** Ask "what is that step for?" or "and in Auto mode?" without naming the
-   feature again: the Assistant reads the whole conversation, so it knows what you mean.
+   feature again: the Assistant reads the whole conversation, so it knows what you mean. To have
+   the last answer again, ask "answer in Vietnamese", "shorter", "simpler" or "give an example":
+   it answers your last question again from the same sources.
 2. **Start a new one.** **New conversation** (the speech bubble with **+**, top right) empties the
    page for a new topic. The one you were in is kept. The title at the top says *New conversation*
    until you ask; then it is your first question.

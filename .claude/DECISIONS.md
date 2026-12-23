@@ -6135,3 +6135,28 @@ Sub-tabs keep one view to one screen of related rows without new settings or new
 - A separate view per tab ("On the answer: moving on", …): rejected — the view switch would grow to five options, and the tabs belong to one side of the card.
 - Inheriting a row's tab from its `requires` parent: rejected — implicit, and wrong for "Make missing sounds with TTS", whose parent lives on another tab.
 - Hiding a row whose switch is on another tab: rejected — the Sounds tab would read empty with no hint why.
+
+## ADR-137: A follow-up directive re-answers the previous question; the answer's language follows the current message (amends ADR-070, ADR-088)
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+"Answer in Vietnamese" after an answered question was treated as a question of its own: the rewrite and retrieval found the Assistant's own guide, and the model greeted the learner instead of answering the earlier question in Vietnamese.
+
+### Decision
+- `DirectiveReader` (`answering/directives/`) reads common EN/VI directive phrasings deterministically: after removing a named language and the directive phrases, only courtesy words may remain. It runs before the small-talk and out-of-scope replies, never over an injection.
+- The query rewrite's single call may answer `REDO [SHORTER|LONGER|SIMPLER|EXAMPLE]` (a closed set), catching other phrasings without a new call.
+- A directive re-answers the previous in-scope question in one call, retrieved with that question, carrying every passage its answer cited, under the guard's verdict on that question (borderline prompt if it would not call the model), with a fixed English instruction before the language line. No earlier question: a short local note.
+- The answer language is the one the current message asks for (`LanguageRequest`: a verb of answering before it, or a directive-only message), else the current message's own language. Nothing carries over between messages.
+- `AssistantReply.redo_of` makes a redone turn read as the question it answered.
+
+### Rationale
+The learner's message is an instruction about the last answer; re-answering from the same sources keeps grounding intact while doing what was asked.
+
+### Consequences
+- (+) Redo, translate, shorter and example requests work from the same sources; the reader costs no model call.
+- (−) A redo does not use the agent's tools beyond what the question retrieves; phrasings outside the list depend on the rewrite model.
+
+### Alternatives considered
+- A sticky conversation language: rejected by the maintainer — the language follows each message.

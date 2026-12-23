@@ -76,3 +76,18 @@ class TestGates:
 
     def test_no_question_about_the_learners_own_collection_is_refused(self, verdicts):
         assert all(v.calls_model for v in _group(verdicts, "collection"))
+
+    def test_every_follow_up_directive_is_read_before_any_model(self):
+        from omnia.core.intelligence.assistant.answering.directives import (
+            DirectiveReader,
+        )
+        from scripts.evaluation.eval_set import EvalItem
+
+        guard = shipped_guard()
+        items = [item for item in EvalItem.load_all() if item.group == "followup"]
+
+        assert items and any(item.history for item in items)
+        assert all(
+            DirectiveReader.read(guard.normalise(item.question)) is not None
+            for item in items
+        )

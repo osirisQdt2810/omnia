@@ -30,14 +30,20 @@ def add_media_file(filename: str, data: bytes, col: Optional[Any] = None) -> str
 
     An explicit ``col`` is used as given — the caller has said which collection and, by passing
     one, that it is already on a thread entitled to touch it.
+
+    Raises:
+        CollectionClosedError: No collection is open (Anki is closing): nothing is written.
     """
     if col is not None:
         return str(col.media.write_data(filename, data))
-    return str(
-        anki_compat.call_on_main_and_wait(
-            lambda: anki_compat.main_window().col.media.write_data(filename, data)
-        )
-    )
+
+    def write() -> str:
+        open_col = getattr(anki_compat.main_window(), "col", None)
+        if open_col is None:
+            raise anki_compat.CollectionClosedError("the collection is closed")
+        return str(open_col.media.write_data(filename, data))
+
+    return str(anki_compat.call_on_main_and_wait(write))
 
 
 def media_still_referenced(filenames: list[str], col: Optional[Any] = None) -> set[str]:

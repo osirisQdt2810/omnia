@@ -63,7 +63,9 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 ### Các cuộc hội thoại
 
 1. **Hỏi tiếp.** Hỏi "bước đó dùng để làm gì?" hay "còn ở chế độ Auto?" mà không cần gọi lại tên
-   tính năng: Trợ lý đọc cả cuộc hội thoại, nên nó hiểu bạn đang nói về gì.
+   tính năng: Trợ lý đọc cả cuộc hội thoại, nên nó hiểu bạn đang nói về gì. Muốn nghe lại câu trả
+   lời vừa rồi, hãy nhờ "trả lời bằng tiếng Anh", "ngắn gọn hơn", "đơn giản hơn" hay "cho ví dụ":
+   nó trả lời lại câu hỏi vừa rồi từ cùng các nguồn.
 2. **Bắt đầu cuộc mới.** **Cuộc hội thoại mới** (bong bóng hội thoại có dấu **+**, góc trên bên phải)
    làm trống trang cho một chủ đề mới. Cuộc đang dở vẫn được giữ. Tên ở trên cùng ghi *Cuộc hội thoại
    mới* cho tới khi bạn hỏi; sau đó nó là câu hỏi đầu tiên của bạn.

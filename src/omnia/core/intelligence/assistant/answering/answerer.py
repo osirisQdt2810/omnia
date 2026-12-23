@@ -68,6 +68,8 @@ class TurnRequest:
         stop: True once the learner pressed Stop.
         query: What retrieval searches for: the question rewritten as a standalone search
             query after earlier turns (``""``: the question itself).
+        directive: A follow-up directive's fixed instruction (ADR-137): ``text`` is then the
+            previous question, answered again from its answer's sources (``""``: none).
     """
 
     text: str
@@ -81,6 +83,7 @@ class TurnRequest:
     language: str = "en"
     stop: Callable[[], bool] = lambda: False
     query: str = ""
+    directive: str = ""
 
 
 class AnswerTurn(ABC):
@@ -165,6 +168,7 @@ class AnswerTurn(ABC):
                 collection=grounded.collection,
                 collection_decks=tuple(dict.fromkeys((*grounded.decks, *decks))),
                 steps=steps,
+                redo_of=request.text if request.directive else "",
             )
         )
 
