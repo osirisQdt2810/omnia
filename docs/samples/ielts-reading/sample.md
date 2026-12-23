@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "IELTS Academic Reading trong một note type. Một note đoạn văn tạo ba thẻ lần lượt mở ra: Gist (tiêu đề nào hợp với đoạn văn), Spot (chạm vào những từ nói cùng ý với một câu) và Judge (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "changes": [
+    {
+      "version": "1.0.1",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [

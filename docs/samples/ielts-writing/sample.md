@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "IELTS Academic Writing trong một note type. Một note khung câu tạo hai thẻ lần lượt mở ra: Frame (viết một câu theo một khung có chỗ trống) và Fix (viết lại một câu band 5 thành câu band 7). Một note bài mẫu tạo Plan (xếp các đoạn của một bài mẫu theo đúng thứ tự) rồi Draft (viết cả bài có tính giờ và đếm từ, rồi đặt cạnh bài mẫu). Một note bài thi tạo một thẻ Exam: một đề như khi thi trên máy tính, sau đó bạn tự chấm bài của mình theo thang điểm, từng tiêu chí một. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "changes": [
+    {
+      "version": "1.0.1",
+      "en": [
+        "Internal rename; nothing to do."
+      ],
+      "vi": [
+        "Đổi tên nội bộ; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [
