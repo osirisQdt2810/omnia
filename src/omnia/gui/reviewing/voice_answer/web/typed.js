@@ -7,7 +7,8 @@
 // it the keyboard; drawn already, it is left as it is, so nothing typed is lost. Every key typed
 // in it stays in it: Enter sends the text to Python, which judges it as a spoken item and
 // replies with Anki's own comparison of it against the closest item, drawn under the bar until
-// the next Enter (a wrong one empties the box for another try); Esc hands the keys back to Anki.
+// the next Enter (a wrong one empties the box for another try), and the bar with it is scrolled
+// into view; Esc hands the keys back to Anki.
 // Focus and blur tell Python, which holds Anki's typing keys only while the bar has them.
 // REMOVE takes it away.
 
@@ -62,7 +63,12 @@
         input.readOnly = true;
       } else {
         input.value = "";
-        input.focus();
+        input.focus({preventScroll: true});
+      }
+      // Under a long back, the comparison drawn under the bar can fall below the window: the
+      // bar and the comparison are brought into view (the keys stay in the box).
+      if (typeof box.scrollIntoView === "function") {
+        box.scrollIntoView({block: "nearest"});
       }
     });
   });
