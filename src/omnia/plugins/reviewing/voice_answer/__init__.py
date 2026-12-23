@@ -66,7 +66,6 @@ tests replace them on this module.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import Any, Optional, cast
 
 from omnia.core.components import services
@@ -81,7 +80,7 @@ from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
 from omnia.core.intelligence.speech.audio.recorder import MicRecorder
 from omnia.core.intelligence.speech.listening import TurnListener
 from omnia.core.language import i18n
-from omnia.core.language.i18n import Text, tr
+from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import QuestionAskers
@@ -382,7 +381,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if repo is None:
             return fields
         notes = ScoringFormNotes.read(lambda: repo.raw_section(self.id))
-        return notes.apply(self._greyed(fields, HintAvailability.read(repo, self.id)))
+        return notes.apply(HintAvailability.read(repo, self.id).greyed(fields))
 
     def scope_schema(self, repo: Any, values: Mapping[str, Any]) -> list[ConfigField]:
         """A note type's or card's form: Bias recognition's levels greyed by its own speech model
@@ -390,7 +389,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         named."""
         notes = ScoringFormNotes.read(lambda: values)
         own = HintAvailability.read(repo, self.id, notes.speech_choice())
-        return notes.apply(self._greyed(self._form_fields(repo), own))
+        return notes.apply(own.greyed(self._form_fields(repo)))
 
     def _form_fields(self, repo: Any) -> list[ConfigField]:
         """The declared fields, without the older ones the form no longer offers."""
@@ -398,23 +397,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             field
             for field in super().config_schema(repo)
             if field.key not in _OFF_FORM_FIELDS
-        ]
-
-    @staticmethod
-    def _greyed(
-        fields: list[ConfigField], availability: HintAvailability
-    ) -> list[ConfigField]:
-        """``fields`` with Bias recognition's levels ``availability`` rules out greyed with why."""
-        reasons = availability.reasons()
-        return [
-            (
-                replace(
-                    field, choice_unavailable={k: tr(v) for k, v in reasons.items()}
-                )
-                if field.key == "hint_strength" and reasons
-                else field
-            )
-            for field in fields
         ]
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
