@@ -460,8 +460,8 @@ LISTEN_AFTER = Field(
             "Thời gian để đọc đáp án trước khi nó bắt đầu nghe.",
         ),
         example=Text(
-            "1 s: it listens one second after the back's audio ends.",
-            "1 giây: nó bắt đầu nghe một giây sau khi audio mặt sau phát xong.",
+            "0.25 s: it listens a quarter of a second after the back's audio ends.",
+            "0,25 giây: nó bắt đầu nghe 0,25 giây sau khi audio mặt sau phát xong.",
         ),
     ),
 )

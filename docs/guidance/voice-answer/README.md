@@ -148,10 +148,10 @@ bands** are indented under **Grade spoken answers** and show only while it is on
 
 #### 1. Listen
 
-Hands-free, listening starts once the card's audio has ended and **Start listening after** (1 s)
-has passed. The time until your first word is your answer's *speed* (step 6). Say nothing for
-**Wait for you to speak** (6 s) and the answer is empty: Again. A pause of **End after a pause
-of** (1.2 s) ends the answer. A pressed recording is not timed.
+Hands-free, listening starts once the card's audio has ended and **Start listening after**
+(0.25 s) has passed. The time until your first word is your answer's *speed* (step 6). Say
+nothing for **Wait for you to speak** (6 s) and the answer is empty: Again. A pause of
+**End after a pause of** (1.0 s) ends the answer. A pressed recording is not timed.
 
 #### 2. Speech to text
 
@@ -318,8 +318,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 ### Answer hands-free
 
 1. **Set Mode to Auto (hands-free).** It listens once the question's audio has finished and
-   **Start listening after** (1 s) has passed, and stops when you pause for **End after a pause
-   of** (1.2 s).
+   **Start listening after** (0.25 s) has passed, and stops when you pause for **End after a
+   pause of** (1.0 s).
 
    ![Voice Answer's page with How recording starts set to Auto (hands-free)](images/07-mode-auto.png)
 2. **Just speak.** The 🎤 reads **Listening…** with a dashed outline. In a noisy room, set
@@ -510,8 +510,8 @@ graded itself.
    have its own (**Note types / cards**).
 2. **Pick how it starts** (**Mode on the answer**, the first row under the switch):
    - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
-     has finished and **Start listening after** (1 s) has passed. A “done” said while the audio
-     still plays does not count.
+     has finished and **Start listening after** (0.25 s) has passed. A “done” said while the
+     audio still plays does not count.
    - *Manual*: press the record shortcut or the 🎤 once on the back; it then listens the same
      way.
 3. **Say “done”.** Only that exact word counts (“Done.”, “okay, done” work; “down” or “dawn” do
@@ -752,7 +752,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 - **Python rules stay on this computer:** a field read by your own **Python** is read the
   **Auto** way on another computer, and its card says so.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
-  audio has finished (and **Start listening after**, 1 s). They help only if you replay the
+  audio has finished (and **Start listening after**, 0.25 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
   listening after**.
 

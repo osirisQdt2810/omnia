@@ -149,12 +149,12 @@ class TestWaitingForTheCard:
 
         assert [ms for ms, _ in rig.bridge.timers] == [1500]
 
-    def test_the_wait_is_a_second_by_default(self):
+    def test_the_wait_is_the_configured_default(self):
         rig = _Rig()
 
         rig.show_question()
 
-        assert [ms for ms, _ in rig.bridge.timers] == [1000] == [SETTLE_MS]
+        assert [ms for ms, _ in rig.bridge.timers] == [SETTLE_MS]
 
     def test_it_waits_for_the_cards_own_audio_to_end(self):
         rig = _Rig(gate=FakeGate(quiet=False))

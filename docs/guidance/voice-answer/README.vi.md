@@ -147,9 +147,9 @@ lời nói ›** và **Các dải điểm** thụt vào dưới **Chấm câu tr
 #### 1. Nghe
 
 Ở chế độ rảnh tay, việc nghe bắt đầu khi audio của thẻ đã phát xong và qua **Bắt đầu nghe sau**
-(1 giây). Thời gian tới từ đầu tiên của bạn là *tốc độ* của câu trả lời (bước 6). Không nói gì
+(0,25 giây). Thời gian tới từ đầu tiên của bạn là *tốc độ* của câu trả lời (bước 6). Không nói gì
 trong **Chờ bạn bắt đầu nói** (6 giây) thì câu trả lời trống: Again. Ngừng nói bằng **Kết thúc sau
-khi ngừng nói** (1,2 giây) thì câu trả lời kết thúc. Bản ghi âm bạn tự nhấn thì không tính giờ.
+khi ngừng nói** (1,0 giây) thì câu trả lời kết thúc. Bản ghi âm bạn tự nhấn thì không tính giờ.
 
 #### 2. Giọng nói thành chữ
 
@@ -316,8 +316,8 @@ Answer Grading đo thêm chính tả.
 ### Trả lời rảnh tay
 
 1. **Đặt Chế độ thành Tự động (rảnh tay).** Nó nghe khi audio của câu hỏi đã phát xong và qua
-   **Bắt đầu nghe sau** (1 giây), và dừng khi bạn ngừng nói lâu hơn **Kết thúc sau khi ngừng nói**
-   (1.2 giây).
+   **Bắt đầu nghe sau** (0,25 giây), và dừng khi bạn ngừng nói lâu hơn **Kết thúc sau khi ngừng
+   nói** (1,0 giây).
 
    ![Trang của Voice Answer với Cách bắt đầu ghi âm là Tự động (rảnh tay)](images/07-mode-auto.vi.png)
 2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành
@@ -506,7 +506,8 @@ chấm.
    (**Note type / thẻ**).
 2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**, hàng đầu tiên dưới công tắc):
    - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
-     xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
+     xong và qua **Bắt đầu nghe sau** (0,25 giây). Nói “done” khi audio còn phát thì không được
+     tính.
    - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
 3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
    không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
@@ -744,8 +745,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
-  (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
-  đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
+  (và sau **Bắt đầu nghe sau**, 0,25 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc
+  nó đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
 
 ## Khi có gì đó không đúng
 

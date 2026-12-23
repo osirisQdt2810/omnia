@@ -18,6 +18,8 @@ from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 
 _SETTINGS = VoiceAnswerSettings()
+#: The back's "Start listening after", as the default settings set it.
+_SETTLE_MS = round(_SETTINGS.done_listen_after_seconds * 1000)
 
 
 def _again(
@@ -121,7 +123,7 @@ class TestHowItListens:
         assert again.language == "en"
         assert again.endpointing.max_speech_ms == 60_000
         assert again.endpointing.start_timeout_ms == REARM_MS
-        assert again.settle_ms == 1000 and again.idle_ms == 300_000
+        assert again.settle_ms == _SETTLE_MS and again.idle_ms == 300_000
 
 
 class TestKeepPractising:

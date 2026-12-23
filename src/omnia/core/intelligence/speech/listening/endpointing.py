@@ -15,7 +15,7 @@ Assistant:
   not taken for the start of an answer. Robust and Neural already tell a voice from noise by its
   colour, steadiness or a model, so they can trust a shorter burst (ADR-122); Standard, loudness
   alone, keeps a longer one to stay sure a click is not a word.
-* **A silence duration** (the learner's *end-of-speech silence*, default 1.2 s): only a pause
+* **A silence duration** (the learner's *end-of-speech silence*, default 1.0 s): only a pause
   that long ends the turn. OpenAI's Realtime API ends a turn after 500 ms of silence, tuned for
   chat, where replies are quick; someone recalling an answer pauses to think, and a pause
   shorter than this is a pause, not the end.
