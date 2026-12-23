@@ -797,36 +797,7 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    llm_feedback: bool = Field(
-        False,
-        per_note_type=True,
-        title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
-        section=_AFTER,
-        description=Help(
-            what=Text(
-                "After each answer, the AI lists the points you covered, the ones you "
-                "missed, and one tip.",
-                "Sau mỗi câu trả lời, AI liệt kê các ý bạn đã nói tới, các ý còn "
-                "thiếu và một mẹo.",
-            ),
-            why=Text(
-                "Learn what a fuller answer would have said.",
-                "Biết một câu trả lời đầy đủ hơn sẽ nói gì.",
-            ),
-            details=Text(
-                "Your transcript and the model answer go to Voice Answer's text "
-                "model, chosen just below once this is on (Omnia's default until you "
-                "pick one).",
-                "Bản chép lời và đáp án mẫu được gửi tới model văn bản của Voice "
-                "Answer, chọn ngay bên dưới khi mục này được bật (mặc định của Omnia "
-                "cho tới khi bạn chọn).",
-            ),
-            watch_out=Text(
-                "Costs one request per answer; never changes the grade.",
-                "Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
-            ),
-        ),
-    )
+    llm_feedback: bool = note_type_fields.LLM_FEEDBACK
 
     # --- Off the form (``_OFF_FORM_FIELDS``).
     # The two settings below are kept for older builds and read as Voice Answer's first
