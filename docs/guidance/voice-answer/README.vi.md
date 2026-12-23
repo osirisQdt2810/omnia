@@ -580,7 +580,7 @@ là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ ti�
 
 Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Một mục được so như một câu trả
 lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
-Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Nói lại khi trả lời sai** hết
+Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Khi trả lời sai: nói lại** hết
 số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
 #### Nghe hỏi mục và nghe đọc lại mục
@@ -678,33 +678,36 @@ làm theo công tắc của nó:
 
 1. **Bật chúng lên.** Trên trang của Voice Answer, trong **Nghe**, ở **Cách bắt đầu ghi âm** →
    **Ở đáp án**, tab **Câu trả lời của bạn**, dưới các hàng đọc kết quả:
-   - **Qua thẻ khi trả lời đúng**: câu trả lời đúng thì qua thẻ ngay, khi câu đọc kết quả và
-     audio của thẻ đã phát xong.
-   - **Nói lại khi trả lời sai**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
-     án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct*, và qua thẻ
-     nếu bật **Qua thẻ khi trả lời đúng**. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng
-     nó sau ngần ấy lần sai; khi tắt thì không giới hạn. **Tiếp tục luyện khi đã nói đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
-     giữ thẻ lại sau khi nói đúng, kể cả khi bật **Qua thẻ khi trả lời đúng**: nói lại đáp án để
-     luyện phát âm, hoặc nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
-     thử tối đa**.
+   - **Khi trả lời đúng: qua thẻ**: câu trả lời đầu tiên đúng thì qua thẻ ngay, khi câu đọc kết
+     quả và audio của thẻ đã phát xong. Khi tắt, thẻ ở lại: **Qua thẻ bằng giọng nói** (hoặc một
+     phím) sẽ qua thẻ.
+   - **Khi trả lời sai: nói lại**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
+     án. Nói sai thì nghe *Not quite* và nó nghe tiếp. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries -->
+     dừng nó sau ngần ấy lần sai; khi tắt thì không giới hạn. Nói đúng thì nghe *Correct*, rồi
+     **Tiếp tục luyện sau khi nói lại đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
+     quyết định: tắt thì thẻ tự qua; bật thì thẻ ở lại và tiếp tục nghe, để bạn nói lại đáp án
+     luyện phát âm, rồi nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
+     thử tối đa**. Quy tắc đầu (đúng: qua thẻ) không ảnh hưởng ở đây. Khi tắt, câu trả lời sai giữ
+     thẻ lại: **Qua thẻ bằng giọng nói** (hoặc một phím) sẽ qua thẻ.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).
 
-   ![Ở đáp án, tab Câu trả lời của bạn: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
+   ![Ở đáp án, tab Câu trả lời của bạn: Khi trả lời đúng: qua thẻ và Khi trả lời sai: nói lại đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
-3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới
-   khi bạn nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
+3. **Đúng:** thẻ tiếp theo đến (khi tắt **Khi trả lời đúng: qua thẻ**, thẻ ở lại cho tới khi bạn
+   qua thẻ bằng giọng nói hoặc một phím). **Sai:** nói lại đáp án cho tới khi nghe *Correct*: rồi
+   thẻ tiếp theo đến (khi bật **Tiếp tục luyện sau khi nói lại đúng**, thẻ ở lại cho tới khi bạn
+   nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng).
 
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.
 
 - **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
 - **Một từ là phương án dự phòng:** khi bật **Nói một từ để qua thẻ**, “done” (hoặc một mục) dùng được mỗi khi không
-  có gì tự qua thẻ: câu đúng khi tắt **Qua thẻ khi trả lời đúng**, câu sai khi tắt **Nói lại khi
-  trả lời sai**, và khi việc nói lại đã xong (đúng mà tắt **Qua thẻ khi trả lời đúng**, hoặc hết
-  số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
+  có gì tự qua thẻ: câu đúng khi tắt **Khi trả lời đúng: qua thẻ**, câu sai khi tắt **Khi trả lời
+  sai: nói lại**, khi đã nói đúng trong lúc luyện, và khi hết số lần thử. Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
   tính): bạn chưa nói đúng,
   nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
@@ -712,7 +715,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   Nếu nó qua thẻ quá sớm, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán tự động: chỉ tự lật*
   để mặt đáp án chỉ do giọng nói quyết định.
 
-**Nói lại khi audio đang phát.** Trên dòng **Nói lại khi trả lời sai**, khi công tắc đang bật,
+**Nói lại khi audio đang phát.** Trên dòng **Khi trả lời sai: nói lại**, khi công tắc đang bật,
 có một ô tick ngay bên trái công tắc: **khi audio đang phát** (mặc định bật)<!-- setting: voice_answer.say_again_overlap -->.
 Khi tick, nó nghe ngay khi mặt sau hiện ra, trong lúc audio của thẻ còn phát; audio không bao
 giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤 hiện ✗ cùng điều đã nghe và được tính
@@ -727,8 +730,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 
 - **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
   khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
-  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Nói lại khi
-  trả lời sai** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
+  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Khi trả lời
+  sai: nói lại** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
   do, và nó nghe sau khi audio phát xong.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất

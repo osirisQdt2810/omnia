@@ -26,7 +26,6 @@ def _again(
     tries: int = 3,
     answer: str = "pounce",
     *,
-    move_on=True,
     done=False,
     practise=False,
     back=None,
@@ -39,33 +38,32 @@ def _again(
         NoHint(HintCard()),
         _SETTINGS,
         tries,
-        move_on=move_on,
         done=back or DoneSetup(enabled=done),
         practise=practise,
     )
 
 
 class TestWhenTheLoopIsOver:
-    """ "done" is the fallback once nothing moves on by itself."""
+    """ "next" is the fallback once the tries run out; a match always ends it by itself."""
 
-    def test_a_match_with_move_on_off_hands_over_to_done(self):
-        outcome = _again(move_on=False, done=True).outcome("Pounce.", "Pounce.")
+    def test_a_match_moves_on_whether_or_not_done_is_on(self):
+        for done in (False, True):
+            outcome = _again(done=done).outcome("Pounce.", "Pounce.")
 
-        assert (outcome.move_on, outcome.then_done, outcome.clip) == (
+            assert (outcome.move_on, outcome.then_done, outcome.stop) == (
+                True,
+                False,
+                False,
+            )
+
+    def test_out_of_tries_with_done_off_the_card_waits(self):
+        outcome = _again(tries=1, done=False).outcome("bounce", "bounce")
+
+        assert (outcome.move_on, outcome.then_done, outcome.stop) == (
+            False,
             False,
             True,
-            CORRECT,
         )
-
-    def test_with_done_off_too_the_card_waits(self):
-        outcome = _again(move_on=False, done=False).outcome("Pounce.", "Pounce.")
-
-        assert (outcome.then_done, outcome.stop) == (False, True)
-
-    def test_a_match_hands_over_to_the_word_done(self):
-        outcome = _again(move_on=False, done=True).outcome("Pounce.", "Pounce.")
-
-        assert outcome.then_word == "done"
 
     def test_out_of_tries_hands_over_to_the_word_next(self):
         outcome = _again(tries=1, done=True).outcome("bounce", "bounce")
@@ -179,19 +177,24 @@ class TestWithItems:
     """Once the loop is over, the words say what the back accepts: its items, "done" only
     while it is accepted."""
 
-    def test_a_match_names_the_items_and_not_done_when_it_is_off(self):
-        again = _again(move_on=False, back=_items_back(word_too=False))
+    def test_practising_names_the_items_and_not_done_when_it_is_off(self):
+        again = _again(practise=True, back=_items_back(word_too=False))
 
         outcome = again.outcome("Pounce.", "Pounce.")
 
-        assert outcome.message == "Right. Say one of: leap, to move on."
+        assert (
+            outcome.message
+            == "Right. Say it again to practise. Say one of: leap, to move on."
+        )
 
-    def test_a_match_names_done_too_while_it_is_on(self):
-        again = _again(move_on=False, back=_items_back(word_too=True))
+    def test_practising_names_done_too_while_it_is_on(self):
+        again = _again(practise=True, back=_items_back(word_too=True))
 
         outcome = again.outcome("Pounce.", "Pounce.")
 
-        assert outcome.message == "Right. Say one of: leap, or “done”, to move on."
+        assert outcome.message == (
+            "Right. Say it again to practise. Say one of: leap, or “done”, to move on."
+        )
 
     def test_out_of_tries_names_the_items_and_next(self):
         again = _again(tries=1, back=_items_back(word_too=False))

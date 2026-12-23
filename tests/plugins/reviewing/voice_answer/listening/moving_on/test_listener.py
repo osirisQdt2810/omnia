@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
@@ -681,34 +683,49 @@ class TestSayItAgainWhenItWasWrong:
         rig.bridge.fire_timers(MEDIA_GRACE_MS)
         assert rig.bridge.default_answers == 1
 
-    def test_a_match_with_move_on_off_falls_back_to_done(self):
-        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+    @pytest.mark.parametrize("move_on_when_right", [False, True])
+    @pytest.mark.parametrize("done_enabled", [False, True])
+    def test_a_match_moves_on_whatever_move_on_when_right_says(
+        self, move_on_when_right, done_enabled
+    ):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True,
+            move_on_when_right=move_on_when_right,
+            done_enabled=done_enabled,
+        )
         rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
         rig.settle()
 
         rig.say()
-
         assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
-        assert rig.bridge.tooltips[-1] == "Right. Say “done” to move on."
-        assert rig.bridge.default_answers == 0
         rig.clip_plays()
-        rig.settle()
-        assert rig.done.phase == LISTENING and rig.done.action == "done"
-        rig.say("Done.")
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+
         assert rig.bridge.default_answers == 1
 
-    def test_a_match_with_move_on_and_done_off_waits(self):
-        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+    @pytest.mark.parametrize("move_on_when_right", [False, True])
+    def test_keep_practising_stays_whatever_move_on_when_right_says(
+        self, move_on_when_right
+    ):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True,
+            say_again_practise=True,
+            move_on_when_right=move_on_when_right,
+            done_enabled=True,
+        )
+        rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
         rig.settle()
 
         rig.say()
+        assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
         rig.clip_plays()
-        rig.bridge.fire_all_timers()
+        rig.settle()
+        assert rig.bridge.default_answers == 0 and rig.done.phase == LISTENING
 
-        assert rig.bridge.tooltips[-1] == "Right. The card waits for you."
-        assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
+        rig.say("Done.")
+        assert rig.bridge.default_answers == 1
 
     def test_out_of_tries_falls_back_to_next(self):
         settings = VoiceAnswerSettings(

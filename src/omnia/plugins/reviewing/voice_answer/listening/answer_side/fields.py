@@ -7,11 +7,11 @@ and per card (``per_note_type=True``).
 
 - Everything the answer side does is the "On the answer" view of the Mode row's switch
   (:data:`VIEWS`, ``view=``, under Listening; the question's rows are its "On the question"
-  view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "Move on
-  when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
+  view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "When
+  the answer is right: move on" (:data:`MOVE_ON_WHEN_RIGHT`), and "When the answer is wrong: say it again"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
   or any item of the fields listed (``done_*``), the fallback.
-- "Say it again when it was wrong" and "Say a word to move on" each carry a tick box on their
+- "When the answer is wrong: say it again" and "Say a word to move on" each carry a tick box on their
   own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
   goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
@@ -143,10 +143,10 @@ ENABLED = Field(
                 "từ chúng.",
             ),
             Text(
-                "Not after a right answer while Move on when it was right is on, nor "
-                "after a wrong one while Say it again when it was wrong is on.",
-                "Không dùng sau câu trả lời đúng khi bật Qua thẻ khi trả lời đúng, cũng "
-                "không dùng sau câu sai khi bật Nói lại khi trả lời sai.",
+                "Not after a right answer while When the answer is right: move on is on, "
+                "nor after a wrong one while When the answer is wrong: say it again is on.",
+                "Không dùng sau câu trả lời đúng khi bật Khi trả lời đúng: qua thẻ, cũng "
+                "không dùng sau câu sai khi bật Khi trả lời sai: nói lại.",
             ),
         ),
     ),
@@ -603,9 +603,9 @@ ANSWER_BY = Field(
             ),
         ),
         watch_out=Text(
-            "Keyboard never opens the microphone on the back; the question and Say it again "
-            "when it was wrong still listen.",
-            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Nói lại khi trả lời sai "
+            "Keyboard never opens the microphone on the back; the question and When the "
+            "answer is wrong: say it again still listen.",
+            "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Khi trả lời sai: nói lại "
             "vẫn nghe như cũ.",
         ),
     ),
@@ -766,12 +766,12 @@ IDLE_MINUTES = Field(
         ),
     ),
 )
-#: "Move on when it was right", "Say it again when it was wrong" and its tries: what the
-#: back does after the spoken verdict (TODO 48).
+#: "When the answer is right: move on", "When the answer is wrong: say it again" and its
+#: tries: what the back does after the spoken verdict (TODO 48).
 MOVE_ON_WHEN_RIGHT = Field(
     False,
     per_note_type=True,
-    title=Text("Move on when it was right", "Qua thẻ khi trả lời đúng"),
+    title=Text("When the answer is right: move on", "Khi trả lời đúng: qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     description=Help(
@@ -809,15 +809,19 @@ MOVE_ON_WHEN_RIGHT = Field(
             ),
         ),
         watch_out=Text(
-            "While it is on, “done” is not listened for after a right answer.",
-            "Khi bật, sau câu trả lời đúng sẽ không nghe “done”.",
+            "Off, the card stays after a right answer: Move on by voice (“done” or an "
+            "item) or a key moves it on. On, “done” is not listened for after a right "
+            "answer.",
+            "Khi tắt, thẻ ở lại sau câu trả lời đúng: Qua thẻ bằng giọng nói (“done” hoặc "
+            "một mục) hoặc một phím sẽ qua thẻ. Khi bật, sau câu trả lời đúng sẽ không nghe "
+            "“done”.",
         ),
     ),
 )
 SAY_AGAIN = Field(
     False,
     per_note_type=True,
-    title=Text("Say it again when it was wrong", "Nói lại khi trả lời sai"),
+    title=Text("When the answer is wrong: say it again", "Khi trả lời sai: nói lại"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     companion="say_again_overlap",
@@ -851,8 +855,16 @@ SAY_AGAIN = Field(
                 "Giữa các lần thử chỉ đọc câu ngắn; audio của thẻ không phát lại.",
             ),
             Text(
-                "After the last try the card waits for a key or Auto Flip.",
-                "Sau lần thử cuối, thẻ chờ bạn nhấn phím hoặc Auto Flip.",
+                "Said right, the card moves on by itself, whatever When the answer is right: "
+                "move on says; Keep practising after saying it right keeps it instead.",
+                "Nói lại đúng thì thẻ tự qua, dù Khi trả lời đúng: qua thẻ bật hay tắt; Tiếp "
+                "tục luyện sau khi nói lại đúng thì giữ thẻ lại.",
+            ),
+            Text(
+                "After the last try the card stays: Move on by voice, a key or Auto Flip "
+                "moves it on.",
+                "Sau lần thử cuối, thẻ ở lại: Qua thẻ bằng giọng nói, một phím hoặc Auto Flip "
+                "sẽ qua thẻ.",
             ),
         ),
         watch_out=Text(
@@ -936,16 +948,20 @@ SAY_AGAIN_TRIES = Field(
 SAY_AGAIN_PRACTISE = Field(
     False,
     per_note_type=True,
-    title=Text("Keep practising when it is right", "Tiếp tục luyện khi đã nói đúng"),
+    title=Text(
+        "Keep practising after saying it right", "Tiếp tục luyện sau khi nói lại đúng"
+    ),
     section=LISTENING,
     view=ON_THE_ANSWER,
     requires="say_again_when_wrong",
     description=Help(
         what=Text(
-            "Once you say it right, the card does not move on: say the answer again to "
-            "practise its pronunciation, or say “done” to move on.",
-            "Khi bạn đã nói đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
-            "hoặc nói “done” để qua thẻ.",
+            "Once you say it again right, the card does not move on: say the answer again "
+            "to practise its pronunciation, or say “done” (or an item) to move on. Off, "
+            "the card moves on by itself once you say it right.",
+            "Khi bạn đã nói lại đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
+            "hoặc nói “done” (hoặc một mục) để qua thẻ. Khi tắt, thẻ tự qua khi bạn nói lại "
+            "đúng.",
         ),
         why=Text(
             "Repeat a word you just got wrong until it sounds right, then go on when you "
@@ -959,10 +975,10 @@ SAY_AGAIN_PRACTISE = Field(
             "“Correct”; “done”: thẻ tiếp theo.",
         ),
         details=Text(
-            "Tries at most counts only the misses before the first right one; Auto Flip "
-            "waits while you practise.",
-            "Số lần thử tối đa chỉ tính các lần sai trước lần đúng đầu tiên; Auto Flip "
-            "chờ trong lúc bạn luyện.",
+            "It does not depend on When the answer is right: move on. Tries at most counts "
+            "only the misses before the first right one; Auto Flip waits while you practise.",
+            "Nó không phụ thuộc Khi trả lời đúng: qua thẻ. Số lần thử tối đa chỉ tính các "
+            "lần sai trước lần đúng đầu tiên; Auto Flip chờ trong lúc bạn luyện.",
         ),
     ),
 )

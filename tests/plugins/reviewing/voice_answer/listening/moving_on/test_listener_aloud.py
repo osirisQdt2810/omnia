@@ -335,19 +335,19 @@ class TestAskForAnItemAloud:
 
         assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
 
-    def test_after_saying_it_again_the_items_are_asked_for_once(self):
+    def test_out_of_tries_the_items_are_asked_for_once(self):
         rig = _Rig(
             **_ASK,
             first="brief",
             say_again_when_wrong=True,
-            say_again_practise=False,
+            say_again_tries=1,
         )
         rig.show_answer()
         # Saying the answer again is not asked for: the verdict's clip said it.
         assert rig.run() == [("wait", SETTLE_MS), ("listen",)]
 
-        rig.say("brave")  # right: "Correct", then the items move on from now on
-        assert _verdict(rig.run()) == CORRECT
+        rig.say("bold")  # the last try missed: the items move on from now on
+        assert _verdict(rig.run()) == INCORRECT
         assert rig.timeline[1:] == [
             ("wait", 500),
             ("play", "prompt.mp3"),

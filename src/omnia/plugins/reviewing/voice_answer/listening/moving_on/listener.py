@@ -4,13 +4,13 @@ When a back is shown, :class:`BackListener` asks the card's :class:`~..answer_si
 after the first answer's spoken verdict (today's
 :class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`):
 
-* **move on** (right, with "Move on when it was right"): once ALL of the back's own audio has
+* **move on** (right, with "When the answer is right: move on"): once ALL of the back's own audio has
   ended (the verdict said, the card's audio played), the card is answered at once;
-* **say it again** (wrong or nothing heard, with "Say it again when it was wrong"): it listens
-  for the answer again (:class:`~..answer_side.again.SayAgain`), "Not quite" after a miss and again, until
-  it is right ("Correct", then the card moves on when "Move on when it was right" is on) or the
-  tries run out; a loop over with nothing moving on by itself falls back to "done" ("next"
-  once the tries ran out) when "Say a word to move on" is on, else the card waits;
+* **say it again** (wrong or nothing heard, with "When the answer is wrong: say it again"): it
+  listens for the answer again (:class:`~..answer_side.again.SayAgain`), "Not quite" after a
+  miss and again, until it is right ("Correct", then the card moves on, or with "Keep
+  practising after saying it right" it keeps listening until "done") or the tries run out,
+  which falls back to "next" when "Say a word to move on" is on, else the card waits;
 * **"done"** (any other card, with "Say a word to move on"): a take that says the word "done"
   (:class:`~..answer_side.DoneSetup`), or any item of the note's fields listed in "Fields whose items
   move on" (read with the core :class:`~omnia.core.language.notes.items.ItemReader`), moves on;
@@ -63,7 +63,7 @@ pause, and only then moves on, with Auto Flip held meanwhile. A press while it s
 clip and listens at once.
 
 **Listening while the back's audio plays** (TODO 77): with "while the audio plays" ticked on
-"Say it again when it was wrong" (on by default) or on "Say a word to move on" (off), and this
+"When the answer is wrong: say it again" (on by default) or on "Say a word to move on" (off), and this
 computer's sound going to headphones the microphone cannot hear (``private_output``, read as
 each back is shown; never by filtering what was heard), that listen starts as the back shows,
 over its audio, which is never stopped or cut, and nothing of Omnia's is said over it. While

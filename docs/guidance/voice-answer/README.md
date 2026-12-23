@@ -590,8 +590,8 @@ words, *The answer is “fearless”* and the next card.
 
 Saying any item of any listed field moves on. An item is matched as a short answer is: a
 compound said joined or apart (*well known*, *well-known*) and a small slip still count. A
-note whose fields are blank has no items: it listens for “done”. After **Say it again when it
-was wrong** runs out of tries, an item or *“next”* moves on.
+note whose fields are blank has no items: it listens for “done”. After **When the answer is
+wrong: say it again** runs out of tries, an item or *“next”* moves on.
 
 #### Hear the items asked for and said back
 
@@ -641,7 +641,7 @@ the bar letter by letter against the closest item, as Anki shows a typed answer 
 wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
 when the result is said aloud, and the bar empties for another try. While you type, Space, Enter
 and the digits stay in the bar; **Esc** hands them back to Anki, and a click on the bar takes
-them again. **Say it again when it was wrong** still listens.
+them again. **When the answer is wrong: say it again** still listens.
 
 ### Hear the verdict when the answer shows
 
@@ -690,33 +690,36 @@ switch says:
 
 1. **Switch them on.** On Voice Answer's page, under **Listening**, in **How recording starts** →
    **On the answer**, on the **Your answer** tab, under the verdict's rows:
-   - **Move on when it was right**: a right answer moves on at once, once the verdict and the
-     card's own audio have played.
-   - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
-     again. A miss says *Not quite* and listens again; a match says *Correct*, and moves on when
-     **Move on when it was right** is on. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after
-     that many misses; switched off, there is no limit. **Keep practising when it is right** (off by default)<!-- setting: voice_answer.say_again_practise -->
-     keeps the card after a match, even with **Move on when it was right** on: say the answer
-     again to practise its pronunciation, or *“done”* to move on. Misses after that match are not
-     counted in **Tries at most**.
+   - **When the answer is right: move on**: a right first answer moves on at once, once the
+     verdict and the card's own audio have played. Off, the card stays: **Move on by voice** (or
+     a key) moves it on.
+   - **When the answer is wrong: say it again**: after a wrong answer, or none, it listens for the
+     answer again. A miss says *Not quite* and listens again. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries -->
+     stops it after that many misses; switched off, there is no limit. A match says *Correct*,
+     then **Keep practising after saying it right** (off by default)<!-- setting: voice_answer.say_again_practise -->
+     decides: off, the card moves on by itself; on, the card stays and keeps listening, so you
+     can say the answer again to practise its pronunciation, then *“done”* to move on. Misses
+     after that match are not counted in **Tries at most**. The first rule (right: move on) has
+     no say here. Off, a wrong answer keeps the card: **Move on by voice** (or a key) moves it on.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
 
-   ![On the answer, the Your answer tab: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
+   ![On the answer, the Your answer tab: When the answer is right: move on and When the answer is wrong: say it again on, Tries at most 3](images/14-move-on.png)
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
-3. **Right:** the next card comes (with **Keep practising when it is right** on, the card stays
-   until you say *“done”*, or one of the note's words when its note type lists them). **Wrong:** say the answer again until you hear *Correct*.
+3. **Right:** the next card comes (with **When the answer is right: move on** off, the card stays
+   until you move on by voice or a key). **Wrong:** say the answer again until you hear *Correct*:
+   then the next card comes (with **Keep practising after saying it right** on, the card stays
+   until you say *“done”*, or one of the note's words when its note type lists them).
 
 Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
 audio. You say *pounce*: *Correct*, and the next card.
 
 - **The grade is your first answer's:** moving on is Enter; saying it again is practice.
 - **A word is the fallback:** with **Say a word to move on** on, “done” (or an item) works whenever nothing moves
-  on by itself: a right answer with **Move on when it was right** off, a wrong one with **Say it
-  again when it was wrong** off, and once saying it again is over (matched with **Move on when it
-  was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*
+  on by itself: a right answer with **When the answer is right: move on** off, a wrong one with
+  **When the answer is wrong: say it again** off, a match while practising, and out of tries. Out of tries, the word is *“next”* instead of *“done”*
   (an item still counts): the answer was not got, so you skip on. Otherwise the card waits for
   a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
@@ -724,7 +727,7 @@ audio. You say *pounce*: *Correct*, and the next card.
   If it moves on too soon, lengthen its answer time or use *Semi-auto: flip only* to leave the
   answer side to your voice.
 
-**Say it again while the audio plays.** On the **Say it again when it was wrong** row, a tick
+**Say it again while the audio plays.** On the **When the answer is wrong: say it again** row, a tick
 box sits just left of the switch while the switch is on: **while the audio plays**
 (on by default)<!-- setting: voice_answer.say_again_overlap -->. Ticked, it listens as soon as the back
 shows, while the card's audio still plays; the audio is never stopped, and nothing is said over
@@ -741,7 +744,7 @@ sound goes to speakers: then it listens after the audio, as before.
 - **Listening while the audio plays needs headphones:** with speakers the microphone would hear
   the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
   microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.
-  Otherwise the box under **Say it again when it was wrong** and the **Listen while the card's
+  Otherwise the box under **When the answer is wrong: say it again** and the **Listen while the card's
   audio plays** switch are greyed and say why, and it listens after the audio.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to

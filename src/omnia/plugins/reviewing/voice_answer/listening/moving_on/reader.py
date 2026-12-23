@@ -153,7 +153,6 @@ class BackReader:
             self._card.hint(card),
             settings,
             plan.tries,
-            move_on=plan.when_right,
             done=self._done,
             practise=plan.practise,
         )
