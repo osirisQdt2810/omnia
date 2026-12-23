@@ -1547,6 +1547,24 @@ class TestTheSpokenVerdictWiring:
 
         assert "__omniaMediaWatch.hold(" not in plugin._answer_js(env.bridge.card)
 
+    def test_what_is_held_goes_before_the_next_question_is_drawn(
+        self, env, monkeypatch
+    ):
+        """The answer side's held plays are dropped as the next question is about to show,
+        never after: its own template's plays (a detached ``new Audio()`` too) are not.
+        """
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        env.enable(say_verdict=True)
+        self._back(env)
+        cancel = "window.__omniaMediaWatch.cancel();"
+
+        env.hooks.reviewer_will_play_question_sounds.fire(env.bridge.card, [])
+        dropped = sum(cancel in js for js in env.evals)
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+
+        assert dropped == 1
+        assert sum(cancel in js for js in env.evals) == 1
+
     def test_disable_takes_the_hook_away(self, env, monkeypatch):
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         plugin = env.enable(say_verdict=True)

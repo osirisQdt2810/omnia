@@ -21,9 +21,10 @@ A template that plays its OWN audio through JS (``#dynPlayer.play()`` a beat aft
 drawn) never goes through ``av_player``, so it would talk over the verdict. While the verdict
 and its pause are queued, :meth:`answer_js` holds the page's ``play()`` calls (the shared media
 watcher's hold, :class:`~omnia.core.reviewer.media_watch.MediaWatch`); once both have ended,
-``clip_ended`` releases them in order. On a new side, or when the reviewer closes, ``reset`` drops
-them unplayed (a template's own play a beat after its side is drawn comes after that and is not
-held); the hold also lets go by itself after the verdict, the pause and :data:`HOLD_SPARE_S`.
+``clip_ended`` releases them in order. When the next question is about to show, or the reviewer
+closes, ``reset`` drops them unplayed: before the new side is drawn, so whatever that side's
+template asks for (a detached ``new Audio()`` too) comes after it and is never dropped with them;
+the hold also lets go by itself after the verdict, the pause and :data:`HOLD_SPARE_S`.
 
 Right after a take on a Bluetooth headset that is switching back (the Bluetooth headset setting's
 Wait for the switch), the silence that holds Anki's next clips
@@ -133,7 +134,8 @@ class VerdictAnnouncer:
         return [
             ("reviewer_will_play_answer_sounds", self.answer_sounds),
             ("reviewer_did_show_answer", self.restore),
-            ("reviewer_did_show_question", self.reset),
+            # Before the next question is drawn: only the side before's held plays are dropped.
+            ("reviewer_will_play_question_sounds", self.reset),
             ("reviewer_will_end", self.reset),
             ("av_player_did_end_playing", self.clip_ended),
             ("webview_did_receive_js_message", self.on_js_message),
@@ -193,8 +195,9 @@ class VerdictAnnouncer:
             self._pending = None
 
     def reset(self, *_args: Any) -> None:
-        """A new side is on screen: nothing from a previous sequence is still ahead of a click,
-        and what the template asked for on the side before is dropped, never played here.
+        """A new side is about to show: nothing from a previous sequence is still ahead of a
+        click, and what the template asked for on the side before is dropped, never played
+        here.
         """
         self._queued = []
         self._card = None

@@ -36,7 +36,8 @@
  *     pause) is not talked over by the card's own audio. An element that starts by itself
  *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
  *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
- *     (a new side is on screen, or the reviewer closes) drops what is held without playing it.
+ *     (a new side is about to be drawn, or the reviewer closes) drops what is held without
+ *     playing it.
  */
 (function (plugin) {
   "use strict";
@@ -194,7 +195,8 @@
         held.start();
       });
     };
-    // A new side is on screen, or the reviewer is closing: what was held never starts.
+    // A new side is about to be drawn, or the reviewer is closing: what was held never starts.
+    // Asked before the new side is drawn, so none of that side's own plays is among them.
     W.cancel = function () {
       unhold().forEach(function (held) {
         held.drop();
