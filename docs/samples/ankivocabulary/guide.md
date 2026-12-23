@@ -57,13 +57,13 @@ You learn the word *resilient*:
    box is hidden. Click one: Answer Grading grades it, right is Good (Hard if slower than 10
    seconds), wrong is Again, and the card turns over.
 
-   ![mean2word as a choice: four words, the typing box hidden](images/04-mean2word-choice.png)
+   ![mean2word as a choice: the definition with its Vietnamese below it, four words, the typing box hidden](images/04-mean2word-choice.png)
 5. **mean2word, a few reviews later: fill in the hint.** The word shows with letters hidden in a
    style Memory Stages picks each time, such as `r e _ i _ _ e _ t`. Type the whole word.
    **Answer Grading** grades the share of letters right, less the hint's **Help deduction** (5% for
    fill blanks).
 
-   ![mean2word as a cue: the hint below the typing box](images/05-mean2word-cue.png)
+   ![mean2word as a cue: the definition with its Vietnamese below it, the hint below the typing box](images/05-mean2word-cue.png)
 6. **mean2word, once it holds: type it.** From 7 days' stability and 85% recall, no hint. Type the word, press
    Enter: Good from **Pass mark** (70% by default)<!-- setting: answer_grading.threshold -->, Hard below. *resilent* has 8 of 9 letters: 89%, Good.
 
@@ -72,7 +72,7 @@ You learn the word *resilient*:
    the word hidden: *Children are often more r_ _ _ _ _ _ _t to change than adults.* The **Definition**
    button plays Example 1 then.
 
-   ![mean2word from Example 1, the word hidden, and the box](images/07-mean2word-swap.png)
+   ![mean2word from Example 1, the word hidden, the Vietnamese below it, and the box](images/07-mean2word-swap.png)
 8. **wordweb: recall from a hint.** It stays [suspended](../../guidance/glossary/README.md#suspended)
    until mean2word is secure. The front plays the definition; each blank shows its first letter
    and the Vietnamese gloss. Recall the word silently (click a blank to see it), then grade yourself.

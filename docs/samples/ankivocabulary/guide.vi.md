@@ -57,12 +57,12 @@ Bạn học từ *resilient*:
    chưa chắc, bốn từ lấy từ **Word (quiz)** hiện bên dưới và ô gõ bị ẩn. Bấm một từ: đúng là Good,
    sai là Again (Answer Grading chấm; đúng mà chậm hơn 10 giây là Hard), và thẻ được lật.
 
-   ![mean2word dạng choice: bốn từ, ô gõ bị ẩn](images/04-mean2word-choice.vi.png)
+   ![mean2word dạng choice: định nghĩa với nghĩa tiếng Việt bên dưới, bốn từ, ô gõ bị ẩn](images/04-mean2word-choice.vi.png)
 5. **mean2word, vài lượt sau: điền theo gợi ý.** Từ hiện ra với vài chữ bị che theo một kiểu
    Memory Stages chọn mỗi lần, như `r e _ i _ _ e _ t`. Gõ cả từ. **Answer Grading** chấm theo
    phần chữ đúng, trừ **Trừ điểm trợ giúp** của gợi ý (5% với điền chỗ trống).
 
-   ![mean2word dạng cue: gợi ý phía dưới ô gõ](images/05-mean2word-cue.vi.png)
+   ![mean2word dạng cue: định nghĩa với nghĩa tiếng Việt bên dưới, gợi ý phía dưới ô gõ](images/05-mean2word-cue.vi.png)
 6. **mean2word, khi đã nhớ: tự gõ.** Từ stability 7 ngày và khả năng nhớ 85%, không có gợi ý. Gõ từ rồi Enter: Good từ
    **Mốc đạt** (mặc định 70%)<!-- setting: answer_grading.threshold -->, Hard nếu thấp hơn. *resilent* đúng 8 trên 9 chữ: 89%, Good.
 
@@ -71,7 +71,7 @@ Bạn học từ *resilient*:
    *Children are often more r_ _ _ _ _ _ _t to change than adults.* Nút **Definition** lúc đó phát
    Example 1.
 
-   ![mean2word từ Example 1, từ bị che, và ô gõ](images/07-mean2word-swap.vi.png)
+   ![mean2word từ Example 1, từ bị che, nghĩa tiếng Việt bên dưới, và ô gõ](images/07-mean2word-swap.vi.png)
 8. **wordweb: nhớ lại theo gợi ý.** Nó [tạm hoãn](../../guidance/glossary/README.vi.md#tạm-hoãn)
    tới khi mean2word đã vững. Mặt trước phát định nghĩa; mỗi ô trống hiện chữ cái đầu và nghĩa
    tiếng Việt. Nhớ thầm từ đó (bấm vào ô để xem), rồi tự chấm.
