@@ -137,12 +137,12 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” and the listed items count, matched EXACTLY (case "
-                "and punctuation aside), never by Answer match; nothing is graded from "
-                "them.",
-                "Chỉ từ “done” và các mục đã liệt kê được tính, so khớp CHÍNH XÁC (bỏ qua "
-                "hoa thường và dấu câu), không dùng Answer match; không có gì được chấm "
-                "từ chúng.",
+                "Only the word “done” and the listed items count, each matched like a short "
+                "answer by Answer match (its strategy and Word match); nothing is graded "
+                "from them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được so như một "
+                "đáp án ngắn bằng So khớp đáp án (cách so và Khớp từ); không có gì được "
+                "chấm từ chúng.",
             ),
             Text(
                 "Not after a right answer while When the answer is right: move on is on, "

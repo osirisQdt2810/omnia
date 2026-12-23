@@ -24,19 +24,19 @@ TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
 _SHORT_USES = Text(
     "The spoken grade (Grade spoken answers), the “Correct” / “Not quite” verdict, Say it "
     "again's right or wrong and its tries, the early accept at a pause, and the answer "
-    "panel's lines. Not the items on the back: those are always matched exactly.",
+    "panel's lines, and the items on the back (Say a word to move on).",
     "Điểm câu trả lời nói (Chấm câu trả lời nói), kết quả “Correct” / “Not quite”, đúng "
     "hay sai và số lần thử của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng ở "
-    "khung câu trả lời. Không dùng cho các mục ở mặt sau: chúng luôn được so chính xác.",
+    "khung câu trả lời, và các mục ở mặt sau (Nói một từ để qua thẻ).",
 )
 #: What the key-phrase rows are for (a card with key phrases).
 _PHRASE_USES = Text(
     "The spoken grade (the share of phrases said), the “Correct” / “Not quite” verdict, Say "
     "it again's right or wrong, the early accept at a pause, and the panel's phrase lines. "
-    "Not the items on the back: those are always matched exactly.",
+    "Items on the back are matched by the short-answer rows, one item at a time.",
     "Điểm câu trả lời nói (tỉ lệ cụm đã nói), kết quả “Correct” / “Not quite”, đúng hay sai "
     "của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng cụm từ ở khung câu trả lời. "
-    "Không dùng cho các mục ở mặt sau: chúng luôn được so chính xác.",
+    "Các mục ở mặt sau được so bằng các dòng đáp án ngắn, từng mục một.",
 )
 STRATEGY_HELP = Help(
     what=Text(
