@@ -7,6 +7,7 @@ import types
 from omnia.core.system.anki_compat import (
     card_note_fields,
     escape_search_term,
+    find_note_ids,
     note_field_rows,
     note_stamps,
     note_type_field_values,
@@ -50,6 +51,24 @@ class TestEscapeSearchTerm:
     def test_escapes_backslash_before_quote(self):
         # Backslash is escaped FIRST, so the quote's own escape backslash isn't re-doubled.
         assert escape_search_term('a\\"b') == 'a\\\\\\"b'
+
+
+class TestFindNoteIds:
+    """A search is a string, or a ``SearchNode`` Anki writes out itself (so Anki escapes it)."""
+
+    def test_a_search_string_is_run_as_it_is(self):
+        col = _FakeCollection([3, 1])
+
+        assert find_note_ids('note:"Basic"', col=col) == [3, 1]
+        assert col.queries == ['note:"Basic"']
+
+    def test_a_search_node_is_written_out_by_anki_first(self):
+        col = _FakeCollection([3])
+        col.build_search_string = lambda node: f"written {node.literal_text}"
+        node = types.SimpleNamespace(literal_text='say "hi"')
+
+        assert find_note_ids(node, col=col) == [3]
+        assert col.queries == ['written say "hi"']
 
 
 class TestRandomNoteOfType:

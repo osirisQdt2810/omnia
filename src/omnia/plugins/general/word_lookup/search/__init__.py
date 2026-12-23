@@ -18,7 +18,7 @@ collection. So the rules here are generic and ordering-driven (:class:`FieldTria
   offer generating it — that is the field most worth generating);
 * fields that are only media become compact badges rather than walls of markup.
 
-- ``query``: :class:`LookupQuery`, the Anki search a lookup runs.
+- ``query``: :class:`LookupQuery` and :class:`LookupScope`, what a lookup searches for.
 - ``field_text``: :class:`FieldText`, one field's markup read as text and media.
 - ``result``: :class:`LookupField`, :class:`LookupCard`, :class:`LookupResult`.
 - ``field_triage``: :class:`FieldTriage`, the title and the fields worth showing.
@@ -35,7 +35,7 @@ from omnia.plugins.general.word_lookup.search.field_text import (
     FieldText,
 )
 from omnia.plugins.general.word_lookup.search.field_triage import FieldTriage
-from omnia.plugins.general.word_lookup.search.query import LookupQuery
+from omnia.plugins.general.word_lookup.search.query import LookupQuery, LookupScope
 from omnia.plugins.general.word_lookup.search.result import (
     DEFAULT_MAX_CHARS,
     LookupCard,
@@ -55,4 +55,5 @@ __all__ = [
     "LookupField",
     "LookupQuery",
     "LookupResult",
+    "LookupScope",
 ]
