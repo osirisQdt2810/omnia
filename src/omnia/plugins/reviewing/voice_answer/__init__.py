@@ -126,6 +126,7 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListene
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintAvailability,
+    SpeechCatalogs,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
     WHICH_MODELS_ANCHOR,
@@ -494,6 +495,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         closed = self._headset.mic_closed
         recorder = MicRecorder(device=lambda: self._microphone.name, on_close=closed)
         hint_aids = HintAids.of(lambda: ctx.providers, settings)
+        # So a By-words take is scored by default from the start (TODO 71).
+        SpeechCatalogs(lambda: ctx.providers, self._bridge).read(hint_aids, every)
         self._check = PronunciationCheck(
             settings,
             bridge=self._bridge,
