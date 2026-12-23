@@ -6053,3 +6053,31 @@ The switch is observable, so waiting exactly as long as it lasts beats guessing 
 
 ### Alternatives considered
 - Keep the fixed wait as a setting: rejected — measured wrong by 1.5 s on the learner's headset, and not something a learner can tune.
+
+## ADR-134: A switch may carry one inline tick box (`companion`); listening over the card's audio is gated on headphones, decided up front
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+### Context
+TODO 77: on the back of a card, "Say it again when it was wrong" should listen while the back's own audio plays, so a learner who knows the answer need not wait. Two things were missing. (1) A place for the choice: the learner wanted no new settings row, but a tick box on the existing toggle's row, shown only while the toggle is on, with its own ⓘ, on the feature's page and the per-note-type form alike. The form could put a *number* on another row (`inline_with`), not a bool. (2) Safety: a microphone that hears the speakers would take the card's own audio for an answer; filtering transcripts against the card's text is fragile and fails on a near-match.
+
+### Decision
+- **Form:** `Field(..., companion="<bool key>")` on a switch. The payload folds the bool into its switch's row (`companion`, control `tick`, `requires` = the switch whatever it declares); the page draws it just before the switch with its own words and ⓘ (outside the label, so opening the ⓘ ticks nothing), hidden while the switch is off (the same `linkRequires` path as inline numbers), saved under its own key through the row's `extra`. Its `status_from` line greys it (`unavailable`) and shows the reason under the row; it stays tickable, because the value is per note type and synced while the gate is per machine. A note type's row owns its companion (reset, the changed mark). A declaration that does not resolve keeps both rows, as `inline_with` does.
+- **Gate:** listening over the audio runs only when the microphone cannot hear what plays and opening it switches nothing, read from the devices as each back is shown: `core/intelligence/speech/audio/headset/headphones.Headphones` (pure) decides the output's kind (the Mac's data source `hdpn`/`ispk`, worn or speaker names, Bluetooth transport or `bluez_` id, built-in/HDMI/DisplayPort transport) and the blocker (headphones AND (another microphone OR the microphone kept open)); `HeadsetProbe.listen_over` reads it; the feature asks through `HeadsetSession.private_output`. Speakers, an unknown output, unreadable devices, or one Bluetooth headset opened per take: no overlap, the side waits for its audio as before. Never transcript filtering.
+- **Behaviour:** while the audio plays nothing of the feature's is said; a take that ends the listen defers what follows to the audio's end; a listen that heard nothing stands down at the audio's end so the back continues exactly as without the overlap.
+
+### Rationale
+The tick box keeps a sub-choice beside the switch it qualifies, the way the learner reads it, and the capability is generic so other rows can reuse it. Deciding from the devices is predictable and testable; a wrong "headphones" costs a listen that hears the card, so anything not known to be headphones is treated as speakers.
+
+### Consequences
+- (+) One declaration draws the same tick box on the feature's page and every note type's form; view mode, hiding with the parent and Save need nothing new.
+- (+) No transcript heuristics; the card's audio is never touched.
+- (−) Windows and Linux tell headphones by device names only; a Bluetooth speaker not named a speaker reads as headphones.
+- (−) A greyed box still ticks, which can look odd; the reason line says why it does not act here.
+
+### Alternatives considered
+- A new row under the switch: rejected by the learner (one more row for a qualifier of the one above).
+- Reusing `inline_with` for a bool: rejected — it draws typed numbers with a joiner and chains; a tick box has its own words and ⓘ.
+- Filtering what was heard against the card's text: rejected — fragile, and wrong exactly when the learner says the answer the card is saying.
+
