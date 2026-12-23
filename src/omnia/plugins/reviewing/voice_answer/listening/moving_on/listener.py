@@ -151,7 +151,10 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips, Step
-from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import PAUSE
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
+    ASK_AFTER_MS,
+    PAUSE,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.reader import (
     BackReader,
 )
@@ -527,6 +530,11 @@ class BackListener:
         """
         self._speaker.quiet()
         if self._phase == WAITING:
+            if self._steps and self._steps[0].kind != PAUSE:
+                # The pause before what is said next ran before the audio began (a template
+                # plays a moment after its side shows, or between its clips): it runs again
+                # from the audio's end, so nothing is said over the clip that follows.
+                self._steps.insert(0, Step(PAUSE, ASK_AFTER_MS))
             self._settle(self._take)
         elif self._phase == LISTENING and self._overlaps() and self._here():
             self._takes.discard()
