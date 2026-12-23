@@ -26,8 +26,8 @@ docstrings, scanned for three shapes —
   at none of them and is correctly reported dangling, not waved through because *some* package
   named ``domain`` happens to still exist elsewhere in the tree); only once that fails is it
   matched loosely as a suffix of any real module's dotted name, for the cross-package references
-  that style is also used for (``memory_stage.overlay.spec`` written in
-  ``library/catalog/declarations.py``, nowhere near ``memory_stage`` itself). A short,
+  that style is also used for (``smart_notes.toolbox.user.naming`` written in
+  ``library/install/smart_notes_entry.py``, nowhere near ``smart_notes`` itself). A short,
   finite list of first words (``self``, ``window``, …) is never a reference at all — a local
   variable, a JS global, a Qt/Anki API entry point — and is skipped before either check runs.
 
