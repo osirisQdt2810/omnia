@@ -128,6 +128,15 @@ class AcousticCheck(RecognitionHint):
         self, stt: STTProvider, audio: bytes, *, language: str = ""
     ) -> Hearing:
         heard = stt.transcribe(audio, mime="audio/wav", language=language)
+        return self.recheck(heard, audio, language=language)
+
+    def recheck(
+        self, heard: Transcript, audio: bytes, *, language: str = ""
+    ) -> Hearing:
+        """``heard``, a take of ``audio`` already written down, weighed against the answer:
+        the answer in its place when the audio fits it well enough, else ``heard`` with a line
+        saying why it stays. Blocking: off the Qt thread. The back's items reuse it on the one
+        item a take was closest to (TODO 88)."""
         candidates = AcousticCandidates(
             heard.text,
             self.card.answers,

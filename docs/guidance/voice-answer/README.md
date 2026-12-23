@@ -588,8 +588,10 @@ Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Sy
 say *happy*: *Not one of them — heard: “happy”*, and it listens again; after three such
 words, *The answer is “fearless”* and the next card.
 
-Saying any item of any listed field moves on. An item is matched as a short answer is: a
-compound said joined or apart (*well known*, *well-known*) and a small slip still count. A
+Saying any item of any listed field moves on. What you said is matched against every item by
+**Answer match**; the closest item is then weighed by the **Acoustic check** when it is on
+(*ban* written *Bang* moves on when your sounds fit *ban*; *bang* stays *Bang*), and **Answer
+match** decides: a compound joined or apart (*well known*, *well-known*) and a small slip count. A
 note whose fields are blank has no items: it listens for “done”. After **When the answer is
 wrong: say it again** runs out of tries, an item or *“next”* moves on.
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import DONE
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
@@ -89,6 +90,10 @@ class Cue(Protocol):
     def short(self) -> bool:
         """Whether what it waits to hear is short (a word or a short answer): only then may a
         take end at a short pause, once what it heard so far is accepted."""
+
+    def hear(self, stt: STTProvider, audio: bytes) -> Transcript:
+        """A spoken take written down by ``stt`` as this cue hears it (blocking: off the Qt
+        thread)."""
 
     def accepts(self, text: str) -> bool:
         """Whether a take that heard ``text`` moves on or is right, so it may end at once.

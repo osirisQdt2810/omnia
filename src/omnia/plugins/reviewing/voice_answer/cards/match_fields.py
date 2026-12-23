@@ -33,10 +33,10 @@ _SHORT_USES = Text(
 _PHRASE_USES = Text(
     "The spoken grade (the share of phrases said), the “Correct” / “Not quite” verdict, Say "
     "it again's right or wrong, the early accept at a pause, and the panel's phrase lines. "
-    "Items on the back are matched by the short-answer rows, one item at a time.",
+    "Items on the back are judged by these rows too, each item as one key phrase.",
     "Điểm câu trả lời nói (tỉ lệ cụm đã nói), kết quả “Correct” / “Not quite”, đúng hay sai "
     "của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng cụm từ ở khung câu trả lời. "
-    "Các mục ở mặt sau được so bằng các dòng đáp án ngắn, từng mục một.",
+    "Các mục ở mặt sau cũng được chấm bằng các dòng này, mỗi mục như một cụm từ khóa.",
 )
 STRATEGY_HELP = Help(
     what=Text(

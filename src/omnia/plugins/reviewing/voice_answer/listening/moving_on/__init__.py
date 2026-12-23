@@ -2,6 +2,8 @@
 
 Modules:
 
+- ``item_match``: which item a take said, by the card's own Answer match and Acoustic check
+  (:class:`~.item_match.ItemMatch`, pure).
 - ``listener``: the back's flow (:class:`~.listener.BackListener`): waiting for its audio,
   what it says and listens for in turn, and what a judged take leads to.
 - ``reader``: what one card's back does and what its takes listen for

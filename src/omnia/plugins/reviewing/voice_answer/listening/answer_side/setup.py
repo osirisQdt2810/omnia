@@ -10,10 +10,13 @@ comes to (the word "done" moves on).
 
 When the card lists fields whose items move on ("Fields whose items move on"), the listener
 hands it the note's items (:meth:`DoneSetup.with_items`): saying any of them moves on, as
-"done" does, and "done" still does while "“done” moves on too" is on. The items are matched as
-a short answer is (:meth:`~omnia.plugins.reviewing.voice_answer.matching.checker.AnswerChecker.
-said_any`) in their own language (:meth:`DoneSetup.items_language`: an English word card
-answered in Vietnamese lists English synonyms). A take is heard in that language, unless the
+"done" does, and "done" still does while "“done” moves on too" is on. The items go through the
+card's own answer check, in their own language (:meth:`DoneSetup.items_language`: an English
+word card answered in Vietnamese lists English synonyms): what was written picks the item it
+fits best by the card's Answer match, the card's Acoustic check weighs the take against that
+one item (:meth:`DoneSetup.hear`), and the Answer match's verdict decides
+(:class:`~omnia.plugins.reviewing.voice_answer.listening.moving_on.item_match.ItemMatch`, TODO
+88). A take is heard in that language, unless the
 word "done" (English) is accepted beside items in another: then the provider detects it.
 Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
 title, and Say it again's words once its loop is over).
@@ -43,6 +46,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.language.i18n import t
 from omnia.core.language.notes import LanguageGuess
@@ -101,6 +105,8 @@ class DoneSetup:
         items: The answers of the note's items that move on (``()``: only the word).
         item_language: The items' own language (:meth:`items_language`).
         said_item: Which of :attr:`items` a transcript said (None: none); set with them.
+        recheck: What a written take becomes once checked against the item it fits best
+            (``(heard, audio, language)``: the card's Acoustic check); None: it stays.
         item_fields: The names of the fields :attr:`items` came from, in order.
         aloud: What the back says aloud about the items.
         tries: "Tries at most": words naming no item before the answer is given (0: no
@@ -118,6 +124,9 @@ class DoneSetup:
     items: tuple[str, ...] = ()
     item_language: str = ""
     said_item: Optional[Callable[[str], Optional[str]]] = field(
+        default=None, compare=False, repr=False
+    )
+    recheck: Optional[Callable[[Transcript, bytes, str], Transcript]] = field(
         default=None, compare=False, repr=False
     )
     item_fields: tuple[str, ...] = ()
@@ -154,10 +163,12 @@ class DoneSetup:
         language: str,
         said_item: Callable[[str], Optional[str]],
         fields: tuple[str, ...] = (),
+        recheck: Optional[Callable[[Transcript, bytes, str], Transcript]] = None,
     ) -> DoneSetup:
         """This setup, moving on as well when a take says one of ``items`` (``said_item``
-        says which), heard in ``language``, read from the fields named ``fields``; itself
-        when there are none."""
+        says which), heard in ``language``, read from the fields named ``fields``, each
+        spoken take checked against the item it fits best by ``recheck``; itself when there
+        are none."""
         if not items:
             return self
         return replace(
@@ -166,6 +177,7 @@ class DoneSetup:
             item_language=language,
             said_item=said_item,
             item_fields=tuple(fields),
+            recheck=recheck,
         )
 
     @staticmethod
@@ -221,6 +233,17 @@ class DoneSetup:
         else ``""``, so the provider detects which of the two was said."""
         own = self.language
         return language if own and _base(own) == _base(language) else ""
+
+    def hear(self, stt: STTProvider, audio: bytes) -> Transcript:
+        """A spoken take written down with :attr:`hint`, then, unless it says the word,
+        checked against the item it fits best (:attr:`recheck`). Blocking: off the Qt
+        thread."""
+        heard = self.hint.transcribe(stt, audio, language=self.language).transcript
+        if self.recheck is None or not self.items:
+            return heard
+        if self.accepts_word and DoneWord.heard_in(heard.text, self.word):
+            return heard
+        return self.recheck(heard, audio, self.item_language)
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens for "done" (or the items), and its title."""

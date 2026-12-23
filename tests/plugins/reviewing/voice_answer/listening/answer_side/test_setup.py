@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.intelligence.providers.stt.provider import Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
@@ -14,6 +15,7 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     CARD_1,
     FakeCard,
+    PromptedStt,
     scoped,
     scoped_section,
 )
@@ -104,6 +106,11 @@ def _said(text: str):
     return next((item for item in _ITEMS if item in text.casefold()), None)
 
 
+def _stt(text: str) -> PromptedStt:
+    """A speech model that writes ``text``, prompted or not."""
+    return PromptedStt(Transcript(text, 0.9, "en"), Transcript(text, 0.9, "en"))
+
+
 def _with_items(**settings) -> DoneSetup:
     return DoneSetup.of(VoiceAnswerSettings(done_enabled=True, **settings)).with_items(
         _ITEMS, "en-GB", _said
@@ -131,6 +138,21 @@ class TestItems:
 
     def test_nothing_heard_says_nothing(self):
         assert _with_items().outcome("", "") == Outcome()
+
+    def test_a_spoken_take_is_checked_against_its_item_unless_it_says_done(self):
+        rechecked = []
+
+        def recheck(heard, audio, language):
+            rechecked.append((heard.text, audio, language))
+            return Transcript("Brave.", heard.confidence, heard.language)
+
+        setup = DoneSetup.of(VoiceAnswerSettings(done_enabled=True)).with_items(
+            _ITEMS, "en-GB", _said, recheck=recheck
+        )
+
+        assert setup.hear(_stt("Brav."), b"wav").text == "Brave."
+        assert setup.hear(_stt("Done."), b"wav").text == "Done."
+        assert rechecked == [("Brav.", b"wav", "en-GB")]
 
     def test_without_items_the_words_are_todays(self):
         setup = DoneSetup.of(

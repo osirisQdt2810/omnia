@@ -137,11 +137,11 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” and the listed items count, each matched like a short "
-                "answer by Answer match (its strategy and Word match); nothing is graded "
-                "from them.",
-                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được so như một "
-                "đáp án ngắn bằng So khớp đáp án (cách so và Khớp từ); không có gì được "
+                "Only the word “done” and the listed items count, each checked as the "
+                "card's own answer is (Fields whose items move on says how); nothing is "
+                "graded from them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được kiểm tra như "
+                "đáp án của thẻ (Field có mục để qua thẻ nói cách làm); không có gì được "
                 "chấm từ chúng.",
             ),
             Text(
@@ -222,12 +222,28 @@ ITEMS = Field(
                 "Each field is split into items by its rules (Auto, a pattern or your "
                 "own Python), as Memory Stages reads its targets; an item is heard in "
                 "its own language (English or Vietnamese, else the card's answer "
-                "language) and matched as a short answer is.",
+                "language).",
                 "Mỗi field được tách thành các mục theo quy tắc của nó (Tự động, một "
                 "mẫu hoặc Python của bạn), như Memory Stages đọc các mục tiêu; một mục "
                 "được nghe theo ngôn ngữ của chính nó (tiếng Anh hoặc tiếng Việt, nếu "
-                "không thì theo ngôn ngữ đáp án của thẻ) và so khớp như một câu trả lời "
-                "ngắn.",
+                "không thì theo ngôn ngữ đáp án của thẻ).",
+            ),
+            Text(
+                "What you said is matched against every item by Answer match (its strategy "
+                "and Word match; key phrases on a card that has them), and the closest item "
+                "is checked as the card's answer is: the Acoustic check, when Bias "
+                "recognition uses it, weighs your audio against that item by Accept when "
+                "the answer is at least (“ban” written as “Bang” becomes “ban”), then "
+                "Answer match decides.",
+                "Những gì bạn nói được so với từng mục bằng Khớp đáp án (cách so và Khớp "
+                "từ; cụm từ khóa nếu thẻ có), và mục gần nhất được kiểm tra như đáp án của "
+                "thẻ: Kiểm tra âm học, khi Nghiêng phần nhận dạng dùng nó, đo âm thanh của "
+                "bạn với mục đó theo Chấp nhận khi đáp án có khả năng ít nhất (“ban” bị chép "
+                "thành “Bang” sẽ thành “ban”), rồi Khớp đáp án quyết định.",
+            ),
+            Text(
+                "Typed items have no audio: only Answer match decides.",
+                "Mục được gõ không có âm thanh: chỉ Khớp đáp án quyết định.",
             ),
             Text(
                 "Another word: a tooltip says what was heard, and it listens again.",

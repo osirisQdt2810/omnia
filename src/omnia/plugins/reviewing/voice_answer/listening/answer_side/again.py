@@ -30,6 +30,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Optional
 
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.language.i18n import t
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
@@ -116,6 +117,11 @@ class SayAgain:
     def hint(self) -> RecognitionHint:
         """The card's own hint, as its first answer was heard with."""
         return self._hint
+
+    def hear(self, stt: STTProvider, audio: bytes) -> Transcript:
+        """A take written down as the first answer was heard: the card's own hint (its
+        Acoustic check too). Blocking: off the Qt thread."""
+        return self._hint.transcribe(stt, audio, language=self.language).transcript
 
     @property
     def language(self) -> str:

@@ -299,6 +299,17 @@ class TestEnter:
 
         assert rig.done.typed("corageous")["right"]
 
+    def test_with_the_acoustic_check_on_a_typed_word_is_judged_by_answer_match_alone(
+        self,
+    ):
+        # No audio to weigh: "fearful" stays itself, and is no item.
+        rig = _Rig(hint_strength="acoustic")
+        rig.show_answer()
+        rig.run()
+
+        assert not rig.done.typed("fearful")["right"]
+        assert rig.done.typed("fearless")["right"]
+
     def test_it_is_compared_with_the_closest_item(self):
         rig = _Rig()
         rig.show_answer()

@@ -578,8 +578,10 @@ là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ ti�
 *Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp; sau ba từ như vậy, *Đáp án là
 “fearless”* và thẻ tiếp theo.
 
-Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Một mục được so như một câu trả
-lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
+Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Những gì bạn nói được đối chiếu
+với từng mục bằng **Khớp đáp án**; mục gần nhất rồi được đo bằng **Kiểm tra âm học** khi nó bật
+(*ban* chép thành *Bang* qua thẻ khi âm của bạn khớp *ban*; *bang* giữ là *Bang*), và **Khớp đáp
+án** quyết định: từ ghép liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
 Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Khi trả lời sai: nói lại** hết
 số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
