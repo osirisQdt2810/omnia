@@ -5,6 +5,6 @@
     embeddings.py      EmbeddingRequest, EmbeddingList
     transcription.py  TranscriptionForm, Transcription, VerboseTranscription
     speech.py         SpeechRequest, VoiceInfo, VoiceList
-    images.py         ImageRequest, ImageList
+    images.py         ImageRequest, ImageList; OcrPage (``POST /v1/ocr``, 1.6)
     models.py         ModelObject, ModelList
 """

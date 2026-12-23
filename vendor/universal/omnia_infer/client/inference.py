@@ -10,7 +10,7 @@ from omnia_infer.client.codec import Codec
 from omnia_infer.client.schemas.openai.chat import ChatCompletion, ChatCompletionRequest
 from omnia_infer.client.schemas.openai.completions import Completion, CompletionRequest
 from omnia_infer.client.schemas.openai.embeddings import EmbeddingList, EmbeddingRequest
-from omnia_infer.client.schemas.openai.images import ImageList, ImageRequest
+from omnia_infer.client.schemas.openai.images import ImageList, ImageRequest, OcrPage
 from omnia_infer.client.schemas.openai.models import ModelList, ModelObject
 from omnia_infer.client.schemas.openai.speech import SpeechRequest, VoiceList
 from omnia_infer.client.schemas.openai.transcription import (
@@ -27,7 +27,7 @@ from omnia_infer.client.transport import JsonExchange, Transport, UrllibTranspor
 
 class InferClient:
     """Talks one omnia-infer endpoint's ``/v1`` surface: chat, completions, embeddings, audio,
-    images, and the model listing. Construction does no I/O.
+    images, text read off a page (OCR), and the model listing. Construction does no I/O.
 
     ``mode`` (``cpu``/``gpu``) goes with every request as the ``X-Omnia-Mode`` header; "" lets
     the server choose (the mode the model is loaded in, else GPU, else CPU)."""
@@ -118,6 +118,18 @@ class InferClient:
 
     def images(self, request: ImageRequest) -> ImageList:
         return Codec.decode(ImageList, self._http.post(ApiPaths.IMAGES_GENERATIONS, request))
+
+    def ocr(self, model: str, file: bytes, filename: str = "page.png", *, language: str = "en",
+            page: int = 0, dpi: int = 0) -> OcrPage:
+        """``POST /v1/ocr`` (1.6): the text on ``file`` (a PNG or JPEG image, or a PDF, of
+        which ``page``, from 0, is read at ``dpi``; 0: the server's 200), with its layout."""
+        boundary = "omnia-infer-client-boundary"
+        head = self._multipart_head(boundary, {"model": model, "language": language,
+                                               "page": page, "dpi": dpi or None}, filename)
+        tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
+        response = self._http.raw_post(ApiPaths.OCR, head + file + tail,
+                                       f"multipart/form-data; boundary={boundary}")
+        return Codec.decode(OcrPage, self._http.read_json(response))
 
     # --- listing ---------------------------------------------------------------------------------
     def health(self) -> Health:

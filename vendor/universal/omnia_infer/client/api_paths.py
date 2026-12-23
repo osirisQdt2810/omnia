@@ -21,6 +21,8 @@ class ApiPaths:
     #: A WebSocket (1.5): live transcription.
     AUDIO_STREAM = "/v1/audio/stream"
     IMAGES_GENERATIONS = "/v1/images/generations"
+    #: Text read off a page image (1.6): a multipart form, like a transcription.
+    OCR = "/v1/ocr"
     MODELS = "/v1/models"
 
     @staticmethod

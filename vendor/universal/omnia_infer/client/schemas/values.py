@@ -15,6 +15,8 @@ class Kind(str, enum.Enum):
     TTS = "tts"
     EMBEDDINGS = "embeddings"
     IMAGE = "image"
+    #: Text read off a page image (1.6, D51).
+    OCR = "ocr"
 
 
 class Mode(str, enum.Enum):
