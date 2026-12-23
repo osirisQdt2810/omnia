@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import math
 import random
+from pathlib import Path
 
 import pytest
 
@@ -68,3 +70,19 @@ class TestCrc:
         # The "123456789" check values of CRC-8 (poly 0x07) and CRC-16/BUYPASS (poly 0x8005).
         assert crc8(b"123456789") == 0xF4
         assert crc16(b"123456789") == 0xFEE8
+
+
+class TestTheReaderAgainstARealEncoder:
+    """The reader every test above trusts, pinned to an independent implementation: a stream
+    the ``flac`` tool wrote (fixed predictors, three frames, the last one short) reads back as
+    the samples the same tool decoded from it (``reference.json`` says how both were made).
+    """
+
+    def test_a_stream_the_flac_tool_wrote_reads_as_it_decoded_it(self):
+        here = Path(__file__)
+        reference = json.loads(here.with_name("reference.json").read_text("utf-8"))
+
+        rate, total, samples = read_flac(here.with_name("reference.flac").read_bytes())
+
+        assert (rate, total) == (reference["rate"], len(reference["samples"]))
+        assert samples == reference["samples"]
