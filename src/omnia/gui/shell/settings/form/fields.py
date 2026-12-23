@@ -6,6 +6,7 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form.choices.field import FieldChoice, FieldChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
@@ -22,6 +23,8 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config.fields import ConfigField
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
+
+logger = get_logger()
 
 #: The link at the foot of a field's ⓘ to the guide heading it names.
 _SEE_HOW = Text("See how →", "Xem cách hoạt động →")
@@ -365,6 +368,9 @@ def field_payloads(
     scale — falls back to one ordinary row per field rather than dropping a setting. A settings
     page that silently stops showing an option is a worse failure than one that shows it
     plainly.
+
+    A field that reads a line about this computer from ``values`` (``status_from``) carries it
+    as ``status``.
     """
     by_key = {field.key: field for field in fields}
     # Resolved ONCE and reused, so "this field belongs to a track" and "this field leads one"
@@ -424,8 +430,25 @@ def field_payloads(
         shown_in = _view_of(field, by_key, owned)
         if shown_in is not None:
             payload["view"], payload["viewValue"] = shown_in
+        status = _status(field, values)
+        if status:
+            # What is true on this computer now, in a muted line under the row.
+            payload["status"] = status
         payloads.append(payload)
     return payloads
+
+
+def _status(field: ConfigField, values: dict[str, Any]) -> str:
+    """The line ``field``'s ``status_from`` reads from the form's ``values`` now (``""``: it
+    has none, or its reader failed: the line goes, never the form)."""
+    if field.status_from is None:
+        return ""
+    try:
+        return tr(field.status_from(values))
+    # Boundary: whatever a reader of this computer raises (an audio backend) costs the line.
+    except Exception:
+        logger.exception("settings: the line under %s could not be read", field.key)
+        return ""
 
 
 def _requires_payload(

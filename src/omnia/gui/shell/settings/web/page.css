@@ -806,9 +806,11 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-control {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
-.omnia-field-help, .omnia-field-shared { grid-column: 1; }
+.omnia-field-help, .omnia-field-shared, .omnia-field-status { grid-column: 1; }
 /* Where a row acts, on the feature's own page (ConfigField.shared_note). */
 .omnia-field-shared { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); font-style: italic; }
+/* What is true on this computer now (ConfigField.status_from), under the row's own line. */
+.omnia-field-status { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); max-width: 80ch; }
 /* A view switch on a row (`views`), at the right of its label: which rows below are shown. */
 .omnia-field-views { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
 /* A row of another view, and the switch's own control away from its first view (05-form.js
