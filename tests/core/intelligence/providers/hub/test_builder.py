@@ -958,6 +958,97 @@ class TestHearingAids:
         ]
 
 
+class TestCanScore:
+    """Whether the speech model scores, known without a request (the Acoustic check's default
+    Scoring model): its endpoint's catalog as a picker read it, and no refusal since."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh_catalogs(self):
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+
+        EndpointModelLister.forget()
+        yield
+        EndpointModelLister.forget()
+
+    @staticmethod
+    def _picker_read(hub, provider, *capabilities):
+        """A model picker listed ``provider``'s speech models: its catalog was read, naming
+        ``whisper-base`` with ``capabilities``."""
+        from urllib.parse import urlsplit
+
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+        from tests.core.system.native_runtimes.omnia_infer.report import samples
+
+        whisper = samples.model(
+            "whisper-base",
+            "stt",
+            "whisper-base",
+            150,
+            {"cpu": samples.mode(env="prepared", weights="present", weights_mib=150)},
+        )
+        whisper["capabilities"] = list(capabilities)
+        answers = {
+            "/health": samples.HEALTH,
+            "/admin/machine": samples.MACHINE,
+            "/admin/models": {
+                "models": [whisper],
+                "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+                "can_manage": True,
+            },
+        }
+
+        def answer(method, url, params, headers):
+            path = urlsplit(url).path
+            for suffix, found in answers.items():
+                if path.endswith(suffix):
+                    return (
+                        json.dumps(found).encode() if method == "get_bytes" else found
+                    )
+            raise ProviderError(f"HTTP 404 from {url}", status_code=404)
+
+        http = FakeHttpClient(responder=answer)
+        EndpointModelLister(hub.llm_settings(), http=lambda: http).fetch(
+            provider, "stt"
+        )
+
+    def test_a_model_its_endpoint_s_catalog_lists_as_scoring_scores(self, config_repo):
+        home = _named_endpoint(config_repo, "home")
+        hub = ProviderHub(config=config_repo)
+        self._picker_read(hub, home, "prompt", "score")
+
+        assert hub.can_score(home, "whisper-base")
+
+    def test_one_whose_catalog_lists_no_score_does_not(self, config_repo):
+        home = _named_endpoint(config_repo, "home")
+        hub = ProviderHub(config=config_repo)
+        self._picker_read(hub, home, "prompt", "word_timestamps")
+
+        assert not hub.can_score(home, "whisper-base")
+
+    def test_nothing_is_known_before_a_picker_read_the_catalog(self, config_repo):
+        home = _named_endpoint(config_repo, "home")
+        http = FakeHttpClient()
+
+        assert not ProviderHub(http=http, config=config_repo).can_score(
+            home, "whisper-base"
+        )
+        assert http.calls == []
+
+    def test_a_cloud_service_never_scores(self, config_repo):
+        assert not ProviderHub(config=config_repo).can_score("openai", "whisper-1")
+
+    def test_an_endpoint_that_refused_to_score_is_not_asked_again(self, config_repo):
+        from omnia.core.intelligence.providers.infer.hearing import ScoreSupport
+
+        home = _named_endpoint(config_repo, "home")
+        hub = ProviderHub(config=config_repo)
+        self._picker_read(hub, home, "prompt", "score")
+
+        ScoreSupport.refuse("http://home.example/v1", "whisper-base")
+
+        assert not hub.can_score(home, "whisper-base")
+
+
 class TestTheLiveSpeechProvider:
     """``streaming_stt`` (ADR-120): the speech choice's endpoint model over omnia-infer's live
     transcription; none for a cloud service."""

@@ -21,6 +21,13 @@ model: ``verbose_json`` with ``reference_text``, read from its ``phonemes``,
 ``reference_phonemes`` and ``phoneme_inventory``. A reply without them is a server older than 1.2
 or a word model, and says so.
 
+Every take is uploaded small (:class:`~..upload.TakeUpload`): mono 16 kHz FLAC with the silence
+around the speech cut off, its timings put back in the take's own time. A server that refuses
+FLAC while the same take as WAV goes through is sent WAV from then on
+(:class:`~..upload.FlacSupport`). Only a refusal of the audio is tried again as WAV: one whose
+words name the audio, or one of the plain request (no field of its own to blame). A refusal of
+the word timings' fields is not: the plain request that follows it says which it was.
+
 A reply that names another model than the one asked for is refused, never shown: a server that
 answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
 otherwise hand back another model's transcript for the learner's pick.
@@ -31,10 +38,12 @@ from __future__ import annotations
 import copy
 import math
 import threading
+import time
 import urllib.parse
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError, readable
 from omnia.core.intelligence.providers.openai_family import (
     openai_family_base_url,
@@ -54,6 +63,12 @@ from omnia.core.intelligence.providers.stt.provider import (
     audio_filename,
 )
 from omnia.core.intelligence.providers.stt.registry import register_stt
+from omnia.core.intelligence.providers.stt.upload import (
+    REFUSALS,
+    FlacSupport,
+    PreparedTake,
+    TakeUpload,
+)
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.limiter import PROVIDER_LIMITER
 from omnia.core.system.network.transport import (
@@ -83,6 +98,12 @@ _WORD_TIMESTAMPS = {
 }
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
+_logger = get_logger("providers")
+#: A take with nothing in it: no bytes, or a WAV header with no frames.
+_NO_AUDIO = Text(
+    "There is no recorded audio to transcribe.",
+    "Không có đoạn ghi âm nào để chuyển thành chữ.",
+)
 #: A reply from another model than the one asked for (the server swapped it in).
 _ANOTHER_MODEL = Text(
     "This server answered with {answered} instead of {model}. Pick a model it has installed, "
@@ -247,13 +268,8 @@ class OpenAICompatibleSTT(STTProvider):
             fields: Form fields added to the standard ones, for one request (a subclass asking
                 its own server for more than the protocol's ``json`` reply).
         """
-        if not audio:
-            raise ProviderError(
-                Text(
-                    "There is no recorded audio to transcribe.",
-                    "Không có đoạn ghi âm nào để chuyển thành chữ.",
-                )
-            )
+        if TakeUpload.empty(audio, mime):
+            raise ProviderError(_NO_AUDIO)
         form = {"model": self._model, "response_format": "json"}
         if language:
             form["language"] = language
@@ -261,12 +277,17 @@ class OpenAICompatibleSTT(STTProvider):
             form["prompt"] = self._prompt
         form.update(self._extra_fields())
         form.update(fields or {})
+        base = require_base_url(self._base_url)
+        # Made small before it is sent: mono 16 kHz FLAC, the silence around the speech cut;
+        # WAV again only for a refusal of the FLAC itself.
         try:
-            response = self._http.post_multipart(
-                f"{require_base_url(self._base_url)}/audio/transcriptions",
-                form,
-                {"file": MultipartFile(audio_filename(mime), audio, mime)},
-                headers=self._headers(),
+            upload, response = TakeUpload.shared().send(
+                audio,
+                mime,
+                lambda take: self._send(base, form, take),
+                server=(base, self._model),
+                error=ProviderError,
+                refuses_flac=lambda exc: _refuses_flac(exc, bool(fields)),
             )
         except ProviderError as exc:
             raise readable(exc) from exc
@@ -276,6 +297,29 @@ class OpenAICompatibleSTT(STTProvider):
             raise ProviderError(
                 _ANOTHER_MODEL.format(model=self._model, answered=answered)
             )
+        return upload.restore(response)
+
+    def _send(
+        self, base: str, form: dict[str, str], upload: PreparedTake
+    ) -> dict[str, Any]:
+        """POST one prepared take with ``form``; the server's JSON reply."""
+        started = time.monotonic()
+        response = self._http.post_multipart(
+            f"{base}/audio/transcriptions",
+            form,
+            {
+                "file": MultipartFile(
+                    audio_filename(upload.mime), upload.data, upload.mime
+                )
+            },
+            headers=self._headers(),
+        )
+        _logger.info(
+            "stt: %s heard %s in %.1f s",
+            self._model,
+            upload.summary(),
+            time.monotonic() - started,
+        )
         return response
 
     def transcribe_phonemes(
@@ -414,6 +458,18 @@ class OpenAICompatibleSTT(STTProvider):
             model=str(response.get("model") or model),
             duration=_seconds(response.get("duration")),
         )
+
+
+def _refuses_flac(exc: ProviderError, fields: bool) -> bool:
+    """Whether ``exc`` is a server refusing a FLAC take itself, so it may read the same take as
+    WAV: a refusal whose words name the audio (:meth:`FlacSupport.about_audio`), or any refusal
+    of a request with no ``fields`` of its own (the plain one, asked after the one with the word
+    timings' fields was refused: those fields cannot be what it refuses).
+    """
+    if exc.status_code not in REFUSALS:
+        return False
+    said = exc.body.decode("utf-8", "replace") if exc.body else ""
+    return not fields or FlacSupport.about_audio(exc.status_code, said)
 
 
 def _whole_words(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:

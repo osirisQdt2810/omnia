@@ -767,3 +767,62 @@ class TestSoundsModels:
     )
     def test_the_new_speech_families_are_guessed_as_speech(self, model_id):
         assert EndpointModelLister.guess("stt", [model_id]) == [model_id]
+
+
+class TestCatalogScores:
+    """Whether a model scores, read from the catalog a model picker already asked for (the
+    Acoustic check's default Scoring model): never a request of its own."""
+
+    @staticmethod
+    def _answers():
+        answers = TestSoundsModels._answers()
+        scorer = _prepared(
+            "whisper-base", "stt", 150, cpu=samples.mode(**_INSTALLED, weights_mib=150)
+        )
+        scorer["capabilities"] = ["prompt", "word_timestamps", "score"]
+        answers["/admin/models"]["models"].append(scorer)
+        return answers
+
+    def test_a_model_the_read_catalog_lists_as_scoring_scores(self):
+        http = _Http(self._answers())
+        lister = _lister(http)
+        lister.fetch("custom:gpu", "stt")
+        asked = len(http.asked)
+
+        assert lister.catalog_scores("custom:gpu", "whisper-base")
+        assert len(http.asked) == asked  # answered from memory
+
+    def test_a_model_without_score_and_a_sounds_model_do_not(self):
+        answers = self._answers()
+        for model in answers["/admin/models"]["models"]:
+            if model["id"] == "wav2vec2-phonemes-large":
+                model["capabilities"] = ["phonemes", "score"]
+        lister = _lister(_Http(answers))
+        lister.fetch("custom:gpu", "stt")
+
+        assert not lister.catalog_scores("custom:gpu", "parakeet-tdt-0.6b-v2")
+        assert not lister.catalog_scores("custom:gpu", "wav2vec2-phonemes-large")
+
+    def test_a_catalog_no_picker_read_is_not_asked_for(self):
+        http = _Http(self._answers())
+
+        assert not _lister(http).catalog_scores("custom:gpu", "whisper-base")
+        assert http.asked == []
+
+    def test_a_server_that_is_no_omnia_infer_has_no_catalog_to_say_so(self):
+        # whisper.cpp, speaches or vLLM: a Whisper model in its listing, but no catalog.
+        listing = {
+            "/v1/models": {"data": [{"id": "whisper-large-v3", "object": "model"}]}
+        }
+        lister = _lister(_Http(listing))
+
+        assert lister.fetch("custom:gpu", "stt").models
+        assert not lister.catalog_scores("custom:gpu", "whisper-large-v3")
+
+    def test_a_forget_drops_the_catalog_too(self):
+        lister = _lister(_Http(self._answers()))
+        lister.fetch("custom:gpu", "stt")
+
+        EndpointModelLister.forget()
+
+        assert not lister.catalog_scores("custom:gpu", "whisper-base")

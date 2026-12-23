@@ -87,3 +87,103 @@ class TestScoringWith:
     def test_aids_that_cannot_build_one_stay_as_they_are(self):
         aids = HintAids(scorer=lambda audio, candidates, language: [0.0])
         assert aids.scoring_with(AIChoice("custom:home", "whisper")) is aids
+
+
+class _PresetHub:
+    """A hub with Voice Answer's own speech model ``preset``; ``scoring`` are the
+    ``(endpoint, model)`` pairs it knows score (their endpoint's catalog read, no refusal).
+    """
+
+    def __init__(self, preset: AIChoice, scoring=()):
+        self.preset, self.scored = preset, []
+        self.scoring, self.asked = set(scoring), []
+
+    def preset_choice(self, kind):
+        return self.preset
+
+    def can_score(self, provider, model):
+        self.asked.append((provider, model))
+        return (provider, model) in self.scoring
+
+    def transcript_scorer(self, provider, model, mode):
+        self.scored.append((provider, model, mode))
+        return SimpleNamespace(
+            weigh=lambda audio, cands, language: ScoreSheet((-1.0,) * len(cands))
+        )
+
+
+def _aids_with(preset: AIChoice, scoring=(), **settings):
+    hub = _PresetHub(preset, scoring)
+    return HintAids.of(lambda: hub, VoiceAnswerSettings(**settings)), hub
+
+
+MAC = AIChoice("custom:mac", "whisper-large-v3", "gpu")
+SERVER = {"scoring_provider": "custom:server", "scoring_model": "whisper-large-v3"}
+
+
+class TestEndpointsApart:
+    def test_a_scoring_model_on_another_endpoint_than_the_speech_model_is_named(self):
+        aids, _hub = _aids_with(MAC, **SERVER)
+
+        assert aids.endpoints_apart(aids.speech(AIChoice())) == (
+            "custom:mac",
+            "custom:server",
+        )
+
+    def test_a_card_s_own_speech_model_is_the_one_compared(self):
+        aids, _hub = _aids_with(MAC, **SERVER)
+        own = AIChoice("custom:server", "whisper-large-v3")
+
+        assert aids.endpoints_apart(aids.speech(own)) is None
+
+    def test_an_unknown_speech_endpoint_is_never_called_apart(self):
+        aids, _hub = _aids_with(AIChoice(), **SERVER)
+
+        assert aids.endpoints_apart(aids.speech(AIChoice())) is None
+
+
+class TestScoringByDefault:
+    """With no Scoring model chosen, the speech model scores only where its endpoint is known
+    to let it (its catalog lists ``score``, and it has not refused): never a guess by name.
+    """
+
+    def test_a_speech_model_its_endpoint_s_catalog_says_scores_is_the_scorer(self):
+        aids, hub = _aids_with(MAC, scoring={("custom:mac", "whisper-large-v3")})
+        assert aids.scorer is None
+
+        scored = aids.scoring_by_default(aids.speech(AIChoice()), by_sounds=False)
+        scored.scorer(b"wav", ["a", "b"], "en")
+
+        assert hub.asked == [("custom:mac", "whisper-large-v3")]
+        assert hub.scored == [("custom:mac", "whisper-large-v3", "gpu")]
+        assert scored.endpoints_apart(MAC) is None
+
+    def test_a_whisper_model_on_a_server_with_no_scores_catalog_gets_no_scorer(self):
+        # whisper.cpp, speaches or vLLM behind a custom endpoint: a Whisper model by name,
+        # but no omnia-infer catalog saying it scores (and no /v1/audio/score to ask).
+        box = AIChoice("custom:box", "whisper-large-v3")
+        aids, hub = _aids_with(box)
+
+        assert aids.scoring_by_default(box, by_sounds=False).scorer is None
+        assert hub.asked == [("custom:box", "whisper-large-v3")] and not hub.scored
+
+    def test_a_hub_that_cannot_say_gives_no_scorer(self):
+        aids = HintAids.of(lambda: _Hub(), VoiceAnswerSettings())
+
+        assert aids.scoring_by_default(MAC, by_sounds=False).scorer is None
+
+    def test_by_sounds_needs_a_phoneme_model_so_the_speech_model_never_scores(self):
+        aids, hub = _aids_with(MAC, scoring={("custom:mac", "whisper-large-v3")})
+
+        assert aids.scoring_by_default(MAC, by_sounds=True).scorer is None
+        assert hub.asked == []
+
+    def test_a_chosen_scoring_model_is_kept(self):
+        aids, hub = _aids_with(
+            MAC, scoring={("custom:mac", "whisper-large-v3")}, **SERVER
+        )
+
+        aids.scoring_by_default(MAC, by_sounds=False).scorer(b"wav", ["a"], "en")
+
+        assert hub.scored == [("custom:server", "whisper-large-v3", "")]
+        assert hub.asked == []

@@ -74,6 +74,8 @@ class CardReader:
         self._scoped = scoped or NoteTypeSettings(type(settings), {}, base=settings)
         self._accepted = accepted
         self._aids = aids or HintAids()
+        # The (speech, scoring) endpoint pairs already warned about.
+        self._warned: set[tuple[str, str]] = set()
 
     def settings(self, card: Any) -> VoiceAnswerSettings:
         """The settings ``card`` reads: its card's, else its note type's, else the global."""
@@ -173,12 +175,31 @@ class CardReader:
 
     def aids(self, card: Any) -> HintAids:
         """What a hint on ``card`` may ask beyond the speech model, with its Scoring model (its
-        note type's or card's own, else the shared one), built once per scope."""
+        note type's or card's own, else the shared one), built once per scope. With none
+        chosen, its speech model scores when its endpoint is known to let it: asked on each
+        call (never a request), so a catalog read since, or a refusal, applies to the next
+        take."""
         if card is None:
             return self._aids
-        return self._scoped.derived(card, self._aids_of)
+        settings = self.settings(card)
+        aids = self._scoped.derived(card, self._aids_of)
+        speech = aids.speech(settings.speech_choice())
+        aids = aids.scoring_by_default(speech, settings.by_sounds)
+        apart = aids.endpoints_apart(speech)
+        if apart is not None and apart not in self._warned:
+            # Once per pair: every checked take is uploaded twice, once to each endpoint.
+            self._warned.add(apart)
+            logger.warning(
+                "voice_answer: the Scoring model is on %s, the speech model on %s: each "
+                "take the Acoustic check weighs is uploaded to both; a Scoring model on the "
+                "speech model's endpoint saves the second upload",
+                apart[1],
+                apart[0],
+            )
+        return aids
 
     def _aids_of(self, settings: VoiceAnswerSettings) -> HintAids:
+        """The aids of one scope: with its chosen Scoring model, built once."""
         return self._aids.scoring_with(settings.scoring_choice())
 
     def hint(

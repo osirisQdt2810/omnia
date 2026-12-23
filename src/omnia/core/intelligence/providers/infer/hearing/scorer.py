@@ -9,18 +9,25 @@ mean per phoneme, with no prior over words, and it says what it heard
 Whisper and Distil-Whisper model, and the sounds model from 1.4); the Scoring model picker
 lists only those (model kind ``score``).
 
+The take goes as small as the transcription's, FLAC first, WAV to a server that refused FLAC
+(:class:`~omnia.core.intelligence.providers.stt.upload.FlacSupport`, shared with it). A server
+that refused to score at all (no route, or a model that cannot) is remembered for the session
+(:class:`ScoreSupport`), so a guess that a speech model scores is not tried on it twice.
+
 Pure, apart from the HTTP client it builds: no ``aqt``/``anki``. Blocking.
 """
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping, Sequence
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import audio_filename
+from omnia.core.intelligence.providers.stt.upload import FlacSupport, TakeUpload
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
 
@@ -48,6 +55,34 @@ _INCOMPLETE = Text(
     "The endpoint answered with fewer scores than candidates sent.",
     "Endpoint trả về ít điểm hơn số bản chép lời đã gửi.",
 )
+
+
+class ScoreSupport:
+    """Whether a model on an endpoint scores, as far as its server answered this session.
+
+    A server that refused to score (it has no ``/v1/audio/score``, or the model cannot score)
+    is remembered per base URL and model, so the Scoring model Omnia only guessed (Voice
+    Answer's speech model, with none chosen) is not tried on it again.
+    """
+
+    _refused: ClassVar[set[tuple[str, str]]] = set()
+    _lock: ClassVar[threading.Lock] = threading.Lock()
+
+    @classmethod
+    def refused(cls, base_url: str, model: str) -> bool:
+        with cls._lock:
+            return (base_url, model) in cls._refused
+
+    @classmethod
+    def refuse(cls, base_url: str, model: str) -> None:
+        with cls._lock:
+            cls._refused.add((base_url, model))
+
+    @classmethod
+    def forget(cls) -> None:
+        """Drop every refusal (a test, or a server that changed)."""
+        with cls._lock:
+            cls._refused.clear()
 
 
 class InferScorer:
@@ -111,9 +146,24 @@ class InferScorer:
         if not model:
             raise ProviderError(NO_MODEL)
         client = self._factory.client(self._config)
+        server = (str(self._config.get("base_url", "") or ""), model)
         try:
-            reply = client.score(
-                model, audio, list(candidates), audio_filename(mime), language=language
+            # The same small upload as the transcription's: FLAC, or WAV where it was refused.
+            _upload, reply = TakeUpload.shared().send(
+                audio,
+                mime,
+                lambda take: client.score(
+                    model,
+                    take.data,
+                    list(candidates),
+                    audio_filename(take.mime),
+                    language=language,
+                ),
+                server=server,
+                error=InferError,
+                refuses_flac=lambda exc: FlacSupport.about_audio(
+                    exc.status, str(exc.message)
+                ),
             )
         except InferError as exc:
             from omnia.core.system.native_runtimes.omnia_infer.report import (
@@ -124,8 +174,10 @@ class InferScorer:
             if exc.code in (ErrorCode.MODEL_NOT_INSTALLED, ErrorCode.UNKNOWN_MODEL):
                 raise ProviderError(not_installed_text(model)) from exc
             if exc.status == 404:
+                ScoreSupport.refuse(*server)
                 raise ProviderError(TOO_OLD, status_code=404) from exc
             if exc.status == 400:
+                ScoreSupport.refuse(*server)
                 raise ProviderError(
                     CANNOT_SCORE.format(model=model), status_code=400
                 ) from exc

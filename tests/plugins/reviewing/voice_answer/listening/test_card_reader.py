@@ -333,6 +333,60 @@ class TestTheModelsACardIsHeardWith:
             AIChoice("custom:home", "whisper-base"),
         ]
 
+    def test_a_scoring_model_on_another_endpoint_is_warned_about_once(self, caplog):
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(),
+            scoped(self._OWN),
+            aids=HintAids(scorers=lambda choice: lambda audio, cands, lang: [0.0]),
+        )
+
+        with caplog.at_level("WARNING"):
+            reader.aids(_CARD_2), reader.aids(_CARD_1)
+
+        warned = [
+            r.getMessage()
+            for r in caplog.records
+            if "uploaded to both" in r.getMessage()
+        ]
+        # Card 2 scores on custom:gpu while its note type hears on custom:home; the note
+        # type's own Scoring model shares custom:home.
+        assert (
+            len(warned) == 1
+            and "custom:gpu" in warned[0]
+            and "custom:home" in warned[0]
+        )
+
+    def test_the_speech_model_scores_only_while_its_endpoint_is_known_to(self):
+        # No Scoring model chosen anywhere; the note type hears on custom:home.
+        section = scoped_section(
+            {"own_speech_provider": "custom:home", "own_speech_model": "whisper-small"}
+        )
+        known: set[str] = set()
+        built: list[AIChoice] = []
+
+        def scorers(choice):
+            if not choice.provider:
+                return None
+            built.append(choice)
+            return lambda audio, candidates, language: [0.0] * len(candidates)
+
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(),
+            scoped(section),
+            aids=HintAids(
+                scorers=scorers, can_score=lambda speech: speech.provider in known
+            ),
+        )
+
+        assert reader.aids(_CARD_1).scorer is None  # its catalog is not read yet
+        known.add("custom:home")  # a model picker read it since
+        assert reader.aids(_CARD_1).scorer is not None
+        known.clear()  # it refused to score since: the next take asks nothing
+        assert reader.aids(_CARD_1).scorer is None
+        assert built == [AIChoice("custom:home", "whisper-small")]
+
     def test_the_level_and_a_hint_at_another_level(self):
         reader = _reader(scoped_section({"hint_strength": "light"}))
         assert reader.level(_CARD_1) == "light" and reader.level(_OTHER) == "full"

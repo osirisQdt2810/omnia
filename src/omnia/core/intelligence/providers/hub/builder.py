@@ -493,6 +493,28 @@ class ProviderHub:
         config.update(model=model, mode=mode)
         return InferScorer(config, http=self._http)
 
+    def can_score(self, provider: str, model: str) -> bool:
+        """Whether ``model`` on endpoint ``provider`` scores transcripts, as known without
+        asking it: the endpoint's omnia-infer catalog, as a model picker last read it, lists
+        it among the Scoring models (the Scoring model picker's own test), and it has not
+        refused to score since (:class:`~..infer.hearing.ScoreSupport`).
+
+        Never a request (the reviewer asks it on the Qt thread): False when that catalog was
+        not read this session, and for any server that is no omnia-infer.
+        """
+        from omnia.core.components.config.models import custom_provider_label
+        from omnia.core.intelligence.providers.endpoints import EndpointModelLister
+        from omnia.core.intelligence.providers.infer.hearing import ScoreSupport
+
+        if not custom_provider_label(provider) or not model:
+            return False  # only an endpoint of the learner's own has a catalog
+        config = self._configs.endpoint_stt_config(provider)
+        if ScoreSupport.refused(str(config.get("base_url", "") or ""), model):
+            return False
+        return EndpointModelLister(self._configs.llm_settings).catalog_scores(
+            provider, model
+        )
+
     def sound_alikes(self) -> InferSoundAlikes:
         """The words that sound like a word, asked of the learner's endpoints (omnia-infer
         1.3's ``GET /v1/audio/neighbours``, no model): this hub's speech endpoint first when it

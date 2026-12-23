@@ -451,6 +451,12 @@ trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
 - Danh sách **Model chấm điểm** chỉ có các model của **Cách chấm điểm** đã chọn. Nó có thể khác
   model giọng nói: một model trên mây chép lời, còn Whisper hoặc bộ nhận dạng âm trên omnia-infer
   chấm điểm.
+- Để trống (*Theo từ*), **Model chấm điểm** chính là model giọng nói khi đó là một model Whisper
+  trên omnia-infer và Omnia đã hiện danh sách model của server đó từ lúc mở Anki (trong
+  **Cài đặt: AI** hoặc ở đây): câu trả lời của bạn chỉ được gửi một lần. Model giọng nói trên
+  server khác không chấm điểm được: hãy chọn một **Model chấm điểm** trên omnia-infer.
+- **Model chấm điểm** ở server khác với model giọng nói sẽ gửi mỗi câu trả lời được kiểm tra hai
+  lần. Với đường truyền chậm, bạn phải chờ sau mỗi câu: hãy chọn một model trên cùng server.
 - Trên omnia-infer của bạn, thẻ của model trong **🔑 Key** liệt kê những gì nó làm được.
 
 ### Model riêng cho từng note type
@@ -749,6 +755,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |
 | Một mức của **Nghiêng nhận dạng** bị làm mờ | Đọc dòng bên dưới nó: chọn một model Whisper làm model giọng nói, hoặc thêm [omnia-infer](../glossary/README.vi.md#omnia-infer) trong **🔑 Key**. |
+| Mỗi câu trả lời mất vài giây mới được kiểm tra | Câu trả lời của bạn đi qua một đường truyền chậm tới server. Hãy chọn **Model giọng nói** trên máy này, và **Model chấm điểm** trên cùng server với **Model giọng nói**. |
 | Danh sách **Model chấm điểm** trống | Theo từ: cài một model Whisper (omnia-infer 1.3 trở lên); theo âm: bộ nhận dạng âm (1.4 trở lên), trên thẻ của omnia-infer trong **🔑 Key**. |
 | Một note type được nghe bằng model sai | Mở **Note type / thẻ**, chọn nó: **Model giọng nói** của nó ghi *Như mọi note type* hoặc model nó dùng. |
 | Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |

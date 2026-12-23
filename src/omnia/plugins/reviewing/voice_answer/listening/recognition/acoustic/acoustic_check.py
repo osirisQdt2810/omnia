@@ -23,6 +23,7 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from typing import Optional
 
@@ -125,15 +126,18 @@ class AcousticCheck(RecognitionHint):
         scorer = self.aids.scorer
         if scorer is None:
             return Hearing(heard, note=NO_SCORER)
+        started = time.monotonic()
         try:
             scores = scorer(audio, candidates.texts, spoken)
         except ProviderError as exc:
             logger.warning("voice_answer: the acoustic check failed: %s", exc)
             return Hearing(heard, note=FAILED.format(error=exc))
         verdict = candidates.judge(scores, self.card.accept_ratio)
+        # Its time too: on a slow link the second upload, not the score, is the wait.
         logger.info(
-            "voice_answer: acoustic check over %d candidates: %s",
+            "voice_answer: acoustic check over %d candidates in %.1f s: %s",
             len(candidates.texts),
+            time.monotonic() - started,
             "accepted" if verdict is not None else "kept what was heard",
         )
         if verdict is None:
