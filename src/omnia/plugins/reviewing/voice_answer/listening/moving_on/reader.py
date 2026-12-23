@@ -202,16 +202,20 @@ class BackReader:
             stem=settings.stem is not False,
             key_phrases=key_phrases,
             word_match=float(settings.word_match),
-            acoustic=lambda item: self._acoustic(card, item, language),
+            acoustic=self._acoustic(card, language),
         )
         return done.with_items(
             tuple(answers), language, match.said, tuple(named), match.recheck
         )
 
-    def _acoustic(self, card: Any, item: str, language: str) -> Optional[AcousticCheck]:
-        """``card``'s Acoustic check on ``item`` alone, in the items' ``language`` (None: its
-        Bias recognition is another level)."""
-        hint = self._card.hint(card, expected=item)
+    def _acoustic(
+        self, card: Any, language: str
+    ) -> Callable[[str], Optional[AcousticCheck]]:
+        """``card``'s Acoustic check on one item alone, in the items' ``language`` (None: its
+        Bias recognition is another level). Read here, on the Qt thread: the check itself runs
+        with the take, off it, and reads nothing of the note."""
+        hint = self._card.hint(card, expected="")
         if not isinstance(hint, AcousticCheck):
-            return None
-        return AcousticCheck(replace(hint.card, language=language), hint.aids)
+            return lambda _item: None
+        base, aids = replace(hint.card, language=language), hint.aids
+        return lambda item: AcousticCheck(replace(base, expected=item), aids)
