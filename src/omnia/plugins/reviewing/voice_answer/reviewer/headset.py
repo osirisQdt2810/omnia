@@ -23,6 +23,10 @@ closing, or Anki going to the deck list), or to the feature switching off (a set
 whether the microphone and the speakers are one headset is looked up once, as it starts, and
 when they are not, nothing is done: no wrap of Anki's player, no hook of it, no page script.
 With one, the player's wrap adds nothing until a switch is seen.
+
+Whether the back may listen while its own audio plays (TODO 77) is asked here too, as each back
+is shown (:meth:`HeadsetSession.private_output`): only when the sound goes to headphones and
+opening the microphone for a take switches nothing (another microphone, or Keep the mic open).
 """
 
 from __future__ import annotations
@@ -152,6 +156,19 @@ class HeadsetSession:
         self._drop_page_hold()
         if self.headset:
             self._keep()
+
+    def private_output(self) -> bool:
+        """Whether the sound goes to headphones the microphone cannot hear, and a take opening
+        the microphone switches nothing (another microphone, or Keep the mic open), read now;
+        not when the devices cannot be read."""
+        why = self._probe.listen_over(
+            self._microphone(), kept_open=self._mode == HEADSET_KEEP_OPEN
+        )
+        logger.info(
+            "voice_answer: listening over the audio: %s",
+            "yes" if why == "" else f"no ({why or 'the devices cannot be read'})",
+        )
+        return why == ""
 
     def mic_closed(self) -> None:
         """A take's microphone closed: with Wait, the next audio waits for the switch back."""

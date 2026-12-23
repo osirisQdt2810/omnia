@@ -1351,6 +1351,121 @@ class TestTwoNumbersOnOneRow:
         )
 
 
+#: Voice Answer's "Say it again when it was wrong" row and its tick box (``companion``).
+_TICK_ROW = """
+const again = fields.querySelector('[data-key="say_again_when_wrong"]');
+const group = again.querySelector('.omnia-companion');
+const parts = again.querySelector('.omnia-field-control').children;
+function boxes() {
+  return again.querySelectorAll('input').filter(function (i) {
+    return i.type === 'checkbox'; });
+}
+function seen() {
+  return {hidden: group.hidden === true, ticked: boxes()[0].checked,
+    words: group.querySelector('.omnia-tick-words').textContent,
+    order: parts.map(function (p) {
+      return p.querySelector('.omnia-switch') || p.classList.contains('omnia-switch')
+        ? 'switch' : p.classList.contains('omnia-companion') ? 'tick' : '?'; }),
+    info: !!group.querySelector('.omnia-im-btn'),
+    why: again.querySelectorAll('.omnia-companion-why').map(function (w) {
+      return [w.textContent, w.hidden === true]; }),
+    greyed: group.hasAttribute('data-unavailable')};
+}
+"""
+
+
+class TestATickBoxOnASwitchsRow:
+    """``companion``: "Say it again when it was wrong: [✓] while the audio plays ⓘ [switch]",
+    the box shown only while the switch is on and saved under its own key (TODO 77)."""
+
+    @staticmethod
+    def _payload(**values) -> dict:
+        return panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values=values,
+        )
+
+    def test_it_sits_before_the_switch_and_hides_with_it(self, run_in_page):
+        on, off = run_in_page(
+            _PAGE,
+            _script(),
+            _open(self._payload(say_again_when_wrong=True)),
+            _TICK_ROW,
+            "out.push(seen());",
+            "const sw = boxes()[1]; sw.checked = false; fire(sw, 'change');"
+            "out.push(seen());",
+        )
+
+        assert on == {
+            "hidden": False,
+            "ticked": True,
+            "words": "while the audio plays",
+            "order": ["tick", "switch"],
+            "info": True,
+            "why": [],
+            "greyed": False,
+        }
+        assert off["hidden"] is True
+
+    def test_off_it_is_hidden_and_shown_once_switched_on(self, run_in_page):
+        off, on = run_in_page(
+            _PAGE,
+            _script(),
+            _open(self._payload()),
+            _TICK_ROW,
+            "out.push(seen().hidden);",
+            "const sw = boxes()[1]; sw.checked = true; fire(sw, 'change');"
+            "out.push(seen().hidden);",
+        )
+
+        assert (off, on) == (True, False)
+
+    def test_a_save_sends_it_under_its_own_key(self, run_in_page):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(self._payload(say_again_when_wrong=True)),
+            _TICK_ROW,
+            "const box = boxes()[0]; box.checked = false; fire(box, 'change');"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert (values["say_again_when_wrong"], values["say_again_overlap"]) == (
+            True,
+            False,
+        )
+
+    def test_one_that_cannot_act_here_is_greyed_with_why_and_hides_with_it(
+        self, run_in_page
+    ):
+        payload = self._payload(say_again_when_wrong=True)
+        for field in payload["fields"]:
+            if field["key"] == "say_again_when_wrong":
+                field["companion"]["unavailable"] = "Sound goes to speakers"
+        on, off = run_in_page(
+            _PAGE,
+            _script(),
+            _open(payload),
+            _TICK_ROW,
+            "out.push(seen());",
+            "const sw = boxes()[1]; sw.checked = false; fire(sw, 'change');"
+            "out.push(seen().why);",
+        )
+
+        assert on["greyed"] is True
+        assert on["why"] == [["Sound goes to speakers", False]]
+        assert off == [["Sound goes to speakers", True]]
+
+    def test_the_page_draws_it_small_and_greys_it(self):
+        css = read_asset(settings_html.__file__, "web", "page.css")
+
+        assert ".omnia-companion[data-unavailable] .omnia-tick { opacity:" in css
+        assert ".omnia-companion-why[hidden] { display: none; }" in css
+
+
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's
 #: bridge as it really arrives: Anki injects ``pycmd`` at DocumentReady and defines it once its
 #: QWebChannel connects, so there is none while the page's own script runs.

@@ -683,7 +683,24 @@ audio. You say *pounce*: *Correct*, and the next card.
   If it moves on too soon, lengthen its answer time or use *Semi-auto: flip only* to leave the
   answer side to your voice.
 
+**Say it again while the audio plays.** On the **Say it again when it was wrong** row, a tick
+box sits just left of the switch while the switch is on: **while the audio plays**
+(on by default)<!-- setting: voice_answer.say_again_overlap -->. Ticked, it listens as soon as the back
+shows, while the card's audio still plays; the audio is never stopped, and nothing is said over
+it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
+comes next (the next card, or **Say a word to move on**) waits for the audio to end, and a
+*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** has the
+same box (off by default)<!-- setting: voice_answer.done_overlap -->: ticked, “done” or an item
+is heard over the audio too, and the question asking for an item, *Correct* and the item's own
+sound come once the audio ends. The box is greyed, with the reason under the row, when your
+sound goes to speakers: then it listens after the audio, as before.
+
 ## Watch out
+
+- **Listening while the audio plays needs headphones:** with speakers the microphone would hear
+  the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
+  microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.
+  Otherwise the box under **Say it again when it was wrong** is greyed and says why.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
   telephone quality for as long as Voice Answer listens or records. Pick the computer's

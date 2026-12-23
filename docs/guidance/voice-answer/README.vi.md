@@ -674,7 +674,23 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   Nếu nó qua thẻ quá sớm, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán tự động: chỉ tự lật*
   để mặt đáp án chỉ do giọng nói quyết định.
 
+**Nói lại khi audio đang phát.** Trên dòng **Nói lại khi trả lời sai**, khi công tắc đang bật,
+có một ô tick ngay bên trái công tắc: **khi audio đang phát** (mặc định bật)<!-- setting: voice_answer.say_again_overlap -->.
+Khi tick, nó nghe ngay khi mặt sau hiện ra, trong lúc audio của thẻ còn phát; audio không bao
+giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤 hiện ✗ cùng điều đã nghe và được tính
+là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp theo, hoặc **Nói một từ để qua
+thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua trong lúc đó không được đọc
+lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định tắt)<!-- setting: voice_answer.done_overlap -->:
+khi tick, “done” hoặc một mục cũng được nghe trong lúc audio phát, còn câu hỏi một mục,
+*Correct* và âm thanh của mục đến khi audio phát xong. Ô này bị làm mờ, kèm lý do dưới dòng, khi
+âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
+
 ## Lưu ý
+
+- **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
+  khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
+  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Nói lại khi
+  trả lời sai** bị làm mờ và cho biết lý do.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở

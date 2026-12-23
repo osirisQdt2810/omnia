@@ -75,3 +75,37 @@ class TestWatchingTheBack:
         assert _plan(**manual, done_aloud_result=True).watches_back
         # The parent alone says nothing, so nothing is followed.
         assert not _plan(**manual).watches_back
+
+
+class TestListeningOverTheAudio:
+    """The tick boxes "while the audio plays" (TODO 77): saying it again on by default, the
+    word that moves on off."""
+
+    def test_saying_it_again_does_by_default_and_done_does_not(self):
+        plan = _plan(say_again_when_wrong=True, done_enabled=True)
+
+        assert (plan.overlap(SAY_AGAIN), plan.overlap(DONE)) == (True, False)
+
+    def test_each_follows_its_own_box(self):
+        plan = _plan(say_again_overlap=False, done_overlap=True)
+
+        assert (plan.overlap(SAY_AGAIN), plan.overlap(DONE)) == (False, True)
+
+    def test_nothing_else_listens_over_it(self):
+        plan = _plan(done_overlap=True)
+
+        assert (plan.overlap(MOVE_ON), plan.overlap(WAIT)) == (False, False)
+
+    @pytest.mark.parametrize(
+        ("values", "wants"),
+        [
+            ({}, False),
+            ({"say_again_when_wrong": True}, True),
+            ({"say_again_when_wrong": True, "say_again_overlap": False}, False),
+            ({"done_enabled": True}, False),
+            ({"done_enabled": True, "done_overlap": True}, True),
+            ({"done_overlap": True}, False),
+        ],
+    )
+    def test_the_devices_are_read_only_when_a_box_would_act(self, values, wants):
+        assert _plan(**values).wants_overlap is wants

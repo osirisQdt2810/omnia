@@ -634,6 +634,67 @@ class TestTheModeOnTheAnswer:
         assert seen(manual, "done_end_silence_seconds") == [False, 2]
 
 
+#: The note type's "Say it again when it was wrong" row and its tick box (``companion``).
+_TICK = """
+function againRow() { return ntRow('say_again_when_wrong'); }
+function tickBox() {
+  return againRow().querySelector('.omnia-companion').querySelector('input');
+}
+function switchBox() { return againRow().querySelector('.omnia-switch').querySelector('input'); }
+function tickSeen() {
+  return {hidden: againRow().querySelector('.omnia-companion').hidden === true,
+    inert: !!againRow().querySelector('.omnia-tick').inert, ticked: tickBox().checked};
+}
+"""
+
+
+class TestATickBoxOnASwitchsRow:
+    """A note type's "while the audio plays" box (TODO 77): drawn as on the feature's own page,
+    read-only while viewing, and while editing marked with its row and kept by Save."""
+
+    def _run(self, run_in_page, opening: str, *steps: str) -> list:
+        opened = _note_type_payload({"say_again_when_wrong": True}, "voice_answer")
+        return run_in_page(
+            _PAGE, _PANE, _script(), _bridge(opened), opening, _TICK, *steps
+        )
+
+    def test_viewing_shows_it_under_its_switch_and_takes_no_input(self, run_in_page):
+        before, after = self._run(
+            run_in_page,
+            _view(),
+            "out.push(tickSeen());",
+            "actOnEveryControl(); out.push(tickSeen());",
+        )
+
+        assert before == {"hidden": False, "inert": True, "ticked": True}
+        assert after == before
+
+    def test_editing_marks_its_row_and_save_keeps_it(self, run_in_page):
+        shown, saves = self._run(
+            run_in_page,
+            _edit(),
+            "const box = tickBox(); box.checked = false; fire(box, 'change');"
+            "out.push([state().marked, state().save]);",
+            "fire(save, 'click');"
+            " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
+        )
+
+        marked, save_disabled = shown
+        assert "say_again_when_wrong" in marked and save_disabled is False
+        assert saves[0]["values"]["say_again_overlap"] is False
+        assert saves[0]["values"]["say_again_when_wrong"] is True
+
+    def test_editing_it_hides_with_its_switch(self, run_in_page):
+        (hidden,) = self._run(
+            run_in_page,
+            _edit(),
+            "const sw = switchBox(); sw.checked = false; fire(sw, 'change');"
+            "out.push(tickSeen().hidden);",
+        )
+
+        assert hidden is True
+
+
 def _with_a_second_microphone() -> dict:
     """Voice Answer's note-type form, with a microphone to pick besides the system default."""
     opened = _note_type_payload({}, "voice_answer")
