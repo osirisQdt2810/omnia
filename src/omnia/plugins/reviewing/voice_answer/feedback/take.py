@@ -9,8 +9,16 @@ from omnia.plugins.reviewing.voice_answer.panel.record_button import (
     ButtonState,
     RecordButton,
 )
-from omnia.plugins.reviewing.voice_answer.panel.view import ERROR, IDLE, NO_ANSWER
+from omnia.plugins.reviewing.voice_answer.panel.view import (
+    ERROR,
+    IDLE,
+    NO_ANSWER,
+    WAITING,
+)
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
+
+#: How the button marks a take on the back of a card: right, or not.
+_RIGHT, _WRONG = "✓", "✗"  # i18n: keep (marks, not words)
 
 
 def short(text: str, limit: int = 48) -> str:
@@ -56,6 +64,16 @@ class TakeFeedback:
     def heard(self, text: str) -> None:
         """The answer was taken: the button shows what was heard."""
         self.push(IDLE, short(text), t("Heard: {text}", "Đã nghe: {text}", text=text))
+
+    def judged(self, text: str, right: bool) -> None:
+        """A take on the back of a card was checked: the button shows what was heard, marked
+        ✓ or ✗, while the back says its result, until it listens again or moves on."""
+        mark = _RIGHT if right else _WRONG
+        self.push(
+            WAITING,
+            f"{mark} {short(text)}".rstrip(),
+            t("Heard: {text}", "Đã nghe: {text}", text=text),
+        )
 
     def failed(self, message: str) -> None:
         """The take failed: the button and a tooltip say why."""

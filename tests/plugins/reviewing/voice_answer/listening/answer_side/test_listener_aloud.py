@@ -36,8 +36,16 @@ from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReade
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
-from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
-from omnia.plugins.reviewing.voice_answer.panel.view import IDLE, LISTENING, WAITING
+from omnia.plugins.reviewing.voice_answer.panel.record_button import (
+    ButtonState,
+    RecordButton,
+)
+from omnia.plugins.reviewing.voice_answer.panel.view import (
+    IDLE,
+    LISTENING,
+    TRANSCRIBING,
+    WAITING,
+)
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeBridge,
     FakeCard,
@@ -59,11 +67,16 @@ _RESULT = {"done_aloud": True, "done_aloud_result": True}
 
 
 class _Button(RecordButton):
+    """The 🎤 button: keeps every state it was shown in."""
+
+    def __init__(self) -> None:
+        self.states: list[ButtonState] = []
+
     def draw(self, state=None) -> str:
         return ""
 
     def push(self, state) -> None:
-        pass
+        self.states.append(state)
 
 
 class _Aloud:
@@ -144,6 +157,7 @@ class _Rig:
         self.listener = FakeListener()
         self.stt = FakeSTT(said)
         self.aloud = _Aloud()
+        self.button = _Button()
         section = scoped_section(note_type={"done_items": _SOURCES}, **values)
         reader = CardReader(settings, self.bridge, scoped(section))
         checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
@@ -156,7 +170,7 @@ class _Rig:
             listener=self.listener,
             gate=self.gate,
             transcriber=lambda **_pin: self.stt,
-            button=_Button(),
+            button=self.button,
             clock=lambda: self.now,
             checker=checker,
             result_for=lambda _card: self.first,
@@ -494,6 +508,41 @@ class TestSayTheResultAndTheItem:
         assert _verdict(timeline) == INCORRECT
         assert timeline[1:] == [("wait", 500), ("listen",)]
         assert rig.bridge.played.count("prompt.mp3") == 1
+
+    def test_right_the_button_shows_the_item_heard_while_the_result_is_said(self):
+        rig = _Rig(**_RESULT)
+        rig.show_answer()
+        rig.run()
+
+        rig.say("courageous")
+        assert rig.bridge.playing  # "Correct"
+        heard = ButtonState(WAITING, "✓ courageous", "Heard: courageous")
+        assert rig.button.states[-1] == heard
+        rig.end_clip()
+        rig.bridge.fire_all_timers()  # the settle
+        rig.bridge.fire_all_timers()  # 0.2 s: the item's own sound plays
+        assert rig.bridge.played[-1] == "_omnia_tts_courageous.mp3"
+        assert rig.button.states[-1] == heard
+
+        rig.run()
+
+        assert rig.bridge.default_answers == 1
+        assert rig.button.states[-1].phase == IDLE
+
+    def test_wrong_the_button_shows_the_word_heard_until_it_listens_again(self):
+        rig = _Rig(**_RESULT)
+        rig.show_answer()
+        rig.run()
+
+        rig.say("timid")
+        assert rig.bridge.playing  # "Incorrect"
+        # The take was transcribed, and the button has left it for what was heard.
+        assert rig.button.states[-2].phase == TRANSCRIBING
+        assert rig.button.states[-1] == ButtonState(WAITING, "✗ timid", "Heard: timid")
+
+        rig.run()
+
+        assert rig.button.states[-1].phase == LISTENING
 
     def test_done_moves_on_without_a_result(self):
         rig = _Rig(**_RESULT)

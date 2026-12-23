@@ -44,7 +44,8 @@ changes, Voice Answer or its switch is turned off, the tries of saying it again 
 intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
 again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
-never a loop.
+never a loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗, while the
+back says its result.
 
 With **Speak aloud with the items** on a card that has items (TODO 58,
 :mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
@@ -720,7 +721,11 @@ class BackListener:
         logger.info("voice_answer: a take on the back of card %s: %s", card.id, outcome)
         if outcome.message:
             self._bridge.tooltip(outcome.message, 3000)
-        said = self._say(outcome.clip or self._result(outcome))
+        verdict = outcome.clip or self._result(outcome)
+        said = self._say(verdict)
+        # Off "Transcribing…": what was heard, marked, while the result is said; listening
+        # again, moving on or stopping then shows what comes next.
+        self._feedback.judged(text, outcome.move_on or verdict == CORRECT)
         if outcome.move_on:
             self._moving_on = True
             # "Correct", then the item's own sound between two pauses, before it moves on.
