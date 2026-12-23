@@ -16,7 +16,6 @@ from omnia.plugins.reviewing.voice_answer.cards import sections
 from omnia.plugins.reviewing.voice_answer.matching.grading import (
     SELF_CORRECTION_PENALTY,
 )
-from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
 
 #: The guide heading that explains how Tolerant lines the words up (the ⓘ's "See how →").
 TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
@@ -197,8 +196,8 @@ WORD_MATCH_HELP = Help(
         "Từ được chép hơi khác với điều bạn nói vẫn có thể được tính.",
     ),
     example=Text(
-        "“hacksaw” vs “hackstar” = 0.75 → not counted at 0.80.",
-        "“hacksaw” và “hackstar” = 0,75 → không được tính ở 0,80.",
+        "“hacksaw” vs “hackstar” = 0.75 → not counted at 0.90.",
+        "“hacksaw” và “hackstar” = 0,75 → không được tính ở 0,90.",
     ),
     details=(
         Text(
@@ -278,10 +277,13 @@ PER_TRY_HELP = Help(
 )
 #: Where the word-match threshold may be set.
 WORD_MATCH_RANGE = (0.5, 1.0)
+#: Its default: stricter than the scorer's own floor (``ACCEPT``, which other checks share), so a
+#: near word ("hacksaw" for "hackstar", 0.75; "headstand" for "handstand", 0.78) is not taken.
+WORD_MATCH_DEFAULT = 0.9
 
 #: The word-match threshold (Answer matching; every strategy and the spoken score read it).
 WORD_MATCH = Field(
-    ACCEPT,
+    WORD_MATCH_DEFAULT,
     per_note_type=True,
     ge=WORD_MATCH_RANGE[0],
     le=WORD_MATCH_RANGE[1],

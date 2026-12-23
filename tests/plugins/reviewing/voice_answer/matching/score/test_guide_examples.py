@@ -53,7 +53,8 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens import (
 from tests.conftest import REPO_ROOT
 
 _GUIDE = REPO_ROOT / "docs" / "guidance" / "voice-answer"
-_SETTINGS = VoiceAnswerSettings(grade_from_coverage=True)
+#: The guide's worked examples use Word match 0.80 (the default is 0.90; the guide says so).
+_SETTINGS = VoiceAnswerSettings(grade_from_coverage=True, word_match=0.8)
 _CHECKER = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
 _GRADER = CoverageGrader.from_settings(_SETTINGS)
 _SCORER = FuzzyPhoneticScorer("en")

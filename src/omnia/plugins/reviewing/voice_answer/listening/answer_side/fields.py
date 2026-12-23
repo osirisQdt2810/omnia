@@ -137,9 +137,11 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” and the listed items count, and nothing is graded "
-                "from them.",
-                "Chỉ từ “done” và các mục đã liệt kê được tính, và không có gì được chấm "
+                "Only the word “done” and the listed items count, matched EXACTLY (case "
+                "and punctuation aside), never by Answer match; nothing is graded from "
+                "them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, so khớp CHÍNH XÁC (bỏ qua "
+                "hoa thường và dấu câu), không dùng Answer match; không có gì được chấm "
                 "từ chúng.",
             ),
             Text(

@@ -113,9 +113,9 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Phần câu cần nói** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
-- **Khớp từ (chữ viết + âm)** (0,80, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
+- **Khớp từ (chữ viết + âm)** (0,90, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
   đáp án (chữ viết, âm và dạng từ); thấp hơn thì cặp từ được 0. *hacksaw* so với *hackstar* được
-  0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
+  0,75: không được tính ở 0,90. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
   0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
   Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
 - **Từ viết liền hay viết rời** được tính như một: *lobster pot*, *lobster-pot* và *lobsterpot*
@@ -178,7 +178,8 @@ chữ hoa và dấu câu cuối từ giọng nói** bỏ chữ hoa và dấu ch�
 *B* dành cho đáp án mẫu, khi nó có tối đa 15 từ. Mọi cách ghép các từ của đáp án với các từ bạn nói, **theo đúng thứ
 tự**, đều được thử, và cách xếp có tổng cao nhất thắng:
 
-- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (0,80): + điểm của cặp;
+- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (mặc định 0,90; các ví dụ bên dưới dùng
+  0,80): + điểm của cặp;
 - **bỏ qua một từ bạn nói** bên trong đáp án: −0,1;
 - **bỏ qua một từ của đáp án**: −1,0;
 - các từ trước và sau đáp án thì miễn phí.

@@ -115,9 +115,9 @@ Again.
 - **Answer match ›** (in **Grading**, a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
 - **Share of a sentence to say** (90%): how much of a phrase or sentence answer you must say, in its order.
-- **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
+- **Word match (spelling + sound)** (0.90, always shown): the score at which a word you said
   counts as the answer word (spelling, sound and word forms); below it the pair scores 0.
-  *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
+  *hacksaw* against *hackstar* scores 0.75: not counted at 0.90. *headstand* against *handstand*
   scores 0.78: not accepted at 0.80, accepted at 0.75. Both answer matchings and the spoken
   score use it. How it all fits together: [4a. Answer match](#4a-answer-match-b).
 - **Words written joined or apart** count as one: *lobster pot*, *lobster-pot* and *lobsterpot*
@@ -181,7 +181,8 @@ and end punctuation from speech** drops the capitals and the final full stop it 
 *B* is for the model answer, when it has up to 15 words. Every way of pairing the answer's words with the words you
 said, **in order**, is tried, and the line-up with the highest total wins:
 
-- **pair** two words, when they score at least **Word match** (0.80): + their score;
+- **pair** two words, when they score at least **Word match** (0.90 by default; the examples
+  below use 0.80): + their score;
 - **skip a word you said** inside the answer: −0.1;
 - **skip an answer word**: −1.0;
 - words before and after the answer are free.

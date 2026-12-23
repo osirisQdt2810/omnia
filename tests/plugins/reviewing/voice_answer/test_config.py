@@ -1185,7 +1185,7 @@ class TestTheMatchingSettings:
             settings.word_match,
             settings.self_correction_penalty,
             settings.penalty_per_try,
-        ) == (3, 0.9, 3.0, 0.8, 0.25, False)
+        ) == (3, 0.9, 3.0, 0.9, 0.25, False)
 
     def test_a_strategy_from_a_newer_build_still_loads(self):
         # ADR-010: a choice this build does not offer is kept, never refused.
@@ -1215,7 +1215,7 @@ class TestTheMatchingSettings:
         assert keys.index("word_match") < keys.index("match_strategy")
         assert keys.index("word_match") < keys.index("phrase_threshold")
         assert "both answer matchings" in row["info"]
-        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.80" in row["info"]
+        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.90" in row["info"]
 
     def test_the_word_match_example_is_what_the_scorer_says(self):
         from omnia.plugins.reviewing.voice_answer.matching.tokens import (
@@ -1273,7 +1273,7 @@ class TestFieldsDeclaredInOtherModules:
             settings.neighbours,
             settings.word_match,
             settings.self_correction_penalty,
-        ) == ("full", 0.85, 3, 0.8, 0.25)
+        ) == ("full", 0.85, 3, 0.9, 0.25)
 
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):
