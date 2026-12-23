@@ -20,9 +20,6 @@ from omnia.plugins.intelligence.smart_notes.generation.derived import (
     DerivedFieldRefresher,
     PendingRefreshes,
 )
-from omnia.plugins.intelligence.smart_notes.generation.regen import (
-    CollectionClosedError,
-)
 
 _PICK = SmartNotesFieldConfig(
     field="Pick",
@@ -174,7 +171,7 @@ class _GoneNotes:
 
     def read(self, note_id, timeout=None):
         self.reads += 1
-        raise CollectionClosedError("the collection is closed")
+        raise anki_compat.CollectionClosedError("the collection is closed")
 
 
 class TestACloseOrAGoneCollection:
@@ -214,6 +211,45 @@ class TestACloseOrAGoneCollection:
         ]
         assert len(lines) == 1
         assert not [r for r in caplog.records if r.levelname == "ERROR"]
+        assert pending.of("learner") == ["Vocab"]
+
+    def test_a_media_write_after_the_collection_closed_stops_the_pass_quietly(
+        self, anki, monkeypatch, tmp_path, caplog
+    ):
+        # TODO 56(a): Anki closed while a follower's voice was being written. The note read
+        # fine, then the media write found no collection: one log line, no traceback, nothing
+        # written, still pending.
+        class _VoiceService:
+            def __init__(self):
+                self.calls = 0
+
+            def generate_note(self, config, fields, *, materialize, **_kwargs):
+                self.calls += 1
+                rule = SimpleNamespace(target_field="Pick", audio_tag="")
+                materialize(rule, GenerationResult("tts", data=b"x", ext="mp3"))
+                return [], [], []
+
+        monkeypatch.setattr(
+            anki_compat,
+            "main_window",
+            lambda: SimpleNamespace(col=None, inMainThread=lambda: True),
+        )
+        pending = PendingRefreshes(tmp_path)
+        tracker = JobTracker()
+        refresher = _refresher(_settings(_PICK), _NOTES, tracker, pending)
+        service = _VoiceService()
+        refresher._service = service
+
+        with caplog.at_level("WARNING"):
+            refresher.refresh_note_type("Vocab")
+
+        assert service.calls == 1  # the second note was never tried
+        assert anki.ops == []
+        assert not tracker.active
+        assert [
+            r for r in caplog.records if "derived refresh stopped" in r.getMessage()
+        ]
+        assert not [r for r in caplog.records if r.levelname == "ERROR" or r.exc_info]
         assert pending.of("learner") == ["Vocab"]
 
     def test_the_learners_stop_writes_what_was_found_and_is_not_rerun(

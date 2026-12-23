@@ -9,6 +9,11 @@ from typing import Any, Optional
 from omnia.core.system import anki_compat
 
 
+class CollectionClosedError(RuntimeError):
+    """The collection is gone (the profile is closing or closed): nothing more can be read
+    or written, so a pass over many notes stops rather than failing on each of them."""
+
+
 def update_note(note: Any, col: Optional[Any] = None) -> None:
     """Persist edits to ``note`` (must run on the main thread)."""
     if col is None:

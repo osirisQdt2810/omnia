@@ -9,10 +9,7 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.shutdown import SHUTDOWN
-from omnia.plugins.intelligence.smart_notes.generation.regen import (
-    CollectionClosedError,
-    NoteAccess,
-)
+from omnia.plugins.intelligence.smart_notes.generation.regen import NoteAccess
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +25,7 @@ class TestTheHopWhenTheProfileCloses:
         monkeypatch.setattr(anki_compat, "run_on_main", handed.append)
         SHUTDOWN.cancel_all()
 
-        with pytest.raises(CollectionClosedError):
+        with pytest.raises(anki_compat.CollectionClosedError):
             NoteAccess().on_main(lambda: 1)
 
         assert handed == []
@@ -42,7 +39,7 @@ class TestTheHopWhenTheProfileCloses:
         )
         started = time.monotonic()
 
-        with pytest.raises(CollectionClosedError):
+        with pytest.raises(anki_compat.CollectionClosedError):
             NoteAccess().on_main(lambda: 1, timeout=30.0)
 
         assert time.monotonic() - started < 5.0
@@ -63,5 +60,5 @@ class TestAReadWithNoCollection:
             anki_compat, "main_window", lambda: SimpleNamespace(col=None)
         )
 
-        with pytest.raises(CollectionClosedError):
+        with pytest.raises(anki_compat.CollectionClosedError):
             NoteAccess().read(1)

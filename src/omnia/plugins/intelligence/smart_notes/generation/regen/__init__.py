@@ -47,7 +47,6 @@ from omnia.plugins.intelligence.smart_notes.generation.regen.classifier import (
     FieldClassifier,
 )
 from omnia.plugins.intelligence.smart_notes.generation.regen.note_access import (
-    CollectionClosedError,
     NoteAccess,
     NoteSnapshot,
 )
@@ -77,7 +76,6 @@ __all__ = [
     "STATUS_READY",
     "STATUS_RULE_OFF",
     "STATUS_SKIPPED",
-    "CollectionClosedError",
     "FieldClassifier",
     "FieldOutcome",
     "NoteAccess",

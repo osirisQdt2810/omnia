@@ -64,6 +64,7 @@ from omnia.core.system.anki_compat.cards import (
     undo_last_step,
 )
 from omnia.core.system.anki_compat.collection import (
+    CollectionClosedError,
     add_field_to_note_types,
     add_field_to_note_types_now,
     add_note_type_field,
@@ -185,6 +186,7 @@ from omnia.core.system.anki_compat.ui import (
 
 __all__ = [
     "CUSTOM_DATA_MAX_BYTES",
+    "CollectionClosedError",
     "add_field_to_note_types",
     "add_field_to_note_types_now",
     "add_media_file",
