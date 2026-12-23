@@ -40,7 +40,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., companion="<bool key>")`` on a switch -> that ``bool`` drawn as a tick box on this
   row, just before the switch, only while it is on,
 * ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
-  ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view,
+  ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view
+  (``subtab="<name>"``: on that sub-tab of it, ``Views(..., subtabs=...)``),
 * ``Field(..., choices_from=<callable>)`` on a ``str`` -> a choice whose options are read each
   time the form is drawn (``{value: label}``, e.g. this computer's microphones); a callable that
   fails offers the stored value alone,
@@ -240,6 +241,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             views if isinstance(views := field_info.extra.get("views"), Views) else None
         ),
         view=view if isinstance(view := field_info.extra.get("view"), str) else "",
+        subtab=tab if isinstance(tab := field_info.extra.get("subtab"), str) else "",
         # Presentation only: a failing reader costs the greying, never the choice.
         choice_unavailable=dict(unavailable) if unavailable else None,
         listed=offered is not None,

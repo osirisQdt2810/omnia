@@ -63,15 +63,17 @@ from omnia.gui.shell.settings.page import (
 )
 
 #: The settings FORM's script: the controls and the rows they sit in, drawn from a feature's
-#: declared fields, the saving of a form as it changes (with its toast and Undo), and the live
-#: preview above it. Shared by every page that shows such settings, inside that page's IIFE,
-#: followed there by every feature's preview script (:class:`Previews`).
+#: declared fields (with its view switches and their sub-tabs), the saving of a form as it
+#: changes (with its toast and Undo), and the live preview above it. Shared by every page that
+#: shows such settings, inside that page's IIFE, followed there by every feature's preview
+#: script (:class:`Previews`).
 FORM_JS_PARTS = [
     "03-controls.js",
     "04-bands.js",
     "04-map.js",
     "04-item-sources.js",
     "05-form.js",
+    "05-views.js",
     "05-apply.js",
     "05-preview.js",
 ]

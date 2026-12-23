@@ -122,8 +122,8 @@
   }
 
   /**
-   * Point at setting `key`'s row in the open pane: its tab put on screen, scrolled to, and
-   * briefly highlighted.
+   * Point at setting `key`'s row in the open pane: its tab (and the view and sub-tab of its form
+   * it is on) put on screen, scrolled to, and briefly highlighted.
    * @param {string} key "" points at no row (a tab alone is still put on screen).
    * @param {string=} tab The tab of a settings pane the setting is on.
    */
@@ -143,6 +143,10 @@
     })[0];
     if (!row) {
       return;
+    }
+    // A row on another view or sub-tab of its form (05-views.js): that one is put on screen.
+    if (row._reveal) {
+      row._reveal();
     }
     if (typeof row.scrollIntoView === "function") {
       row.scrollIntoView({block: "center"});

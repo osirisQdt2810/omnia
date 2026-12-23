@@ -2,7 +2,8 @@
 
 :class:`ConfigField` describes one option the settings GUI renders generically (its kind is one
 of :data:`FIELD_KINDS`), and :class:`Bands` / :class:`Band` several cutoffs on one axis drawn as
-one track, and :class:`Views` a switch between sets of rows that is not a setting.
+one track, and :class:`Views` a switch between sets of rows that is not a setting (a view split
+further into :class:`SubTab` tabs).
 ``core/components/config/schema`` derives them from a plugin's settings model; a plugin may also
 declare them by hand. Pure: dataclasses only.
 """
@@ -154,6 +155,24 @@ class Bands:
 
 
 @dataclass(frozen=True)
+class SubTab:
+    """One sub-tab of a view (:attr:`Views.subtabs`): a named part of that view's rows, drawn
+    as a tab under the view switch, one tab's rows at a time.
+
+    The label is shown, so it is a :class:`~omnia.core.language.i18n.Text` pair.
+
+    Attributes:
+        label: The tab's words.
+        switch: The key of the ``bool`` field of the same form whose rows this tab is about
+            (Voice Answer's "Move on by voice" is "Say a word to move on"): while it is off the
+            tab is drawn dimmed, still open to click. ``""``: never dimmed.
+    """
+
+    label: str
+    switch: str = ""
+
+
+@dataclass(frozen=True)
 class Views:
     """A view switch on a field's row: which of a few sets of rows below it are shown.
 
@@ -163,17 +182,30 @@ class Views:
     lead's own control belongs to the first view. Voice Answer's Mode row switches between
     listening on the question and on the answer.
 
+    A view may split its rows into sub-tabs (``subtabs``), drawn as a second row of tabs under
+    the switch while that view is shown: a field of the view names its own with
+    ``ConfigField.subtab``, and one that names none is on the view's first. The tab picked is
+    remembered by the page that draws it (never stored in the settings).
+
     The labels are shown, so they are :class:`~omnia.core.language.i18n.Text` pairs.
 
     Attributes:
         options: ``{view: label}``, in the order drawn; the first is the lead's own.
+        subtabs: ``{view: {sub-tab: SubTab}}``, each view's sub-tabs in the order drawn (at
+            least two); a view not named here has none. ``None``: no view has any.
     """
 
     options: Mapping[str, str]
+    subtabs: Optional[Mapping[str, Mapping[str, SubTab]]] = None
 
     def __post_init__(self) -> None:
         if len(self.options) < 2:
             raise ValueError("Views needs at least two views")
+        for view, tabs in (self.subtabs or {}).items():
+            if view not in self.options or len(tabs) < 2:
+                raise ValueError(
+                    f"Sub-tabs need a view of the switch and at least two tabs: {view!r}"
+                )
 
     @property
     def first(self) -> str:
@@ -337,6 +369,10 @@ class ConfigField:
         view: ``"<lead key>=<view>"``: this field is drawn only while that field's
             :attr:`views` switch shows that view (and, as ever, while its :attr:`requires`
             holds). ``""``: in every view.
+        subtab: For a field of a view with sub-tabs (:attr:`Views.subtabs`): the sub-tab it
+            is drawn on, by name; ``""`` or a name the view does not have: its first. A
+            :attr:`requires` switch on another sub-tab of the same view does not hide the row:
+            it is drawn greyed while that switch is off, with a line naming it.
         choice_unavailable: For a choice: ``{value: why}`` of the options that cannot be picked
             on this computer now; drawn greyed with that line. ``None``: every one can.
         listed: For a choice: its options were read from this computer when the form was drawn
@@ -403,6 +439,7 @@ class ConfigField:
     companion: str = ""
     views: Optional[Views] = None
     view: str = ""
+    subtab: str = ""
     choice_unavailable: Optional[Mapping[str, str]] = None
     listed: bool = False
     segmented: bool = False

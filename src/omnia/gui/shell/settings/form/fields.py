@@ -20,7 +20,7 @@ from omnia.gui.shell.settings.form.kinds import (
 from omnia.gui.shell.settings.form.values import as_json, on_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from omnia.core.components.config.fields import ConfigField
+    from omnia.core.components.config.fields import ConfigField, Views
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 
@@ -436,10 +436,14 @@ def field_payloads(
             payload["views"] = {
                 "options": list(field.views.options),
                 "labels": [tr(label) for label in field.views.options.values()],
+                **_subtabs_payload(field.views, by_key, owned),
             }
         shown_in = _view_of(field, by_key, owned)
         if shown_in is not None:
             payload["view"], payload["viewValue"] = shown_in
+            subtab = _subtab_of(field, by_key[shown_in[0]], shown_in[1])
+            if subtab:
+                payload["subtab"] = subtab
         status = _status(field, values)
         if status:
             # What is true on this computer now, in a muted line under the row.
@@ -521,6 +525,41 @@ def _view_of(
     ):
         return None
     return lead.key, wanted
+
+
+def _subtabs_payload(
+    views: Views, by_key: dict[str, ConfigField], owned: set[str]
+) -> dict[str, Any]:
+    """The sub-tabs of each view of a switch, as the page draws them (``{}``: none).
+
+    ``{"subtabs": {view: [{name, label, switch}]}}``; a tab's ``switch`` is kept only when it
+    names a ``bool`` row of this form (else ``""``: the tab is never dimmed).
+    """
+    if not views.subtabs:
+        return {}
+
+    def switch(key: str) -> str:
+        field = by_key.get(key)
+        return key if field and field.kind == "bool" and key not in owned else ""
+
+    return {
+        "subtabs": {
+            view: [
+                {"name": name, "label": tr(tab.label), "switch": switch(tab.switch)}
+                for name, tab in tabs.items()
+            ]
+            for view, tabs in views.subtabs.items()
+        }
+    }
+
+
+def _subtab_of(field: ConfigField, lead: ConfigField, view: str) -> str:
+    """The sub-tab of ``lead``'s ``view`` that ``field`` is drawn on: the one it names, else
+    the view's first; ``""`` when that view has no sub-tabs."""
+    tabs = (lead.views.subtabs or {}).get(view) if lead.views else None
+    if not tabs:
+        return ""
+    return field.subtab if field.subtab in tabs else next(iter(tabs))
 
 
 def _inline_payload(
