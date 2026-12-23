@@ -357,6 +357,36 @@ class TestTheModelsACardIsHeardWith:
             and "custom:home" in warned[0]
         )
 
+    def test_the_speech_model_scores_only_while_its_endpoint_is_known_to(self):
+        # No Scoring model chosen anywhere; the note type hears on custom:home.
+        section = scoped_section(
+            {"own_speech_provider": "custom:home", "own_speech_model": "whisper-small"}
+        )
+        known: set[str] = set()
+        built: list[AIChoice] = []
+
+        def scorers(choice):
+            if not choice.provider:
+                return None
+            built.append(choice)
+            return lambda audio, candidates, language: [0.0] * len(candidates)
+
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(),
+            scoped(section),
+            aids=HintAids(
+                scorers=scorers, can_score=lambda speech: speech.provider in known
+            ),
+        )
+
+        assert reader.aids(_CARD_1).scorer is None  # its catalog is not read yet
+        known.add("custom:home")  # a model picker read it since
+        assert reader.aids(_CARD_1).scorer is not None
+        known.clear()  # it refused to score since: the next take asks nothing
+        assert reader.aids(_CARD_1).scorer is None
+        assert built == [AIChoice("custom:home", "whisper-small")]
+
     def test_the_level_and_a_hint_at_another_level(self):
         reader = _reader(scoped_section({"hint_strength": "light"}))
         assert reader.level(_CARD_1) == "light" and reader.level(_OTHER) == "full"

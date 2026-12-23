@@ -7,28 +7,27 @@ and each candidate's phonemes). All come from the
 learner's endpoints through the provider hub (omnia-infer 1.3, 1.4), built once per enable from
 Voice Answer's own settings, and each call blocks (a hint runs them off the Qt thread). A note
 type or card with a Scoring model of its own (ADR-115) is given the same aids with that model
-(:meth:`HintAids.scoring_with`). With none chosen (By words), a Whisper speech model on one of the
-learner's endpoints scores too (:meth:`HintAids.scoring_by_default`): its endpoint already has
-the take. A Scoring model on another endpoint than the speech model uploads every checked take a
-second time; :meth:`HintAids.endpoints_apart` names the two, for the log.
+(:meth:`HintAids.scoring_with`). With none chosen (By words), the speech model scores too when its
+endpoint is known to let it (:meth:`HintAids.scoring_by_default`): that endpoint already has the
+take. Known means its omnia-infer catalog, already read for a model picker, lists the model among
+the Scoring models, and the endpoint has not refused to score since; a server that is no
+omnia-infer (whisper.cpp, speaches, vLLM) has no catalog, so it is never guessed at, and its
+takes keep the "no Scoring model" note. A Scoring model on another endpoint than the speech
+model uploads every checked take a second time; :meth:`HintAids.endpoints_apart` names the two,
+for the log.
 
 Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from omnia.core.components.config.models import custom_provider_label
 from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.presets import AIChoice
 
-#: A speech model that scores by words: every Whisper and Distil-Whisper model (omnia-infer's
-#: catalog lists ``score`` for each).
-_SCORES = re.compile(r"whisper")
 #: ``(word, how many, language) -> sound-alikes``: blocking.
 SoundAlikeLookup = Callable[[str, int, str], Sequence[str]]
 #: ``(audio, candidates, language) -> each candidate's mean log-probability``: blocking.
@@ -52,6 +51,9 @@ class HintAids:
         scoring: The Scoring model choice the scorer and the sheet were built for.
         preset_speech: Voice Answer's own speech model (its AI preset; blank: Omnia's
             default), asked when a note type's or card's names none.
+        can_score: Whether a speech model scores on its endpoint, as known without asking it
+            (never blocks: the reviewer asks it on the Qt thread); None: nothing is known, so
+            none is taken to.
     """
 
     sound_alikes: Optional[SoundAlikeLookup] = None
@@ -60,6 +62,7 @@ class HintAids:
     scorers: Optional[Callable[[AIChoice], Optional[SheetScoring]]] = None
     scoring: AIChoice = field(default_factory=AIChoice)
     preset_speech: Optional[Callable[[], AIChoice]] = None
+    can_score: Optional[Callable[[AIChoice], bool]] = None
 
     def speech(self, own: AIChoice) -> AIChoice:
         """The speech model a take is heard with: ``own`` (a note type's or card's), else
@@ -70,13 +73,14 @@ class HintAids:
 
     def scoring_by_default(self, speech: AIChoice, by_sounds: bool) -> HintAids:
         """These aids, scoring with ``speech`` itself when no Scoring model is chosen, the
-        method is By words and ``speech`` is a Whisper model (every one scores): its endpoint
-        already has the take, so nothing is uploaded twice."""
+        method is By words and ``speech``'s endpoint is known to let it score
+        (:attr:`can_score`): that endpoint already has the take, so nothing is uploaded twice.
+        Not known (its catalog not read, a server that is no omnia-infer, or one that refused
+        to score): no scorer, as with none chosen."""
         chosen = self.scoring.provider and self.scoring.model
-        if chosen or by_sounds or not custom_provider_label(speech.provider):
-            # Only an endpoint of the learner's own scores (omnia-infer's /v1/audio/score).
+        if chosen or by_sounds or self.can_score is None:
             return self
-        if not _SCORES.search(speech.model.lower()):
+        if not self.can_score(speech):
             return self
         return self.scoring_with(speech)
 
@@ -120,8 +124,18 @@ class HintAids:
             found = choice("stt") if callable(choice) else None
             return found if isinstance(found, AIChoice) else AIChoice()
 
+        def can_score(speech: AIChoice) -> bool:
+            # A hub that cannot say (a test's) knows of no endpoint that scores.
+            known = getattr(providers(), "can_score", None)
+            return (
+                bool(known(speech.provider, speech.model)) if callable(known) else False
+            )
+
         return cls(
-            sound_alikes, scorers=scorers, preset_speech=preset_speech
+            sound_alikes,
+            scorers=scorers,
+            preset_speech=preset_speech,
+            can_score=can_score,
         ).scoring_with(settings.scoring_choice())
 
     def scoring_with(self, choice: AIChoice) -> HintAids:

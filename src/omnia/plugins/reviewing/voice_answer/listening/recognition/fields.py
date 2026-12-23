@@ -336,15 +336,17 @@ SCORING_MODEL = Field(
         ),
         details=Text(
             "Used by every note type that does not pick its own (Note types / cards). Left "
-            "empty, a Whisper speech model scores too: its endpoint already has your audio. "
-            "A Scoring model on another endpoint than the speech model sends each checked "
-            "take twice, which a slow link makes you wait for: pick one on the same "
+            "empty, a Whisper speech model on omnia-infer scores too once Omnia has shown "
+            "that server's model list since Anki started: its endpoint already has your "
+            "audio. A Scoring model on another endpoint than the speech model sends each "
+            "checked take twice, which a slow link makes you wait for: pick one on the same "
             "endpoint.",
             "Dùng cho mọi note type không tự chọn model riêng (Note type / thẻ). Để trống "
-            "thì model giọng nói Whisper chấm điểm luôn: endpoint của nó đã có âm thanh của "
-            "bạn. Model chấm điểm ở endpoint khác với model giọng nói sẽ gửi mỗi lượt được "
-            "kiểm tra hai lần, và đường truyền chậm làm bạn phải chờ: hãy chọn một model "
-            "trên cùng endpoint.",
+            "thì model giọng nói Whisper trên omnia-infer chấm điểm luôn, khi Omnia đã hiện "
+            "danh sách model của server đó từ lúc mở Anki: endpoint của nó đã có âm thanh "
+            "của bạn. Model chấm điểm ở endpoint khác với model giọng nói sẽ gửi mỗi lượt "
+            "được kiểm tra hai lần, và đường truyền chậm làm bạn phải chờ: hãy chọn một "
+            "model trên cùng endpoint.",
         ),
     ),
 )

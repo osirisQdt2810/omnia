@@ -26,7 +26,8 @@ has none.
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
 and kind until a refresh asks again (the learner opening the picker's list), so drawing a
-picker twice does not ask twice.
+picker twice does not ask twice. Each omnia-infer's catalog is kept too: whether one of its
+models scores is then known without asking it again (:meth:`EndpointModelLister.catalog_scores`).
 
 Pure, apart from the HTTP client it builds or is handed: no ``aqt``/``anki``. Blocking — call
 it off the Qt main thread.
@@ -213,6 +214,10 @@ class ModelList:
 @dataclass
 class _Cache:
     lists: dict[tuple[str, str, str, str], ModelList] = field(default_factory=dict)
+    #: Each omnia-infer's catalog as last read, by ``(endpoint, base URL, key)``.
+    catalogs: dict[tuple[str, str, str], ServerCapabilities] = field(
+        default_factory=dict
+    )
     lock: threading.Lock = field(default_factory=threading.Lock)
     #: Bumped by :meth:`EndpointModelLister.forget`: an answer asked for before it is not kept.
     generation: int = 0
@@ -239,20 +244,22 @@ class EndpointModelLister:
 
     def fetch(self, provider: str, kind: str, *, refresh: bool = False) -> ModelList:
         """The models endpoint ``provider`` serves for ``kind``; asked again with ``refresh``."""
-        settings = self._llm.subsection(provider) if self._llm is not None else None
-        base_url = str(getattr(settings, "base_url", "") or "").strip()
+        settings, base_url, use_key = self._endpoint(provider)
         if not base_url:
             return ModelList(error=_NO_ADDRESS)
-        # ONE key asks both the catalog (which says what that key may change) and the listing.
-        use_key = str(getattr(settings, "api_key", "") or "none")
-        # The key is part of what was asked: a corrected key on the card asks anew.
-        secret = hashlib.sha256(use_key.encode()).hexdigest()[:16]
-        key = (self._llm.canonical_provider(provider), base_url, kind, secret)
+        endpoint = self._kept_as(provider, base_url, use_key)
+        key = (endpoint[0], endpoint[1], kind, endpoint[2])
         cache = type(self)._cache
         with cache.lock:
             if not refresh and key in cache.lists:
                 return cache.lists[key]
             generation = cache.generation
+
+        def keep(caps: ServerCapabilities) -> None:
+            with cache.lock:
+                if cache.generation == generation:  # not one read before a forget
+                    cache.catalogs[endpoint] = caps
+
         waker = self._waker(settings, base_url)
         if refresh and waker is not None:
             # Opening the list of this computer's runtime starts it (when the learner left
@@ -263,7 +270,7 @@ class EndpointModelLister:
         # This computer's runtime, merely drawn: if it does not answer, opening the list
         # starts it.
         hint = _START_IT if waker is not None and not refresh else _NONE
-        found = self._ask(base_url, use_key, kind, hint)
+        found = self._ask(base_url, use_key, kind, hint, keep)
         if not found.error:  # a failure is asked again next time, never kept
             with cache.lock:
                 # Not when the lists were forgotten meanwhile (a job changed what the server
@@ -271,6 +278,44 @@ class EndpointModelLister:
                 if cache.generation == generation:
                     cache.lists[key] = found
         return found
+
+    def catalog_scores(self, provider: str, model: str) -> bool:
+        """Whether endpoint ``provider``'s omnia-infer catalog, as last read (a model picker
+        of it was drawn this session), has ``model`` installed among the models that score
+        transcripts: what its Scoring model picker offers (kind ``score``).
+
+        Never asks the endpoint, so the reviewer may ask it on the Qt thread: False when its
+        catalog was not read, or it has none (a whisper.cpp, speaches or vLLM server is no
+        omnia-infer, and has no ``/v1/audio/score``).
+        """
+        from omnia.core.system.native_runtimes.omnia_infer.report import MODES
+
+        _settings, base_url, use_key = self._endpoint(provider)
+        if not base_url or not model:
+            return False
+        cache = type(self)._cache
+        with cache.lock:
+            caps = cache.catalogs.get(self._kept_as(provider, base_url, use_key))
+        if caps is None:
+            return False
+        return any(
+            listed.id == model and listed.installed and _fits("score", listed)
+            for mode in MODES
+            for listed in caps.offered(mode, _SERVER_KIND["score"])
+        )
+
+    def _endpoint(self, provider: str) -> tuple[Any, str, str]:
+        """``(settings, base URL, key)`` of endpoint ``provider`` (no URL: ``""``)."""
+        settings = self._llm.subsection(provider) if self._llm is not None else None
+        base_url = str(getattr(settings, "base_url", "") or "").strip()
+        # ONE key asks both the catalog (which says what that key may change) and the listing.
+        return settings, base_url, str(getattr(settings, "api_key", "") or "none")
+
+    def _kept_as(self, provider: str, base_url: str, key: str) -> tuple[str, str, str]:
+        """What an endpoint's answers are kept under: the key is part of what was asked, so a
+        corrected key on the card asks anew."""
+        secret = hashlib.sha256(key.encode()).hexdigest()[:16]
+        return self._llm.canonical_provider(provider), base_url, secret
 
     @staticmethod
     def _waker(settings: object, base_url: str) -> Optional[RuntimeWaker]:
@@ -293,12 +338,19 @@ class EndpointModelLister:
         """Drop every kept answer (a test, or settings that moved every endpoint)."""
         with cls._cache.lock:
             cls._cache.lists.clear()
+            cls._cache.catalogs.clear()
             cls._cache.generation += 1
 
     def _ask(
-        self, base_url: str, token: str, kind: str, hint: Text = _NONE
+        self,
+        base_url: str,
+        token: str,
+        kind: str,
+        hint: Text = _NONE,
+        keep: Optional[Callable[[ServerCapabilities], None]] = None,
     ) -> ModelList:
-        """Ask the endpoint; ``hint`` goes with an unreachable one.
+        """Ask the endpoint; ``hint`` goes with an unreachable one, and ``keep`` is handed
+        the omnia-infer catalog read on the way.
 
         omnia-infer's catalog is only a probe: a server that is not one (or refuses it, a
         stock one behind a proxy answering 403 or 405) is listed from ``/v1/models``. Only a
@@ -320,6 +372,8 @@ class EndpointModelLister:
                 _logger.info("providers: could not list %s models: %s", kind, exc)
                 return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
             _logger.info("providers: no omnia-infer catalog (%s); listing models", exc)
+        if caps is not None and keep is not None:
+            keep(caps)
         if caps is not None and _SERVER_KIND.get(kind, kind) in caps.models:
             return self._from_catalog(caps, kind)
         if kind in _SERVER_KIND:

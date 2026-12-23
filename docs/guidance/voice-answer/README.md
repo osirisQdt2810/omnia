@@ -454,7 +454,9 @@ answer** in the Pronunciation check link here (**Which models? →**).
   differ from the speech model: a cloud model can write your answer while Whisper or the sound
   recogniser on omnia-infer scores it.
 - Left empty (*By words*), the **Scoring model** is the speech model itself when that is a
-  Whisper model on omnia-infer: your answer is sent once.
+  Whisper model on omnia-infer and Omnia has shown that server's model list since Anki started
+  (in **AI settings** or here): your answer is sent once. A speech model on any other server
+  cannot score: pick a **Scoring model** on omnia-infer.
 - A **Scoring model** on another server than the speech model sends every checked answer twice.
   On a slow connection that is a wait after each answer: pick one on the same server.
 - On your own omnia-infer, the model's card in **🔑 Keys** lists what it can do.

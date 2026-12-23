@@ -452,7 +452,9 @@ trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
   model giọng nói: một model trên mây chép lời, còn Whisper hoặc bộ nhận dạng âm trên omnia-infer
   chấm điểm.
 - Để trống (*Theo từ*), **Model chấm điểm** chính là model giọng nói khi đó là một model Whisper
-  trên omnia-infer: câu trả lời của bạn chỉ được gửi một lần.
+  trên omnia-infer và Omnia đã hiện danh sách model của server đó từ lúc mở Anki (trong
+  **Cài đặt: AI** hoặc ở đây): câu trả lời của bạn chỉ được gửi một lần. Model giọng nói trên
+  server khác không chấm điểm được: hãy chọn một **Model chấm điểm** trên omnia-infer.
 - **Model chấm điểm** ở server khác với model giọng nói sẽ gửi mỗi câu trả lời được kiểm tra hai
   lần. Với đường truyền chậm, bạn phải chờ sau mỗi câu: hãy chọn một model trên cùng server.
 - Trên omnia-infer của bạn, thẻ của model trong **🔑 Key** liệt kê những gì nó làm được.

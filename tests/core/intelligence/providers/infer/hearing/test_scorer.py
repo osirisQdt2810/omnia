@@ -6,7 +6,7 @@ import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
-from omnia.core.intelligence.providers.infer.hearing import InferScorer
+from omnia.core.intelligence.providers.infer.hearing import InferScorer, ScoreSupport
 
 _CONFIG = {
     "base_url": "http://127.0.0.1:8771/v1",
@@ -195,3 +195,34 @@ class TestFlacOrWav:
             _scorer(transport).score(_take(), ["a"])
 
         assert self._sent(transport) == ["flac"]
+
+
+class TestARefusalIsRemembered:
+    """A server that refused to score is remembered for the session (``ScoreSupport``), so a
+    Scoring model Omnia only guessed is not tried on it again."""
+
+    @pytest.mark.parametrize(
+        ("status", "body"),
+        [(404, {"detail": "Not Found"}), (400, _refusal("cannot score"))],
+    )
+    def test_no_route_or_a_model_that_cannot_score(self, fake_transport, status, body):
+        with pytest.raises(ProviderError):
+            _scorer(fake_transport([(status, body)])).score(b"RIFF", ["a"])
+
+        assert ScoreSupport.refused(_CONFIG["base_url"], "whisper-base")
+        assert not ScoreSupport.refused(_CONFIG["base_url"], "whisper-small")
+
+    @pytest.mark.parametrize(
+        ("status", "body"),
+        [
+            (502, _refusal("engine crashed", "engine_error")),
+            (404, _refusal("x", "model_not_installed")),
+        ],
+    )
+    def test_a_failure_that_is_no_refusal_is_not_remembered(
+        self, fake_transport, status, body
+    ):
+        with pytest.raises(ProviderError):
+            _scorer(fake_transport([(status, body)])).score(b"RIFF", ["a"])
+
+        assert not ScoreSupport.refused(_CONFIG["base_url"], "whisper-base")
