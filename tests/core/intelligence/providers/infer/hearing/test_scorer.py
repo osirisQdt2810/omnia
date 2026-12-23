@@ -122,3 +122,31 @@ def test_a_whisper_sheet_has_only_the_numbers(fake_transport):
 
     assert not sheet.by_sounds
     assert (sheet.phonemes, sheet.heard) == ((), ())
+
+
+def test_a_recorded_take_is_scored_from_the_same_small_flac(fake_transport):
+    import io
+    import math
+    import wave
+
+    out = io.BytesIO()
+    with wave.open(out, "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(44100)
+        handle.writeframes(
+            b"".join(
+                (int(5000 * math.sin(i / 7)) if 44100 <= i < 70000 else 0).to_bytes(
+                    2, "little", signed=True
+                )
+                for i in range(44100 * 5)
+            )
+        )
+    take = out.getvalue()
+    transport = fake_transport([(200, _REPLY)])
+
+    _scorer(transport).score(take, ["Pounds.", "Pounce."], language="en")
+
+    _method, _url, body = transport.calls[0]
+    assert b'filename="audio.flac"' in body and b"fLaC" in body
+    assert len(body) < len(take) / 10

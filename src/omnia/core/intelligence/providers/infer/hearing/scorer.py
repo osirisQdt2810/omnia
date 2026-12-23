@@ -21,6 +21,7 @@ from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import audio_filename
+from omnia.core.intelligence.providers.stt.upload import TakeUpload
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
 
@@ -111,9 +112,15 @@ class InferScorer:
         if not model:
             raise ProviderError(NO_MODEL)
         client = self._factory.client(self._config)
+        # The same small upload as the transcription's (omnia-infer reads FLAC).
+        upload = TakeUpload.shared().prepare(audio, mime)
         try:
             reply = client.score(
-                model, audio, list(candidates), audio_filename(mime), language=language
+                model,
+                upload.data,
+                list(candidates),
+                audio_filename(upload.mime),
+                language=language,
             )
         except InferError as exc:
             from omnia.core.system.native_runtimes.omnia_infer.report import (

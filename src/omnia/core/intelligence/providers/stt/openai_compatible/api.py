@@ -21,6 +21,10 @@ model: ``verbose_json`` with ``reference_text``, read from its ``phonemes``,
 ``reference_phonemes`` and ``phoneme_inventory``. A reply without them is a server older than 1.2
 or a word model, and says so.
 
+Every take is uploaded small (:class:`~..upload.TakeUpload`): mono 16 kHz FLAC with the silence
+around the speech cut off, its timings put back in the take's own time. A server that refuses
+FLAC while the same take as WAV goes through is sent WAV from then on (:class:`FlacSupport`).
+
 A reply that names another model than the one asked for is refused, never shown: a server that
 answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
 otherwise hand back another model's transcript for the learner's pick.
@@ -31,10 +35,12 @@ from __future__ import annotations
 import copy
 import math
 import threading
+import time
 import urllib.parse
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError, readable
 from omnia.core.intelligence.providers.openai_family import (
     openai_family_base_url,
@@ -54,6 +60,11 @@ from omnia.core.intelligence.providers.stt.provider import (
     audio_filename,
 )
 from omnia.core.intelligence.providers.stt.registry import register_stt
+from omnia.core.intelligence.providers.stt.upload import (
+    FLAC,
+    PreparedTake,
+    TakeUpload,
+)
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.limiter import PROVIDER_LIMITER
 from omnia.core.system.network.transport import (
@@ -83,6 +94,9 @@ _WORD_TIMESTAMPS = {
 }
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
+#: What a server answers an upload it cannot read with (a FastAPI one: 422).
+_FORMAT_REFUSALS = (400, 415, 422)
+_logger = get_logger("providers")
 #: A reply from another model than the one asked for (the server swapped it in).
 _ANOTHER_MODEL = Text(
     "This server answered with {answered} instead of {model}. Pick a model it has installed, "
@@ -138,6 +152,33 @@ class PromptSupport:
         """Drop every answer (a test, or a server whose models changed)."""
         with cls._lock:
             cls._known.clear()
+
+
+class FlacSupport:
+    """Whether a server reads a take uploaded as FLAC, per base URL and model, for the session.
+
+    Every server is sent FLAC first (omnia-infer, OpenAI and Groq read it); one that refuses
+    it while the same take as WAV goes through is remembered, and sent WAV from then on.
+    """
+
+    _refused: ClassVar[set[tuple[str, str]]] = set()
+    _lock: ClassVar[threading.Lock] = threading.Lock()
+
+    @classmethod
+    def reads(cls, base_url: str, model: str) -> bool:
+        with cls._lock:
+            return (base_url, model) not in cls._refused
+
+    @classmethod
+    def refuse(cls, base_url: str, model: str) -> None:
+        with cls._lock:
+            cls._refused.add((base_url, model))
+
+    @classmethod
+    def forget(cls) -> None:
+        """Drop every refusal (a test, or a server that changed)."""
+        with cls._lock:
+            cls._refused.clear()
 
 
 def upload_http_client() -> HttpClient:
@@ -261,21 +302,52 @@ class OpenAICompatibleSTT(STTProvider):
             form["prompt"] = self._prompt
         form.update(self._extra_fields())
         form.update(fields or {})
+        base = require_base_url(self._base_url)
+        # Made small before it is sent: mono 16 kHz FLAC, the silence around the speech cut.
+        upload = TakeUpload.shared().prepare(
+            audio, mime, flac=FlacSupport.reads(base, self._model)
+        )
         try:
-            response = self._http.post_multipart(
-                f"{require_base_url(self._base_url)}/audio/transcriptions",
-                form,
-                {"file": MultipartFile(audio_filename(mime), audio, mime)},
-                headers=self._headers(),
-            )
+            response = self._send(base, form, upload)
         except ProviderError as exc:
-            raise readable(exc) from exc
+            if upload.mime != FLAC or exc.status_code not in _FORMAT_REFUSALS:
+                raise readable(exc) from exc
+            # A server that cannot read FLAC: the same take again as WAV, and remembered.
+            upload = TakeUpload.shared().prepare(audio, mime, flac=False)
+            try:
+                response = self._send(base, form, upload)
+            except ProviderError as again:
+                raise readable(again) from again
+            FlacSupport.refuse(base, self._model)
         answered = response.get("model")
         if isinstance(answered, str) and answered and answered != self._model:
             # Never another model's words under the learner's pick (no silent fallback).
             raise ProviderError(
                 _ANOTHER_MODEL.format(model=self._model, answered=answered)
             )
+        return upload.restore(response)
+
+    def _send(
+        self, base: str, form: dict[str, str], upload: PreparedTake
+    ) -> dict[str, Any]:
+        """POST one prepared take with ``form``; the server's JSON reply."""
+        started = time.monotonic()
+        response = self._http.post_multipart(
+            f"{base}/audio/transcriptions",
+            form,
+            {
+                "file": MultipartFile(
+                    audio_filename(upload.mime), upload.data, upload.mime
+                )
+            },
+            headers=self._headers(),
+        )
+        _logger.info(
+            "stt: %s heard %s in %.1f s",
+            self._model,
+            upload.summary(),
+            time.monotonic() - started,
+        )
         return response
 
     def transcribe_phonemes(
