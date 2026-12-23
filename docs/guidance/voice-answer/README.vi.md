@@ -624,6 +624,8 @@ mục bằng** (mặc định là *Giọng*)<!-- setting: voice_answer.done_answ
 của máy tính này, như micro: máy ở văn phòng có thể gõ trong khi máy ở nhà vẫn nói. Để đổi ngay,
 bấm nút ⌨ / 🎙 ngay sau nút 🎤 ở thanh dưới cùng của Anki, hoặc nhấn
 phím tắt của nó (mặc định là **Ctrl+Shift+V**)<!-- setting: voice_answer.answer_by_shortcut -->.
+Nút chỉ hiện ở mặt sau của thẻ có nói một từ để qua thẻ; phím tắt dùng được cả ở mặt câu hỏi, để
+bạn đổi trước khi lật thẻ.
 
 Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ,
 hoặc ngay khi audio đang phát nếu đánh dấu **khi audio đang phát**), một thanh gõ hiện dưới thẻ,

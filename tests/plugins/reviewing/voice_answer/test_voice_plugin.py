@@ -1820,8 +1820,14 @@ class TestTypingTheItems:
         assert plugin._answer_by.keyboard and stored == [{"done_answer_by": "keyboard"}]
         assert env.bridge.tooltips[-1] == "The items are typed now."
 
-    def test_its_button_sits_after_the_microphone(self, env):
+    def test_its_button_sits_after_the_microphone_on_the_back(self, env):
         env.enable(done_enabled=True)
+        env.hooks.reviewer_did_show_question.fire(env.bridge.card)
+        assert "voice_answer.answer_by" not in [
+            s["plugin"] for s in env.ctx.bar.specs()
+        ]
+
+        env.hooks.reviewer_did_show_answer.fire(env.bridge.card)
 
         (spec,) = [
             s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.answer_by"

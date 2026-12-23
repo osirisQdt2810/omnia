@@ -635,6 +635,8 @@ to **Keyboard**.
 It is this computer's own choice, like the microphone: the office computer can type while the home
 one speaks. To switch at once, click the ⌨ / 🎙 button right after the 🎤 in Anki's bottom bar, or
 press its key (**Ctrl+Shift+V** by default)<!-- setting: voice_answer.answer_by_shortcut -->.
+The button shows only on the back of a card that says a word to move on; the key works on the
+question too, so you can switch before you turn the card over.
 
 With Keyboard, the microphone never opens on the back. When it would start listening (after the
 card's audio, or during it with **while the audio plays** ticked), a bar appears under the card,

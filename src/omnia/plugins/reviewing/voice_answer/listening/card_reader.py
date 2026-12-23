@@ -130,6 +130,11 @@ class CardReader:
         switched off (Note types / cards)."""
         return self._scoped.enabled_on(card)
 
+    def moves_on_by_word(self, card: Any) -> bool:
+        """Whether ``card``'s back says a word (or an item) to move on: Voice Answer runs on
+        it, with "Say a word to move on" on."""
+        return self.runs_on(card) and self.settings(card).done_enabled is True
+
     def language(self, card: Any) -> str:
         """The language answers on ``card`` are given in (``""``: let the provider detect)."""
         return self._resolver(card).language

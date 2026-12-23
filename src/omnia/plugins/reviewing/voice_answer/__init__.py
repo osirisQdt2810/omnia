@@ -548,6 +548,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self.id,
             tell=lambda text: self._bridge.tooltip(text, 3000),
             on_change=lambda: self._done.switched() if self._done else None,
+            used_on=controller.card.moves_on_by_word,
         )
         self._answer_by.declare()
         self._done = BackListener(
@@ -635,7 +636,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 measures=frozenset({GradeSource.SPOKEN}),
                 describer=self._status,
             )
-        self._hooks = self._headset.hooks()
+        self._hooks = self._headset.hooks() + self._answer_by.hooks()
         if clips is not None and any(scope.say_verdict for scope in every):
             # First, so the audio gate below already sees the verdict clip (TODO 42).
             self._verdict = verdict = VerdictAnnouncer.for_settings(
