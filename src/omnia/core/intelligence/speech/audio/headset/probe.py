@@ -10,6 +10,10 @@ What the speakers are doing now (:meth:`HeadsetProbe.output`, an
 :class:`~.speakers.OutputState`) is their CoreAudio sample rate on macOS, and the default output
 and the outputs listed through Qt elsewhere (Windows' endpoints, Linux's ``bluez`` sinks).
 
+Whether a microphone may listen while the speakers play (:meth:`HeadsetProbe.listen_over`) is
+:class:`~.headphones.Headphones`' to say, from the default output (and, on macOS, its data
+source) and the headset the two share.
+
 Qt is imported inside the method, so this module imports headless, where it can tell nothing.
 """
 
@@ -21,6 +25,7 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.audio.headset.coreaudio import CoreAudio
+from omnia.core.intelligence.speech.audio.headset.headphones import Headphones
 from omnia.core.intelligence.speech.audio.headset.shared import (
     AudioEndpoint,
     SharedHeadset,
@@ -41,15 +46,18 @@ class HeadsetProbe:
             elsewhere), read at each look.
         rate: The default output's UID and sample rate (CoreAudio's on macOS, None
             elsewhere).
+        source: The default output's data source (CoreAudio's on macOS, ``""`` elsewhere).
     """
 
     def __init__(
         self,
         transports: Callable[[], Mapping[str, str]] = CoreAudio.transports,
         rate: Callable[[], Optional[tuple[str, float]]] = CoreAudio.default_output,
+        source: Callable[[], str] = CoreAudio.output_source,
     ) -> None:
         self._transports = transports
         self._rate = rate
+        self._source = source
 
     def shared(self, microphone: str = "") -> Optional[str]:
         """The Bluetooth headset that is both ``microphone`` (``""``: the system default) and
@@ -60,6 +68,31 @@ class HeadsetProbe:
             return None
         inputs, outputs = devices
         return SharedHeadset.among(inputs, outputs, microphone)
+
+    def listen_over(
+        self, microphone: str = "", kept_open: bool = False
+    ) -> Optional[str]:
+        """Why ``microphone`` (``""``: the system default) may not listen while the default
+        output plays, read now (``""``: it may; None: the devices cannot be read).
+
+        Args:
+            microphone: The chosen microphone's name.
+            kept_open: The microphone is kept open all along (no switch when a take opens it).
+
+        Returns:
+            ``""``, or :data:`~.headphones.SPEAKERS`, :data:`~.headphones.UNKNOWN` or
+            :data:`~.headphones.SWITCHES` (:meth:`~.headphones.Headphones.blocker`).
+        """
+        devices = self.devices()
+        if devices is None:
+            return None
+        inputs, outputs = devices
+        output = next((end for end in outputs if end.default), None)
+        if output is None:
+            return None
+        kind = Headphones.kind(output, self._source())
+        shared = SharedHeadset.among(inputs, outputs, microphone)
+        return Headphones.blocker(kind, shared, kept_open)
 
     def output(self) -> Optional[OutputState]:
         """What the default output is doing now (None: it cannot be read).

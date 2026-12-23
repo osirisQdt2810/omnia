@@ -37,6 +37,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   every note type and settable from a note type's page,
 * ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number or a switch
   -> that number drawn on this field's row, after the joiner, instead of on a row of its own,
+* ``Field(..., companion="<bool key>")`` on a switch -> that ``bool`` drawn as a tick box on this
+  row, just before the switch, only while it is on,
 * ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
   ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view,
 * ``Field(..., choices_from=<callable>)`` on a ``str`` -> a choice whose options are read each
@@ -228,6 +230,10 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             joiner
             if isinstance(joiner := field_info.extra.get("inline_joiner"), str)
             else ""
+        ),
+        # Presentation only: a wrong shape costs the tick box's place, never either field.
+        companion=(
+            tick if isinstance(tick := field_info.extra.get("companion"), str) else ""
         ),
         # Presentation only: a wrong shape costs the view switch, never a field.
         views=(

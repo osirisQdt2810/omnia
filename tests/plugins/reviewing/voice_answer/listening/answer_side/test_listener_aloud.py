@@ -64,6 +64,9 @@ _ASKED = "Say a synonym, or an antonym, or done, to move on"
 _SAID = {v: {n for n, _w in words} for v, words in VerdictClips.WORDS.items()}
 _ASK = {"done_aloud": True, "done_aloud_ask": True}
 _RESULT = {"done_aloud": True, "done_aloud_result": True}
+#: "Start listening after" on the back, as the default settings set it.
+_DEFAULT = VoiceAnswerSettings(done_enabled=True)
+SETTLE_MS = round(_DEFAULT.done_listen_after_seconds * 1000)
 
 
 class _Button(RecordButton):
@@ -341,7 +344,7 @@ class TestAskForAnItemAloud:
         )
         rig.show_answer()
         # Saying the answer again is not asked for: the verdict's clip said it.
-        assert rig.run() == [("wait", 1000), ("listen",)]
+        assert rig.run() == [("wait", SETTLE_MS), ("listen",)]
 
         rig.say("brave")  # right: "Correct", then the items move on from now on
         assert _verdict(rig.run()) == CORRECT
@@ -379,14 +382,14 @@ class TestAskForAnItemAloud:
         rig.show_answer()
 
         # Start listening after, as always.
-        assert rig.run() == [("wait", 1000), ("listen",)]
+        assert rig.run() == [("wait", SETTLE_MS), ("listen",)]
         assert rig.aloud.asked == []
 
     def test_off_it_listens_after_start_listening_after(self):
         rig = _Rig()
         rig.show_answer()
 
-        assert rig.run() == [("wait", 1000), ("listen",)]
+        assert rig.run() == [("wait", SETTLE_MS), ("listen",)]
 
     def test_in_manual_the_press_is_answered_with_the_prompt(self):
         rig = _Rig(**_ASK, done_mode="manual")
@@ -493,7 +496,7 @@ class TestSayTheResultAndTheItem:
         timeline = rig.run()
 
         assert _verdict(timeline) == INCORRECT
-        assert timeline[1:] == [("wait", 1000), ("listen",)]
+        assert timeline[1:] == [("wait", SETTLE_MS), ("listen",)]
         assert rig.bridge.default_answers == 0 and rig.aloud.items == []
 
     def test_wrong_with_asking_on_listens_half_a_second_after_the_clip_unasked(self):

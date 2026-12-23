@@ -155,6 +155,21 @@
   }
 
   /**
+   * A tick box with its words beside it, drawn on a switch's row (`companion`, 05-form.js).
+   * @param {!Object} field The field payload.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function tickControl(field) {
+    const label = el("label", "omnia-tick");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = !!field.value;
+    label.appendChild(input);
+    label.appendChild(el("span", "omnia-tick-words", field.label));
+    return {node: label, read: function () { return input.checked; }};
+  }
+
+  /**
    * A segmented control: every option visible, one click to pick. Drawn as cards — each option
    * with the sentence saying what picking it does — when the field carries one per option
    * (`choiceHelp`).

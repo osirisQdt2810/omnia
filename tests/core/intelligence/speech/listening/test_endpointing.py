@@ -19,9 +19,11 @@ class TestFromTheSettings:
     def test_the_defaults(self):
         # The minimum speech length moved to each VoiceActivity (ADR-122), so Endpointing no
         # longer carries it.
-        assert Endpointing.from_settings(VoiceAnswerSettings()) == Endpointing(
+        settings = VoiceAnswerSettings()
+
+        assert Endpointing.from_settings(settings) == Endpointing(
             start_timeout_ms=6000,
-            end_silence_ms=1200,
+            end_silence_ms=round(settings.end_silence_seconds * 1000),
             max_speech_ms=60_000,
             sensitivity=MEDIUM,
             calibration_ms=300,

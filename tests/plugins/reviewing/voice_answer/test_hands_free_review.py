@@ -244,7 +244,7 @@ class TestHandsFreeReview:
         assert rev.graded == [(1, 3)]
 
 
-#: Voice Answer listening for "done" on the back too (its own "Start listening after": 1 s).
+#: Voice Answer listening for "done" on the back too (its own "Start listening after").
 _DONE = {"done_enabled": True}
 
 
@@ -368,7 +368,7 @@ class TestSayingItAgainWhenItWasWrong:
         )
 
         _answer(review, _WRONG)
-        review.rev.fire(1000)  # the back's "Start listening after"
+        review.rev.fire(SETTLE_MS)  # the back's "Start listening after"
         assert review.voice._done.phase == "listening"
 
         review.stt.text = _RIGHT
@@ -384,7 +384,7 @@ class TestSayingItAgainWhenItWasWrong:
 
     def test_auto_flip_moving_on_first_stops_the_loop(self, review, played):
         _answer(review, _WRONG)
-        review.rev.fire(1000)
+        review.rev.fire(SETTLE_MS)
         assert review.voice._done.phase == "listening"
 
         review.rev.fire(ANSWER_DELAY_MS)  # Auto Flip's answer timer: no pause, it wins

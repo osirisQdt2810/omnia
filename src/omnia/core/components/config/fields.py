@@ -325,6 +325,13 @@ class ConfigField:
             is off. ``""``: none.
         inline_joiner: The words before the joined input of an :attr:`inline_with` row ("+"; a
             ``Text`` pair).
+        companion: For a switch: the key of one ``bool`` field of the same form drawn on THIS
+            row as a tick box just before the switch, with its own title and ⓘ, and only while
+            the switch is on ("Say it again when it was wrong: [✓] while the audio plays ⓘ
+            [on]"); that field gets no row of its own and is saved under its own key. Its
+            :attr:`status_from` line, when it has one, says why the box cannot act on this
+            computer now: the box is drawn greyed with that line (and can still be ticked: the
+            value is kept for where it can). ``""``: none.
         views: A view switch drawn on this field's row (:class:`Views`); its own control is
             shown in the first view only. ``None``: none.
         view: ``"<lead key>=<view>"``: this field is drawn only while that field's
@@ -391,6 +398,7 @@ class ConfigField:
     stands_in_for: str = ""
     inline_with: str = ""
     inline_joiner: str = ""
+    companion: str = ""
     views: Optional[Views] = None
     view: str = ""
     choice_unavailable: Optional[Mapping[str, str]] = None

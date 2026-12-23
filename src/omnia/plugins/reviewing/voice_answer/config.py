@@ -232,7 +232,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
     listen_after_seconds: float = Field(
-        1.0,
+        0.25,
         per_note_type=True,
         ge=0.0,
         le=10.0,
@@ -260,7 +260,7 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
     end_silence_seconds: float = Field(
-        1.2,
+        1.0,
         per_note_type=True,
         ge=0.5,
         le=3.0,
@@ -429,12 +429,15 @@ class VoiceAnswerSettings(PersistedModel):
     verdict_when_correct: bool = spoken_verdict.WHEN_CORRECT
     move_on_when_right: bool = back_fields.MOVE_ON_WHEN_RIGHT
     say_again_when_wrong: bool = back_fields.SAY_AGAIN
+    # Its tick box "while the audio plays" (TODO 77), drawn on its row. New key (ADR-010).
+    say_again_overlap: bool = back_fields.SAY_AGAIN_OVERLAP
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
     # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
     # both modes share), then what moves on (the items, "done" too) and speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
+    done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE

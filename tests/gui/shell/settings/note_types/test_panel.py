@@ -223,3 +223,26 @@ def test_the_feature_s_own_page_draws_no_stand_in():
     ]
     assert "scoring_model" in keys
     assert "own_scoring_model" not in keys and "own_speech_model" not in keys
+
+
+class TestATickBoxOnASwitchsRow:
+    """``companion``: the tick box is the switch's row's to reset and to mark (TODO 77)."""
+
+    def test_the_switchs_row_owns_its_tick_box(self):
+        owned = NoteTypePanel(
+            schema_from_model(VoiceAnswerSettings), {}, {}
+        ).owned_keys()
+
+        assert owned["say_again_when_wrong"] == [
+            "say_again_when_wrong",
+            "say_again_overlap",
+        ]
+        assert owned["done_enabled"] == ["done_enabled", "done_overlap"]
+        assert "say_again_overlap" not in owned and "done_overlap" not in owned
+
+    def test_a_ticked_box_alone_marks_its_row_changed(self):
+        panel = NoteTypePanel(
+            schema_from_model(VoiceAnswerSettings), {}, {"done_overlap": True}
+        )
+
+        assert "done_enabled" in panel.changed_rows()

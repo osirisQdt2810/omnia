@@ -147,9 +147,9 @@ lời nói ›** và **Các dải điểm** thụt vào dưới **Chấm câu tr
 #### 1. Nghe
 
 Ở chế độ rảnh tay, việc nghe bắt đầu khi audio của thẻ đã phát xong và qua **Bắt đầu nghe sau**
-(1 giây). Thời gian tới từ đầu tiên của bạn là *tốc độ* của câu trả lời (bước 6). Không nói gì
+(0,25 giây). Thời gian tới từ đầu tiên của bạn là *tốc độ* của câu trả lời (bước 6). Không nói gì
 trong **Chờ bạn bắt đầu nói** (6 giây) thì câu trả lời trống: Again. Ngừng nói bằng **Kết thúc sau
-khi ngừng nói** (1,2 giây) thì câu trả lời kết thúc. Bản ghi âm bạn tự nhấn thì không tính giờ.
+khi ngừng nói** (1,0 giây) thì câu trả lời kết thúc. Bản ghi âm bạn tự nhấn thì không tính giờ.
 
 #### 2. Giọng nói thành chữ
 
@@ -316,8 +316,8 @@ Answer Grading đo thêm chính tả.
 ### Trả lời rảnh tay
 
 1. **Đặt Chế độ thành Tự động (rảnh tay).** Nó nghe khi audio của câu hỏi đã phát xong và qua
-   **Bắt đầu nghe sau** (1 giây), và dừng khi bạn ngừng nói lâu hơn **Kết thúc sau khi ngừng nói**
-   (1.2 giây).
+   **Bắt đầu nghe sau** (0,25 giây), và dừng khi bạn ngừng nói lâu hơn **Kết thúc sau khi ngừng
+   nói** (1,0 giây).
 
    ![Trang của Voice Answer với Cách bắt đầu ghi âm là Tự động (rảnh tay)](images/07-mode-auto.vi.png)
 2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành
@@ -506,7 +506,8 @@ chấm.
    (**Note type / thẻ**).
 2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**, hàng đầu tiên dưới công tắc):
    - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
-     xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
+     xong và qua **Bắt đầu nghe sau** (0,25 giây). Nói “done” khi audio còn phát thì không được
+     tính.
    - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
 3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
    không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
@@ -673,7 +674,23 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   Nếu nó qua thẻ quá sớm, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán tự động: chỉ tự lật*
   để mặt đáp án chỉ do giọng nói quyết định.
 
+**Nói lại khi audio đang phát.** Trên dòng **Nói lại khi trả lời sai**, khi công tắc đang bật,
+có một ô tick ngay bên trái công tắc: **khi audio đang phát** (mặc định bật)<!-- setting: voice_answer.say_again_overlap -->.
+Khi tick, nó nghe ngay khi mặt sau hiện ra, trong lúc audio của thẻ còn phát; audio không bao
+giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤 hiện ✗ cùng điều đã nghe và được tính
+là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp theo, hoặc **Nói một từ để qua
+thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua trong lúc đó không được đọc
+lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định tắt)<!-- setting: voice_answer.done_overlap -->:
+khi tick, “done” hoặc một mục cũng được nghe trong lúc audio phát, còn câu hỏi một mục,
+*Correct* và âm thanh của mục đến khi audio phát xong. Ô này bị làm mờ, kèm lý do dưới dòng, khi
+âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
+
 ## Lưu ý
+
+- **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
+  khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
+  Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Nói lại khi
+  trả lời sai** bị làm mờ và cho biết lý do.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở
@@ -744,8 +761,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
-  (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
-  đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
+  (và sau **Bắt đầu nghe sau**, 0,25 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc
+  nó đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
 
 ## Khi có gì đó không đúng
 

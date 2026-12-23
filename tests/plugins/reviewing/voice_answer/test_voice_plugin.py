@@ -49,6 +49,8 @@ _LONG_ANSWER = (
     "Training pays off in the long run because skilled staff stay longer and they "
     "teach the next people who join the team."
 )
+#: The back's "Start listening after" ("done"), as the default settings set it.
+_DONE_SETTLE_MS = round(VoiceAnswerSettings().done_listen_after_seconds * 1000)
 
 
 class _Providers:
@@ -1414,7 +1416,7 @@ class TestSayingDoneWiring:
         env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
         env.stt.text = "done"
         self._show_back(env)
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
         assert env.plugin._done.phase == "listening"
 
         env.listener.emit(SPEECH_STARTED, 300)
@@ -1445,23 +1447,23 @@ class TestSayingDoneWiring:
         env.plugin._controller.toggle()  # a spoken answer, kept for the check
         env.plugin._controller.toggle()
         self._show_back(env)
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
         assert env.plugin._done.phase == "listening"
 
         env.ctx.web._router.dispatch("omnia:voice_answer:pron_open", env.reviewer)
         assert env.plugin._done.phase == "idle" and not env.listener.listening
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
         assert env.plugin._done.phase == "idle"
 
         env.ctx.web._router.dispatch("omnia:voice_answer:pron_close", env.reviewer)
         assert env.plugin._done.phase == "waiting"
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
         assert env.plugin._done.phase == "listening"
 
     def test_an_answered_card_drops_the_done(self, env):
         env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
         self._show_back(env)
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
 
         env.hooks.reviewer_did_answer_card.fire(object(), env.bridge.card, 3)
 
@@ -1476,7 +1478,7 @@ class TestSayingDoneWiring:
         env.plugin._controller.toggle()  # "It will pay off.": 1 of 2 key phrases, wrong
         env.plugin._controller.toggle()
         self._show_back(env)
-        env.bridge.fire_timers(1000)
+        env.bridge.fire_timers(_DONE_SETTLE_MS)
         env.stt.text = "Something else."
         env.listener.emit(SPEECH_STARTED, 300)
         env.listener.emit(TURN_ENDED, 900)

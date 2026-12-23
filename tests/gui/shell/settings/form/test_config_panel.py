@@ -283,6 +283,9 @@ class TestAgainstTheRealPlugins:
                 while member:
                     reachable.add(member["key"])
                     member = member.get("inline")
+                # The tick box drawn on a switch's row (``companion``).
+                if rendered.get("companion"):
+                    reachable.add(rendered["companion"]["key"])
 
             # A stand-in (``stands_in_for``) is drawn on a note type's form only, in the place
             # of the shared row it replaces (``NoteTypePanel.stand_in``).
@@ -397,6 +400,9 @@ class TestAgainstTheRealPlugins:
                         )
                     )
                     member = member.get("inline")
+                # A tick box on a switch's row is shown only while that switch is on.
+                if row.get("companion"):
+                    sent[row["companion"]["key"]] = row["companion"]["requires"]
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields

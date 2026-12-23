@@ -12,6 +12,10 @@ Bluetooth headset's profile: it drops to the call rate while the headset's micro
 (:class:`~.speakers.OutputProfile`). It is read every few milliseconds while a switch is
 watched, so the frameworks are loaded once.
 
+The default output's data source (``kAudioDevicePropertyDataSource``, in the output scope) says
+where the Mac's own output goes: ``hdpn`` for headphones in its jack, ``ispk`` for its own
+speakers (:class:`~.headphones.Headphones`).
+
 Pure: no ``aqt``/``anki`` import.
 """
 
@@ -88,6 +92,24 @@ class CoreAudio:
             return None
         return (uid, rate) if uid and rate else None
 
+    @classmethod
+    def output_source(cls) -> str:
+        """The default output's data source as its four characters (``"hdpn"``: headphones in
+        the Mac's jack, ``"ispk"``: its own speakers; ``""``: it has none, off macOS, or when
+        CoreAudio cannot be read)."""
+        if sys.platform != "darwin":
+            return ""
+        try:
+            audio, _foundation = cls._frameworks()
+            device = cls._number(audio, _SYSTEM, "dOut")
+            source = cls._number(audio, device, "ssrc", "outp") if device else None
+        # Boundary: an output that cannot be read is an unknown one (nothing listens over
+        # it), never the caller's failure.
+        except (OSError, AttributeError, ValueError, struct.error):
+            logger.exception("speech_input: could not read the output's data source")
+            return ""
+        return cls.four_chars(source) if source else ""
+
     @staticmethod
     def four_chars(code: int) -> str:
         """A ``UInt32`` four-character code as its characters (``0x626C7565`` is ``"blue"``)."""
@@ -130,9 +152,10 @@ class CoreAudio:
         return ctypes.CDLL(path)
 
     @staticmethod
-    def _address(selector: str) -> _Address:
-        # The global scope and the main element: what a whole device says of itself.
-        return _Address(_code(selector), _code("glob"), 0)
+    def _address(selector: str, scope: str = "glob") -> _Address:
+        # The global scope (unless another is named) and the main element: what a whole
+        # device says of itself.
+        return _Address(_code(selector), _code(scope), 0)
 
     @classmethod
     def _devices(cls, audio: Any) -> list[int]:
@@ -151,11 +174,13 @@ class CoreAudio:
         return list(ids)
 
     @classmethod
-    def _number(cls, audio: Any, device: int, selector: str) -> int | None:
-        """A ``UInt32`` property of ``device`` (None: it has none)."""
+    def _number(
+        cls, audio: Any, device: int, selector: str, scope: str = "glob"
+    ) -> int | None:
+        """A ``UInt32`` property of ``device`` in ``scope`` (None: it has none)."""
         value = ctypes.c_uint32(0)
         size = ctypes.c_uint32(ctypes.sizeof(value))
-        address = cls._address(selector)
+        address = cls._address(selector, scope)
         if audio.AudioObjectGetPropertyData(
             device,
             ctypes.byref(address),

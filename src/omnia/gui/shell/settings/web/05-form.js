@@ -329,6 +329,41 @@
         }});
       }
     }
+    // A tick box on this switch's row (`companion`), just before the switch: its own words and
+    // ⓘ (outside the box's label, so opening it ticks nothing), saved under its own key through
+    // `extra`. Shown only while the switch is on: `linkRequires` follows it as it follows a
+    // number on the line. Greyed, with a line under the row saying why, while it cannot act on
+    // this computer now (`unavailable`); it can still be ticked, for where it can.
+    let why = null;
+    if (field.companion) {
+      const companion = field.companion;
+      const tick = tickControl(companion);
+      tick.node.classList.add("omnia-ctl", "omnia-ctl--tick");
+      const group = el("span", "omnia-inline-group omnia-companion");
+      group.appendChild(tick.node);
+      const about = companion.info || companion.help;
+      if (about) {
+        group.appendChild(omniaInfoMarker(companion.label, about, null));
+      }
+      holder.classList.add("omnia-field-control--inline");
+      row.setAttribute("data-inline", "");
+      holder.insertBefore(group, lead || control.node);
+      extra[companion.key] = tick.read;
+      if (companion.unavailable) {
+        group.setAttribute("data-unavailable", "");
+        why = el("div", "omnia-field-status omnia-companion-why", companion.unavailable);
+      }
+      inlines.push({field: companion, row: {
+        node: group,
+        read: tick.read,
+        setAvailable: function (on) {
+          group.hidden = !on;
+          if (why) {
+            why.hidden = !on;
+          }
+        },
+      }});
+    }
     // A switch and a colour chip are small enough to sit on the label's line; a control that
     // needs the row's width goes under the label and its line of help; the rest sit to the
     // right of both.
@@ -348,6 +383,9 @@
     // What is true on this computer now (`status_from`): a muted line under the row's own.
     if (field.status) {
       row.appendChild(el("div", "omnia-field-status", field.status));
+    }
+    if (why) {
+      row.appendChild(why);
     }
     // On the feature's own page, a row under a note type's own switch says where it acts; so
     // does a number on its line (`inline`).
@@ -380,7 +418,8 @@
       warn: control.warn || null,
       // The row's view switch, when it carries one (`linkViews` follows it).
       views: views,
-      // The numbers on its line with a switch of their own (`linkRequires` follows them).
+      // The numbers on its line with a switch of their own, and its tick box (`linkRequires`
+      // follows them).
       inlines: inlines,
       // Hidden while its switch is off, never greyed (TODO 52); read on save either way, so
       // the value is kept as it is.
@@ -892,7 +931,8 @@
   function buildForm(container, fields, nested) {
     const form = {readers: {}, shortcuts: {}};
     const rows = {};
-    // The numbers drawn on another row's line that a switch hides (`inline` with `requires`).
+    // The numbers drawn on another row's line that a switch hides (`inline` with `requires`),
+    // and the tick boxes drawn on a switch's row (`companion`).
     const switched = [];
     let group = null;
     container.textContent = "";

@@ -8,7 +8,11 @@ import types
 
 import pytest
 
-from omnia.core.intelligence.speech.audio.headset import HeadsetProbe
+from omnia.core.intelligence.speech.audio.headset import (
+    SPEAKERS,
+    SWITCHES,
+    HeadsetProbe,
+)
 
 _HEADSET = "AeroPhones X2"
 
@@ -135,3 +139,33 @@ class TestWhatTheSpeakersAreDoing:
         qt.outputs = [_Device("Speakers", "alsa_output.pci")]
 
         assert HeadsetProbe(dict, lambda: None).output() is None
+
+
+class TestListeningOverTheSpeakers:
+    def test_one_headset_opened_per_take_would_switch(self, qt):
+        assert HeadsetProbe(_transports, source=str).listen_over() == SWITCHES
+
+    def test_one_headset_kept_open_may(self, qt):
+        assert HeadsetProbe(_transports, source=str).listen_over(kept_open=True) == ""
+
+    def test_the_built_in_microphone_beside_the_headset_may(self, qt):
+        probe = HeadsetProbe(_transports, source=str)
+
+        assert probe.listen_over("MacBook Air Microphone") == ""
+
+    def test_the_macs_own_speakers_never(self, qt):
+        qt.outputs = [_Device("MacBook Air Speakers", "BuiltInSpeakerDevice", True)]
+
+        probe = HeadsetProbe(_transports, source=lambda: "ispk")
+
+        assert probe.listen_over("MacBook Air Microphone", kept_open=True) == SPEAKERS
+
+    def test_headless_it_cannot_tell(self, monkeypatch):
+        monkeypatch.setitem(sys.modules, "PyQt6.QtMultimedia", None)
+
+        assert HeadsetProbe(_transports, source=str).listen_over() is None
+
+    def test_no_default_output_cannot_tell(self, qt):
+        qt.outputs = [_Device("Speakers", "alsa_output.pci")]
+
+        assert HeadsetProbe(_transports, source=str).listen_over() is None

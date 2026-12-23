@@ -392,3 +392,49 @@ class TestBuiltFromTheSettings:
         )
 
         assert session.settle is not None and len(session.hooks()) == 3
+
+
+class _Outputs:
+    """Says why a microphone may not listen over the speakers, and what it was asked with."""
+
+    def __init__(self, why: Optional[str]) -> None:
+        self.why = why
+        self.asked: list[tuple[str, bool]] = []
+
+    def listen_over(self, microphone: str = "", kept_open: bool = False):
+        self.asked.append((microphone, kept_open))
+        return self.why
+
+
+class TestListeningOverTheAudio:
+    """The gate of TODO 77, read as each back is shown."""
+
+    @pytest.mark.parametrize(
+        ("why", "may"),
+        [("", True), ("speakers", False), ("unknown", False), ("switches", False)],
+    )
+    def test_only_headphones_that_switch_nothing(self, why, may):
+        outputs = _Outputs(why)
+        session = HeadsetSession("wait", lambda: "Desk Mic", probe=outputs)
+
+        assert session.private_output() is may
+        assert outputs.asked == [("Desk Mic", False)]
+
+    def test_devices_that_cannot_be_read_never(self):
+        assert HeadsetSession("wait", probe=_Outputs(None)).private_output() is False
+
+    def test_keep_the_mic_open_tells_the_probe_nothing_switches(self):
+        outputs = _Outputs("")
+        session = HeadsetSession("keep_open", lambda: "", probe=outputs)
+
+        session.private_output()
+
+        assert outputs.asked == [("", True)]
+
+    def test_it_is_read_afresh_each_time(self):
+        outputs = _Outputs("")
+        session = HeadsetSession("wait", probe=outputs)
+
+        assert session.private_output() is True
+        outputs.why = "speakers"
+        assert session.private_output() is False

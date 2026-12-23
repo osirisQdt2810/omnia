@@ -11,6 +11,11 @@ and per card (``per_note_type=True``).
   when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
   or any item of the fields listed (``done_*``), the fallback.
+- "Say it again when it was wrong" and "Say a word to move on" each carry a tick box on their
+  own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
+  ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
+  goes to headphones the microphone cannot hear (:class:`OverlapLine` says why not, greying
+  the box).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
   answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
   (:data:`LISTEN_AFTER`) under it, then the rows both modes share (:data:`END_SILENCE`,
@@ -27,9 +32,18 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any, Optional
+
 from pydantic import Field
 
 from omnia.core.components.config.fields import Views
+from omnia.core.intelligence.speech.audio.headset import (
+    SPEAKERS,
+    SWITCHES,
+    UNKNOWN,
+    HeadsetProbe,
+)
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -39,6 +53,9 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
+from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
+    HEADSET_KEEP_OPEN,
+)
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MODES
 
 #: The views of the Mode row's switch: which side's listening rows are shown below it.
@@ -60,6 +77,57 @@ _IN_AUTO = f"done_mode={AUTO}"
 _ON = "done_enabled"
 #: The ``user_files`` folder the learner's Python rules for the items are kept in.
 RULES_FOLDER = "voice_answer"
+#: Why the back cannot listen while its audio plays on this computer now (TODO 77), by what
+#: :meth:`~omnia.core.intelligence.speech.audio.headset.HeadsetProbe.listen_over` says.
+_CANNOT_OVERLAP = {
+    SPEAKERS: Text(
+        "Sound goes to speakers — it listens after the audio",
+        "Âm thanh phát ra loa — nó nghe sau khi audio phát xong",
+    ),
+    UNKNOWN: Text(
+        "Can't tell if sound goes to headphones — it listens after the audio",
+        "Không rõ âm thanh có phát ra tai nghe không — nó nghe sau khi audio phát xong",
+    ),
+    SWITCHES: Text(
+        "Your microphone is your Bluetooth headphones — it listens after the audio "
+        "(Keep the mic open, or another microphone, lets it)",
+        "Micro của bạn là tai nghe Bluetooth — nó nghe sau khi audio phát xong (Giữ micro "
+        "mở, hoặc một micro khác, sẽ cho phép)",
+    ),
+}
+#: The watch-out both tick boxes share: when listening over the audio runs.
+_ONLY_WITH_HEADPHONES = Text(
+    "Only when the sound goes to headphones and the microphone is not that Bluetooth "
+    "headset (or Bluetooth headset is Keep the mic open); otherwise it listens after the "
+    "audio, and the box says why.",
+    "Chỉ khi âm thanh phát ra tai nghe và micro không phải chính tai nghe Bluetooth đó (hoặc "
+    "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và ô "
+    "này cho biết lý do.",
+)
+_WHILE_THE_AUDIO_PLAYS = Text("while the audio plays", "khi audio đang phát")
+
+
+class OverlapLine:
+    """Why a "while the audio plays" tick box cannot act on this computer now (its
+    ``status_from``, which greys it): the sound goes to speakers, or to an output that does not
+    say, or the microphone is the Bluetooth headset itself and is opened for each take.
+
+    Args:
+        probe: Reads this computer's devices.
+    """
+
+    def __init__(self, probe: Optional[HeadsetProbe] = None) -> None:
+        self._probe = probe or HeadsetProbe()
+
+    def __call__(self, values: Mapping[str, Any]) -> Any:
+        """The line for ``values``' microphone and Bluetooth headset (``""``: it can act, or
+        the devices cannot be read here)."""
+        why = self._probe.listen_over(
+            str(values.get("microphone") or ""),
+            kept_open=str(values.get("bluetooth_headset")) == HEADSET_KEEP_OPEN,
+        )
+        return _CANNOT_OVERLAP.get(why or "", "")
+
 
 ENABLED = Field(
     False,
@@ -67,6 +135,7 @@ ENABLED = Field(
     title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    companion="done_overlap",
     description=Help(
         what=Text(
             "On the back of a card, saying “done”, or any item of the fields you list in "
@@ -110,6 +179,39 @@ ENABLED = Field(
                 "không dùng sau câu sai khi bật Nói lại khi trả lời sai.",
             ),
         ),
+    ),
+)
+DONE_OVERLAP = Field(
+    False,
+    per_note_type=True,
+    title=_WHILE_THE_AUDIO_PLAYS,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    status_from=OverlapLine(),
+    description=Help(
+        what=Text(
+            "“done” or an item is listened for while the back's own audio still plays.",
+            "“done” hoặc một mục được nghe ngay khi audio của mặt sau còn đang phát.",
+        ),
+        why=Text(
+            "Move on without waiting for the card's audio to end.",
+            "Qua thẻ mà không phải chờ audio của thẻ phát xong.",
+        ),
+        details=(
+            Text(
+                "Nothing is said over the card's audio: another word shows ✗ on the 🎤; the "
+                "question asking for an item, and “Correct” with the item's sound, come once "
+                "the audio ends.",
+                "Không đọc gì đè lên audio của thẻ: từ khác hiện ✗ trên nút 🎤; câu hỏi một "
+                "mục, và “Correct” cùng âm thanh của mục, đến khi audio phát xong.",
+            ),
+            Text(
+                "R plays the audio again, and it keeps listening.",
+                "R phát lại audio, và nó vẫn tiếp tục nghe.",
+            ),
+        ),
+        watch_out=_ONLY_WITH_HEADPHONES,
     ),
 )
 ITEMS = Field(
@@ -438,7 +540,7 @@ MODE = Field(
     ),
 )
 LISTEN_AFTER = Field(
-    1.0,
+    0.25,
     per_note_type=True,
     ge=0.0,
     le=10.0,
@@ -460,8 +562,8 @@ LISTEN_AFTER = Field(
             "Thời gian để đọc đáp án trước khi nó bắt đầu nghe.",
         ),
         example=Text(
-            "1 s: it listens one second after the back's audio ends.",
-            "1 giây: nó bắt đầu nghe một giây sau khi audio mặt sau phát xong.",
+            "0.25 s: it listens a quarter of a second after the back's audio ends.",
+            "0,25 giây: nó bắt đầu nghe 0,25 giây sau khi audio mặt sau phát xong.",
         ),
     ),
 )
@@ -615,6 +717,7 @@ SAY_AGAIN = Field(
     title=Text("Say it again when it was wrong", "Nói lại khi trả lời sai"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    companion="say_again_overlap",
     description=Help(
         what=Text(
             "When your spoken answer was wrong, or nothing was heard, it listens for the "
@@ -653,6 +756,46 @@ SAY_AGAIN = Field(
             "While it is on, “done” is not listened for after a wrong answer.",
             "Khi bật, sau câu trả lời sai sẽ không nghe “done”.",
         ),
+    ),
+)
+SAY_AGAIN_OVERLAP = Field(
+    True,
+    per_note_type=True,
+    title=_WHILE_THE_AUDIO_PLAYS,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires="say_again_when_wrong",
+    status_from=OverlapLine(),
+    description=Help(
+        what=Text(
+            "The answer is listened for again while the back's own audio still plays, as "
+            "soon as the back shows.",
+            "Đáp án được nghe lại ngay khi mặt sau hiện ra, trong lúc audio của mặt sau còn "
+            "đang phát.",
+        ),
+        why=Text(
+            "No wait: say the answer again over the card's audio as soon as you know it.",
+            "Không phải chờ: nói lại đáp án đè lên audio của thẻ ngay khi bạn biết.",
+        ),
+        details=(
+            Text(
+                "The card's audio is never stopped, and nothing is said over it: a wrong try "
+                "shows ✗ on the 🎤 and counts toward Tries at most; a right one shows ✓.",
+                "Audio của thẻ không bao giờ bị dừng, và không đọc gì đè lên nó: lần thử sai "
+                "hiện ✗ trên nút 🎤 và được tính vào Số lần thử tối đa; lần đúng hiện ✓.",
+            ),
+            Text(
+                "What comes next (Say a word to move on, or the next card) starts once the "
+                "audio ends; a clip skipped meanwhile is not played later.",
+                "Bước tiếp theo (Nói một từ để qua thẻ, hoặc thẻ tiếp theo) bắt đầu khi "
+                "audio phát xong; câu đọc bị bỏ qua trong lúc đó không được phát lại sau.",
+            ),
+            Text(
+                "R plays the audio again, and it keeps listening.",
+                "R phát lại audio, và nó vẫn tiếp tục nghe.",
+            ),
+        ),
+        watch_out=_ONLY_WITH_HEADPHONES,
     ),
 )
 SAY_AGAIN_TRIES = Field(

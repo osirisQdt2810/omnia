@@ -13,6 +13,11 @@ judge of the first answer:
   note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
   too the card waits for a key or Auto Flip (:data:`WAIT`).
 
+Saying it again, and listening for "done", may each run while the back's own audio plays
+(``say_again_overlap``, on by default; ``done_overlap``, off; TODO 77): :attr:`BackPlan.overlap`
+says whether the listen in progress may, once this computer's sound is known to go to
+headphones the microphone cannot hear.
+
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing
 moves on by itself: a say-it-again loop that matched with "Move on when it was right" off, or
@@ -57,6 +62,8 @@ class BackPlan:
         tries: "At most [N] tries" of saying it again; 0 is no limit.
         practise: "Keep practising when it is right": a right try keeps it listening.
         done: How the back listens for "done", when it may.
+        again_overlap: Saying it again listens while the back's audio plays.
+        done_overlap: Listening for "done" (or an item) runs while the back's audio plays.
     """
 
     when_right: bool = False
@@ -64,6 +71,8 @@ class BackPlan:
     tries: int = TRIES
     practise: bool = False
     done: DoneSetup = field(default_factory=DoneSetup)
+    again_overlap: bool = False
+    done_overlap: bool = False
 
     @classmethod
     def of(cls, settings: Any) -> BackPlan:
@@ -74,6 +83,8 @@ class BackPlan:
             tries=max(0, int(settings.say_again_tries)),
             practise=settings.say_again_practise is True,
             done=DoneSetup.of(settings),
+            again_overlap=settings.say_again_overlap is True,
+            done_overlap=settings.done_overlap is True,
         )
 
     def action(self, verdict: Optional[str]) -> str:
@@ -83,6 +94,20 @@ class BackPlan:
         if verdict in _WRONG and self.say_again:
             return SAY_AGAIN
         return DONE if self.done.enabled else WAIT
+
+    def overlap(self, action: str) -> bool:
+        """Whether a listen for ``action`` (:data:`SAY_AGAIN` or :data:`DONE`) may run while the
+        back's own audio plays, as its tick box asks."""
+        if action == SAY_AGAIN:
+            return self.again_overlap
+        return action == DONE and self.done_overlap
+
+    @property
+    def wants_overlap(self) -> bool:
+        """Whether any listen on the back may run over its audio (worth reading the devices)."""
+        return (self.say_again and self.again_overlap) or (
+            self.done.enabled and self.done_overlap
+        )
 
     @property
     def watches_back(self) -> bool:
