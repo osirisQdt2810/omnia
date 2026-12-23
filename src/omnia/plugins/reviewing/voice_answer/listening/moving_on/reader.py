@@ -189,8 +189,6 @@ class BackReader:
             # The items' own language: an English word card answered in Vietnamese lists
             # English synonyms.
             language = DoneSetup.items_language(answers, self._card.language(card))
-            # Judged as the card's own answer is: by its key phrases when it has them.
-            key_phrases = bool(self._card.model_answer(card).key_phrases)
         # Boundary: a note that cannot be read costs its items, never "done".
         except Exception:
             logger.exception("voice_answer: could not read the items that move on")
@@ -200,7 +198,6 @@ class BackReader:
             self._checker.using(settings),
             language,
             stem=settings.stem is not False,
-            key_phrases=key_phrases,
             word_match=float(settings.word_match),
             acoustic=self._acoustic(card, language),
         )

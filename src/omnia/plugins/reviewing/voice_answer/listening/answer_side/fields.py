@@ -138,12 +138,12 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” and the listed items count, each checked as the "
-                "card's own answer is (Fields whose items move on says how); nothing is "
-                "graded from them.",
-                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được kiểm tra như "
-                "đáp án của thẻ (Field có mục để qua thẻ nói cách làm); không có gì được "
-                "chấm từ chúng.",
+                "Only the word “done” and the listed items count, each judged as the "
+                "card's own answer is, for the verdict (Fields whose items move on says "
+                "how); nothing is graded from them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, mỗi mục được chấm như đáp "
+                "án của thẻ, cho kết quả đúng/sai (Field có mục để qua thẻ nói cách làm); "
+                "không có gì được chấm điểm từ chúng.",
             ),
             Text(
                 "Not after a right answer while When the answer is right: move on is on, "
@@ -231,21 +231,20 @@ ITEMS = Field(
                 "không thì theo ngôn ngữ đáp án của thẻ).",
             ),
             Text(
-                "What you said is matched against every item by Answer match (its strategy "
-                "and Word match; key phrases on a card that has them), and the closest item "
-                "is checked as the card's answer is: the Acoustic check, when Bias "
-                "recognition uses it, weighs your audio against that item by Accept when "
-                "the answer is at least (“ban” written as “Bang” becomes “ban”), then "
-                "Answer match decides.",
-                "Những gì bạn nói được so với từng mục bằng Khớp đáp án (cách so và Khớp "
-                "từ; cụm từ khóa nếu thẻ có), và mục gần nhất được kiểm tra như đáp án của "
-                "thẻ: Kiểm tra âm học, khi Nghiêng phần nhận dạng dùng nó, đo âm thanh của "
-                "bạn với mục đó theo Chấp nhận khi đáp án có khả năng ít nhất (“ban” bị chép "
-                "thành “Bang” sẽ thành “ban”), rồi Khớp đáp án quyết định.",
+                "What you said is judged against every item as the card's own answer is "
+                "(word for word, or by Answer match), and the closest item is checked "
+                "alone: the Acoustic check, when Bias recognition uses it, weighs your audio "
+                "against that item by Accept when the answer is at least (“ban” written as "
+                "“Bang” becomes “ban”), then the same judgement decides: Correct moves on.",
+                "Những gì bạn nói được chấm với từng mục như đáp án của thẻ (đúng từng từ, "
+                "hoặc bằng Khớp đáp án), và mục gần nhất được kiểm tra riêng: Kiểm tra âm "
+                "học, khi Nghiêng phần nhận dạng dùng nó, đo âm thanh của bạn với mục đó theo "
+                "Chấp nhận khi đáp án có khả năng ít nhất (“ban” bị chép thành “Bang” sẽ "
+                "thành “ban”), rồi cùng cách chấm đó quyết định: Correct thì qua thẻ.",
             ),
             Text(
-                "Typed items have no audio: only Answer match decides.",
-                "Mục được gõ không có âm thanh: chỉ Khớp đáp án quyết định.",
+                "Typed items have no audio: the judgement alone decides.",
+                "Mục được gõ không có âm thanh: chỉ cách chấm đó quyết định.",
             ),
             Text(
                 "Another word: a tooltip says what was heard, and it listens again.",

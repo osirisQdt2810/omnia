@@ -221,7 +221,8 @@ nhiều hơn **Số từ thừa trên mỗi từ của đáp án**, 3): Again. C
 
 Cho từng cụm từ khóa (*A*). Các từ của cụm ghép với các từ bạn nói, theo thứ tự của cụm (từ khác có
 thể nằm giữa, và các cụm có thể theo thứ tự bất kỳ); một cặp được tính từ **Khớp từ**, từ không
-được ghép cộng 0; cụm lấy tổng điểm các cặp ÷ số từ của nó, và dưới 34% thì được 0. Rồi, khi bật
+được ghép cộng 0; cụm lấy tổng điểm các cặp ÷ số từ của nó, và dưới 60% (**Phần cụm từ khóa cần
+nói**) thì được 0 và coi như chưa nói. Rồi, khi bật
 **Kiểm tra cả nghĩa**, mọi cụm từ khóa có từ hai từ trở lên được kiểm tra theo nghĩa: cụm đủ gần
 (**Độ gần nghĩa cần đạt**, 0,60) được 1,00.
 
@@ -231,23 +232,25 @@ picnic because it rained a lot"*.
 | Cụm từ khóa | Chỉ theo từ | Nghĩa (điểm của model) | Cụm được |
 |---|---|---|---|
 | postpone the picnic | (0 + 1 + 1) ÷ 3 = 0,67 | 0,63 ≥ 0,60 ✓ | **1,00** |
-| heavy rain | (0 + 0,90) ÷ 2 = 0,45 | 0,54 < 0,60 ✗ | **0,45** |
+| heavy rain | (0 + 0,90) ÷ 2 = 0,45, dưới 60%: 0 | 0,54 < 0,60 ✗ | **0** |
 
-*A* = (1,00 + 0,45) ÷ 2 = **0,725**; chỉ theo từ thì là (0,67 + 0,45) ÷ 2 = 0,56. *rained* được tính
-cho *rain* với 0,90, một dạng khác của từ.
+*A* = (1,00 + 0) ÷ 2 = **0,50**; chỉ theo từ thì là (0,67 + 0) ÷ 2 = 0,33. *rained* được tính cho
+*rain* với 0,90, một dạng khác của từ.
 
 #### 5. Đúng
 
-- **Có cụm từ khóa:** đúng = giá trị lớn hơn giữa *A* và *B*.
-- **Không có cụm từ khóa:** đúng = *B*, cho đáp án tối đa 15 từ; đáp án dài hơn mà không có cụm từ
-  khóa thì không được chấm.
+- Nói đúng từng từ (bỏ qua từ đệm, hoa thường và dấu câu): đúng = 1,00, và câu trả lời đúng.
+- Nếu không, đúng = giá trị lớn hơn giữa *A* và *B*, và câu trả lời đúng khi một trong hai đúng:
+  mọi cụm từ khóa đều đã nói, hoặc *B* tìm thấy chính đáp án.
+- **Không có cụm từ khóa:** chỉ có *B*, cho đáp án tối đa 15 từ; đáp án dài hơn là *A*, cả đáp án
+  được coi là một cụm, theo **Phần câu cần nói**.
 
 Đáp án *the meeting was moved to friday at eleven in the morning*; bạn nói thiếu *at*:
 
-| Thẻ | A | B | Đúng |
-|---|---|---|---|
-| cụm từ khóa *moved to friday*, *at eleven*, *in the morning* | (1 + 0,50 + 1) ÷ 3 = 0,83 | 10 ÷ 11 = 0,91 | **0,91** |
-| không có cụm từ khóa | – | 0,91 | **0,91** |
+| Thẻ | A | B | Đúng | Kết quả |
+|---|---|---|---|---|
+| cụm từ khóa *moved to friday*, *at eleven*, *in the morning* | (1 + 0 + 1) ÷ 3 = 0,67 | 10 ÷ 11 = 0,91 | **0,91** | Incorrect |
+| không có cụm từ khóa | – | 0,91 | **0,91** | Incorrect |
 
 Đáp án *book a table for two at seven*, với các cụm từ khóa *book a table*, *for two*, *at seven*:
 
@@ -255,8 +258,11 @@ cho *rain* với 0,90, một dạng khác của từ.
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1,00 | 1,00 | 1,00 | 1,00 |
 | *"book a tabel for two at seven"* | 0,98 | 0,98 | 0,98 | 0,98 |
-| *"book a table for two at eleven"* | 0,83 | 0 (X 86%) | 0,83 | 0 |
+| *"book a table for two at eleven"* | 0,67 | 0 (X 86%) | 0,67 | 0 |
 | *"book a table at seven"* | 0,67 | 0 (X 71%) | 0,67 | 0 |
+
+*"book a tabel for two at seven"*: mọi cụm từ khóa đều đã nói: Correct, dù *B* tìm thấy *tabel*;
+*"book a table at seven"*: thiếu *for two* và *B* không tìm thấy: Incorrect.
 
 #### 6. Tốc độ, ngập ngừng, tự sửa
 
@@ -307,8 +313,8 @@ Answer Grading đo thêm chính tả.
 
 - **Chỉ những thẻ trả lời bằng giọng nói:** thẻ tắt Voice Answer (công tắc riêng của thẻ, nếu
   không có thì của note type) không được ghi âm.
-- **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
-  khóa thì chỉ được hiện ra, không bao giờ được chấm.
+- **Phải có gì đó để chấm:** ngôn ngữ viết không có dấu cách (tiếng Nhật, tiếng Trung, tiếng Thái)
+  chỉ được hiện ra, không bao giờ được chấm.
 - **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice
   Answer không chấm nó (Answer Grading chấm lựa chọn); từ không ứng với lựa chọn nào thì "không
   hiểu".
@@ -663,11 +669,10 @@ Bạn sẽ nghe:
   *Yes* hoặc *Well done*.
 - **Không nghe thấy gì:** *No answer* hoặc *I didn't hear an answer*.
 
-Câu đọc đổi ngẫu nhiên mỗi lần và không lặp lại hai lần liền. Câu trả lời đúng khi mọi cụm từ
-khóa đều đạt **Phần cụm từ khóa cần nói**; với câu trả lời ngắn, khi những gì nghe được (sau
-Kiểm tra âm học) đúng từng từ với đáp án, không tính chữ hoa và dấu câu: *pounced* cho *pounce*
-là chưa đúng. Câu trả lời dài không có cụm từ khóa, và thẻ không trả lời bằng giọng nói, thì không
-đọc gì. Nó vẫn phát cả ở deck không tự phát audio, trên mọi note type, và không bao giờ sửa card
+Câu đọc đổi ngẫu nhiên mỗi lần và không lặp lại hai lần liền. Câu trả lời đúng khi được nói đúng
+từng từ, hoặc khi Khớp đáp án hay các cụm từ khóa đúng (xem [Từ lời bạn nói tới đúng hay
+sai](#từ-lời-bạn-nói-tới-đúng-hay-sai)); khi tắt **Đưa về từ gốc**, *pounced* cho *pounce* là chưa
+đúng. Thẻ không trả lời bằng giọng nói thì không đọc gì. Nó vẫn phát cả ở deck không tự phát audio, trên mọi note type, và không bao giờ sửa card
 template của bạn. Template tự phát audio của nó (một trình phát audio trong thẻ, như của
 AnkiVocabulary) cũng chờ câu đọc kết quả và khoảng nghỉ, tối đa vài giây.
 
@@ -737,67 +742,60 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 
 ## Từ lời bạn nói tới đúng hay sai
 
-Điều gì xảy ra với một câu trả lời nói, từ những chữ được chép lại tới *Correct* hay *Not quite*
-và một điểm số. Mỗi bước là một cài đặt bạn đổi được.
+Cách một câu trả lời nói thành *Correct* hay *Not quite*, và một điểm số: một quy trình trong đó
+mỗi mục nhận những gì mục trước đưa ra. Các cài đặt in đậm thay đổi nó.
 
-### 1. Những gì nghe được
+### Quy trình
 
-Model giọng nói chép lại lượt nói của bạn, nghiêng về đáp án của thẻ tới mức **Nghiêng nhận
-dạng** cho phép. Với **Kiểm tra âm học**, **Model chấm điểm** rồi đo âm thanh của bạn với những
-gì được chép và với đáp án: đáp án thay vào khi nó có khả năng ít nhất bằng mức **Chấp nhận khi
-đáp án có khả năng ít nhất**.
+1. **Nghe.** Lượt nói của bạn → chữ được chép. Model giọng nói chép lại, nghiêng về đáp án của
+   thẻ tới mức **Nghiêng nhận dạng** cho phép.
+2. **Sửa phần nghe** (chỉ khi có **Kiểm tra âm học**). Chữ được chép và âm thanh của bạn → chữ
+   được chép. **Model chấm điểm** đo âm thanh của bạn với những gì được chép và với đáp án; đáp
+   án thay vào khi nó có khả năng ít nhất bằng mức **Chấp nhận khi đáp án có khả năng ít nhất**.
+3. **Không nghe được gì?** → *Không có câu trả lời*; nếu chấm điểm thì là Again.
+4. **Lối tắt.** Chữ được chép → *Correct* với 100% khi chúng đúng là đáp án, hoặc một dòng của
+   nó, từng từ một: bỏ qua từ đệm, hoa thường và dấu câu, mỗi từ được đưa về gốc khi bật **Đưa
+   về từ gốc**, từ viết liền hay tách như nhau. Rồi đi thẳng tới mục 8.
+5. **Khớp đáp án** (đáp án một dòng, tối đa 15 từ). Chữ được chép → đúng hay không, và một điểm.
+   **Cách so đáp án ngắn** tìm đáp án, ghép các từ từ mức **Khớp từ**, trong giới hạn **Lần thử
+   tối đa cho mỗi từ**, **Phần câu cần nói** và **Số từ thừa trên mỗi từ của đáp án**. Đúng khi
+   các từ nó tìm được chính là đáp án; nó được điểm theo mức khớp khi tìm thấy đáp án, nếu không
+   thì 0. Nói thêm một đáp án khác là đoán.
+6. **Cụm từ khóa** (các cụm từ khóa của thẻ; đáp án dài không có cụm nào thì cả đáp án là một
+   cụm). Chữ được chép → từng cụm đã nói hay chưa, và một điểm. Mỗi cụm được xếp thẳng hàng với
+   các từ theo thứ tự, các cặp được tính từ mức **Khớp từ**: tổng điểm các cặp ÷ số từ của cụm.
+   Dưới **Phần cụm từ khóa cần nói** (**Phần câu cần nói** với cả đáp án) thì được 0 và coi như
+   chưa nói. Với **Kiểm tra cả nghĩa**, cụm nói bằng từ khác được 100%, và độ giống nghĩa của
+   cả câu trả lời được đo. Đúng khi mọi cụm đều đã nói; điểm là trung bình của chúng.
+7. **Kết hợp.** Đoán → *Not quite*, độ đúng 0. Nếu không, *Correct* khi mục 5 HOẶC mục 6 đúng,
+   và độ đúng là điểm CAO HƠN trong hai.
+8. **Chấm điểm** (chỉ khi bật **Chấm câu trả lời nói**). Độ đúng × mức bạn bắt đầu sớm × (1 −
+   ngập ngừng) × (1 − tự sửa) → **Các dải điểm cho câu trả lời nói** → Again, Hard, Good hay Easy.
+   Lối tắt cũng tính các yếu tố này.
 
-Ví dụ: bạn nói *pounce* và nó được chép là *Pounds.*; theo âm, âm thanh của bạn khớp với
-*pounce* hơn hẳn, nên *pounce* đi tiếp sang bước sau.
+### Mỗi kết quả dùng vào đâu
 
-### 2. Hai phép kiểm tra trên mọi thẻ
-
-- **Cụm từ khóa**, trên thẻ có chúng: một cụm được tính là đã nói khi ít nhất **Phần cụm từ khóa
-  cần nói** số từ của nó (dạng nào cũng được, thứ tự nào cũng được) có trong những gì nghe được.
-  Khi bật **Kiểm tra cả nghĩa**, một cụm bạn nói bằng từ khác cũng có thể được tính, và độ giống
-  nghĩa của toàn bộ câu trả lời được đo.
-- **Khớp đáp án**, trên đáp án một dòng tối đa 15 từ: **Cách so đáp án ngắn** (*Dễ tính* hay
-  *Chính xác*) tìm đáp án trong những gì nghe được, ghép các từ đạt ít nhất **Khớp từ**, trong
-  giới hạn **Lần thử tối đa cho mỗi từ**, **Phần câu cần nói** và **Số từ thừa trên mỗi từ của
-  đáp án**. Nó cho biết có tìm thấy đáp án không, và bằng những từ nào.
-
-Ví dụ: cụm từ khóa *bounce back quickly*, nói là *bounce back*: hai trong ba từ, 67%, ít nhất
-bằng 60% cần có: đã nói.
-
-### 3. Đúng hay không
-
-- Không nghe được gì: *Không có câu trả lời*.
-- Thẻ có cụm từ khóa: *Correct* chỉ khi mọi cụm từ khóa đều đã nói.
-- Đáp án ngắn: *Correct* chỉ khi Khớp đáp án tìm thấy nó và những từ nó tìm thấy đúng là đáp án,
-  từng từ một. Từ viết liền hay tách vẫn được tính (*nail brush* cho *nailbrush*); dạng khác của
-  từ thì không.
-- Đáp án dài không có cụm từ khóa: không có kết quả.
-
-Ví dụ: nói *pounced* cho *pounce*: Khớp đáp án tìm thấy (một dạng khác của từ), nhưng đó không
-phải chính từ đó: *Not quite*.
-
-### 4. Điểm số
-
-- Mỗi cụm từ khóa được xếp thẳng hàng với những gì nghe được, theo thứ tự; chỉ các cặp từ đạt ít
-  nhất **Khớp từ** mới được tính, và cụm đó được điểm bằng tổng điểm các cặp ÷ số từ của nó.
-- Trung bình của các cụm, nâng lên bằng điểm của chính đáp án ngắn khi Khớp đáp án tìm thấy nó.
-- Rồi × mức bạn bắt đầu sớm × (1 − ngập ngừng) × (1 − tự sửa).
-- **Các dải điểm cho câu trả lời nói** đổi kết quả thành Again, Hard, Good hay Easy.
-
-Ví dụ: *deliverd on time* cho *delivered on time*: (0,89 + 1 + 1) ÷ 3 = 96%; nói ngay, không
-ngập ngừng: 96%, Easy.
-
-### 5. Mỗi kết quả dùng vào đâu
-
-- Kết quả đúng/sai: câu đọc *Correct* / *Not quite*, **Khi trả lời sai: nói lại**, việc chấp
+- Kết quả đúng/sai, *Correct* hay *Not quite*: câu đọc, **Khi trả lời sai: nói lại**, việc chấp
   nhận sớm khi bạn ngừng, và các mục của **Field có mục để qua thẻ**.
-- Điểm số: Hard, Good hay Easy, khi bật **Chấm câu trả lời nói**.
-- Độ giống nghĩa của toàn bộ câu trả lời (**Kiểm tra cả nghĩa**): chỉ hiện trên khung; nó không
+- Điểm số: Hard, Good hay Easy.
+- Độ giống nghĩa của cả câu trả lời (**Kiểm tra cả nghĩa**): chỉ hiện trên khung; nó không
   quyết định kết quả đúng/sai lẫn điểm số.
 
-Ví dụ: ở mặt sau, *Bang* được chép cho mục *ban*. Khớp đáp án chọn *ban* là mục gần nhất; với
-**Kiểm tra âm học** âm của bạn khớp với *ban*, nên nó thành *ban*: *Correct*, và thẻ qua. Không
-có gì ở mặt sau được chấm điểm.
+### Bốn trường hợp
+
+- **Đáp án ngắn.** Đáp án *pounce*; bạn nói *um, Pounce.*: mục 4, Correct với 100%; nói ngay
+  thì Easy. Bạn nói *pounds*: mục 5 không tìm thấy, Not quite với 0%, Again.
+- **Một cách đúng, cách kia không.** Đáp án *book a table for two at seven*, với các cụm từ khóa
+  *book a table*, *for two*, *at seven*; bạn nói *book a tabel for two at seven*. Mục 5 tìm thấy
+  đáp án với *tabel*, 98%, nhưng các từ đó không đúng là đáp án: không đúng. Mục 6 nói đủ mọi
+  cụm, 98%: đúng. Correct, với 98%: Easy.
+- **Đáp án dài không có cụm từ khóa.** Đáp án *we moved the meeting to friday because two of the
+  team were travelling and needed more time* (17 từ) là một cụm. Nói đủ: Correct với 100%. Nói
+  *we moved the meeting to friday*: 6 trên 17 từ, dưới 90%: 0, Not quite.
+- **Các mục.** Các mục *ban, prohibit, forbid*, và *Bang* được chép. Mỗi mục được chấm như trên,
+  và *ban* hợp nhất; với **Kiểm tra âm học** âm của bạn khớp với *ban*, nên nó thành *ban*: mục
+  4, Correct, và thẻ qua. Nói *bang* thì giữ *Bang*: Not quite, không phải mục. Mục được gõ bỏ
+  qua mục 2; không có gì ở mặt sau được chấm điểm.
 
 ## Lưu ý
 
@@ -828,9 +826,8 @@ có gì ở mặt sau được chấm điểm.
   chấm đứng thấp hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
 - **Overdue Guard** giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) trên thẻ quá hạn khi **Câu trả lời nói giữ điểm** được tick trong
   các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
-- **Không có cụm từ khóa** thì thẻ được chấm theo mức bạn nói khớp đáp án, khi đáp án ngắn (tối
-  đa 15 từ); đáp án dài hơn thì không được chấm. Câu trả lời tiếng Nhật, tiếng Trung hay
-  tiếng Thái không có điểm.
+- **Không có cụm từ khóa** thì thẻ được chấm theo mức bạn nói khớp đáp án; đáp án dài (hơn 15 từ)
+  được coi là một cụm. Câu trả lời tiếng Nhật, tiếng Trung hay tiếng Thái không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
 - **Kiểm tra nghĩa cần một model nhúng câu (sentence embedding):** bật **Kiểm tra cả nghĩa**, rồi chọn
@@ -899,7 +896,7 @@ có gì ở mặt sau được chấm điểm.
 | Với tai nghe Bluetooth, phần đầu của kết quả hoặc audio của thẻ bị mất sau khi bạn trả lời | Tai nghe đang chuyển lại từ chế độ gọi. Kiểm tra **Tai nghe Bluetooth** đang ở *Chờ chuyển xong* và dòng bên dưới có tên tai nghe của bạn. Nếu vẫn bị mất, chọn *Giữ micro mở*. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer đang tắt cho thẻ này"* | Thẻ, hoặc note type của nó, đang bị tắt ở **Note type / thẻ**. Mở nó ở đó và bật lại bằng biểu tượng **Bật/Tắt** của nó. |
-| Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |
+| Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc ngôn ngữ của nó viết không có dấu cách. Mở **Note type / thẻ**, thêm note type của nó và xem **Ngôn ngữ bạn trả lời**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |

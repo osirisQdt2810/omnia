@@ -1,14 +1,14 @@
 """The spoken score: how right, how quick, how fluent, and how self-corrected an answer was.
 
-``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``, one class per factor,
-composed by ``model.ScoreModel``; the grade bands (``..grading.CoverageGrader``) map it to an
+``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``, one class per factor
+(the correctness is the answer's one judgement, ``..judging.Judgement``), composed by
+``model.ScoreModel``; the grade bands (``..grading.CoverageGrader``) map it to an
 ease.
 
 Modules:
 
 - ``spoken``: ``SpokenAnswer`` (what a spoken answer brings beyond the key-phrase report) and
   ``SpokenScore`` (the factors, the score, the breakdown).
-- ``correctness``: ``Correctness``, each key phrase scored, then averaged.
 - ``hesitation``: ``HesitationFactor``, fillers, long pauses and stretched sounds beyond one per
   key phrase.
 - ``model``: ``ScoreModel``, the factors composed.

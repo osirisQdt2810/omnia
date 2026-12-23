@@ -84,9 +84,8 @@ _FLOW_PLAN = (
 _FLOW_CLAIMS = (
     (
         "each key phrase is covered when at least",
-        "Mỗi cụm từ khóa (key phrase) được tính là đã nói khi ít nhất một tỷ lệ threshold "
-        "các từ nội dung (content words) của nó xuất hiện trong transcript, theo bất kỳ thứ "
-        "tự nào.",
+        "Mỗi cụm từ khóa (key phrase) được xếp thẳng hàng với transcript theo thứ tự, và "
+        "được tính là đã nói khi ít nhất một tỷ lệ threshold của nó khớp.",
     ),
     (
         "stopwords are dropped",
@@ -101,8 +100,8 @@ _FLOW_CLAIMS = (
         "hard_from (0.5) là Hard, dưới đó là Again.",
     ),
     (
-        "neither key phrases nor a short answer",
-        "Một thẻ không có key phrases và cũng không có đáp án ngắn thì không bao giờ được chấm.",
+        "only a language the check cannot split into words",
+        "Chỉ ngôn ngữ mà phần kiểm tra không tách được thành từ thì không bao giờ được chấm.",
     ),
 )
 

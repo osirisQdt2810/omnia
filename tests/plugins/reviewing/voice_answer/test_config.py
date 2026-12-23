@@ -1147,11 +1147,11 @@ class TestTheGradeBands:
         track = _rows()["good_from"]
 
         assert track["help"] == (
-            "Graded from the card's key phrases you said, else from how closely you said "
-            "a short answer (up to 15 words), on speaking, typing-box and choice cards "
-            "alike; no AI model decides the grade."
+            "Graded from the answer's one judgement: its key phrases you said or how "
+            "closely you said it, whichever is higher, on speaking, typing-box and choice "
+            "cards alike; no AI model decides the grade."
         )
-        assert "A long answer without key phrases is not graded." in track["info"]
+        assert "written without spaces is not graded." in track["info"]
 
     def test_it_speaks_vietnamese(self):
         i18n.set_language("vi")
@@ -1214,7 +1214,8 @@ class TestTheMatchingSettings:
         # One row of its own, above both matchings that use it.
         assert keys.index("word_match") < keys.index("match_strategy")
         assert keys.index("word_match") < keys.index("phrase_threshold")
-        assert "both answer matchings" in row["info"]
+        assert "Answer match and by each key phrase's line-up" in row["info"]
+        assert "Used for: verdict and grade." in row["info"]
         assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.90" in row["info"]
 
     def test_the_word_match_example_is_what_the_scorer_says(self):

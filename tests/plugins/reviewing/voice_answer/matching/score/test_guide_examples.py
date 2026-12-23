@@ -9,8 +9,6 @@ of them is computed here.
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import pytest
 
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -22,12 +20,14 @@ from omnia.plugins.reviewing.voice_answer.matching.grading import (
     EASE_HARD,
     CoverageGrader,
 )
+from omnia.plugins.reviewing.voice_answer.matching.judging import (
+    CORRECT,
+    INCORRECT,
+    Judgement,
+    PhraseLineUp,
+)
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.score import SpokenAnswer
-from omnia.plugins.reviewing.voice_answer.matching.score.correctness import (
-    PHRASE_FLOOR,
-    Correctness,
-)
 from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
     HesitationFactor,
 )
@@ -70,19 +70,12 @@ _TABLE_PHRASES = ("book a table", "for two", "at seven")
 
 def _report(said: str, phrases: tuple[str, ...] = (), answer: str = "", meant=()):
     report = _CHECKER.first(said, ModelAnswer(answer, phrases), "en")
-    return replace(
-        report,
-        phrases=tuple(
-            replace(p, meant=True) if p.phrase in meant else p for p in report.phrases
-        ),
-    )
+    return report.with_paraphrases({phrase: 1.0 for phrase in meant})
 
 
 def _a(said: str, phrases: tuple[str, ...], answer: str = "", meant=()) -> float:
     """The key-phrase mean (A)."""
-    scores = Correctness().phrase_scores(
-        _report(said, phrases, answer, meant), SpokenAnswer(said, "en")
-    )
+    scores = [p.score for p in _report(said, phrases, answer, meant).phrases]
     return sum(scores) / len(scores)
 
 
@@ -94,7 +87,11 @@ def _b(said: str, answer: str) -> MatchResult:
 
 
 def _correct(said: str, phrases: tuple[str, ...], answer: str) -> float:
-    return Correctness().value(_report(said, phrases, answer), SpokenAnswer(said, "en"))
+    return Judgement.of(_report(said, phrases, answer)).correctness or 0.0
+
+
+def _verdict(said: str, phrases: tuple[str, ...], answer: str) -> str:
+    return Judgement.of(_report(said, phrases, answer)).verdict
 
 
 def _graded(said, phrases, latency, answer=""):
@@ -221,18 +218,20 @@ _RECOMMENDED = "she recommended a quiet restaurant"
 
 class TestTheKeyPhraseMatch:
     def test_words_alone(self):
-        scores = Correctness().phrase_scores(
-            _report(_PICNIC_SAID, _PICNIC), SpokenAnswer(_PICNIC_SAID, "en")
-        )
+        line_up = PhraseLineUp("en", word_match=_SETTINGS.word_match)
+        lined = [line_up.score(phrase, _PICNIC_SAID) for phrase in _PICNIC]
+        scores = [p.score for p in _report(_PICNIC_SAID, _PICNIC).phrases]
 
-        assert [round(s, 2) for s in scores] == [0.67, 0.45]
+        assert [round(s, 2) for s in lined] == [0.67, 0.45]
+        # Under "Share of a key phrase to say" (60%), "heavy rain" scores 0.
+        assert _SETTINGS.phrase_threshold == 0.6
+        assert [round(s, 2) for s in scores] == [0.67, 0.0]
         assert f"{_SCORER.score('rain', 'rained'):.2f}" == "0.90"
-        assert round(_a(_PICNIC_SAID, _PICNIC), 2) == 0.56
-        assert PHRASE_FLOOR == 0.34
+        assert round(_a(_PICNIC_SAID, _PICNIC), 2) == 0.33
         _shown("(0 + 1 + 1) ÷ 3 = 0.67")
         _shown("(0 + 0.90) ÷ 2 = 0.45")
-        _shown("(0.67 + 0.45) ÷ 2 = 0.56")
-        _shown("under 34%", "dưới 34%")
+        _shown("(0.67 + 0) ÷ 2 = 0.33")
+        _shown("under 60%", "dưới 60%")
 
     def test_with_the_meaning_check(self):
         threshold = _SETTINGS.semantic_threshold
@@ -240,10 +239,10 @@ class TestTheKeyPhraseMatch:
         assert 0.63 >= threshold > 0.54
         with_meaning = _a(_PICNIC_SAID, _PICNIC, meant=("postpone the picnic",))
 
-        assert with_meaning == pytest.approx(0.725)
+        assert with_meaning == pytest.approx(0.5)
         _shown("0.63 ≥ 0.60 ✓")
         _shown("0.54 < 0.60 ✗")
-        _shown("(1.00 + 0.45) ÷ 2 = **0.725**")
+        _shown("(1.00 + 0) ÷ 2 = **0.50**")
 
 
 class TestCorrect:
@@ -251,18 +250,21 @@ class TestCorrect:
         a = _a(_ELEVEN_SAID, _ELEVEN_PHRASES, _ELEVEN)
         b = _b(_ELEVEN_SAID, _ELEVEN).score
 
-        assert (round(a, 2), round(b, 2)) == (0.83, 0.91)
+        # "at eleven" said as "eleven": half of it, under 60%: 0.
+        assert (round(a, 2), round(b, 2)) == (0.67, 0.91)
         assert round(_correct(_ELEVEN_SAID, _ELEVEN_PHRASES, _ELEVEN), 2) == 0.91
         assert round(_correct(_ELEVEN_SAID, (), _ELEVEN), 2) == 0.91
-        _shown("(1 + 0.50 + 1) ÷ 3 = 0.83 | 10 ÷ 11 = 0.91 | **0.91** |")
-        _shown("| – | 0.91 | **0.91** |")
+        # Neither is right (a key phrase missed; B found other words): Incorrect.
+        assert _verdict(_ELEVEN_SAID, _ELEVEN_PHRASES, _ELEVEN) == INCORRECT
+        _shown("(1 + 0 + 1) ÷ 3 = 0.67 | 10 ÷ 11 = 0.91 | **0.91** | Incorrect |")
+        _shown("| – | 0.91 | **0.91** | Incorrect |")
 
     @pytest.mark.parametrize(
         ("said", "a", "b", "with_phrases", "without"),
         [
             ("book a table for two at seven", "1.00", "1.00", "1.00", "1.00"),
             ("book a tabel for two at seven", "0.98", "0.98", "0.98", "0.98"),
-            ("book a table for two at eleven", "0.83", "0 (X 86%)", "0.83", "0"),
+            ("book a table for two at eleven", "0.67", "0 (X 86%)", "0.67", "0"),
             ("book a table at seven", "0.67", "0 (X 71%)", "0.67", "0"),
         ],
     )
@@ -280,12 +282,22 @@ class TestCorrect:
         assert (f"{bare:.2f}" if bare else "0") == without
         _shown(f'*"{said}"* | {a} | {b} | {with_phrases} | {without} |')
 
-    def test_a_long_answer_without_key_phrases_is_not_graded(self):
+    def test_the_verdicts_of_the_table(self):
+        assert _verdict("book a tabel for two at seven", _TABLE_PHRASES, _TABLE) == (
+            CORRECT
+        )
+        assert _verdict("book a table at seven", _TABLE_PHRASES, _TABLE) == INCORRECT
+        _shown(
+            "every key phrase covered: Correct", "mọi cụm từ khóa đều đã nói: Correct"
+        )
+
+    def test_a_long_answer_without_key_phrases_is_judged_whole(self):
         long = (
             "we moved the meeting to friday because two of the team were travelling "
             "and needed more time"
         )
-        assert _report(long, (), long).grade_score is None
+        assert _correct(long, (), long) == 1.0
+        assert _verdict(long, (), long) == CORRECT
 
 
 class TestTheFactors:

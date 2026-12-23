@@ -699,13 +699,13 @@ class VoiceAnswerSettings(PersistedModel):
         bands=grading.CoverageGrader.BANDS,
         description=Help(
             what=Text(
-                "Graded from the card's key phrases you said, else from how closely "
-                "you said a short answer (up to 15 words), on speaking, typing-box "
+                "Graded from the answer's one judgement: its key phrases you said or "
+                "how closely you said it, whichever is higher, on speaking, typing-box "
                 "and choice cards alike; no AI model decides the grade.",
-                "Điểm được chấm theo các cụm từ khóa của thẻ mà bạn đã nói, nếu không "
-                "có thì theo mức bạn nói khớp một đáp án ngắn (tối đa 15 từ), ở thẻ "
-                "nói, thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết "
-                "định điểm.",
+                "Điểm được chấm theo cùng một cách chấm câu trả lời: các cụm từ khóa "
+                "bạn đã nói hoặc mức bạn nói khớp đáp án, lấy mức cao hơn, ở thẻ nói, "
+                "thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết định "
+                "điểm.",
             ),
             why=Text(
                 "Three marks split the spoken score into four bands: Again, Hard, "
@@ -726,8 +726,8 @@ class VoiceAnswerSettings(PersistedModel):
                 ),
             ),
             watch_out=Text(
-                "A long answer without key phrases is not graded.",
-                "Đáp án dài mà không có cụm từ khóa thì không được chấm.",
+                "An answer in a language written without spaces is not graded.",
+                "Câu trả lời bằng ngôn ngữ viết không có dấu cách thì không được chấm.",
             ),
         ),
     )

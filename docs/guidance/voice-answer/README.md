@@ -223,7 +223,8 @@ into a typing box: *"Headstand… handstand"* types *handstand*.
 
 For each key phrase (*A*). Its words pair with words you said, in the phrase's order (other words
 may sit between them, and the phrases come in any order); a pair counts from **Word match**, an
-unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 34% it scores 0.
+unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 60% (**Share of a
+key phrase to say**) it scores 0 and is not said.
 Then, with **Also check meaning** on, every key phrase of two or more words is checked by meaning:
 a phrase close enough (**How close the meaning must be**, 0.60) scores 1.00.
 
@@ -233,23 +234,25 @@ the picnic because it rained a lot"*.
 | Key phrase | Words alone | Meaning (the model's score) | Phrase scores |
 |---|---|---|---|
 | postpone the picnic | (0 + 1 + 1) ÷ 3 = 0.67 | 0.63 ≥ 0.60 ✓ | **1.00** |
-| heavy rain | (0 + 0.90) ÷ 2 = 0.45 | 0.54 < 0.60 ✗ | **0.45** |
+| heavy rain | (0 + 0.90) ÷ 2 = 0.45, under 60%: 0 | 0.54 < 0.60 ✗ | **0** |
 
-*A* = (1.00 + 0.45) ÷ 2 = **0.725**; on words alone it is (0.67 + 0.45) ÷ 2 = 0.56. *rained* counts
-for *rain* at 0.90, another form of the word.
+*A* = (1.00 + 0) ÷ 2 = **0.50**; on words alone it is (0.67 + 0) ÷ 2 = 0.33. *rained* counts for
+*rain* at 0.90, another form of the word.
 
 #### 5. Correct
 
-- **With key phrases:** correct = the better of *A* and *B*.
-- **Without key phrases:** correct = *B*, for an answer of up to 15 words; a longer answer without
-  key phrases is not graded.
+- Said word for word (fillers, case and punctuation aside): correct = 1.00, and the answer is right.
+- Else correct = the better of *A* and *B*, and the answer is right when either is: every key
+  phrase covered, or *B* found the answer itself.
+- **Without key phrases:** *B* alone, for an answer of up to 15 words; a longer one is *A*, the
+  whole answer taken as one phrase, at **Share of a sentence to say**.
 
 The answer *the meeting was moved to friday at eleven in the morning*; you say it without *at*:
 
-| Card | A | B | Correct |
-|---|---|---|---|
-| key phrases *moved to friday*, *at eleven*, *in the morning* | (1 + 0.50 + 1) ÷ 3 = 0.83 | 10 ÷ 11 = 0.91 | **0.91** |
-| no key phrases | – | 0.91 | **0.91** |
+| Card | A | B | Correct | Verdict |
+|---|---|---|---|---|
+| key phrases *moved to friday*, *at eleven*, *in the morning* | (1 + 0 + 1) ÷ 3 = 0.67 | 10 ÷ 11 = 0.91 | **0.91** | Incorrect |
+| no key phrases | – | 0.91 | **0.91** | Incorrect |
 
 The answer *book a table for two at seven*, with the key phrases *book a table*, *for two*, *at
 seven*:
@@ -258,8 +261,11 @@ seven*:
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1.00 | 1.00 | 1.00 | 1.00 |
 | *"book a tabel for two at seven"* | 0.98 | 0.98 | 0.98 | 0.98 |
-| *"book a table for two at eleven"* | 0.83 | 0 (X 86%) | 0.83 | 0 |
+| *"book a table for two at eleven"* | 0.67 | 0 (X 86%) | 0.67 | 0 |
 | *"book a table at seven"* | 0.67 | 0 (X 71%) | 0.67 | 0 |
+
+*"book a tabel for two at seven"*: every key phrase covered: Correct, though *B* found
+*tabel*; *"book a table at seven"*: *for two* missed and *B* not found: Incorrect.
 
 #### 6. Speed, hesitation, self-correction
 
@@ -310,8 +316,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 - **Only the cards answered by voice:** a card with **Voice Answer** switched off (its own switch,
   else its note type's) is not recorded.
-- **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
-  key phrases is shown, never graded.
+- **Something to grade by:** a language written without spaces (Japanese, Chinese, Thai) is
+  shown, never graded.
 - **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not
   grade it (Answer Grading grades the pick); a word that names no option is "not understood".
 
@@ -676,10 +682,9 @@ What you hear:
 - **Nothing heard:** *No answer* or *I didn't hear an answer*.
 
 The words change at random each time and never repeat twice in a row. An answer is right when
-every key phrase reached **Share of a key phrase to say**; a short answer when what was heard
-(after the Acoustic check) is the answer word for word, case and punctuation aside: *pounced* for
-*pounce* is not right. A long answer without key phrases, and a card not answered by voice, say
-nothing. It plays even on a deck that does not play audio by itself, on every note type, and
+said word for word, or when Answer match or the key phrases are right (see [From what you said
+to right or wrong](#from-what-you-said-to-right-or-wrong)); with **Reduce words to their stem**
+off, *pounced* for *pounce* is not right. A card not answered by voice says nothing. It plays even on a deck that does not play audio by itself, on every note type, and
 never changes your card templates. A template that plays its own audio (an audio player in the
 card, as AnkiVocabulary's) waits for the verdict and the pause too, a few seconds at most.
 
@@ -750,68 +755,63 @@ sound goes to speakers: then it listens after the audio, as before.
 
 ## From what you said to right or wrong
 
-What happens to a spoken answer, from the words written down to *Correct* or *Not quite* and a
-score, in order; the settings named in bold change it.
+How a spoken answer becomes *Correct* or *Not quite*, and a score: a workflow in which each step
+takes what the one before gave. The settings in bold change it.
 
-### 1. What was heard
+### The workflow
 
-The speech model writes your take down, leaning toward the card's answer as much as **Bias
-recognition** says. With **Acoustic check**, the **Scoring model** then weighs your audio
-against what was written and against the answer: the answer takes its place when it is at least
-**Accept when the answer is at least** as likely.
+1. **Hear.** Your take → written words. The speech model writes it down, leaning toward the
+   card's answer as much as **Bias recognition** says.
+2. **Correct the hearing** (only with **Acoustic check**). Written words and your audio →
+   written words. The **Scoring model** weighs your audio against what was written and against
+   the answer; the answer takes its place when it is at least **Accept when the answer is at
+   least** as likely.
+3. **Nothing heard?** → *No answer*; graded, it is Again.
+4. **Shortcut.** Written words → *Correct* at 100% when they are the answer, or one of its
+   lines, word for word: fillers, case and punctuation aside, each word reduced to its stem
+   while **Reduce words to their stem** is on, a word written joined or apart the same. Then
+   straight to step 8.
+5. **Answer match** (an answer of one line, up to 15 words). Written words → right or not, and a
+   score. **How a short answer is matched** looks for the answer, pairing words from **Word
+   match**, within **Tries allowed per word**, **Share of a sentence to say** and **Extra words
+   per answer word**. Right when the words it found are the answer itself; it scores its match
+   when it found the answer, else 0. Another answer said as well is a guess.
+6. **Key phrases** (the card's key phrases; a long answer without them is one phrase, the whole
+   answer). Written words → each phrase covered or not, and a score. Each phrase is lined up with
+   the words in order, pairs counting from **Word match**: its pairs, added up, ÷ its words. Under
+   **Share of a key phrase to say** (**Share of a sentence to say** for a whole answer) it scores
+   0 and is not covered. With **Also check meaning**, a phrase said in other words scores 100%,
+   and the whole answer's meaning similarity is measured. Right when every phrase is covered; the
+   score is their mean.
+7. **Combine.** A guess → *Not quite*, correctness 0. Else *Correct* when step 5 OR step 6 is
+   right, and the correctness is the HIGHER of their two scores.
+8. **Grade** (only with **Grade spoken answers**). Correctness × how soon you started × (1 −
+   hesitation) × (1 − self-correction) → **Grade bands for spoken answers** → Again, Hard, Good
+   or Easy. The shortcut pays these too.
 
-Example: you say *pounce* and it is written *Pounds.*; by sounds your audio fits *pounce* far
-better, so *pounce* is what goes on.
+### What each result is for
 
-### 2. Two checks on every card
-
-- **Key phrases**, on a card that has them: a phrase counts as said when at least **Share of a
-  key phrase to say** of its words (any form of each, in any order) are in what was heard.
-  With **Also check meaning** on, a phrase you said in other words can count too, and the whole
-  answer's meaning similarity is measured.
-- **Answer match**, on an answer of one line of up to 15 words: **How a short answer is
-  matched** (*Tolerant* or *Exact*) looks for the answer in what was heard, pairing words that
-  score at least **Word match**, within **Tries allowed per word**, **Share of a sentence to
-  say** and **Extra words per answer word**. It says whether it found the answer, and with which
-  words.
-
-Example: the key phrase *bounce back quickly*, said as *bounce back*: two of its three words,
-67%, at least the 60% needed: covered.
-
-### 3. Correct or not
-
-- Nothing heard: *No answer*.
-- A card with key phrases: *Correct* only when every key phrase is covered.
-- A short answer: *Correct* only when Answer match found it and the words it found are the
-  answer itself, word for word. A word written joined or apart counts (*nail brush* for
-  *nailbrush*); another form of the word does not.
-- A long answer without key phrases: no verdict.
-
-Example: *pounced* said for *pounce*: Answer match finds it (another form of the word), but it
-is not the word itself: *Not quite*.
-
-### 4. The score
-
-- Each key phrase is lined up with what was heard, in order; only word pairs that score at
-  least **Word match** count, and the phrase scores what its pairs score, added up, ÷ its words.
-- The phrases' mean, raised to the short answer's own score when Answer match found it.
-- Then × how soon you started × (1 − hesitation) × (1 − self-correction).
-- **Grade bands for spoken answers** turn the result into Again, Hard, Good or Easy.
-
-Example: *deliverd on time* for *delivered on time*: (0.89 + 1 + 1) ÷ 3 = 96%; said at once,
-with no hesitation: 96%, Easy.
-
-### 5. What each result is for
-
-- The verdict: the *Correct* / *Not quite* clip, **When the answer is wrong: say it again**,
+- The verdict, *Correct* or *Not quite*: the clip, **When the answer is wrong: say it again**,
   the early accept at a pause, and the items of **Fields whose items move on**.
-- The score: Hard, Good or Easy, with **Grade spoken answers** on.
+- The score: Hard, Good or Easy.
 - The whole answer's meaning similarity (**Also check meaning**): shown on the panel only; it
   decides neither the verdict nor the score.
 
-Example: on the back, *Bang* is written for an item *ban*. Answer match picks *ban* as the
-closest item; with **Acoustic check** your sounds fit *ban*, so it becomes *ban*: *Correct*,
-and the card moves on. Nothing on the back is graded.
+### Four cases
+
+- **A short answer.** The answer *pounce*; you say *um, Pounce.*: step 4, Correct at 100%; said
+  at once, Easy. You say *pounds*: step 5 does not find it, Not quite at 0%, Again.
+- **One check right, the other not.** The answer *book a table for two at seven*, with the key
+  phrases *book a table*, *for two*, *at seven*; you say *book a tabel for two at seven*. Step 5
+  finds the answer with *tabel*, 98%, but those words are not the answer itself: not right. Step
+  6 covers every phrase, 98%: right. Correct, at 98%: Easy.
+- **A long answer without key phrases.** The answer *we moved the meeting to friday because two
+  of the team were travelling and needed more time* (17 words) is one phrase. Said in full:
+  Correct at 100%. Said *we moved the meeting to friday*: 6 of 17 words, under 90%: 0, Not quite.
+- **Items.** The items *ban, prohibit, forbid*, and *Bang* is written. Each item is judged as
+  above, and *ban* fits best; with **Acoustic check** your sounds fit *ban*, so it becomes *ban*:
+  step 4, Correct, and the card moves on. Said *bang*, it stays *Bang*: Not quite, no item. A
+  typed item skips step 2; nothing on the back is graded.
 
 ## Watch out
 
@@ -843,9 +843,8 @@ and the card moves on. Nothing on the back is graded.
   phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers keep their grade** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
-- **Without key phrases** a card is graded by how closely you said its answer, when that answer
-  is short (up to 15 words); a longer one is not graded. Japanese, Chinese or Thai answers get no
-  score.
+- **Without key phrases** a card is graded by how closely you said its answer; a long one (over
+  15 words) is taken whole. Japanese, Chinese or Thai answers get no score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
 - **The meaning check needs a Sentence embedding model:** turn on **Also check meaning**, then pick
@@ -912,7 +911,7 @@ and the card moves on. Nothing on the back is graded.
 | With a Bluetooth headset, the start of the verdict or of the card's audio is cut after you answer | The headset is switching back from call mode. Check that **Bluetooth headset** is on *Wait for the switch* and that the line under it names your headset. If it still is cut, pick *Keep the mic open*. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is off for this card"* | The card, or its note type, is switched off in **Note types / cards**. Open it there and switch it on with its **On/Off** icon. |
-| A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
+| A card is never graded | **Grade spoken answers** is off for it, or its language is written without spaces. Open **Note types / cards**, add its note type and check its **Language you answer in**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |

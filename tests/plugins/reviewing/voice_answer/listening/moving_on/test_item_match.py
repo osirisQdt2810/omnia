@@ -1,5 +1,5 @@
-"""Which item a take on the back said: the candidate by the card's Answer match, then the
-card's Acoustic check on that one item, then the Answer match's verdict (TODO 88)."""
+"""Which item a take on the back said: the candidate by the answer check's judgement, then the
+card's Acoustic check on that one item, then the same judgement decides (TODO 88)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _unused():
     raise AssertionError("this tier must not be built")
 
 
-def _match(items=_BAN, *, acoustic=None, key_phrases=False, stem=True, **settings):
+def _match(items=_BAN, *, acoustic=None, stem=True, **settings):
     values = VoiceAnswerSettings(**settings)
     checker = AnswerChecker(values, embedder=_unused, llm=_unused)
     return ItemMatch(
@@ -36,7 +36,6 @@ def _match(items=_BAN, *, acoustic=None, key_phrases=False, stem=True, **setting
         checker,
         "en",
         stem=stem,
-        key_phrases=key_phrases,
         word_match=values.word_match,
         acoustic=acoustic or (lambda _item: None),
     )
@@ -79,7 +78,7 @@ def _heard(text: str) -> Transcript:
 
 
 class TestTheCandidate:
-    """Step 2: the item the transcript fits best by the Answer match, no phoneme model."""
+    """Step 2: the item the transcript fits best by the judgement, no phoneme model."""
 
     @pytest.mark.parametrize("strategy", ["tolerant", "exact"])
     def test_bang_picks_ban_whatever_the_strategy(self, strategy):
@@ -102,7 +101,9 @@ class TestTheCandidate:
 
 
 class TestTheVerdict:
-    """Step 3 without the acoustic check (off, or typed): the Answer match decides."""
+    """Step 3 without the acoustic check (off, or typed): the judgement decides, as on the
+    card's own answer: the item said word for word (another form while words are stemmed).
+    """
 
     @pytest.mark.parametrize(
         ("transcript", "item"),
@@ -112,8 +113,7 @@ class TestTheVerdict:
             # A compound joined or split, either way round.
             ("nailbrush", "nail brush"),
             ("nail brush", "nail brush"),
-            # A small misspelling, and a filler before the item.
-            ("corageous", "courageous"),
+            # A filler before the item.
             ("um brave", "brave"),
         ],
     )
@@ -131,21 +131,19 @@ class TestTheVerdict:
         assert _match().said("Bang.") is None
         assert _match().said("ban") == "ban"
 
+    def test_a_misspelling_the_strategy_finds_is_not_the_item_itself(self):
+        assert _match(_ITEMS).candidate("corageous").item == "courageous"
+        assert _match(_ITEMS).said("corageous") is None
+
     def test_another_form_counts_only_while_words_are_stemmed(self):
         assert _match(_ITEMS).said("braves") == "brave"
         assert _match(_ITEMS, stem=False).said("braves") is None
 
-    def test_an_item_too_long_for_one_target_is_never_said(self):
-        long = " ".join(["word"] * 16)
+    def test_an_item_too_long_for_one_target_is_judged_whole(self):
+        long = " ".join(f"word{i}" for i in range(16))
 
-        assert _match((long,)).said(long) is None
-
-    def test_on_a_card_with_key_phrases_each_item_is_one_phrase(self):
-        long = "to put off doing something until a later time"
-        match = _match((long,), key_phrases=True, phrase_threshold=0.6)
-
-        assert match.said("put off doing it until later") == long
-        assert match.said("something else entirely") is None
+        assert _match((long,)).said(long) == long
+        assert _match((long,)).said("word0 word1") is None
 
 
 class TestTheAcousticCheck:

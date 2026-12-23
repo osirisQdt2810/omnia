@@ -83,14 +83,14 @@ class TestWhatATakeComesTo:
         assert (outcome.move_on, outcome.clip, outcome.message) == (True, CORRECT, "")
 
     def test_a_wrong_one_says_not_quite_and_goes_on(self):
-        outcome = _again().outcome("pounced", "pounced")
+        outcome = _again().outcome("pounds", "pounds")
 
         assert (outcome.move_on, outcome.clip, outcome.stop) == (
             False,
             INCORRECT,
             False,
         )
-        assert outcome.message == "Not quite — heard: “pounced”. Say it again."
+        assert outcome.message == "Not quite — heard: “pounds”. Say it again."
 
     def test_the_last_try_stops(self):
         again = _again(tries=2)

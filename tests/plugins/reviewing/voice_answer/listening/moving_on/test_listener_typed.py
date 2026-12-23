@@ -1,7 +1,7 @@
 """The items typed instead of said on the back of a card (TODO 78), headless: the bar shows only
 where "done" or an item would be listened for (after the back's audio, or over it with "while
 the audio plays" ticked), and never opens the microphone; Enter is one take judged as a spoken
-one (right, wrong, "done", a near miss the tolerant check passes), and replies with Anki's
+one (right, wrong, "done", a near miss that is not the item), and replies with Anki's
 comparison against the closest item; Anki's typing keys are held only while the bar has the
 keyboard; the switch acts at once; nothing of the bar outlives its back.
 
@@ -292,12 +292,14 @@ class TestEnter:
         rig.bridge.fire_all_timers()
         assert rig.bridge.default_answers == 1
 
-    def test_a_near_miss_the_tolerant_check_passes_moves_on(self):
+    def test_another_form_moves_on_a_misspelling_does_not(self):
+        # Judged as the card's own answer: the item itself (stemmed), never a near miss.
         rig = _Rig()
         rig.show_answer()
         rig.run()
 
-        assert rig.done.typed("corageous")["right"]
+        assert not rig.done.typed("corageous")["right"]
+        assert rig.done.typed("Cowardly!")["right"]
 
     def test_with_the_acoustic_check_on_a_typed_word_is_judged_by_answer_match_alone(
         self,

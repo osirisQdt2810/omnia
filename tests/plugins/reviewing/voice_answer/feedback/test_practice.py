@@ -5,10 +5,8 @@ from __future__ import annotations
 from omnia.core.intelligence.speech.listening import TurnUpdate
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.practice import SpokenPractice
-from omnia.plugins.reviewing.voice_answer.matching.coverage import (
-    CoverageReport,
-    KeyPhraseCoverage,
-)
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 
 
 class _Turn:
@@ -31,10 +29,17 @@ class _Turn:
             self.phase = "transcribing"
 
 
+def _checker(settings=None) -> AnswerChecker:
+    """Voice Answer's answer check, as the practice is lent it."""
+    return AnswerChecker(
+        settings or VoiceAnswerSettings(), embedder=lambda: None, llm=lambda: None
+    )
+
+
 def _practice(turn: _Turn, before=lambda: None) -> SpokenPractice:
     return SpokenPractice(
         lambda: turn,
-        lambda text, answer, language: KeyPhraseCoverage().check(text, answer),
+        _checker().first,
         "en",
         before,
     )
@@ -129,9 +134,7 @@ class TestScoringWhatAnotherFeatureHeard:
         settings = VoiceAnswerSettings()
         return SpokenPractice(
             lambda: _Turn(),
-            lambda text, answer, language: KeyPhraseCoverage(
-                settings.phrase_threshold, language
-            ).check(text, answer),
+            _checker(settings).first,
             "en",
             model=CoverageGrader.from_settings(settings).model() if model else None,
         )
@@ -166,8 +169,13 @@ class TestScoringWhatAnotherFeatureHeard:
 
         assert slow["score"] < fast["score"]
 
-    def test_nothing_to_grade_by_or_no_model_is_none(self):
+    def test_a_long_answer_without_key_phrases_is_scored_whole(self):
         long_answer = " ".join(["word"] * 60)
 
-        assert self._scored().score("word", long_answer, []) is None
+        result = self._scored().score("word", long_answer, [])
+
+        assert result is not None and result["correctness"] == 0.0
+
+    def test_nothing_to_grade_by_or_no_model_is_none(self):
+        assert self._scored().score("x", "", []) is None
         assert self._scored(model=False).score("cache", "cache", ["cache"]) is None

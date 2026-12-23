@@ -20,34 +20,27 @@ from omnia.plugins.reviewing.voice_answer.matching.grading import (
 #: The guide heading that explains how Tolerant lines the words up (the ⓘ's "See how →").
 TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
 
-#: What the short-answer rows are for (a card without key phrases).
-_SHORT_USES = Text(
-    "The spoken grade (Grade spoken answers), the “Correct” / “Not quite” verdict, Say it "
-    "again's right or wrong and its tries, the early accept at a pause, and the answer "
-    "panel's lines, and the items on the back (Say a word to move on).",
-    "Điểm câu trả lời nói (Chấm câu trả lời nói), kết quả “Correct” / “Not quite”, đúng "
-    "hay sai và số lần thử của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng ở "
-    "khung câu trả lời, và các mục ở mặt sau (Nói một từ để qua thẻ).",
-)
-#: What the key-phrase rows are for (a card with key phrases).
-_PHRASE_USES = Text(
-    "The spoken grade (the share of phrases said), the “Correct” / “Not quite” verdict, Say "
-    "it again's right or wrong, the early accept at a pause, and the panel's phrase lines. "
-    "Items on the back are judged by these rows too, each item as one key phrase.",
-    "Điểm câu trả lời nói (tỉ lệ cụm đã nói), kết quả “Correct” / “Not quite”, đúng hay sai "
-    "của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng cụm từ ở khung câu trả lời. "
-    "Các mục ở mặt sau cũng được chấm bằng các dòng này, mỗi mục như một cụm từ khóa.",
+#: What every row of the answer check is for: the one judgement the verdict and the grade read.
+_USED_FOR = Text(
+    "Used for: verdict and grade. The verdict is the “Correct” / “Not quite” clip, Say it "
+    "again, the early accept at a pause and the items on the back; the grade, the spoken "
+    "score.",
+    "Dùng cho: kết quả đúng/sai và điểm. Kết quả là câu đọc “Correct” / “Not quite”, Nói "
+    "lại, việc chấp nhận sớm khi bạn ngừng và các mục ở mặt sau; điểm là điểm câu trả lời "
+    "nói.",
 )
 STRATEGY_HELP = Help(
     what=Text(
-        "On a card without key phrases, how the answer is found in what you said. Exact: "
-        "the words, fillers cleaned, must be the answer. Tolerant: wrong tries, fillers and "
-        "restarts are forgiven, within the rows below.",
-        "Ở thẻ không có cụm từ khóa, cách tìm đáp án trong lời bạn nói. Chính xác: các từ, "
-        "đã bỏ từ đệm, phải đúng là đáp án. Dễ tính: bỏ qua lần thử sai, từ đệm và việc nói "
-        "lại, trong giới hạn của các dòng bên dưới.",
+        "Answer match, on an answer of one line of up to 15 words: how it is found in what "
+        "you said. Exact: the words, fillers cleaned, must be the answer. Tolerant: wrong "
+        "tries, fillers and restarts are forgiven, within the rows below. It is right when "
+        "the words it found are the answer itself, and scores how closely they match.",
+        "Khớp đáp án, trên đáp án một dòng tối đa 15 từ: cách tìm nó trong lời bạn nói. "
+        "Chính xác: các từ, đã bỏ từ đệm, phải đúng là đáp án. Dễ tính: bỏ qua lần thử sai, "
+        "từ đệm và việc nói lại, trong giới hạn của các dòng bên dưới. Nó đúng khi các từ tìm "
+        "được chính là đáp án, và được điểm theo mức khớp.",
     ),
-    why=_SHORT_USES,
+    why=_USED_FOR,
     example=(
         Text(
             "Exact: “handstand” ✓, “um handstand” ✓ (fillers are cleaned), “headstand "
@@ -70,10 +63,10 @@ STRATEGY_HELP = Help(
     ),
     details=(
         Text(
-            "“Correct” also needs the words found to be the answer word for word (after the "
-            "acoustic check): another form of the word is “Not quite”.",
-            "“Correct” còn cần các từ tìm được đúng từng từ với đáp án (sau kiểm tra âm "
-            "học): một dạng khác của từ là “Not quite”.",
+            "“Correct” when the answer is said word for word, or this or the key phrases are "
+            "right; the higher of their scores is the correctness the grade starts from.",
+            "“Correct” khi đáp án được nói đúng từng từ, hoặc cách này hay các cụm từ khóa "
+            "đúng; điểm cao hơn trong hai là độ đúng mà điểm số bắt đầu từ đó.",
         ),
         Text(
             "Tolerant forgives tries and restarts, and the box gets the answer as said "
@@ -90,7 +83,7 @@ TRIES_HELP = Help(
         "Với Dễ tính, số lần thử cho một từ của đáp án được tính, kể cả lần đúng; nhiều hơn "
         "là đoán, không phải trả lời.",
     ),
-    why=_SHORT_USES,
+    why=_USED_FOR,
     example=Text(
         "At 3: “headstand, handspring, handstand” ✓, a fourth try ✗.",
         "Với 3: “headstand, handspring, handstand” ✓, lần thử thứ tư ✗.",
@@ -99,11 +92,13 @@ TRIES_HELP = Help(
 SENTENCE_HELP = Help(
     what=Text(
         "With Tolerant, how much of a phrase or sentence answer you must say, in its "
-        "order, for it to be found.",
+        "order, for it to be found. A long answer without key phrases (over 15 words) is "
+        "lined up whole and must reach this share too, or it scores 0.",
         "Với Dễ tính, bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo "
-        "đúng thứ tự, thì nó mới được tìm thấy.",
+        "đúng thứ tự, thì nó mới được tìm thấy. Đáp án dài không có cụm từ khóa (hơn 15 từ) "
+        "được xếp thẳng hàng cả câu và cũng phải đạt phần này, nếu không thì được 0.",
     ),
-    why=_SHORT_USES,
+    why=_USED_FOR,
     example=Text(
         "At 90%: a 10-word sentence needs at least 9 words said in order.",
         "Với 90%: câu 10 từ cần ít nhất 9 từ được nói đúng thứ tự.",
@@ -116,7 +111,7 @@ EXTRA_HELP = Help(
         "Với Dễ tính, số từ khác được đi kèm mỗi từ của đáp án trước khi câu trả lời bị "
         "tính là đoán.",
     ),
-    why=_SHORT_USES,
+    why=_USED_FOR,
     example=Text(
         "At 3: a one-word answer may come with up to 3 other words (“um, the answer "
         "is handstand” ✓).",
@@ -126,19 +121,23 @@ EXTRA_HELP = Help(
 )
 PHRASE_HELP = Help(
     what=Text(
-        "On a card with key phrases, how much of each phrase you must say for it to count; "
-        "the answer is right only when every phrase counts.",
-        "Ở thẻ có cụm từ khóa, bạn phải nói được bao nhiêu phần của mỗi cụm thì nó mới được "
-        "tính; câu trả lời chỉ đúng khi mọi cụm đều được tính.",
+        "How much of each key phrase must line up with what you said, in its order, for it "
+        "to count; below it the phrase scores 0. The key phrases are right when every one "
+        "counts, and score their mean.",
+        "Mỗi cụm từ khóa phải khớp với lời bạn nói, theo thứ tự, tới mức nào thì mới được "
+        "tính; dưới mức đó cụm được 0. Các cụm từ khóa đúng khi cụm nào cũng được tính, và "
+        "được điểm bằng trung bình của chúng.",
     ),
-    why=_PHRASE_USES,
+    why=_USED_FOR,
     example=Text(
-        "0.6: two words of three.",
-        "0.6: hai trên ba từ.",
+        "0.6: “bounce back” for “bounce back quickly” lines up 67%: it counts.",
+        "0.6: “bounce back” cho “bounce back quickly” khớp 67%: được tính.",
     ),
     details=Text(
-        "Word forms match unless Reduce words to their stem is off.",
-        "Các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ gốc.",
+        "Each word pairs from Word match; word forms match unless Reduce words to their "
+        "stem is off.",
+        "Mỗi từ được ghép từ mức Khớp từ; các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ "
+        "gốc.",
     ),
 )
 MEANING_HELP = Help(
@@ -149,10 +148,12 @@ MEANING_HELP = Help(
         "câu, và thêm một dòng về nghĩa vào khung câu trả lời.",
     ),
     why=Text(
-        "Only that meaning line and its credit to the spoken grade; the verdict, Say it "
-        "again and the early accept still read the phrases as said.",
-        "Chỉ dòng về nghĩa đó và phần điểm nó cộng cho điểm câu trả lời nói; kết quả, Nói "
-        "lại và việc chấp nhận sớm vẫn đọc các cụm như đã nói.",
+        "A phrase found by meaning counts as said and scores 1.0. Used for: verdict and "
+        "grade, once it has run (it comes after the words: a verdict said before it reads "
+        "the words alone).",
+        "Cụm được tìm thấy theo nghĩa được tính là đã nói và được 1,0. Dùng cho: kết quả "
+        "đúng/sai và điểm, khi nó đã chạy (nó đến sau phần so từ: kết quả đọc trước đó chỉ "
+        "dựa vào từ).",
     ),
     example=Text(
         "“over time” for “in the long run”.",
@@ -191,10 +192,7 @@ WORD_MATCH_HELP = Help(
         "Mức điểm mà từ nghe được được tính là từ của đáp án (chữ viết + âm + dạng "
         "từ).",
     ),
-    why=Text(
-        "A word written a little differently from what you said can still count.",
-        "Từ được chép hơi khác với điều bạn nói vẫn có thể được tính.",
-    ),
+    why=_USED_FOR,
     example=Text(
         "“hacksaw” vs “hackstar” = 0.75 → not counted at 0.90.",
         "“hacksaw” và “hackstar” = 0,75 → không được tính ở 0,90.",
@@ -205,8 +203,10 @@ WORD_MATCH_HELP = Help(
             "Thấp hơn mức này thì cặp từ được 0 điểm.",
         ),
         Text(
-            "Used by both answer matchings and by the spoken score's correctness.",
-            "Dùng cho cả hai cách so đáp án và cho độ đúng của điểm câu trả lời nói.",
+            "Read by the Answer match and by each key phrase's line-up: a word written a "
+            "little differently from what you said can still count.",
+            "Được Khớp đáp án và việc xếp hàng từng cụm từ khóa dùng: từ được chép hơi khác "
+            "với điều bạn nói vẫn có thể được tính.",
         ),
     ),
 )

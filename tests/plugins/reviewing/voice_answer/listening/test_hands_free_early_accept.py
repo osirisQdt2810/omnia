@@ -178,7 +178,7 @@ class TestEarlyAccept:
 
 class TestAWrongAnswerNeverEndsTheTake:
     def test_a_wrong_partial_keeps_listening(self):
-        rig = _Rig(_Script("pounced", "pounced"))
+        rig = _Rig(_Script("pounds", "pounds"))
         rig.listen()
 
         rig.speak()
@@ -188,7 +188,7 @@ class TestAWrongAnswerNeverEndsTheTake:
         assert rig.controller.result_for(rig.bridge.card) is None
 
         rig.end()  # judged as ever once the take ends
-        assert rig.heard() == "pounced" and len(rig.stt.calls) == 2
+        assert rig.heard() == "pounds" and len(rig.stt.calls) == 2
 
     def test_a_right_answer_after_a_wrong_partial_ends_it_at_the_next_pause(self):
         rig = _Rig(_Script("bounce", "Bounce, no, pounce."))
@@ -204,7 +204,7 @@ class TestAWrongAnswerNeverEndsTheTake:
         assert rig.heard() == "pounce"
 
     def test_one_interim_at_a_time(self):
-        rig = _Rig(_Script("pounced", "pounce"))
+        rig = _Rig(_Script("pounds", "pounce"))
         rig.bridge.defer = True
         rig.listen()
 
@@ -215,7 +215,7 @@ class TestAWrongAnswerNeverEndsTheTake:
 
         assert len(rig.bridge.deferred) == 1
         rig.bridge.run_deferred()
-        assert rig.phase == RECORDING  # "pounced": on it goes
+        assert rig.phase == RECORDING  # "pounds": on it goes
         rig.speak()
         rig.short_pause(2600)  # free again
         rig.bridge.run_deferred()

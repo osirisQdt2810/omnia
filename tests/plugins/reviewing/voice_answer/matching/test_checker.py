@@ -12,12 +12,17 @@ from omnia.plugins.reviewing.voice_answer.matching.checker import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
-    KeyPhraseCoverage,
     PhraseResult,
     Stemmer,
     TextNormaliser,
 )
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
+from omnia.plugins.reviewing.voice_answer.matching.judging import (
+    CORRECT,
+    INCORRECT,
+    NO_ANSWER,
+    Judgement,
+)
 from omnia.plugins.reviewing.voice_answer.matching.llm_feedback import (
     Feedback,
     FeedbackError,
@@ -34,6 +39,14 @@ _ANSWER = ModelAnswer(
     "Investing in training pays off in the long run because skilled staff stay longer.",
     ("pay off", "in the long run", "skilled staff"),
 )
+
+
+def _first(said: str, answer: ModelAnswer, language: str = "en", **settings):
+    """Tier 1's report of ``said``, with ``settings`` over the defaults."""
+    checker = AnswerChecker(
+        VoiceAnswerSettings(**settings), embedder=_unused, llm=_unused
+    )
+    return checker.first(said, answer, language)
 
 
 class TestStemmer:
@@ -83,19 +96,17 @@ class TestOtherLanguages:
 
         answer = ModelAnswer("", ("tiết kiệm tiền", "đầu tư dài hạn"))
         said = unicodedata.normalize("NFD", "Tôi muốn TIẾT KIỆM tiền để đầu tư.")
-        report = KeyPhraseCoverage(0.6, "vi").check(said, answer)
+        report = _first(said, answer, "vi")
         assert [(p.phrase, p.covered) for p in report.phrases] == [
             ("tiết kiệm tiền", True),
             ("đầu tư dài hạn", False),  # 2 of 4 words < 0.6
         ]
-        assert report.grade_score == 0.5
+        assert Judgement.of(report).correctness == 0.5
 
-    def test_french_elision_splits_at_the_apostrophe(self):
+    def test_french_elision_is_one_word_either_way_round(self):
         answer = ModelAnswer("", ("l'économie", "à long terme"))
-        report = KeyPhraseCoverage(0.6, "fr").check(
-            "C'est bon pour l’économie, à long terme.", answer
-        )
-        assert all(p.covered for p in report.phrases)
+        report = _first("C'est bon pour l’économie, à long terme.", answer, "fr")
+        assert report.phrases and all(p.covered for p in report.phrases)
 
     def test_english_rules_stay_off_for_other_languages(self):
         normaliser = TextNormaliser("fr")
@@ -108,47 +119,51 @@ class TestOtherLanguages:
 
     @pytest.mark.parametrize("language", ["ja", "zh-CN", "th"])
     def test_languages_without_spaces_get_no_score_at_all(self, language):
-        report = KeyPhraseCoverage(0.6, language).check(
-            "投資は長期的に報われる", ModelAnswer("長期的に報われる", ("長期的",))
+        report = _first(
+            "投資は長期的に報われる",
+            ModelAnswer("長期的に報われる", ("長期的",)),
+            language,
         )
-        assert report.score is None and report.grade_score is None
+        assert report.score is None and Judgement.of(report) == Judgement()
         assert report.phrases == () and report.answer_overlap is None
         assert "cannot split" in report.summary()
         assert report.payload()["unsupported"] == language.split("-")[0]
 
 
 class TestKeyPhraseCoverage:
-    def test_marks_each_phrase_and_scores_the_share_covered(self):
-        report = KeyPhraseCoverage().check(
+    def test_marks_each_phrase_lined_up_in_order(self):
+        report = _first(
             "Well, training really pays off over time, and staff who are skilled stay.",
             _ANSWER,
         )
+        # "staff who are skilled": in order, only one word of "skilled staff" lines up.
         assert [(p.phrase, p.covered) for p in report.phrases] == [
             ("pay off", True),
             ("in the long run", False),
-            ("skilled staff", True),
+            ("skilled staff", False),
         ]
-        assert report.phrase_coverage == pytest.approx(2 / 3)
+        assert report.phrase_coverage == pytest.approx(1 / 3)
         assert report.score == report.phrase_coverage
-        assert report.summary() == "2/3 key phrases (67%)"
+        assert report.summary() == "1/3 key phrases (33%)"
 
-    def test_the_threshold_decides_a_partial_phrase(self):
+    def test_the_share_decides_a_partial_phrase_and_below_it_scores_0(self):
         answer = ModelAnswer("", ("long term growth plan",))
-        said = "we need a long term plan"
-        assert KeyPhraseCoverage(0.6).check(said, answer).phrases[0].covered
-        assert not KeyPhraseCoverage(0.9).check(said, answer).phrases[0].covered
+        said = "we need a long term plan"  # 3 of 4 words, in order
 
-    def test_without_phrases_the_score_is_word_overlap(self):
-        report = KeyPhraseCoverage().check(
-            "training pays off", ModelAnswer("Training pays off quickly.")
-        )
-        assert report.phrase_coverage is None
-        assert report.score == pytest.approx(3 / 4)
-        assert report.grade_score is None  # word overlap is shown, never graded
-        assert report.summary() == "75% of the model answer's words"
+        (said_enough,) = _first(said, answer, phrase_threshold=0.6).phrases
+        (too_little,) = _first(said, answer, phrase_threshold=0.9).phrases
+
+        assert (said_enough.covered, said_enough.score) == (True, 0.75)
+        assert (too_little.covered, too_little.score) == (False, 0.0)
+
+    def test_without_phrases_a_short_answer_is_its_answer_match(self):
+        report = _first("training pays off", ModelAnswer("Training pays off quickly."))
+        assert report.phrase_coverage is None and report.phrases == ()
+        assert report.answer_overlap == pytest.approx(3 / 4)  # shown, never judged
+        assert report.summary().startswith("answer match")
 
     def test_payload_is_json_ready(self):
-        payload = KeyPhraseCoverage().check("pay off", _ANSWER).payload()
+        payload = _first("pay off", _ANSWER).payload()
         assert payload["phrases"][0] == {
             "phrase": "pay off",
             "covered": True,
@@ -401,37 +416,50 @@ class TestAnswerChecker:
         assert english.wants_meaning("en") and not english.wants_meaning("vi")
 
     def test_tier_one_follows_the_cards_stemming(self):
-        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
         stemmed = ModelAnswer("resilience", ("resilience",))
         exact = ModelAnswer("resilience", ("resilience",), stem=False)
 
-        assert checker.first("resilient", stemmed).grade_score == 1.0
-        assert checker.first("resilient", exact).grade_score == 0.0
-        assert checker.first("Resilience!", exact).grade_score == 1.0
+        assert Judgement.of(_first("resilient", stemmed)) == Judgement(CORRECT, 1.0)
+        assert Judgement.of(_first("resilient", exact)) == Judgement(INCORRECT, 0.0)
+        assert Judgement.of(_first("Resilience!", exact)) == Judgement(CORRECT, 1.0)
 
-    def test_the_grade_is_covered_phrases_out_of_phrases(self):
-        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+    def test_with_key_phrases_the_correctness_is_their_mean(self):
         said = "It pays off, and skilled staff stay."
 
-        assert checker.first(said, _ANSWER).grade_score == pytest.approx(2 / 3)
-        assert KeyPhraseCoverage(0.6, "ja").check(said, _ANSWER).grade_score is None
+        judgement = Judgement.of(_first(said, _ANSWER))
 
-    def test_without_key_phrases_a_short_answer_is_graded_by_its_answer_match(self):
-        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        # pays ~ pay (0.9): (0.95 + 0 + 1) ÷ 3; one phrase missed: Incorrect.
+        assert judgement.verdict == INCORRECT
+        assert judgement.correctness == pytest.approx(1.95 / 3)
+
+    def test_without_key_phrases_a_short_answer_is_its_answer_match(self):
         short = ModelAnswer(_ANSWER.text)  # 14 words: one target
 
-        not_said = checker.first("It pays off, and skilled staff stay.", short)
-        said = checker.first(_ANSWER.text, short)
+        not_said = _first("It pays off, and skilled staff stay.", short)
+        said = _first(_ANSWER.text, short)
 
-        assert not_said.grade_score == 0.0  # not accepted: nothing
-        assert said.grade_score == 1.0
+        assert Judgement.of(not_said) == Judgement(INCORRECT, 0.0)
+        assert Judgement.of(said) == Judgement(CORRECT, 1.0)
         assert said.summary() == "answer match 100%"
 
-    def test_without_key_phrases_a_long_answer_is_never_graded(self):
-        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+    def test_without_key_phrases_a_long_answer_is_judged_whole(self):
         long = ModelAnswer(_ANSWER.text + " They also train the next ones well.")
 
-        assert checker.first(_ANSWER.text, long).grade_score is None
+        all_said = _first(long.text, long)
+        most = _first(_ANSWER.text, long)
+
+        assert all_said.whole and Judgement.of(all_said) == Judgement(CORRECT, 1.0)
+        # 14 of 21 words, under "Share of a sentence to say" (90%): 0, not covered.
+        assert Judgement.of(most) == Judgement(INCORRECT, 0.0)
+        assert most.summary() == "the answer said 0%"
+        loose = _first(_ANSWER.text, long, match_coverage=0.6)
+        assert Judgement.of(loose).verdict == CORRECT
+
+    def test_judge_says_no_answer_for_nothing_said(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+
+        assert checker.judge("  ", _ANSWER) == Judgement(NO_ANSWER)
+        assert checker.judge("pay off", ModelAnswer("pay off")).verdict == CORRECT
 
     def test_feedback_is_attached_to_the_report(self):
         llm = _FakeLLM('{"covered": [], "missed": ["x"], "suggestion": "y"}')

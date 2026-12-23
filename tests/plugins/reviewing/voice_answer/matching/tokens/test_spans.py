@@ -12,13 +12,8 @@ import pytest
 
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.matching.coverage import (
-    CoverageReport,
-    PhraseResult,
-)
+from omnia.plugins.reviewing.voice_answer.matching.judging import PhraseLineUp
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
-from omnia.plugins.reviewing.voice_answer.matching.score import SpokenAnswer
-from omnia.plugins.reviewing.voice_answer.matching.score.correctness import Correctness
 from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import FLUENT
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     FuzzyPhoneticScorer,
@@ -118,19 +113,11 @@ class TestAKeyPhrase:
         ],
     )
     def test_its_words_joined_or_apart_score_in_full(self, phrase, said):
-        report = CoverageReport(phrases=(PhraseResult(phrase, False, 0.0),))
+        line_up = PhraseLineUp("en", word_match=WORD_MATCH)
 
-        scores = Correctness(word_match=WORD_MATCH).phrase_scores(
-            report, SpokenAnswer(said, "en")
-        )
-
-        assert scores == (1.0,)
+        assert line_up.score(phrase, said) == 1.0
 
     def test_a_mishearing_across_the_join_earns_its_similarity(self):
-        report = CoverageReport(phrases=(PhraseResult("lobster pot", False, 0.0),))
+        line_up = PhraseLineUp("en", word_match=WORD_MATCH)
 
-        (score,) = Correctness(word_match=WORD_MATCH).phrase_scores(
-            report, SpokenAnswer("losterpot", "en")
-        )
-
-        assert round(score, 2) == 0.9
+        assert round(line_up.score("lobster pot", "losterpot"), 2) == 0.9

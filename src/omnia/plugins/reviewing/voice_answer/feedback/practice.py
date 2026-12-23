@@ -37,6 +37,7 @@ from omnia.core.intelligence.speech.listening.pipelines.dictation import (
     RECORDING,
 )
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.voice_answer.matching.judging import Judgement
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.score import (
     SELF_CORRECTION,
@@ -181,7 +182,7 @@ class SpokenPractice:
             return None
         model = ModelAnswer(answer, tuple(key_phrases))
         report = self._check(transcript, model, self._language)
-        if report is None or getattr(report, "grade_score", None) is None:
+        if report is None or Judgement.of(report).correctness is None:
             return None
         spoken = SpokenAnswer(transcript, self._language, latency_s=latency_s)
         result = self._model.score(report, spoken)
