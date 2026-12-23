@@ -588,10 +588,12 @@ Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Sy
 say *happy*: *Not one of them — heard: “happy”*, and it listens again; after three such
 words, *The answer is “fearless”* and the next card.
 
-Saying any item of any listed field moves on. An item is matched as a short answer is: a
-compound said joined or apart (*well known*, *well-known*) and a small slip still count. A
-note whose fields are blank has no items: it listens for “done”. After **When the answer is
-wrong: say it again** runs out of tries, an item or *“next”* moves on.
+Saying any item of any listed field moves on. An item must be said exactly, whatever **How a
+short answer is matched** is set to: a near form does not count (*mention* is not *mansion*),
+while case, punctuation, fillers such as *um*, and a compound said joined or apart (*well
+known*, *well-known*) do not matter. Typed items are matched the same way. A note whose fields
+are blank has no items: it listens for “done”. After **When the answer is wrong: say it again**
+runs out of tries, an item or *“next”* moves on.
 
 #### Hear the items asked for and said back
 

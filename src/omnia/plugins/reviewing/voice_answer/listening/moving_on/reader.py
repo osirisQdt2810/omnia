@@ -42,6 +42,7 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on.speaker import (
     BackSpeaker,
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.strategies import ExactMatch
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 
 logger = get_logger("voice_answer")
@@ -188,8 +189,11 @@ class BackReader:
         except Exception:
             logger.exception("voice_answer: could not read the items that move on")
             return done
+        # An item must be said exactly, whatever the card's own strategy: "mention" is not
+        # "mansion", "Bang" is not "ban" (case, punctuation and fillers still go).
+        exact = settings.copy(update={"match_strategy": ExactMatch.id})
         said = partial(
-            self._checker.using(settings).said_any,
+            self._checker.using(exact).said_any,
             answers=tuple(answers),
             language=language,
             stem=settings.stem is not False,
