@@ -138,8 +138,12 @@ từ 0% đến 100%:
 Rồi **Các dải điểm cho câu trả lời nói** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status cho thấy điểm được tính thế nào, từng yếu tố một.
 
-Trong **Chấm điểm**, **Khớp đáp án ›** và **Cụm từ khóa ›** đứng trước: chúng cũng quyết định câu
-đọc kết quả và việc qua thẻ bằng giọng nói, nên vẫn có tác dụng khi tắt chấm điểm. **Điểm câu trả
+Trong **Chấm điểm**, **Khớp đáp án ›** và **Cụm từ khóa ›** đứng trước. Thẻ có cụm từ khóa được chấm
+từng cụm (**Phần cụm từ khóa cần nói**); thẻ không có thì chấm như đáp án ngắn (**Cách so đáp án
+ngắn**). Một cách chấm đó quyết định điểm câu trả lời nói, kết quả *Correct* / *Not quite*, **Khi
+trả lời sai: nói lại** (đúng hay sai, và số lần thử), việc chấp nhận sớm khi bạn ngừng và các dòng
+ở khung câu trả lời, nên vẫn có tác dụng khi tắt chấm điểm. Các mục ở mặt sau không chấm theo nó:
+chúng luôn được so chính xác. **Kiểm tra cả nghĩa** chỉ thêm dòng về nghĩa và phần điểm của nó. **Điểm câu trả
 lời nói ›** và **Các dải điểm** thụt vào dưới **Chấm câu trả lời nói** và chỉ hiện khi nó bật.
 
 ![Chấm điểm: Khớp đáp án và Cụm từ khóa, rồi Chấm câu trả lời nói với Điểm câu trả lời nói và Các dải điểm bên dưới](images/16-grading.vi.png)
@@ -859,8 +863,8 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt, từ trên
   xuống theo thứ tự một câu trả lời đi qua: **Nghe**, **Nhận dạng**, **Đáp án của thẻ**, **Chấm
-  điểm** (**Khớp đáp án ›** và **Cụm từ khóa ›**, cũng quyết định câu đọc kết quả và việc qua
-  thẻ bằng giọng nói, rồi **Chấm câu trả lời nói** với **Điểm câu trả lời nói ›** và **Các dải
+  điểm** (**Khớp đáp án ›** và **Cụm từ khóa ›**, cũng quyết định câu đọc kết quả và việc nói
+  lại, rồi **Chấm câu trả lời nói** với **Điểm câu trả lời nói ›** và **Các dải
   điểm** bên dưới, chỉ hiện khi nó bật) và **Sau khi trả lời**. Nhóm có › mở bằng tiêu đề và giữ
   như bạn để lại.
 - **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc

@@ -21,15 +21,34 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
 #: The guide heading that explains how Tolerant lines the words up (the ⓘ's "See how →").
 TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
 
+#: What the short-answer rows are for (a card without key phrases).
+_SHORT_USES = Text(
+    "The spoken grade (Grade spoken answers), the “Correct” / “Not quite” verdict, Say it "
+    "again's right or wrong and its tries, the early accept at a pause, and the answer "
+    "panel's lines. Not the items on the back: those are always matched exactly.",
+    "Điểm câu trả lời nói (Chấm câu trả lời nói), kết quả “Correct” / “Not quite”, đúng "
+    "hay sai và số lần thử của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng ở "
+    "khung câu trả lời. Không dùng cho các mục ở mặt sau: chúng luôn được so chính xác.",
+)
+#: What the key-phrase rows are for (a card with key phrases).
+_PHRASE_USES = Text(
+    "The spoken grade (the share of phrases said), the “Correct” / “Not quite” verdict, Say "
+    "it again's right or wrong, the early accept at a pause, and the panel's phrase lines. "
+    "Not the items on the back: those are always matched exactly.",
+    "Điểm câu trả lời nói (tỉ lệ cụm đã nói), kết quả “Correct” / “Not quite”, đúng hay sai "
+    "của Nói lại, việc chấp nhận sớm khi bạn ngừng, và các dòng cụm từ ở khung câu trả lời. "
+    "Không dùng cho các mục ở mặt sau: chúng luôn được so chính xác.",
+)
 STRATEGY_HELP = Help(
     what=Text(
-        "How a short answer is found in what you said.",
-        "Cách tìm đáp án ngắn trong lời bạn nói.",
+        "On a card without key phrases, how the answer is found in what you said. Exact: "
+        "the words, fillers cleaned, must be the answer. Tolerant: wrong tries, fillers and "
+        "restarts are forgiven, within the rows below.",
+        "Ở thẻ không có cụm từ khóa, cách tìm đáp án trong lời bạn nói. Chính xác: các từ, "
+        "đã bỏ từ đệm, phải đúng là đáp án. Dễ tính: bỏ qua lần thử sai, từ đệm và việc nói "
+        "lại, trong giới hạn của các dòng bên dưới.",
     ),
-    why=Text(
-        "Choose how forgiving it is of tries, fillers and restarts.",
-        "Chọn mức bỏ qua cho lần thử, từ đệm và việc nói lại.",
-    ),
+    why=_SHORT_USES,
     example=(
         Text(
             "Exact: “handstand” ✓, “um handstand” ✓ (fillers are cleaned), “headstand "
@@ -50,22 +69,29 @@ STRATEGY_HELP = Help(
             "Dễ tính, “the cat on the mat” thiếu “sat” (83%): chưa nói.",
         ),
     ),
-    details=Text(
-        "Tolerant forgives tries and restarts, and the box gets the answer as said "
-        "cleanly (“the cat sat on the mat”).",
-        "Dễ tính bỏ qua lần thử và nói lại, và ô đáp án nhận câu trả lời đã được làm "
-        "sạch (“the cat sat on the mat”).",
+    details=(
+        Text(
+            "“Correct” also needs the words found to be the answer word for word (after the "
+            "acoustic check): another form of the word is “Not quite”.",
+            "“Correct” còn cần các từ tìm được đúng từng từ với đáp án (sau kiểm tra âm "
+            "học): một dạng khác của từ là “Not quite”.",
+        ),
+        Text(
+            "Tolerant forgives tries and restarts, and the box gets the answer as said "
+            "cleanly (“the cat sat on the mat”).",
+            "Dễ tính bỏ qua lần thử và nói lại, và ô đáp án nhận câu trả lời đã được làm "
+            "sạch (“the cat sat on the mat”).",
+        ),
     ),
 )
 TRIES_HELP = Help(
     what=Text(
-        "Tries per answer word that count, the right one included.",
-        "Lần thử tối đa cho mỗi từ của đáp án được tính, kể cả lần đúng.",
+        "With Tolerant, how many tries at one answer word count, the right one included; "
+        "more is a guess, not an answer.",
+        "Với Dễ tính, số lần thử cho một từ của đáp án được tính, kể cả lần đúng; nhiều hơn "
+        "là đoán, không phải trả lời.",
     ),
-    why=Text(
-        "More tries than this is a guess, not an answer.",
-        "Thử nhiều hơn mức này là đoán, không phải trả lời.",
-    ),
+    why=_SHORT_USES,
     example=Text(
         "At 3: “headstand, handspring, handstand” ✓, a fourth try ✗.",
         "Với 3: “headstand, handspring, handstand” ✓, lần thử thứ tư ✗.",
@@ -73,14 +99,12 @@ TRIES_HELP = Help(
 )
 SENTENCE_HELP = Help(
     what=Text(
-        "How much of a phrase or sentence answer you must say, in its order.",
-        "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng "
-        "thứ tự.",
+        "With Tolerant, how much of a phrase or sentence answer you must say, in its "
+        "order, for it to be found.",
+        "Với Dễ tính, bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo "
+        "đúng thứ tự, thì nó mới được tìm thấy.",
     ),
-    why=Text(
-        "A long answer with one word missed can still count.",
-        "Câu trả lời dài thiếu một từ vẫn có thể được tính.",
-    ),
+    why=_SHORT_USES,
     example=Text(
         "At 90%: a 10-word sentence needs at least 9 words said in order.",
         "Với 90%: câu 10 từ cần ít nhất 9 từ được nói đúng thứ tự.",
@@ -88,18 +112,77 @@ SENTENCE_HELP = Help(
 )
 EXTRA_HELP = Help(
     what=Text(
-        "Extra words allowed per answer word.",
-        "Số từ thừa cho phép trên mỗi từ của đáp án.",
+        "With Tolerant, how many other words may come with each answer word before the "
+        "answer counts as a guess.",
+        "Với Dễ tính, số từ khác được đi kèm mỗi từ của đáp án trước khi câu trả lời bị "
+        "tính là đoán.",
     ),
-    why=Text(
-        "More extra words than this and the answer counts as a guess.",
-        "Nhiều từ thừa hơn mức này thì câu trả lời bị tính là đoán.",
-    ),
+    why=_SHORT_USES,
     example=Text(
         "At 3: a one-word answer may come with up to 3 other words (“um, the answer "
         "is handstand” ✓).",
         "Với 3: đáp án một từ được kèm tối đa 3 từ khác (“um, the answer is "
         "handstand” ✓).",
+    ),
+)
+PHRASE_HELP = Help(
+    what=Text(
+        "On a card with key phrases, how much of each phrase you must say for it to count; "
+        "the answer is right only when every phrase counts.",
+        "Ở thẻ có cụm từ khóa, bạn phải nói được bao nhiêu phần của mỗi cụm thì nó mới được "
+        "tính; câu trả lời chỉ đúng khi mọi cụm đều được tính.",
+    ),
+    why=_PHRASE_USES,
+    example=Text(
+        "0.6: two words of three.",
+        "0.6: hai trên ba từ.",
+    ),
+    details=Text(
+        "Word forms match unless Reduce words to their stem is off.",
+        "Các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ gốc.",
+    ),
+)
+MEANING_HELP = Help(
+    what=Text(
+        "Also looks for each key phrase you missed said in other words, with a sentence "
+        "embedding model, and adds a meaning line to the panel.",
+        "Tìm thêm từng cụm từ khóa bạn bỏ sót mà được nói theo cách khác, bằng model nhúng "
+        "câu, và thêm một dòng về nghĩa vào khung câu trả lời.",
+    ),
+    why=Text(
+        "Only that meaning line and its credit to the spoken grade; the verdict, Say it "
+        "again and the early accept still read the phrases as said.",
+        "Chỉ dòng về nghĩa đó và phần điểm nó cộng cho điểm câu trả lời nói; kết quả, Nói "
+        "lại và việc chấp nhận sớm vẫn đọc các cụm như đã nói.",
+    ),
+    example=Text(
+        "“over time” for “in the long run”.",
+        "“over time” cho “in the long run”.",
+    ),
+    details=Text(
+        "Uses Voice Answer's Sentence embedding model, chosen just below once this is on "
+        "(Omnia's default until you pick one). It lists the models installed on your "
+        "endpoints, such as omnia-infer on this computer.",
+        "Dùng model nhúng câu (sentence embedding) của Voice Answer, chọn ngay bên dưới khi "
+        "mục này được bật (mặc định của Omnia cho tới khi bạn chọn). Danh sách gồm các model "
+        "đã cài trên endpoint của bạn, như omnia-infer trên máy tính này.",
+    ),
+    watch_out=Text(
+        "MiniLM reads English only; a multilingual model reads every language.",
+        "MiniLM chỉ đọc tiếng Anh; model đa ngôn ngữ đọc được mọi ngôn ngữ.",
+    ),
+)
+MEANING_CLOSE_HELP = Help(
+    what=Text(
+        "How close in meaning a missed phrase must be to count as said in other words; "
+        "higher accepts only close paraphrases.",
+        "Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác; "
+        "cao hơn chỉ nhận cách nói rất gần nghĩa.",
+    ),
+    why=Text(
+        "Only Also check meaning: its meaning line and its credit to the spoken grade.",
+        "Chỉ cho Kiểm tra cả nghĩa: dòng về nghĩa và phần điểm nó cộng cho điểm câu trả lời "
+        "nói.",
     ),
 )
 WORD_MATCH_HELP = Help(

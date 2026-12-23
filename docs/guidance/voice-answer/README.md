@@ -140,8 +140,13 @@ a score from 0% to 100%:
 The **Grade bands for spoken answers** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status shows how the score was worked out, factor by factor.
 
-In **Grading**, **Answer match ›** and **Key phrases ›** come first: they also decide the spoken
-verdict and moving on by voice, so they act with grading off too. **Spoken score ›** and **Grade
+In **Grading**, **Answer match ›** and **Key phrases ›** come first. A card with key phrases is
+judged phrase by phrase (**Share of a key phrase to say**); one without, as a short answer
+(**How a short answer is matched**). That one judgement drives the spoken grade, the *Correct* /
+*Not quite* verdict, **When the answer is wrong: say it again** (right or wrong, and its tries),
+the early accept at a pause and the answer panel's lines, so they act with grading off too. The
+items on the back are not judged by it: they are always matched exactly. **Also check meaning**
+only adds the meaning line and its credit to the grade. **Spoken score ›** and **Grade
 bands** are indented under **Grade spoken answers** and show only while it is on.
 
 ![Grading: Answer match and Key phrases, then Grade spoken answers with Spoken score and Grade bands under it](images/16-grading.png)
@@ -872,7 +877,7 @@ sound goes to speakers: then it listens after the audio, as before.
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
   bottom in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
   **Grading** (**Answer match ›** and **Key phrases ›**, which also decide the spoken verdict
-  and moving on by voice, then **Grade spoken answers** with **Spoken score ›** and **Grade
+  and saying it again, then **Grade spoken answers** with **Spoken score ›** and **Grade
   bands** under it, shown only while it is on) and **After answering**. A group with › opens by
   its title and stays as you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,

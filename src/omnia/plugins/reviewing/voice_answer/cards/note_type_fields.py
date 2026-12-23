@@ -113,8 +113,14 @@ KEY_PHRASES_FIELD = Field(
             "hoặc mỗi dòng một cụm); field nào cũng được, như Word.",
         ),
         why=Text(
-            "A spoken answer is graded on these phrases.",
-            "Câu trả lời nói được chấm theo các cụm từ này.",
+            "Which check judges the answer: with key phrases, phrase by phrase (Share of a "
+            "key phrase to say); without, as a short answer (How a short answer is matched). "
+            "That check drives the spoken grade, the “Correct” / “Not quite” verdict, Say it "
+            "again and the early accept; never the items on the back.",
+            "Cách nào chấm câu trả lời: có cụm từ khóa thì chấm từng cụm (Phần cụm từ khóa "
+            "cần nói); không có thì chấm như đáp án ngắn (Cách so đáp án ngắn). Cách đó quyết "
+            "định điểm câu trả lời nói, kết quả “Correct” / “Not quite”, Nói lại và việc chấp "
+            "nhận sớm; không bao giờ dùng cho các mục ở mặt sau.",
         ),
         example=Text(
             "“pay off || in the long run”; you say “it will pay off”: 1 of 2.",

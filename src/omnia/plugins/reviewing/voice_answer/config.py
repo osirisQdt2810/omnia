@@ -590,25 +590,7 @@ class VoiceAnswerSettings(PersistedModel):
         section=_KEY_PHRASES,
         requires=WITH_KEY_PHRASES,
         shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
-        description=Help(
-            what=Text(
-                "How much of a key phrase you must say for it to count.",
-                "Bạn phải nói được bao nhiêu phần của một cụm từ khóa thì nó mới được "
-                "tính.",
-            ),
-            why=Text(
-                "A phrase said with a word missing can still count.",
-                "Cụm từ nói thiếu một từ vẫn có thể được tính.",
-            ),
-            example=Text(
-                "0.6: two words of three.",
-                "0.6: hai trên ba từ.",
-            ),
-            details=Text(
-                "Word forms match unless Reduce words to their stem is off.",
-                "Các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ gốc.",
-            ),
-        ),
+        description=match_fields.PHRASE_HELP,
     )
     semantic_check: bool = Field(
         False,
@@ -617,35 +599,7 @@ class VoiceAnswerSettings(PersistedModel):
         section=_KEY_PHRASES,
         requires=WITH_KEY_PHRASES,
         shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
-        description=Help(
-            what=Text(
-                "Also counts a key phrase said in other words.",
-                "Tính cả cụm từ khóa được nói theo cách khác.",
-            ),
-            why=Text(
-                "A paraphrase shows you know the idea; it also shows how close your "
-                "answer's meaning is to the model answer.",
-                "Nói theo cách khác cho thấy bạn hiểu ý; nó cũng cho thấy nghĩa câu "
-                "trả lời của bạn gần với đáp án mẫu tới đâu.",
-            ),
-            example=Text(
-                "“over time” for “in the long run”.",
-                "“over time” cho “in the long run”.",
-            ),
-            details=Text(
-                "Uses Voice Answer's Sentence embedding model, chosen just below once "
-                "this is on (Omnia's default until you pick one). It lists the models "
-                "installed on your endpoints, such as omnia-infer on this computer.",
-                "Dùng model nhúng câu (sentence embedding) của Voice Answer, chọn "
-                "ngay bên dưới khi mục này được bật (mặc định của Omnia cho tới khi "
-                "bạn chọn). Danh sách gồm các model đã cài trên endpoint của bạn, như "
-                "omnia-infer trên máy tính này.",
-            ),
-            watch_out=Text(
-                "MiniLM reads English only; a multilingual model reads every language.",
-                "MiniLM chỉ đọc tiếng Anh; model đa ngôn ngữ đọc được mọi ngôn ngữ.",
-            ),
-        ),
+        description=match_fields.MEANING_HELP,
     )
     semantic_threshold: float = Field(
         0.6,
@@ -658,18 +612,7 @@ class VoiceAnswerSettings(PersistedModel):
         format="percent",
         section=_KEY_PHRASES,
         requires="semantic_check",
-        description=Help(
-            what=Text(
-                "How close in meaning a missed phrase must be to count as paraphrased.",
-                "Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói "
-                "theo cách khác.",
-            ),
-            why=Text(
-                "Higher accepts only close paraphrases; lower accepts looser ones.",
-                "Cao hơn chỉ nhận cách nói gần nghĩa; thấp hơn nhận cả cách nói lỏng "
-                "hơn.",
-            ),
-        ),
+        description=match_fields.MEANING_CLOSE_HELP,
     )
     # Grade spoken answers, after the matching it grades by; the spoken score and the grade
     # bands below are its children (TODO 52). The key keeps its first name (ADR-010); only its
