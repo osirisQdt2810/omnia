@@ -429,7 +429,15 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_when_wrong: bool = back_fields.SAY_AGAIN
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
+    # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
+    # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
+    # both modes share), then what moves on (the items, "done" too) and speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
+    done_mode: str = back_fields.MODE
+    done_listen_after_seconds: float = back_fields.LISTEN_AFTER
+    done_end_silence_seconds: float = back_fields.END_SILENCE
+    done_sensitivity: str = back_fields.SENSITIVITY
+    done_idle_minutes: int = back_fields.IDLE_MINUTES
     done_items: list[Any] = back_fields.ITEMS
     done_word_too: bool = back_fields.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
@@ -438,11 +446,6 @@ class VoiceAnswerSettings(PersistedModel):
     done_aloud_ask_pause_seconds: float = back_fields.ASK_PAUSE
     done_aloud_result: bool = back_fields.RESULT
     done_aloud_make_sounds: bool = back_fields.MAKE_SOUNDS
-    done_mode: str = back_fields.MODE
-    done_listen_after_seconds: float = back_fields.LISTEN_AFTER
-    done_end_silence_seconds: float = back_fields.END_SILENCE
-    done_sensitivity: str = back_fields.SENSITIVITY
-    done_idle_minutes: int = back_fields.IDLE_MINUTES
 
     # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,

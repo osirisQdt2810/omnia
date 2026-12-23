@@ -78,7 +78,8 @@ class Cue(Protocol):
 
     @property
     def asking(self) -> str:
-        """What is said aloud to ask for it before each listen (``""``: nothing)."""
+        """What is said aloud to ask for it, once on a back, before its first listen
+        (``""``: nothing)."""
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens, and its title (``shortcut``: the record key)."""

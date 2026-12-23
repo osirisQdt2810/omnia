@@ -1,8 +1,9 @@
 """Speaking aloud with the items that move on from the back of a card (TODO 58).
 
 Under "Say a word to move on", a note type's "Speak aloud with the items" asks for an item
-aloud before each listen ("Say a synonym, or an antonym, or done, to move on"), and says the
-result of a take: "Correct" then the item's own sound before the card moves on, or "Incorrect".
+aloud once on a back, before it listens ("Say a synonym, or an antonym, or done, to move
+on"), and says the result of a take: "Correct" then the item's own sound before the card moves
+on, or "Incorrect".
 The back's listener (:mod:`..answer_side.listener`) plays what this package says, in turn.
 
 Modules:

@@ -629,7 +629,27 @@
         {"do": "wait", "ms": 300},
         {"do": "js", "code": "var c=document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-item');c[c.length-1].querySelector('.omnia-isrc-toggle').click()"},
         {"do": "wait_for", "js": "/3/.test(document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-count')[0].textContent)"},
-        {"do": "js", "code": "var r=document.querySelector('.omnia-nt-fields [data-key=\"done_enabled\"]');var e=document.querySelector('.omnia-nt-fields [data-key=\"done_word_too\"]');e.scrollIntoView({block:'end'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.bottom-a.top+12)+'px';document.body.appendChild(d);"},
+        {"do": "js", "code": "var r=document.querySelector('.omnia-nt-fields [data-key=\"done_items\"]');var e=document.querySelector('.omnia-nt-fields [data-key=\"done_word_too\"]');e.scrollIntoView({block:'end'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.bottom-a.top+12)+'px';document.body.appendChild(d);"},
+        {"do": "wait", "ms": 300}
+      ],
+      "crop": {"selector": "#shot-box"}
+    },
+    {
+      "id": "18-answer-mode",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "config": {"voice_answer": {"language": "en", "done_enabled": true}},
+      "steps": [
+        {"do": "js", "code": "var v=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"mode\"] .omnia-field-views').querySelectorAll('.omnia-seg-btn');v[1].click();"},
+        {"do": "wait", "ms": 300},
+        {
+          "do": "js",
+          "code": {
+            "en": "document.querySelectorAll('.omnia-slide-value').forEach(function(e){e.type='text'})",
+            "vi": "0"
+          }
+        },
+        {"do": "js", "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"done_enabled\"]');var e=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"done_idle_minutes\"]');document.querySelector('.omnia-pane:not([hidden]) [data-key=\"done_end_silence_seconds\"]').scrollIntoView({block:'center'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.bottom-a.top+12)+'px';document.body.appendChild(d);"},
         {"do": "wait", "ms": 300}
       ],
       "crop": {"selector": "#shot-box"}

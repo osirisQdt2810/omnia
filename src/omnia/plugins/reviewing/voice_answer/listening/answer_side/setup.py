@@ -170,8 +170,9 @@ class DoneSetup:
 
     @property
     def asking(self) -> str:
-        """What is said aloud before each listen, with "Ask for an item aloud" on a card
-        with items: "Say a synonym, or an antonym, or done, to move on" (``""``: nothing).
+        """What is said aloud once on a back, before its first listen, with "Ask for an
+        item aloud" on a card with items: "Say a synonym, or an antonym, or done, to move on"
+        (``""``: nothing).
         """
         if not self.aloud.asks or not self.items:
             return ""
