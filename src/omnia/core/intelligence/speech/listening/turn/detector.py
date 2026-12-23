@@ -11,6 +11,10 @@ listens for one turn. It is fed one frame at a time (its level, and whatever els
    pause is hesitation, and the answer goes on), or at the hard maximum;
 3. or, instead of both, :data:`NO_SPEECH` when nothing was said within the start timeout.
 
+While speaking, a listen whose ``pause_ms`` is set also hears of each pause that long
+(:data:`PAUSED`, once a pause, and only when it is shorter than the end-of-speech silence): the
+turn goes on.
+
 Its states::
 
     calibrating ──> listening ──> onset ──> speaking ──> done (turn ended)
@@ -60,6 +64,7 @@ from omnia.core.intelligence.speech.listening.turn.events import (
     LOUD_AT_TIMEOUT,
     MAX_DURATION,
     NO_SPEECH,
+    PAUSED,
     SILENCE,
     SPEECH_STARTED,
     TURN_ENDED,
@@ -111,6 +116,8 @@ class TurnDetector:
         # Speaking: when speech began and how long the current silence is.
         self.speech_at: Optional[int] = None
         self._silence = 0
+        # The silence now under way was reported as a pause.
+        self._paused = False
 
     @property
     def state(self) -> str:
@@ -206,13 +213,17 @@ class TurnDetector:
 
     def _speak(self, frame: FrameFeatures) -> Optional[TurnEvent]:
         if self._holds(frame):
-            self._silence = 0
+            self._silence, self._paused = 0, False
         else:
             self._silence += self._frame_ms
         if self._silence >= self._config.end_silence_ms:
             return self._end(SILENCE)
         if self._elapsed - (self.speech_at or 0) >= self._config.max_speech_ms:
             return self._end(MAX_DURATION)
+        pause = self._config.pause_ms
+        if pause and self._silence >= pause and not self._paused:
+            self._paused = True
+            return TurnEvent(PAUSED, self._elapsed)
         return None
 
     def _holds(self, frame: FrameFeatures) -> bool:

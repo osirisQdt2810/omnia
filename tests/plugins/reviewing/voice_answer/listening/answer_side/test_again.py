@@ -229,3 +229,37 @@ class TestWithItems:
 
     def test_the_answer_said_again_is_never_asked_for_aloud(self):
         assert _again(back=_items_back(word_too=False)).asking == ""
+
+
+class TestEarlyAccept:
+    """What a take so far is read as at a short pause: right or not, nothing counted."""
+
+    def test_a_word_or_a_short_answer_is_short(self):
+        assert _again().short
+        assert _again(answer="pay it off in the long run").short
+
+    def test_a_multi_line_answer_or_one_with_key_phrases_is_not(self):
+        assert not _again(answer="pounce\nspring").short
+        first = VoiceResult(
+            7, "x", answer=ModelAnswer("It pays off.", ("pay off",)), language="en"
+        )
+        checker = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
+        again = SayAgain(first, checker, NoHint(HintCard()), _SETTINGS, 3)
+
+        assert not again.short
+
+    def test_a_right_take_is_accepted_and_a_wrong_one_is_no_try(self):
+        again = _again(tries=1)
+
+        assert not again.accepts("bounce")
+        assert not again.accepts("")
+        assert again.accepts("Pounce.")
+        assert again.misses == 0
+
+    def test_once_a_practice_try_was_right_what_moves_on_is_accepted(self):
+        again = _again(practise=True, done=True)
+        assert not again.accepts("done")
+
+        again.outcome("pounce", "pounce")
+
+        assert again.accepts("Done.")

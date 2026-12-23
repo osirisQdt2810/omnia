@@ -62,6 +62,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import fit
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
+from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
 
 logger = get_logger("voice_answer")
 
@@ -250,6 +251,17 @@ class DoneSetup:
         joined = ", ".join(self.items)
         cut = fit(joined, ITEMS_ROOM)
         return joined if cut == joined else f"{cut}…"
+
+    @property
+    def short(self) -> bool:
+        """Whether what moves on is short: the word, and items that are each a short answer
+        (:func:`~omnia.plugins.reviewing.voice_answer.matching.checker.target_words`).
+        """
+        return all(target_words(item, self.item_language) for item in self.items)
+
+    def accepts(self, text: str) -> bool:
+        """Whether ``text`` moves on (the word, while accepted, or an item)."""
+        return self.moving_on(text) is not None
 
     def moving_on(self, text: str) -> Optional[Outcome]:
         """How ``text`` moves on: saying :attr:`word` (while accepted), or one of

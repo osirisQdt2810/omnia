@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
 )
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
+    PAUSED,
     SPEECH_STARTED,
     TURN_ENDED,
     TurnEvent,
@@ -242,3 +244,85 @@ class TestTheMeter:
         rig = _Rig()
 
         assert rig.listener.on_event is not None  # started with three arguments only
+
+
+class _Interim:
+    """An interim pass: armed or not, and what the listen asked of it."""
+
+    def __init__(self, armed: bool = True) -> None:
+        self.armed = armed
+        self.pauses = 0
+        self.disarms = 0
+
+    def endpointing(self, endpointing: Endpointing) -> Endpointing:
+        return replace(endpointing, pause_ms=300)
+
+    def hear(self, chunk, pcm) -> None:
+        """Where the chunks go."""
+
+    def paused(self) -> None:
+        self.pauses += 1
+
+    def disarm(self) -> None:
+        self.disarms += 1
+        self.armed = False
+
+
+class _AudioListener(_Listener):
+    """A listener that takes the audio callback too."""
+
+    def start(self, endpointing, on_event, on_error, on_audio=None) -> None:
+        super().start(endpointing, on_event, on_error)
+        self.endpointing, self.on_audio = endpointing, on_audio
+
+
+class TestAnInterimPass:
+    def _listen(self, interim: _Interim) -> tuple[HandsFreePipeline, _AudioListener]:
+        listener = _AudioListener()
+        pipeline = HandsFreePipeline(listener, lambda _ms, _cb: None)
+        hooks = TurnHooks(
+            on_speech=lambda _e: None,
+            on_end=lambda: None,
+            on_nothing=lambda: None,
+            on_lost=lambda _why: None,
+        )
+        pipeline.listen(Endpointing(), hooks, interim=interim)
+        return pipeline, listener
+
+    def test_an_armed_one_asks_for_pauses_and_takes_the_audio(self):
+        interim = _Interim()
+
+        _pipeline, listener = self._listen(interim)
+
+        assert listener.endpointing.pause_ms == 300
+        assert listener.on_audio == interim.hear
+
+    def test_a_pause_while_speaking_is_heard_one_before_speech_is_not(self):
+        interim = _Interim()
+        _pipeline, listener = self._listen(interim)
+
+        listener.on_event(TurnEvent(PAUSED, 200))
+        listener.on_event(TurnEvent(SPEECH_STARTED, 300))
+        listener.on_event(TurnEvent(PAUSED, 900))
+
+        assert interim.pauses == 1
+
+    def test_closing_the_listen_disarms_it(self):
+        interim = _Interim()
+        pipeline, _listener = self._listen(interim)
+
+        pipeline.cancel()
+        pipeline.cancel()
+
+        assert interim.disarms == 1
+
+    def test_one_not_armed_changes_nothing(self):
+        interim = _Interim(armed=False)
+
+        pipeline, listener = self._listen(interim)
+        listener.on_event(TurnEvent(SPEECH_STARTED, 300))
+        listener.on_event(TurnEvent(PAUSED, 900))
+        pipeline.cancel()
+
+        assert listener.endpointing.pause_ms == 0 and listener.on_audio is None
+        assert (interim.pauses, interim.disarms) == (0, 0)

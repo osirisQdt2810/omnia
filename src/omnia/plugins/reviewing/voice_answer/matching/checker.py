@@ -252,6 +252,14 @@ def target_words(text: str, language: str = "") -> tuple[str, ...]:
     return tuple(target) if len(target) <= MAX_TARGET_TOKENS else ()
 
 
+def short_answer(answer: ModelAnswer, language: str = "") -> bool:
+    """Whether ``answer`` is a short answer: no key phrases, and one target the matching
+    strategy looks for (:func:`target_words`: one line of at most :data:`MAX_TARGET_TOKENS`
+    words). Anything else (an explanation, an answer judged by its key phrases) is not.
+    """
+    return not answer.key_phrases and bool(target_words(answer.text, language))
+
+
 def meaning_supported(language: str, model: str = "") -> bool:
     """Whether Tier 2's ``model`` reads ``language``.
 

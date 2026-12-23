@@ -4,8 +4,9 @@ One interface, :class:`ListenPipeline` (:mod:`.pipeline`: a phase, a cancel, num
 and one subpackage per implementation:
 
 * :mod:`.hands_free` — :class:`HandsFreePipeline`, one listen that ends by itself, guarded by
-  two clocks (Voice Answer's hands-free answers and its "done"), and :class:`Rearm`, when it may
-  listen again by itself;
+  two clocks (Voice Answer's hands-free answers and its "done"), :class:`Rearm`, when it may
+  listen again by itself, and :class:`InterimPass`, the take so far heard at each short pause
+  (on a speech model :class:`TranscriptionSpeed` knows to be fast);
 * :mod:`.dictation` — :class:`DictationPipeline`, a pressed turn recorded, ended on a pause and
   transcribed (the Assistant's composer), built on a hands-free listen;
 * :mod:`.streaming_dictation` — :class:`StreamingDictationPipeline`, the same turn with its
@@ -25,7 +26,9 @@ from omnia.core.intelligence.speech.listening.pipelines.dictation import (
 from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
     LISTEN_GRACE_MS,
     HandsFreePipeline,
+    InterimPass,
     Rearm,
+    TranscriptionSpeed,
     TurnHooks,
 )
 from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPipeline
@@ -37,10 +40,12 @@ __all__ = [
     "LISTEN_GRACE_MS",
     "DictationPipeline",
     "HandsFreePipeline",
+    "InterimPass",
     "ListenPipeline",
     "Rearm",
     "StreamingDictationPipeline",
     "Transcription",
+    "TranscriptionSpeed",
     "TurnHooks",
     "TurnUpdate",
 ]

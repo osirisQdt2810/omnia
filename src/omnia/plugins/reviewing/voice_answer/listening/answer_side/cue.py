@@ -81,6 +81,16 @@ class Cue(Protocol):
         """What is said aloud to ask for it, once on a back, before its first listen
         (``""``: nothing)."""
 
+    @property
+    def short(self) -> bool:
+        """Whether what it waits to hear is short (a word or a short answer): only then may a
+        take end at a short pause, once what it heard so far is accepted."""
+
+    def accepts(self, text: str) -> bool:
+        """Whether a take that heard ``text`` moves on or is right, so it may end at once.
+        Reads the take only: nothing is counted (an early take is judged again in full).
+        """
+
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens, and its title (``shortcut``: the record key)."""
 

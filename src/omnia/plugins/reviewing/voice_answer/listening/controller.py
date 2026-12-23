@@ -39,6 +39,7 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.speech.listening.pipelines import TranscriptionSpeed
 from omnia.core.language.i18n import message_of, shortcut_label, t, tr
 from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
@@ -114,6 +115,7 @@ class VoiceController:
             declared several (a Memory Stages Level-2 round): the core seam.
         hint_aids: What a hint may ask beyond the speech model: sound-alikes, the Scoring
             model.
+        speed: How fast each speech model transcribes; every take here is timed into it.
     """
 
     def __init__(
@@ -131,8 +133,10 @@ class VoiceController:
         scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
         accepted: Optional[AcceptedAnswers] = None,
         hint_aids: Optional[HintAids] = None,
+        speed: Optional[TranscriptionSpeed] = None,
     ) -> None:
         self._settings = settings
+        self._speed = speed or TranscriptionSpeed()
         self._card = CardReader(settings, bridge, scoped, accepted, hint_aids)
         self._bridge = bridge
         self._recorder = recorder
@@ -344,9 +348,10 @@ class VoiceController:
         self._recording = data
         card = self._take_card()
         hint = self._card.hint(card) if card is not None else NoHint(HintCard())
+        pin = self._card.speech_pin(card)
         try:
             # The card's own speech model (its note type's or card's), else Voice Answer's.
-            provider = self._transcriber(**self._card.speech_pin(card))
+            provider = self._transcriber(**pin)
             pending = provider.pending_download()
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
@@ -365,7 +370,10 @@ class VoiceController:
         self._busy = True
         language = self._language
         self._bridge.run_in_background(
-            lambda: hint.transcribe(provider, data, language=language),
+            self._speed.timed(
+                TranscriptionSpeed.model_of(pin),
+                lambda: hint.transcribe(provider, data, language=language),
+            ),
             lambda hearing: self._on_heard(take, hearing, hint.check_prompt),
             lambda exc: self._on_transcribe_failed(take, exc),
             label=label,

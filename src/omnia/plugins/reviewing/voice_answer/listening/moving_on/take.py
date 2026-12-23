@@ -8,6 +8,11 @@ swap), hinted as the take's cue says. :class:`BackTake` reports what it heard, o
 not, to the listener (:class:`~.listener.BackListener`), which owns the take's number: a
 result of a take the listener has moved on from is dropped here.
 
+When the cue waits for something short ("done", an item, a short answer said again) and the
+speech model is fast, the take so far is heard at each short pause too (:meth:`BackTake.arm`:
+the core :class:`~omnia.core.intelligence.speech.listening.pipelines.InterimPass`, shared with
+the question's take): what the listener accepts of it ends the take at once.
+
 No ``aqt`` import: the reviewer is reached through the bridge.
 """
 
@@ -20,6 +25,8 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.intelligence.speech.listening.pipelines import (
     HandsFreePipeline,
+    InterimPass,
+    TranscriptionSpeed,
     TurnHooks,
 )
 from omnia.core.language.i18n import t
@@ -48,6 +55,8 @@ class BackTake:
         on_heard: Called with ``(take, transcript)`` once a take is transcribed.
         on_failed: Called with why a take could not be recorded or transcribed.
         on_stalled: Called when the recorder never handed a stopped take back.
+        interim: Hears a take so far at its short pauses, and times every take's
+            transcription (shared with the question's take).
     """
 
     def __init__(
@@ -62,6 +71,7 @@ class BackTake:
         on_heard: Callable[[int, Any], None],
         on_failed: Callable[[object], None],
         on_stalled: Callable[[], None],
+        interim: InterimPass,
     ) -> None:
         self._bridge = bridge
         self._card = card
@@ -73,6 +83,7 @@ class BackTake:
         self._on_heard = on_heard
         self._on_failed = on_failed
         self._on_stalled = on_stalled
+        self._interim = interim
         # The take is with the speech provider (no longer waiting for the recorder).
         self._transcribing = False
 
@@ -91,17 +102,46 @@ class BackTake:
             return exc
         return None
 
+    def arm(
+        self,
+        cue: Cue,
+        accepts: Callable[[Any], bool],
+        on_accept: Callable[[Any], None],
+    ) -> None:
+        """Hear the next take so far at its short pauses when ``cue`` waits for something
+        short and the speech model is fast: a transcript ``accepts`` takes goes to
+        ``on_accept``."""
+        pin = self._card.speech_pin(self._bridge.current_card())
+        model = TranscriptionSpeed.model_of(pin)
+        if not (self._interim.speed.fast(model) and cue.short):
+            self._interim.disarm()
+            return
+        hint, language = cue.hint, cue.language
+
+        def transcribe(audio: bytes) -> Callable[[], Any]:
+            provider = self._transcriber(**pin)
+            return lambda: hint.transcribe(
+                provider, audio, language=language
+            ).transcript
+
+        self._interim.arm(model, transcribe, accepts, on_accept)
+
     def listen(self, endpointing: Endpointing, hooks: TurnHooks) -> Optional[Exception]:
         """Open the hands-free listen that ends the take; what kept it from opening (None:
         it listens). The recording is dropped when it cannot."""
         try:
             self._turns.listen(
-                endpointing, hooks, check_input=False, deaf_is_lost=False
+                endpointing,
+                hooks,
+                check_input=False,
+                deaf_is_lost=False,
+                interim=self._interim,
             )
         # Boundary: Qt's audio input failing to open is the learner's to know, not a crash.
         except Exception as exc:
             logger.warning("voice_answer: could not listen on the back: %s", exc)
             self._recorder.stop(lambda _data, _error: None)
+            self._interim.disarm()
             return exc
         return None
 
@@ -140,18 +180,20 @@ class BackTake:
             )
             return
         hint, language = cue.hint, cue.language
+        pin = self._card.speech_pin(self._bridge.current_card())
         try:
             # The card's own speech model: the one its question was heard with, never a swap.
-            provider = self._transcriber(
-                **self._card.speech_pin(self._bridge.current_card())
-            )
+            provider = self._transcriber(**pin)
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
             self._on_failed(exc)
             return
         self._transcribing = True
         self._bridge.run_in_background(
-            lambda: hint.transcribe(provider, data, language=language).transcript,
+            self._interim.speed.timed(
+                TranscriptionSpeed.model_of(pin),
+                lambda: hint.transcribe(provider, data, language=language).transcript,
+            ),
             lambda heard: self._heard(take, heard),
             lambda exc: self._transcribe_failed(take, exc),
         )

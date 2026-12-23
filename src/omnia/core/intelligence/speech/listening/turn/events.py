@@ -1,4 +1,8 @@
-"""What the turn detector reports: speech started, the turn ended, or nothing was said (pure)."""
+"""What the turn detector reports: speech started, the turn ended, or nothing was said (pure).
+
+A listen that asks for them (``Endpointing.pause_ms``) also hears of each short pause after
+speech (:data:`PAUSED`), which ends nothing.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,8 @@ from dataclasses import dataclass
 SPEECH_STARTED = "speech_started"
 TURN_ENDED = "turn_ended"
 NO_SPEECH = "no_speech"
+#: A short pause after speech while the turn goes on (only when the listen asks for them).
+PAUSED = "paused"
 #: Why a turn ended.
 SILENCE = "silence"
 MAX_DURATION = "max_duration"
@@ -19,9 +25,11 @@ class TurnEvent:
     """What the detector found, and when (milliseconds of audio since listening began).
 
     Attributes:
-        kind: :data:`SPEECH_STARTED`, :data:`TURN_ENDED` or :data:`NO_SPEECH`.
+        kind: :data:`SPEECH_STARTED`, :data:`TURN_ENDED`, :data:`NO_SPEECH` or
+            :data:`PAUSED`.
         at_ms: When it happened. A start is placed where its sound began, not where it was
-            confirmed; an end where the turn was ended (after the silence).
+            confirmed; an end where the turn was ended (after the silence); a pause where its
+            silence reached the listen's ``pause_ms``.
         reason: For :data:`TURN_ENDED`, :data:`SILENCE`, :data:`MAX_DURATION` or
             :data:`LOUD_AT_TIMEOUT`.
     """

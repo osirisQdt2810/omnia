@@ -36,7 +36,11 @@ transcribed on its own:
 * nothing said within :data:`~..answer_side.setup.REARM_MS`: it quietly listens again;
 * the back's audio starting again (R, or the template's): the take is dropped and it waits for
   the audio to end, so nothing said over it counts;
-* a press while it listens checks what was said so far.
+* a press while it listens checks what was said so far;
+* when it waits for something short ("done", an item, a short answer said again) on a fast
+  speech model, the take so far is heard at each short pause, and one that moves on or is right
+  ends the take at once (:meth:`~.take.BackTake.arm`); anything else never ends it, and the
+  take is judged as ever once it ends.
 
 It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
 changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
@@ -101,7 +105,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.pipelines import Rearm, TurnHooks
+from omnia.core.intelligence.speech.listening.pipelines import (
+    InterimPass,
+    Rearm,
+    TurnHooks,
+)
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -177,6 +185,8 @@ class BackListener:
         private_output: Whether this computer's sound goes to headphones the microphone cannot
             hear and opening it switches nothing, read as each back is shown: a listen whose
             tick box asks may then run over the back's audio (TODO 77).
+        interim: Hears a take so far at its short pauses (shared with the question's
+            controller; None: one of its own).
     """
 
     def __init__(
@@ -198,6 +208,7 @@ class BackListener:
         user_files: Optional[Path] = None,
         aloud: Optional[AloudClips] = None,
         private_output: Callable[[], bool] = lambda: False,
+        interim: Optional[InterimPass] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -220,6 +231,7 @@ class BackListener:
             on_heard=self._on_heard,
             on_failed=self._failed,
             on_stalled=self._stalled,
+            interim=interim or InterimPass(bridge.run_in_background),
         )
         self._hooks = TurnHooks(
             on_speech=self._speech_started,
@@ -548,6 +560,9 @@ class BackListener:
         self._take += 1
         self._card_id = int(card.id)
         cue = self._reader.cue
+        self._takes.arm(
+            cue, self._accepts_early, partial(self._accept_early, self._take)
+        )
         error = self._takes.listen(cue.endpointing, self._hooks)
         if error is not None:
             self._failed(error)
@@ -605,6 +620,26 @@ class BackListener:
         self._phase = TRANSCRIBING
         self._feedback.push(TRANSCRIBING, t("Transcribing…", "Đang chép lời…"))
         self._takes.finish(self._take, self._reader.cue)
+
+    def _accepts_early(self, transcript: Any) -> bool:
+        """Whether the take so far moves on or is right, as its cue reads it (nothing
+        counted)."""
+        text = self._cleaner.clean(str(getattr(transcript, "text", "") or ""))
+        return bool(text) and self._reader.cue.accepts(text)
+
+    def _accept_early(self, take: int, transcript: Any) -> None:
+        """The take so far moves on or is right: end it now, and judge that transcript (the
+        recording is dropped, as every take on the back is)."""
+        if take != self._take or self._phase != RECORDING:
+            return
+        logger.info(
+            "voice_answer: the back of card %s heard it at a short pause: the take ends "
+            "early",
+            self._card_id,
+        )
+        self._takes.discard()
+        self._phase = TRANSCRIBING
+        self._on_heard(take, transcript)
 
     def _stalled(self) -> None:
         """The recorder never handed the stopped take back: it failed silently."""

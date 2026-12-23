@@ -579,6 +579,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 lambda: ctx.providers, self._bridge, ctx.paths.user_files_dir
             ),
             private_output=self._headset.private_output,
+            interim=controller.interim,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the

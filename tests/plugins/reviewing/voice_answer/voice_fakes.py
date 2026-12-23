@@ -352,8 +352,12 @@ class FakeListener:
         self._on_event: Any = None
         self._on_error: Any = None
         self._on_meter: Any = None
+        #: Where each chunk goes (an armed interim pass's), or None.
+        self.on_audio: Any = None
 
-    def start(self, endpointing, on_event, on_error, on_meter=None) -> None:
+    def start(
+        self, endpointing, on_event, on_error, on_meter=None, on_audio=None
+    ) -> None:
         if self.fail_start is not None:
             raise self.fail_start
         self.starts += 1
@@ -361,6 +365,7 @@ class FakeListener:
         self.endpointing = endpointing
         self._on_event, self._on_error = on_event, on_error
         self._on_meter = on_meter
+        self.on_audio = on_audio
 
     def stop(self) -> None:
         if self.listening:
@@ -454,6 +459,9 @@ class FakeVoiceInput:
 
     def expect(self, card_id: int, expectation) -> None:
         self._expected[card_id] = expectation
+
+    def expected(self, card_id: int):
+        return self._expected.get(card_id)
 
     def publish(self, card_id: int, text: str, *, language: str = "", latency_s=None):
         self.published.append((card_id, text, language))
