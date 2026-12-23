@@ -37,6 +37,9 @@ class EvalItem:
     plan: tuple[tuple[tuple[str, dict[str, Any]], ...], ...] = ()
     #: What the agent's answer must state (each found in a source line it was shown).
     truths: tuple[str, ...] = ()
+    #: The learner's earlier messages, asked first in order (a follow-up directive's
+    #: conversation, ADR-137); empty for most.
+    history: tuple[str, ...] = ()
 
     @classmethod
     def load_all(cls, path: Path = EVAL_SET) -> list[EvalItem]:
@@ -52,6 +55,7 @@ class EvalItem:
                         for calls in item.get("plan", ())
                     ),
                     "truths": tuple(item.get("truths", ())),
+                    "history": tuple(item.get("history", ())),
                 }
             )
             for item in data["items"]

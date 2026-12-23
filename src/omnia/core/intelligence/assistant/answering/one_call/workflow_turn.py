@@ -51,6 +51,7 @@ class WorkflowTurn(AnswerTurn):
             language=request.language,
             canary=self._canary,
             budget=budget,
+            directive=request.directive,
         )
         prompt = grounded.prompt
         logger.info(

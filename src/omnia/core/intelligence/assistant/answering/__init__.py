@@ -2,7 +2,8 @@
 
 The flow (ADR-047, ADR-070): the question is redacted and judged by the scope guard (a refusal,
 small talk or a setup state is a ``Final`` with no model call), a model is chosen, a follow-up
-is rewritten as a standalone search query, and the answer is written one of two ways — by a
+is rewritten as a standalone search query (or read as a directive that answers the previous
+question again, ADR-137), and the answer is written one of two ways — by a
 tool-calling agent when the provider can call tools, in one call otherwise, each sent the
 conversation's earlier turns as chat messages — then audited against every source it was shown.
 
@@ -18,6 +19,9 @@ Modules:
 - ``small_talk``: :class:`SmallTalk`, a friendly reply to "hi", "ok" or "cảm ơn".
 - ``query_rewriter``: :class:`QueryRewriter`, a follow-up rewritten as a standalone search query
   by the model that answers, before retrieval.
+- ``directives``: :class:`DirectiveReader`, a follow-up directive ("answer in Vietnamese",
+  "shorter") that re-answers the previous question, and :class:`LanguageRequest`, the language
+  a message asks its answer in (a subpackage, ADR-137).
 - ``model_chat``: :class:`ModelChat`, a chat of messages (no tools) asked of any provider: the
   one-call answer and the rewrite.
 - ``prompting``: what the model is sent, and how its answer is read back.

@@ -10,7 +10,9 @@ after earlier turns, the standalone query the model rewrote it as
 2. **What the last answer cited, on those topics**: up to ``ContextBudget.carried`` of its
    passages (its code first) that belong to a feature or sample the query names, shown first. A
    follow-up is most often about them; a question on a new topic names other features, and
-   carries nothing.
+   carries nothing. A follow-up directive (ADR-137) re-answers the previous question: it is
+   searched with that question, and carries every passage the last answer cited, whatever it
+   names, in the answer's language where their page has it.
 3. **The passages, pool by pool** (:class:`~.knowledge.retrieval.PassagePicker`), each with its
    quota: the guides (each named guide's best piece first, then the guides they link to);
    Omnia's code and its companion repositories' (each named feature's package first; searched
@@ -181,16 +183,23 @@ class Grounding:
         canary: str,
         budget: Optional[ContextBudget] = None,
         tools: str = "",
+        directive: str = "",
     ) -> Grounded:
         """Everything the answer to ``text`` is grounded in, searched with ``query`` (the
         question itself by default; within ``budget``, the one budget by default; ``tools``
-        says what the agent's tools may read, ADR-070)."""
+        says what the agent's tools may read, ADR-070; ``directive``: ``text`` is the previous
+        question, answered again as it says, from every passage its answer cited, ADR-137).
+        """
         budget = budget or ContextBudget()
         # Never the guard's reading of a short question with the last one after it: a
         # follow-up is searched with its standalone rewrite, a new topic with its own words.
         query = query or text
         named = self._topics.named(query) if self._topics else Topics()
-        carried = self._carried(history, named, language, budget.carried)
+        carried = (
+            self._cited(history, language, budget.sources)
+            if directive
+            else self._carried(history, named, language, budget.carried)
+        )
         hits = self.passages(query, named, collection, language, budget, carried)
         snapshot = self._snapshot(collection, query, budget)
         sent = snapshot.text() if snapshot is not None else ""
@@ -210,6 +219,7 @@ class Grounding:
             canary=canary,
             collection=sent,
             tools=tools,
+            directive=directive,
         )
         return Grounded(
             prompt=prompt,
@@ -278,6 +288,18 @@ class Grounding:
             and p.ref.key in named.guides
         ]
         return list(dict.fromkeys(code + guides))[:most]
+
+    def _cited(
+        self, history: Sequence[Turn], language: str, most: int
+    ) -> list[Passage]:
+        """At most ``most`` of the passages the last in-scope answer cited, in their order and
+        in ``language`` where their page has it (what a directive answers again from).
+        """
+        last = next((turn for turn in reversed(history) if turn.in_scope), None)
+        if last is None:
+            return []
+        found = [self._knowledge.passage(pid, language) for pid in last.sources]
+        return list(dict.fromkeys(p for p in found if p is not None))[:most]
 
     @staticmethod
     def _carry(carried: Sequence[Passage], hits: Sequence[Hit]) -> list[Hit]:

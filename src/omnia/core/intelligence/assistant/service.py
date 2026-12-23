@@ -12,14 +12,26 @@ The flow (ADR-047, ADR-070):
 2. The scope guard decides locally: empty, too long, an injection, small talk, out of scope —
    each a ``Final`` with no model call and no cost. When the learner shares their collection,
    the names of their decks and note types count as Anki's words (read on this computer only).
-3. The answer's language is the QUESTION's (:class:`~omnia.core.language.notes.LanguageGuess`): a
-   Vietnamese question gets a Vietnamese answer whatever the interface language; a question
-   with no letters keeps the interface's.
+3. The answer's language follows the CURRENT message only (ADR-137): a language it asks for
+   (:class:`~.answering.directives.LanguageRequest`: "answer in Vietnamese", "dịch sang tiếng
+   Anh"), or else the language it is written in
+   (:class:`~omnia.core.language.notes.LanguageGuess`): a Vietnamese question gets a Vietnamese
+   answer whatever the interface language; a question with no letters keeps the interface's.
+   Nothing carries over to the next message.
 4. The model is chosen (:class:`AssistantModelChooser`): needing setup, or omnia-infer stopped
    by the learner, is a ``Final`` too, with the sections retrieval found.
 5. After earlier turns, the same model rewrites the question as a standalone search query
    (:class:`~.answering.query_rewriter.QueryRewriter`, one short call): retrieval searches for
    it; the question is still what is answered. A first question is searched as it is.
+   **A follow-up directive** (ADR-137) asks for no new information but for the last answer
+   again, done differently ("answer in Vietnamese", "shorter", "trả lời câu hỏi bạn vừa hỏi").
+   The common phrasings are read before any call (:class:`~.answering.directives.DirectiveReader`,
+   even where the guard alone would refuse or call it small talk; never an injection), the rest
+   by the rewrite's call (``REDO``). The previous in-scope question is then answered again in
+   one call (:class:`~.answering.one_call.WorkflowTurn`), from every passage its answer cited
+   and what that question finds, with the directive's fixed instruction; under the guard's
+   verdict on that question. With no earlier question, a short note says there is nothing to
+   redo yet.
 6. A provider that can call tools answers as an agent (:class:`~.answering.agentic.AgentTurn`); any
    other, or one that refused tools in the last few minutes, in one call
    (:class:`~.answering.one_call.WorkflowTurn`). Both send the conversation's earlier turns as
@@ -35,6 +47,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -43,6 +56,11 @@ from omnia.core.intelligence.assistant.answering.agentic import AgentTurn
 from omnia.core.intelligence.assistant.answering.answerer import (
     SUGGESTIONS,
     TurnRequest,
+)
+from omnia.core.intelligence.assistant.answering.directives import (
+    Directive,
+    DirectiveReader,
+    LanguageRequest,
 )
 from omnia.core.intelligence.assistant.answering.one_call import WorkflowTurn
 from omnia.core.intelligence.assistant.answering.prompting import (
@@ -106,6 +124,8 @@ _VERDICT_REPLY = {
     Verdict.INJECTION: ReplyKind.INJECTION,
     Verdict.OUT_OF_SCOPE: ReplyKind.OUT_OF_SCOPE,
 }
+#: Verdicts no follow-up directive overrides: nothing to read, too long, an injection.
+_NEVER_REDONE = (Verdict.EMPTY, Verdict.TOO_LONG, Verdict.INJECTION)
 
 
 class AssistantService:
@@ -327,11 +347,26 @@ class AssistantService:
             verdict.anki_hits,
             len(text),
         )
-        answer_language = LanguageGuess.of(text, fallback=language)
-        if verdict.verdict is Verdict.SMALL_TALK:
-            yield Final(SmallTalk.reply(self._guard.normalise(text), answer_language))
+        normalised = self._guard.normalise(text)
+        directive = (
+            None
+            if verdict.verdict in _NEVER_REDONE
+            else DirectiveReader.read(normalised)
+        )
+        answer_language = (
+            (directive.language if directive is not None else "")
+            or LanguageRequest.of(normalised)
+            or LanguageGuess.of(text, fallback=language)
+        )
+        asked = self._asked(history)
+        if directive is not None and asked is None:
+            logger.info("assistant: a follow-up directive with nothing to redo")
+            yield Final(SmallTalk.nothing_to_redo(answer_language))
             return
-        if not verdict.calls_model:
+        if directive is None and verdict.verdict is Verdict.SMALL_TALK:
+            yield Final(SmallTalk.reply(normalised, answer_language))
+            return
+        if directive is None and not verdict.calls_model:
             yield Final(
                 AssistantReply(_VERDICT_REPLY[verdict.verdict], redacted=redacted)
             )
@@ -367,6 +402,10 @@ class AssistantService:
                 )
             )
             return
+        query = text
+        if directive is None:
+            rewrite = self._rewriter.rewrite(text, history, llm)
+            query, directive = rewrite.query, rewrite.directive
         request = TurnRequest(
             text=text,
             verdict=verdict,
@@ -378,8 +417,13 @@ class AssistantService:
             collection=collection,
             language=answer_language,
             stop=stop,
-            query=self._rewriter.rewrite(text, history, llm),
+            query=query,
         )
+        if directive is not None and asked is not None:
+            yield from self._workflow.run(
+                self._redo(request, asked, directive, collection), llm
+            )
+            return
         agent = self._agent
         if (
             agent is not None
@@ -389,6 +433,39 @@ class AssistantService:
             yield from agent.run(request, llm)
         else:
             yield from self._workflow.run(request, llm)
+
+    # --- a follow-up directive (ADR-137) -------------------------------------------------
+    @staticmethod
+    def _asked(history: Sequence[Turn]) -> Optional[Turn]:
+        """The last in-scope turn with a question (what a directive answers again)."""
+        return next((t for t in reversed(history) if t.in_scope and t.question), None)
+
+    def _redo(
+        self,
+        request: TurnRequest,
+        asked: Turn,
+        directive: Directive,
+        collection: Optional[CollectionContext],
+    ) -> TurnRequest:
+        """``request`` turned into ``asked``'s question answered again as ``directive`` says,
+        under the guard's verdict on that question (the strict prompt when, read alone, it
+        would not call the model)."""
+        named = collection.mentions(asked.question) if collection is not None else 0
+        verdict = self._guard.check(asked.question, collection_hits=named)
+        if not verdict.calls_model:
+            verdict = ScopeVerdict(Verdict.BORDERLINE, query=asked.question)
+        logger.info(
+            "assistant: answering the last question again (%s), verdict %s",
+            [kind.name for kind in directive.kinds],
+            verdict.verdict.value,
+        )
+        return replace(
+            request,
+            text=asked.question,
+            verdict=verdict,
+            query=asked.question,
+            directive=directive.instruction,
+        )
 
     # --- helpers ------------------------------------------------------------------------
     def _llm(self, pick: ModelPick) -> Any:

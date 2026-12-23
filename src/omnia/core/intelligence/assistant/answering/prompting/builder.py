@@ -5,7 +5,9 @@ setup and the question.
 Everything a model reads is English except the sources and the learner's own words and data:
 prompts are never translated (ADR-032). The answer's language is asked for explicitly, last,
 where a small model weighs the end of its context most. Every model gets the same rules and
-the same budget (ADR-058).
+the same budget (ADR-058). A follow-up directive (ADR-137) re-asks the previous question with
+its fixed instruction ("The learner asked for this question to be answered again, shorter
+than your last answer.") just before the language: Omnia's words, never the learner's.
 
 The rules (:data:`_RULES`):
 
@@ -206,6 +208,7 @@ class PromptBuilder:
         canary: str,
         collection: str = "",
         tools: str = "",
+        directive: str = "",
     ) -> AssistantPrompt:
         """The prompt for ``question``, trimmed to ``budget``.
 
@@ -224,6 +227,8 @@ class PromptBuilder:
             tools: The model may call tools (ADR-070): ``""`` none; ``"guides"`` the guides
                 and code only; ``"decks"`` the learner's decks and templates too; ``"cards"``
                 their notes too.
+            directive: How a follow-up directive asks the question answered again (``""``:
+                it is asked for the first time; ADR-137).
         """
         system = self._system(
             hits[: budget.sources], collection, general_anki, canary, tools
@@ -238,7 +243,7 @@ class PromptBuilder:
             SourceSlot(f"S{index}", hit.passage)
             for index, hit in enumerate(hits[: budget.sources], start=1)
         ]
-        tail = self._tail(question, collection, setup, language, bool(tools))
+        tail = self._tail(question, collection, setup, language, bool(tools), directive)
         while True:
             suffix = self._sources(slots, budget) + tail
             total = ContextBudget.tokens(system + prefix + suffix)
@@ -297,6 +302,7 @@ class PromptBuilder:
         setup: str,
         language: str,
         tools: bool = False,
+        directive: str = "",
     ) -> str:
         parts = []
         if collection:
@@ -308,6 +314,8 @@ class PromptBuilder:
             # Last, where a small model weighs it most: shown a page of sources, qwen3-4b
             # answered from them and never called a tool until told so here.
             asked = f"First call the tools this question needs. {asked}"
+        if directive:
+            asked = f"{directive} {asked}"
         parts.append(f"<question>\n{data(question)}\n</question>\n")
         parts.append(asked)
         return "".join(parts)

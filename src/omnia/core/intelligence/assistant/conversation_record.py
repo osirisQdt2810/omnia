@@ -48,12 +48,18 @@ class SavedTurn:
         kind = self.reply.kind
         return kind is not ReplyKind.CANCELLED and not kind.refused
 
+    @property
+    def asked(self) -> str:
+        """The question it answered: the earlier one a follow-up directive answered again
+        (ADR-137: "answer in Vietnamese" twice redoes the same question), or its own."""
+        return self.reply.redo_of or self.question
+
     def turn(self) -> Turn:
         """What the next question is read with (no content when it was not answered)."""
         if not self.answered:
             return Turn("", "", False)
         cited = tuple(c.passage for c in self.reply.citations if c.passage)
-        return Turn(self.question, self.reply.markdown, True, cited)
+        return Turn(self.asked, self.reply.markdown, True, cited)
 
 
 class ConversationRecord:
@@ -149,7 +155,7 @@ class ConversationRecord:
 
     def last_question(self) -> str:
         """The last in-scope question (``""``: none), for the guard's short follow-up."""
-        return next((t.question for t in reversed(self._turns) if t.answered), "")
+        return next((t.asked for t in reversed(self._turns) if t.answered), "")
 
     # --- JSON -------------------------------------------------------------------------------
     def to_json(self) -> dict[str, Any]:
@@ -217,6 +223,7 @@ class _ReplyJson:
             "collection": reply.collection,
             "collection_decks": list(reply.collection_decks),
             "steps": reply.steps,
+            "redo_of": reply.redo_of,
         }
 
     @classmethod
@@ -248,6 +255,7 @@ class _ReplyJson:
                     str(deck) for deck in raw.get("collection_decks", ())
                 ),
                 steps=int(raw.get("steps", 0)),
+                redo_of=str(raw.get("redo_of", "")),
             )
             return SavedTurn(str(item["question"]), reply)
         # A turn written by another version, or edited by hand, is skipped, not fatal.
