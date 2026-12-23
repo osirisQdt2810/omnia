@@ -103,10 +103,8 @@ class TestTheForm:
             "show_button",
             "language",
             "microphone",
-            # What is done when the microphone is a Bluetooth headset, at Microphone's level,
-            # and Wait's own row under it.
+            # What is done when the microphone is a Bluetooth headset, at Microphone's level.
             "bluetooth_headset",
-            "headset_wait_seconds",
             "noise_handling",
             "voice_strictness",
             "vad_model",
@@ -295,7 +293,6 @@ class TestTheForm:
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
-            "headset_wait_seconds": ("bluetooth_headset", "wait"),
             "voice_strictness": ("noise_handling", "robust"),
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
@@ -352,26 +349,22 @@ class TestTheBluetoothHeadsetRow:
         keys = list(rows)
 
         at = keys.index("microphone")
-        assert keys[at + 1 : at + 3] == ["bluetooth_headset", "headset_wait_seconds"]
+        assert keys[at + 1 : at + 3] == ["bluetooth_headset", "noise_handling"]
         # A sibling of Microphone: no switch frees it, no view holds it.
         for key in ("microphone", "bluetooth_headset"):
             assert rows[key]["section"] == "Listening"
             assert "requires" not in rows[key] and "view" not in rows[key]
 
-    def test_it_is_three_tabs_off_by_default(self):
+    def test_it_is_two_tabs_waiting_by_default(self):
         row = _rows()["bluetooth_headset"]
 
         assert (row["label"], row["control"], row["value"]) == (
             "Bluetooth headset",
             "segmented",
-            "off",
+            "wait",
         )
-        assert row["choices"] == ["off", "wait", "keep_open"]
-        assert row["choiceLabels"] == [
-            "Off",
-            "Wait for the switch",
-            "Keep the mic open",
-        ]
+        assert row["choices"] == ["wait", "keep_open"]
+        assert row["choiceLabels"] == ["Wait for the switch", "Keep the mic open"]
         # Tabs, not cards: what each one does is behind the row's ⓘ.
         assert "choiceHelp" not in row
         assert "Keep the mic open:" in row["info"]
@@ -382,30 +375,29 @@ class TestTheBluetoothHeadsetRow:
         row = _rows()["bluetooth_headset"]
 
         assert row["label"] == "Tai nghe Bluetooth"
-        assert row["choiceLabels"] == ["Tắt", "Chờ chuyển xong", "Giữ micro mở"]
+        assert row["choiceLabels"] == ["Chờ chuyển xong", "Giữ micro mở"]
 
-    def test_both_belong_to_this_computer_like_the_microphone(self):
+    def test_it_belongs_to_this_computer_like_the_microphone(self):
         rows = _rows()
 
         assert all(
-            rows[key].get("perMachine")
-            for key in ("microphone", "bluetooth_headset", "headset_wait_seconds")
+            rows[key].get("perMachine") for key in ("microphone", "bluetooth_headset")
         )
 
-    def test_wait_after_each_take_is_waits_own_row(self):
-        row = _rows()["headset_wait_seconds"]
-
-        assert (row["requires"], row["requiresValue"]) == ("bluetooth_headset", "wait")
-        assert (row["label"], row["value"], row["unit"]) == (
-            "Wait after each take",
-            0.8,
-            "s",
-        )
-        assert (row["min"], row["max"], row["step"]) == (0.0, 3.0, 0.1)
+    def test_wait_for_the_switch_has_nothing_to_set(self):
+        # It waits on its own until the headset is back: no row of its own, no stored key.
+        assert "headset_wait_seconds" not in _rows()
+        assert "headset_wait_seconds" not in VoiceAnswerSettings.__fields__
 
     def test_each_choice_is_kept(self):
-        for mode in ("off", "wait", "keep_open"):
+        for mode in ("wait", "keep_open"):
             assert VoiceAnswerSettings(bluetooth_headset=mode).bluetooth_headset == mode
+
+    def test_a_stored_off_reads_as_waiting(self):
+        # Off is gone: Wait already does nothing without a shared headset or a switch.
+        for stored in ("off", "anything"):
+            settings = VoiceAnswerSettings(bluetooth_headset=stored)
+            assert settings.bluetooth_headset == "wait"
 
     def test_its_line_says_whether_the_two_are_one_headset(self, monkeypatch):
         from omnia.core.intelligence.speech.audio.headset import HeadsetProbe
@@ -521,7 +513,7 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone, and what is done when it is a Bluetooth headset, are per
 #: machine, never per note type.
-_PER_MACHINE = {"microphone", "bluetooth_headset", "headset_wait_seconds"}
+_PER_MACHINE = {"microphone", "bluetooth_headset"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",

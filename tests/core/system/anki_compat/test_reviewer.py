@@ -201,3 +201,36 @@ class TestAudioPlayWrap:
         anki_compat.restore_audio_play("nobody")
 
         assert av_player.play_tags is own
+
+
+class TestDroppingAClip:
+    """A clip taken out of Anki's player: out of its queue, or stopped while it plays."""
+
+    @pytest.fixture
+    def player(self, monkeypatch):
+        import aqt.sound
+
+        stopped: list = []
+        current = types.SimpleNamespace(stop=lambda: stopped.append(True))
+        monkeypatch.setattr(aqt.sound.av_player, "_enqueued", [], raising=False)
+        monkeypatch.setattr(
+            aqt.sound.av_player, "current_player", current, raising=False
+        )
+        return aqt.sound.av_player, stopped
+
+    def test_a_queued_clip_leaves_the_queue_and_nothing_stops(self, player):
+        av_player, stopped = player
+        silence = object()
+        av_player._enqueued = [silence, "verdict.mp3"]
+
+        anki_compat.drop_audio(silence)
+
+        assert av_player._enqueued == ["verdict.mp3"] and stopped == []
+
+    def test_the_clip_playing_is_stopped_so_the_next_starts(self, player):
+        av_player, stopped = player
+        av_player._enqueued = ["verdict.mp3"]
+
+        anki_compat.drop_audio(object(), playing=True)
+
+        assert av_player._enqueued == ["verdict.mp3"] and stopped == [True]

@@ -1,5 +1,6 @@
 """``HeadsetSession``: what the Bluetooth headset setting does over one review session, with
-the devices, the clock, the timers, the kept stream and Anki's player faked."""
+the devices, the speakers' profile, the clock, the timers, the kept stream and Anki's player
+faked."""
 
 from __future__ import annotations
 
@@ -10,7 +11,12 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core.intelligence.speech.audio.headset import AudioSettle
+from omnia.core.intelligence.speech.audio.headset import (
+    AudioEndpoint,
+    AudioSettle,
+    OutputState,
+)
+from omnia.core.intelligence.speech.audio.headset.switch import MARGIN_S
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.reviewer.headset import (
     PAGE_OWNER,
@@ -18,6 +24,9 @@ from omnia.plugins.reviewing.voice_answer.reviewer.headset import (
 )
 
 _HEADSET = "AeroPhones X2"
+_SILENCE = ("tag", "settle-300s.wav")
+_MUSIC = OutputState(AudioEndpoint("", uid="00-11:output"), rate=44_100.0)
+_CALL = OutputState(AudioEndpoint("", uid="00-11:output"), rate=16_000.0)
 
 
 class _Probe:
@@ -81,6 +90,32 @@ class _Clock:
         return self.now
 
 
+class _Speakers:
+    """The speakers' profile now, and the settle's polls, run by hand as time passes."""
+
+    def __init__(self, clock: _Clock) -> None:
+        self.clock = clock
+        self.state: Optional[OutputState] = _MUSIC
+        self.polls: list[Any] = []
+        self.dropped: list[tuple[Any, bool]] = []
+
+    def output(self) -> Optional[OutputState]:
+        return self.state
+
+    def timer(self, _ms: int, then) -> None:
+        self.polls.append(then)
+
+    def drop(self, tag: Any, playing: bool) -> None:
+        self.dropped.append((tag, playing))
+
+    def wait(self, seconds: float, steps: int = 4) -> None:
+        for _step in range(steps):
+            self.clock.now += seconds / steps
+            due, self.polls = self.polls, []
+            for then in due:
+                then()
+
+
 @pytest.fixture
 def played(monkeypatch) -> Iterator[list]:
     """What Anki's player is asked to play (its wrap taken off after each test)."""
@@ -88,6 +123,8 @@ def played(monkeypatch) -> Iterator[list]:
 
     calls: list = []
     monkeypatch.setattr(aqt.sound.av_player, "play_tags", calls.append, raising=False)
+    monkeypatch.setattr(anki_compat, "subscribe_hook", lambda *_a: None)
+    monkeypatch.setattr(anki_compat, "unsubscribe_hook", lambda *_a: None)
     yield calls
     anki_compat.restore_audio_play(AudioSettle.OWNER)
 
@@ -95,10 +132,17 @@ def played(monkeypatch) -> Iterator[list]:
 @pytest.fixture
 def space(tmp_path, played):
     clock = _Clock()
+    speakers = _Speakers(clock)
     return types.SimpleNamespace(
         clock=clock,
+        speakers=speakers,
         settle=AudioSettle(
-            tmp_path, clock=clock, tag=lambda path: ("tag", Path(path).name)
+            tmp_path,
+            speakers.timer,
+            output=speakers.output,
+            clock=clock,
+            tag=lambda path: ("tag", Path(path).name),
+            drop=speakers.drop,
         ),
         keeper=_Keeper(),
         web=_Web(),
@@ -109,10 +153,9 @@ def space(tmp_path, played):
     )
 
 
-def _session(space, mode: str, wait_s: float = 0.8) -> HeadsetSession:
+def _session(space, mode: str) -> HeadsetSession:
     return HeadsetSession(
         mode,
-        wait_s,
         lambda: "",
         settle=space.settle,
         keeper=space.keeper,
@@ -129,66 +172,62 @@ def _play(clips: list) -> None:
     aqt.sound.av_player.play_tags(clips)
 
 
-class TestOff:
-    def test_it_hooks_nothing_and_holds_nothing(self, space):
-        session = _session(space, "off")
+class TestBeforeTheFeatureIsOn:
+    def test_the_session_it_starts_with_hooks_nothing_and_holds_nothing(self, space):
+        session = HeadsetSession()
 
         session.mic_closed()
         _play(["correct.mp3"])
 
         assert session.hooks() == [] and session.settle is None
         assert space.played == [["correct.mp3"]]
-        assert space.probe.asked == [] and space.keeper.starts == 0
-
-    def test_the_default_session_is_off(self):
-        assert HeadsetSession().hooks() == []
-
-    def test_a_value_it_does_not_know_is_off(self, space):
-        assert _session(space, "always").hooks() == []
 
 
 class TestWaitForTheSwitch:
-    def test_the_next_clip_waits_the_set_time_after_the_microphone_closes(self, space):
-        session = _session(space, "wait", 0.8)
+    def test_the_next_clip_waits_until_the_headset_is_back_then_plays(self, space):
+        session = _session(space, "wait")
         session.on_side()
+        space.speakers.state = _CALL
 
         session.mic_closed()
-        space.clock.now += 0.2
         _play(["correct.mp3"])
+        space.speakers.wait(2.0)
 
-        assert space.played == [[("tag", "settle-600ms.wav"), "correct.mp3"]]
+        assert space.played == [[_SILENCE, "correct.mp3"]]
+        assert space.speakers.dropped == []
 
-    def test_a_clip_after_the_wait_plays_at_once(self, space):
-        session = _session(space, "wait", 0.8)
+        space.speakers.state = _MUSIC
+        space.speakers.wait(MARGIN_S + 0.1)
+
+        # The silence is cut: the verdict plays the moment the switch is over.
+        assert space.speakers.dropped == [(_SILENCE, False)]
+
+    def test_with_no_switch_seen_the_clip_plays_at_once(self, space):
+        session = _session(space, "wait")
         session.on_side()
 
-        session.mic_closed()
-        space.clock.now += 1.0
+        session.mic_closed()  # the speakers never left their music profile
         _play(["card.mp3"])
 
         assert space.played == [["card.mp3"]]
 
-    def test_the_wait_follows_the_setting(self, space):
-        session = _session(space, "wait", 1.5)
+    def test_the_templates_own_audio_is_held_on_the_page_until_then(self, space):
+        session = _session(space, "wait")
         session.on_side()
-
-        session.mic_closed()
-        _play(["card.mp3"])
-
-        assert space.played[0][0] == ("tag", "settle-1500ms.wav")
-
-    def test_the_templates_own_audio_is_held_on_the_page_too(self, space):
-        session = _session(space, "wait", 0.8)
-        session.on_side()
+        space.speakers.state = _CALL
         session.mic_closed()
 
         page = space.web.dynamic[PAGE_OWNER]["answer"]
 
-        assert page(None).endswith("hold(800);")
+        assert page(None).endswith('hold(300000, "audio_settle");')
+        space.speakers.state = _MUSIC
+        space.speakers.wait(MARGIN_S + 0.1)
+        assert space.js == [AudioSettle.page_release()]
 
     def test_a_new_side_drops_what_the_page_held_of_the_one_before(self, space):
-        session = _session(space, "wait", 0.8)
+        session = _session(space, "wait")
         session.on_side()
+        space.speakers.state = _CALL
         session.mic_closed()
         space.web.dynamic[PAGE_OWNER]["answer"](None)
 
@@ -210,6 +249,7 @@ class TestWaitForTheSwitch:
         space.probe.shared_value = ""
         session = _session(space, "wait")
         session.on_side()
+        space.speakers.state = _CALL
 
         session.mic_closed()
         _play(["correct.mp3"])
@@ -220,6 +260,7 @@ class TestWaitForTheSwitch:
         space.probe.shared_value = None
         session = _session(space, "wait")
         session.on_side()
+        space.speakers.state = _CALL
 
         session.mic_closed()
         _play(["correct.mp3"])
@@ -229,6 +270,7 @@ class TestWaitForTheSwitch:
     def test_leaving_the_review_lets_go_of_everything(self, space):
         session = _session(space, "wait")
         session.on_side()
+        space.speakers.state = _CALL
         session.mic_closed()
 
         session.end()
@@ -261,7 +303,8 @@ class TestKeepTheMicOpen:
     def test_the_takes_never_hold_the_audio(self, space):
         session = _session(space, "keep_open")
         session.on_side()
-        space.clock.now += 5
+        space.speakers.state = _CALL
+        space.speakers.wait(5)
 
         session.mic_closed()
         _play(["correct.mp3"])
@@ -269,12 +312,16 @@ class TestKeepTheMicOpen:
         assert space.played == [["correct.mp3"]]
 
     def test_the_first_cards_audio_waits_through_the_one_switch(self, space):
-        session = _session(space, "keep_open", 0.8)
+        session = _session(space, "keep_open")
 
         session.on_side()
         _play(["question.mp3"])
+        space.speakers.wait(0.6)
+        space.speakers.state = _CALL
+        space.speakers.wait(MARGIN_S + 0.1)
 
-        assert space.played == [[("tag", "settle-800ms.wav"), "question.mp3"]]
+        assert space.played == [[_SILENCE, "question.mp3"]]
+        assert space.speakers.dropped == [(_SILENCE, False)]
 
     def test_a_stream_qt_stopped_is_opened_again_a_few_times_at_most(self, space):
         session = _session(space, "keep_open")
@@ -321,23 +368,27 @@ class TestKeepTheMicOpen:
 class TestBuiltFromTheSettings:
     @staticmethod
     def _settings(mode: str) -> Any:
-        return types.SimpleNamespace(bluetooth_headset=mode, headset_wait_seconds=0.8)
+        return types.SimpleNamespace(bluetooth_headset=mode)
 
-    def test_off_builds_one_that_does_nothing(self, tmp_path):
-        session = HeadsetSession.of(self._settings("off"), None, None, None, tmp_path)
+    _BRIDGE = types.SimpleNamespace(eval=lambda _js: None, single_shot=None)
 
-        assert session.hooks() == [] and session.settle is None
-
-    def test_wait_hooks_the_sides_and_the_reviewer_closing(self, tmp_path):
-        bridge = types.SimpleNamespace(eval=lambda _js: None, single_shot=None)
-
+    def test_wait_hooks_the_sides_and_the_reviewer_closing_only(self, tmp_path):
         session = HeadsetSession.of(
-            self._settings("wait"), None, bridge, _Web(), tmp_path
+            self._settings("wait"), None, self._BRIDGE, _Web(), tmp_path
         )
 
+        # Anki's player is hooked only once a session finds a shared headset.
         assert [hook for hook, _callback in session.hooks()] == [
             "reviewer_will_play_question_sounds",
             "reviewer_will_play_answer_sounds",
             "reviewer_will_end",
         ]
         assert session.settle is not None
+
+    @pytest.mark.parametrize("stored", ["off", "always", ""])
+    def test_any_other_stored_value_waits_for_the_switch(self, tmp_path, stored):
+        session = HeadsetSession.of(
+            self._settings(stored), None, self._BRIDGE, _Web(), tmp_path
+        )
+
+        assert session.settle is not None and len(session.hooks()) == 3

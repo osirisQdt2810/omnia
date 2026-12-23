@@ -15,8 +15,9 @@ something Anki's player says goes first (Voice Answer's spoken verdict and its p
 front of the side's sounds), a ``play()`` the template asks for, or an element that starts by
 itself (``autoplay``), waits, in order, until :meth:`MediaWatch.release_script` (or the hold's
 own timeout, so a card never stays silent); :meth:`MediaWatch.cancel_script` drops what is held
-when a new side is about to show. Anki's own ``[sound:]`` tags never pass through it. Two holds
-never cut each other short: the one that ends later stands.
+when a new side is about to show. Anki's own ``[sound:]`` tags never pass through it. Each
+holder holds by its own name, and the plays wait until every holder has let go, so two holds
+never cut each other short.
 """
 
 from __future__ import annotations
@@ -42,17 +43,19 @@ class MediaWatch:
         return _SCRIPT.replace("__PLUGIN__", json.dumps(plugin_id)).strip()
 
     @staticmethod
-    def hold_script(seconds: float) -> str:
+    def hold_script(seconds: float, holder: str = "") -> str:
         """The watcher (installed once per page), holding the template's plays for at most
-        ``seconds``."""
+        ``seconds``, as ``holder``."""
         watcher = _SCRIPT.replace("__PLUGIN__", "null").strip()
         ms = max(0, round(seconds * 1000))
-        return f"{watcher}\nwindow.__omniaMediaWatch.hold({ms});"
+        named = f", {json.dumps(holder)}" if holder else ""
+        return f"{watcher}\nwindow.__omniaMediaWatch.hold({ms}{named});"
 
     @staticmethod
-    def release_script() -> str:
-        """Let the held plays go, in order (nothing when nothing holds them)."""
-        return "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.release(); }"
+    def release_script(holder: str = "") -> str:
+        """``holder`` lets go; the held plays go, in order, once no holder is left."""
+        named = json.dumps(holder) if holder else ""
+        return f"if (window.__omniaMediaWatch) {{ window.__omniaMediaWatch.release({named}); }}"
 
     @staticmethod
     def cancel_script() -> str:

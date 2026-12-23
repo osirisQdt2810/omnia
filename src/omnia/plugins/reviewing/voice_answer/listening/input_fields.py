@@ -11,9 +11,11 @@ them in that order while their words live beside the listening they configure.
   **Check level…** button opens a level check of the microphone on screen (ADR-117).
 * **Bluetooth headset**, right under it: what is done when that microphone and the speakers are
   one Bluetooth headset, which switches to its call profile whenever its microphone opens
-  (``[ Off | Wait for the switch | Keep the mic open ]``, :data:`HEADSET_MODES`; the session it
-  runs is ``reviewer.headset``), with **Wait after each take** one level under Wait. This
-  computer's too, like the microphone. Its muted line (:class:`HeadsetLine`) says whether the
+  (``[ Wait for the switch | Keep the mic open ]``, :data:`HEADSET_MODES`; the session it runs
+  is ``reviewer.headset``). Wait for the switch, the default, waits on its own until the headset
+  is back, with nothing to set, and does nothing when there is no shared headset or no switch;
+  any other stored value (an earlier ``off``) reads as it. This computer's too, like the
+  microphone. Its muted line (:class:`HeadsetLine`) says whether the
   two are one headset now, read each time the form is drawn.
 * **Noise handling**: how a voice is told from noise (``[ Standard | Robust | Neural ]``,
   :data:`~omnia.core.intelligence.speech.listening.NOISE_MODES`), with the rows of its tab below
@@ -56,12 +58,11 @@ from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 _ROBUST = f"noise_handling={ROBUST}"
 _NEURAL = f"noise_handling={NEURAL}"
 
-#: What the Bluetooth headset row offers: nothing (as before), the next audio held after each
-#: take until the headset has switched back, or the microphone kept open all session.
-HEADSET_OFF = "off"
+#: What the Bluetooth headset row offers: the next audio held after each take until the headset
+#: has switched back, or the microphone kept open all session.
 HEADSET_WAIT = "wait"
 HEADSET_KEEP_OPEN = "keep_open"
-HEADSET_MODES = (HEADSET_OFF, HEADSET_WAIT, HEADSET_KEEP_OPEN)
+HEADSET_MODES = (HEADSET_WAIT, HEADSET_KEEP_OPEN)
 #: The line under the Bluetooth headset row, one headset (by its name) or two devices.
 _ONE_HEADSET = Text(
     "Your microphone and speakers are the same Bluetooth headset: {name}",
@@ -145,12 +146,11 @@ MICROPHONE = Field(
     ),
 )
 BLUETOOTH_HEADSET = Field(
-    HEADSET_OFF,
+    HEADSET_WAIT,
     per_machine=True,
     title=Text("Bluetooth headset", "Tai nghe Bluetooth"),
     choices=HEADSET_MODES,
     choice_labels={
-        HEADSET_OFF: Text("Off", "Tắt"),
         HEADSET_WAIT: Text("Wait for the switch", "Chờ chuyển xong"),
         HEADSET_KEEP_OPEN: Text("Keep the mic open", "Giữ micro mở"),
     },
@@ -165,9 +165,9 @@ BLUETOOTH_HEADSET = Field(
         ),
         why=Text(
             "Such a headset switches to call mode when its microphone opens, and back when "
-            "it closes; each switch takes about a second and cuts the start of what plays.",
+            "it closes; each switch takes a second or more and cuts the start of what plays.",
             "Tai nghe như vậy chuyển sang chế độ gọi khi micro của nó mở, và chuyển lại khi "
-            "micro đóng; mỗi lần chuyển mất khoảng một giây và làm mất phần đầu của âm thanh "
+            "micro đóng; mỗi lần chuyển mất một giây trở lên và làm mất phần đầu của âm thanh "
             "đang phát.",
         ),
         example=Text(
@@ -178,18 +178,13 @@ BLUETOOTH_HEADSET = Field(
         ),
         details=(
             Text(
-                "Off: nothing changes; a clip played right after you answer may lose its "
-                "start.",
-                "Tắt: không có gì thay đổi; âm thanh phát ngay sau khi bạn trả lời có thể "
-                "mất phần đầu.",
-            ),
-            Text(
-                "Wait for the switch: after each answer, the next audio (the verdict, the "
-                "card's own audio, the items said aloud) waits until the headset has "
-                "switched back (Wait after each take).",
-                "Chờ chuyển xong: sau mỗi câu trả lời, âm thanh tiếp theo (kết quả, audio "
-                "của thẻ, các mục được đọc) chờ tới khi tai nghe đã chuyển lại (Chờ sau mỗi "
-                "lần nói).",
+                "Wait for the switch (the default): after each answer, the next audio (the "
+                "verdict, the card's own audio, the items said aloud) waits on its own until "
+                "the headset has switched back, and plays at once when it has; when it did "
+                "not switch, nothing waits.",
+                "Chờ chuyển xong (mặc định): sau mỗi câu trả lời, âm thanh tiếp theo (kết "
+                "quả, audio của thẻ, các mục được đọc) tự chờ tới khi tai nghe đã chuyển lại, "
+                "rồi phát ngay; nếu tai nghe không chuyển, không có gì phải chờ.",
             ),
             Text(
                 "Keep the mic open: the microphone stays open from the first card to the end "
@@ -201,34 +196,10 @@ BLUETOOTH_HEADSET = Field(
         ),
         watch_out=Text(
             "It acts only when the microphone and the speakers are the same Bluetooth "
-            "headset, as the line under it says.",
+            "headset, as the line under it says; otherwise nothing waits, whichever you "
+            "pick.",
             "Nó chỉ có tác dụng khi micro và loa là cùng một tai nghe Bluetooth, như dòng "
-            "bên dưới cho biết.",
-        ),
-    ),
-)
-HEADSET_WAIT_SECONDS = Field(
-    0.8,
-    per_machine=True,
-    ge=0.0,
-    le=3.0,
-    step=0.1,
-    title=Text("Wait after each take", "Chờ sau mỗi lần nói"),
-    unit=Text("s", "giây"),
-    section=LISTENING,
-    requires=f"bluetooth_headset={HEADSET_WAIT}",
-    description=Help(
-        what=Text(
-            "How long the next audio waits after the microphone closes.",
-            "Âm thanh tiếp theo chờ bao lâu sau khi micro đóng.",
-        ),
-        why=Text(
-            "Long enough for the headset to switch back, so nothing is cut.",
-            "Đủ lâu để tai nghe chuyển lại, nên không có gì bị mất.",
-        ),
-        example=Text(
-            "0.8 s suits most headsets; raise it if the first word is still cut.",
-            "0.8 giây hợp với hầu hết tai nghe; tăng lên nếu từ đầu tiên vẫn bị mất.",
+            "bên dưới cho biết; nếu không, không có gì phải chờ, dù bạn chọn gì.",
         ),
     ),
 )

@@ -122,6 +122,7 @@ from omnia.core.system.anki_compat.media import (
 from omnia.core.system.anki_compat.reviewer import (
     audio_still_playing,
     current_card,
+    drop_audio,
     is_reviewer_bottom_bar,
     main_web_eval,
     play_audio,
@@ -220,6 +221,7 @@ __all__ = [
     "deck_note_type_names",
     "deck_option_basics",
     "deck_tree_rows",
+    "drop_audio",
     "drop_timer",
     "effective_deck_id",
     "escape_search_term",

@@ -192,7 +192,6 @@ class TestPerMachineKeys:
         assert config_repo.machine_keys("voice_answer") == {
             "microphone",
             "bluetooth_headset",
-            "headset_wait_seconds",
         }
         assert config_repo.machine_keys("auto_flip") == frozenset()
         assert config_repo.machine_keys("llm") == frozenset()

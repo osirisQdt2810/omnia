@@ -135,7 +135,7 @@ class SharedHeadset:
         name = cls.core(speakers.name) or cls.core(microphone.name) or speakers.name
         if microphone.transport and speakers.transport:
             both = {microphone.transport, speakers.transport} <= BLUETOOTH_TRANSPORTS
-            return name if both and cls._same(microphone, speakers) else ""
+            return name if both and cls.same(microphone, speakers) else ""
         if microphone.address and speakers.address:
             return name if microphone.address == speakers.address else ""
         mine = cls.core(microphone.name).casefold()
@@ -165,10 +165,10 @@ class SharedHeadset:
         return " ".join(text.split())
 
     @classmethod
-    def _same(cls, microphone: AudioEndpoint, speakers: AudioEndpoint) -> bool:
-        """Whether two Bluetooth devices are one headset: one address, else one name."""
-        if microphone.address and speakers.address:
-            return microphone.address == speakers.address
-        return (
-            cls.core(microphone.name).casefold() == cls.core(speakers.name).casefold()
-        )
+    def same(cls, one: AudioEndpoint, other: AudioEndpoint) -> bool:
+        """Whether two Bluetooth devices (or two profiles of one) are one headset: one
+        address, else one name."""
+        if one.address and other.address:
+            return one.address == other.address
+        mine = cls.core(one.name).casefold()
+        return bool(mine) and mine == cls.core(other.name).casefold()

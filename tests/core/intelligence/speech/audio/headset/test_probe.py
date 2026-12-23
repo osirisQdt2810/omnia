@@ -98,3 +98,40 @@ class TestNothingToTell:
         qt.inputs, qt.outputs = [], []
 
         assert HeadsetProbe(_transports).shared() is None
+
+
+class TestWhatTheSpeakersAreDoing:
+    def test_on_macos_it_is_their_sample_rate(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "darwin")
+        probe = HeadsetProbe(
+            _transports, lambda: ("00-11-22-33-44-55:output", 16_000.0)
+        )
+
+        state = probe.output()
+
+        assert (state.endpoint.uid, state.rate) == (
+            "00-11-22-33-44-55:output",
+            16_000.0,
+        )
+
+    def test_on_macos_a_rate_that_cannot_be_read_tells_nothing(self, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "darwin")
+
+        assert HeadsetProbe(_transports, lambda: None).output() is None
+
+    def test_elsewhere_it_is_the_default_output_and_every_one_listed(
+        self, qt, monkeypatch
+    ):
+        monkeypatch.setattr(sys, "platform", "win32")
+
+        state = HeadsetProbe(dict, lambda: None).output()
+
+        assert state.endpoint.name == _HEADSET
+        assert state.listed == {"00-11-22-33-44-55:output", "BuiltInSpeakerDevice"}
+        assert state.rate == 0.0
+
+    def test_elsewhere_with_no_default_output_it_tells_nothing(self, qt, monkeypatch):
+        monkeypatch.setattr(sys, "platform", "linux")
+        qt.outputs = [_Device("Speakers", "alsa_output.pci")]
+
+        assert HeadsetProbe(dict, lambda: None).output() is None
