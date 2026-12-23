@@ -113,7 +113,9 @@ CURATED_VOICES: list[TTSVoice] = [
         "edge_tts", "id-ID-GadisNeural", "Indonesian", "Gadis", "Female", "", "id"
     ),
     TTSVoice("edge_tts", "id-ID-ArdiNeural", "Indonesian", "Ardi", "Male", "", "id"),
-    TTSVoice("edge_tts", "it-IT-ElsaNeural", "Italian", "Elsa", "Female", "", "it"),
+    TTSVoice(
+        "edge_tts", "it-IT-IsabellaNeural", "Italian", "Isabella", "Female", "", "it"
+    ),
     TTSVoice("edge_tts", "it-IT-DiegoNeural", "Italian", "Diego", "Male", "", "it"),
     TTSVoice(
         "edge_tts", "ja-JP-NanamiNeural", "Japanese", "Nanami", "Female", "", "ja"
