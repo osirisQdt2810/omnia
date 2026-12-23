@@ -321,13 +321,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
             Text("Checks your answer by meaning.", "Kiểm tra câu trả lời theo nghĩa."),
             requires="semantic_check",
         ),
-        # The first row under Speak aloud with the items: the prompt and the items' sounds.
+        # On the Sounds tab after Make missing sounds with TTS, under Speak aloud with the items.
         AINeed(
             "tts",
             Text(
                 "Speaks the items that have no sound yet, and asks for an item aloud.",
                 "Đọc các mục chưa có âm thanh, và hỏi một mục thành tiếng.",
             ),
+            after="done_aloud_make_sounds",
             requires="done_aloud",
         ),
     )

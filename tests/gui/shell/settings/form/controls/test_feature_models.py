@@ -332,6 +332,24 @@ class TestPlacingTheRowsInAForm:
             "b",
         ]
 
+    def test_a_need_after_a_field_goes_ahead_of_one_placed_before_the_next(self, repo):
+        """A row placed before ``b`` belongs to ``b``: one placed after ``a`` (the field
+        before ``b``) is drawn ahead of it, never between it and ``b``."""
+        from omnia.core.intelligence.providers.presets import AINeed
+
+        rows = self._place(
+            repo,
+            (AINeed("text", "a", before="b"), AINeed("image", "b", after="a")),
+            [_text("a"), _text("b")],
+        )
+
+        assert [row["key"] for row in rows] == [
+            "a",
+            "ai_presets.image",
+            "ai_presets.text",
+            "b",
+        ]
+
     def test_a_field_the_form_does_not_draw_costs_the_place_not_the_choice(self, repo):
         from omnia.core.intelligence.providers.presets import AINeed
 
@@ -415,7 +433,7 @@ class TestPlacingTheRowsInAForm:
         # it carries the group's own line.
         speech = rows[keys.index("ai_presets.stt")]
         assert keys[keys.index("ai_presets.stt") + 1] == "hint_strength"
-        assert keys[keys.index("ai_presets.stt") - 1] == "done_aloud_make_sounds"
+        assert keys[keys.index("ai_presets.stt") - 1] == "ai_presets.tts"
         assert speech["section"] == "Recognition"
         assert speech["sectionHelp"] == rows[keys.index("hint_strength")]["sectionHelp"]
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
@@ -430,14 +448,18 @@ class TestPlacingTheRowsInAForm:
         )
         keys = [row["key"] for row in rows]
 
-        # Under the parent switch, not under Make missing sounds: the prompt is spoken by it
-        # too, so it must be reachable with only "Ask for an item aloud" on.
-        assert keys[keys.index("done_aloud") + 1] == "ai_presets.tts"
+        # After Make missing sounds, on its Sounds tab (TODO 83); but the parent switch's
+        # child, not Make missing sounds': the prompt is spoken by it too, so it must act with
+        # only "Ask for an item aloud" on.
+        assert keys[keys.index("done_aloud_make_sounds") + 1] == "ai_presets.tts"
         row = rows[keys.index("ai_presets.tts")]
-        # Its switch's child, and like it drawn only in the Mode row's "On the answer" view.
         assert row["requires"] == "done_aloud"
         assert row["requiresLabel"] == "Speak aloud with the items"
-        assert (row["view"], row["viewValue"]) == ("mode", "answer")
+        assert (row["view"], row["viewValue"], row["subtab"]) == (
+            "mode",
+            "answer",
+            "sounds",
+        )
         assert (row["kind"], row["label"]) == ("tts", "Sound model")
 
     def test_voice_answer_places_sentence_embedding_under_the_meaning_check(self, repo):

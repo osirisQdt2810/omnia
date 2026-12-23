@@ -513,8 +513,8 @@ chấm](../glossary/README.vi.md#thứ-tự-chấm-điểm). Bản thân từ d�
 chấm.
 
 1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe**, hàng **Cách bắt đầu ghi âm** có
-   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi bật **Nói một từ để
-   qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
+   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi tab **Qua thẻ bằng
+   giọng nói** bên dưới, và bật **Nói một từ để qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
    (**Note type / thẻ**).
 2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**, hàng đầu tiên dưới công tắc):
    - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
@@ -525,6 +525,7 @@ chấm.
    không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
    một từ của note*, bên dưới). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
+Tất cả nằm ở tab **Qua thẻ bằng giọng nói** (mờ đi khi **Nói một từ để qua thẻ** đang tắt).
 Dưới **Nói một từ để qua thẻ**, **Chế độ ở đáp án** đứng đầu, gồm hai tab: **Thủ công | Tự động
 (rảnh tay)**. **Bắt đầu nghe sau** nằm dưới *Tự động* và chỉ hiện ở đó. Các hàng tiếp theo dùng
 cho cả hai tab: **Kết thúc sau khi ngừng nói**, **Độ to cần để nghe “done” hoặc một mục** và
@@ -553,7 +554,7 @@ field bạn liệt kê (bất kỳ từ đồng nghĩa, từ trái nghĩa nào) 
 thúc bằng thêm một từ nói thành tiếng.
 
 1. **Mở note type.** **Note type / thẻ** → thêm note type, **Tùy chỉnh**, rồi **Ở đáp án** bên
-   phải **Cách bắt đầu ghi âm**. **Field có mục để qua thẻ** nằm dưới **Nói một từ để qua thẻ**,
+   phải **Cách bắt đầu ghi âm**, và tab **Qua thẻ bằng giọng nói**. **Field có mục để qua thẻ** nằm dưới **Nói một từ để qua thẻ**,
    sau các hàng về cách nghe, chỉ có trên trang của một note type hoặc một thẻ.
 2. **Thêm các field.** **+ Thêm field**, rồi chọn **Field** của nó (ví dụ *Synonyms*). **Các
    mục** cho biết field được cắt thành các mục thế nào, **Phần đáp án** cho biết phần nào của mỗi
@@ -587,8 +588,8 @@ số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 Ở thẻ mà note có mục để nói, một giọng đọc cũng có thể lên tiếng, để bạn qua thẻ mà không cần nhìn
 màn hình.
 
-1. **Bật nó lên.** Trên trang của note type, dưới **“done” cũng qua thẻ**, bật **Đọc thành tiếng
-   cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
+1. **Bật nó lên.** Trên trang của note type, ở tab **Qua thẻ bằng giọng nói**, dưới **“done” cũng
+   qua thẻ**, bật **Đọc thành tiếng cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
    - **Hỏi một mục thành tiếng**: nửa giây sau audio của thẻ, một giọng đọc
      hỏi *“Say a synonym, or an antonym, or done, to move on”*, dựa trên tên các field mà note có
      mục, và chỉ nói *or done* khi “done” còn qua thẻ. Rồi nó chờ (**rồi chờ** trên cùng dòng,
@@ -604,8 +605,10 @@ màn hình.
    là một tên chung cho cả Omnia, dù là note type nào: mọi note có từ đó phát cùng một file, và
    file được đồng bộ cùng bộ sưu tập. Dấu \_ ở đầu giữ cho Check Media của Anki không coi nó là
    file thừa. Không có file đó thì thẻ qua mà không có âm thanh, trừ khi
-   bật **Tạo âm thanh còn thiếu bằng TTS**: khi đó mục được đọc bằng **Model âm thanh** (dòng đầu
-   dưới **Đọc thành tiếng cùng các mục**), theo ngôn ngữ của chính mục, lưu dưới tên đó, rồi được phát. Câu hỏi cũng được đọc bằng
+   bật **Tạo âm thanh còn thiếu bằng TTS**: khi đó mục được đọc bằng **Model âm thanh**, theo ngôn
+   ngữ của chính mục, lưu dưới tên đó, rồi được phát. Cả hai nằm ở tab **Âm thanh** (mờ đi khi
+   **Đọc thành tiếng cùng các mục** đang tắt); khi **Đọc kết quả và mục** đang tắt, **Tạo âm thanh
+   còn thiếu bằng TTS** bị làm mờ và cho biết cần bật công tắc nào. Câu hỏi cũng được đọc bằng
    model này.
 
 Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or done, to move on*. Bạn nói
@@ -635,7 +638,7 @@ lời sai** vẫn nghe như cũ.
 câu trả lời nói của bạn đúng hay sai, rồi audio đáp án của thẻ mới phát.
 
 1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe**, chọn **Ở đáp án** bên phải **Cách
-   bắt đầu ghi âm**, rồi bật **Đọc kết quả khi hiện đáp án**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt
+   bắt đầu ghi âm**, rồi ở tab **Câu trả lời của bạn** bật **Đọc kết quả khi hiện đáp án**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt
    riêng (**Note type / thẻ**).
 2. **Đặt khoảng nghỉ.** **Khoảng nghỉ trước audio đáp án** (mặc định 1,0 giây, từ 0,3 tới 3
    giây)<!-- setting: voice_answer.verdict_pause_seconds --> là khoảng lặng giữa câu đọc kết quả và audio của thẻ.
@@ -674,7 +677,7 @@ giá câu trả lời đầu tiên của bạn như câu đọc kết quả (đ�
 làm theo công tắc của nó:
 
 1. **Bật chúng lên.** Trên trang của Voice Answer, trong **Nghe**, ở **Cách bắt đầu ghi âm** →
-   **Ở đáp án**, cạnh **Nói “done” để qua thẻ**:
+   **Ở đáp án**, tab **Câu trả lời của bạn**, dưới các hàng đọc kết quả:
    - **Qua thẻ khi trả lời đúng**: câu trả lời đúng thì qua thẻ ngay, khi câu đọc kết quả và
      audio của thẻ đã phát xong.
    - **Nói lại khi trả lời sai**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
@@ -717,7 +720,7 @@ là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ t
 thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua trong lúc đó không được đọc
 lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định tắt)<!-- setting: voice_answer.done_overlap -->:
 khi tick, “done” hoặc một mục cũng được nghe trong lúc audio phát, còn câu hỏi một mục,
-*Correct* và âm thanh của mục đến khi audio phát xong. Ô này bị làm mờ, kèm lý do dưới dòng, khi
+*Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Qua thẻ bằng giọng nói**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 
 ## Lưu ý
@@ -784,7 +787,7 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
 - **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ bạn trả lời** của thẻ là gì, và chỉ báo cho
   model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
-  **Đầy đủ**. Các hàng của nó (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
+  **Đầy đủ**. Các hàng của nó (**Ở đáp án** → **Qua thẻ bằng giọng nói**) tách riêng khỏi các hàng của câu hỏi.
 - **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
   nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
   Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
@@ -835,10 +838,10 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |
-| Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
-| *Không phải mục nào — đã nghe: “…”* dù bạn đã nói một mục | Mở note type trong **Note type / thẻ**, **Ở đáp án**: field đó có trong **Field có mục để qua thẻ** không, và dòng *ví dụ* của nó có mục đó không? Nếu không, hãy đổi quy tắc **Các mục** của nó. Kiểm tra cả **Ngôn ngữ bạn trả lời** của thẻ. |
+| Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án** → **Qua thẻ bằng giọng nói**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
+| *Không phải mục nào — đã nghe: “…”* dù bạn đã nói một mục | Mở note type trong **Note type / thẻ**, **Ở đáp án** → **Qua thẻ bằng giọng nói**: field đó có trong **Field có mục để qua thẻ** không, và dòng *ví dụ* của nó có mục đó không? Nếu không, hãy đổi quy tắc **Các mục** của nó. Kiểm tra cả **Ngôn ngữ bạn trả lời** của thẻ. |
 | Một mục không qua thẻ, chỉ “done” qua được | Các field đã liệt kê của note đang trống, hoặc cài đặt riêng của thẻ (**Note type / thẻ**) không liệt kê field nào. |
-| *Correct* nhưng không có âm thanh của mục | Chưa có file *\_omnia_tts_…mp3* cho mục đó. Bật **Tạo âm thanh còn thiếu bằng TTS**, hoặc kiểm tra **Model âm thanh** dưới **Đọc thành tiếng cùng các mục**. |
+| *Correct* nhưng không có âm thanh của mục | Chưa có file *\_omnia_tts_…mp3* cho mục đó. Bật **Tạo âm thanh còn thiếu bằng TTS**, hoặc kiểm tra **Model âm thanh**, cả hai ở **Ở đáp án** → **Âm thanh**. |
 | Không có câu hỏi nào trước khi nó nghe | Bật **Đọc thành tiếng cùng các mục** và **Hỏi một mục thành tiếng** cho note type của thẻ (**Note type / thẻ**); note cần có mục trong các field đã liệt kê. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 

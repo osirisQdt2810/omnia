@@ -16,6 +16,11 @@ and per card (``per_note_type=True``).
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
   goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
   greying the box).
+- "On the answer" is split into three sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
+  answer" (the verdict, moving on after it, saying it again: no ``subtab=``), "Move on by
+  voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud) and "Sounds"
+  (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
+  it).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
   answer" (:data:`MODE`, two tabs, Manual | Auto), "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
@@ -35,7 +40,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.components.config.fields import Views
+from omnia.core.components.config.fields import SubTab, Views
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -54,11 +59,31 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MO
 #: The views of the Mode row's switch: which side's listening rows are shown below it.
 QUESTION = "question"
 ANSWER = "answer"
+#: The sub-tabs of "On the answer" (TODO 82): the first answer's result (the verdict, moving
+#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word, and
+#: the items' sounds. Dimmed while the switch their rows are about is off.
+YOUR_ANSWER = "your_answer"
+MOVE_ON = "move_on"
+SOUNDS = "sounds"
 VIEWS = Views(
     {
         QUESTION: Text("On the question", "Ở câu hỏi"),
         ANSWER: Text("On the answer", "Ở đáp án"),
-    }
+    },
+    subtabs={
+        ANSWER: {
+            YOUR_ANSWER: SubTab(Text("Your answer", "Câu trả lời của bạn")),
+            MOVE_ON: SubTab(
+                Text("Move on by voice", "Qua thẻ bằng giọng nói"),
+                switch="done_enabled",
+            ),
+            SOUNDS: SubTab(
+                # The items' audio, not the pronunciation check's phoneme mode ("Âm").
+                Text("Sounds", "Âm thanh"),  # i18n: keep
+                switch="done_aloud",
+            ),
+        }
+    },
 )
 #: Declared on the question's own listening rows, and on these.
 ON_THE_QUESTION = f"mode={QUESTION}"
@@ -79,6 +104,7 @@ ENABLED = Field(
     title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     companion="done_overlap",
     description=Help(
         what=Text(
@@ -131,6 +157,7 @@ DONE_OVERLAP = Field(
     title=_WHILE_THE_AUDIO_PLAYS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     status_from=OverlapLine(),
     description=Help(
@@ -167,6 +194,7 @@ ITEMS = Field(
     rules_folder=RULES_FOLDER,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -221,6 +249,7 @@ TRIES = Field(
     on_value=3,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -251,6 +280,7 @@ WORD_TOO = Field(
     title=Text("“done” moves on too", "“done” cũng qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -280,6 +310,7 @@ ALOUD = Field(
     title=Text("Speak aloud with the items", "Đọc thành tiếng cùng các mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -310,6 +341,7 @@ ASK = Field(
     title=Text("Ask for an item aloud", "Hỏi một mục thành tiếng"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ALOUD,
     inline_with="done_aloud_ask_pause_seconds",
     inline_joiner=Text("then wait", "rồi chờ"),
@@ -370,6 +402,7 @@ ASK_PAUSE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires="done_aloud_ask",
     description=Help(
         what=Text(
@@ -388,6 +421,7 @@ RESULT = Field(
     title=Text("Say the result and the item", "Đọc kết quả và mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ALOUD,
     description=Help(
         what=Text(
@@ -440,6 +474,7 @@ MAKE_SOUNDS = Field(
     title=Text("Make missing sounds with TTS", "Tạo âm thanh còn thiếu bằng TTS"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=SOUNDS,
     requires="done_aloud_result",
     description=Help(
         what=Text(
@@ -479,6 +514,7 @@ MODE = Field(
     choice_labels=MODE_LABELS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -535,6 +571,7 @@ ANSWER_BY = Field(
     },
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -580,6 +617,7 @@ ANSWER_BY_SHORTCUT = Field(
     ),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     renders_as="shortcut",
     description=Help(
@@ -610,6 +648,7 @@ LISTEN_AFTER = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_IN_AUTO,
     description=Help(
         what=Text(
@@ -637,6 +676,7 @@ END_SILENCE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -669,6 +709,7 @@ SENSITIVITY = Field(
     },
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(
@@ -694,6 +735,7 @@ IDLE_MINUTES = Field(
     unit=Text("min", "phút"),
     section=LISTENING,
     view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
     requires=_ON,
     description=Help(
         what=Text(

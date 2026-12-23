@@ -195,6 +195,18 @@ class TestTheForm:
         assert rows["mode"]["views"] == {
             "options": ["question", "answer"],
             "labels": ["On the question", "On the answer"],
+            # TODO 82: "On the answer" in three sub-tabs, two dimmed by their switch.
+            "subtabs": {
+                "answer": [
+                    {"name": "your_answer", "label": "Your answer", "switch": ""},
+                    {
+                        "name": "move_on",
+                        "label": "Move on by voice",
+                        "switch": "done_enabled",
+                    },
+                    {"name": "sounds", "label": "Sounds", "switch": "done_aloud"},
+                ]
+            },
         }
         assert {
             key: row["viewValue"]
@@ -232,10 +244,59 @@ class TestTheForm:
             "done_idle_minutes": "answer",
         }
 
+    def test_each_row_on_the_answer_is_on_its_sub_tab(self):
+        """TODO 82: the first answer's result, moving on by a word (with Speak aloud), and
+        the items' sounds; the question's rows have no sub-tab."""
+        rows = _rows()
+        tabs: dict[str, list[str]] = {}
+        for key, row in rows.items():
+            if row.get("view") == "mode":
+                tabs.setdefault(row.get("subtab", ""), []).append(key)
+
+        assert tabs["your_answer"] == [
+            "say_verdict",
+            "verdict_pause_seconds",
+            "verdict_when_correct",
+            "move_on_when_right",
+            "say_again_when_wrong",
+            "say_again_tries",
+            "say_again_practise",
+        ]
+        assert tabs["move_on"] == [
+            "done_enabled",
+            "done_mode",
+            "done_answer_by",
+            "answer_by_shortcut",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
+            "done_items",
+            "done_tries",
+            "done_word_too",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+        ]
+        assert tabs["sounds"] == ["done_aloud_make_sounds"]
+        assert all(
+            rows[key]["viewValue"] == "question" for key in tabs[""]
+        ), "only the question's rows have no sub-tab"
+        # The tick boxes and the joined wait are drawn on their switch's row, on its tab.
+        assert rows["say_again_when_wrong"]["companion"]["key"] == "say_again_overlap"
+        assert rows["done_enabled"]["companion"]["key"] == "done_overlap"
+        assert rows["done_aloud_ask"]["inline"]["key"] == "done_aloud_ask_pause_seconds"
+
     def test_the_view_names_follow_the_language(self):
         i18n.set_language("vi")
 
-        assert _rows()["mode"]["views"]["labels"] == ["Ở câu hỏi", "Ở đáp án"]
+        views = _rows()["mode"]["views"]
+        assert views["labels"] == ["Ở câu hỏi", "Ở đáp án"]
+        assert [tab["label"] for tab in views["subtabs"]["answer"]] == [
+            "Câu trả lời của bạn",
+            "Qua thẻ bằng giọng nói",
+            "Âm thanh",
+        ]
 
     def test_saying_done_is_off_until_switched_on(self):
         settings = VoiceAnswerSettings()

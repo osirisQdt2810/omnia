@@ -519,7 +519,7 @@ graded itself.
 
 1. **Switch it on.** On Voice Answer's page, under **Listening**, the **How recording starts** row
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
-   turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
+   the **Move on by voice** tab under it, and turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
 2. **Pick how it starts** (**Mode on the answer**, the first row under the switch):
    - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
@@ -532,6 +532,7 @@ graded itself.
    note's words*, below). Another word shows *Say “done” to go on — heard: “…”*, and it listens
    again straight away.
 
+All of this is on the **Move on by voice** tab (dimmed while **Say a word to move on** is off).
 Under **Say a word to move on**, **Mode on the answer** comes first, as two tabs: **Manual |
 Auto (hands-free)**. **Start listening after** sits under *Auto* and shows only there. The rows
 that follow act on both tabs: **End after a pause of**, **How loud “done” or an item must be**
@@ -561,8 +562,8 @@ list (any synonym, any antonym) and the card goes on, so every card ends with on
 said aloud.
 
 1. **Open the note type.** **Note types / cards** → add the note type, **Customise**, then
-   **On the answer** at the right of **How recording starts**. **Fields whose items move on**
-   is under **Say a word to move on**, after its listening rows, on a note type's or a card's
+   **On the answer** at the right of **How recording starts**, and the **Move on by voice** tab.
+   **Fields whose items move on** is under **Say a word to move on**, after its listening rows, on a note type's or a card's
    page only.
 2. **Add its fields.** **+ Add a field**, then pick its **Field** (e.g. *Synonyms*). **Items**
    says how the field is cut into items and **Answer part** what of each item is said: leave
@@ -597,8 +598,8 @@ was wrong** runs out of tries, an item or *“next”* moves on.
 On a card whose note has items to say, a voice can speak too, so you can move on without looking
 at the screen.
 
-1. **Switch it on.** On the note type's page, under **“done” moves on too**, turn on **Speak
-   aloud with the items**. Two switches appear under it; turn on one or both:
+1. **Switch it on.** On the note type's page, on the **Move on by voice** tab, under **“done”
+   moves on too**, turn on **Speak aloud with the items**. Two switches appear under it; turn on one or both:
    - **Ask for an item aloud**: half a second after the card's audio, a voice asks
      *“Say a synonym, or an antonym, or done, to move on”*, built from the names of the fields
      the note has items in, and says *or done* only while “done” moves on. Then it waits (**then
@@ -615,8 +616,10 @@ at the screen.
    with that word plays the same file, and it syncs with your collection. The leading \_ keeps
    Anki's Check Media from counting it as unused. With no such file the
    card moves on without a sound, unless **Make missing sounds with TTS** is on: then the item is
-   spoken by the **Sound model** (the first row under **Speak aloud with the items**), in the item's own language, saved under that
-   name, and played. The question is spoken by the same model.
+   spoken by the **Sound model**, in the item's own language, saved under that name, and played.
+   Both are on the **Sounds** tab (dimmed while **Speak aloud with the items** is off); while
+   **Say the result and the item** is off, **Make missing sounds with TTS** is greyed and says
+   which switch to turn on. The question is spoken by the same model.
 
 Example: on *brave*, the voice asks *Say a synonym, or an antonym, or done, to move on*. You say
 *courageous*: *Correct*, *courageous*, the next card. You say *happy*: *Incorrect*, and you can
@@ -646,7 +649,8 @@ With a headset you can review without looking: as the back of the card shows, a 
 whether your spoken answer was right, then the card's own answer audio plays.
 
 1. **Switch it on.** On Voice Answer's page, under **Listening**, pick **On the answer** at the
-   right of **How recording starts**, then turn on **Say the verdict when the answer shows**. Like every Voice Answer setting, a note type or a card can have its
+   right of **How recording starts**, then on its **Your answer** tab turn on **Say the verdict
+   when the answer shows**. Like every Voice Answer setting, a note type or a card can have its
    own (**Note types / cards**).
 2. **Set the pause.** **Pause before the answer audio** (1.0 s by default, 0.3 to 3 s)<!-- setting: voice_answer.verdict_pause_seconds --> is the
    silence between the verdict and the card's audio.
@@ -685,7 +689,7 @@ first answer as the spoken verdict does (right, wrong, or nothing heard), then d
 switch says:
 
 1. **Switch them on.** On Voice Answer's page, under **Listening**, in **How recording starts** →
-   **On the answer**, beside **Say “done” to move on**:
+   **On the answer**, on the **Your answer** tab, under the verdict's rows:
    - **Move on when it was right**: a right answer moves on at once, once the verdict and the
      card's own audio have played.
    - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
@@ -729,7 +733,7 @@ comes next (the next card, or **Say a word to move on**) waits for the audio to 
 *Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** has the
 same box (off by default)<!-- setting: voice_answer.done_overlap -->: ticked, “done” or an item
 is heard over the audio too, and the question asking for an item, *Correct* and the item's own
-sound come once the audio ends. The box is greyed, with the reason under the row, when your
+sound come once the audio ends (it is on the **Move on by voice** tab). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
 ## Watch out
@@ -796,7 +800,7 @@ sound goes to speakers: then it listens after the audio, as before.
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
-  **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
+  **Sound-alikes** or **Full**. Its rows (**On the answer** → **Move on by voice**) are separate from the question's.
 - **Items on the back are heard in their own language** (English or Vietnamese, told from the
   items; otherwise the card's **Language you answer in**): English synonyms move on even on a
   card you answer in Vietnamese. Only on a card Voice Answer is switched on for.
@@ -846,10 +850,10 @@ sound goes to speakers: then it listens after the audio, as before.
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |
-| Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
-| *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
+| Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer** → **Move on by voice**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
+| *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer** → **Move on by voice**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
 | An item does not move on, only “done” does | The note's listed fields are blank, or the card's own settings (**Note types / cards**) have no fields listed. |
-| *Correct* but no item sound | There is no *\_omnia_tts_…mp3* file for that item yet. Turn on **Make missing sounds with TTS**, or check the **Sound model** under **Speak aloud with the items**. |
+| *Correct* but no item sound | There is no *\_omnia_tts_…mp3* file for that item yet. Turn on **Make missing sounds with TTS**, or check the **Sound model**, both on **On the answer** → **Sounds**. |
 | No question is asked before it listens | Turn on **Speak aloud with the items** and **Ask for an item aloud** for the card's note type (**Note types / cards**); the note needs items in its listed fields. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 

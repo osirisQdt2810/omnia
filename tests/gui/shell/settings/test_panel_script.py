@@ -121,11 +121,12 @@ def _open(payload: dict) -> str:
 #: hidden.
 _READ = """
 // Every row in form order, with its group's heading; a group drawn inside a section
-// (ConfigField.within) is walked where it sits, under its own heading. A group's line of
-// help is no row.
+// (ConfigField.within) is walked where it sits, under its own heading.
 function walk(container, heading, visit) {
   container.forEach(function (child) {
-    if (child.classList.contains("omnia-section-help")) {
+    // A group's line of help, and a view's sub-tabs (05-views.js), are no rows.
+    if (child.classList.contains("omnia-section-help") ||
+        child.classList.contains("omnia-subtabs")) {
       return;
     }
     // A switch's frame (frameSwitchGroups) is no section: its rows and groups are its section's.
@@ -154,6 +155,10 @@ function rows() {
       // Set aside by a view switch (another view's row), and a switch's row away from its
       // first view.
       viewOff: row.hasAttribute("data-view-off"),
+      // Set aside by a view's sub-tabs (another tab's row), and greyed because its switch, on
+      // another tab, is off (05-views.js).
+      subtabOff: row.hasAttribute("data-subtab-off"),
+      across: row.hasAttribute("data-across-off"),
       away: row.hasAttribute("data-view-away"),
       // Drawn as a child of the row above it: indented, with a connector (page.css).
       child: row.hasAttribute("data-child"),
@@ -371,7 +376,6 @@ class TestTheShippedPanel:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
-            "done_aloud_make_sounds",
             "done_mode",
             "done_answer_by",
             "answer_by_shortcut",
@@ -401,6 +405,9 @@ class TestTheShippedPanel:
             "hesitation_cost",
         }
         assert not any(row["greyed"] for row in drawn)
+        # Its switch is on another sub-tab ("Move on by voice"): greyed there, never hidden.
+        greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
+        assert greyed == {"done_aloud_make_sounds"}
 
     @pytest.mark.parametrize(
         "switch, child",
@@ -686,7 +693,8 @@ class TestTheShippedPanel:
 
         for key, field in fields.items():
             parent = fields.get(field.get("requires", ""))
-            if parent is None:
+            # A switch on another sub-tab greys its row there instead (TestViewSubtabs).
+            if parent is None or field.get("subtab", "") != parent.get("subtab", ""):
                 continue
             assert row[key]["depth"] >= row[parent["key"]]["depth"] + 1, (key, parent)
             assert not row[key]["greyed"], key
@@ -963,7 +971,8 @@ class TestTheShippedPanel:
         ) in sheet
         assert ".omnia-field[data-child]::before {" in sheet
         assert "left: calc(18px * var(--omnia-depth, 1))" in sheet
-        # Nothing greys a row any more: a child disappears with its switch (TODO 52).
+        # Nothing greys a row any more: a child disappears with its switch (TODO 52); only
+        # one whose switch is on another sub-tab is greyed (`data-across-off`).
         assert "aria-disabled" not in sheet
         # One mark for every child row: none indented by a route of its own.
         assert ".omnia-field[data-requires]" not in sheet
