@@ -360,7 +360,9 @@ class ConfigField:
         companion: For a switch: the key of one ``bool`` field of the same form drawn on THIS
             row as a tick box just before the switch, with its own title and ⓘ, and only while
             the switch is on ("Say it again when it was wrong: [✓] while the audio plays ⓘ
-            [on]"); that field gets no row of its own and is saved under its own key. Its
+            [on]"); that field gets no row of its own and is saved under its own key. An
+            ``item_sources`` row draws it on its title's line, shown while the row is
+            ("Fields whose items move on [✓] Hide them until moved on ⓘ"). Its
             :attr:`status_from` line, when it has one, says why the box cannot act on this
             computer now: the box is drawn greyed with that line (and can still be ticked: the
             value is kept for where it can). ``""``: none.

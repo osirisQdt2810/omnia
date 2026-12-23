@@ -78,7 +78,8 @@ def panel_payload(
         for_scope: Whether the form is edited for one note type or card. On a feature's own
             page (False) a ``scoped_only`` field, which has no feature-wide value, is drawn as
             a line pointing to the Note types / cards editor (``scope_note``), saving nothing;
-            one that stands in for a feature-wide row (``stands_in_for``) is not drawn; and a
+            (with no tick box on its row: ``companion``); one that stands in for a
+            feature-wide row (``stands_in_for``) is not drawn; and a
             row under such a field (``requires``) is shown, with its ``shared_note``.
 
     Returns:
@@ -92,9 +93,14 @@ def panel_payload(
         # A stand-in's feature-wide row is on this page already: it is not drawn twice.
         stand_ins = {field.key for field in fields if field.stands_in_for}
         notes = {field.key: field.shared_note for field in fields}
+        # A scope note draws no control, so no tick box on its row either (``companion``).
         rows = [
             (
-                {**row, "control": "scope_note", "note": tr(_PICK_A_SCOPE)}
+                {
+                    **{k: v for k, v in row.items() if k != "companion"},
+                    "control": "scope_note",
+                    "note": tr(_PICK_A_SCOPE),
+                }
                 if row.get("key") in scoped_only
                 else _unswitched(row, scoped_only, notes)
             )

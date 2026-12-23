@@ -26,7 +26,8 @@ and per card (``per_note_type=True``).
   (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
   :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), then "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
-  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, with "Hide them until moved on" on its row,
+  :data:`HIDE_ITEMS`; its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
   with the items" (TODO 58; its rows are declared beside what they configure,
   :mod:`..items_aloud.fields`). The settings model declares them in that order, which is the
   form's.
@@ -193,6 +194,7 @@ ITEMS = Field(
     scoped_only=True,
     title=Text("Fields whose items move on", "Field có mục để qua thẻ"),
     renders_as="item_sources",
+    companion="done_hide_items",
     rules_folder=RULES_FOLDER,
     section=LISTENING,
     view=ON_THE_ANSWER,
@@ -253,6 +255,48 @@ ITEMS = Field(
         watch_out=Text(
             "A blank field has no items: then only “done” moves on.",
             "Field trống thì không có mục: khi đó chỉ “done” qua thẻ.",
+        ),
+    ),
+)
+#: The tick on the items' row: their blocks on the card fold until it moves on.
+HIDE_ITEMS = Field(
+    False,
+    per_note_type=True,
+    scoped_only=True,
+    title=Text("Hide them until moved on", "Ẩn chúng cho tới khi qua thẻ"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    # Drawn on the items' row (their ``companion``), shown while it is.
+    requires="done_items",
+    description=Help(
+        what=Text(
+            "While the back waits for an item, each listed field's block on the card folds "
+            "into a small “Show <field>” button; click it to see the block.",
+            "Khi mặt sau chờ một mục, khối của mỗi field đã liệt kê trên thẻ thu lại thành "
+            "một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
+        ),
+        why=Text(
+            "Recall the items yourself instead of reading them off the card.",
+            "Tự nhớ ra các mục thay vì đọc chúng trên thẻ.",
+        ),
+        details=(
+            Text(
+                "A right item, the answer given after Tries at most, or leaving the card shows "
+                "them all again.",
+                "Một mục đúng, đáp án được đưa ra sau Số lần thử tối đa, hoặc rời thẻ sẽ hiện "
+                "lại tất cả.",
+            ),
+            Text(
+                'The card template marks each block with data-omnia-field="<field>"; the '
+                "AnkiVocabulary sample marks its Synonyms and Antonyms.",
+                'Card template đánh dấu mỗi khối bằng data-omnia-field="<field>"; mẫu '
+                "AnkiVocabulary đánh dấu Synonyms và Antonyms của nó.",
+            ),
+        ),
+        watch_out=Text(
+            "A field with no marked block in the template is not hidden.",
+            "Field không có khối được đánh dấu trong template thì không bị ẩn.",
         ),
     ),
 )

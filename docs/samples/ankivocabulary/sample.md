@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.13.0",
+  "version": "1.13.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.13.1",
+      "en": [
+        "On the backs, the Synonyms and Antonyms boxes can be hidden until you move on: tick Voice Answer's Hide them until moved on, beside Fields whose items move on, and each box becomes a Show button until you say a right item."
+      ],
+      "vi": [
+        "Ở mặt sau, ô Synonyms và Antonyms có thể được ẩn cho tới khi bạn qua thẻ: tick Ẩn chúng cho tới khi qua thẻ của Voice Answer, cạnh Field có mục để qua thẻ, và mỗi ô thành một nút Hiện cho tới khi bạn nói đúng một mục."
+      ]
+    },
     {
       "version": "1.13.0",
       "en": [
@@ -800,7 +809,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -1060,7 +1069,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>
@@ -1796,7 +1805,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -2039,7 +2048,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>
@@ -3111,7 +3120,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -3191,7 +3200,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>

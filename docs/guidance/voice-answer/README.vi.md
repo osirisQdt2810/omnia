@@ -571,6 +571,12 @@ thúc bằng thêm một từ nói thành tiếng.
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
    ![Trang của một note type, Ở đáp án, tab Qua thẻ bằng giọng nói: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
+5. **Ẩn chúng cho tới khi qua thẻ.** Tick **Ẩn chúng cho tới khi qua thẻ** trên cùng dòng (mặc
+   định tắt)<!-- setting: voice_answer.done_hide_items -->: khi mặt sau chờ một mục, ô của mỗi
+   field đã liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*; bấm vào để xem. Một mục
+   đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ tiếp theo sẽ hiện lại chúng. Card template
+   đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"` (tên của field), như mẫu AnkiVocabulary làm
+   cho Synonyms và Antonyms; field không có ô được đánh dấu thì vẫn hiện.
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:

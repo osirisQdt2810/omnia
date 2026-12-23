@@ -290,6 +290,10 @@ class TestAgainstTheRealPlugins:
             # A stand-in (``stands_in_for``) is drawn on a note type's form only, in the place
             # of the shared row it replaces (``NoteTypePanel.stand_in``).
             reachable.update(f.key for f in fields if f.stands_in_for)
+            # So is the tick box of a note type's own row (``scoped_only``, ``companion``).
+            reachable.update(
+                f.companion for f in fields if f.scoped_only and f.companion
+            )
             assert {f.key for f in fields} == reachable, plugin.id
 
     def test_each_one_serialises(self, plugins):
@@ -1164,3 +1168,33 @@ class TestAModelField:
             i18n.set_language("en")
         assert payload["label"] == "Kiểm tra lại bằng"
         assert payload["labels"]["inherit"] == "Mặc định của Omnia"
+
+
+class TestTheItemsHidingTick:
+    """ "Hide them until moved on" rides on "Fields whose items move on", a note type's own."""
+
+    @staticmethod
+    def _rows(for_scope: bool) -> dict:
+        from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+
+        payload = panel_payload(
+            plugin_id="voice_answer",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={},
+            for_scope=for_scope,
+        )
+        return {row["key"]: row for row in payload["fields"]}
+
+    def test_on_a_note_types_form_it_is_on_the_items_row(self):
+        rows = self._rows(for_scope=True)
+
+        assert rows["done_items"]["companion"]["key"] == "done_hide_items"
+        assert "done_hide_items" not in rows
+
+    def test_the_features_own_page_draws_neither(self):
+        rows = self._rows(for_scope=False)
+
+        assert rows["done_items"]["control"] == "scope_note"
+        assert "companion" not in rows["done_items"]
+        assert "done_hide_items" not in rows

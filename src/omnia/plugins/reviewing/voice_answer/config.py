@@ -487,6 +487,8 @@ class VoiceAnswerSettings(PersistedModel):
     done_answer_by: str = back_fields.ANSWER_BY
     answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_items: list[Any] = back_fields.ITEMS
+    # A new key (ADR-010): an older build ignores it and leaves the items' blocks shown.
+    done_hide_items: bool = back_fields.HIDE_ITEMS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO

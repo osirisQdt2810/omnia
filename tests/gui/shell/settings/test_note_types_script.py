@@ -588,6 +588,12 @@ class TestTheModeOnTheAnswer:
 
     def _run(self, run_in_page, opening: str, *steps: str) -> list:
         opened = _note_type_payload({"done_enabled": True}, "voice_answer")
+        for row in opened["fields"]:
+            if row["key"] == "done_items":
+                # As the note-type op draws it (``ItemSources.decorate``).
+                row["scope"] = {"id": "va", "noteType": "7", "card": ""}
+                row["skeletons"] = {}
+                row["ruleSources"] = []
         return run_in_page(
             _PAGE, _PANE, _script(), _bridge(opened), opening, _SAY_A_WORD, *steps
         )
@@ -694,6 +700,53 @@ class TestATickBoxOnASwitchsRow:
         )
 
         assert hidden is True
+
+
+class TestTheItemsHidingTick:
+    """ "Fields whose items move on [✓] Hide them until moved on": the tick sits on the items'
+    row's title line, read-only while viewing, and saved under its own key while editing.
+    """
+
+    def _run(self, run_in_page, opening: str, *steps: str) -> list:
+        opened = _note_type_payload({"done_enabled": True}, "voice_answer")
+        for row in opened["fields"]:
+            if row["key"] == "done_items":
+                # As the note-type op draws it (``ItemSources.decorate``).
+                row["scope"] = {"id": "va", "noteType": "7", "card": ""}
+                row["skeletons"] = {}
+                row["ruleSources"] = []
+        return run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(opened),
+            opening,
+            "const itemsRow = ntRow('done_items');"
+            " const hideTick = itemsRow.querySelector('.omnia-companion');"
+            " const hideBox = hideTick.querySelector('input');",
+            *steps,
+        )
+
+    def test_it_is_on_the_items_title_line(self, run_in_page):
+        (seen,) = self._run(
+            run_in_page,
+            _view(),
+            "out.push([hideTick.parentNode.className,"
+            " hideTick.querySelector('.omnia-tick').textContent.trim(),"
+            " !!hideBox.checked, !!hideTick.querySelector('.omnia-ctl').inert]);",
+        )
+
+        assert seen == ["omnia-field-head", "Hide them until moved on", False, True]
+
+    def test_ticked_while_editing_it_is_saved(self, run_in_page):
+        (values,) = self._run(
+            run_in_page,
+            _edit(),
+            "hideBox.checked = true; fire(hideBox, 'change'); tick();"
+            " out.push(sent('note-type', 'save').pop().data.values);",
+        )
+
+        assert values["done_hide_items"] is True
 
 
 def _with_a_second_microphone() -> dict:

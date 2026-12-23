@@ -836,6 +836,74 @@ def _word_card() -> FakeCard:
     )
 
 
+def _hiding_rig(**values) -> _Rig:
+    """An items rig whose note type ticks "Hide them until moved on"."""
+    values = {"done_enabled": True, **values}
+    rig = _Rig(
+        VoiceAnswerSettings(**values),
+        section=scoped_section(
+            note_type={"done_items": _SOURCES, "done_hide_items": True}, **values
+        ),
+    )
+    rig.bridge.card = _word_card()
+    return rig
+
+
+def _folds(rig: _Rig) -> list[str]:
+    """What the bridge was told of the items' blocks, in order: fold or unfold."""
+    return [
+        "fold" if "omnia-folded-css" in js else "unfold"
+        for js in rig.bridge.evals
+        if "omnia-folded" in js
+    ]
+
+
+class TestHidingTheItems:
+    """ "Hide them until moved on": the items' blocks fold while the back waits for an item."""
+
+    def test_they_fold_as_the_back_shows(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+
+        assert _folds(rig) == ["fold"]
+
+    def test_a_right_item_shows_them_again(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("timid")
+        assert _folds(rig) == ["fold"]
+        rig.say("cowardly")
+        assert _folds(rig) == ["fold", "unfold"] and rig.bridge.default_answers == 1
+
+    def test_the_answer_given_after_the_tries_shows_them_again(self):
+        rig = _hiding_rig(done_tries=1)
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("timid")
+
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_leaving_the_card_shows_them_again(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+
+        rig.done.cancel()
+
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_off_by_default_nothing_folds(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+        rig.say("cowardly")
+        rig.done.cancel()
+
+        assert _folds(rig) == []
+
+
 class TestItems:
     def test_an_item_said_answers_the_card(self):
         rig = _items_rig()

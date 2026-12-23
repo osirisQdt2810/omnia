@@ -99,6 +99,11 @@ keys are held, so Space, Enter and the digits never answer the card; Esc in the 
 back, and the bar goes (keys released) whenever the back stops waiting for an item. Saying it
 again stays spoken.
 
+**Hiding the items** ("Hide them until moved on"): while the back waits for an item, the
+note's item fields' blocks the card template marks fold into "Show <field>" buttons
+(:class:`~.item_blocks.ItemBlocks`); moving on (a right item, the answer given) or leaving the
+card shows them again.
+
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
 :meth:`cancel` (a key, Auto Flip, moving on, the next question about to play its audio, the
@@ -154,6 +159,9 @@ from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClip
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
     ASK_AFTER_MS,
     PAUSE,
+)
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    ItemBlocks,
 )
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.reader import (
     BackReader,
@@ -305,6 +313,8 @@ class BackListener:
         # that audio has ended (None: nothing waits).
         self._pending: Optional[Callable[[], None]] = None
         self._keyboard = keyboard
+        # The items' blocks on the card, folded while it waits for an item.
+        self._blocks = ItemBlocks(bridge.eval)
         # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
         self._bar_up = False
         self._keys_held = False
@@ -331,6 +341,8 @@ class BackListener:
         self._misses = 0
         plan = self._reader.ready(card)
         action = self._reader.action
+        if action == DONE:
+            self._blocks.fold(self._reader.done)
         self._moving_on = action == MOVE_ON
         self._started = action in (MOVE_ON, SAY_AGAIN) or (
             action == DONE and plan.done.hands_free
@@ -355,6 +367,7 @@ class BackListener:
         a clip of its own still playing (the plugin calls this before the next card's audio
         plays), so nothing of this back is heard over the next card."""
         self._started = self._moving_on = False
+        self._blocks.unfold()
         if self._phase == IDLE:
             return
         self._speaker.stop()
@@ -847,6 +860,7 @@ class BackListener:
         """
         if outcome.move_on:
             self._moving_on = True
+            self._blocks.unfold()  # a right item, or the answer given
             # "Correct", then the item's own sound between two pauses, before it moves on; once
             # the tries ran out, "The answer is" in place of "Correct".
             aloud = self._reader.done.aloud
@@ -889,6 +903,7 @@ class BackListener:
         in Auto; in Manual from the next press).
         """
         self._reader.switch_to_done(word)
+        self._blocks.fold(self._reader.done)
         if not self._reader.done.hands_free:
             self._started = False
             self._reset()

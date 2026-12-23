@@ -108,6 +108,8 @@ class DoneSetup:
         recheck: What a written take becomes once checked against the item it fits best
             (``(heard, audio, language)``: the card's Acoustic check); None: it stays.
         item_fields: The names of the fields :attr:`items` came from, in order.
+        hide: "Hide them until moved on": the blocks of :attr:`item_fields` the card template
+            marks fold while the back waits for an item.
         aloud: What the back says aloud about the items.
         tries: "Tries at most": words naming no item before the answer is given (0: no
             limit).
@@ -130,6 +132,7 @@ class DoneSetup:
         default=None, compare=False, repr=False
     )
     item_fields: tuple[str, ...] = ()
+    hide: bool = False
     aloud: AloudSetup = field(default_factory=AloudSetup)
     tries: int = 3
 
@@ -149,6 +152,7 @@ class DoneSetup:
             idle_ms=_ms(float(settings.done_idle_minutes) * 60),
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
             word_too=settings.done_word_too is not False,
+            hide=settings.done_hide_items is True,
             aloud=AloudSetup.of(settings),
             tries=max(0, int(settings.done_tries)),
         )

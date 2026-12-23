@@ -642,8 +642,8 @@ def _companion_payload(
     field: ConfigField, tick: ConfigField, values: dict[str, Any]
 ) -> dict[str, Any]:
     """The payload of the tick box ``field``'s row draws before its switch: shown only while
-    that switch is on, whatever ``tick`` declares, and greyed with its ``status_from`` line
-    (``unavailable``) when it has one."""
+    that switch is on (a list row: while the row is shown), whatever ``tick`` declares, and
+    greyed with its ``status_from`` line (``unavailable``) when it has one."""
     payload = {
         **field_payload(tick, values.get(tick.key, tick.default)),
         "control": "tick",
@@ -661,14 +661,15 @@ def _companion_of(
 ) -> Optional[ConfigField]:
     """The ``bool`` ``field`` draws as a tick box on its row (``companion``), or None.
 
-    Both must be switches of the same form, not the same field and not drawn elsewhere (a
+    Both must be of the same form, ``field`` a switch or a list of a note type's fields
+    (``item_sources``) and the tick a switch, not the same field and not drawn elsewhere (a
     track's, another row's); anything else does not resolve and each keeps its own row.
     """
     tick = by_key.get(field.companion) if field.companion else None
     if (
         tick is None
         or tick.key == field.key
-        or field.kind != "bool"
+        or field.kind not in ("bool", "item_sources")
         or tick.kind != "bool"
         or {field.key, tick.key} & owned
     ):
