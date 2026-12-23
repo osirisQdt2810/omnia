@@ -122,7 +122,14 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
+            # Say a word to move on: how it listens first (its Mode, then Auto's wait under
+            # it, then what both modes share), then what moves on.
             "done_enabled",
+            "done_mode",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
             "done_items",
             "done_word_too",
             # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
@@ -130,11 +137,6 @@ class TestTheForm:
             "done_aloud_ask",
             "done_aloud_result",
             "done_aloud_make_sounds",
-            "done_mode",
-            "done_listen_after_seconds",
-            "done_end_silence_seconds",
-            "done_sensitivity",
-            "done_idle_minutes",
         ]
         assert of("Recognition") == [
             "hint_strength",
@@ -665,6 +667,76 @@ class TestHandsFree:
         )
 
         assert longest * 1000 <= MAX_RECORDING_MS
+
+
+#: "Say a word to move on" and the rows under it, in the order drawn.
+_SAY_A_WORD = [
+    "done_enabled",
+    "done_mode",
+    "done_listen_after_seconds",
+    "done_end_silence_seconds",
+    "done_sensitivity",
+    "done_idle_minutes",
+    "done_items",
+    "done_word_too",
+    "done_aloud",
+    "done_aloud_ask",
+    "done_aloud_result",
+    "done_aloud_make_sounds",
+]
+
+
+class TestTheModeOnTheAnswer:
+    """Say a word to move on's Mode: first under its switch, two tabs, Auto's wait under it."""
+
+    def test_it_comes_first_under_say_a_word_to_move_on(self):
+        keys = [key for key in _rows() if key.startswith("done_")]
+
+        assert keys == _SAY_A_WORD
+
+    def test_a_note_types_form_draws_the_same_order(self):
+        keys = [key for key in _rows(for_scope=True) if key.startswith("done_")]
+
+        assert keys == _SAY_A_WORD
+
+    @pytest.mark.parametrize("for_scope", [False, True])
+    def test_it_is_two_tabs_not_cards(self, for_scope):
+        row = _rows(for_scope=for_scope)["done_mode"]
+
+        assert row["control"] == "segmented"
+        assert (row["choices"], row["choiceLabels"]) == (
+            ["manual", "auto"],
+            ["Manual", "Auto (hands-free)"],
+        )
+        # A line per option would draw each one as a card (05-form.js choiceCards).
+        assert "choiceHelp" not in row
+        assert row["value"] == "auto"
+
+    def test_auto_frees_start_listening_after_and_both_free_the_pause(self):
+        rows = _rows()
+
+        wait = rows["done_listen_after_seconds"]
+        pause = rows["done_end_silence_seconds"]
+        assert (wait["requires"], wait["requiresValue"]) == ("done_mode", "auto")
+        assert (pause["requires"], "requiresValue" in pause) == ("done_enabled", False)
+
+    def test_each_tab_is_said_behind_its_info(self):
+        info = _rows()["done_mode"]["info"]
+
+        assert "Manual: on the back, press the record shortcut or the 🎤 once" in info
+        assert "Auto (hands-free): it listens once the back's audio ends" in info
+
+    def test_it_speaks_vietnamese(self):
+        i18n.set_language("vi")
+
+        row = _rows()["done_mode"]
+
+        assert (row["label"], row["choiceLabels"]) == (
+            "Chế độ ở đáp án",
+            ["Thủ công", "Tự động (rảnh tay)"],
+        )
+        assert "Thủ công: ở mặt sau, nhấn phím ghi âm" in row["info"]
+        assert "Tự động (rảnh tay): nó tự nghe" in row["info"]
 
 
 class TestHandsFreeAndOlderBuilds:

@@ -550,6 +550,82 @@ class TestReadOnlyControls:
         assert count == 0
 
 
+#: Voice Answer's note-type form switched to "On the answer", and what its Say a word to move on
+#: rows show: each one's key, whether it is hidden, how deep it sits, and the Mode's tabs.
+_SAY_A_WORD = """
+fire(ntFields.querySelector('.omnia-field-views').querySelectorAll('.omnia-seg-btn')[1],
+  'click');
+function tab(n) { return ntRow('done_mode').querySelectorAll('.omnia-seg-btn')[n]; }
+function sayAWord() {
+  return ntFields.querySelectorAll('.omnia-field').filter(function (r) {
+    return (r.getAttribute('data-key') || '').indexOf('done_') === 0;
+  }).map(function (r) {
+    return [r.getAttribute('data-key'), r.hidden === true,
+      Number(r.getAttribute('data-depth') || 0)];
+  });
+}
+function tabs() {
+  const mode = ntRow('done_mode');
+  return [mode.getAttribute('data-control'), !!mode.querySelector('.omnia-ctl').inert,
+    mode.querySelectorAll('.omnia-seg-btn').map(function (b) {
+      return b.getAttribute('aria-pressed'); })];
+}
+"""
+
+
+class TestTheModeOnTheAnswer:
+    """A note type's Say a word to move on: drawn as the feature's own page draws it, its Mode's
+    tabs read-only while viewing and freeing Start listening after under Auto while editing.
+    """
+
+    def _run(self, run_in_page, opening: str, *steps: str) -> list:
+        opened = _note_type_payload({"done_enabled": True}, "voice_answer")
+        return run_in_page(
+            _PAGE, _PANE, _script(), _bridge(opened), opening, _SAY_A_WORD, *steps
+        )
+
+    def test_viewing_draws_the_same_order_and_takes_no_tab(self, run_in_page):
+        before, after = self._run(
+            run_in_page,
+            _view(),
+            "out.push([sayAWord(), tabs()]);",
+            "fire(tab(0), 'click'); out.push([sayAWord(), tabs()]);",
+        )
+
+        rows, shown = before
+        own_page = panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=get_registered()["voice_answer"]().config_schema(),
+            values={},
+        )["fields"]
+        assert [key for key, _hidden, _depth in rows] == [
+            row["key"] for row in own_page if row["key"].startswith("done_")
+        ]
+        assert rows[:2] == [["done_enabled", False, 1], ["done_mode", False, 2]]
+        assert shown == ["segmented", True, ["false", "true"]]
+        assert after == before
+
+    def test_editing_hides_start_listening_after_under_manual(self, run_in_page):
+        auto, manual = self._run(
+            run_in_page,
+            _edit(),
+            "out.push([sayAWord(), tabs()]);",
+            "fire(tab(0), 'click'); out.push([sayAWord(), tabs()]);",
+        )
+
+        def seen(drawn: list, key: str) -> list:
+            return next(row[1:] for row in drawn[0] if row[0] == key)
+
+        assert auto[1] == ["segmented", False, ["false", "true"]]
+        assert manual[1] == ["segmented", False, ["true", "false"]]
+        assert seen(auto, "done_mode") == [False, 2]
+        assert seen(auto, "done_listen_after_seconds") == [False, 3]
+        assert seen(manual, "done_listen_after_seconds") == [True, 3]
+        assert seen(auto, "done_end_silence_seconds") == [False, 2]
+        assert seen(manual, "done_end_silence_seconds") == [False, 2]
+
+
 def _with_a_second_microphone() -> dict:
     """Voice Answer's note-type form, with a microphone to pick besides the system default."""
     opened = _note_type_payload({}, "voice_answer")

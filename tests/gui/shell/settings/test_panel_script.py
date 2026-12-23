@@ -986,6 +986,121 @@ class TestTheShippedPanel:
         assert "" not in values
 
 
+#: Voice Answer's pane with "Say a word to move on" on, switched to "On the answer".
+_ON_THE_ANSWER = (
+    "fire(fields.querySelector('.omnia-field-views').querySelectorAll('.omnia-seg-btn')[1],"
+    " 'click');\n"
+    "function row(key) { return fields.querySelector('[data-key=\"' + key + '\"]'); }\n"
+    "function tab(n) { return row('done_mode').querySelectorAll('.omnia-seg-btn')[n]; }\n"
+)
+
+
+class TestTheModeOnTheAnswerTabs:
+    """Say a word to move on's Mode: first under its switch, drawn as two tabs like the view
+    switch above it, Auto's Start listening after one level under it."""
+
+    @pytest.fixture
+    def saying_done(self) -> dict:
+        return panel_payload(
+            plugin_id="va",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={"done_enabled": True},
+        )
+
+    def test_its_rows_are_drawn_mode_first(self, run_in_page, saying_done):
+        (keys,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(saying_done),
+            "out.push(fields.querySelectorAll('.omnia-field').map(function (r) {"
+            " return r.getAttribute('data-key'); }).filter(function (k) {"
+            " return k.indexOf('done_') === 0; }));",
+        )
+
+        assert keys == [
+            "done_enabled",
+            "done_mode",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
+            "done_items",
+            "done_word_too",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+            "done_aloud_make_sounds",
+        ]
+
+    def test_it_is_two_tabs_drawn_as_the_view_switch_is(self, run_in_page, saying_done):
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(saying_done),
+            _ON_THE_ANSWER,
+            "const mode = row('done_mode');"
+            "out.push({control: mode.getAttribute('data-control'),"
+            " cards: mode.hasAttribute('data-variant')"
+            "   || mode.querySelectorAll('.omnia-choice').length > 0,"
+            " tabs: mode.querySelectorAll('.omnia-seg-btn').map(function (b) {"
+            "   return [b.textContent, b.getAttribute('aria-pressed')]; }),"
+            " look: [mode.querySelector('.omnia-ctl').className,"
+            "   fields.querySelector('.omnia-field-views').className]});",
+        )
+
+        assert drawn["control"] == "segmented"
+        assert drawn["cards"] is False
+        assert drawn["tabs"] == [["Manual", "false"], ["Auto (hands-free)", "true"]]
+        # One control, one look: the view switch is the same segmented control.
+        tabs, views = (set(name.split()) for name in drawn["look"])
+        assert "omnia-seg" in tabs and "omnia-seg" in views
+
+    def test_each_tab_is_saved(self, run_in_page, saying_done):
+        manual, auto = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(saying_done),
+            _ON_THE_ANSWER,
+            "fire(tab(0), 'click'); saveNow(); out.push(saves().pop());",
+            "fire(tab(1), 'click'); saveNow(); out.push(saves().pop());",
+        )
+
+        def saved(message: str) -> str:
+            return json.loads(message[len("omnia:") :])["data"]["values"]["done_mode"]
+
+        assert (saved(manual), saved(auto)) == ("manual", "auto")
+
+    def test_start_listening_after_is_shown_only_under_auto_one_level_deeper(
+        self, run_in_page, saying_done
+    ):
+        keys = [field["key"] for field in saying_done["fields"]]
+        auto, manual, back = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(saying_done),
+            _ON_THE_ANSWER,
+            "out.push(rows());",
+            "fire(tab(0), 'click'); out.push(rows());",
+            "fire(tab(1), 'click'); out.push(rows());",
+        )
+
+        def seen(drawn: list, key: str) -> tuple:
+            shown = drawn[keys.index(key)]
+            return shown["hidden"], shown["depth"]
+
+        mode = seen(auto, "done_mode")
+        assert mode == (False, 2)
+        assert seen(auto, "done_listen_after_seconds") == (False, 3)
+        assert seen(manual, "done_listen_after_seconds") == (True, 3)
+        assert back == auto
+        # The pause acts in either mode: a sibling of the Mode, never its child.
+        for drawn in (auto, manual):
+            assert seen(drawn, "done_end_silence_seconds") == (False, 2)
+
+
 class TestTwoNumbersOnOneRow:
     """``inline_with``: Voice Answer's grace is one row, "[2] s + [0.5] s per extra key phrase"."""
 

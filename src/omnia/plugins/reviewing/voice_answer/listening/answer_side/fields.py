@@ -10,10 +10,15 @@ and per card (``per_note_type=True``).
   view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "Move on
   when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
-  or any item of the fields listed (``done_*``), the fallback; under the items, "Speak aloud
-  with the items" (:data:`ALOUD`, TODO 58) with "Ask for an item aloud" (:data:`ASK`, its wait
-  on the same row, :data:`ASK_PAUSE`) and "Say the result and the item" (:data:`RESULT`, whose
-  "Make missing sounds with TTS" is :data:`MAKE_SOUNDS`).
+  or any item of the fields listed (``done_*``), the fallback.
+- Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
+  answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
+  (:data:`LISTEN_AFTER`) under it, then the rows both modes share (:data:`END_SILENCE`,
+  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`); then what moves on (:data:`ITEMS`,
+  :data:`WORD_TOO`) and, under the items, "Speak aloud with the items" (:data:`ALOUD`, TODO 58)
+  with "Ask for an item aloud" (:data:`ASK`, its wait on the same row, :data:`ASK_PAUSE`) and
+  "Say the result and the item" (:data:`RESULT`, whose "Make missing sounds with TTS" is
+  :data:`MAKE_SOUNDS`). The settings model declares them in that order, which is the form's.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -34,11 +39,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
-from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
-    AUTO,
-    MANUAL,
-    MODES,
-)
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MODES
 
 #: The views of the Mode row's switch: which side's listening rows are shown below it.
 QUESTION = "question"
@@ -382,26 +383,15 @@ MAKE_SOUNDS = Field(
         ),
     ),
 )
+#: Drawn as two tabs, Manual | Auto, like the view switch of the row it sits under: it has no
+#: ``choice_help``, which would draw each option as a card with its line. What each one does is
+#: said behind the row's ⓘ instead.
 MODE = Field(
     AUTO,
     per_note_type=True,
     title=Text("Mode on the answer", "Chế độ ở đáp án"),
     choices=MODES,
     choice_labels=MODE_LABELS,
-    choice_help={
-        MANUAL: Text(
-            "On the back, press the record shortcut or the 🎤 once; then it listens "
-            "until it hears “done” (or an item)",
-            "Ở mặt sau, nhấn phím ghi âm hoặc nút 🎤 một lần; sau đó nó nghe tới khi "
-            "nghe thấy “done” (hoặc một mục)",
-        ),
-        AUTO: Text(
-            "Listens once the back's audio ends and Start listening after has passed, "
-            "until it hears “done” (or an item)",
-            "Tự nghe khi audio của mặt sau phát xong và qua Bắt đầu nghe sau, tới khi "
-            "nghe thấy “done” (hoặc một mục)",
-        ),
-    },
     section=LISTENING,
     view=ON_THE_ANSWER,
     requires=_ON,
@@ -411,14 +401,29 @@ MODE = Field(
             "“done” (hoặc một mục) được nghe ở mặt sau của thẻ thế nào.",
         ),
         why=Text(
-            "Auto listens by itself; Manual waits for one press of the 🎤 or the "
-            "record shortcut.",
-            "Tự động tự nghe; Thủ công chờ một lần nhấn nút 🎤 hoặc phím ghi âm.",
+            "Auto lets you review hands-free; Manual listens only after you press.",
+            "Tự động cho bạn ôn rảnh tay; Thủ công chỉ nghe sau khi bạn nhấn.",
         ),
-        details=Text(
-            "While the Pronunciation check is open, it does not listen; closing it "
-            "listens again.",
-            "Khi Kiểm tra phát âm đang mở, nó không nghe; đóng lại thì nó nghe tiếp.",
+        details=(
+            Text(
+                "Manual: on the back, press the record shortcut or the 🎤 once; then it "
+                "listens until it hears “done” (or an item).",
+                "Thủ công: ở mặt sau, nhấn phím ghi âm hoặc nút 🎤 một lần; sau đó nó "
+                "nghe tới khi nghe thấy “done” (hoặc một mục).",
+            ),
+            Text(
+                "Auto (hands-free): it listens once the back's audio ends and Start "
+                "listening after (the row under it) has passed, until it hears “done” "
+                "(or an item).",
+                "Tự động (rảnh tay): nó tự nghe khi audio của mặt sau phát xong và qua "
+                "Bắt đầu nghe sau (dòng ngay dưới), tới khi nghe thấy “done” (hoặc một "
+                "mục).",
+            ),
+            Text(
+                "While the Pronunciation check is open, it does not listen; closing it "
+                "listens again.",
+                "Khi Kiểm tra phát âm đang mở, nó không nghe; đóng lại thì nó nghe tiếp.",
+            ),
         ),
         watch_out=Text(
             "Auto waits for all of the back's own audio to end; a “done” (or an item) "
