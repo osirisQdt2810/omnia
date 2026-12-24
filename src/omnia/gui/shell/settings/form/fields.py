@@ -122,6 +122,8 @@ def field_payload(
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
         if field.choice_help:
             payload["choiceHelp"] = _choice_help(field, payload["choices"])
+            if field.segmented:
+                payload["tabs"] = True
         if field.choice_unavailable:
             why = field.choice_unavailable
             payload["choiceUnavailable"] = [

@@ -37,6 +37,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
     LABELS,
     PROMPTED,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import SoundRule
 
 logger = get_logger("voice_answer")
 
@@ -79,6 +80,9 @@ class CardLevels(Protocol):
 
     def scoring_method(self, card: Any) -> str:
         """The card's Scoring method (``words`` or ``sounds``)."""
+
+    def sound_rule(self, card: Any) -> SoundRule:
+        """How the card compares two words' sounds (its Word match settings)."""
 
 
 @dataclass

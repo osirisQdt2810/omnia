@@ -30,6 +30,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
     BY_WORDS,
     SCORING_METHOD_LABELS,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE
 
 logger = get_logger("voice_answer")
 
@@ -77,7 +78,14 @@ class CheckCard:
 
     def fit(self, card: Any, audio: bytes) -> FitScoring:
         """A take's fit, weighed by ``card``'s Scoring model, its Scoring method named."""
-        return FitScoring(self.scorer(card), self._run_async, audio, self.method(card))
+        cards = self._cards()
+        return FitScoring(
+            self.scorer(card),
+            self._run_async,
+            audio,
+            self.method(card),
+            DEFAULT_RULE if cards is None or card is None else cards.sound_rule(card),
+        )
 
     def method(self, card: Any) -> str:
         """``card``'s Scoring method as the block names it (``""``: no card to read)."""

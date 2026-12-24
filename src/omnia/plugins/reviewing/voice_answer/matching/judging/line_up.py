@@ -6,7 +6,7 @@ them, and the phrase may sit anywhere among the others), a pair counting only at
 Word match threshold (:class:`~..tokens.FuzzyPhoneticScorer`: spelling, word forms, sound). Its
 score is the best line-up's similarities summed ÷ its words; a word left unpaired adds 0.
 "evoke" said is 100%; "resilience" for "resilient" (word forms count) is 90%; "deliverd on time"
-for "delivered on time" is (0.89 + 1 + 1) ÷ 3 = 96%; "bounce back" for "bounce back quickly" is
+for "delivered on time" is (0.94 + 1 + 1) ÷ 3 = 98%; "bounce back" for "bounce back quickly" is
 67%. Words written joined or apart pair as well (:class:`~..tokens.SpanScorer`): "lobsterpot"
 for "lobster pot" is 100%, each word it covers earning its score.
 
@@ -15,6 +15,7 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     ACCEPT,
     DisfluencyCleaner,
@@ -30,15 +31,23 @@ class PhraseLineUp:
         language: The answer's language (cleaning and the sound rule follow it).
         stem: Whether another form of a word counts (the card's "Reduce words to their stem").
         word_match: The similarity at which a heard word counts as the phrase's word.
+        sound_rule: How two words' sounds are compared (:mod:`..sounds`).
     """
 
     def __init__(
-        self, language: str = "", *, stem: bool = True, word_match: float = ACCEPT
+        self,
+        language: str = "",
+        *,
+        stem: bool = True,
+        word_match: float = ACCEPT,
+        sound_rule: SoundRule = DEFAULT_RULE,
     ) -> None:
         self._cleaner = DisfluencyCleaner(language)
         self._word_match = word_match
         self._spans = SpanScorer(
-            FuzzyPhoneticScorer(language, forms=stem, accept=word_match)
+            FuzzyPhoneticScorer(
+                language, forms=stem, accept=word_match, sound=sound_rule
+            )
         )
 
     def score(self, phrase: str, transcript: str) -> float:

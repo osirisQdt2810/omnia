@@ -269,7 +269,7 @@
     row.style.setProperty("--i", String(index));
     row.setAttribute("data-control", field.control);
     // Choice cards need the row's width, as a slider does.
-    if ((field.choiceHelp || []).some(function (line) { return !!line; })) {
+    if (!field.tabs && (field.choiceHelp || []).some(function (line) { return !!line; })) {
       row.setAttribute("data-variant", "cards");
     }
     // So a search result can point at its row.

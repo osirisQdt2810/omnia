@@ -11,6 +11,7 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
+from omnia.plugins.reviewing.voice_answer.matching.sounds import levenshtein_ratio
 from omnia.plugins.reviewing.voice_answer.matching.tokens.cleaner import (
     CleanedTranscript,
     DisfluencyCleaner,
@@ -21,7 +22,6 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens.similarity import (
     ACCEPT,
     FuzzyPhoneticScorer,
     TokenScorer,
-    levenshtein_ratio,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens.spans import (
     MAX_SPAN,

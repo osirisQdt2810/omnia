@@ -142,6 +142,7 @@ class AcousticCheck(RecognitionHint):
             self.card.answers,
             self.card.key_phrases,
             language=self.card.language,
+            sound_rule=self.card.sound_rule,
         )
         if not heard.text.strip() or not candidates.needed:
             return Hearing(heard)

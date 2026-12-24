@@ -16,6 +16,11 @@ from omnia.plugins.reviewing.voice_answer.cards import sections
 from omnia.plugins.reviewing.voice_answer.matching.grading import (
     SELF_CORRECTION_PENALTY,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import (
+    DEFAULT_SOUND,
+    SOUNDS,
+    IpaLikeness,
+)
 
 #: The guide heading that explains how Tolerant lines the words up (the ⓘ's "See how →").
 TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
@@ -187,15 +192,16 @@ MEANING_CLOSE_HELP = Help(
 )
 WORD_MATCH_HELP = Help(
     what=Text(
-        "The score at which a heard word counts as the answer word (spelling + sound "
-        "+ word forms).",
-        "Mức điểm mà từ nghe được được tính là từ của đáp án (chữ viết + âm + dạng "
-        "từ).",
+        "The score at which a heard word counts as the answer word: how alike the "
+        "two are in spelling and in sound, taken together.",
+        "Mức điểm mà từ nghe được được tính là từ của đáp án: độ giống về chữ viết và "
+        "về âm, tính chung.",
     ),
     why=_USED_FOR,
     example=Text(
-        "“hacksaw” vs “hackstar” = 0.75 → not counted at 0.90.",
-        "“hacksaw” và “hackstar” = 0,75 → không được tính ở 0,90.",
+        "“pounds” for “pounce”: spelling 0.67, sound 0.75, so 0.72 → not counted at 0.90.",
+        "“pounds” cho “pounce”: chữ viết 0,67, âm 0,75, vậy là 0,72 → không được tính ở "
+        "0,90.",
     ),
     details=(
         Text(
@@ -203,11 +209,78 @@ WORD_MATCH_HELP = Help(
             "Thấp hơn mức này thì cặp từ được 0 điểm.",
         ),
         Text(
+            "The same word is 1.00. Another form of it (with Reduce words to their stem on) "
+            "and common words that sound the same (“there” / “their”) always count, at 0.90 "
+            "or this score if it is higher.",
+            "Đúng từ đó là 1,00. Dạng khác của nó (khi bật Đưa về từ gốc) và các từ thông dụng "
+            "đọc giống nhau (“there” / “their”) luôn được tính, ở 0,90 hoặc bằng mức này nếu "
+            "nó cao hơn.",
+        ),
+        Text(
             "Read by the Answer match and by each key phrase's line-up: a word written a "
             "little differently from what you said can still count.",
             "Được Khớp đáp án và việc xếp hàng từng cụm từ khóa dùng: từ được chép hơi khác "
             "với điều bạn nói vẫn có thể được tính.",
         ),
+    ),
+)
+WORD_SOUND_HELP = Help(
+    what=(
+        Text(
+            "How the sound half of Word match is scored. IPA (the default): how many of the "
+            "two words' sounds agree, as a dictionary says them.",
+            "Cách tính nửa phần âm của Khớp từ. IPA (mặc định): bao nhiêu âm của hai từ trùng "
+            "nhau, theo cách từ điển phiên âm chúng.",
+        ),
+        Text(
+            "Double Metaphone: how alike the two words' consonant codes are, worked out from "
+            "their spelling; half of the score, the spelling the other half.",
+            "Double Metaphone: mã phụ âm của hai từ giống nhau tới đâu, suy ra từ chữ viết; nó "
+            "là một nửa điểm, chữ viết là nửa còn lại.",
+        ),
+    ),
+    why=Text(
+        "IPA hears the vowels, so it tells close words apart; Double Metaphone accepts more.",
+        "IPA nghe cả nguyên âm nên phân biệt được các từ gần nhau; Double Metaphone dễ chấp "
+        "nhận hơn.",
+    ),
+    example=Text(
+        "“adapt” for “adopt”, spelling 0.80. IPA: 4 of 5 sounds, 0.80, so 0.80. Double "
+        "Metaphone: the same code, 1.00, so 0.90.",
+        "“adapt” cho “adopt”, chữ viết 0,80. IPA: 4 trên 5 âm, 0,80, vậy là 0,80. Double "
+        "Metaphone: cùng mã, 1,00, vậy là 0,90.",
+    ),
+    details=Text(
+        "A pair with a word the dictionary does not list (a misspelling, a name) is scored by "
+        "Double Metaphone, half and half. In a language other than English only the spelling is compared.",
+        "Cặp có từ không nằm trong từ điển (viết sai, tên riêng) được tính bằng Double "
+        "Metaphone, mỗi bên một nửa. Với ngôn ngữ khác tiếng Anh, chỉ so chữ viết.",
+    ),
+)
+WORD_SOUND_SHARE_HELP = Help(
+    what=Text(
+        "How much of a word's score is its sound; the spelling has the rest.",
+        "Điểm âm chiếm bao nhiêu phần trong điểm của một từ; phần còn lại là chữ viết.",
+    ),
+    why=Text(
+        "Raise it when the speech model hears you right but spells another word; lower it when "
+        "words that only sound close are accepted.",
+        "Tăng khi model nghe đúng nhưng chép thành từ khác; giảm khi những từ chỉ nghe gần "
+        "giống lại được chấp nhận.",
+    ),
+    formula=Text(
+        "score = weight × sound + (1 − weight) × spelling",
+        "điểm = tỉ lệ × âm + (1 − tỉ lệ) × chữ viết",
+    ),
+    example=Text(
+        "“serial” for “cereal”: sound 1.00, spelling 0.67. At 60%: 0.6 × 1.00 + 0.4 × 0.67 = "
+        "0.87; at 50%: 0.83.",
+        "“serial” cho “cereal”: âm 1,00, chữ viết 0,67. Ở 60%: 0,6 × 1,00 + 0,4 × 0,67 = 0,87; "
+        "ở 50%: 0,83.",
+    ),
+    details=Text(
+        "0% compares spelling only, 100% sound only.",
+        "0% chỉ so chữ viết, 100% chỉ so âm.",
     ),
 )
 PENALTY_TITLE = Text("Penalty for self-correction", "Mức trừ khi tự sửa")
@@ -278,7 +351,7 @@ PER_TRY_HELP = Help(
 #: Where the word-match threshold may be set.
 WORD_MATCH_RANGE = (0.5, 1.0)
 #: Its default: stricter than the scorer's own floor (``ACCEPT``, which other checks share), so a
-#: near word ("hacksaw" for "hackstar", 0.75; "headstand" for "handstand", 0.78) is not taken.
+#: near word ("headstand" for "handstand", 0.82) is not taken.
 WORD_MATCH_DEFAULT = 0.9
 
 #: The word-match threshold (Answer matching; every strategy and the spoken score read it).
@@ -292,6 +365,34 @@ WORD_MATCH = Field(
     section=sections.ANSWER_MATCH,
     description=WORD_MATCH_HELP,
     guide=TOLERANT_GUIDE,
+)
+#: How the sound half of it is scored: two tabs under the threshold, which both share. A new key
+#: (ADR-010): an older build ignores it and compares by Double Metaphone.
+WORD_SOUND = Field(
+    DEFAULT_SOUND,
+    per_note_type=True,
+    title=Text("Compare sounds by", "So âm theo"),
+    choices=SOUNDS.ids(),
+    choice_labels=SOUNDS.labels(),
+    # Tabs, with a line saying what the picked one does.
+    segmented=True,
+    choice_help=SOUNDS.help(),
+    section=sections.ANSWER_MATCH,
+    description=WORD_SOUND_HELP,
+    guide=TOLERANT_GUIDE,
+)
+#: How much of a pair's score is sound, under the IPA tab only (a new key, as above).
+WORD_SOUND_SHARE = Field(
+    IpaLikeness.share,
+    per_note_type=True,
+    ge=0.0,
+    le=1.0,
+    step=0.05,
+    format="percent",
+    title=Text("Weight of sound", "Tỉ lệ điểm âm"),
+    section=sections.ANSWER_MATCH,
+    requires=f"word_sound={IpaLikeness.id}",
+    description=WORD_SOUND_SHARE_HELP,
 )
 #: The self-correction penalty (Grading).
 PENALTY = Field(

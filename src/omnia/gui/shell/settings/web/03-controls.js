@@ -172,12 +172,14 @@
   /**
    * A segmented control: every option visible, one click to pick. Drawn as cards — each option
    * with the sentence saying what picking it does — when the field carries one per option
-   * (`choiceHelp`).
+   * (`choiceHelp`), unless it asks for tabs (`tabs`): then only the picked option's sentence
+   * shows, on a line under them.
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
   function segmentedControl(field) {
-    if ((field.choiceHelp || []).some(function (line) { return !!line; })) {
+    const help = field.choiceHelp || [];
+    if (!field.tabs && help.some(function (line) { return !!line; })) {
       return choiceCards(field);
     }
     const group = el("div", "omnia-seg");
@@ -186,6 +188,8 @@
     const buttons = [];
     const unavailable = field.choiceUnavailable || [];
     const notes = [];
+    const picked = field.tabs
+      ? el("div", "omnia-seg-note", help[(field.choices || []).indexOf(current)] || "") : null;
     (field.choices || []).forEach(function (choice, index) {
       const btn = el("button", "omnia-seg-btn", labelFor(field, index));
       btn.type = "button";
@@ -201,15 +205,17 @@
         buttons.forEach(function (other) {
           other.setAttribute("aria-pressed", String(other === btn));
         });
+        if (field.tabs) { picked.textContent = help[index] || ""; }
       });
       buttons.push(btn);
       group.appendChild(btn);
     });
-    if (!notes.length) {
+    if (!notes.length && !picked) {
       return {node: group, read: function () { return current; }};
     }
     const wrap = el("div", "omnia-seg-wrap");
     wrap.appendChild(group);
+    if (picked) { wrap.appendChild(picked); }
     notes.forEach(function (line) { wrap.appendChild(el("div", "omnia-seg-note", line)); });
     return {node: wrap, read: function () { return current; }};
   }

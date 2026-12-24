@@ -128,7 +128,7 @@ class TestTheGuidesWorkedExample:
         scorer = FuzzyPhoneticScorer("en")
         target, heard = ("cat", "sat"), ("cat", "sa", "cat", "sat")
 
-        assert round(scorer.score("sat", "sa"), 2) == 0.67  # under 0.80: no pair
+        assert round(scorer.score("sat", "sa"), 2) == 0.47  # under 0.80: no pair
         alignment = PhraseAlignment(scorer)._align(target, heard, ACCEPT)
         # sat <-> sat, cat <-> the second cat; the best cell is 2.
         assert [(p.target, p.heard) for p in alignment.pairs] == [(0, 2), (1, 3)]

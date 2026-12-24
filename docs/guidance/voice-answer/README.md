@@ -120,14 +120,27 @@ Again.
 - **Answer match ›** (in **Grading**, a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
 - **Share of a sentence to say** (90%): how much of a phrase or sentence answer you must say, in its order.
-- **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
-  counts as the answer word (spelling, sound and word forms); below it the pair scores 0.
-  *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
-  scores 0.78: not accepted at 0.80, accepted at 0.75. Both answer matchings and the spoken
-  score use it. How it all fits together: [4a. Answer match](#4a-answer-match-b).
+- **Word match (spelling + sound)** (0.90, always shown): the score at which a word you said
+  counts as the answer word; below it the pair scores 0. The score is how alike the two words are
+  in spelling and in sound, taken together. *headstand* against *handstand* scores 0.82: not
+  accepted at 0.90, accepted at 0.80. Another form of the word (**Reduce words to their stem**)
+  and common words that sound the same (*there*, *their*) always count, at 0.90 or at Word match
+  if that is higher. Both answer matchings and the spoken score use it. How it all fits together:
+  [4a. Answer match](#4a-answer-match-b).
+- **Compare sounds by**, two tabs under it, for answers in English:
+  - **IPA** (the default) compares the sounds a dictionary gives each word, vowels included.
+    **Weight of sound** (60%), in this tab, is how much of the score is sound; the spelling has
+    the rest: score = weight × sound + (1 − weight) × spelling. *serial* for *cereal*: sound
+    1.00, spelling 0.67, so 0.6 × 1.00 + 0.4 × 0.67 = 0.87.
+  - **Double Metaphone** compares the words' consonant codes, read off the spelling, half sound and
+    half spelling. It accepts more: *adapt* for *adopt* scores 0.90, against 0.80 with IPA.
+
+  *in so* for *ensue* scores 0.61 with IPA and 0.70 with Double Metaphone: not counted at 0.90
+  with either. A pair with a word the dictionary does not list (a misspelling, a name) is scored by
+  Double Metaphone, half and half. In other languages only the spelling is compared.
 - **Words written joined or apart** count as one: *lobster pot*, *lobster-pot* and *lobsterpot*
   match each other, as do *pom-pom*, *pom pom* and *pompom*, and a slip still counts across the
-  join (*losterpot* for *lobster pot* scores 0.90).
+  join (*losterpot* for *lobster pot* scores 0.88: counted at 0.85, not at 0.90).
 - **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
   penalty is paid once per wrong try, each on what is left, never above 100%. 25% per try: one
   wrong try → 75%, two → 56% (0.75 × 0.75), which is Hard.
@@ -181,7 +194,8 @@ and end punctuation from speech** drops the capitals and the final full stop it 
 *B* is for the model answer, when it has up to 15 words. Every way of pairing the answer's words with the words you
 said, **in order**, is tried, and the line-up with the highest total wins:
 
-- **pair** two words, when they score at least **Word match** (0.80): + their score;
+- **pair** two words, when they score at least **Word match** (0.80 in the examples here; 0.90 by
+  default): + their score;
 - **skip a word you said** inside the answer: −0.1;
 - **skip an answer word**: −1.0;
 - words before and after the answer are free.
@@ -190,11 +204,11 @@ Then **X** = paired answer words ÷ answer words. Below **Share of a sentence to
 said and *B* = 0; otherwise *B* = the paired scores, summed, ÷ answer words (an unpaired word adds
 0, so a missing word is paid for once). Numbers are compared as numbers: *2* is *two*.
 
-*"book a tabel table for 2"*, answer *book a table for two* (*tabel* scores 0.85, *table* 1.00):
+*"book a tabel table for 2"*, answer *book a table for two* (*tabel* scores 0.80, *table* 1.00):
 
 | Line-up | Where it differs | Adds |
 |---|---|---|
-| X: *table* with *tabel*, *table* skipped | 0.85 − 0.1 | 0.75 |
+| X: *table* with *tabel*, *table* skipped | 0.80 − 0.1 | 0.70 |
 | Y: *tabel* skipped, *table* with *table* | −0.1 + 1.00 | **0.90** |
 
 Y wins: all 5 words paired, X 100%, *B* = 5 ÷ 5 = **1.00**. *tabel* was a wrong try, so the
@@ -204,19 +218,19 @@ answer is *self-corrected* (step 6).
 
 | Answer word | she | recommended | a | quiet | restaurant |
 |---|---|---|---|---|---|
-| Heard | she 1.00 | recomended 0.91 | a 1.00 | quite 0.60 ✗ | restorant 0.85 |
+| Heard | she 1.00 | recomended 0.95 | a 1.00 | quite 0.72 ✗ | restorant 0.90 |
 
 *quite* is under 0.80, so *quiet* is unpaired: X = 4 ÷ 5 = 80%, under 90%: **not said**, *B* = 0.
-Had it counted, *B* would be (1 + 0.91 + 1 + 0 + 0.85) ÷ 5 = 0.75.
+Had it counted, *B* would be (1 + 0.95 + 1 + 0 + 0.90) ÷ 5 = 0.77.
 
 *"the cad sad on a the matt"*, answer *the cat sat on the mat*: *cad* and *sad* score 0.67,
-*matt* 0.75, all under 0.80: X = 3 ÷ 6 = **50%**, not said.
+under 0.80, and *matt* 0.90: X = 4 ÷ 6 = **67%**, not said.
 
 Skip an answer word, or skip a word you said? Answer *a quiet place*:
 
 | You say | Best line-up | X |
 |---|---|---|
-| *"a quite place"* | *quiet* skipped (−1.0): *quite* (0.60) cannot pair | 67%: not said |
+| *"a quite place"* | *quiet* skipped (−1.0): *quite* (0.72) cannot pair | 67%: not said |
 | *"a quite quiet place"* | *quite* skipped (−0.1), *quiet* with *quiet* (+1.00) | 100%, self-corrected |
 
 The same step gives the verdict: **fluent**; **self-corrected** (a wrong try or a restart before
@@ -265,7 +279,7 @@ seven*:
 | You say | A | B | Correct with key phrases | Without key phrases |
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1.00 | 1.00 | 1.00 | 1.00 |
-| *"book a tabel for two at seven"* | 0.98 | 0.98 | 0.98 | 0.98 |
+| *"book a tabel for two at seven"* | 0.98 | 0.97 | 0.98 | 0.97 |
 | *"book a table for two at eleven"* | 0.67 | 0 (X 86%) | 0.67 | 0 |
 | *"book a table at seven"* | 0.67 | 0 (X 71%) | 0.67 | 0 |
 
@@ -315,7 +329,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 | *"um… evoke"* | 4 s | speed 0.88 × hesitation 0.95 × self-correction 1.00 (one hesitation more than the one free) → 83% | Good |
 | *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation 0.90 × self-correction 1.00 → 68% | Hard |
 | *"invoke… evoke"* | 1.2 s | speed 1.00 × hesitation 1.00 × self-correction 0.75 (self-corrected) → 75% | Hard |
-| *"hackstar, hackstar, hackstar"* (for *hacksaw*) | 1.2 s | 0.75 each, under 0.80: never the word → 0% | Again |
+| *"hackstar, hackstar, hackstar"* (for *hacksaw*) | 1.2 s | 0.68 each, under 0.80: never the word → 0% | Again |
 
 #### What it cannot do
 
@@ -815,7 +829,7 @@ What was heard comes from the speech model, leaning toward the answer as much as
 recognition** says; at **Acoustic check**, the **Scoring model** may put the answer in its place
 (**Accept when the answer is at least**). **Reduce words to their stem** lets a word for word
 answer use another form of a word (*pounced* for *pounce*). **Answer match ›** looks for a short answer
-(**How a short answer is matched**, **Word match (spelling + sound)**, **Share of a sentence to
+(**How a short answer is matched**, **Word match (spelling + sound)**, **Compare sounds by**, **Share of a sentence to
 say**, **Tries allowed per word**, **Extra words per answer word**). **Key phrases ›** checks
 each key phrase (**Share of a key phrase to say**, **Also check meaning**). With **Grade spoken
 answers** on, **Grade bands for spoken answers** turn the score into a grade. The whole logic:
@@ -882,7 +896,7 @@ for each key phrase after the first), speed is 1.00; later it falls toward 0.75 
 | | Card | Heard | What decides | Verdict, correctness | Grade |
 |---|---|---|---|---|---|
 | a | *pounce* | *um, Pounce.* | word for word (*um* aside): the shortcut | Correct, 100% | at 1 s: 100% → Easy. *um… pounce* at 4 s: 100% × 0.875 × (1 − 0.05) = 83% → Good |
-| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Answer match finds it (*recomended* 0.91): (1 + 0.91 + 1 + 1 + 1) ÷ 5 = 98%, but the words found are not the answer itself | Not quite, 98% | |
+| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Answer match finds it (*recomended* 0.95): (1 + 0.95 + 1 + 1 + 1) ÷ 5 = 99%, but the words found are not the answer itself | Not quite, 99% | |
 | c | *pounce* | *pounced* | **Reduce words to their stem** on: the same stem, the shortcut. Off: another form of the word scores 0, Answer match does not find it | on: Correct, 100%; off: Not quite, 0% | |
 | d | *pounce* | *pounds* | Answer match does not find it | Not quite, 0% | Again |
 | e | *allege* | *Alleged.*, at **Acoustic check** | the Scoring model finds *allege* at least 85% as likely as *Alleged*: heard becomes *allege*, the shortcut (marked *→ by sounds*). Without the check, *Alleged* is right only while Stem is on | Correct, 100% | |
@@ -903,7 +917,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | *permit* | *prohibit* | not word for word, not found | Not quite: no item |
 | *Bang* (you said *ban*) | *ban* | at **Acoustic check**, your sounds fit *ban*: heard becomes *ban*, word for word | Correct: the card moves on |
 | *Bang* (you said *bang*) | *ban* | the check keeps *Bang*: not found | Not quite: no item |
-| typed *forbidd* | *forbid* | typed, so no Acoustic check. Answer match finds it (90%), but it is not the item itself | Not quite: no item |
+| typed *forbidd* | *forbid* | typed, so no Acoustic check. Answer match finds it (93%), but it is not the item itself | Not quite: no item |
 | typed *forbid* | *forbid* | word for word | Correct: the card moves on |
 
 ## Watch out

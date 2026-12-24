@@ -71,6 +71,7 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     MANUAL,
     MODES,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import SoundRule
 
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
@@ -556,6 +557,8 @@ class VoiceAnswerSettings(PersistedModel):
     # --- Grading: how what was said is matched and becomes the grade.
     # Answer match: the whole model answer, word by word (folded).
     word_match: float = match_fields.WORD_MATCH
+    word_sound: str = match_fields.WORD_SOUND
+    word_sound_share: float = match_fields.WORD_SOUND_SHARE
     # New keys (ADR-010): an older build ignores them and checks as it always did.
     match_strategy: str = Field(
         strategies.DEFAULT_STRATEGY,
@@ -895,6 +898,11 @@ class VoiceAnswerSettings(PersistedModel):
             self.sounds_scoring_model,
             self.sounds_scoring_mode,
         )
+
+    @property
+    def sound_rule(self) -> SoundRule:
+        """How Word match compares two words' sounds, and how much they weigh."""
+        return SoundRule(self.word_sound, float(self.word_sound_share))
 
     @property
     def by_sounds(self) -> bool:

@@ -1,11 +1,9 @@
 """English words that sound the same but are spelled differently (pure).
 
-Double Metaphone lifts two words that sound alike only when their shared code is long enough
-(:data:`~.similarity.MIN_CODE` consonant sounds), so short homophones ("there" / "their",
-"time" / "thyme", "site" / "sight") stay at their spelling ratio. Lowering the code length
-would also match "fill" and "fell", so the common short groups are listed instead:
-:class:`Homophones` says whether two words are one of them, and the scorer gives such a pair
-the score of two forms of one word.
+Averaged with their spelling, short words that sound exactly alike ("site" / "sight": 0.40 and
+1.0, 0.70) stay under Word match, yet a speech model picks between them by context alone. So the
+common short groups are listed: :class:`Homophones` says whether two words are one of them, and
+the scorer gives such a pair the score of two forms of one word.
 
 Words are compared as the cleaner writes them: lower case, apostrophes dropped ("they're" is
 listed as "theyre", the form a transcript without the apostrophe gives; one with it is spelled

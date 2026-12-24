@@ -13,6 +13,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintCard,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE
 from tests.plugins.reviewing.voice_answer.feedback.fit.test_scoring import _Async
 
 
@@ -59,6 +60,9 @@ class _Cards:
 
     def scoring_method(self, card):
         return "words"
+
+    def sound_rule(self, card):
+        return DEFAULT_RULE
 
 
 def _levels(cards=None, selected="", run=None) -> FitLevels:

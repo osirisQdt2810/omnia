@@ -15,6 +15,7 @@ check. No ``aqt``/``anki`` import; nothing here grades a card.
   payload and the voice that reads the expected text.
 * :mod:`.modes` — how the check listens: Words, or Sounds (ADR-101).
 * :mod:`.phonemes` — Sounds mode's comparison: a phoneme model's IPA against the answer's.
+* :mod:`.dictionary` — how an English word is said, looked up offline.
 
 Modules:
 

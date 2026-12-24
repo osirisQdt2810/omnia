@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-25 — Voice Answer: Word match scores sound for real, by IPA or Double Metaphone
+
+- **What:** a pair's score is its spelling and its sound weighed together, never lifted to the threshold. Under Word match, two tabs choose how sounds are compared: IPA (default, from a shipped pronouncing dictionary, with a **Weight of sound**, 60%) or Double Metaphone (half and half).
+- **Why:** "in so" passed for *ensue* at any threshold.
+- **Files:** `voice_answer/matching/sounds/`, `matching/tokens/`, `cards/match_fields.py`, `core/intelligence/speech/pronunciation/dictionary/`, `scripts/dev/pronunciations.py`, `gui/shell/settings/web/03-controls.js`; ADR-147.
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/core/intelligence/speech tests/gui/shell/settings`; in the settings, Voice Answer → Grading → Answer match.
+- **Notes / rollback:** new keys `word_sound` and `word_sound_share`; an older build ignores them.
+
 ## 2026-12-24 — IELTS: an AI band estimate on the Exam backs
 
 - **What:** a sample feature, `band_estimate`: under the learner's own ratings on a Writing or Speaking Exam, a text model's band for each criterion with a reason, an overall computed in code, and up to three faults quoted from the learner's words. A Speaking test is heard while it is taken, through Voice Answer's new `SpokenPractice.hold`.

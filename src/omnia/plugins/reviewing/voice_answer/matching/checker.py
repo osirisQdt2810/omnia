@@ -131,7 +131,10 @@ class AnswerChecker:
         whole = not answer.key_phrases and not target_words(answer.text, language)
         units = (answer.text,) if whole and answer.text.strip() else answer.key_phrases
         line_up = PhraseLineUp(
-            language, stem=answer.stem, word_match=settings.word_match
+            language,
+            stem=answer.stem,
+            word_match=settings.word_match,
+            sound_rule=settings.sound_rule,
         )
         coverage = KeyPhraseCoverage(
             settings.match_coverage if whole else settings.phrase_threshold,
@@ -213,7 +216,10 @@ class AnswerChecker:
             heard.cues,
         )
         scorer = FuzzyPhoneticScorer(
-            language, forms=answer.stem, accept=request.settings.word_match
+            language,
+            forms=answer.stem,
+            accept=settings.word_match,
+            sound=settings.sound_rule,
         )
         result = STRATEGIES.create(settings.match_strategy, scorer).match(request)
         kept = result.kept or (

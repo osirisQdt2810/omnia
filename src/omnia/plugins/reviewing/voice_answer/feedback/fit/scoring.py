@@ -29,6 +29,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintCard,
     TranscriptScoring,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 
 logger = get_logger("voice_answer")
 
@@ -50,10 +51,17 @@ class FitAnswer:
     key_phrases: tuple[str, ...] = ()
     language: str = ""
 
-    def targets(self, heard: str) -> FitTargets:
-        """The targets of a transcript, over each accepted answer on its line."""
+    def targets(self, heard: str, sound_rule: SoundRule = DEFAULT_RULE) -> FitTargets:
+        """The targets of a transcript, over each accepted answer on its line, two words'
+        sounds compared by ``sound_rule``."""
         answers = HintCard(expected=self.expected).answers
-        return FitTargets(heard, answers, self.key_phrases, language=self.language)
+        return FitTargets(
+            heard,
+            answers,
+            self.key_phrases,
+            language=self.language,
+            sound_rule=sound_rule,
+        )
 
 
 @dataclass
@@ -71,6 +79,7 @@ class FitScoring:
         run_async: Runs the scoring off the Qt thread.
         audio: The take (read once, on the Qt thread).
         method: The Scoring method in use, named in the block's title (``""``: not named).
+        sound_rule: How the card compares two words' sounds.
     """
 
     def __init__(
@@ -79,11 +88,13 @@ class FitScoring:
         run_async: RunAsync,
         audio: bytes,
         method: str = "",
+        sound_rule: SoundRule = DEFAULT_RULE,
     ) -> None:
         self._scorer = scorer
         self._run_async = run_async
         self._audio = audio
         self._report = FitReport(method)
+        self._sound_rule = sound_rule
         self._weighed: dict[str, _Weighed] = {}
 
     def empty(self) -> dict[str, Any]:
@@ -100,7 +111,7 @@ class FitScoring:
             return None
         if self._scorer is None:
             return self._report.no_scorer()
-        targets = answer.targets(heard)
+        targets = answer.targets(heard, self._sound_rule)
         if not targets.needed:
             return self._report.block(targets.meters(), sounds=sounds)
         weighed = self._weighed.get(heard)
@@ -118,7 +129,7 @@ class FitScoring:
             return
         if heard in self._weighed:
             return
-        targets = answer.targets(heard)
+        targets = answer.targets(heard, self._sound_rule)
         if not targets.needed:
             return
         weighed = self._weighed[heard] = _Weighed()

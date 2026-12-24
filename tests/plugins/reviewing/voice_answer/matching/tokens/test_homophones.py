@@ -1,4 +1,4 @@
-"""Short English homophones score as one word; longer sound-alikes and near misses do not change."""
+"""Short English homophones score as one word; longer sound-alikes and near misses do not."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class TestHomophones:
         ("a", "b"),
         [("there", "their"), ("time", "thyme"), ("not", "knot"), ("site", "sight")],
     )
-    def test_the_short_ones_metaphone_cannot_lift(self, a, b):
+    def test_the_short_ones_spelling_alone_would_lose(self, a, b):
         assert FuzzyPhoneticScorer("en").score(a, b) == 0.9
 
     def test_a_contraction_without_its_apostrophe_is_listed(self):
@@ -45,8 +45,8 @@ class TestHomophones:
     def test_fill_and_fell_still_do_not_match(self):
         assert FuzzyPhoneticScorer("en").score("fill", "fell") < 0.8
 
-    def test_accept_and_except_are_unchanged(self):
-        assert FuzzyPhoneticScorer("en").score("accept", "except") == 0.85
+    def test_accept_and_except_are_not_homophones(self):
+        assert FuzzyPhoneticScorer("en").score("accept", "except") < 0.8
 
     def test_a_word_is_not_its_own_homophone(self):
         assert not Homophones().alike("time", "time")

@@ -19,8 +19,8 @@ Modules:
 Subpackages: ``judging`` (the one judgement of an answer, its verdict and its correctness, that
 the spoken verdict and the grade both read), ``score`` (the spoken score's factors),
 ``strategies`` (the pluggable answer-matching strategies: was a short answer said, fluently or
-after correcting itself, or guessed) and ``tokens`` (the transcript cleaner and the word scorer
-they share).
+after correcting itself, or guessed), ``tokens`` (the transcript cleaner and the word scorer
+they share) and ``sounds`` (how alike two words sound, the sound half of that scorer).
 
 Pure: no ``aqt``/``anki`` import.
 """

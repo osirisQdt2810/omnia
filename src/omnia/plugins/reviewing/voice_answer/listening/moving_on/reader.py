@@ -232,6 +232,7 @@ class BackReader:
             language,
             stem=settings.stem is not False,
             word_match=float(settings.word_match),
+            sound_rule=settings.sound_rule,
             acoustic=self._acoustic(card, language),
         )
         return done.with_items(

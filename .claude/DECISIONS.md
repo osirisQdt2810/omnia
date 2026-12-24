@@ -6384,3 +6384,33 @@ The IELTS Writing and Speaking Exam cards were rated by the learner alone. A sec
 - Showing a Pronunciation band from the transcript: rejected, since a transcript has no sound and the number would be invented.
 - Reusing `listen` for the test: rejected, since it ends at a pause and drops the answer before.
 - Estimating by itself as the back shows, as the default: rejected, since each estimate can cost money and the learner should rate first.
+
+## ADR-147: Word match is a real score: spelling and sound weighed together, the sound by IPA or by Double Metaphone
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+Voice Answer accepted "in so" for *ensue* at any Word match. Two words sharing a Double Metaphone code had their score lifted to the learner's own threshold, and the better of spelling and sound was taken, so a sound-alike passed whatever the threshold.
+
+### Decision
+- **The sound is a likeness, 0 to 1, never lifted.** `matching/sounds/` holds the interface `SoundLikeness` and one subpackage per algorithm: `ipa` (the default), 1 − changed sounds ÷ the longer side's sounds; `metaphone`, the same on the two Double Metaphone codes.
+- **A pair's score is `share × sound + (1 − share) × spelling`**, below Word match 0. The share of sound is a setting for IPA (`word_sound_share`, 60%) and half for Double Metaphone. `SoundRule` carries both settings to every place that scores words.
+- **IPA comes from a dictionary, not from a model.** The CMU Pronouncing Dictionary (BSD 2-Clause), in broad IPA with one character per sound and no stress, ships packed in `core/intelligence/speech/pronunciation/dictionary/` (0.76 MB, 2.3 MB in memory). It is unpacked at the first lookup (about 3 ms) and searched by halves; `python -m scripts.dev.pronunciations` packs it.
+- **A run of words is its words' sounds one after the other**, so "in so" is looked up as *in* and *so*. Of several pronunciations, the pair most alike counts.
+- **A pair with a word the dictionary does not list** is scored by Double Metaphone, half and half. A language other than English compares spelling only.
+- **Two rules about one word are still raised to the threshold:** a word form (when forms count) and a listed homophone. They say "the same word", not "a close one".
+- The settings kit draws a `segmented` choice with `choice_help` as tabs, the picked one's line under them.
+
+### Consequences
+- (+) A stricter Word match is stricter for every pair, and the number shown can be worked out by hand.
+- (−) Words that sound alike but are spelled further apart now fail at 0.90 unless they are listed homophones or the Acoustic check accepts them.
+- (−) Double Metaphone has no vowels and one code for some voiced and unvoiced pairs: *bounce* for *pounce* scores 0.92 with it.
+- (−) The package grows by 0.76 MB, and the dictionary is American English.
+- (−) A phrase's near miss (a try cut off, "sa" for "sat") is still told by spelling alone too, since a fragment has no sound to look up.
+
+### Alternatives considered
+- The better of the two scores: rejected, since one of them being high was the fault.
+- The phoneme model's sounds: rejected here, since Word match compares two texts; the model listens to the audio, which is the Acoustic check's job.
+- A weight for Double Metaphone too: rejected, since its codes are the weaker witness and one setting is enough.
+- A Python dict of the pronunciations: rejected, at ten times the memory and 200 ms to build.

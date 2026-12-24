@@ -118,14 +118,26 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Phần câu cần nói** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
-- **Khớp từ (chữ viết + âm)** (0,80, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
-  đáp án (chữ viết, âm và dạng từ); thấp hơn thì cặp từ được 0. *hacksaw* so với *hackstar* được
-  0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
-  0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
-  Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
+- **Khớp từ (chữ viết + âm)** (0,90, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
+  đáp án; thấp hơn thì cặp từ được 0. Điểm là độ giống nhau của hai từ về chữ viết và về âm, tính
+  chung. *headstand* so với *handstand* được 0,82: không được chấp nhận ở 0,90, được chấp nhận ở
+  0,80. Dạng khác của từ (**Đưa về từ gốc**) và các từ thông dụng đọc giống nhau (*there*, *their*)
+  luôn được tính, ở 0,90 hoặc bằng mức Khớp từ nếu mức đó cao hơn. Cả hai cách so đáp án và điểm
+  câu trả lời nói đều dùng nó. Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
+- **So âm theo**, hai tab ngay bên dưới, cho đáp án tiếng Anh:
+  - **IPA** (mặc định) so các âm mà từ điển ghi cho mỗi từ, kể cả nguyên âm. **Tỉ lệ điểm âm**
+    (60%), nằm trong tab này, là phần của âm trong điểm; phần còn lại là chữ viết: điểm = tỉ lệ ×
+    âm + (1 − tỉ lệ) × chữ viết. *serial* cho *cereal*: âm 1,00, chữ viết 0,67, vậy là 0,6 × 1,00 +
+    0,4 × 0,67 = 0,87.
+  - **Double Metaphone** so mã phụ âm của hai từ, suy ra từ chữ viết, nửa âm và nửa chữ viết. Nó dễ
+    chấp nhận hơn: *adapt* cho *adopt* được 0,90, còn với IPA là 0,80.
+
+  *in so* cho *ensue* được 0,61 với IPA và 0,70 với Double Metaphone: cả hai đều không được tính ở
+  0,90. Cặp có từ không nằm trong từ điển (viết sai, tên riêng) được tính bằng Double Metaphone,
+  mỗi bên một nửa. Với ngôn ngữ khác, chỉ so chữ viết.
 - **Từ viết liền hay viết rời** được tính như một: *lobster pot*, *lobster-pot* và *lobsterpot*
   khớp với nhau, *pom-pom*, *pom pom* và *pompom* cũng vậy, và một chỗ nghe nhầm vẫn được tính qua
-  chỗ nối (*losterpot* cho *lobster pot* được 0,90).
+  chỗ nối (*losterpot* cho *lobster pot* được 0,88: được tính ở 0,85, không được tính ở 0,90).
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
   trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
   lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
@@ -179,7 +191,8 @@ chữ hoa và dấu câu cuối từ giọng nói** bỏ chữ hoa và dấu ch�
 *B* dành cho đáp án mẫu, khi nó có tối đa 15 từ. Mọi cách ghép các từ của đáp án với các từ bạn nói, **theo đúng thứ
 tự**, đều được thử, và cách xếp có tổng cao nhất thắng:
 
-- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (0,80): + điểm của cặp;
+- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (0,80 trong các ví dụ ở đây; mặc định là 0,90): + điểm
+  của cặp;
 - **bỏ qua một từ bạn nói** bên trong đáp án: −0,1;
 - **bỏ qua một từ của đáp án**: −1,0;
 - các từ trước và sau đáp án thì miễn phí.
@@ -188,11 +201,11 @@ Rồi **X** = phần các từ của đáp án được ghép. Dưới **Phần 
 và *B* = 0; nếu không, *B* = tổng điểm các cặp chia đều cho các từ của đáp án (từ không được ghép
 cộng 0, nên một từ thiếu chỉ bị trừ một lần). *2* và *two* được tính là cùng một từ.
 
-*"book a tabel table for 2"*, đáp án *book a table for two* (*tabel* được 0,85, *table* 1,00):
+*"book a tabel table for 2"*, đáp án *book a table for two* (*tabel* được 0,80, *table* 1,00):
 
 | Cách xếp | Chỗ khác nhau | Cộng |
 |---|---|---|
-| X: *table* ghép với *tabel*, bỏ qua *table* | 0,85 − 0,1 | 0,75 |
+| X: *table* ghép với *tabel*, bỏ qua *table* | 0,80 − 0,1 | 0,70 |
 | Y: bỏ qua *tabel*, *table* ghép với *table* | −0,1 + 1,00 | **0,90** |
 
 Y thắng: cả 5 từ được ghép, X 100%, *B* = 5 ÷ 5 = **1,00**. *tabel* là một lần thử sai, nên câu
@@ -202,19 +215,19 @@ trả lời được tính là *tự sửa* (bước 6).
 
 | Từ của đáp án | she | recommended | a | quiet | restaurant |
 |---|---|---|---|---|---|
-| Nghe được | she 1,00 | recomended 0,91 | a 1,00 | quite 0,60 ✗ | restorant 0,85 |
+| Nghe được | she 1,00 | recomended 0,95 | a 1,00 | quite 0,72 ✗ | restorant 0,90 |
 
 *quite* dưới 0,80, nên *quiet* không được ghép: X = 4 ÷ 5 = 80%, dưới 90%: **chưa nói**, *B* = 0.
-Nếu được tính, *B* sẽ là (1 + 0,91 + 1 + 0 + 0,85) ÷ 5 = 0,75.
+Nếu được tính, *B* sẽ là (1 + 0,95 + 1 + 0 + 0,90) ÷ 5 = 0,77.
 
-*"the cad sad on a the matt"*, đáp án *the cat sat on the mat*: *cad* và *sad* được 0,67, *matt*
-0,75, đều dưới 0,80: X = 3 ÷ 6 = **50%**, chưa nói.
+*"the cad sad on a the matt"*, đáp án *the cat sat on the mat*: *cad* và *sad* được 0,67, dưới
+0,80, còn *matt* được 0,90: X = 4 ÷ 6 = **67%**, chưa nói.
 
 Bỏ qua một từ của đáp án, hay bỏ qua một từ bạn nói? Đáp án *a quiet place*:
 
 | Bạn nói | Cách xếp tốt nhất | X |
 |---|---|---|
-| *"a quite place"* | bỏ qua *quiet* (−1,0): *quite* (0,60) không ghép được | 67%: chưa nói |
+| *"a quite place"* | bỏ qua *quiet* (−1,0): *quite* (0,72) không ghép được | 67%: chưa nói |
 | *"a quite quiet place"* | bỏ qua *quite* (−0,1), *quiet* ghép với *quiet* (+1,00) | 100%, tự sửa |
 
 Cũng bước này cho ra kết luận: **trôi chảy**; **tự sửa** (một lần thử sai hoặc một lần nói lại
@@ -262,7 +275,7 @@ picnic because it rained a lot"*.
 | Bạn nói | A | B | Đúng khi có cụm từ khóa | Khi không có cụm từ khóa |
 |---|---|---|---|---|
 | *"book a table for two at seven"* | 1,00 | 1,00 | 1,00 | 1,00 |
-| *"book a tabel for two at seven"* | 0,98 | 0,98 | 0,98 | 0,98 |
+| *"book a tabel for two at seven"* | 0,98 | 0,97 | 0,98 | 0,97 |
 | *"book a table for two at eleven"* | 0,67 | 0 (X 86%) | 0,67 | 0 |
 | *"book a table at seven"* | 0,67 | 0 (X 71%) | 0,67 | 0 |
 
@@ -312,7 +325,7 @@ Answer Grading đo thêm chính tả.
 | *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 (thừa một lần ngập ngừng so với một lần được miễn) → 83% | Good |
 | *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng 0,90 × tự sửa 1,00 → 68% | Hard |
 | *"invoke… evoke"* | 1,2 giây | tốc độ 1,00 × ngập ngừng 1,00 × tự sửa 0,75 (tự sửa) → 75% | Hard |
-| *"hackstar, hackstar, hackstar"* (cho *hacksaw*) | 1,2 giây | mỗi lần 0,75, dưới 0,80: không bao giờ là từ đó → 0% | Again |
+| *"hackstar, hackstar, hackstar"* (cho *hacksaw*) | 1,2 giây | mỗi lần 0,68, dưới 0,80: không bao giờ là từ đó → 0% | Again |
 
 #### Những gì nó không làm được
 
@@ -800,7 +813,7 @@ Những gì được nghe đến từ model giọng nói, nghiêng về đáp á
 phép; ở mức **Kiểm tra âm học**, **Model chấm điểm** có thể đặt đáp án vào chỗ đó (**Chấp nhận khi
 đáp án có khả năng ít nhất**). **Đưa về từ gốc** cho phép câu trả lời đúng từng từ dùng dạng
 khác của từ (*pounced* thay cho *pounce*). **Khớp đáp án ›** tìm một đáp án ngắn (**Cách so đáp án ngắn**,
-**Khớp từ (chữ viết + âm)**, **Phần câu cần nói**, **Lần thử tối đa cho mỗi từ**, **Số từ thừa
+**Khớp từ (chữ viết + âm)**, **So âm theo**, **Phần câu cần nói**, **Lần thử tối đa cho mỗi từ**, **Số từ thừa
 trên mỗi từ của đáp án**). **Cụm từ khóa ›** kiểm tra từng cụm từ khóa (**Phần cụm từ khóa cần
 nói**, **Kiểm tra cả nghĩa**). Khi bật **Chấm câu trả lời nói**, **Các dải điểm cho câu trả lời
 nói** đổi điểm số thành một mức. Toàn bộ logic:
@@ -868,7 +881,7 @@ mỗi cụm từ khóa sau cụm đầu tiên) thì tốc độ là 1,00; sau đ
 | | Thẻ | Được nghe | Điều quyết định | Kết quả, độ đúng | Điểm chấm |
 |---|---|---|---|---|---|
 | a | *pounce* | *um, Pounce.* | đúng từng từ (bỏ qua *um*): lối tắt | Correct, 100% | ở 1 s: 100% → Easy. *um… pounce* ở 4 s: 100% × 0,875 × (1 − 0,05) = 83% → Good |
-| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Khớp đáp án tìm thấy nó (*recomended* 0,91): (1 + 0,91 + 1 + 1 + 1) ÷ 5 = 98%, nhưng các từ tìm được không đúng là chính đáp án | Not quite, 98% | |
+| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Khớp đáp án tìm thấy nó (*recomended* 0,95): (1 + 0,95 + 1 + 1 + 1) ÷ 5 = 99%, nhưng các từ tìm được không đúng là chính đáp án | Not quite, 99% | |
 | c | *pounce* | *pounced* | bật **Đưa về từ gốc**: cùng gốc, lối tắt. Tắt: dạng khác của từ được 0, Khớp đáp án không tìm thấy | bật: Correct, 100%; tắt: Not quite, 0% | |
 | d | *pounce* | *pounds* | Khớp đáp án không tìm thấy | Not quite, 0% | Again |
 | e | *allege* | *Alleged.*, ở mức **Kiểm tra âm học** | Model chấm điểm thấy *allege* có khả năng ít nhất 85% so với *Alleged*: được nghe thành *allege*, lối tắt (ghi *→ by sounds*). Không có bước kiểm tra này, *Alleged* chỉ đúng khi bật Đưa về từ gốc | Correct, 100% | |
@@ -889,7 +902,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | *permit* | *prohibit* | không đúng từng từ, không tìm thấy | Not quite: không phải mục |
 | *Bang* (bạn nói *ban*) | *ban* | ở mức **Kiểm tra âm học**, âm của bạn khớp với *ban*: được nghe thành *ban*, đúng từng từ | Correct: thẻ qua |
 | *Bang* (bạn nói *bang*) | *ban* | bước kiểm tra giữ *Bang*: không tìm thấy | Not quite: không phải mục |
-| gõ *forbidd* | *forbid* | gõ, nên không có Kiểm tra âm học. Khớp đáp án tìm thấy nó (90%), nhưng nó không đúng là chính mục | Not quite: không phải mục |
+| gõ *forbidd* | *forbid* | gõ, nên không có Kiểm tra âm học. Khớp đáp án tìm thấy nó (93%), nhưng nó không đúng là chính mục | Not quite: không phải mục |
 | gõ *forbid* | *forbid* | đúng từng từ | Correct: thẻ qua |
 
 ## Lưu ý
