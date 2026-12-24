@@ -209,7 +209,7 @@ class VoiceController:
         result = self.result_for(card)
         heard = self._page_heard.get(int(getattr(card, "id", 0) or 0), "")
         if result is not None and not result.typed:
-            js += self._view.render_js(result.payload())
+            js += self._view.render_js(result.payload(), result.panel)
         elif result is None and heard:
             js += self._view.heard_js(heard)
         return js
@@ -547,7 +547,8 @@ class VoiceController:
     ) -> None:
         answer = self._card.model_answer(card)
         language = self._card.language(card) or language
-        checker = self._checker.using(self._card.settings(card))
+        settings = self._card.settings(card)
+        checker = self._checker.using(settings)
         result = VoiceResult.taken(
             int(card.id),
             text,
@@ -557,6 +558,7 @@ class VoiceController:
             language=language,
             grades=self._card.grades(card, answer),
             latency_s=self._latency_s,
+            panel=settings.answer_panel,
             **self._hinted(),
         )
         self._results[result.card_id] = result
@@ -568,7 +570,7 @@ class VoiceController:
             # Nothing to check the meaning of, nor to ask the AI about.
             self._feedback.no_answer()
         if self._bridge.side() == "answer":
-            self._bridge.eval(self._view.render_js(result.payload()))
+            self._bridge.eval(self._view.render_js(result.payload(), result.panel))
         elif self._card.after(card).shows_answer:
             self._bridge.show_answer()
 
@@ -597,7 +599,7 @@ class VoiceController:
         self._on_change()
         # A typed take has no panel: the box's own comparison is what its back shows.
         if self._bridge.side() == "answer" and not result.typed:
-            self._bridge.eval(self._view.render_js(result.payload()))
+            self._bridge.eval(self._view.render_js(result.payload(), result.panel))
 
     # --- state helpers --------------------------------------------------------------------
     def _abandon(self) -> None:

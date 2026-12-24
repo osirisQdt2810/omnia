@@ -74,7 +74,7 @@
 })(__TEXT__, __SUBMIT__);
 
 // ===RENDER===
-(function (payload) {
+(function (payload, mode) {
   // The contract a card template reads (keys are append-only, ADR-026): the latest result
   // is ``window.omniaVoice``, and an ``omnia:voice`` event carries it. A template that draws
   // the result itself calls ``event.preventDefault()`` and Omnia's panel stays away.
@@ -83,7 +83,8 @@
   var drawOwn = document.dispatchEvent(event);
   var ID = "omnia-voice-panel";
   var old = document.getElementById(ID);
-  if (!drawOwn) {
+  // ``mode`` is the card's "Answer panel": "full", "compact" or "off" (nothing drawn).
+  if (!drawOwn || mode === "off") {
     if (old) {
       old.parentNode.removeChild(old);
     }
@@ -112,52 +113,107 @@
   }
 
   var labels = payload.labels || {};
-  add(panel, "div", "omnia-voice-label", labels.heard);
-  if (payload.transcript) {
-    add(panel, "div", "omnia-voice-heard", "“" + payload.transcript + "”");
-    if (payload.heard && labels.heard_all) {
-      // Only the answer is shown above; what was really said stays readable, for honesty.
-      add(panel, "div", "omnia-voice-note", labels.heard_all.replace("{text}", payload.heard));
-    }
-  } else {
-    // A hands-free listen that heard nothing in time: an empty answer, said so.
-    add(panel, "div", "omnia-voice-heard omnia-voice-empty", labels.no_answer);
-  }
   var cov = payload.coverage;
-  if (cov) {
-    add(panel, "div", "omnia-voice-score", cov.summary);
-    if (cov.attempt && cov.attempt.note) {
-      // Self-corrected, or a guess: the matching strategy's one line (resolved in Python).
-      add(panel, "div", "omnia-voice-note", cov.attempt.note);
+
+  // Every line of the result: what was heard, the score, the key phrases, the meaning, the
+  // AI feedback, the notes and the checks still running.
+  function full(into) {
+    add(into, "div", "omnia-voice-label", labels.heard);
+    if (payload.transcript) {
+      add(into, "div", "omnia-voice-heard", "“" + payload.transcript + "”");
+      if (payload.heard && labels.heard_all) {
+        // Only the answer is shown above; what was really said stays readable, for honesty.
+        add(into, "div", "omnia-voice-note", labels.heard_all.replace("{text}", payload.heard));
+      }
+    } else {
+      // A hands-free listen that heard nothing in time: an empty answer, said so.
+      add(into, "div", "omnia-voice-heard omnia-voice-empty", labels.no_answer);
     }
-    if (cov.phrases && cov.phrases.length) {
-      var list = add(panel, "ul", "", "");
-      cov.phrases.forEach(function (p) {
-        var label = p.phrase + (p.how === "meaning" ? " " + labels.paraphrased : "");
-        add(list, "li", p.covered ? "omnia-voice-hit" : "omnia-voice-miss", label);
-      });
-    }
-    if (cov.similarity !== null && cov.similarity !== undefined) {
-      add(panel, "div", "omnia-voice-note",
-        labels.similarity + " " + Math.round(cov.similarity * 100) + "%");
-    }
-    var fb = cov.feedback;
-    if (fb) {
-      add(panel, "div", "omnia-voice-label", labels.feedback);
-      var points = add(panel, "ul", "", "");
-      (fb.covered || []).forEach(function (phrase) { add(points, "li", "omnia-voice-hit", phrase); });
-      (fb.missed || []).forEach(function (phrase) { add(points, "li", "omnia-voice-miss", phrase); });
-      if (fb.suggestion) {
-        add(panel, "div", "", "→ " + fb.suggestion);
+    if (cov) {
+      add(into, "div", "omnia-voice-score", cov.summary);
+      if (cov.attempt && cov.attempt.note) {
+        // Self-corrected, or a guess: the matching strategy's one line (resolved in Python).
+        add(into, "div", "omnia-voice-note", cov.attempt.note);
+      }
+      if (cov.phrases && cov.phrases.length) {
+        var list = add(into, "ul", "", "");
+        cov.phrases.forEach(function (p) {
+          var label = p.phrase + (p.how === "meaning" ? " " + labels.paraphrased : "");
+          add(list, "li", p.covered ? "omnia-voice-hit" : "omnia-voice-miss", label);
+        });
+      }
+      if (cov.similarity !== null && cov.similarity !== undefined) {
+        add(into, "div", "omnia-voice-note",
+          labels.similarity + " " + Math.round(cov.similarity * 100) + "%");
+      }
+      var fb = cov.feedback;
+      if (fb) {
+        add(into, "div", "omnia-voice-label", labels.feedback);
+        var points = add(into, "ul", "", "");
+        (fb.covered || []).forEach(function (phrase) { add(points, "li", "omnia-voice-hit", phrase); });
+        (fb.missed || []).forEach(function (phrase) { add(points, "li", "omnia-voice-miss", phrase); });
+        if (fb.suggestion) {
+          add(into, "div", "", "→ " + fb.suggestion);
+        }
       }
     }
+    (payload.notes || []).forEach(function (note) {
+      add(into, "div", "omnia-voice-note", note);
+    });
+    (payload.pending || []).forEach(function (tier) {
+      add(into, "div", "omnia-voice-note", labels["pending_" + tier]);
+    });
   }
-  (payload.notes || []).forEach(function (note) {
-    add(panel, "div", "omnia-voice-note", note);
-  });
-  (payload.pending || []).forEach(function (tier) {
-    add(panel, "div", "omnia-voice-note", labels["pending_" + tier]);
-  });
+
+  // What was heard and the verdict's mark, on one line; with AI feedback (asked or back), a
+  // "More" toggle opens the full panel under it, and stays open when a slower check redraws.
+  function compact() {
+    panel.className = "omnia-voice-compact";
+    var line = add(panel, "div", "omnia-voice-line", "");
+    add(line, "span", "omnia-voice-label", labels.heard);
+    if (payload.transcript) {
+      add(line, "span", "omnia-voice-heard", "“" + payload.transcript + "”");
+    }
+    var marks = {
+      correct: labels.verdict_correct,
+      incorrect: labels.verdict_incorrect,
+      no_answer: labels.no_answer,
+    };
+    var mark = marks[payload.verdict];
+    if (mark) {
+      add(line, "span", "omnia-voice-verdict omnia-voice-verdict--" + payload.verdict, mark);
+    }
+    var asked = (payload.pending || []).indexOf("feedback") >= 0;
+    if (!(cov && cov.feedback) && !asked) {
+      return;
+    }
+    var open = !!old && old.getAttribute("data-open") === "true";
+    var toggle = add(line, "button", "omnia-voice-more", "");
+    toggle.setAttribute("type", "button");
+    var more = add(panel, "div", "omnia-voice-details", "");
+    full(more);
+    function show() {
+      toggle.textContent = open ? labels.less : labels.more;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.setAttribute("data-open", open ? "true" : "false");
+      if (open) {
+        more.removeAttribute("hidden");
+      } else {
+        more.setAttribute("hidden", "");
+      }
+    }
+    toggle.addEventListener("click", function () {
+      open = !open;
+      show();
+    });
+    show();
+  }
+
+  if (mode === "compact") {
+    compact();
+  } else {
+    full(panel);
+  }
   if (old && old.parentNode) {
     old.parentNode.removeChild(old);
   }
@@ -166,7 +222,7 @@
   if (box && panel.parentNode) {
     panel.parentNode.insertBefore(box, panel.nextSibling);
   }
-})(__PAYLOAD__);
+})(__PAYLOAD__, __PANEL__);
 
 // ===HEARD===
 (function (label, text) {
@@ -202,8 +258,9 @@
   // Hands-free listening is stopped from the card itself: Esc cancels it, and answering the
   // card another way (pressing one of its buttons or boxes, typing into a box) takes over from
   // it. Python acts on these only while a hands-free take is open. The 🎤 button's own presses
-  // are the button's, never a takeover, and so are those in the Pronunciation check's box and
-  // in the items' typing bar (typed.js), whose keys, Esc among them, are its own.
+  // are the button's, never a takeover, and so are those in the answer panel (its "More"), in
+  // the Pronunciation check's box and in the items' typing bar (typed.js), whose keys, Esc
+  // among them, are its own.
   // While it waits to listen again after a silence (RETRY), any key and any click stop it.
   // Installed once per page; REMOVE takes it away.
   if (window.__omniaVoiceWatch) {
@@ -219,20 +276,7 @@
   }
 
   // Omnia's own controls on the card: never an answer given another way.
-  var OWN = ["omnia-voice-btn", "omnia-pron", "omnia-typed"];
-
-  function answers(node) {
-    for (; node && node !== document.body; node = node.parentNode) {
-      if (OWN.indexOf(node.id) >= 0) {
-        return false;
-      }
-      var role = node.getAttribute ? node.getAttribute("role") : null;
-      if (TAGS.indexOf(node.tagName) >= 0 || ROLES.indexOf(role) >= 0) {
-        return true;
-      }
-    }
-    return false;
-  }
+  var OWN = ["omnia-voice-btn", "omnia-voice-panel", "omnia-pron", "omnia-typed"];
 
   // Anywhere on the card but Omnia's own controls.
   function mine(node) {
@@ -242,6 +286,20 @@
       }
     }
     return true;
+  }
+
+  // A control of the card's own, outside Omnia's (a button inside one of them is its own).
+  function answers(node) {
+    if (!mine(node)) {
+      return false;
+    }
+    for (; node && node !== document.body; node = node.parentNode) {
+      var role = node.getAttribute ? node.getAttribute("role") : null;
+      if (TAGS.indexOf(node.tagName) >= 0 || ROLES.indexOf(role) >= 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function typing(node) {

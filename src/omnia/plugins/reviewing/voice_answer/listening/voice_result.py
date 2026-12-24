@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.language.i18n import tr
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictJudge
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import FULL
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import Acceptance
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -38,6 +40,8 @@ class VoiceResult:
         latency_s: Seconds from listening to the first sound of the answer (hands-free), or
             None when not measured (Manual mode).
         acceptance: What the acoustic check accepted over what was heard, when it did.
+        panel: How much of the panel its card's "Answer panel" draws on the back (Full,
+            Compact or Off).
     """
 
     card_id: int
@@ -53,6 +57,7 @@ class VoiceResult:
     grades: bool = True
     latency_s: Optional[float] = None
     acceptance: Optional[Acceptance] = None
+    panel: str = FULL
 
     @classmethod
     def taken(
@@ -100,4 +105,6 @@ class VoiceResult:
             "acoustic": (
                 self.acceptance.payload() if self.acceptance is not None else None
             ),
+            # Correct, Incorrect, No answer, or None (nothing to judge it by).
+            "verdict": VerdictJudge().judge(self),
         }

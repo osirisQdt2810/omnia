@@ -120,7 +120,9 @@ class TestTheForm:
             "listen_again_seconds",
             "max_duration_seconds",
             "sensitivity",
-            # The answer side: the verdict, moving on after it, then "done", the fallback.
+            # The answer side: its panel, the verdict, moving on after it, then "done", the
+            # fallback.
+            "answer_panel",
             "say_verdict",
             "verdict_pause_seconds",
             "verdict_when_correct",
@@ -220,6 +222,7 @@ class TestTheForm:
             "listen_again_seconds": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
+            "answer_panel": "answer",
             "say_verdict": "answer",
             "verdict_pause_seconds": "answer",
             "verdict_when_correct": "answer",
@@ -254,6 +257,7 @@ class TestTheForm:
                 tabs.setdefault(row.get("subtab", ""), []).append(key)
 
         assert tabs["your_answer"] == [
+            "answer_panel",
             "say_verdict",
             "verdict_pause_seconds",
             "verdict_when_correct",
@@ -414,6 +418,68 @@ class TestTheForm:
 
         assert row["step"] == 0.05
         assert round(row["max"] / row["step"], 9) == 19
+
+
+class TestTheAnswerPanelRow:
+    """ "Answer panel": three tabs, first on "On the answer" › "Your answer", Full by default."""
+
+    def test_it_is_three_tabs_full_by_default(self):
+        row = _rows()["answer_panel"]
+
+        assert (row["label"], row["control"], row["value"]) == (
+            "Answer panel",
+            "segmented",
+            "full",
+        )
+        assert row["choices"] == ["full", "compact", "off"]
+        assert row["choiceLabels"] == ["Full", "Compact", "Off"]
+        assert VoiceAnswerSettings().answer_panel == "full"
+
+    def test_it_reads_in_vietnamese_too(self):
+        i18n.set_language("vi")
+
+        row = _rows()["answer_panel"]
+
+        assert row["label"] == "Khung câu trả lời"
+        assert row["choiceLabels"] == ["Đầy đủ", "Gọn", "Tắt"]
+
+    def test_it_heads_the_your_answer_tab(self):
+        row = _rows()["answer_panel"]
+
+        assert (row["section"], row["view"], row["viewValue"]) == (
+            "Listening",
+            "mode",
+            "answer",
+        )
+        assert row.get("subtab", "your_answer") == "your_answer"
+        assert "requires" not in row
+
+    def test_its_info_says_what_each_tab_draws(self):
+        info = _rows()["answer_panel"]["info"]
+
+        assert "Compact: only You said" in info
+        assert "More opens the full panel" in info
+        assert "Off: no panel." in info
+
+    def test_a_note_type_or_a_card_has_its_own(self):
+        section = {
+            OVERRIDES_KEY: {
+                "1": {
+                    "name": "Vocabulary",
+                    "values": {"answer_panel": "compact"},
+                    "cards": {"Spell": {"values": {"answer_panel": "off"}}},
+                }
+            }
+        }
+        scoped = NoteTypeSettings(VoiceAnswerSettings, section)
+
+        assert scoped.for_note_type(1).answer_panel == "compact"
+        assert scoped.for_note_type(1, "Spell").answer_panel == "off"
+        assert scoped.for_note_type(2).answer_panel == "full"
+
+    def test_a_panel_this_build_does_not_offer_still_loads(self):
+        # ADR-010: the view draws an unknown one as Full.
+        assert VoiceAnswerSettings(answer_panel="tiny").answer_panel == "tiny"
 
 
 class TestTheBluetoothHeadsetRow:

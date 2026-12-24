@@ -459,9 +459,10 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # On the answer side (the Mode row's "On the answer" view): the verdict said as the answer
-    # shows, moving on after it (TODO 48), then saying "done", the fallback. New keys
-    # (ADR-010): an older build ignores them.
+    # On the answer side (the Mode row's "On the answer" view): the panel drawn on the back,
+    # the verdict said as the answer shows, moving on after it (TODO 48), then saying "done",
+    # the fallback. New keys (ADR-010): an older build ignores them.
+    answer_panel: str = back_fields.ANSWER_PANEL
     say_verdict: bool = spoken_verdict.SAY_VERDICT
     verdict_pause_seconds: float = spoken_verdict.PAUSE
     verdict_when_correct: bool = spoken_verdict.WHEN_CORRECT
