@@ -124,3 +124,19 @@ class TestTokens:
             question
         )
         assert mixed < len(english + question) / 3.0
+
+
+class TestOwnKnowledge:
+    def test_nothing_of_omnias_is_looked_up_and_the_answer_may_be_longer(self):
+        budget = ContextBudget.own_knowledge()
+
+        assert (budget.passages, budget.code_passages, budget.collection_chars) == (
+            0,
+            0,
+            0,
+        )
+        assert not budget.facts and budget.max_tokens > ContextBudget().max_tokens
+        assert (
+            budget.input_tokens + budget.max_tokens + budget.reserve_tokens
+            <= budget.context_tokens
+        )

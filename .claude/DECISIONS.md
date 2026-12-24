@@ -6385,6 +6385,41 @@ The IELTS Writing and Speaking Exam cards were rated by the learner alone. A sec
 - Reusing `listen` for the test: rejected, since it ends at a pause and drops the answer before.
 - Estimating by itself as the back shows, as the default: rejected, since each estimate can cost money and the learner should rate first.
 
+## ADR-146: The Assistant answers about a language and the card on screen from the model's own knowledge, and says so once (amends ADR-047, ADR-058, ADR-070)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+The Assistant answered only from Omnia's guides, its code and the learner's collection, and refused everything else. Learners ask it about what they are studying: a synonym, a tense, why the word on the card in front of them is used. No guide holds that, so the model has to answer from what it knows, which the audit was built to drop.
+
+### Decision
+- **Still one Assistant, with one wider scope.** There is no second mode to pick. Questions about Omnia, Anki and the learner's collection are grounded and cited as before, with the same prompt word for word; coding help, news and the like are still refused.
+- **The local guard decides.** `ScopeLexicon.language` reads phrases that ask about a language, in two strengths: clear ones ("a synonym of", "đặt câu với") always count; loose ones ("what does X mean", "the difference between A and B") count only when nothing points at Omnia or Anki. `ScopeVerdict.allows_own_knowledge` says own knowledge may be used, `own_knowledge_only` that it is the whole answer.
+- **With a card on the screen, any question about it is in scope.** Only an empty, too long or injected question, or small talk, is stopped. One about the learner's own history with it (when it is due, how often it was failed), or that the guides answer well (`ScopeGuard.CARD_TOP`), still needs sources. `CardQuestion` keeps `asked` (what the guard reads) apart from `text` (what the model reads, with the fields filled in). The card is source `S1`, sent because the learner asked about it, whether or not they share their collection. Nothing hides a card's answer.
+- **The learner's own record is never the model's to state.** An uncited or `[OWN]` paragraph that says how often they reviewed a card, when it is due or what state it is in is dropped (`SupportCheck.of_the_learner`).
+- **Own knowledge alone is one light call:** no guide, code, facts, setup, query rewrite or agent, and a longer answer. If the model says the question is about Omnia or Anki after all (`NO_ANSWER`), it is asked again the grounded way before anything is shown.
+- **Beside sources it is marked `[OWN]`,** and the audit drops an uncited paragraph without that mark. It is said once per reply ("Parts without a source number are the AI's own knowledge and can be wrong."), never per paragraph: a label breaks lists and tables. It is never cited.
+- **While the learner reads over the card, nothing on it moves by itself.** `ReadingPause` (`core/reviewer/reading_pause.py`, one per `PluginManager`, `PluginContext.reading`) holds one card per owner. Anki's own Auto Advance is stopped and started again with it. Auto Flip stops the side on screen and times it again whole; Voice Answer drops a take not yet heard and listens again, pauses the back, and asks a lent answer again. Each keeps its own other holds (Memory Stages' question, an Enter cancel, the Pronunciation check). A running IELTS Speaking test is not paused.
+- **Quick asks** are the learner's saved questions (`[assistant] quick_asks`, synced), with `{{Field}}` and `{{Selection}}` in them. A sample may ship some (`quick_asks` in its manifest); `quick_asks_shipped` records each id once added, so one the learner rewrote or deleted is never brought back by an update; when the note type is deleted and installed again, its asks move to the new id. The editor names what it deletes, so an older list never deletes what was added meanwhile. An empty field reads "(empty)", and one that reads as an instruction is withheld.
+- **A follow-up reads the question as the model was asked it**, its fields filled in, never the saved prompt (`SavedTurn.sent`).
+- **The panel is a facility** (`assistant_panel`, no switch of its own): the 💬 right after Edit (bar order 5) or `Ctrl+Shift+E` opens it on either side. It borrows the Assistant's session, with a store that keeps nothing, and answers in the interface language. Turning the card over leaves it open; another card closes it and drops the conversation.
+- **An answer is kept on this computer** (`user_files/assistant/card_answers.json`, 300 at most), found by everything it was made from, so the same question about an unchanged card costs nothing days later. A quick ask is looked up wherever it is pressed, typed words only as a first question; an ask can be set not to remember (a quiz). Kept is only the answer to a question no earlier answer is read with, and only an answer from the model's own knowledge and that card's note, with no tool used: one about a setting or the learner's reviews would be out of date. "Ask again" drops the kept one and asks the model.
+- **Saved into a field as plain structure**: no class, link or source number, and never a cloze, in one step of Anki's undo, and only into the note it was asked about.
+- **A citation still means something.** In an own-knowledge answer, a marker its source does not support is taken off, and a count the source does not hold is still dropped.
+
+### Consequences
+- (+) Measured on the grown eval set: every language question may be answered (26/26), nothing about Omnia, Anki or the collection is left to own knowledge (0 of 112; asked with a card on the screen it was 9 of 112 at first, now 0, held as a gate), and 91% of out-of-scope questions are refused without a call (92% before).
+- (−) What the model says about a language is not checked. The learner is told so.
+- (−) A few subjects phrased like a word question ("the difference between Python and Java") now reach the model, whose rules refuse them.
+- (−) A question about Omnia that uses only language words costs one extra short call before it is looked up.
+
+### Alternatives considered
+- Asking a model to classify the question: rejected, since it costs a call and a wait for every question, the refused ones too.
+- Letting the audit keep any uncited paragraph: rejected, since an invented Omnia setting would then pass.
+- Holding Auto Flip and Voice Answer through the services they publish: rejected, since each has another shape (Auto Flip's question hold has no release and is one flag shared with Memory Stages), and every new listener would need its own call.
+- A label over each own paragraph, as `[ANKI]` has: rejected, since it breaks on lists and tables.
+
 ## ADR-147: Word match is a real score: spelling and sound weighed together, the sound by IPA or by Double Metaphone
 
 **Date:** 2026-12-25

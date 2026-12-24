@@ -60,6 +60,8 @@ You review a listening deck hands-free:
   answer is wrong: say it again** or *“done”*, Auto Flip is not paused: whichever moves on first wins, and the other
   stands down. If it moves on before you can say the answer again, lengthen its answer time or use
   *Semi-auto: flip only* to leave the answer side to your voice alone.
+- **Asking the Assistant:** while its [💬 panel](../assistant/README.md) is open, the card does not flip or move on.
+  It starts counting again when you close the panel.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
   [typing box](../glossary/README.md#typing-box) do not wait.
 - **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer

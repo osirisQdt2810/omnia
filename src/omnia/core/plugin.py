@@ -12,8 +12,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
+
+from omnia.core.reviewer.reading_pause import ReadingPause
 
 if TYPE_CHECKING:
     import logging
@@ -48,6 +51,8 @@ class FeatureTarget:
         deck_id: The deck's id, or None when the question is about a note type.
         deck: The deck's full name (``"Spanish::Verbs"``); ``""`` with no deck.
         note_type: The note type's name; ``""`` with none.
+        deck_note_types: The names of the note types the deck holds cards of, as far as the
+            caller read them; empty with no deck.
         typing_templates: The note type's card templates whose front asks to type the answer
             (``{{type:…}}``), in order: read from the collection by the caller, because
             :meth:`Component.describe_target` reads config only.
@@ -57,6 +62,7 @@ class FeatureTarget:
     deck: str = ""
     note_type: str = ""
     typing_templates: tuple[str, ...] = ()
+    deck_note_types: tuple[str, ...] = ()
 
 
 #: The entry value kinds :meth:`Component.describe_target` repeats: what a learner set by
@@ -71,7 +77,7 @@ class PluginContext:
     """Everything a plugin needs, injected on enable. No globals; no reaching into ``mw``.
 
     A plugin uses the shared seams here (``ease``, ``web``, ``bar``, ``voice``, ``answers``,
-    ``providers``)
+    ``reading``, ``providers``)
     instead of patching Anki directly, and reads its typed ``settings`` model. Frozen so a plugin
     can't swap a seam reference; per-feature runtime state lives on the plugin instance
     (``self``), not here. ``settings`` is a snapshot taken at enable time — the manager
@@ -95,6 +101,9 @@ class PluginContext:
     # its OWN in-Anki UI (e.g. a deck-options menu) and re-apply itself with the new settings.
     config: ConfigRepository
     reload_self: Callable[[], None]
+    # The learner reads something over the card: what acts on the card by itself waits. The
+    # manager hands every component the same one.
+    reading: ReadingPause = dataclass_field(default_factory=ReadingPause)
 
 
 class Component:

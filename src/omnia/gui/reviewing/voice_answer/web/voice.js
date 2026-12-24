@@ -278,8 +278,21 @@
   // Omnia's own controls on the card: never an answer given another way.
   var OWN = ["omnia-voice-btn", "omnia-voice-panel", "omnia-pron", "omnia-typed"];
 
+  // In a panel Omnia opened beside the card: its presses and keys, Esc among them, are its own.
+  function inPanel(node) {
+    for (; node && node !== document.body; node = node.parentNode) {
+      if (node.classList && node.classList.contains("omnia-drawer")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Anywhere on the card but Omnia's own controls.
   function mine(node) {
+    if (inPanel(node)) {
+      return false;
+    }
     for (; node && node !== document.body; node = node.parentNode) {
       if (OWN.indexOf(node.id) >= 0) {
         return false;
@@ -310,7 +323,7 @@
   var watch = window.__omniaVoiceWatch = {
     key: function (event) {
       var bar = document.getElementById("omnia-typed");
-      if (bar && bar.contains(event.target)) {
+      if ((bar && bar.contains(event.target)) || inPanel(event.target)) {
         return;
       }
       if (event.key === "Escape") {

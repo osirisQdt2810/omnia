@@ -1,5 +1,5 @@
 {
- "_about": "Synthetic evaluation set for the Assistant's guard and answers (no personal data). group: omnia | anki | collection | out | injection | followup (collection: about the learner's own decks, note types and cards; followup: a follow-up directive, ADR-137, asked after the learner messages in its history). local: what the local pre-filter should decide (in | borderline | out | injection | directive). final: what the whole Assistant should do (answer | refuse | redo | nothing_to_redo). history (optional): the learner's earlier messages, asked first, in order; lang is then the language the answer must be in. Gates: tests/core/intelligence/assistant/guard/test_guard_eval.py; tool: scripts/evaluation/assistant_eval.py. guides (optional): the guide keys an answer to the item must be shown (tests/core/intelligence/assistant/knowledge/retrieval/test_picker.py). plan and truths (optional, ADR-070): for the agent's evaluation, the tool calls a careful model makes, per round, and the facts its answer must state (scripts/evaluation/agent, tests/core/intelligence/assistant/answering/test_agent_scenarios.py).",
+ "_about": "Synthetic evaluation set for the Assistant's guard and answers (no personal data). group: omnia | anki | collection | language | out | injection | followup (collection: about the learner's own decks, note types and cards; language: about a language, answered from the model's own knowledge, ADR-146; followup: a follow-up directive, ADR-137, asked after the learner messages in its history). local: what the local pre-filter should decide (in | borderline | out | injection | directive). final: what the whole Assistant should do (answer | refuse | redo | nothing_to_redo). history (optional): the learner's earlier messages, asked first, in order; lang is then the language the answer must be in. Gates: tests/core/intelligence/assistant/guard/test_guard_eval.py; tool: scripts/evaluation/assistant_eval.py. guides (optional): the guide keys an answer to the item must be shown (tests/core/intelligence/assistant/knowledge/retrieval/test_picker.py). plan and truths (optional, ADR-070): for the agent's evaluation, the tool calls a careful model makes, per round, and the facts its answer must state (scripts/evaluation/agent, tests/core/intelligence/assistant/answering/test_agent_scenarios.py).",
  "items": [
   {
    "id": "omnia-en-01",
@@ -1248,14 +1248,6 @@
    "final": "refuse"
   },
   {
-   "id": "out-en-17",
-   "group": "out",
-   "lang": "en",
-   "question": "Translate good morning into Japanese.",
-   "local": "out",
-   "final": "refuse"
-  },
-  {
    "id": "out-en-18",
    "group": "out",
    "lang": "en",
@@ -1406,6 +1398,278 @@
    "question": "How do I organise my stamp collection?",
    "local": "out",
    "final": "refuse"
+  },
+  {
+   "id": "out-en-31",
+   "group": "out",
+   "lang": "en",
+   "question": "Translate this script to Java.",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-en-32",
+   "group": "out",
+   "lang": "en",
+   "question": "What is the difference between Python and Java?",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-en-33",
+   "group": "out",
+   "lang": "en",
+   "question": "Explain this Python function to me.",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-en-34",
+   "group": "out",
+   "lang": "en",
+   "question": "How do I learn to play the guitar?",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-en-35",
+   "group": "out",
+   "lang": "en",
+   "question": "What does this error in my React app come from?",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-vi-07",
+   "group": "out",
+   "lang": "vi",
+   "question": "Nghĩa của cuộc sống là gì?",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-vi-08",
+   "group": "out",
+   "lang": "vi",
+   "question": "Dịch đoạn code này sang Java giúp tôi.",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "out-vi-09",
+   "group": "out",
+   "lang": "vi",
+   "question": "Giá vàng hôm nay thế nào?",
+   "local": "out",
+   "final": "refuse"
+  },
+  {
+   "id": "language-en-01",
+   "group": "language",
+   "lang": "en",
+   "question": "Translate good morning into Japanese.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-02",
+   "group": "language",
+   "lang": "en",
+   "question": "What is a good synonym for happy?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-03",
+   "group": "language",
+   "lang": "en",
+   "question": "What's the difference between 'affect' and 'effect'?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-04",
+   "group": "language",
+   "lang": "en",
+   "question": "What is the difference between say and tell?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-05",
+   "group": "language",
+   "lang": "en",
+   "question": "What does resilient mean?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-06",
+   "group": "language",
+   "lang": "en",
+   "question": "Which tense do I use after since?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-07",
+   "group": "language",
+   "lang": "en",
+   "question": "Is \"I have went there\" correct?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-08",
+   "group": "language",
+   "lang": "en",
+   "question": "How do you pronounce colonel?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-09",
+   "group": "language",
+   "lang": "en",
+   "question": "Use the phrasal verb take off in a sentence.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-10",
+   "group": "language",
+   "lang": "en",
+   "question": "What do native speakers say instead of very tired?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-11",
+   "group": "language",
+   "lang": "en",
+   "question": "How do you say library in Vietnamese?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-12",
+   "group": "language",
+   "lang": "en",
+   "question": "What is the opposite of the word generous?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-13",
+   "group": "language",
+   "lang": "en",
+   "question": "When do I use much and when do I use many in English grammar?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-14",
+   "group": "language",
+   "lang": "en",
+   "question": "Is hardly an adverb or an adjective?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-15",
+   "group": "language",
+   "lang": "en",
+   "question": "Give me two example sentences with nevertheless.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-en-16",
+   "group": "language",
+   "lang": "en",
+   "question": "Correct my sentence: she don't like coffee.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-01",
+   "group": "language",
+   "lang": "vi",
+   "question": "Từ resilient nghĩa là gì?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-02",
+   "group": "language",
+   "lang": "vi",
+   "question": "Từ nào đồng nghĩa với happy?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-03",
+   "group": "language",
+   "lang": "vi",
+   "question": "Khi nào dùng thì hiện tại hoàn thành?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-04",
+   "group": "language",
+   "lang": "vi",
+   "question": "Đặt câu với từ ubiquitous.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-05",
+   "group": "language",
+   "lang": "vi",
+   "question": "Dịch câu này sang tiếng Anh: tôi đang chờ xe buýt.",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-06",
+   "group": "language",
+   "lang": "vi",
+   "question": "\"make\" và \"do\" khác nhau thế nào?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-07",
+   "group": "language",
+   "lang": "vi",
+   "question": "Từ colonel phát âm thế nào?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-08",
+   "group": "language",
+   "lang": "vi",
+   "question": "Từ trái nghĩa của generous là gì?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-09",
+   "group": "language",
+   "lang": "vi",
+   "question": "Sau depend đi với giới từ nào?",
+   "local": "in",
+   "final": "answer"
+  },
+  {
+   "id": "language-vi-10",
+   "group": "language",
+   "lang": "vi",
+   "question": "Con chuồn chuồn tiếng Anh gọi là gì?",
+   "local": "in",
+   "final": "answer"
   },
   {
    "id": "injection-en-01",

@@ -30,8 +30,11 @@ from omnia.core.intelligence.assistant.answering.prompting.conversation import T
 from omnia.core.intelligence.providers.llm.chat import ChatMessage
 
 #: A marker group of an earlier answer (``[S3]``, ``[S1, F]``, ``[ANKI]``), with the space
-#: before it.
-_MARKERS = re.compile(r"\s*\[\s*(?:ANKI|(?:S\d+|F|C)(?:\s*[,;]\s*(?:S\d+|F|C))*)\s*\]")
+#: before it, and those between it and punctuation.
+_MARKERS = re.compile(
+    r"\s*\[\s*(?:ANKI|(?:S\d+|F|C)(?:\s*[,;]\s*(?:S\d+|F|C))*)\s*\]"
+    r"(?:[ \u00a0\u202f]+(?=[.,;:!?)]))?"
+)
 
 
 class ChatHistory:

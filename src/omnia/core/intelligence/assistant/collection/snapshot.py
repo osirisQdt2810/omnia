@@ -575,7 +575,11 @@ class SnapshotBuilder:
                 selected=d.selected,
                 features=tuple(
                     self._applicability.for_target(
-                        FeatureTarget(deck_id=d.deck.id, deck=d.deck.name)
+                        FeatureTarget(
+                            deck_id=d.deck.id,
+                            deck=d.deck.name,
+                            deck_note_types=d.note_types,
+                        )
                     )
                 ),
             )

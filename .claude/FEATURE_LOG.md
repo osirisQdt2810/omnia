@@ -28,6 +28,14 @@ Format for each entry:
 - **How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/core/intelligence/speech tests/gui/shell/settings`; in the settings, Voice Answer → Grading → Answer match.
 - **Notes / rollback:** new keys `word_sound` and `word_sound_share`; an older build ignores them.
 
+## 2026-12-25 — Ask the Assistant about the card on screen
+
+- **What:** a panel in the reviewer (💬 after Edit, `Ctrl+Shift+E`): quick asks, typed or spoken questions and the selection, about the card, answered in the interface language; an answer is remembered on the computer and can be saved into a field. The Assistant's scope now holds the language being studied, from the model's own knowledge. While the panel is open nothing moves the card (`ReadingPause`).
+- **Why:** a question about a word had to leave the review, and the Assistant refused it.
+- **Files:** `plugins/intelligence/assistant_panel/`, `gui/intelligence/assistant_panel/`, `core/intelligence/assistant/answering/quick_asks/`, `gui/shell/assistant/quick_asks/`, `core/reviewer/{keys,reading_pause.py}`, `plugins/samples/library/catalog/presets/quick_asks.py`; AnkiVocabulary 1.15.0; ADR-146.
+- **How to verify:** `pytest tests/plugins/intelligence tests/gui/intelligence tests/gui/shell/assistant tests/core/intelligence/assistant tests/core/reviewer tests/plugins/samples`; then in Anki, press 💬 on a card.
+- **Notes / rollback:** turn off *Button while reviewing* and clear its key in the Assistant's Quick asks. `docs/ankiweb.md` needs an *Assistant panel* row.
+
 ## 2026-12-24 — IELTS: an AI band estimate on the Exam backs
 
 - **What:** a sample feature, `band_estimate`: under the learner's own ratings on a Writing or Speaking Exam, a text model's band for each criterion with a reason, an overall computed in code, and up to three faults quoted from the learner's words. A Speaking test is heard while it is taken, through Voice Answer's new `SpokenPractice.hold`.

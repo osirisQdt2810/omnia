@@ -343,6 +343,18 @@ class TestTheTypingKeysHeldForABoxInTheCard:
 
         assert all(key.enabled for key in keys.values())
 
+    def test_the_keys_come_back_when_no_owner_holds_them(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True, "a")
+        anki_compat.hold_reviewer_typing_keys(True, "b")
+
+        anki_compat.hold_reviewer_typing_keys(False, "a")
+        assert not keys["Space"].enabled
+        anki_compat.hold_reviewer_typing_keys(False, "a")
+        assert not keys["Space"].enabled
+
+        anki_compat.hold_reviewer_typing_keys(False, "b")
+        assert all(key.enabled for key in keys.values())
+
     def test_a_key_list_rebuilt_meanwhile_is_skipped(self, keys):
         anki_compat.hold_reviewer_typing_keys(True)
         keys["Space"].gone = True
@@ -371,3 +383,33 @@ class TestTheComparisonOfATypedAnswer:
         monkeypatch.setattr(anki_compat, "main_window", types.SimpleNamespace)
 
         assert anki_compat.compare_typed_answer("brave", "brav") == ""
+
+
+class TestAnkisAutoAdvance:
+    def _reviewer(self, monkeypatch, on: bool):
+        calls: list[str] = []
+        reviewer = types.SimpleNamespace(
+            card=object(),
+            auto_advance_enabled=on,
+            _clear_auto_advance_timers=lambda: calls.append("clear"),
+            auto_advance_if_enabled=lambda: calls.append("start"),
+        )
+        window = types.SimpleNamespace(reviewer=reviewer)
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        return reviewer, calls
+
+    def test_it_stops_and_starts_again(self, monkeypatch):
+        reviewer, calls = self._reviewer(monkeypatch, True)
+
+        assert anki_compat.pause_auto_advance() and not reviewer.auto_advance_enabled
+        anki_compat.resume_auto_advance()
+
+        assert reviewer.auto_advance_enabled and calls == ["clear", "start"]
+
+    def test_off_or_missing_there_is_nothing_to_pause(self, monkeypatch):
+        calls = self._reviewer(monkeypatch, False)[1]
+        assert not anki_compat.pause_auto_advance() and calls == []
+
+        monkeypatch.setattr(anki_compat, "main_window", lambda: None)
+        assert not anki_compat.pause_auto_advance()
+        anki_compat.resume_auto_advance()

@@ -12,7 +12,8 @@ The logic is ``core/intelligence/assistant``; this is the glue (ADR-047):
 * :mod:`.voice` — :class:`~.voice.ComposerMic`, one spoken question into the box (STT only),
   live where it can be (:class:`~.voice.LiveTranscription`, ADR-120).
 
-Six modules; what joins goes in a subpackage, as ``history`` and ``voice`` did.
+Six modules; what joins goes in a subpackage, as ``history``, ``voice`` and ``quick_asks`` did
+(:class:`~.quick_asks.QuickAskEditor`, the Quick asks view).
 
 Modules:
 

@@ -7,6 +7,8 @@ provider and streams cleanly:
   collection; ``[S1, S3]`` or ``[S1][S3]`` several at once. A marker may sit anywhere in its
   paragraph.
 * A paragraph starting with ``[ANKI]`` is general Anki knowledge, not from the guides.
+* A paragraph starting with ``[OWN]`` is the model's own knowledge of a language, or of the card
+  on the screen, in an answer that may also cite (ADR-146).
 * ``OUT_OF_SCOPE`` or ``NO_ANSWER`` alone on the first line is a refusal.
 * ``<think>…</think>`` is a reasoning model's scratchpad, never part of the answer.
 
@@ -16,17 +18,28 @@ Pure: stdlib only.
 from __future__ import annotations
 
 import re
+from collections.abc import Container
 from dataclasses import dataclass
+from typing import Optional
 
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
 NO_ANSWER = "NO_ANSWER"
 SENTINELS = (OUT_OF_SCOPE, NO_ANSWER)
 #: The marker that opens a general-knowledge paragraph.
 GENERAL = "[ANKI]"
+#: The marker that opens a paragraph of the model's own knowledge (a language, the card).
+OWN = "[OWN]"
 
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
 _OPEN_THINK = re.compile(r"<think>", re.I)
 _MARKERS = re.compile(r"\[\s*((?:S\d+|F|C)(?:\s*[,;]\s*(?:S\d+|F|C))*)\s*\]")
+#: One with the spaces around it (a no-break one too): those after it, before punctuation only.
+_SPACED_MARKERS = re.compile(
+    rf"[ \u00a0\u202f]*{_MARKERS.pattern}((?:[ \u00a0\u202f]+(?=[.,;:!?)\]]))?)"
+)
+#: :data:`OWN` at the start of a block, a list's or a quote's own signs before it.
+_OWN_LEAD = re.compile(r"[\s*_>#\-\d.]*\[OWN\]")
+_OWN = re.compile(r"\[OWN\]\s*")
 _SENTINEL_LINE = re.compile(r"^[\s*_`#>.\-]*([A-Z_]+)[\s*_`.!]*$")
 
 
@@ -35,14 +48,16 @@ class Paragraph:
     """One block of the answer.
 
     Attributes:
-        text: Its Markdown, markers as written (``[ANKI]`` removed).
+        text: Its Markdown, markers as written (``[ANKI]`` and ``[OWN]`` removed).
         markers: What it cites, in order, each once (``S1``, ``F``, ``C``).
         general: It is general Anki knowledge (it started with ``[ANKI]``).
+        own: It is the model's own knowledge (it started with ``[OWN]``).
     """
 
     text: str
     markers: tuple[str, ...]
     general: bool = False
+    own: bool = False
 
 
 @dataclass(frozen=True)
@@ -103,10 +118,12 @@ class ReplyParser:
             general = block.startswith(GENERAL)
             if general:
                 block = block[len(GENERAL) :].strip()
+            own = not general and _OWN_LEAD.match(block) is not None
+            block = _OWN.sub("", block).strip()
             if not block:
                 continue
             paragraphs.append(
-                Paragraph(text=block, markers=self.markers(block), general=general)
+                Paragraph(block, self.markers(block), general=general, own=own)
             )
         return ModelReply(raw=raw, paragraphs=tuple(paragraphs))
 
@@ -121,15 +138,26 @@ class ReplyParser:
         return tuple(found)
 
     @staticmethod
-    def rewrite_markers(text: str, keep: set[str]) -> str:
-        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only."""
+    def rewrite_markers(
+        text: str, keep: set[str], issued: Optional[Container[str]] = None
+    ) -> str:
+        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only. One
+        taken out whole leaves no space behind, before the punctuation after it either.
+
+        Args:
+            text: Markdown as the model wrote it.
+            keep: The markers that stay.
+            issued: The markers the model was given: a ``[C]`` or ``[F]`` it was not given is
+                text (a sound, a note), and stays as written. None: every marker is one.
+        """
 
         def one(match: re.Match[str]) -> str:
             markers = re.split(r"\s*[,;]\s*", match.group(1))
-            return "".join(f"[{m}]" for m in markers if m in keep)
+            if issued is not None and not any(
+                m in issued or m.startswith("S") for m in markers
+            ):
+                return match.group(0)
+            kept = "".join(f"[{m}]" for m in markers if m in keep)
+            return f" {kept}{match.group(2)}" if kept else ""
 
-        return re.sub(r" ?" + _MARKERS.pattern, lambda m: _spaced(one(m)), text)
-
-
-def _spaced(markers: str) -> str:
-    return f" {markers}" if markers else ""
+        return _SPACED_MARKERS.sub(one, text)

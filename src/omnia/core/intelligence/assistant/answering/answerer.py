@@ -29,7 +29,11 @@ from omnia.core.intelligence.assistant.answering.prompting import (
 from omnia.core.intelligence.assistant.collection import CollectionContext
 from omnia.core.intelligence.assistant.grounding import Grounded, Grounding
 from omnia.core.intelligence.assistant.guard import AnswerAuditor, ScopeVerdict
-from omnia.core.intelligence.assistant.knowledge import AnkiManualLinks, LiveFacts
+from omnia.core.intelligence.assistant.knowledge import (
+    AnkiManualLinks,
+    LiveFacts,
+    Passage,
+)
 from omnia.core.intelligence.assistant.knowledge.knowledge_base import KnowledgeBase
 from omnia.core.intelligence.assistant.model_chooser import ModelPick
 from omnia.core.intelligence.assistant.reply import (
@@ -70,6 +74,8 @@ class TurnRequest:
             query after earlier turns (``""``: the question itself).
         directive: A follow-up directive's fixed instruction (ADR-137): ``text`` is then the
             previous question, answered again from its answer's sources (``""``: none).
+        card: The note of the card on the learner's screen, when the question is about it
+            (ADR-146; None: it is not, or none of its fields holds a word).
     """
 
     text: str
@@ -84,6 +90,7 @@ class TurnRequest:
     stop: Callable[[], bool] = lambda: False
     query: str = ""
     directive: str = ""
+    card: Optional[Passage] = None
 
 
 class AnswerTurn(ABC):

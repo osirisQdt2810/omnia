@@ -46,7 +46,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | Hướng dẫn | Tác dụng |
 |---|---|
 | [Cài đặt AI](ai-settings/README.md) | Đặt model, giọng và key cho mọi tính năng AI |
-| [Trợ lý](assistant/README.md) | Trả lời câu hỏi của bạn về Omnia, Anki và các deck của bạn |
+| [Trợ lý](assistant/README.md) | Trả lời câu hỏi của bạn về Omnia, Anki, các deck của bạn và ngôn ngữ bạn học, và về thẻ bạn đang ôn |
 | [Note clippers](clippers/README.md) | Gửi một từ vào Anki từ bất kỳ trang hay ứng dụng nào chỉ với một cú bấm |
 | [Model tự chạy](local-server/README.md) | Dùng model trên máy bạn tự chạy thay cho dịch vụ trả phí |
 | [Đồng bộ](sync/README.md) | Chép deck và cài đặt Omnia từ máy tính khác của bạn |

@@ -1089,3 +1089,84 @@ class TestTheLiveMeter:
         rig.listener.meter(self._reading(-30.0, voiced=True))
 
         assert len(rig.bridge.evals) == drawn
+
+
+class TestWhileSomethingIsRead:
+    """Nothing listens by itself under a panel, and the question listens again after."""
+
+    def _rig(self, *args, **kwargs):
+        rig = _Rig(*args, **kwargs)
+        rig.reading = False
+        rig.controller._resting = lambda _card: rig.reading
+        return rig
+
+    def _open(self, rig) -> None:
+        rig.reading = True
+        rig.controller.rest()
+
+    def _close(self, rig) -> None:
+        rig.reading = False
+        rig.controller.resume()
+
+    def test_a_listen_is_dropped_and_starts_again_from_the_audio(self):
+        rig = self._rig()
+        rig.listen()
+
+        self._open(rig)
+        assert rig.phase == IDLE and rig.recorder.stops == 1
+
+        self._close(rig)
+        assert rig.phase == WAITING
+        rig.settle()
+        assert rig.phase == LISTENING and rig.listener.starts == 2
+
+    def test_a_question_shown_under_it_waits_for_it_to_close(self):
+        rig = self._rig()
+        rig.reading = True
+
+        rig.show_question()
+        assert rig.phase == IDLE and rig.bridge.timers == []
+
+        self._close(rig)
+        assert rig.phase == WAITING
+
+    def test_one_the_learner_had_cancelled_stays_so(self):
+        rig = self._rig()
+        rig.listen()
+        rig.controller.cancel()
+
+        self._open(rig)
+        self._close(rig)
+
+        assert rig.phase == IDLE
+
+    def test_answering_it_by_hand_meanwhile_ends_it(self):
+        rig = self._rig()
+        rig.listen()
+        self._open(rig)
+
+        rig.controller.take_over()
+        self._close(rig)
+
+        assert rig.phase == IDLE
+
+    def test_a_card_turned_over_meanwhile_is_not_listened_to(self):
+        rig = self._rig()
+        rig.listen()
+        self._open(rig)
+
+        rig.bridge.side_value = "answer"
+        self._close(rig)
+
+        assert rig.phase == IDLE
+
+    def test_a_silence_found_meanwhile_neither_flips_nor_listens(self):
+        rig = self._rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=3))
+        rig.listen()
+
+        rig.reading = True  # closing the listen and hearing nothing cross
+        rig.listener.emit(NO_SPEECH, 6000)
+        assert rig.phase == IDLE and rig.bridge.answers_shown == 0
+
+        self._close(rig)
+        assert rig.phase == WAITING

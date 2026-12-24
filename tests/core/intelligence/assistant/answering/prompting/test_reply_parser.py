@@ -73,3 +73,16 @@ class TestRewrite:
         )
 
         assert text == "It flips [S1] and pauses [F]."
+
+
+class TestOwnKnowledge:
+    def test_a_paragraph_marked_as_the_models_own_is_read_without_its_mark(self):
+        reply = ReplyParser().parse(
+            "It flips. [S1]\n\n[OWN] A verb.\n\n- [OWN] one\n- [OWN] two"
+        )
+
+        assert [(p.text, p.own) for p in reply.paragraphs] == [
+            ("It flips. [S1]", False),
+            ("A verb.", True),
+            ("- one\n- two", True),
+        ]

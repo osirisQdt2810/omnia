@@ -39,6 +39,12 @@ tokens; the carried passages and the history are the same as the one call's. The
 the rest with its tools, and their results share the request: 6,000 tokens in all
 (``AgentPolicy.input_tokens``) leave room for three rounds of results within omnia-infer's 8,192.
 
+**An answer from the model's own knowledge** (:meth:`ContextBudget.own_knowledge`, ADR-146): a
+question about a language, or about the card on the screen, looks up no guide and no code, and
+is sent no facts sheet, setup or collection facts. What it may hold is the card (or the
+learner's notes that match), so a source may be long, and the answer may be: comparing five
+synonyms with examples takes more than 500 tokens. 4,000 in and 1,500 out.
+
 **Fitted to the model's window** (:meth:`ContextBudget.within`): the numbers above are for
 8,192 tokens, the window assumed when a model's own is unknown. A known window scales the input
 budget like the agent's policy (``ContextWindow.scale``, 1,000 tokens kept free on both sides):
@@ -79,6 +85,9 @@ class ContextBudget:
     """What one answer may use (see the module docstring)."""
 
     passages: int = 7
+    #: The most shown of the card on the screen a question is about (its other sources:
+    #: :attr:`passage_chars`): a whole vocabulary note, beside three guide passages at least.
+    card_chars: int = 4000
     passage_chars: int = 1500
     #: Every source the prompt may hold, of every kind (the input budget trims it first).
     sources: int = 16
@@ -102,6 +111,8 @@ class ContextBudget:
     #: The learner's card templates and notes are picked as passages (the agent reads them
     #: with its tools instead).
     card_sources: bool = True
+    #: The facts sheet and the learner's setup are sent.
+    facts: bool = True
     #: The model's own window once :meth:`within` fitted this budget to it (0: unknown, and
     #: :attr:`context_tokens` is assumed).
     window_tokens: int = 0
@@ -114,12 +125,31 @@ class ContextBudget:
         """The agent's pack: a few guide passages; its tools read the rest (ADR-070)."""
         return cls(
             passages=4,
+            card_chars=2500,
             sources=6,
             input_tokens=3200,
             code_passages=0,
             max_code_passages=0,
             card_sources=False,
             collection_chars=0,
+        )
+
+    @classmethod
+    def own_knowledge(cls) -> ContextBudget:
+        """What an answer from the model's own knowledge is shown: the card on the screen or
+        the learner's matching notes, and nothing of Omnia's (ADR-146)."""
+        return cls(
+            passages=0,
+            passage_chars=6000,
+            card_chars=6000,
+            sources=6,
+            carried=0,
+            collection_chars=0,
+            input_tokens=4000,
+            max_tokens=1500,
+            code_passages=0,
+            max_code_passages=0,
+            facts=False,
         )
 
     def within(self, window: ContextWindow) -> ContextBudget:
@@ -132,6 +162,7 @@ class ContextBudget:
         return replace(
             self,
             input_tokens=int(self.input_tokens * scale),
+            card_chars=int(self.card_chars * min(1.0, scale)),
             window_tokens=window.context_tokens,
         )
 

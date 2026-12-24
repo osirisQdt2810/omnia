@@ -310,3 +310,66 @@ html, body { height: 100%; }
   border-top: 1px solid var(--hairline);
 }
 @media (prefers-reduced-motion: reduce) { .as-bm-chevron { transition: none; } }
+
+/* The Quick asks view (03-quick-asks.js), in the thread's place while it is open. */
+.as-main[data-asks="true"] .as-thread, .as-main[data-asks="true"] .as-status,
+.as-main[data-asks="true"] .as-model-box, .as-main[data-asks="true"] .as-composer,
+.as-main[data-asks="true"] .as-hint, .as-main[data-asks="true"] .as-foot { display: none; }
+.as-asks { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px var(--s5); }
+.as-asks[hidden] { display: none; }
+.as-asks-top { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+.as-asks-state { font-size: var(--t-help); color: var(--fg-muted); }
+.as-asks-title { margin: var(--s3) 0 var(--s1); font-size: var(--t-lead); font-weight: 650; }
+.as-asks-lead { margin: 0 0 var(--s3); color: var(--fg-muted); max-width: 70ch; }
+.as-asks-panel, .as-asks-list {
+  margin: 0 0 var(--s4); padding: 0; list-style: none; background: var(--surface);
+  border: 1px solid var(--group-line); border-radius: var(--r-group);
+}
+.as-asks-list:empty { display: none; }
+.as-asks-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  min-height: 42px; padding: 0 var(--s4);
+}
+.as-asks-row + .as-asks-row { border-top: 1px solid var(--hairline); }
+.as-asks-switch { height: auto; padding: 0; background: none; border: 0; }
+.as-asks-note { margin: 0; padding: 0 var(--s4) var(--s3); font-size: var(--t-help); color: var(--fg-muted); }
+.as-ask + .as-ask { border-top: 1px solid var(--hairline); }
+.as-ask-head { display: flex; align-items: center; gap: 2px; padding-right: var(--s2); }
+.as-ask-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 9px var(--s4);
+  font: inherit; text-align: left; cursor: pointer; color: var(--fg); background: none; border: 0;
+  border-radius: var(--r-group);
+}
+.as-ask-open:hover .as-ask-name { color: var(--accent-text); }
+.as-ask-name { font-weight: 600; }
+.as-ask-name, .as-ask-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-ask-sub { font-size: var(--t-help); color: var(--fg-muted); }
+.as-ask-kbd {
+  margin-right: var(--s2); padding: 1px 6px; font: 600 var(--t-cap)/1.5 var(--font);
+  color: var(--fg-muted); background: var(--kbd-bg); border: 1px solid var(--kbd-border);
+  border-radius: 4px; box-shadow: 0 1px 0 var(--kbd-shadow);
+}
+.as-ask-icon {
+  width: 26px; height: 26px; padding: 0; font: inherit; line-height: 1; cursor: pointer;
+  color: var(--fg-muted); background: none; border: 0; border-radius: var(--r-ctl);
+}
+.as-ask-icon:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+.as-ask-icon:disabled { opacity: .3; cursor: default; }
+.as-ask-form {
+  display: flex; flex-direction: column; gap: var(--s3); padding: var(--s1) var(--s4) var(--s4);
+}
+.as-ask-field { display: flex; flex-direction: column; gap: var(--s1); }
+.as-ask-field--row { flex-direction: row; align-items: center; justify-content: space-between; }
+.as-ask-needed { margin: 0; font-size: var(--t-help); color: var(--danger); }
+.as-ask-label { font-size: var(--t-help); font-weight: 600; color: var(--fg-muted); }
+.as-ask-input, .as-ask-select {
+  width: 100%; padding: 6px 9px; font: inherit; color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+}
+.as-ask-text { min-height: 92px; resize: vertical; line-height: 1.5; }
+.as-ask-select { width: auto; max-width: 100%; align-self: flex-start; }
+.as-ask-where { display: flex; flex-direction: column; gap: 6px; }
+.as-ask-scope { display: flex; align-items: center; gap: var(--s2); }
+.as-ask-scope-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-ask-open:focus-visible, .as-ask-icon:focus-visible, .as-ask-input:focus-visible,
+.as-ask-select:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }

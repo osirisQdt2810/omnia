@@ -30,6 +30,7 @@ from __future__ import annotations
 from omnia.core.intelligence.assistant.answering.prompting.budget import ContextBudget
 from omnia.core.intelligence.assistant.answering.prompting.builder import (
     AssistantPrompt,
+    OwnKnowledge,
     PromptBuilder,
     SourceSlot,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "ChatHistory",
     "ContextBudget",
     "ModelReply",
+    "OwnKnowledge",
     "Paragraph",
     "PromptBuilder",
     "ReplyParser",

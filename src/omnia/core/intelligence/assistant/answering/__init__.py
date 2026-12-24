@@ -22,6 +22,8 @@ Modules:
 - ``directives``: :class:`DirectiveReader`, a follow-up directive ("answer in Vietnamese",
   "shorter") that re-answers the previous question, and :class:`LanguageRequest`, the language
   a message asks its answer in (a subpackage, ADR-137).
+- ``quick_asks``: :class:`QuickAsk`, a question the learner keeps to ask about the card on
+  screen, and :class:`QuickAskBook`, their list (a subpackage, ADR-146).
 - ``model_chat``: :class:`ModelChat`, a chat of messages (no tools) asked of any provider: the
   one-call answer and the rewrite.
 - ``prompting``: what the model is sent, and how its answer is read back.

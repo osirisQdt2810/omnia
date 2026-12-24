@@ -75,6 +75,41 @@ _COUNTED = frozenset({
 })
 # fmt: on
 
+#: A statement of the learner's own record: how often or when they reviewed something, when it is
+#: due, what state its card is in (EN, VI folded). Read on folded words; a quiz's "you answered
+#: correctly" and a sentence about a bill that is due are none.
+_REVIEWED = (
+    r"(?:review\w*|studied|study|learn(?:ed|t)|seen|saw|answered|failed|forgot(?:ten)?|missed"
+    r"|lapsed|passed|gotten?|practised|practiced|met)"
+)
+_WHEN = (
+    r"(?:\w+ times?|once|twice|\w+ (?:second|minute|hour|day|week|month|year)s?(?: ago)?|before"
+    r"|yesterday|today|last (?:week|month|time|year))"
+)
+_OF_THE_LEARNER = re.compile(
+    "|".join(
+        (
+            rf"\byou(?: ve| have|)? (?:\w+ ){{0,2}}{_REVIEWED} (?:\w+ ){{0,4}}{_WHEN}\b",
+            r"\b(?:card|note)(?: s)? (?:\w+ ){0,3}(?:due|overdue|suspended|buried|mature"
+            r"|scheduled|relearning|lapsed)\b(?! to\b)",
+            r"\b(?:it|this word|this one) (?:is|was|will be|becomes?|comes?) (?:\w+ )?due\b"
+            r"(?! to\b)",
+            rf"\b(?:card|it|this word) (?:has|was|had)(?: been)? {_REVIEWED} (?:\w+ ){{0,3}}"
+            r"(?:times?|once|twice|ago)\b",
+            r"\b(?:next|last|previous) review\b|\byour (?:\w+ )?(?:retention|interval|streak"
+            r"|review history|progress|schedule|stability|recall)\b",
+            r"\b\d+ (?:reviews|lapses|failures)\b",
+            r"\bcard is (?:in|at|on) (?:\w+ ){0,4}(?:stage|step|phase)\b",
+            r"\b(?:ban|em) da (?:\w+ ){0,4}(?:on|hoc|sai|quen|tra loi|gap)\b(?: \w+){0,6} "
+            r"\w+ (?:lan|ngay|tuan|thang)\b",
+            r"\bden han\b|\blan on (?:toi|tiep|sau|cuoi|truoc|gan nhat)\b"
+            r"|\bda (?:on|sai|quen) (?:\w+ ){0,3}\d+ lan\b",
+            r"\bthe (?:nay )?dang (?:o|bi|duoc) (?:\w+ ){0,3}(?:giai doan|tam hoan|hoan"
+            r"|hoc lai)\b",
+        )
+    )
+)
+
 
 class SupportCheck:
     """Whether a paragraph's words come from the passages it cites (module docstring).
@@ -127,6 +162,13 @@ class SupportCheck:
             if number not in known and number not in missing:
                 missing.append(number)
         return tuple(missing)
+
+    @staticmethod
+    def of_the_learner(paragraph: str) -> bool:
+        """Whether ``paragraph`` states something of the learner's own record (counts, dates,
+        a card's state), which only a source can say (ADR-146)."""
+        plain = re.sub(r"[^a-z0-9]+", " ", fold(paragraph.lower())).strip()
+        return bool(_OF_THE_LEARNER.search(plain))
 
     def words(self, paragraph: str) -> set[str]:
         """The paragraph's distinct content words, markers and link addresses left out."""

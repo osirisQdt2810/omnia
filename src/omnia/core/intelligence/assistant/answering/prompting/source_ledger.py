@@ -109,10 +109,11 @@ class SourceLedger:
             self._support[marker] = section or [passage.text]
         return marker
 
-    def carry(self, passage: Passage, marker: str) -> str:
-        """Enter a passage the prompt shows the model under ``marker``, at the ledger's cut."""
+    def carry(self, passage: Passage, marker: str, *, cut: int = 0) -> str:
+        """Enter a passage the prompt shows the model under ``marker``, at the ledger's cut
+        (or ``cut``)."""
         self._carried.add(passage.id)
-        return self.enter(passage, marker=marker)
+        return self.enter(passage, marker=marker, cut=cut)
 
     def _widen(self, marker: str, passage: Passage, cut: int) -> None:
         """Re-entering ``passage`` under ``marker``: when a tool reads it again at a wider

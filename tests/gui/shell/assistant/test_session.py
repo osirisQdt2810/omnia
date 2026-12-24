@@ -19,6 +19,7 @@ from omnia.core.intelligence.assistant import (
     ReplyKind,
     Step,
 )
+from omnia.core.intelligence.assistant.collection import CardOnScreen, CardQuestion
 from omnia.core.intelligence.assistant.conversation_store import ConversationStore
 from omnia.core.intelligence.assistant.knowledge import SourceRef
 from omnia.core.language.i18n import Text
@@ -614,3 +615,31 @@ class TestTheAgentsSteps:
         assert [c["marker"] for c in step["citations"]] == ["S5"]
         pending = rig.session.state()["pending"]
         assert pending["streamed"] == "" and pending["step"] == step["label"]
+
+
+class TestAQuestionAboutTheCard:
+    def _question(self):
+        card = CardOnScreen(601, 701, "17", "V", "c", {"Word": "resilient"})
+        return CardQuestion(card, "About {{Word}}", "About resilient")
+
+    def test_the_thread_shows_its_name_and_a_follow_up_reads_what_was_sent(self, rig):
+        rig.service.events = _answer()
+
+        rig.session.ask("Compare", card=self._question())
+        rig.drain()
+        rig.ask("shorter")
+
+        first, second = rig.service.asked
+        assert first["card"].asked == "About {{Word}}" and first["follow_message"]
+        assert rig.session.state()["thread"][0]["question"] == "Compare"
+        assert second["history"][0].question == "About resilient"
+
+    def test_an_answer_kept_from_before_joins_the_thread_without_a_model(self, rig):
+        reply = AssistantReply(ReplyKind.ANSWER, markdown="Kept.")
+
+        rig.session.recall("Compare", reply, sent="About resilient")
+        rig.ask("why?")
+
+        assert rig.session.replies[0] is reply
+        [asked] = rig.service.asked
+        assert asked["history"][0].question == "About resilient"

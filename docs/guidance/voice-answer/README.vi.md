@@ -911,6 +911,9 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 
 ## Lưu ý
 
+- **Nó ngừng nghe khi bạn hỏi Trợ lý:** mở [bảng 💬](../assistant/README.vi.md) thì micro dừng và không có gì qua
+  thẻ bằng giọng nói. Đóng bảng để tiếp tục.
+
 - **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
   khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
   Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Khi trả lời

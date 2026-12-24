@@ -171,6 +171,45 @@ def reviewer_eval(js: str) -> None:
         web.eval(js)
 
 
+def focus_reviewer_card() -> None:
+    """Give the card webview the keyboard, as a click in it does (nothing outside the reviewer).
+
+    For a panel opened in it from the bottom bar, which is a webview of its own: the keys
+    pressed next must reach the panel.
+    """
+    reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+    focus = getattr(getattr(reviewer, "web", None), "setFocus", None)
+    if callable(focus):
+        focus()
+
+
+def pause_auto_advance() -> bool:
+    """Stop Anki's own Auto Advance on the card on screen; return whether it was running.
+
+    :func:`resume_auto_advance` starts it again, the side on screen timed anew. False on an Anki
+    without one.
+    """
+    reviewer: Any = getattr(anki_compat.main_window(), "reviewer", None)
+    if not getattr(reviewer, "auto_advance_enabled", False):
+        return False
+    reviewer.auto_advance_enabled = False
+    clear = getattr(reviewer, "_clear_auto_advance_timers", None)
+    if callable(clear):  # else its timer finds the switch off, and does nothing
+        clear()
+    return True
+
+
+def resume_auto_advance() -> None:
+    """Start Anki's Auto Advance again after :func:`pause_auto_advance`."""
+    reviewer: Any = getattr(anki_compat.main_window(), "reviewer", None)
+    if getattr(reviewer, "card", None) is None:
+        return
+    reviewer.auto_advance_enabled = True
+    start = getattr(reviewer, "auto_advance_if_enabled", None)
+    if callable(start):
+        start()
+
+
 def card_web_eval(context: Any, js: str) -> None:
     """Evaluate ``js`` in the page a card's ``pycmd`` came from; in the reviewer's once that
     page is gone.
@@ -330,6 +369,8 @@ def reviewing() -> bool:
 _COMMAND_MODIFIERS = ("ctrl+", "alt+", "meta+")
 #: The reviewer's keys switched off while a box in the card has the keyboard, to switch back.
 _HELD_TYPING_KEYS: list[Any] = []
+#: Who holds them: they come back once nobody does.
+_TYPING_KEY_OWNERS: set[str] = set()
 
 
 def types_a_character(sequence: str) -> bool:
@@ -340,9 +381,10 @@ def types_a_character(sequence: str) -> bool:
     return bool(text) and not any(mod in text for mod in _COMMAND_MODIFIERS)
 
 
-def hold_reviewer_typing_keys(held: bool) -> None:
+def hold_reviewer_typing_keys(held: bool, owner: str = "") -> None:
     """While ``held``, switch off the reviewer's own keys that type a character, so a text box
-    in the card gets them; ``False`` switches back on exactly those it switched off.
+    in the card gets them; ``False`` switches back on exactly those it switched off, once every
+    ``owner`` that held them has let go (two features may each draw a box).
 
     Anki binds its reviewer keys (Space and Enter answer, the digits grade, letters edit,
     replay, bury…) as window shortcuts, and a shortcut fires before the focused web page sees
@@ -352,13 +394,15 @@ def hold_reviewer_typing_keys(held: bool) -> None:
     Idempotent both ways.
     """
     if not held:
+        _TYPING_KEY_OWNERS.discard(owner)
+        if _TYPING_KEY_OWNERS:
+            return
         for shortcut in _HELD_TYPING_KEYS:
             with contextlib.suppress(RuntimeError):  # deleted with an earlier key list
                 shortcut.setEnabled(True)
         _HELD_TYPING_KEYS.clear()
         return
-    if _HELD_TYPING_KEYS:
-        return
+    _TYPING_KEY_OWNERS.add(owner)
     window = anki_compat.main_window()
     for shortcut in list(getattr(window, "stateShortcuts", None) or ()):
         with contextlib.suppress(RuntimeError):

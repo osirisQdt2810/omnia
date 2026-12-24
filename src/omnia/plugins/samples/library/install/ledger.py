@@ -26,7 +26,7 @@ this build does not understand survives (CONVENTIONS, "a dialog that rewrites a 
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
@@ -34,6 +34,10 @@ from pydantic import BaseModel, ValidationError
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeOverrides
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant.answering.quick_asks import (
+    QuickAsk,
+    QuickAskBook,
+)
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.library.catalog import Sample
 from omnia.plugins.samples.library.install.note_type import NoteTypeNames
@@ -362,6 +366,52 @@ def _registered_model(section: str) -> Optional[type[BaseModel]]:
 
     model = getattr(get_registered().get(section), "config_model", None)
     return model if isinstance(model, type) and issubclass(model, BaseModel) else None
+
+
+def _collection_has_note_type(note_type_id: str) -> bool:
+    """Whether the open collection has the note type (True when it cannot be read: nothing is
+    then taken for gone)."""
+    from omnia.core.system import anki_compat
+
+    try:
+        ids = {str(found) for found, _name in anki_compat.note_type_id_names()}
+    # Boundary: no collection open (a profile closing), or one that cannot be read.
+    except Exception:
+        logger.exception("sample_library: could not read the note types")
+        return True
+    return note_type_id in ids
+
+
+class QuickAskLink:
+    """Adds the quick asks a sample ships to the learner's, each once (ADR-146).
+
+    Args:
+        repo: The config seam.
+        note_type_id: The id of a note type by name (the collection's, by default).
+        exists: Whether the collection has a note type with an id (as text).
+    """
+
+    def __init__(
+        self,
+        repo: ConfigSections,
+        note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
+        exists: Callable[[str], bool] = _collection_has_note_type,
+    ) -> None:
+        self._book = QuickAskBook(repo)
+        self._note_type_id = note_type_id
+        self._exists = exists
+
+    def write(self, sample: str, note_type: str, asks: Sequence[QuickAsk]) -> int:
+        """Add ``sample``'s asks on ``note_type``; return how many were new.
+
+        Those on a note type that is gone move to this one: deleted and installed again, it
+        has a new id. One the learner deleted is not brought back.
+        """
+        found = self._note_type_id(note_type) if asks else None
+        if found is None:
+            return 0
+        self._book.rebind(sample, str(found), note_type, self._exists)
+        return self._book.add_shipped(sample, asks, str(found), note_type)
 
 
 class NoteTypeScopeLink:

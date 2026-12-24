@@ -6,6 +6,13 @@
 [ui]
 # language = "en"   # unset: Omnia follows the legacy keys, then Anki's language
 
+# The Omnia Assistant (its pane). The panel that asks about the card being reviewed:
+[assistant]
+# card_button = true                 # its 💬 in Anki's bottom bar
+# card_shortcut = "Ctrl+Shift+E"     # opens and closes it ("" for none)
+# panel_width = 380                  # as it was last dragged, in pixels
+# quick_asks = []                    # the saved questions; edited in the pane, Quick asks
+
 [auto_flip]
 mode = "auto"                  # "auto" flips both sides; "semi_auto": you flip the question, the answer advances by itself
 delay_question_seconds = 3.0   # seconds to wait before flipping question -> answer

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.intelligence.assistant.answering.quick_asks import QuickAsk
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.library.catalog.changes import ChangeLog
 from omnia.plugins.samples.library.catalog.declarations import (
@@ -13,7 +14,10 @@ from omnia.plugins.samples.library.catalog.declarations import (
     RecommendedSetting,
     SampleFeatureDecl,
 )
-from omnia.plugins.samples.library.catalog.presets import FeaturePresets
+from omnia.plugins.samples.library.catalog.presets import (
+    FeaturePresets,
+    SampleQuickAsks,
+)
 from omnia.plugins.samples.library.catalog.validation import (
     DEFAULT_LANGUAGE,
     LANGUAGE_RE,
@@ -72,6 +76,9 @@ class SampleManifest:
     per note type or card (:class:`~.presets.FeaturePresets`, ADR-129); ``memory_stage`` is
     Memory Stages' entry for it (:class:`~.declarations.MemoryStageEntry`).
 
+    ``quick_asks`` are questions about its cards, added to the learner's own in the Assistant's
+    panel, once each (:class:`~.presets.SampleQuickAsks`, ADR-146).
+
     ``members`` makes the sample a BUNDLE (ADR-107): the ids of other samples it installs and
     updates as one, under its own version, change notes and sample features. A bundle has no
     note type of its own; its members stay ordinary samples (their note types, templates and
@@ -100,6 +107,7 @@ class SampleManifest:
     recommended: tuple[RecommendedSetting, ...] = ()
     features: tuple[SampleFeatureDecl, ...] = ()
     settings: FeaturePresets = field(default_factory=FeaturePresets)
+    quick_asks: tuple[QuickAsk, ...] = ()
     changes: ChangeLog = field(default_factory=ChangeLog)
     retired_fields: RetiredFields = field(default_factory=RetiredFields)
     members: tuple[str, ...] = ()
@@ -168,6 +176,7 @@ class SampleManifest:
             recommended=_recommended(data.get("recommended", [])),
             features=features,
             settings=FeaturePresets.from_dict(data.get("settings")),
+            quick_asks=SampleQuickAsks.from_value(data.get("quick_asks")),
             changes=ChangeLog.from_value(data.get("changes")),
             retired_fields=RetiredFields(
                 renames=_field_renames(data.get("field_renames", [])),

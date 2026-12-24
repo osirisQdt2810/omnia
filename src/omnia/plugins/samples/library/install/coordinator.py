@@ -46,6 +46,7 @@ from omnia.plugins.samples.library.install.ledger import (
     InstallLedger,
     NoteTypeEntryLink,
     NoteTypeScopeLink,
+    QuickAskLink,
     SampleStatus,
 )
 from omnia.plugins.samples.library.install.note_type import NoteTypeNames
@@ -71,6 +72,8 @@ class InstallReport:
     #: The features (by name) whose settings for the note type or its cards the install
     #: preset, in the manifest's order.
     presets_written: tuple[str, ...] = ()
+    #: How many quick asks were added to the learner's.
+    quick_asks_added: int = 0
     #: Lines said right under the headline: a bundle's, what each member's install said.
     details: tuple[str, ...] = ()
 
@@ -132,6 +135,14 @@ class InstallReport:
                     features=", ".join(self.presets_written),
                 )
             )
+        if self.quick_asks_added:
+            lines.append(
+                i18n.t(
+                    "Quick asks added to the Assistant: {count}. Press 💬 while reviewing.",
+                    "Số câu hỏi nhanh đã thêm vào Trợ lý: {count}. Nhấn 💬 khi đang ôn.",
+                    count=self.quick_asks_added,
+                )
+            )
         if self.loads_tools:
             lines.append(
                 i18n.t(
@@ -179,6 +190,7 @@ class SampleLibrary:
         presets: One link per feature a sample may preset (:data:`~..catalog.PRESET_KEYS`),
             by section.
         tools: The user tools folder.
+        quick_asks: Adds the questions a sample ships to the learner's own.
     """
 
     def __init__(
@@ -188,11 +200,13 @@ class SampleLibrary:
         memory_stage: NoteTypeEntryLink,
         presets: Mapping[str, NoteTypeScopeLink],
         tools: UserToolFolder,
+        quick_asks: QuickAskLink,
     ) -> None:
         self._catalog = catalog
         self._ledger = ledger
         self._memory_stage = memory_stage
         self._presets = dict(presets)
+        self._quick_asks = quick_asks
         self._tools = tools
 
     @classmethod
@@ -206,6 +220,7 @@ class SampleLibrary:
             NoteTypeEntryLink(repo, MEMORY_STAGE_SECTION),
             {section: NoteTypeScopeLink(repo, section) for section in PRESET_KEYS},
             tools,
+            QuickAskLink(repo),
         )
 
     def samples(self, *, include_hidden: bool = False) -> list[Sample]:
@@ -373,6 +388,9 @@ class SampleLibrary:
             plan.target_name, sample.manifest.memory_stage
         )
         presets_written = self._write_presets(sample, plan.target_name)
+        asks_added = self._quick_asks.write(
+            sample.id, plan.target_name, sample.manifest.quick_asks
+        )
         self._ledger.save(
             sample.id,
             InstalledRecord(
@@ -400,6 +418,7 @@ class SampleLibrary:
             tools=copied,
             memory_stage_written=memory_stage_written,
             presets_written=presets_written,
+            quick_asks_added=asks_added,
         )
 
     def _write_presets(self, sample: Sample, note_type: str) -> tuple[str, ...]:

@@ -99,7 +99,9 @@ class SpokenAnswers(ABC):
         """Say the expected answer's prompt, hear one answer on ``card``, then call ``done`` once.
 
         The answer is heard, checked, scored and its verdict said with the settings ``card``
-        reads. Asking again, or :meth:`cancel`, drops the turn running: its ``done`` is then
+        reads. While the learner reads something over the card
+        (:class:`~omnia.core.reviewer.reading_pause.ReadingPause`) it is not asked, or asked
+        again once they are done. Asking again, or :meth:`cancel`, drops the turn running: its ``done`` is then
         never called.
         """
 

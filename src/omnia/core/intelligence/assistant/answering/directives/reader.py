@@ -58,7 +58,22 @@ class Directive:
     @property
     def instruction(self) -> str:
         """What the model is told, in English (ADR-032): fixed words, never the learner's."""
-        clauses = [kind.value for kind in self.kinds if kind.value]
+        return self._told([kind.value for kind in self.kinds if kind.value])
+
+    @property
+    def own_instruction(self) -> str:
+        """The same, for an answer from the model's own knowledge (ADR-146): the example is
+        the model's to give."""
+        return self._told(
+            [
+                "with an example" if kind is DirectiveKind.EXAMPLE else kind.value
+                for kind in self.kinds
+                if kind.value
+            ]
+        )
+
+    @staticmethod
+    def _told(clauses: list[str]) -> str:
         how = f", {' and '.join(clauses)}" if clauses else ""
         return f"The learner asked for this question to be answered again{how}."
 

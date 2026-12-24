@@ -96,6 +96,9 @@ class TestTheInstruction:
         assert directive is None  # "ignore", "sources" are left over: not a directive
 
     def test_it_says_how_the_answer_is_done_again(self):
+        assert Directive((DirectiveKind.EXAMPLE,)).own_instruction == (
+            "The learner asked for this question to be answered again, with an example."
+        )
         assert Directive().instruction == (
             "The learner asked for this question to be answered again."
         )

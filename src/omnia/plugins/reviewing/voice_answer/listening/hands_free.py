@@ -60,6 +60,12 @@ its answer before speaking takes over from listening. The card's own audio start
 or the template's) before anything was said sends the turn back to waiting, so it is never
 recorded (unless the question may listen over its audio: then it keeps listening).
 
+**While the learner reads something over the card** (``resting``: a panel open over it), nothing is
+listened for: a hands-free take not yet heard is dropped (:meth:`HandsFreeController.rest`), no
+listen opens by itself, and the question listens again, from its audio, once it is closed
+(:meth:`HandsFreeController.resume`). Never when the learner had stopped it themselves, answered,
+or turned the card over meanwhile; a press still listens at once.
+
 Two clocks guard the turn: the detector's (audio time, which is what the settings mean) and
 the main thread's, which ends a listen the detector never decided and a turn that outlives its
 maximum; both are the core hands-free pipeline's (:class:`~omnia.core.intelligence.speech.
@@ -140,6 +146,8 @@ class HandsFreeController(VoiceController):
         private_output: Whether this computer's sound goes to headphones the microphone cannot
             hear and opening it switches nothing, read as each question shows when its card
             asks to listen over its audio (TODO 79).
+        resting: Whether the learner is reading something over a card: nothing listens by
+            itself on it.
         **kwargs: As :class:`VoiceController`.
     """
 
@@ -150,9 +158,13 @@ class HandsFreeController(VoiceController):
         gate: Any,
         on_silent_mic: Callable[[str], None] = lambda _device: None,
         private_output: Callable[[], bool] = lambda: False,
+        resting: Callable[[Any], bool] = lambda _card: False,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
+        self._resting = resting
+        # The card whose question would be listening if nothing were read over it (None: none).
+        self._rested: Optional[int] = None
         self._listener = listener
         self._turns = HandsFreePipeline(listener, self._bridge.single_shot)
         self._hooks = TurnHooks(
@@ -219,8 +231,16 @@ class HandsFreeController(VoiceController):
         self._rearm.reset()
         self._silent_retries.reset()
         self._over = False
+        self._rested = None
         if not self.hands_free(card):
             return
+        if self._resting(card):
+            self._rested = int(card.id)
+            return
+        self._open_question(card)
+
+    def _open_question(self, card: Any) -> None:
+        """Hands-free from the question's audio: listen over it, or wait for its end."""
         self._over = self._listens_over(card)
         if self._over:
             # At once: its audio, playing or about to, cannot reach the microphone.
@@ -274,8 +294,49 @@ class HandsFreeController(VoiceController):
 
         Only a hands-free take: a recording the learner started by hand is theirs to stop.
         """
+        self._rested = None
         if self._hands_free and self._phase in (WAITING, LISTENING, RECORDING):
             self._stand_down()
+
+    def cancel(self) -> None:
+        """Esc: drop the take in progress, and do not listen again by itself."""
+        self._rested = None
+        super().cancel()
+
+    def rest(self) -> None:
+        """The learner opened something to read over the card: a hands-free take not yet heard is
+        dropped, to listen again once it is closed (:meth:`resume`)."""
+        waiting = self._phase in (WAITING, LISTENING, RECORDING) and self._held is None
+        if self._hands_free and waiting:
+            rested = self._card_id
+            self._stand_down()
+            self._rested = rested
+
+    def resume(self) -> None:
+        """What was read is closed: the question :meth:`rest` stopped listens again, from its
+        audio."""
+        rested, self._rested = self._rested, None
+        card = self._bridge.current_card()
+        if (
+            rested is None
+            or card is None
+            or int(card.id) != rested
+            or self._phase != IDLE
+            or self._bridge.side() != "question"
+            or self.result_for(card) is not None
+        ):
+            return
+        self._open_question(card)
+
+    def _rests(self) -> bool:
+        """Whether a listen about to open by itself waits for :meth:`resume` instead: the
+        question on screen is being read over."""
+        card = self._bridge.current_card()
+        question = self._bridge.side() == "question"
+        if card is None or not question or not self._resting(card):
+            return False
+        self._rested = int(card.id)
+        return True
 
     # --- waiting for the card's own audio ---------------------------------------------------
     def _await_audio(self, card: Any) -> None:
@@ -678,6 +739,9 @@ class HandsFreeController(VoiceController):
         says: shown (the card flips), or left on the question until the learner presses. Any
         answer with words in it, right or wrong, is delivered as always; one taken while the
         question's audio plays, once that audio has ended (:meth:`_hold`)."""
+        if not text and self._hands_free and self._rests():
+            self._stand_down()
+            return
         over = self._opened_over and self._bridge.side() == "question"
         if over and not self._gate.quiet:
             self._hold(card, text, confidence, language)
@@ -747,14 +811,14 @@ class HandsFreeController(VoiceController):
     def _not_understood(self, kind: str, text: str = "") -> None:
         """Say how to answer, then listen again: the learner only has to say it once more."""
         super()._not_understood(kind, text)
-        if self._hands_free and self._rearm.again():
+        if self._hands_free and not self._rests() and self._rearm.again():
             self._listen()
 
     def _again(self, heard: bool) -> None:
         """The page takes another answer (the rest of a part, or the next part): listen again
         at once, however many takes a long answer needs. A take that heard speech starts the
         count again; silence counts, so a silent learner is not listened to forever."""
-        if not self._hands_free:
+        if not self._hands_free or self._rests():
             return
         if heard:
             self._rearm.reset()

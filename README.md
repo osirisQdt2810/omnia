@@ -137,7 +137,8 @@ recall today, as a CEFR level (A1 to C2) and a cultivation realm. It only reads 
 - **Sync**: copy the decks you choose straight from one of your computers to another, without
   AnkiWeb or export files. [Guide](docs/guidance/sync/README.md)
 - **Assistant**: ask how Omnia's features work, or how they combine, and get an answer from these
-  guides that says where it comes from; type the question or say it.
+  guides that says where it comes from; type the question or say it. While reviewing, press 💬 to ask
+  about the card on screen: compare its synonyms, hear when natives use it, be quizzed.
   [Guide](docs/guidance/assistant/README.md)
 
 ---
