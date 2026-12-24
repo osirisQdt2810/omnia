@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 import re
+from typing import ClassVar
 
 import pytest
 
+from omnia.core.intelligence.speech.word_sound import WordSoundName
 from omnia.core.language.notes import AudioTag
 from omnia.plugins.samples.library.catalog.document import (
     DOCUMENT_FILE,
@@ -151,7 +153,7 @@ def _flip(card: tuple[CardTemplate, CardTemplate], mastery: str = "") -> list[st
 
 
 def _slug(word: str) -> str:
-    return "_ow-" + re.sub(r"[^a-z0-9]+", "-", word.lower()).strip("-") + ".mp3"
+    return f"_omnia_tts_{word.lower()}.mp3"
 
 
 class TestWordwebBackPlaysOnlyThePattern:
@@ -1495,3 +1497,151 @@ class TestWordwebByVoice:
         )
 
         assert sent == []
+
+
+#: Omnia answering "say this word" with ``REPLY``, and a tap on the nth speaker of a box.
+_OMNIA_SAYS = """
+var asked = [];
+pycmd = function (msg, cb) {
+  if (msg.indexOf('"word_sound"') < 0) { if (cb) { cb(null); } return; }
+  asked.push(JSON.parse(msg.slice(6)).data.text);
+  if (cb) { cb(REPLY); }
+};
+function speakers(box) { return document.querySelectorAll(box + " .sayWord"); }
+function tap(box, n) { fire(speakers(box)[n || 0], "click"); playThrough(); }
+function ready(text, file) {
+  windowListeners.filter(function (l) { return l.type === "omnia:word-sound"; })
+    .forEach(function (l) { l.fn({ detail: { text: text, file: file } }); });
+  playThrough();
+}
+"""
+
+
+class TestTheWordsSpeakers:
+    """Every listed word on a back has a speaker that plays the word's one file."""
+
+    _LISTS: ClassVar[dict[str, str]] = {
+        "Synonyms": "<ul><li>tough (tʌf) (dai): firm</li><li>Hang in there (bám trụ)</li></ul>",
+        "Antonyms": "<ul><li>weak</li><li>fragile</li></ul>",
+        "Word (family)": "<ul><li>Noun: resilience (rɪˈzɪliəns) (sự bền bỉ)</li></ul>",
+        "Phrasal Verb": "<ul><li>bounce (right) back + from So/Sth: hồi phục</li></ul>",
+    }
+
+    def _run(self, run_in_page, cards, card, check, reply="{ file: 'made.mp3' }"):
+        back = cards[card][1].render({**_FIELDS, **self._LISTS})
+        (result,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _TABLES,
+            _OMNIA_SAYS.replace("REPLY", reply),
+            PageScript.side(back),
+            "playThrough(); played = [];",
+            check,
+        )
+        return result
+
+    @pytest.mark.parametrize("card", ["word2mean", "mean2word", "wordweb"])
+    def test_a_tap_says_the_word_and_nothing_else_of_its_row(
+        self, run_in_page, cards, card
+    ):
+        asked = self._run(
+            run_in_page,
+            cards,
+            card,
+            """
+            tap(".synSide", 0); tap(".synSide", 1); tap(".antSide", 1);
+            tap(".wfBox"); tap(".pvBox"); out.push([asked, played.length]);
+            """,
+        )
+
+        assert asked == [
+            [
+                "tough",
+                "Hang in there",
+                "fragile",
+                "resilience",
+                "bounce right back from someone or something",
+            ],
+            5,
+        ]
+
+    def test_a_sound_being_made_plays_once_it_is_ready(self, run_in_page, cards):
+        played = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            """
+            tap(".synSide"); var waiting = played.length;
+            ready("weak", "other.mp3"); ready("tough", "_omnia_tts_tough.mp3");
+            ready("tough", "again.mp3"); out.push([waiting, played]);
+            """,
+            reply="{ file: '', making: true }",
+        )
+
+        assert played == [0, ["_omnia_tts_tough.mp3"]]
+
+    def test_only_the_last_word_asked_for_plays(self, run_in_page, cards):
+        played = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            """
+            tap(".synSide", 0); tap(".antSide", 0);
+            ready("tough", "tough.mp3"); ready("weak", "weak.mp3"); out.push(played);
+            """,
+            reply="{ file: '', making: true }",
+        )
+
+        assert played == ["weak.mp3"]
+
+    @pytest.mark.parametrize("answer", ["null", "false"])
+    def test_without_omnia_the_file_itself_plays(self, run_in_page, cards, answer):
+        played = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'tap(".synSide", 1); out.push(played);',
+            reply=answer,
+        )
+
+        assert played == ["_omnia_tts_hang_in_there.mp3"]
+
+    def test_an_app_without_pycmd_plays_the_file_itself(self, run_in_page, cards):
+        played = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'pycmd = undefined; tap(".synSide", 0); out.push(played);',
+        )
+
+        assert played == ["_omnia_tts_tough.mp3"]
+
+
+class TestAWordsSoundHasOneName:
+    """The cards name a word's file exactly as Omnia does (``WordSoundName``)."""
+
+    _WORDS = (
+        "Tough",
+        "  hang  in there ",
+        "bête noire",
+        "e\u0302lan",
+        "Dũng cảm",
+        'either/or: a [b] <c> "d" e? f* g^ h\\\\i |j',
+        "two's company, three's a crowd",
+        "catch-22",
+        "ộ" * 80,
+        "a" * 200,
+        "???",
+        "",
+    )
+
+    @pytest.mark.parametrize("card", ["word2mean", "mean2word", "wordweb"])
+    def test_the_same_name_as_omnias(self, run_in_page, cards, card):
+        (names,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            PageScript.side(cards[card][1].render(_FIELDS)),
+            f"out.push({json.dumps(self._WORDS)}.map(omniaSoundName));",
+        )
+
+        assert names == [WordSoundName(word).file_name for word in self._WORDS]

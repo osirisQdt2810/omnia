@@ -1166,6 +1166,12 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-isrc-example { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-muted); overflow-wrap: anywhere; }
 .omnia-isrc-example[hidden] { display: none; }
 .omnia-isrc-add { align-self: flex-start; }
+/* What its "Hide" cannot hide yet (04-template-marks.js). */
+.omnia-marks { display: flex; flex-direction: column; gap: 4px; }
+.omnia-marks[hidden] { display: none; }
+.omnia-marks-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.omnia-marks-words { min-width: 0; font-size: var(--t-help); color: var(--warn); overflow-wrap: anywhere; }
+.omnia-marks-btn { width: auto; height: 26px; padding: 0 10px; font-size: var(--t-help); }
 
 /* -- a setting per note type: the note types beside the open one's own form ------------ */
 .omnia-map { display: flex; gap: 12px; align-items: flex-start; }

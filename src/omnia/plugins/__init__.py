@@ -36,6 +36,7 @@ from omnia.plugins.samples.library import SampleLibraryFacility
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility
+from omnia.plugins.reviewing.word_sound import WordSoundFacility
 from omnia.plugins.reviewing.memory_stage import MemoryStagePlugin
 
 # isort: on

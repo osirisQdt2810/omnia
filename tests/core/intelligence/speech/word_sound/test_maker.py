@@ -1,0 +1,90 @@
+"""A word's sound: found in the media folder, else made once under its name."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
+from omnia.core.intelligence.speech.word_sound import WordSounds
+from tests.core.intelligence.speech.word_sound.fakes import (
+    FakeSoundBridge,
+    FakeSoundHub,
+)
+
+
+class _Rig:
+    def __init__(self, tmp_path: Path) -> None:
+        self.hub = FakeSoundHub()
+        self.bridge = FakeSoundBridge(tmp_path / "collection.media")
+        self.sounds = WordSounds(lambda: self.hub, self.bridge)
+        self.heard: list = []
+
+    def get(self, text: str, language: str = "en", *, make: bool = True) -> None:
+        self.sounds.get(text, language, self.heard.append, make=make)
+
+
+@pytest.fixture
+def rig(tmp_path) -> _Rig:
+    return _Rig(tmp_path)
+
+
+class TestWordSounds:
+    def test_a_kept_file_is_found_and_nothing_is_made(self, rig):
+        kept = rig.bridge.media / "_omnia_tts_medley.mp3"
+        kept.write_bytes(b"ID3mine")
+
+        rig.get("Medley")
+
+        assert rig.sounds.find(" medley ") == kept and rig.heard == [kept]
+        assert rig.bridge.deferred == []
+
+    def test_a_missing_one_is_made_under_its_name(self, rig):
+        assert rig.sounds.find("ice cream") is None
+        rig.get("ice cream")
+        assert rig.heard == []
+
+        rig.bridge.run_deferred()
+
+        made = rig.bridge.media / "_omnia_tts_ice_cream.mp3"
+        assert rig.heard == [made] and made.read_bytes() == b"ID3ice cream"
+        assert rig.hub.spoken == [("ice cream", "en", None, 1.0)]
+
+    def test_two_asking_for_one_file_share_one_making(self, rig):
+        rig.get("Medley")
+        rig.get("medley")
+        assert len(rig.bridge.deferred) == 1
+
+        rig.bridge.run_deferred()
+
+        assert len(rig.hub.spoken) == 1 and rig.heard[0] == rig.heard[1]
+
+    def test_a_failure_answers_none_and_the_next_ask_tries_again(self, rig):
+        rig.hub.fail = True
+        rig.get("medley")
+        rig.bridge.run_deferred()
+        rig.hub.fail = False
+        rig.get("medley")
+        rig.bridge.run_deferred()
+
+        assert rig.heard[0] is None and rig.heard[1].is_file()
+
+    def test_auto_detect_speaks_in_the_languages_voice(self, rig):
+        rig.hub.choice = AIChoice(voice=AUTO_VOICES)
+        rig.hub.auto["vi"] = ("edge_tts", "vi-VN-HoaiMyNeural")
+
+        rig.get("dũng cảm", "vi")
+        rig.bridge.run_deferred()
+
+        assert rig.hub.built[0]["provider"] == "edge_tts"
+        assert rig.hub.spoken[0][1:3] == ("vi", "vi-VN-HoaiMyNeural")
+
+    def test_no_making_no_name_or_no_collection_is_none(self, rig):
+        rig.get("medley", make=False)
+        rig.get("[?]")
+        rig.bridge.closed = True
+        rig.get("medley")
+
+        assert rig.heard == [None, None, None] and rig.bridge.deferred == []
+        assert rig.sounds.find("medley") is None

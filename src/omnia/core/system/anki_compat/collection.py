@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import random
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Optional
@@ -104,6 +105,34 @@ def note_type_template_sources(
         (t["name"], str(t.get("qfmt", "") or ""), str(t.get("afmt", "") or ""))
         for t in model["tmpls"]
     ]
+
+
+def set_template_backs(col: Any, note_type: str, backs: Mapping[str, str]) -> Any:
+    """Replace the back source of ``note_type``'s card templates, by template name.
+
+    Only the text changes: no template is added, removed or moved, so the collection's schema
+    does not (no full sync), and Anki keeps the save as one undo step. Saved from a copy, so a
+    save that fails leaves the note type in memory as it was.
+
+    Args:
+        col: The collection (inside a ``CollectionOp``).
+        backs: ``{template name: new back source}``.
+
+    Returns:
+        The ``OpChanges``; an empty one, with nothing saved, when nothing differs.
+    """
+    model = copy.deepcopy(col.models.by_name(note_type))
+    changed = False
+    for template in model["tmpls"] if model is not None else ():
+        back = backs.get(str(template["name"]))
+        if back is not None and back != template["afmt"]:
+            template["afmt"] = back
+            changed = True
+    if not changed:
+        from anki.collection import OpChanges
+
+        return OpChanges()
+    return col.models.update_dict(model)
 
 
 def note_type_is_cloze(note_type: str, col: Optional[Any] = None) -> bool:

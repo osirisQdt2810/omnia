@@ -590,9 +590,14 @@ thúc bằng thêm một từ nói thành tiếng.
    liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
    tick (**3** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
    mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ
-   tiếp theo cũng hiện lại chúng. Card template đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"`
-   (tên của field), như mẫu AnkiVocabulary làm cho Synonyms và Antonyms; field không có ô được đánh
-   dấu thì vẫn hiện.
+   tiếp theo cũng hiện lại chúng.
+   Tính năng này dùng được cho mọi note type có card template đánh dấu ô của field. Mẫu AnkiVocabulary
+   đã đánh dấu sẵn: Synonyms ẩn cùng dòng ≈ trên thẻ, Antonyms ẩn cùng dòng ≠. Với note type khác, field
+   đã chọn mà chưa có dấu sẽ báo *Synonyms chưa được đánh dấu trong card template nên vẫn hiện*: bấm
+   **Đánh dấu trong template**, rồi **Đánh dấu**. Chỉ có dấu được thêm vào template mặt sau, và *Edit →
+   Undo* của Anki hoàn tác được. Nếu dòng đó nói *chỉ có thể tự đánh dấu bằng tay*, hãy đặt
+   `data-omnia-field="Synonyms"` (tên của field) lên phần tử bao quanh nó trong cửa sổ **Cards…** của
+   Anki. Thứ khác làm lộ field có thể mang `data-omnia-field-also="Synonyms"`: nó ẩn và hiện cùng field.
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:

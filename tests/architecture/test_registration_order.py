@@ -18,6 +18,8 @@ Reordered so far: ``typed_accuracy`` became ``answer_grading`` (ADR-094), and mo
 alphabetical place at the top of the plugins.
 Renamed in place: ``word_mastery`` became ``memory_stage`` (ADR-131) and keeps its last slot,
 out of alphabetical order on purpose, so the activation and injection order did not move.
+Inserted in place: ``word_sound``, at its alphabetical place before that last slot (it injects
+nothing).
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ PINNED_FEATURES = [
     "smart_notes",
     "voice_answer",
     "word_lookup",
+    "word_sound",
     "memory_stage",
 ]
 PINNED_SAMPLE_FEATURES = ["thread_view", "study_path"]

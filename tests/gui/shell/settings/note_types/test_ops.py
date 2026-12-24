@@ -704,6 +704,73 @@ class TestItemSources:
             ]
         }
 
+    @pytest.fixture
+    def templates(self, monkeypatch):
+        """Vocab's templates, none marked; a collection op runs at once."""
+        written: list = []
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_template_sources",
+            lambda name, col=None: [
+                ("word2mean", "", "{{Synonyms}}"),
+                ("mean2word", "", "{{Synonyms}}"),
+            ],
+        )
+        monkeypatch.setattr(
+            anki_compat,
+            "run_collection_op",
+            lambda op, on_success, on_failure: on_success(op("col")),
+        )
+        monkeypatch.setattr(
+            anki_compat,
+            "set_template_backs",
+            lambda col, name, backs: written.append((name, sorted(backs))),
+        )
+        return written
+
+    def test_item_marks_looks_at_the_scopes_cards(
+        self, window, sources_plugin, tmp_path, templates
+    ):
+        def cards(**scope):
+            out = _ask(
+                window,
+                tmp_path,
+                "item-marks",
+                key="move_on",
+                fields=["Synonyms", 3],
+                **scope,
+            )
+            return out["cards"], out["fields"][0]["markable"]
+
+        assert cards(card="mean2word") == (1, ["mean2word"])
+        assert cards() == (2, ["word2mean", "mean2word"])
+
+        # A card with settings of its own does not follow its note type's.
+        _ask(window, tmp_path, "save", card="mean2word", values={})
+        assert cards() == (1, ["word2mean"])
+
+    def test_item_mark_writes_only_the_agreed_cards_of_the_scope_and_tells_the_page(
+        self, window, sources_plugin, tmp_path, templates, monkeypatch
+    ):
+        ran: list = []
+        monkeypatch.setattr(window, "eval_js", ran.append)
+
+        out = _ask(
+            window,
+            tmp_path,
+            "item-mark",
+            key="move_on",
+            field="Synonyms",
+            card="word2mean",
+            cards=["word2mean", "mean2word"],
+        )
+
+        assert out == {"ok": True}
+        assert templates == [("Vocab", ["word2mean"])]
+        [js] = ran
+        assert js.startswith("window.omniaSettings.templateMarked({")
+        assert '"cards": ["word2mean"]' in js and '"field": "Synonyms"' in js
+
     def test_an_unknown_key_or_one_of_another_kind_is_refused(
         self, window, sources_plugin, tmp_path
     ):

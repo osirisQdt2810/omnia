@@ -22,7 +22,12 @@ several actions (``data["action"]``):
 - ``item-rule``: one rule of an ``item_sources`` setting (``data["key"]``) checked on the note
   type's notes, a Python one stored once it passes (:meth:`ItemSourceOps.check`);
 - ``item-preview``: the items each of that setting's sources on screen (``data["sources"]``)
-  reads from one note (:meth:`ItemSourceOps.preview`).
+  reads from one note (:meth:`ItemSourceOps.preview`);
+- ``item-marks``: which of ``data["fields"]`` the scope's cards show with no mark in their
+  template, for that setting's "Hide" (:meth:`TemplateMarkOps.missing`);
+- ``item-mark``: mark ``data["field"]`` in the back of the cards ``data["cards"]`` (those of the
+  scope only); answers at once, and tells the page when it is done
+  (``templateMarked``).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
 answered by voice) is not opened, rendered, saved or switched on: the page is told why
@@ -37,6 +42,7 @@ saved as it changes: note-type mode saves on Save (ADR-090).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
@@ -60,6 +66,7 @@ from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 from omnia.gui.shell.settings.note_types.item_sources import ItemSourceOps
 from omnia.gui.shell.settings.note_types.listing import NoteTypeCards, NoteTypeListing
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
+from omnia.gui.shell.settings.note_types.template_marks import TemplateMarkOps
 
 if TYPE_CHECKING:
     from omnia.core.components.config.fields import ConfigField
@@ -85,6 +92,7 @@ class NoteTypeOps:
     ) -> None:
         self._window = window
         self._items = item_sources or ItemSourceOps(_user_files)
+        self._marks = TemplateMarkOps()
 
     def answer(self, data: dict[str, Any]) -> dict[str, Any]:
         """Answer one ``note-type`` message (see the module docstring for its actions)."""
@@ -123,8 +131,8 @@ class NoteTypeOps:
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
-        if action in ("item-rule", "item-preview"):
-            return self._item_source(plugin, action, note_type_id, data)
+        if action in ("item-rule", "item-preview", "item-marks", "item-mark"):
+            return self._item_source(plugin, action, Scope(note_type_id, card), data)
         if action == "targets":
             return {"targets": self._listing(plugin).targets(note_type_id, card)}
         if action == "copy":
@@ -203,9 +211,10 @@ class NoteTypeOps:
         return ""
 
     def _item_source(
-        self, plugin: Component, action: str, note_type_id: str, data: dict[str, Any]
+        self, plugin: Component, action: str, scope: Scope, data: dict[str, Any]
     ) -> dict[str, Any]:
-        """Check one rule of the ``item_sources`` setting ``data["key"]``, or preview it."""
+        """Check one rule of the ``item_sources`` setting ``data["key"]``, preview it, or read
+        or write the template marks its "Hide" needs."""
         field = self._item_fields(plugin).get(str(data.get("key", "")))
         if field is None:
             return {
@@ -214,10 +223,45 @@ class NoteTypeOps:
                     "Cài đặt này không còn nữa.",
                 )
             }
-        name = self._listing(plugin).name_of(note_type_id)
+        name = self._listing(plugin).name_of(scope.note_type_id)
         if action == "item-rule":
             return self._items.check(field, name, data)
-        return self._items.preview(field, name, data)
+        if action == "item-preview":
+            return self._items.preview(field, name, data)
+        cards = self._covered(plugin, scope)
+        if action == "item-marks":
+            return self._marks.missing(name, cards, _texts(data.get("fields")))
+        agreed = _texts(data.get("cards"))
+        marked = str(data.get("field", ""))
+
+        def told(result: dict[str, Any]) -> None:
+            done = {
+                "id": plugin.id,
+                "noteType": scope.note_type_id,
+                "card": scope.card,
+                "key": field.key,
+                "field": marked,
+                **result,
+            }
+            self._window.eval_js(
+                f"window.omniaSettings.templateMarked({json.dumps(done)});"
+            )
+
+        self._marks.mark(name, [c for c in cards if c in agreed], marked, told)
+        return {"ok": True}
+
+    def _covered(self, plugin: Component, scope: Scope) -> list[str]:
+        """The card templates ``scope``'s settings run on: its card; for a note type, those with
+        no settings of their own that no other feature asks itself."""
+        if scope.card:
+            return [scope.card]
+        overrides = self._overrides(plugin)
+        return [
+            card
+            for card in self._listing(plugin).templates_of(scope.note_type_id)
+            if not overrides.has(scope.note_type_id, card)
+            and not self._taken(plugin, scope.note_type_id, card)
+        ]
 
     def _item_fields(self, plugin: Component) -> dict[str, ConfigField]:
         """The feature's ``item_sources`` fields, by key."""
@@ -627,6 +671,11 @@ class NoteTypeOps:
             (note_type_id, name, choices.templates_of(name))
             for note_type_id, name in pairs
         ]
+
+
+def _texts(posted: Any) -> list[str]:
+    """The strings of a posted list."""
+    return [x for x in posted if isinstance(x, str)] if isinstance(posted, list) else []
 
 
 def _user_files() -> Path:

@@ -28,6 +28,9 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     VerdictClips,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
+from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
+    QuestionAudioGate,
+)
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
     AFTER_CLIP_MS,
@@ -147,13 +150,18 @@ class _Rig:
     card's first spoken answer to "brave" heard (None: not answered by voice)."""
 
     def __init__(
-        self, *, said: str = "", first: Optional[str] = None, **values: Any
+        self,
+        *,
+        said: str = "",
+        first: Optional[str] = None,
+        gate: Any = None,
+        **values: Any,
     ) -> None:
         values = {"done_enabled": True, **values}
         settings = VoiceAnswerSettings(**values)
         self.timeline: list = []
         self.now = 1000.0
-        self.gate = FakeGate()
+        self.gate = gate or FakeGate()
         self.bridge = _Bridge(self.gate, self.timeline)
         self.bridge.card = FakeCard(
             fields={
@@ -289,6 +297,34 @@ class TestAskAndWhileTheAudioPlays:
 
         # The bar waits for an item over the audio, as today; the prompt follows its end.
         assert rig.done.phase == TYPING and rig.bridge.played == []
+
+
+class TestASoundPlayedMidListen:
+    """A word's 🔊 on the back, played while the microphone is open, never becomes a take: the
+    listen is dropped and starts again after the clip, through the real audio gate."""
+
+    @pytest.mark.parametrize("speaking", [False, True])
+    @pytest.mark.parametrize("action", ["items", "say it again"])
+    def test_the_listen_is_dropped_and_starts_again(self, action, speaking):
+        again = action == "say it again"
+        rig = _Rig(
+            first="clown" if again else None,
+            gate=QuestionAudioGate(still_playing=lambda: False),
+            say_again_when_wrong=again,
+            say_again_overlap=False,
+        )
+        rig.show_answer()
+        assert rig.run()[-1] == ("listen",)
+        if speaking:
+            rig.listener.emit(SPEECH_STARTED, 300)
+
+        rig.gate.media_busy()
+        assert rig.done.phase == WAITING and not rig.listener.listening
+        rig.listener.emit(TURN_ENDED, 900)  # late: of the listen that was dropped
+
+        rig.gate.media_idle()
+        assert rig.run()[-1] == ("listen",)
+        assert rig.stt.calls == [] and rig.bridge.default_answers == 0
 
 
 class TestAskForAnItemAloud:

@@ -600,9 +600,16 @@ said aloud.
    again*), each listed field's box on the card folds into a small *Show Synonyms* button. The boxes
    open by themselves after the seconds set beside the tick (**3** *s to recall them*, from 1 to
    60)<!-- setting: voice_answer.done_hide_seconds --> and stay open; click a button to look sooner.
-   A right item, the answer given after the last try, or the next card shows them too. The card's
-   template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
-   AnkiVocabulary sample does for Synonyms and Antonyms; a field with no marked box stays shown.
+   A right item, the answer given after the last try, or the next card shows them too.
+
+   It works for any note type whose card template marks the field's box. The AnkiVocabulary sample is
+   marked already: Synonyms folds together with the ≈ line on the card, Antonyms with the ≠ line. For
+   another note type, a chosen field with no mark says *Synonyms is not marked in the card template, so
+   it stays shown*: press **Mark it in the template**, then **Mark it**. Only the mark is added to
+   the back's template, and Anki's *Edit → Undo* takes it back. If the line says the field *can only
+   be marked by hand*, put `data-omnia-field="Synonyms"` (the field's name) on the element around it in
+   Anki's **Cards…** window. Anything else that gives the field away can carry
+   `data-omnia-field-also="Synonyms"`: it hides and shows with the field.
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You

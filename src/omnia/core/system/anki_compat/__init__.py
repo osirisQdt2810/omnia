@@ -101,6 +101,7 @@ from omnia.core.system.anki_compat.collection import (
     note_type_typed_template_names,
     random_note_of_type,
     selected_deck_id,
+    set_template_backs,
     update_note,
     update_notes,
 )
@@ -308,6 +309,7 @@ __all__ = [
     "selected_deck_id",
     "set_card_custom_data",
     "set_mpv_speed",
+    "set_template_backs",
     "shortcut_already_taken",
     "show_card_side",
     "show_tooltip",

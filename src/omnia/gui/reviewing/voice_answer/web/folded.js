@@ -5,11 +5,14 @@
 //
 // FOLD runs each time the items step opens its bar (the typing bar, or listening for an item):
 // it finds, in #qa, each block the card template marks ``data-omnia-field="<field>"`` for a
-// listed field, hides it and puts a small button right before it ("Show <field>"); a click shows
-// that block for the rest of the card. Run again, it catches up with the page as it is now: a
-// block the template moved gets its button back beside it, a copy or a redrawn block folds too,
-// and a button whose block left the page goes. A block shown by a click stays shown; a template
-// with no marked block is not touched. UNFOLD shows every block again and takes the buttons away.
+// listed field, hides it and puts a small button right before it ("Show <field>"). Whatever else
+// gives the field away, marked ``data-omnia-field-also="<field>"`` (a follower), is hidden with
+// it, with no button of its own, whether or not the page has a block of that field. A click
+// shows every block and follower of that field for the rest of the card. Run again, it catches
+// up with the page as it is now: a block the template moved gets its button back beside it, a
+// copy or a redrawn block folds too (unless its field was shown by a click), and a button whose
+// block left the page goes. A template with no mark is not touched. UNFOLD shows everything
+// again and takes the buttons away.
 
 // ===FOLD===
 (function (spec) {
@@ -21,19 +24,46 @@
     (document.head || document.body).appendChild(style);
   }
   var root = document.getElementById("qa") || document.body;
-  Array.prototype.forEach.call(root.querySelectorAll(".omnia-folded-show"), function (button) {
-    var block = button._omniaBlock;
-    if (!block || !block.isConnected || !block.hasAttribute("data-omnia-folded")) {
+  // The fields a click showed, until UNFOLD.
+  var shown = root._omniaShown = root._omniaShown || {};
+  function has(names, name) {
+    return name !== null && Object.prototype.hasOwnProperty.call(names, name);
+  }
+  function each(selector, run) {
+    Array.prototype.forEach.call(root.querySelectorAll(selector), run);
+  }
+  function drop(button) {
+    if (button.parentNode) {
       button.parentNode.removeChild(button);
     }
-  });
-  Array.prototype.forEach.call(root.querySelectorAll("[data-omnia-field]"), function (block) {
+  }
+  // Hidden while it is a listed field's block or follower, and no field of its was shown.
+  function fold(node) {
+    var block = node.getAttribute("data-omnia-field");
+    var also = node.getAttribute("data-omnia-field-also");
+    if ((has(spec.labels, block) || has(spec.labels, also)) &&
+        !has(shown, block) && !has(shown, also)) {
+      node.setAttribute("data-omnia-folded", "");
+    } else {
+      node.removeAttribute("data-omnia-folded");
+    }
+  }
+  function draw() {
+    each("[data-omnia-field]", fold);
+    each("[data-omnia-field-also]", fold);
+    each(".omnia-folded-show", function (button) {
+      var block = button._omniaBlock;
+      if (!block || !block.isConnected || !block.hasAttribute("data-omnia-folded")) {
+        drop(button);
+      }
+    });
+  }
+  draw();
+  each("[data-omnia-field]", function (block) {
     var name = block.getAttribute("data-omnia-field");
-    if (!Object.prototype.hasOwnProperty.call(spec.labels, name) ||
-        block.hasAttribute("data-omnia-shown")) {
+    if (!has(spec.labels, name) || !block.hasAttribute("data-omnia-folded")) {
       return;
     }
-    block.setAttribute("data-omnia-folded", "");
     var button = block._omniaButton;
     if (!button || !button.isConnected) {
       button = document.createElement("button");
@@ -42,12 +72,8 @@
       button.textContent = spec.labels[name];
       button._omniaBlock = block;
       button.addEventListener("click", function () {
-        block.removeAttribute("data-omnia-folded");
-        block.setAttribute("data-omnia-shown", "");
-        block._omniaButton = null;
-        if (button.parentNode) {
-          button.parentNode.removeChild(button);
-        }
+        shown[name] = true;
+        draw();
       });
       block._omniaButton = button;
     }
@@ -60,13 +86,12 @@
 // ===UNFOLD===
 (function () {
   var root = document.getElementById("qa") || document.body;
+  root._omniaShown = null;
   Array.prototype.forEach.call(root.querySelectorAll(".omnia-folded-show"), function (button) {
     button.parentNode.removeChild(button);
   });
-  ["data-omnia-folded", "data-omnia-shown"].forEach(function (mark) {
-    Array.prototype.forEach.call(root.querySelectorAll("[" + mark + "]"), function (block) {
-      block.removeAttribute(mark);
-      block._omniaButton = null;
-    });
+  Array.prototype.forEach.call(root.querySelectorAll("[data-omnia-folded]"), function (node) {
+    node.removeAttribute("data-omnia-folded");
+    node._omniaButton = null;
   });
 })();

@@ -6267,3 +6267,30 @@ A listen is deaf at first. A Bluetooth headset sends exact zeros for up to about
 ### Alternatives considered
 - Keeping the replay but raising the level it needs: rejected, since a knock near the microphone is as loud as a word.
 - A pre-roll before the listen: rejected in ADR-139 for the same reason as now, the microphone would be open while nothing is asked.
+
+## ADR-142: One sound per word, asked for by the card; Hide works from marks in the template
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+A word's spoken clip was kept under two names: AnkiVocabulary's tool wrote `_ow-<slug>.mp3`, Voice Answer `_omnia_tts_<text>.mp3`, so the same word was made twice. Learners also wanted a speaker beside each word of a card's lists, whose words have no audio field. And "Hide" folded only boxes the template marks, which a learner with another note type had no way to find out, while a line that gives the same words away (the ≈ / ≠ row) stayed on show.
+
+### Decision
+- **One name.** `core/intelligence/speech/word_sound/` owns a word's sound: `WordSoundName` (`_omnia_tts_<text>.mp3`) and `WordSounds` (find the file, else make it with the default voice). Voice Answer, the AnkiVocabulary tool and the cards use it; a user tool may import it.
+- **The card asks, Omnia answers.** `word_sound` is a `SectionFacility` (no switch, no setting) with one op, `say`: `{text, lang}` in, `{file, making}` out, and the page event `omnia:word-sound` with `{text, file}` once a missing sound is made. The template draws the speaker and plays the file. Without Omnia the template plays the file by its name.
+- **Hide stays a template mark.** `data-omnia-field="<field>"` marks the box that folds. `data-omnia-field-also="<field>"` marks whatever else gives the field away: it goes and comes back with the box and has no button. The settings page names the chosen fields a template does not mark and, when asked, marks them.
+
+### Rationale
+A plugin serves every note type; what a card looks like belongs to its template. So Omnia offers an op and a mark, and knows no note type's layout.
+
+### Consequences
+- (+) A word is made once, whoever asks first; the file syncs with the media.
+- (+) Any template gets a speaker with one `pycmd`, and any note type can use Hide without editing HTML by hand.
+- (−) Files under the old `_ow-` name are not found any more: a collection that has them needs them renamed once, or its rule run again.
+- (−) The name rule exists twice, in Python and in the template's JavaScript; a test compares them.
+
+### Alternatives considered
+- Omnia adding speakers to every list it recognises: rejected, since it would have to know each note type's layout.
+- Looking up both names for ever: rejected, since two files for one word was the fault.
+- Finding the box of an unmarked field by its text: rejected, since a wrong guess hides the wrong part of a card.

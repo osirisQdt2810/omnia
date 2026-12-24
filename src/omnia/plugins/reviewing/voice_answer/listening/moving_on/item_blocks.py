@@ -6,12 +6,14 @@ the items step itself, in the same step as its bar (the typing bar, or listening
 never at the flip: while the verdict, its clip, the card's own audio and Say it again still run,
 everything on the back stays in view. Then each block the card template marks
 ``data-omnia-field="<field>"`` for a field the note has items in folds into a small "Show
-<field>" button, styled like the AnkiVocabulary card's Note button; a click shows that block.
+<field>" button, styled like the AnkiVocabulary card's Note button, and whatever else the
+template marks as giving the field away (``data-omnia-field-also="<field>"``, a follower) is
+hidden with it, with no button of its own; a click shows that field's blocks and followers.
 Each new bar of the step folds again, catching up with the page as it is then (a block the
-template moved, copied or redrew), a block shown by a click staying shown. The seconds set
+template moved, copied or redrew), a field shown by a click staying shown. The seconds set
 beside it (``done_hide_seconds``) after the step's first bar they all show by themselves, and
 stay shown for the rest of the card; a right item, the answer given after "Tries at most", or
-leaving the card shows them sooner. A template with no marked block shows everything, as before.
+leaving the card shows them sooner. A template with no mark shows everything, as before.
 The snippets are ``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
 
 Pure: no ``aqt``/``anki`` import.

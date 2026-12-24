@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.13.1",
+  "version": "1.14.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,19 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.14.0",
+      "en": [
+        "Each word in Synonyms, Antonyms, Word (family) and Phrasal Verb has a small speaker on the backs: tap it to hear the word. Omnia makes a sound that does not exist yet and keeps it.",
+        "A word has one sound file for all of Omnia, _omnia_tts_<word>.mp3, so the same word is not made twice.",
+        "Voice Answer's Hide also covers the ≈ / ≠ line, and can cover Word (family) and Phrasal Verb."
+      ],
+      "vi": [
+        "Ở mặt sau, mỗi từ trong Synonyms, Antonyms, Word (family) và Phrasal Verb có một loa nhỏ: bấm để nghe từ đó. Âm thanh nào chưa có, Omnia tạo ra và giữ lại.",
+        "Mỗi từ chỉ có một file âm thanh cho cả Omnia, _omnia_tts_<từ>.mp3, nên cùng một từ không bị tạo hai lần.",
+        "Ẩn của Voice Answer giờ ẩn cả dòng ≈ / ≠, và có thể ẩn Word (family) và Phrasal Verb."
+      ]
+    },
     {
       "version": "1.13.1",
       "en": [
@@ -805,6 +818,63 @@
     };
     /* ===== end of settings ===== */
 </script>
+<script>
+    /* A small speaker after a word (omniaSayIcon): a tap says the word. Omnia, when it is there, makes
+       a sound that does not exist yet and says when it is ready ("omnia:word-sound"); without Omnia the
+       file plays if the collection has it. The speaker is drawn by the styling, so it adds no text. */
+    window.omniaSaying = null;          /* the speaker waiting for its sound */
+    function omniaSayPlay(btn, file){
+        var p = document.getElementById("dynPlayer");
+        window.omniaSaying = null;
+        btn.classList.remove("making");
+        if (!file || !p) return;
+        p.onended = null;
+        btn.setAttribute("data-file", file);
+        playNoTag(btn);
+    }
+    function omniaSay(btn, word){
+        var file = omniaSoundName(word), old = window.omniaSaying;
+        if (old) old.btn.classList.remove("making");
+        window.omniaSaying = null;
+        if (typeof pycmd !== "function") { omniaSayPlay(btn, file); return; }
+        var ask = { btn: btn, word: word };
+        window.omniaSaying = ask;
+        pycmd("omnia:" + JSON.stringify({ plugin: "word_sound", op: "say", data: { text: word, lang: "en" } }), function(got){
+            if (window.omniaSaying !== ask) return;       /* another word was asked for since */
+            if (!got || typeof got !== "object") { omniaSayPlay(btn, file); return; }
+            if (got.making) { btn.classList.add("making"); return; }
+            omniaSayPlay(btn, got.file);
+        });
+    }
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    function omniaPhrase(text){
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+                   .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
+    }
+    function omniaSayIcon(host, word){
+        if (!host || !word) return;
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.setAttribute("aria-label", "Listen: " + word);
+        btn.setAttribute("contenteditable", "false");
+        /* the box is editable in place: a tap on the speaker must not open it for editing */
+        btn.addEventListener("mousedown", function(e){ if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); } });
+        btn.addEventListener("click", function(e){
+            if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+            omniaSay(btn, word);
+        });
+        host.appendChild(btn);
+    }
+    if (!window.omniaSayReady) {
+        window.omniaSayReady = true;
+        window.addEventListener("omnia:word-sound", function(e){
+            var ask = window.omniaSaying, d = (e && e.detail) || {};
+            if (!ask || d.text !== ask.word) return;
+            if (ask.btn.isConnected === false) { window.omniaSaying = null; return; }   /* the card has gone */
+            omniaSayPlay(ask.btn, d.file);
+        });
+    }
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -829,8 +899,8 @@
         {{#Synonyms}}
         <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
-            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
+            <span class="wl wlSyn" data-omnia-field-also="Synonyms"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt" data-omnia-field-also="Antonyms"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-aud="syn" hidden></span>
             <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
@@ -838,7 +908,17 @@
 <script>
     /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
        antonym, later reviews draw from the note's lists, the closer words more often.
-       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+       A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
+    /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+    function omniaSoundName(word){
+        var name = String(word || "").toLowerCase().trim();
+        if (name.normalize) name = name.normalize("NFC");
+        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        var chars = Array.from(name);
+        while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
+        return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
+    }
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
@@ -945,7 +1025,7 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: omniaSoundName(word) };
     };
     /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
        list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
@@ -1081,7 +1161,7 @@
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox famSide" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
         {{/Word (family)}}
     </div>
 
@@ -1094,7 +1174,7 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         <div class="gapAfterVN"></div>
         <div class="noteLow noteRight">
@@ -1208,7 +1288,7 @@
                 if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
             }
             var w = tr.insertCell(); w.className = "w";
-            bold(w, row.entry.word);
+            bold(w, row.entry.word); omniaSayIcon(w, row.entry.word);
             if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
             var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
         });
@@ -1223,6 +1303,7 @@
             var tr = table.insertRow(), parts = splitColon(text);
             if (!parts) { plainRow(tr, text, 2); return; }
             var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            omniaSayIcon(w, omniaPhrase(parts[0]));
             var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
         });
         put(box, table);
@@ -1573,17 +1654,20 @@
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
             var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+            if (text) rows.push({ li: li, text: text, item: omniaRelParse(text) });
         });
         /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
-        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) {
+            rows.forEach(function(r){ if (r.item) omniaSayIcon(r.li, r.item.word); });
+            return;
+        }
         var table = document.createElement("table");
         table.className = "synTable";
         rows.forEach(function(row){
             var text = row.text, item = row.item, tr = table.insertRow();
             if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b); omniaSayIcon(w, item.word);
             if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
                 ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
@@ -1801,6 +1885,63 @@
     };
     /* ===== end of settings ===== */
 </script>
+<script>
+    /* A small speaker after a word (omniaSayIcon): a tap says the word. Omnia, when it is there, makes
+       a sound that does not exist yet and says when it is ready ("omnia:word-sound"); without Omnia the
+       file plays if the collection has it. The speaker is drawn by the styling, so it adds no text. */
+    window.omniaSaying = null;          /* the speaker waiting for its sound */
+    function omniaSayPlay(btn, file){
+        var p = document.getElementById("dynPlayer");
+        window.omniaSaying = null;
+        btn.classList.remove("making");
+        if (!file || !p) return;
+        p.onended = null;
+        btn.setAttribute("data-file", file);
+        playNoTag(btn);
+    }
+    function omniaSay(btn, word){
+        var file = omniaSoundName(word), old = window.omniaSaying;
+        if (old) old.btn.classList.remove("making");
+        window.omniaSaying = null;
+        if (typeof pycmd !== "function") { omniaSayPlay(btn, file); return; }
+        var ask = { btn: btn, word: word };
+        window.omniaSaying = ask;
+        pycmd("omnia:" + JSON.stringify({ plugin: "word_sound", op: "say", data: { text: word, lang: "en" } }), function(got){
+            if (window.omniaSaying !== ask) return;       /* another word was asked for since */
+            if (!got || typeof got !== "object") { omniaSayPlay(btn, file); return; }
+            if (got.making) { btn.classList.add("making"); return; }
+            omniaSayPlay(btn, got.file);
+        });
+    }
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    function omniaPhrase(text){
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+                   .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
+    }
+    function omniaSayIcon(host, word){
+        if (!host || !word) return;
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.setAttribute("aria-label", "Listen: " + word);
+        btn.setAttribute("contenteditable", "false");
+        /* the box is editable in place: a tap on the speaker must not open it for editing */
+        btn.addEventListener("mousedown", function(e){ if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); } });
+        btn.addEventListener("click", function(e){
+            if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+            omniaSay(btn, word);
+        });
+        host.appendChild(btn);
+    }
+    if (!window.omniaSayReady) {
+        window.omniaSayReady = true;
+        window.addEventListener("omnia:word-sound", function(e){
+            var ask = window.omniaSaying, d = (e && e.detail) || {};
+            if (!ask || d.text !== ask.word) return;
+            if (ask.btn.isConnected === false) { window.omniaSaying = null; return; }   /* the card has gone */
+            omniaSayPlay(ask.btn, d.file);
+        });
+    }
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -1825,8 +1966,8 @@
         {{#Synonyms}}
         <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
-            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
+            <span class="wl wlSyn" data-omnia-field-also="Synonyms"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt" data-omnia-field-also="Antonyms"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-aud="syn" hidden></span>
             <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
@@ -1834,7 +1975,17 @@
 <script>
     /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
        antonym, later reviews draw from the note's lists, the closer words more often.
-       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+       A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
+    /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+    function omniaSoundName(word){
+        var name = String(word || "").toLowerCase().trim();
+        if (name.normalize) name = name.normalize("NFC");
+        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        var chars = Array.from(name);
+        while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
+        return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
+    }
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
@@ -1941,7 +2092,7 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: omniaSoundName(word) };
     };
     /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
        list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
@@ -2060,7 +2211,7 @@
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox famSide" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
         {{/Word (family)}}
     </div>
 
@@ -2073,7 +2224,7 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         <div class="gapAfterVN"></div>
         <div class="noteLow noteRight">
@@ -2183,7 +2334,7 @@
                 if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
             }
             var w = tr.insertCell(); w.className = "w";
-            bold(w, row.entry.word);
+            bold(w, row.entry.word); omniaSayIcon(w, row.entry.word);
             if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
             var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
         });
@@ -2198,6 +2349,7 @@
             var tr = table.insertRow(), parts = splitColon(text);
             if (!parts) { plainRow(tr, text, 2); return; }
             var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            omniaSayIcon(w, omniaPhrase(parts[0]));
             var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
         });
         put(box, table);
@@ -2436,17 +2588,20 @@
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
             var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+            if (text) rows.push({ li: li, text: text, item: omniaRelParse(text) });
         });
         /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
-        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) {
+            rows.forEach(function(r){ if (r.item) omniaSayIcon(r.li, r.item.word); });
+            return;
+        }
         var table = document.createElement("table");
         table.className = "synTable";
         rows.forEach(function(row){
             var text = row.text, item = row.item, tr = table.insertRow();
             if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b); omniaSayIcon(w, item.word);
             if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
                 ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
@@ -2543,7 +2698,17 @@
 <script>
     /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
        antonym, later reviews draw from the note's lists, the closer words more often.
-       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+       A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
+    /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+    function omniaSoundName(word){
+        var name = String(word || "").toLowerCase().trim();
+        if (name.normalize) name = name.normalize("NFC");
+        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        var chars = Array.from(name);
+        while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
+        return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
+    }
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
@@ -2650,7 +2815,7 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: omniaSoundName(word) };
     };
     /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
        list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
@@ -3116,6 +3281,63 @@
     };
     /* ===== end of settings ===== */
 </script>
+<script>
+    /* A small speaker after a word (omniaSayIcon): a tap says the word. Omnia, when it is there, makes
+       a sound that does not exist yet and says when it is ready ("omnia:word-sound"); without Omnia the
+       file plays if the collection has it. The speaker is drawn by the styling, so it adds no text. */
+    window.omniaSaying = null;          /* the speaker waiting for its sound */
+    function omniaSayPlay(btn, file){
+        var p = document.getElementById("dynPlayer");
+        window.omniaSaying = null;
+        btn.classList.remove("making");
+        if (!file || !p) return;
+        p.onended = null;
+        btn.setAttribute("data-file", file);
+        playNoTag(btn);
+    }
+    function omniaSay(btn, word){
+        var file = omniaSoundName(word), old = window.omniaSaying;
+        if (old) old.btn.classList.remove("making");
+        window.omniaSaying = null;
+        if (typeof pycmd !== "function") { omniaSayPlay(btn, file); return; }
+        var ask = { btn: btn, word: word };
+        window.omniaSaying = ask;
+        pycmd("omnia:" + JSON.stringify({ plugin: "word_sound", op: "say", data: { text: word, lang: "en" } }), function(got){
+            if (window.omniaSaying !== ask) return;       /* another word was asked for since */
+            if (!got || typeof got !== "object") { omniaSayPlay(btn, file); return; }
+            if (got.making) { btn.classList.add("making"); return; }
+            omniaSayPlay(btn, got.file);
+        });
+    }
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    function omniaPhrase(text){
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+                   .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
+    }
+    function omniaSayIcon(host, word){
+        if (!host || !word) return;
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.setAttribute("aria-label", "Listen: " + word);
+        btn.setAttribute("contenteditable", "false");
+        /* the box is editable in place: a tap on the speaker must not open it for editing */
+        btn.addEventListener("mousedown", function(e){ if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); } });
+        btn.addEventListener("click", function(e){
+            if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+            omniaSay(btn, word);
+        });
+        host.appendChild(btn);
+    }
+    if (!window.omniaSayReady) {
+        window.omniaSayReady = true;
+        window.addEventListener("omnia:word-sound", function(e){
+            var ask = window.omniaSaying, d = (e && e.detail) || {};
+            if (!ask || d.text !== ask.word) return;
+            if (ask.btn.isConnected === false) { window.omniaSaying = null; return; }   /* the card has gone */
+            omniaSayPlay(ask.btn, d.file);
+        });
+    }
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -3262,11 +3484,11 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
         {{/Word (family)}}
         {{#Etymology}}
             <div class="gapAfterVN"></div>
@@ -3541,17 +3763,20 @@
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
             var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+            if (text) rows.push({ li: li, text: text, item: omniaRelParse(text) });
         });
         /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
-        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) {
+            rows.forEach(function(r){ if (r.item) omniaSayIcon(r.li, r.item.word); });
+            return;
+        }
         var table = document.createElement("table");
         table.className = "synTable";
         rows.forEach(function(row){
             var text = row.text, item = row.item, tr = table.insertRow();
             if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b); omniaSayIcon(w, item.word);
             if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
                 ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
@@ -3563,6 +3788,12 @@
         var list = box.querySelector("ul");
         if (list) list.replaceWith(table);
     });
+    /* Word family ("Label: word (IPA) (vi)") and Phrasal Verb ("phrase: meaning") stay lists here. */
+    function listed(li){ return (li.textContent || "").replace(/\s+/g, " ").trim(); }
+    document.querySelectorAll(".wfBox li").forEach(function(li){
+        omniaSayIcon(li, listed(li).replace(/^[A-Za-z]+( [A-Za-z]+)?:\s*/, "").split(/[(:,;]/)[0].trim());
+    });
+    document.querySelectorAll(".pvBox li").forEach(function(li){ omniaSayIcon(li, omniaPhrase(listed(li).split(":")[0])); });
 })();
 </script>
 
@@ -3570,7 +3801,17 @@
 <script>
     /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
        antonym, later reviews draw from the note's lists, the closer words more often.
-       A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
+       A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
+    /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+    function omniaSoundName(word){
+        var name = String(word || "").toLowerCase().trim();
+        if (name.normalize) name = name.normalize("NFC");
+        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        var chars = Array.from(name);
+        while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
+        return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
+    }
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
@@ -3677,7 +3918,7 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: omniaSoundName(word) };
     };
     /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
        list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
@@ -4560,6 +4801,11 @@ border-color: #82c4fd;
 /* IPA under the word in the explained tables; the narrow right column wraps its cells. A shade
    heavier than regular but under the word's bold: Arial has no 500 face, so a hairline stroke adds
    the weight. Night mode lifts it (≥ 9:1 on the dark boxes, still a little dimmer than the word). */
+.sayWord{ border: 0; background: none; padding: 0 2px; margin: 0 0 0 3px; font: inherit; font-size: 72%; line-height: 1; opacity: .55; cursor: pointer; vertical-align: middle; -webkit-text-stroke: 0; }
+.sayWord::before{ content: "\1F50A"; }
+.sayWord:hover{ opacity: 1; }
+.sayWord.making{ animation: sayMaking 1s ease-in-out infinite alternate; }
+@keyframes sayMaking{ from{ opacity: .2; } to{ opacity: .9; } }
 .synTable .ipaSmall{ display: block; font-weight: 500; -webkit-text-stroke: .2px currentColor; font-size: 93%; opacity: .75; white-space: nowrap; }
 .nightMode .synTable .ipaSmall{ opacity: .9; }
 .antSide .synTable td.w, .antSide .synTable td.v{ white-space: normal; }
@@ -5035,17 +5281,17 @@ def _field_value(fields, name):
 ### relation-audio-pack
 
 ```python
-# omnia-user-tool: {"prompt": "Tạo audio cho MỌI synonym / antonym của từ (mỗi từ một file dùng chung _ow-<từ>.mp3), để card wordweb và dòng ≈/≠ đọc được từ xoay vòng. Từ nào đã có file thì dùng lại."}
+# omnia-user-tool: {"prompt": "Tạo audio cho MỌI synonym / antonym của từ (mỗi từ một file dùng chung _omnia_tts_<từ>.mp3), để card wordweb và dòng ≈/≠ đọc được từ xoay vòng. Từ nào đã có file thì dùng lại."}
 from __future__ import annotations
 
 import hashlib
 import os
-import re
 from typing import ClassVar
 
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
+from omnia.core.intelligence.speech.word_sound import WordSoundName
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.intelligence.smart_notes.engine.lists import RelationList
 from omnia.plugins.intelligence.smart_notes.engine.tools import (
@@ -5059,7 +5305,7 @@ from omnia.plugins.intelligence.smart_notes.engine.tools import (
     register_tool,
 )
 
-# The same voices and file names the card templates and the one-off batch use.
+# The same voices the one-off batch used; the file name is the one all of Omnia uses.
 _VOICES = ["en-US-AndrewNeural", "en-US-BrianNeural", "en-US-EmmaNeural", "en-US-AvaNeural",
            "en-US-ChristopherNeural", "en-US-JennyNeural", "en-GB-RyanNeural", "en-GB-SoniaNeural"]
 
@@ -5073,11 +5319,11 @@ class RelationAudioPackParams(PersistedModel):
 
 @register_tool("user:relation-audio-pack")
 class RelationAudioPackTool(Tool):
-    """One shared audio file per synonym / antonym word (_ow-<word>.mp3), made once, reused by every note."""
+    """One shared audio file per synonym / antonym word (_omnia_tts_<word>.mp3), made once, reused by every note."""
 
     name: ClassVar[str] = "user:relation-audio-pack"
     label: ClassVar[str] = "Relation Audio Pack"
-    description: ClassVar[str] = "Shared _ow-<word>.mp3 files for every listed synonym / antonym."
+    description: ClassVar[str] = "Shared _omnia_tts_<word>.mp3 files for every listed synonym / antonym."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
     # It speaks through its own `provider` param, never the row's Provider/Model/Voice.
@@ -5108,10 +5354,9 @@ class RelationAudioPackTool(Tool):
         tts = ctx.providers.tts(provider=str(request.params.get("provider", "edge_tts") or "edge_tts"))
         made, files = 0, []
         for word in words:
-            slug = re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", word.lower()))
-            if not slug:
+            fname = WordSoundName(word).file_name
+            if not fname:
                 continue
-            fname = f"_ow-{slug}.mp3"
             files.append(fname)
             path = os.path.join(media, fname)
             if os.path.exists(path):

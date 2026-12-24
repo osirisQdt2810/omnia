@@ -388,6 +388,11 @@
         holder.insertBefore(group, lead || control.node);
       }
       extra[companion.key] = tick.read;
+      // A control that acts on its tick (a list of fields: what hiding them needs).
+      if (control.companion) {
+        control.companion(tick.read());
+        tick.node.addEventListener("change", function () { control.companion(tick.read()); });
+      }
       if (companion.unavailable) {
         group.setAttribute("data-unavailable", "");
         why = el("div", "omnia-field-status omnia-companion-why", companion.unavailable);
