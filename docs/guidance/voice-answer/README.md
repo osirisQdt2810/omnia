@@ -625,6 +625,37 @@ match** decides: a compound joined or apart (*well known*, *well-known*) and a s
 note whose fields are blank has no items: it listens for “done”. After **When the answer is
 wrong: say it again** runs out of tries, an item or *“next”* moves on.
 
+#### Say a second item: Round 2
+
+One card can ask for two things, one after the other: say a synonym, then an antonym, then the next
+card.
+
+1. **Switch it on.** On the note type's page, **On the answer**, open the **Round 2** tab beside
+   **Move on by voice** and turn on **Round 2: say one more item** (off by
+   default)<!-- setting: voice_answer.done2_enabled -->. It is greyed until **Say a word to move on** is on.
+2. **Add its fields.** In **Fields of round 2**, press **+ Add a field**, as you did for the first
+   round. For the example, keep only *Synonyms* on **Move on by voice** and add *Antonyms* here.
+3. **Choose when it follows.** **Go on to round 2** is *Always* (by
+   default)<!-- setting: voice_answer.done2_when -->: when the first round runs out of tries, the back
+   gives its answer and round 2 follows. *After a right item* moves the card on instead.
+4. **Set the rest as in the first round.** **Hide** with its seconds and **Hide with them**, **Tries at
+   most** (3 by default)<!-- setting: voice_answer.done2_tries --> and **“done” moves on too** (on by
+   default)<!-- setting: voice_answer.done2_word_too --> are round 2's own. How it listens and speaks
+   (Manual or Auto, the loudness, voice or keyboard, **Speak aloud with the items**) is one setting for
+   both rounds, on **Move on by voice**.
+
+Example: for *brave* you say *courageous*. The card stays and a line says *Round 2: one more item, from
+Antonyms*. You say *cowardly*: the next card.
+
+Good to know:
+
+- “done”, or a key, moves the card on at once in either round.
+- A note with nothing in the fields of one round skips that round.
+- With **Hide** ticked on both tabs, round 2's fields are hidden from the first round on, so the first
+  round never shows its answers. What you pick in **Hide with them** for a field listed in both rounds
+  hides with it in both.
+- An item you said in the first round does not count again in round 2, unless it is the only one there.
+
 #### Hear the items asked for and said back
 
 On a card whose note has items to say, a voice can speak too, so you can move on without looking

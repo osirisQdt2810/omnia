@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-24 — Voice Answer: Round 2, one more item before the next card
+
+- **What:** an optional second round of "Say a word to move on", from other fields, with its own tries, Hide, "Hide with them" and "done" switch, on a new "Round 2" sub-tab.
+- **Why:** to practise two things on one card, one after the other.
+- **Files:** `plugins/reviewing/voice_answer/cards/second_round/`, `listening/answer_side/plan.py`, `listening/moving_on/{reader,listener,item_blocks}.py`; ADR-143.
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer/listening/moving_on/test_listener_rounds.py`; in Anki, list Synonyms in round 1 and Antonyms in round 2, then say one of each.
+- **Notes / rollback:** off by default; the new keys are `done2_*`.
+
 ## 2026-12-24 — A speaker beside every listed word, one sound per word, Hide for any note type
 
 - **What:** (1) every word's sound is one file, `_omnia_tts_<text>.mp3`, found or made by `core/intelligence/speech/word_sound/`; the `_ow-` name is gone. (2) `word_sound`, an always-on facility: a card template asks for a word's sound (`say`) and plays it. (3) AnkiVocabulary 1.14.0 shows 🔊 beside each word of its Synonyms, Antonyms, Word (family) and Phrasal Verb lists. (4) Voice Answer's Hide works on any note type with nothing to do in the template: Omnia marks the listed fields itself and again when a template is replaced, and "Hide with them" picks what else hides with each field (AnkiVocabulary presets its ≈ / ≠ lines).

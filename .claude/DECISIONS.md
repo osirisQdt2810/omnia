@@ -6301,3 +6301,29 @@ A plugin serves every note type; what a card looks like belongs to its template.
 - A button that marks a field after a confirmation: tried first, rejected, since it asks a learner to know what a template mark is, and a template update silently lost the marks.
 - Marking the page as it is shown, not the template: rejected, since the page no longer says which text came from which field.
 - Finding the box of an unmarked field by its text: rejected, since a wrong guess hides the wrong part of a card.
+
+## ADR-143: A back may ask for items twice: round 2 is a second `DoneSetup`, asked for where the card would move on
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+"Say a word to move on" ends a card with one item said. Learners wanted a second one from other fields (a synonym, then an antonym) before the next card.
+
+### Decision
+- **A round is a `DoneSetup`.** `BackPlan.second` (`cards/second_round/`) is round 1's setup with round 2's own tries, "Hide" and "“done” moves on too". Everything else (mode, timings, voice or keyboard, speaking aloud) stays one setting for both, so it cannot differ between them.
+- **One question in the flow.** Where a take would move the card on, `BackListener` asks `BackReader.next_round(outcome)`. It says no after "done", with round 2 off or empty, or when the tries ran out and `done2_when` is `right`; then the card moves on as before.
+- **An empty round does not exist.** The reader drops it while the back is read, so a note with only round 2's items starts there.
+- **What round 2 hides is hidden from round 1 on**, and its seconds start with its own first listen.
+- **Settings.** `done2_*` keys on a sub-tab of their own; a row that means the same in both rounds is round 1's field copied with another key, tab and switch.
+
+### Rationale
+The flow (audio, prompt, listen, judge, say) is the same for both rounds, so only what is asked for changes.
+
+### Consequences
+- (+) Off, nothing changes: `next_round` always answers no.
+- (−) Two rounds, not N: a third would need a list of plans and a repeated set of keys.
+
+### Alternatives considered
+- A list of rounds in one setting: rejected, since the form has no list of groups, and two is what was asked for.
+- "done" in round 1 going on to round 2: rejected, since "done" would then stop meaning the next card.

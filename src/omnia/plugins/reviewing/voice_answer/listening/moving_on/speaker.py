@@ -90,9 +90,8 @@ class BackSpeaker:
         elif step.kind == PROMPT:
             self._aloud.prompt(step.text, ready)
         else:
-            self._aloud.item(
-                step.text, done.item_language, done.aloud.makes_sounds, ready
-            )
+            language = step.language or done.item_language
+            self._aloud.item(step.text, language, done.aloud.makes_sounds, ready)
 
     @staticmethod
     def result(outcome: Outcome, done: DoneSetup) -> str:

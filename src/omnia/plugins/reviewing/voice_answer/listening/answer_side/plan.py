@@ -14,7 +14,8 @@ judge of the first answer:
   the card after saying it right") stays for the next line; out of tries, the next line.
   Nothing heard is no wrong answer: nothing was said to say *again*;
 * otherwise, "Say a word to move on" (``done_enabled``) listens for "done", or any item of the
-  note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
+  note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), with round 2 one
+  more item after it (``cards.second_round``), and with that off
   too the card waits for a key or Auto Flip (:data:`WAIT`).
 
 Saying it again, and listening for "done", may each run while the back's own audio plays
@@ -36,6 +37,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.plugins.reviewing.voice_answer.cards.second_round.setup import SecondRound
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
     INCORRECT,
@@ -63,6 +65,7 @@ class BackPlan:
         stay: "Stay on the card after saying it right": a right try goes on to "Say a word to
             move on" (or the card waits); off, it moves the card on.
         done: How the back listens for "done", when it may.
+        second: Round 2, one more round of items after the first (None: off).
         again_overlap: Saying it again listens while the back's audio plays.
         done_overlap: Listening for "done" (or an item) runs while the back's audio plays.
     """
@@ -72,18 +75,21 @@ class BackPlan:
     tries: int = TRIES
     stay: bool = False
     done: DoneSetup = field(default_factory=DoneSetup)
+    second: Optional[SecondRound] = None
     again_overlap: bool = False
     done_overlap: bool = False
 
     @classmethod
     def of(cls, settings: Any) -> BackPlan:
         """The plan ``settings`` ask for (Voice Answer's, as one card reads them)."""
+        done = DoneSetup.of(settings)
         return cls(
             when_right=settings.move_on_when_right is True,
             say_again=settings.say_again_when_wrong is True,
             tries=max(0, int(settings.say_again_tries)),
             stay=settings.say_again_practise is True,
-            done=DoneSetup.of(settings),
+            done=done,
+            second=SecondRound.of(settings, done),
             again_overlap=settings.say_again_overlap is True,
             done_overlap=settings.done_overlap is True,
         )

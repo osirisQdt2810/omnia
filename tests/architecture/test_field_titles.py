@@ -30,6 +30,7 @@ CLEAR_AS_IS: dict[str, str] = {
         "the panel drawn on the back, named as the learner asked; its three tabs (Full, "
         "Compact, Off) say how much of it shows"
     ),
+    "VoiceAnswerSettings.done2_hide_items": "the same tick, on round 2's items",
     "VoiceAnswerSettings.done_hide_items": (
         "a tick on the row of the items it hides, read with its seconds: Hide 3 s to recall "
         "them"

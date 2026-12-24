@@ -16,10 +16,11 @@ and per card (``per_note_type=True``).
   ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
   goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
   greying the box).
-- "On the answer" is split into three sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
+- "On the answer" is split into four sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
   after it, saying it again: no ``subtab=``), "Move on by
-  voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud) and "Sounds"
+  voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud), "Round 2" (``subtab=ROUND_2``: one more round of items, declared in
+  ``cards.second_round``) and "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
@@ -66,6 +67,7 @@ ANSWER = "answer"
 #: the items' sounds. Dimmed while the switch their rows are about is off.
 YOUR_ANSWER = "your_answer"
 MOVE_ON = "move_on"
+ROUND_2 = "round_2"
 SOUNDS = "sounds"
 VIEWS = Views(
     {
@@ -79,6 +81,7 @@ VIEWS = Views(
                 Text("Move on by voice", "Qua thẻ bằng giọng nói"),
                 switch="done_enabled",
             ),
+            ROUND_2: SubTab(Text("Round 2", "Lượt 2"), switch="done2_enabled"),
             SOUNDS: SubTab(
                 # The items' audio, not the pronunciation check's phoneme mode ("Âm").
                 Text("Sounds", "Âm thanh"),  # i18n: keep

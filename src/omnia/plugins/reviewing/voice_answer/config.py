@@ -49,6 +49,9 @@ from omnia.plugins.reviewing.voice_answer.cards import (
 from omnia.plugins.reviewing.voice_answer.cards.item_marks import (
     hide_with,
 )
+from omnia.plugins.reviewing.voice_answer.cards.second_round import (
+    fields as second_round,
+)
 from omnia.plugins.reviewing.voice_answer.listening import input_fields
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as back_fields,
@@ -499,6 +502,16 @@ class VoiceAnswerSettings(PersistedModel):
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
+    # Round 2, one more round of items (ADR-143). New keys (ADR-010): an older build ignores
+    # them and moves on after the first.
+    done2_enabled: bool = second_round.ENABLED
+    done2_when: str = second_round.WHEN
+    done2_items: list[Any] = second_round.ITEMS
+    done2_hide_items: bool = second_round.HIDE_ITEMS
+    done2_hide_seconds: int = second_round.HIDE_SECONDS
+    done2_hide_with: dict[str, Any] = second_round.HIDE_WITH_ITEMS
+    done2_tries: int = second_round.TRIES
+    done2_word_too: bool = second_round.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
     done_aloud: bool = aloud_fields.ALOUD
     done_aloud_ask: bool = aloud_fields.ASK
@@ -895,7 +908,7 @@ class VoiceAnswerSettings(PersistedModel):
         return self.scoring_method == recognition_fields.BY_SOUNDS
 
     # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
-    @validator("done_items", pre=True)  # type: ignore[misc]
+    @validator("done_items", "done2_items", pre=True)  # type: ignore[misc]
     @classmethod
     def _keep_the_tables(cls, value: Any) -> list[Any]:
         """Only the tables of a stored list (anything else: none): a synced value of another
@@ -905,7 +918,7 @@ class VoiceAnswerSettings(PersistedModel):
         return [entry for entry in value if isinstance(entry, dict)]
 
     # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
-    @validator("done_hide_with", pre=True)  # type: ignore[misc]
+    @validator("done_hide_with", "done2_hide_with", pre=True)  # type: ignore[misc]
     @classmethod
     def _keep_the_blocks(cls, value: Any) -> dict[str, Any]:
         """Only the lists of block names of a stored table, for the same reason."""

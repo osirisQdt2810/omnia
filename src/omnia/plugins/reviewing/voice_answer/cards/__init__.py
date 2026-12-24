@@ -16,7 +16,8 @@
 Every field here may differ per note type and card (``per_note_type=True``; the shared Note
 types / cards button).
 
-Subpackage: ``item_marks`` (the fields "Hide" hides on the back, marked in the card templates).
+Subpackages: ``item_marks`` (the fields "Hide" hides on the back, marked in the card templates)
+and ``second_round`` (round 2 of saying a word to move on).
 
 Pure: no ``aqt``/``anki`` import, except ``item_marks.keeper``, which writes the marks.
 """

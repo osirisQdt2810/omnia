@@ -54,11 +54,13 @@ class Step:
         kind: :data:`PAUSE`, :data:`PROMPT` or :data:`ITEM`.
         ms: How long a pause lasts.
         text: The prompt's words, or the item.
+        language: The item's language (``""``: that of the items asked for now).
     """
 
     kind: str
     ms: int = 0
     text: str = ""
+    language: str = ""
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ class AloudSetup:
             Step(PAUSE, self.ask_pause_ms),
         )
 
-    def giving(self, item: str) -> tuple[Step, ...]:
+    def giving(self, item: str, language: str = "") -> tuple[Step, ...]:
         """The tries ran out: the pause, "The answer is", the pause, ``item``'s own sound and
         the pause (none: not said)."""
         if not self.says_result or not item:
@@ -134,15 +136,15 @@ class AloudSetup:
         return (
             Step(PAUSE, AROUND_ITEM_MS),
             Step(PROMPT, text=ANSWER_IS),
-            *self.after_item(item),
+            *self.after_item(item, language),
         )
 
-    def after_item(self, item: str) -> tuple[Step, ...]:
+    def after_item(self, item: str, language: str = "") -> tuple[Step, ...]:
         """After "Correct": the pause, ``item``'s own sound and the pause (none: not said)."""
         if not self.says_result or not item:
             return ()
         return (
             Step(PAUSE, AROUND_ITEM_MS),
-            Step(ITEM, text=item),
+            Step(ITEM, text=item, language=language),
             Step(PAUSE, AROUND_ITEM_MS),
         )
