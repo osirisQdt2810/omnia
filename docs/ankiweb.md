@@ -8,13 +8,12 @@ Open it from **Tools → Omnia**.
 
 ## 🎨 Samples: beautiful note types, ready to study
 
-![Four sample cards: AnkiVocabulary, IELTS Reading, Interview Prep and IELTS Speaking](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/samples.png)
+![Four sample cards: AnkiVocabulary, and IELTS Reading, Writing and Speaking](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/samples.png)
 
 Install one in a click. Fields, templates, styling, AI prompts and a study guide come with it, and an update never deletes your fields or notes.
 
 - **AnkiVocabulary**: a word from meaning to usage, with synonyms, word family, examples and audio.
-- **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. AI can estimate your Writing and Speaking band.
-- **Interview Prep**: learn a topic, practise saying it, then face a timed mock. Each step opens when the last one is solid.
+- **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. Exam cards open once the skill is solid, and AI can estimate your Writing and Speaking band.
 
 ## 🎤 Voice Answer: say it instead of typing it
 
@@ -43,6 +42,12 @@ Definitions, examples, translations, pictures and audio, written by the AI model
 
 Select a word in the browser or on the desktop: the **clippers** say whether you already have it and send it to Anki, where Smart Notes fills the rest. Select a sentence, and **Phrase Check** lists each mistake with its reason.
 
+## 💬 Omnia Assistant: just ask
+
+![The Assistant answering a question, with numbered sources](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/assistant.png)
+
+*"Which words do I keep forgetting?" "How do these two features work together?"* It reads Omnia's guides and, if you allow it, your decks and cards. Every answer shows its sources, and it never changes anything.
+
 ## 🧠 Memory Stages: cards that grow with your memory
 
 ![The same card as four options, then a hint, then a typing box](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/memory-stages.png)
@@ -51,19 +56,15 @@ A new card asks you to pick the answer, later to recall it from a hint, and at l
 
 ## 🎯 Grades you earned
 
-![Grade bands, a typed answer graded Good, and a late card kept close](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/grading.png)
+![Grade bands, a typed answer graded Good, a spoken one graded Hard, and a late card kept close](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/grading.png)
 
 Pressing *Good* out of habit makes you forget. Omnia sets the grade from what you really did.
 
-- **Answer Grading**: Again, Hard, Good or Easy from what you typed, picked or said. You set the bands.
+- **Typed or picked**: Answer Grading sets the grade from how much you got right and, for a choice, how fast.
+- **Spoken**: Voice Answer grades what you said, by the words or key phrases you covered, how soon you started and how much you hesitated.
+- **Your bands**: you decide what counts as Hard, Good or Easy.
 - **Overdue Guard**: one lucky *Good* on a card you left for weeks no longer sends it months away.
 - **Always explained**: a label shows the grade you are about to get, and why.
-
-## 💬 Omnia Assistant: just ask
-
-![The Assistant answering a question, with numbered sources](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/assistant.png)
-
-*"Which words do I keep forgetting?" "How do these two features work together?"* It reads Omnia's guides and, if you allow it, your decks and cards. Every answer shows its sources, and it never changes anything.
 
 ## 🔄 Sync: only the decks you choose
 
@@ -83,9 +84,9 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Overdue Guard**: Keeps a late card close until you prove you remember it.
 - **Grading Status**: Shows the grade a card is about to get, and the reason.
 - **Display Interval**: Shows when the card comes back, on the answer side.
-- **Study Path**: Opens practice and mock cards once their topic is learned, on a map.
+- **Study Path**: Opens practice and exam cards once their topic is learned, on a map.
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
-- **Conversation View**: Shows a whole interview around a card, and lets you practise it aloud.
+- **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
