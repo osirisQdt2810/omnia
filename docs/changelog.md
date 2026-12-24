@@ -1,5 +1,16 @@
 # What's new in Omnia
 
+## New in 0.7.0
+
+- **Ask the Assistant about the card you are reviewing.** Press 💬 in Anki's bottom bar, or
+  `Ctrl + Shift + E`: a panel opens beside the card. Pick a quick ask or type a question, select a
+  word to ask about it, and save the answer into a field. Auto Flip and Voice Answer wait meanwhile.
+- **Quick asks.** Write the questions you ask often once, with the note's own fields in them, and give
+  each a shortcut or a note type. An answer you already had shows at once.
+- **The Assistant knows the language you are studying.** Ask about a word, a nuance or a sentence;
+  what it says about Omnia, Anki and your decks still names its source.
+- **AnkiVocabulary 1.15** adds four: compare synonyms, compare antonyms, when natives use it, quiz me.
+
 ## New in 0.6.0
 
 - **Voice Answer, hands-free from front to back.** Say the answer again on the back, then say any

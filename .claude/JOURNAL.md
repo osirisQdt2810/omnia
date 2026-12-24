@@ -24,6 +24,17 @@ Format for each entry:
 
 ---
 
+## 2026-12-25 (Friday)
+
+### Done today
+- `feat/ask-about-card`: the Assistant answers about the language studied and the card on screen; reviewer keys and `ReadingPause` in core; quick asks and their editor; the 💬 panel with remembered answers and saving into a field; AnkiVocabulary 1.15.0.
+
+### Decisions made
+- ADR-146: own knowledge stated once and never cited; a shipped quick ask is added once; the panel is a facility.
+
+### Next up
+- Check the panel by hand in Anki (focus from the bar, the microphone, saving), screenshots for the guide, `assistant_eval` with a live model.
+
 ## 2026-12-18 (Friday)
 
 ### Done today

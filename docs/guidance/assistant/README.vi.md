@@ -2,8 +2,8 @@
 
 ## Cách dùng
 
-Trả lời câu hỏi của bạn về Omnia, Anki, các deck và các từ của bạn, và cho biết mỗi phần lấy từ đâu.
-Trước khi trả lời, nó tự tra cứu:
+Trả lời câu hỏi của bạn về Omnia, Anki, các deck, các từ của bạn và ngôn ngữ bạn đang học. Phần nào
+nói về Omnia, Anki và deck của bạn đều ghi rõ nguồn. Trước khi trả lời, nó tự tra cứu:
 
 - **Hướng dẫn của Omnia**: mỗi tính năng làm gì và các tính năng chạy cùng nhau ra sao.
 - **Code của Omnia**, và của [omnia-infer](../glossary/README.vi.md#omnia-infer) cùng các clipper, khi chỉ code mới nói chính xác một việc chạy
@@ -16,6 +16,8 @@ Trước khi trả lời, nó tự tra cứu:
   trong note của bạn và đọc các [field](../glossary/README.vi.md#field) của một note cùng lịch ôn của từng thẻ (đến hạn, [interval](../glossary/README.vi.md#interval),
   [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability), khả năng nhớ, số lần quên).
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
+- **Điều chính model biết về ngôn ngữ**: nghĩa, sắc thái và cách dùng của một từ, ngữ pháp, một câu.
+  Phần này không cần nguồn; một dòng dưới câu trả lời nhắc rằng nó có thể sai.
 
 Trong lúc tra cứu, một dòng mờ cho biết nó đang làm gì (*Đang tìm trong note của bạn: resilient…*). Nó
 chỉ đọc: không bao giờ thay đổi deck, thẻ, note hay cài đặt nào. Nó trả lời bằng ngôn ngữ bạn hỏi.
@@ -90,6 +92,36 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - Một cuộc hội thoại giữ cả những gì Trợ lý đã đọc từ note của bạn cho nó. Xóa cuộc đó để bỏ đi.
 - Đổi ngôn ngữ của Omnia giữa tiếng Anh và tiếng Việt vẫn giữ cuộc hội thoại đang mở.
 
+### Hỏi trong lúc ôn
+
+Hỏi về thẻ đang hiện mà không cần rời thẻ.
+
+1. **Mở bảng.** Nhấn **💬**, ngay sau Edit ở thanh dưới của Anki, hoặc `Ctrl + Shift + E`
+   (`⌘ + Shift + E` trên Mac). Dùng được ở cả hai mặt thẻ; nhấn lần nữa, hoặc **Esc**, để đóng. Kéo
+   mép bảng để đổi độ rộng.
+2. **Chọn một câu hỏi nhanh, hoặc nhập.** Câu hỏi nhanh là các nút ở trên cùng: bấm vào, hoặc nhấn số
+   của nó (**1** đến **9**). Hoặc nhập câu hỏi rồi nhấn **Enter**; micro có thể chép lời giúp bạn.
+3. **Bôi chọn một từ trước** để hỏi về từ đó: bôi chọn trên thẻ, nó hiện phía trên ô nhập ở **Đang
+   chọn**. Nó được gửi cùng câu hỏi kế tiếp.
+4. **Hỏi thêm.** "Ngắn gọn hơn", "thêm một ví dụ", "sao không dùng *tough*?": nó nhớ cuộc hội thoại
+   cho tới thẻ sau.
+5. **Giữ câu trả lời.** Bấm **Lưu vào field** bên dưới, chọn field, rồi **Thêm** (vào sau nội dung đang
+   có) hoặc **Thay thế**. Undo của Anki lấy lại nội dung cũ.
+
+- Khi bảng còn mở, Auto Flip và Voice Answer đều chờ.
+- Nó trả lời bằng ngôn ngữ Omnia đang hiển thị. Muốn ngôn ngữ khác, hãy nói trong câu hỏi.
+- Câu trả lời được nhớ trên máy tính này. Hỏi lại về một thẻ không đổi, nó hiện ngay kèm *Đã trả lời
+  trước đây*; **Hỏi lại** để hỏi model lần nữa.
+
+**Tự viết câu hỏi nhanh:** nút ⚡ ở đầu Trợ lý, hoặc ⚙ trong bảng.
+
+- **Câu hỏi** là điều được hỏi. **Chèn field…** đưa vào một field của note, như `{{Word}}`, hoặc
+  `{{Selection}}`: phần bạn bôi chọn trên thẻ.
+- **Hiện ở** giới hạn câu hỏi cho một note type, hoặc một thẻ của nó. Để trống thì có ở mọi thẻ.
+- **Phím tắt riêng (không bắt buộc)** mở bảng và hỏi luôn.
+- **Nút khi ôn thẻ** ẩn hoặc hiện nút 💬; **Mở hoặc đóng bảng** đặt phím cho bảng.
+- Một số mẫu thêm câu hỏi nhanh của riêng chúng. Câu nào bạn đã sửa hay xóa thì giữ nguyên như vậy.
+
 ### Hỏi bằng giọng nói
 
 1. **Bấm micro** cạnh ô nhập, rồi nói câu hỏi.
@@ -111,17 +143,24 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 ## Lưu ý
 
 - **Nó không bao giờ thay đổi gì:** không deck, thẻ, note hay cài đặt nào. Nó chỉ cho bạn chỗ để đổi.
-- **Phần không có nguồn bị bỏ đi.** *Những phần không có nguồn đã được bỏ đi* báo điều đó.
+- **Phần nói về Omnia, Anki hay deck của bạn mà không có nguồn thì bị bỏ đi.** *Những phần không có nguồn
+  đã được bỏ đi* báo điều đó. Điều model biết về ngôn ngữ thì được giữ, không cần nguồn.
 - **Bản nháp không khớp với nguồn thì không được hiển thị.** *Câu trả lời không khớp được với nguồn của nó*
   báo điều đó, kèm các mục nên đọc.
 - **Con số phải lấy từ nguồn.** Một phần nói "30 thẻ đến hạn" trong khi bộ sưu tập của bạn ghi 80
   sẽ bị bỏ, giống một phần không có nguồn.
-- **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
+- **Câu hỏi ngoài chủ đề bị từ chối** (tin tức, lập trình) trước khi hỏi model, nên không tốn gì. Trong
+  bảng mở trên một thẻ, câu hỏi về điều thẻ đó dạy đều được trả lời, dù là chủ đề nào.
 - **Nó chỉ đọc thẻ của bạn khi bật Đọc thẻ.** Khi đó các note nó tra cứu được gửi tới model bạn đã
   chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay đọc note của
   bạn nữa; deck và [template](../glossary/README.vi.md#card-template) vẫn cần **Bộ sưu tập**.
 - **Model không tự tra cứu được** (một số server chạy trên máy) thì trả lời một lần, từ hướng dẫn và
   những phần bộ sưu tập mà câu hỏi nhắc tới, như trước.
+- **Hỏi về một thẻ thì chữ trong note đó được gửi** tới model bạn đã chọn, kể cả khi tắt **Bộ sưu tập**
+  và **Đọc thẻ**: các field, phần bạn bôi chọn và câu hỏi. Note dài bị cắt bớt, và bảng báo điều đó.
+  Hình ảnh và âm thanh không được gửi.
+- **Bảng đóng khi sang thẻ sau**, và cuộc hội thoại trong đó không nằm trong **Lịch sử**.
+- **Nó không giấu đáp án.** Hỏi ở mặt trước, nó có thể nói ra điều ở mặt sau.
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ [endpoint](../glossary/README.vi.md#endpoint).
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
@@ -142,12 +181,16 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | *omnia-infer đang dừng — hãy bấm Khởi động lại …* | Bấm **Khởi động lại** trong *Cài đặt: AI* → **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**, hoặc chọn model khác bằng nút **Model**. |
 | *Không kết nối được tới model* | Không có mạng, key hết hạn, hoặc server bận. Thử lại sau. |
 | *… Model không viết câu trả lời* | Model đã dùng hết lượt trả lời để suy nghĩ. Hỏi lại, hoặc chọn model khác bằng nút **Model**. |
-| *Mình chỉ giúp được về Omnia và Anki* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
+| *Mình chỉ giúp được về Omnia, Anki và ngôn ngữ bạn đang học* với một câu hỏi thật về Omnia | Gọi tên tính năng ("trong Auto Flip, …") hoặc hỏi đầy đủ hơn. |
 | *Hướng dẫn của Omnia không nói về điều này* | Mở các mục được gợi ý bên dưới, hoặc hỏi về cài đặt của tính năng. |
 | *Câu trả lời không khớp được với nguồn của nó* | Hỏi lại, gọi tên từng tính năng. Hoặc mở các mục được gợi ý bên dưới. |
 | Nó không biết deck của bạn | Bật **Bộ sưu tập**, dưới ô câu hỏi, và gọi tên deck đúng như danh sách deck ghi. |
 | Nó không nói gì về nội dung một thẻ | Bật **Đọc thẻ**, dưới ô câu hỏi, và nhắc tên từ hoặc thẻ đó. |
-| *Mình chỉ giúp được về Omnia và Anki* sau "chào" hay "cảm ơn" | Câu đó dành cho câu hỏi về chủ đề khác. Lời chào chỉ nhận một câu chào ngắn; hãy hỏi tiếp câu của bạn. |
+| *Mình chỉ giúp được về Omnia, Anki và ngôn ngữ bạn đang học* sau "chào" hay "cảm ơn" | Câu đó dành cho câu hỏi về chủ đề khác. Lời chào chỉ nhận một câu chào ngắn; hãy hỏi tiếp câu của bạn. |
+| Không có 💬 ở thanh dưới | Bật **Nút khi ôn thẻ**: nút ⚡ ở đầu Trợ lý. |
+| Một câu hỏi nhanh bị mờ | Trỏ chuột vào nó: nó cần một field mà note type này không có, hoặc một từ được bôi chọn trên thẻ. |
+| Thiếu một câu hỏi nhanh | Xem mục **Hiện ở** của nó: có thể nó dành cho note type hay thẻ khác. |
+| Phím tắt mới không chạy | Nó có tác dụng từ lần mở ôn tiếp theo. |
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |
 | Micro không mở được | Cho Anki dùng micro trong phần quyền riêng tư của hệ thống. |
 | Câu hỏi nói ra bị chép sai | Nói gần micro hơn, và sửa chữ trước khi gửi. |
@@ -161,6 +204,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 ## Ở đâu
 
 - *Tools → Omnia* → nút bong bóng hội thoại cạnh Sync.
+- Khi đang ôn: nút 💬 sau Edit ở thanh dưới của Anki, hoặc `Ctrl + Shift + E`.
+- Các câu hỏi nhanh: nút ⚡ ở góc trên bên phải của Trợ lý.
 - Hướng dẫn này: **?**, ở góc trên bên phải của Trợ lý.
 - Các cuộc hội thoại của bạn: **Đánh dấu**, **Lịch sử** và **Cuộc hội thoại mới**, ở góc trên bên phải.
 - Model của nó: nút **Model**, dưới ô câu hỏi.

@@ -57,6 +57,8 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   *“done”* của Voice Answer, Auto Flip không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng
   lại. Nếu nó qua thẻ trước khi bạn kịp nói lại, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán
   tự động: chỉ tự lật* để mặt đáp án chỉ do giọng nói của bạn quyết định.
+- **Hỏi Trợ lý:** khi [bảng 💬](../assistant/README.vi.md) còn mở, thẻ không tự lật hay qua thẻ. Đóng bảng thì nó
+  đếm lại từ đầu.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
   (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.
 - **Bài kiểm tra riêng của template** (Learning Quiz, thẻ Order của Interview Speaking) không được
