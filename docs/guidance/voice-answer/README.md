@@ -70,6 +70,11 @@ You study a [speaking card](terms.md#speaking-card):
      99% is Good.
    - **Show the answer after transcribing** (under **After answering**) off lets you check your
      words before the card turns.
+   - **Answer panel** (under **Listening**: **On the answer**, then **Your answer**) sets how much
+     of this the back shows: **Full** (all of it, the default), **Compact** (only **You said:**
+     and *✓ Correct*, *✗ Not quite* or *No answer*; with **Ask the AI for feedback** on, **More**
+     opens the rest) or **Off** (nothing; the spoken verdict and the grade still work). A note
+     type or card can have its own.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
 7. **Check a misheard word.** Press the **🗣** in the bottom bar. It tells you
