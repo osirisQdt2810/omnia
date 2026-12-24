@@ -25,11 +25,11 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
 from dataclasses import replace
 from typing import Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candidates import (
@@ -37,6 +37,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candida
     AcousticVerdict,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.sound_gate import (
+    MIN_SIMILARITY,
     SoundGate,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
@@ -87,6 +88,19 @@ KEPT_BY_SOUNDS = Text(
     "the answer only {percent}% as well as what was heard ({needed}% needed).",
     "Nghe được: “{heard}” → Kiểm tra âm học: giữ “{heard}” Lý do: âm của bạn /{sounds}/ chỉ "
     "khớp với đáp án {percent}% so với những gì nghe được (cần {needed}%).",
+)
+#: The gate refused every candidate (:mod:`.sound_gate`): no ratio decided, the sounds did.
+TOO_FAR = Text(
+    "Heard: “{heard}” → Acoustic check: kept “{heard}” Reason: your sounds /{sounds}/ are too "
+    "far from the answer's /{expected}/.",
+    "Nghe được: “{heard}” → Kiểm tra âm học: giữ “{heard}” Lý do: âm của bạn /{sounds}/ quá xa "
+    "so với âm của đáp án /{expected}/.",
+)
+NOT_COMPARED = Text(
+    "Heard: “{heard}” → Acoustic check: kept “{heard}” Reason: the phoneme model could not read "
+    "your sounds or the answer's, so they were not compared.",
+    "Nghe được: “{heard}” → Kiểm tra âm học: giữ “{heard}” Lý do: model nghe âm không đọc được "
+    "âm của bạn hoặc của đáp án, nên không so được.",
 )
 TOO_OLD = Text(
     "Acoustic check by sounds needs omnia-infer 1.4 or newer on the phoneme model's endpoint, "
@@ -167,7 +181,9 @@ class AcousticCheck(RecognitionHint):
             "accepted" if verdict is not None else "kept what was heard",
         )
         if verdict is None:
-            return Hearing(heard, note=self._kept(KEPT, candidates, scores, heard))
+            rated = candidates.rated(scores)
+            best = max((ratio for ratio, _candidate in rated), default=None)
+            return Hearing(heard, note=self._kept(KEPT, heard, best))
         return Hearing(
             replace(heard, text=verdict.text),
             note=self._note(heard.text.strip(), verdict),
@@ -202,14 +218,12 @@ class AcousticCheck(RecognitionHint):
             return Hearing(heard)
         # Only a candidate the phonemes actually recognised can be: the mean per phoneme alone
         # lets a long answer forced onto silence pass for a short word (``SoundGate``).
-        scores = SoundGate().screen(scored.scores, scored.phonemes, scored.heard)
+        gate = SoundGate()
+        scores = gate.screen(scored.scores, scored.phonemes, scored.heard)
         verdict = candidates.judge(scores, self.card.accept_ratio)
         said = heard.text.strip()
         if verdict is None:
-            logger.info("voice_answer: by sounds, what was heard is kept")
-            note = self._kept(
-                KEPT_BY_SOUNDS, candidates, scores, heard, sounds=" ".join(scored.heard)
-            )
+            note = self._kept_by_sounds(gate, scored, candidates, heard)
             return Hearing(heard, note=note)
         logger.info("voice_answer: heard %r → %r by sounds", said, verdict.text)
         note = BY_SOUNDS.format(
@@ -224,20 +238,51 @@ class AcousticCheck(RecognitionHint):
             acceptance=Acceptance(said, verdict.ratio, verdict.phrases, by=SOUNDS),
         )
 
-    def _kept(
+    def _kept_by_sounds(
         self,
-        line: Text,
+        gate: SoundGate,
+        scored: ScoreSheet,
         candidates: AcousticCandidates,
-        scores: Sequence[float],
         heard: Transcript,
-        **words: str,
     ) -> Optional[Text]:
-        """Why what was heard stays: how well the audio fits the likeliest candidate next to
-        it, against the ratio it needed (None: nothing was rated)."""
-        rated = candidates.rated(scores)
+        """Why what was heard stays, by sounds, said and logged: the likeliest candidate the
+        gate let through fell short of the ratio, or, with none, the likeliest one's sounds are
+        too far from the take's (None: nothing was rated)."""
+        phonemes = dict(enumerate(scored.phonemes))
+        rated = [
+            (gate.fits(own, scored.heard), ratio, candidate.text, own)
+            for at, (ratio, candidate) in enumerate(candidates.rated(scored.scores), 1)
+            for own in (phonemes.get(at, ()),)
+        ]
         if not rated:
             return None
-        best = max(ratio for ratio, _candidate in rated)
+        fits, ratio, answer, own = max(rated, key=lambda each: each[:2])
+        sounds, expected = " ".join(scored.heard), " ".join(own)
+        logger.info(
+            "voice_answer: by sounds, %r is kept over %r: %s; ratio %.0f%% (%.0f%% needed), "
+            "sounds %.2f alike (%.2f needed), heard /%s/, the answer /%s/",
+            heard.text.strip(),
+            answer,
+            "too unlikely" if fits else "its sounds are too far",
+            ratio * 100,
+            self.card.accept_ratio * 100,
+            gate.similarity(own, scored.heard),
+            MIN_SIMILARITY,
+            sounds,
+            expected,
+        )
+        if fits:
+            return self._kept(KEPT_BY_SOUNDS, heard, ratio, sounds=sounds)
+        line = TOO_FAR if sounds and expected else NOT_COMPARED
+        return line.format(heard=heard.text.strip(), sounds=sounds, expected=expected)
+
+    def _kept(
+        self, line: Text, heard: Transcript, best: Optional[float], **words: str
+    ) -> Optional[Text]:
+        """Why what was heard stays: how well the audio fits the likeliest candidate next to
+        it (``best``), against the ratio it needed (None: nothing was rated)."""
+        if best is None:
+            return None
         return line.format(
             heard=heard.text.strip(),
             percent=round(min(best, 1.0) * 100),

@@ -451,7 +451,11 @@ Each level shows its own rows just under it:
   1. **Accept when the answer is at least** (85%, both methods): the answer replaces what was
      heard when P(answer) ÷ P(heard) reaches it (the heard word is kept only if over 1.18× as
      likely). *pounce* heard as *Pounds.*: by words ≈ 16%, kept; by sounds ≈ 335%, so the result
-     says *Heard “Pounds.” → “pounce” by sounds*, and it is then graded as usual.
+     says *Heard: “Pounds.” → Acoustic check: “Pounce.”* with the reason, and it is then graded as
+     usual.
+     By sounds, the answer must also be close to the sounds heard: a vowel moved by your accent
+     costs little, another consonant costs a lot. When it is not, what was heard stays and the line
+     says so: *Reason: your sounds /s oʊ s oʊ/ are too far from the answer's /s w aɪ p/.*
   2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
      A long answer without key phrases has each misheard stretch (up to four words) weighed

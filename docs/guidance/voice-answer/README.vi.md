@@ -446,7 +446,11 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
   1. **Chấp nhận khi đáp án có khả năng ít nhất** (85%, cả hai cách): đáp án thay cho những gì nghe
      được khi P(đáp án) ÷ P(nghe được) đạt mức này (từ nghe được chỉ được giữ khi có khả năng cao
      hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, giữ nguyên; theo âm ≈ 335%, nên
-     kết quả ghi *Nghe thành “Pounds.” → “pounce” theo âm*, rồi được chấm như thường.
+     kết quả ghi *Nghe được: “Pounds.” → Kiểm tra âm học: “Pounce.”* kèm lý do, rồi được chấm như
+     thường.
+     Theo âm, đáp án còn phải gần với các âm nghe được: một nguyên âm lệch do giọng của bạn chỉ bị
+     trừ ít, còn khác phụ âm thì bị trừ nhiều. Nếu không đủ gần, những gì nghe được được giữ lại và
+     dòng đó nói rõ: *Lý do: âm của bạn /s oʊ s oʊ/ quá xa so với âm của đáp án /s w aɪ p/.*
   2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
      tính mà không cần cả câu.
      Đáp án dài không có cụm từ khóa thì từng đoạn bị nghe sai (tối đa bốn từ) được so như vậy,

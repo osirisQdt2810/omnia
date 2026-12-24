@@ -39,6 +39,39 @@ class TestFits:
     def test_other_sounds_do_not(self, candidate, heard):
         assert not SoundGate().fits(candidate, heard)
 
+    @pytest.mark.parametrize(
+        "heard",
+        [
+            ("ɪ", "n", "s", "iː"),  # a British voice
+            ("eɪ", "n", "s", "uː"),  # an Australian one
+            ("i", "n", "s", "i"),  # an Irish one
+        ],
+    )
+    def test_an_accent_moves_vowels_and_the_answer_still_fits(self, heard):
+        assert SoundGate().fits(("ɛ", "n", "s", "uː"), heard)
+
+    @pytest.mark.parametrize(
+        ("candidate", "heard"),
+        [
+            (("ʃ", "iː", "p"), ("ʃ", "ɪ")),  # sheep: "ship" with its end lost
+            (("s", "ɪ", "k"), ("θ", "ɛ", "k")),  # sick: "thick"
+            (("b", "æ", "n"), ("p", "ɛ", "ŋ")),  # ban: "bang"
+        ],
+    )
+    def test_a_consonant_off_as_well_does_not(self, candidate, heard):
+        assert not SoundGate().fits(candidate, heard)
+
+    def test_a_vowel_costs_less_the_nearer_it_is(self):
+        def alike(vowel: str) -> float:
+            return SoundGate.similarity(("b", "ɪ", "t"), ("b", vowel, "t"))
+
+        assert 1.0 > alike("iː") > alike("ɛ") > alike("ɑː") > 2 / 3
+
+    def test_a_consonant_costs_a_whole_edit_however_near(self):
+        crab, crap = ("k", "ɹ", "æ", "b"), ("k", "ɹ", "æ", "p")
+
+        assert SoundGate.similarity(crab, crap) == 0.75
+
     def test_similarity_is_one_minus_the_edit_distance_over_the_longer(self):
         assert (
             SoundGate.similarity(("s", "w", "aɪ", "p"), ("s", "oʊ", "s", "oʊ")) == 0.25
