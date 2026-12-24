@@ -210,6 +210,7 @@ class _Rig:
             callback()
         if self.done.phase == LISTENING:
             self.timeline.append(("listen",))
+            self.listener.ready()
         return self.timeline
 
     def end_clip(self) -> None:

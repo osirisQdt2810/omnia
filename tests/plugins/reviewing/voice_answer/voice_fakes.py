@@ -389,6 +389,11 @@ class FakeListener:
         self.heard_ms = max(self.heard_ms, at_ms)
         self._on_event(TurnEvent(kind, at_ms, reason))
 
+    def ready(self, at_ms: int = 0) -> None:
+        """The microphone sends sound and the room is measured (nothing while closed)."""
+        if self.listening:
+            self.emit("ready", at_ms)
+
     def fail(self, error: Exception) -> None:
         self._on_error(error)
 

@@ -333,8 +333,10 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
    pause of** (1.0 s).
 
    ![Voice Answer's page with How recording starts set to Auto (hands-free)](images/07-mode-auto.png)
-2. **Just speak.** The 🎤 reads **Listening…** with a dashed outline. In a noisy room, set
-   **How loud you must speak** to *Low*.
+2. **Speak once the 🎤 reads Listening…** (dashed outline). Until then it reads **Waiting…**: the
+   microphone is getting ready, which takes a moment, or about a second with a Bluetooth
+   headset, and a word said then may be missed. In a noisy room, set **How loud you must
+   speak** to *Low*.
    - On a quiz card, say the option's number, its letter or its words.
    - While it waits for you, five dots after **Listening…** show how loud it hears you
      (●●●○○); they fill up as you get close to the level an answer starts at. Hover the 🎤 to

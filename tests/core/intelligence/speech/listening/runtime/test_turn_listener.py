@@ -15,6 +15,7 @@ from omnia.core.intelligence.speech.listening.runtime.turn_listener import (
 )
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
+    READY,
     SPEECH_STARTED,
     TURN_ENDED,
 )
@@ -75,10 +76,14 @@ class TestATurn:
 
         rig.run_worker()
         # Measured on the worker: nothing reached the controller until the main thread ran it.
-        assert rig.events == [] and len(rig.posted) == 2
+        assert rig.events == [] and len(rig.posted) == 3
 
         rig.run_posted()
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in rig.events] == [
+            READY,
+            SPEECH_STARTED,
+            TURN_ENDED,
+        ]
 
     def test_the_worker_ends_with_the_turn(self):
         rig = _Rig()
@@ -88,7 +93,11 @@ class TestATurn:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in rig.events] == [
+            READY,
+            SPEECH_STARTED,
+            TURN_ENDED,
+        ]
         assert rig.listener.heard_ms == rig.events[-1].at_ms
 
     def test_silence_only_is_posted_as_no_speech(self):
@@ -99,7 +108,7 @@ class TestATurn:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [NO_SPEECH]
+        assert [event.kind for event in rig.events] == [READY, NO_SPEECH]
 
     def test_chunks_are_measured_in_the_format_the_microphone_opened_with(self):
         from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
@@ -114,7 +123,45 @@ class TestATurn:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED]
+        assert [event.kind for event in rig.events] == [READY, SPEECH_STARTED]
+
+
+class TestReady:
+    """ADR-141: a listen says when a word would be heard, never before."""
+
+    def _ready_at(self, chunks) -> list[int]:
+        rig = _Rig()
+        rig.start()
+        rig.say(chunks)
+        rig.listener.stop()
+        rig.run_worker()
+        rig.run_posted()
+        return [event.at_ms for event in rig.events if event.kind == READY]
+
+    def test_once_the_room_is_measured(self):
+        assert self._ready_at([noise(200, ROOM)]) == []
+        assert self._ready_at([noise(900, ROOM)]) == [Endpointing().calibration_ms]
+
+    def test_the_zeros_a_headset_sends_first_do_not_count_as_the_room(self):
+        assert self._ready_at([silence(1200)]) == []
+        assert self._ready_at([silence(1200), noise(900, ROOM)]) == [
+            1200 + Endpointing().calibration_ms
+        ]
+
+    def test_no_meter_reading_comes_before_it(self):
+        rig, posted = _Rig(), []
+        rig.listener.start(
+            Endpointing(),
+            lambda event: posted.append(event.kind),
+            rig.errors.append,
+            lambda _reading: posted.append("meter"),
+        )
+        rig.say([silence(1200), noise(2000, ROOM)])
+        rig.listener.stop()
+        rig.run_worker()
+        rig.run_posted()
+
+        assert posted[0] == READY and "meter" in posted
 
 
 class TestStopping:
@@ -147,7 +194,7 @@ class TestStopping:
         assert rig.posted == []
 
         rig.run_worker(1)
-        assert len(rig.posted) == 2
+        assert len(rig.posted) == 3
 
     def test_a_microphone_that_cannot_open_leaves_nothing_open(self):
         rig = _Rig()
@@ -214,7 +261,11 @@ class TestAStreamItCannotTrust:
         rig.run_posted()
 
         assert rig.errors == []
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in rig.events] == [
+            READY,
+            SPEECH_STARTED,
+            TURN_ENDED,
+        ]
 
     def test_a_quiet_room_is_no_speech_and_not_input_lost(self):
         rig = _Rig()
@@ -224,7 +275,7 @@ class TestAStreamItCannotTrust:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [NO_SPEECH]
+        assert [event.kind for event in rig.events] == [READY, NO_SPEECH]
         assert rig.errors == []
 
     def test_silence_then_sound_before_the_limit_is_a_live_stream(self):
@@ -235,7 +286,11 @@ class TestAStreamItCannotTrust:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in rig.events] == [
+            READY,
+            SPEECH_STARTED,
+            TURN_ENDED,
+        ]
         assert rig.errors == []
 
     def test_a_48k_float_stereo_answer_is_heard(self):
@@ -253,7 +308,11 @@ class TestAStreamItCannotTrust:
         rig.run_worker()
         rig.run_posted()
 
-        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in rig.events] == [
+            READY,
+            SPEECH_STARTED,
+            TURN_ENDED,
+        ]
 
     def test_the_microphone_stopping_is_input_lost(self):
         rig = _Rig()
@@ -310,13 +369,13 @@ class TestOnARealThread:
         for chunk in TURN:
             mic.send(chunk)
         thread, first = posted.get(timeout=10)
-        _thread, second = posted.get(timeout=10)
         first()
-        second()
+        for _ in range(2):
+            posted.get(timeout=10)[1]()
 
         assert thread is not threading.main_thread()
         assert thread.daemon
-        assert [event.kind for event in events] == [SPEECH_STARTED, TURN_ENDED]
+        assert [event.kind for event in events] == [READY, SPEECH_STARTED, TURN_ENDED]
 
 
 class TestTheMeter:
@@ -341,7 +400,7 @@ class TestTheMeter:
 
         rig.run_worker()
 
-        assert len(rig.posted) == 2  # the two events only
+        assert len(rig.posted) == 3  # the three events only
 
 
 class TestTheAudio:

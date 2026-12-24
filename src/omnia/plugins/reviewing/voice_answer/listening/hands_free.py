@@ -161,6 +161,7 @@ class HandsFreeController(VoiceController):
             on_nothing=self._heard_nothing,
             on_lost=self._lost,
             on_meter=self._metered,
+            on_ready=self._hears,
         )
         self._on_silent_mic = on_silent_mic
         self._meter = MeterChip()
@@ -444,6 +445,17 @@ class HandsFreeController(VoiceController):
         self._language = self._card.language(card)
         if not held and self._bridge.side() == "question":
             self._bridge.hold_auto_flip(self._card_id)
+        self._feedback.opening()
+
+    # --- what the listen heard (the pipeline's hooks, main thread) ----------------------
+    def _hears(self, event: TurnEvent) -> None:
+        """The microphone sends sound and the room is measured: only now does the 🎤 say it
+        listens, and the answer's latency start (a headset may take a second to switch).
+        """
+        if self._phase != LISTENING:
+            return
+        if self._ready_ms is not None:
+            self._ready_ms = max(self._ready_ms, event.at_ms)
         self._push(
             LISTENING,
             t("Listening…", "Đang nghe…"),
@@ -455,7 +467,6 @@ class HandsFreeController(VoiceController):
             ),
         )
 
-    # --- what the listen heard (the pipeline's hooks, main thread) ----------------------
     def _speech_started(self, event: TurnEvent) -> None:
         if self._phase == LISTENING:
             # The answer's latency: from listening (the card's audio over, plus Start

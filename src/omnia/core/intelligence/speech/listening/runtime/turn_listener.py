@@ -17,7 +17,12 @@ take the learner stops by hand, or say the microphone sends no sound (ADR-117).
 :meth:`TurnListener.summary` holds the device, levels and format of the last listen for one
 diagnostic log line (never audio).
 
-While it listens, a :class:`~.meter.MeterReading` is posted every
+A listen is deaf at first: a Bluetooth headset sends zeros while it switches to its microphone,
+and the detector measures the room before it looks for speech. Once both are over the listener
+posts one :data:`~..turn.READY` event (ADR-141), so its owner says "Listening" only when a word
+would be heard.
+
+From then on a :class:`~.meter.MeterReading` is posted every
 :data:`~.meter.METER_MS` of audio to whoever asked for one, for a live meter; and whoever asked
 for the audio itself (live speech-to-text, ADR-120) gets each chunk with its format, on the
 worker thread, before it is measured.
@@ -46,7 +51,12 @@ from omnia.core.intelligence.speech.listening.runtime.meter import (
     LevelMeter,
     MeterReading,
 )
-from omnia.core.intelligence.speech.listening.turn import TurnDetector, TurnEvent
+from omnia.core.intelligence.speech.listening.turn import (
+    CALIBRATING,
+    READY,
+    TurnDetector,
+    TurnEvent,
+)
 
 logger = get_logger("speech_input")
 
@@ -104,6 +114,7 @@ class _Session:
         self.chunks = 0
         self.silent_ms = 0
         self.alive = False
+        self.ready = False
         self.peak_db = SILENCE_DB
 
     def check(self, level_db: float, frame_ms: int) -> bool:
@@ -116,6 +127,13 @@ class _Session:
             return True
         self.silent_ms += frame_ms
         return self.silent_ms < DEAD_INPUT_MS
+
+    def became_ready(self) -> bool:
+        """Whether speech can start the turn from this frame on (True once a listen)."""
+        if self.ready or not self.alive or self.detector.state == CALIBRATING:
+            return False
+        self.ready = True
+        return True
 
 
 class TurnListener:
@@ -165,8 +183,8 @@ class TurnListener:
             endpointing: The turn's timings, sensitivity and noise handling.
             on_event: Called on the main thread with each event the detector finds.
             on_error: Called on the main thread when the stream fails or is lost.
-            on_meter: Called on the main thread with a reading every ``METER_MS`` (None:
-                no meter).
+            on_meter: Called on the main thread with a reading every ``METER_MS`` once
+                the listen is ready (None: no meter).
             on_audio: Called ON THE WORKER THREAD with each chunk and its format, before it
                 is measured (None: the audio goes nowhere else). It must not block.
 
@@ -235,10 +253,14 @@ class TurnListener:
                         self._post(partial(session.on_error, lost))
                         return
                     event = session.detector.feed_frame(frame)
+                    if session.became_ready():
+                        ready = TurnEvent(READY, session.detector.heard_ms)
+                        self._post(partial(session.on_event, ready))
                     reading = session.meter.feed(
                         frame.level_db, frame_ms, session.detector
                     )
-                    if reading is not None and session.on_meter is not None:
+                    metered = session.ready and session.on_meter is not None
+                    if reading is not None and metered:
                         self._post(partial(session.on_meter, reading))
                     if event is not None:
                         self._post(partial(session.on_event, event))

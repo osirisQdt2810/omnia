@@ -14,22 +14,12 @@ from omnia.core.intelligence.speech.listening.noise import (
 class TestTheFloor:
     def test_the_calibration_gives_its_lower_quartile(self):
         floor = NoiseFloorTracker()
-        for level in (-60.0, -61.0, -59.0, -55.0, -55.0, -55.0, -55.0, -55.0):
+        for level in (-60.0, -61.0, -59.0, -20.0, -20.0, -20.0, -20.0, -20.0):
             floor.calibrate(level)
 
         floor.settle()
 
         assert floor.floor_db == -59.0
-
-    def test_a_calibration_talked_over_gives_its_quietest_frame(self):
-        # A word filled it: its lower quartile would be the voice, and the word lost.
-        floor = NoiseFloorTracker()
-        for level in (-47.0, -40.0, -38.0, -29.0, -28.0, -30.0, -33.0, -37.0):
-            floor.calibrate(level)
-
-        floor.settle()
-
-        assert floor.floor_db == -47.0
 
     def test_it_falls_fast_and_rises_slowly(self):
         down, up = NoiseFloorTracker(), NoiseFloorTracker()

@@ -5,6 +5,8 @@ answers and its "done" on the answer side, the Assistant's dictation): open the
 :class:`~...runtime.TurnListener` for one turn, route what it hears by phase, and guard it with
 the main thread's clock as well as the audio's own, because a stream can stall or never start:
 
+* the listen hears from now on (:attr:`TurnHooks.on_ready`, optional): the microphone sends
+  sound and the room is measured;
 * the detector's events: speech started (:attr:`TurnHooks.on_speech`), the turn ended
   (:attr:`TurnHooks.on_end`), nothing said in time (:attr:`TurnHooks.on_nothing`);
 * the listener losing the stream (ADR-099): during speech the turn simply ends; before it, the
@@ -38,6 +40,7 @@ from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPi
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     PAUSED,
+    READY,
     SPEECH_STARTED,
     TURN_ENDED,
     TurnEvent,
@@ -74,6 +77,8 @@ class TurnHooks:
             digital silence or no audio at all); called with why (an exception, or a line).
         on_meter: What the listen hears now, every ``METER_MS`` of audio while no speech has
             started (None: no meter).
+        on_ready: The microphone sends sound and the room is measured: a word said from here
+            on is heard (its event says how far into the listen). None: nobody asks.
     """
 
     on_speech: Callable[[TurnEvent], None]
@@ -81,6 +86,7 @@ class TurnHooks:
     on_nothing: Callable[[], None]
     on_lost: Callable[[object], None]
     on_meter: Optional[Callable[[MeterReading], None]] = None
+    on_ready: Optional[Callable[[TurnEvent], None]] = None
 
 
 class HandsFreePipeline(ListenPipeline):
@@ -181,16 +187,20 @@ class HandsFreePipeline(ListenPipeline):
     def _heard(self, take: int, event: TurnEvent) -> None:
         if take != self._take or self._hooks is None:
             return
-        if event.kind == SPEECH_STARTED and self._phase == LISTENING:
+        if event.kind == READY and self._phase == LISTENING:
+            if self._hooks.on_ready is not None:
+                self._hooks.on_ready(event)
+        elif event.kind == SPEECH_STARTED and self._phase == LISTENING:
             self._phase = SPEAKING
             self._hooks.on_speech(event)
         elif event.kind == TURN_ENDED and self._phase in (LISTENING, SPEAKING):
             self._hooks.on_end()
         elif event.kind == NO_SPEECH and self._phase == LISTENING:
             self._hooks.on_nothing()
-        elif event.kind == PAUSED and self._phase == SPEAKING:
-            if self._interim is not None:
-                self._interim.paused()
+        elif event.kind != PAUSED or self._phase != SPEAKING or self._interim is None:
+            return
+        else:
+            self._interim.paused()
 
     def _metered(self, take: int, reading: MeterReading) -> None:
         live = take == self._take and self._phase == LISTENING

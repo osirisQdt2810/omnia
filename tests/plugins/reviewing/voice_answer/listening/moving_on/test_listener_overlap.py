@@ -164,6 +164,7 @@ class _Rig:
         own clock is the listen's, not a wait) or nothing is left."""
         for _ in range(20):
             if not self.bridge.timers or self.done.phase == LISTENING:
+                self.listener.ready()
                 return
             self.bridge.fire_all_timers()
 

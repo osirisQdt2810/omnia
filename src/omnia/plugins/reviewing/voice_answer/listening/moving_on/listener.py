@@ -278,6 +278,7 @@ class BackListener:
             on_end=self._turn_over,
             on_nothing=self._heard_nothing,
             on_lost=self._lost,
+            on_ready=self._hears,
         )
         self._gate = gate
         self._feedback = TakeFeedback(settings, button, bridge)
@@ -286,6 +287,8 @@ class BackListener:
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
         self._take = 0
+        # What the 🎤 asks for once the listen hears (until then it stays as it was, ADR-141).
+        self._prompt: Optional[tuple[str, str]] = None
         self._card_id: Optional[int] = None
         # Listening is on for this back (by itself, or once pressed) until it stops.
         self._started = False
@@ -665,11 +668,10 @@ class BackListener:
         if cue.asking and not self._over_audio():
             # Listened for what the prompt asks (asked or skipped by a press): never again here.
             self._asked_on = self._card_id
-        label, title = cue.prompt(shortcut_label(self._settings.shortcut))
+        prompt = cue.prompt(shortcut_label(self._settings.shortcut))
+        self._prompt = None if heard else prompt
         if heard:
-            self._feedback.listening_after(heard, right, title)
-        else:
-            self._feedback.push(LISTENING, label, title)
+            self._feedback.listening_after(heard, right, prompt[1])
 
     # --- the items typed instead (TODO 78) -----------------------------------------------
     def _type(self, card: Any) -> None:
@@ -747,6 +749,11 @@ class BackListener:
             self._bridge.hold_typing_keys(held)
 
     # --- what the take heard (the pipeline's hooks, main thread) ------------------------
+    def _hears(self, _event: TurnEvent) -> None:
+        """A word said from now on is heard: the 🎤 asks for it."""
+        if self._prompt is not None and self._phase == LISTENING:
+            self._feedback.push(LISTENING, *self._prompt)
+
     def _speech_started(self, _event: TurnEvent) -> None:
         if self._phase == LISTENING:
             self._phase = RECORDING

@@ -993,6 +993,8 @@ class TestHandsFreeWiring:
         look()
         env.bridge.fire_timers(SETTLE_MS)
         look()
+        env.listener.ready()
+        look()
         env.listener.emit(SPEECH_STARTED, 400)
         look()
         env.listener.emit(TURN_ENDED, 2000)
@@ -1001,6 +1003,7 @@ class TestHandsFreeWiring:
         look()
 
         assert states == [
+            ("waiting", "Waiting…"),
             ("waiting", "Waiting…"),
             ("listening", "Listening…"),
             ("recording", "Recording…"),
@@ -1029,6 +1032,7 @@ class TestHandsFreeWiring:
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         waiting = _record_spec(env)["name"]
         env.bridge.fire_timers(SETTLE_MS)
+        env.listener.ready()
         listening = _record_spec(env)["name"]
 
         assert "Ctrl+Shift+R: listen now. Esc: cancel." in waiting

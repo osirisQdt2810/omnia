@@ -135,6 +135,7 @@ class _Rig:
 
     def settle(self) -> None:
         self.bridge.fire_timers(SETTLE_MS)
+        self.listener.ready()
 
     def say(self, words: str = "") -> None:
         """The learner speaks and pauses: the take ends and is checked."""
@@ -1046,6 +1047,18 @@ class TestItems:
         assert rig.button.states[-1].title.startswith(
             "Say one of: courageous, fearless, cowardly, or “done”"
         )
+
+    def test_it_asks_only_once_a_word_would_be_heard(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.bridge.fire_timers(SETTLE_MS)
+        assert rig.listener.listening
+        assert not any(state.phase == LISTENING for state in rig.button.states)
+
+        rig.listener.ready()
+
+        assert rig.button.states[-1].phase == LISTENING
+        assert rig.button.states[-1].text == "Say an item…"
 
     @pytest.mark.parametrize("said", ["pounce", "bounce"])
     def test_the_items_come_only_once_saying_it_again_is_over(self, said):

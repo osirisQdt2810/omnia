@@ -331,8 +331,9 @@ Answer Grading đo thêm chính tả.
    nói** (1,0 giây).
 
    ![Trang của Voice Answer với Cách bắt đầu ghi âm là Tự động (rảnh tay)](images/07-mode-auto.vi.png)
-2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành
-   *Thấp*.
+2. **Nói khi nút 🎤 ghi Đang nghe…** (viền nét đứt). Trước đó nút ghi **Đang chờ…**: micro đang
+   chuẩn bị, mất một thoáng, hoặc khoảng một giây với tai nghe Bluetooth, và từ nói lúc này có
+   thể bị bỏ lỡ. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành *Thấp*.
    - Ở thẻ trắc nghiệm, nói số thứ tự, chữ cái hoặc nội dung của lựa chọn.
    - Trong lúc chờ bạn, năm chấm sau **Đang nghe…** cho thấy nó nghe bạn to tới đâu (●●●○○);
      chấm đầy dần khi bạn gần tới mức bắt đầu một câu trả lời. Rê chuột lên 🎤 để đọc vì sao nó
