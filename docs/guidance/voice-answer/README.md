@@ -844,7 +844,7 @@ for each key phrase after the first), speed is 1.00; later it falls toward 0.75 
 | g | a long answer with the key phrases *postpone the picnic*, *heavy rain*, *next saturday* | *we postponed the picnic since they said heavy rain, so it is next saturday now* | over 15 words, so no Answer match. Key phrases: 97% (*postponed* 0.90), 100%, 100%; none missed | Correct, 99% | three key phrases, grace 3 s; at 4 s: speed 0.92, 99% × 0.92 = 91% → Good |
 | h | *a quiet table by the window*, key phrases *quiet table*, *window seat* | *um, a quiet table by the window, please* | *please* is extra, so not word for word. Answer match finds the answer itself: right, 100%. Key phrases: 100%, *window seat* 50% → 0, missed: not right, 50%. ANY check right; the HIGHER score | Correct, 100% | |
 | i | *book a table for two at seven*, key phrases *book a table*, *for two*, *at seven* | *book a table at seven* | Answer match: 5 of 7 words, under 90%: not found, 0. Key phrases: 100%, *for two* missed (0), 100%: 67% | Not quite, 67% | at 1.5 s: 67% → Hard |
-| j | a long answer with the key phrases *skilled staff*, *train them* | *we hire staff who are skilled and train them* | in order, only one word of *skilled staff* lines up: 50%, under 60%: 0, missed. *train them* 100%: 50% | Not quite, 50% | |
+| j | a long answer with the key phrases *skilled staff*, *teach them* | *we hire staff who are skilled and teach them* | in order, only one word of *skilled staff* lines up: 50%, under 60%: 0, missed. *teach them* 100%: 50% | Not quite, 50% | |
 | k | *pounce* | *bounce, pounds, ounce, pounce* | four tries, more than **Tries allowed per word** (3): a guess | Not quite, 0% | Again |
 | l | any | nothing | nothing heard | No answer | Again |
 

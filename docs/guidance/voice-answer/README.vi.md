@@ -833,7 +833,7 @@ mỗi cụm từ khóa sau cụm đầu tiên) thì tốc độ là 1,00; sau đ
 | g | một đáp án dài với các cụm từ khóa *postpone the picnic*, *heavy rain*, *next saturday* | *we postponed the picnic since they said heavy rain, so it is next saturday now* | hơn 15 từ, nên không có Khớp đáp án. Cụm từ khóa: 97% (*postponed* 0,90), 100%, 100%; không cụm nào bị sót | Correct, 99% | ba cụm từ khóa, ân hạn 3 s; ở 4 s: tốc độ 0,92, 99% × 0,92 = 91% → Good |
 | h | *a quiet table by the window*, cụm từ khóa *quiet table*, *window seat* | *um, a quiet table by the window, please* | *please* là từ thừa, nên không đúng từng từ. Khớp đáp án tìm thấy chính đáp án: đúng, 100%. Cụm từ khóa: 100%, *window seat* 50% → 0, bị sót: không đúng, 50%. MỘT cách đúng là đủ; lấy điểm CAO HƠN | Correct, 100% | |
 | i | *book a table for two at seven*, cụm từ khóa *book a table*, *for two*, *at seven* | *book a table at seven* | Khớp đáp án: 5 trên 7 từ, dưới 90%: không tìm thấy, 0. Cụm từ khóa: 100%, *for two* bị sót (0), 100%: 67% | Not quite, 67% | ở 1,5 s: 67% → Hard |
-| j | một đáp án dài với các cụm từ khóa *skilled staff*, *train them* | *we hire staff who are skilled and train them* | theo thứ tự, chỉ một từ của *skilled staff* xếp được: 50%, dưới 60%: 0, bị sót. *train them* 100%: 50% | Not quite, 50% | |
+| j | một đáp án dài với các cụm từ khóa *skilled staff*, *teach them* | *we hire staff who are skilled and teach them* | theo thứ tự, chỉ một từ của *skilled staff* xếp được: 50%, dưới 60%: 0, bị sót. *teach them* 100%: 50% | Not quite, 50% | |
 | k | *pounce* | *bounce, pounds, ounce, pounce* | bốn lần thử, nhiều hơn **Lần thử tối đa cho mỗi từ** (3): đoán | Not quite, 0% | Again |
 | l | bất kỳ | không gì cả | không nghe được gì | Không có câu trả lời | Again |
 
