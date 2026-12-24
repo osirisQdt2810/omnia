@@ -1056,6 +1056,15 @@ function rate(row, band) {
 """
 
 
+class TestTheEstimatesPlace:
+    def test_only_the_exams_back_has_one_under_the_learners_own_grade(self):
+        slot = 'class="omnia-slot" data-omnia="band_estimate"'
+        sides = [side for pair in _SAMPLE.templates.values() for side in pair]
+        back = _SAMPLE.templates["Exam"][1]
+        assert sum(side.count(slot) for side in sides) == back.count(slot) == 1
+        assert back.index('id="ie-grade"') < back.index(slot)
+
+
 class TestExamBack:
     def _sat(self, *after: str, ease: int = 2, words: int = 260) -> dict:
         (state,) = run_page(

@@ -71,6 +71,7 @@ class TestRegistration:
             "study_path",
             "step_through",
             "wordweb_voice",
+            "band_estimate",
         )
 
 

@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-24 — IELTS: an AI band estimate on the Exam backs
+
+- **What:** a sample feature, `band_estimate`: under the learner's own ratings on a Writing or Speaking Exam, a text model's band for each criterion with a reason, an overall computed in code, and up to three faults quoted from the learner's words. A Speaking test is heard while it is taken, through Voice Answer's new `SpokenPractice.hold`.
+- **Why:** rating oneself alone gives no second opinion. It never grades the card (ADR-023).
+- **Files:** `plugins/samples/sample/ielts/band_estimate/`, `gui/samples/sample/ielts/band_estimate/`, `voice_answer/feedback/practice.py`, `gui/samples/library/` (a sample feature's model picker keeps its provider and offers the learner's own endpoints), the IELTS samples 1.1.0; ADR-145.
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/plugins/reviewing/voice_answer/feedback`; `python -m scripts.dev.guide_shots --guides band-estimate`.
+- **Notes / rollback:** switch it off per note type in Features → Band Estimate; without Omnia the slot stays empty.
+
 ## 2026-12-24 — Typed Answers: another key than Enter submits; Hide is per round and set in the field
 
 - **What:** (1) a Reviewing setting, `answer_key`: Enter, Tab or Ctrl/⌘+Enter submits in every box an answer is typed in. (2) Voice Answer's Hide folds only the fields of the round that asks. (3) What hides with a field is chosen in that field's card and stored in its table (`hide_with`); the separate row and its `template_blocks` kind are gone.

@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "IELTS Academic Writing trong một note type. Một note khung câu tạo hai thẻ lần lượt mở ra: Frame (viết một câu theo một khung có chỗ trống) và Fix (viết lại một câu band 5 thành câu band 7). Một note bài mẫu tạo Plan (xếp các đoạn của một bài mẫu theo đúng thứ tự) rồi Draft (viết cả bài có tính giờ và đếm từ, rồi đặt cạnh bài mẫu). Một note bài thi tạo một thẻ Exam: một đề như khi thi trên máy tính, sau đó bạn tự chấm bài của mình theo thang điểm, từng tiêu chí một. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.1",
+  "version": "1.1.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "The Exam card's back can estimate your band with AI: a band for each criterion, why, and up to three things to fix. Rate yourself, then press Estimate my band.",
+        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, under Note type features: Band Estimate."
+      ],
+      "vi": [
+        "Mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI: band cho từng tiêu chí, lý do, và tối đa ba điểm cần sửa. Hãy tự chấm, rồi bấm Ước lượng band.",
+        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, ở Tính năng của note type: Band Estimate."
+      ]
+    },
     {
       "version": "1.0.1",
       "en": [
@@ -135,7 +146,15 @@
       "setting": "FSRS on, desired retention 0.85; Frame, Fix, Plan and Draft in IELTS::3 Writing::1 Learning, the Exam in IELTS::3 Writing::2 Exam",
       "why": "The IELTS bundle's Study Path opens an Exam once most of its section's Frame and Plan cards are secure."
     }
-  ]
+  ],
+  "features": {
+    "band_estimate": {
+      "default_on": true,
+      "note_type": {
+        "skill": "writing"
+      }
+    }
+  }
 }
 ```
 
@@ -4504,6 +4523,7 @@ window.IELTSWriting = (function () {
   <div class="ie-rubric" id="ie-rubric"></div>
   <div class="ie-mean" id="ie-mean"></div>
   <div class="ie-grade" id="ie-grade"></div>
+  <div class="omnia-slot" data-omnia="band_estimate"></div>
   <details class="ie-fold" id="ie-yours-fold" open><summary>Your answer</summary><div class="ie-fold-body ie-prose" id="ie-yours"></div></details>
   {{#Parts}}<details class="ie-fold"><summary>Model{{#ModelBand}} · band {{ModelBand}}{{/ModelBand}}</summary><div class="ie-fold-body"><div class="ie-model" id="ie-model">{{Parts}}</div>{{#ModelNote}}<div class="ie-why">{{ModelNote}}</div>{{/ModelNote}}</div></details>{{/Parts}}
   <details class="ie-fold"><summary>Task</summary><div class="ie-fold-body"><div class="ie-prompt">{{Prompt}}</div>{{#Figure}}<div class="ie-figure">{{Figure}}</div>{{/Figure}}</div></details>

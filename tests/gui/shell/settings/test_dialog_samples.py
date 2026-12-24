@@ -288,6 +288,7 @@ class TestTheSamplesCategorysPanes:
             "study_path",
             "step_through",
             "wordweb_voice",
+            "band_estimate",
         ]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]

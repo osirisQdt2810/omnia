@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.3",
+  "version": "1.1.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "IELTS Writing 1.1.0 and IELTS Speaking 1.1.0: the Exam card's back can estimate your band with AI, criterion by criterion, with up to three things to fix. It never grades the card.",
+        "For Speaking, turn on Voice Answer: the microphone opens for each answer of the test. Switch the estimate off per note type under Note type features: Band Estimate."
+      ],
+      "vi": [
+        "IELTS Writing 1.1.0 và IELTS Speaking 1.1.0: mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI, từng tiêu chí một, kèm tối đa ba điểm cần sửa. Nó không bao giờ chấm thẻ.",
+        "Với Speaking, hãy bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi. Tắt ước lượng theo từng note type ở Tính năng của note type: Band Estimate."
+      ]
+    },
     {
       "version": "1.0.3",
       "en": [

@@ -1,0 +1,28 @@
+/* Band Estimate: the block under the learner's own bands, and the front's chip. The card's own
+   colours, with fallbacks for a template that has none. */
+.omnia-band {
+  margin: 10px 0; padding: 10px 14px; text-align: left; font-size: 15px; line-height: 1.45;
+  border: 1px dashed var(--ie-line, #c9cedb); border-radius: 12px; background: var(--ie-soft, transparent);
+}
+.omnia-band-title { font-size: 13px; font-weight: 700; color: var(--ie-ink-2, inherit); margin-bottom: 6px; }
+.omnia-band-row { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; margin: 6px 0; }
+.omnia-band-name { flex: 1; font-weight: 600; }
+.omnia-band-value { font-variant-numeric: tabular-nums; }
+.omnia-band-reason, .omnia-band-row > .omnia-band-note { flex-basis: 100%; }
+.omnia-band-overall { font-size: 19px; }
+.omnia-band-note { font-size: 13px; color: var(--ie-ink-2, inherit); }
+.omnia-band-label { font-size: 13px; font-weight: 700; color: var(--ie-ink-2, inherit); margin-right: 6px; }
+.omnia-band-faults { margin: 4px 0; padding-left: 22px; }
+.omnia-band-fault { margin: 6px 0; overflow-wrap: anywhere; }
+.omnia-band-message { margin: 4px 0; }
+.omnia-band-error .omnia-band-message { color: var(--ie-bad, #c93636); }
+.omnia-band-button {
+  font: inherit; font-size: 14px; font-weight: 600; margin-top: 6px; padding: 6px 14px; cursor: pointer;
+  color: var(--ie-ink-2, inherit); background: var(--ie-chip, transparent);
+  border: 1px solid var(--ie-line, #c9cedb); border-radius: 999px;
+}
+.omnia-band-button[disabled] { opacity: .5; cursor: default; }
+.omnia-band-chip {
+  font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  color: var(--ie-ink-2, inherit); background: var(--ie-chip, transparent);
+}

@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.3",
+  "version": "1.1.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "The Exam card's back can estimate your band with AI, for all but Pronunciation: a band for each criterion, why, and up to three things to fix. Rate yourself, then press Estimate my band.",
+        "It needs Voice Answer on: the microphone opens for each answer of the test, and Voice Answer's speech model writes it down.",
+        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, under Note type features: Band Estimate."
+      ],
+      "vi": [
+        "Mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI, trừ Pronunciation: band cho từng tiêu chí, lý do, và tối đa ba điểm cần sửa. Hãy tự chấm, rồi bấm Ước lượng band.",
+        "Cần bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi, và model giọng nói của Voice Answer chép lại câu đó.",
+        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, ở Tính năng của note type: Band Estimate."
+      ]
+    },
     {
       "version": "1.0.3",
       "en": [
@@ -233,6 +246,12 @@
         "parts_field": "Parts",
         "answer_field": "Parts",
         "key_phrases_field": "KeyPhrases"
+      }
+    },
+    "band_estimate": {
+      "default_on": true,
+      "note_type": {
+        "skill": "speaking"
       }
     }
   }
@@ -4977,7 +4996,7 @@ window.IELTSSpeaking = (function () {
 <div class="ie ie-speaking ie-exam" id="ie-exam">
   <div class="ie-top">
     <span class="ie-chip ie-skill">Speaking</span><span class="ie-chip ie-kind">Full test</span>{{#Test}}<span class="ie-chip">{{Test}}</span>{{/Test}}
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}<span class="omnia-slot" data-omnia="thread_view"></span>
+    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}<span class="omnia-slot" data-omnia="band_estimate"></span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
   <div class="ie-progress" id="ie-progress"></div>
   <div class="ie-problem ie-hide" id="ie-problem"></div>
@@ -5775,7 +5794,9 @@ window.IELTSSpeaking = (function () {
    examiner stops at two minutes), then Part 3's questions. The examiner's voice asks each one
    (Prompt audio, one clip per question; Ask again ↺ or R asks it again). Answer each aloud; Next
    ▸ (→ or Enter) asks the next question. After the last one, or I'm done, the card turns over
-   to rate yourself on the four criteria; nothing is scored here. */
+   to rate yourself on the four criteria; nothing is scored here. As each answer starts and ends
+   the page says so ("ielts:answer" on document), for Omnia to hear it; without Omnia nothing
+   listens. */
 (function () {
   var K = window.IELTSKit, A = window.IELTSAudio, S = window.IELTSShell;
   var P = window.IELTSSpeaking, root = document.getElementById("ie-exam");
@@ -5797,7 +5818,7 @@ window.IELTSSpeaking = (function () {
   else if (clips.length && !voiced) say("Prompt audio does not match the questions: make it again with Smart Notes. Until then, read each question.");
   else if (!clips.length) say("No examiner audio yet: make it with Smart Notes. Until then, read each question.");
   if (!voiced) repeat.classList.add("ie-hide");
-  var dots = [], at = -1, stage = "", timer = null, player = null;
+  var dots = [], at = -1, stage = "", timer = null, player = null, answering = false;
   lines.forEach(function (line, i) {
     if (!i || line.part !== lines[i - 1].part) {
       K.el(progress, "span", "ie-prog-part", "Part " + line.part);
@@ -5820,7 +5841,15 @@ window.IELTSSpeaking = (function () {
       if (!live) how.textContent = "Flip the card to rate yourself on the four criteria";
     }
   });
+  function speaking(on) {
+    if (on === answering || typeof CustomEvent !== "function") return;
+    answering = on;
+    document.dispatchEvent(new CustomEvent("ielts:answer", {detail: {
+      on: on, index: at, part: lines[at].part, question: lines[at].text
+    }}));
+  }
   function halt() {
+    speaking(false);
     if (timer) timer.stop();
     if (player) player.stop();
     timer = player = null;
@@ -5857,9 +5886,13 @@ window.IELTSSpeaking = (function () {
       answer(line);
       return;
     }
+    examiner(i);
+  }
+  /* The examiner's voice asks question i; your turn begins once it has. */
+  function examiner(i) {
     player = A.play([clips[i]], {done: function () {
       player = null;
-      if (root.isConnected && at === i && !sitting.state.done) answer(line);
+      if (root.isConnected && at === i && !sitting.state.done) answer(lines[i]);
     }});
   }
   function answer(line) {
@@ -5869,12 +5902,14 @@ window.IELTSSpeaking = (function () {
       return;
     }
     stage = "answer";
+    speaking(true);
     timer = K.clock(turn, line.part === 1 ? CFG.PART_ONE_SECONDS : CFG.PART_THREE_SECONDS,
       {prefix: "⏱ ", soft: true});
   }
   function talk() {
     halt();
     stage = "talk";
+    speaking(true);
     next.textContent = at + 1 < lines.length ? "Next ▸" : "Finish ▸";
     timer = K.clock(turn, CFG.TALK_SECONDS, {prefix: "Talk ", up: function () { ask(at + 1); }});
   }
@@ -5887,7 +5922,8 @@ window.IELTSSpeaking = (function () {
   function again() {
     if (!voiced || at < 0 || at >= lines.length || sitting.state.done) return;
     if (player) player.stop();
-    player = A.play([clips[at]], {});
+    if (stage === "asked" || stage === "card") examiner(at);   /* still being asked */
+    else player = A.play([clips[at]], {});
   }
   repeat.addEventListener("click", again);
   A.replayWith(again);
@@ -5927,6 +5963,7 @@ window.IELTSSpeaking = (function () {
   <div class="ie-rubric" id="ie-rubric"></div>
   <div class="ie-mean" id="ie-mean"></div>
   <div class="ie-grade" id="ie-grade"></div>
+  <div class="omnia-slot" data-omnia="band_estimate"></div>
   {{#Parts}}<details class="ie-fold"><summary>Model answers</summary><div class="ie-fold-body" id="ie-models"></div></details>{{/Parts}}
   <details class="ie-fold"><summary>The questions</summary><div class="ie-fold-body"><ol class="ie-asked" id="ie-asked"></ol></div></details>
   {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
