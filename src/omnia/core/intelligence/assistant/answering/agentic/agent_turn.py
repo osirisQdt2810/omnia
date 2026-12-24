@@ -85,6 +85,11 @@ _RECITE = (
     "the sources say, and end every paragraph with the markers of the sources it uses: "
     "[S1], [S2]... as given in the sources and tool results."
 )
+#: Added when the question lets the model's own knowledge in (ADR-146).
+_RECITE_OWN = (
+    " A paragraph from your own knowledge of the language or the card starts with [OWN] "
+    "instead, and has no marker."
+)
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,7 @@ class AgentTurn(AnswerTurn):
             canary=self._canary,
             budget=pack,
             tools=reach,
+            card=request.card,
         )
         ledger = grounded.ledger
         registry = self._toolbox.registry(
@@ -293,9 +299,7 @@ class AgentTurn(AnswerTurn):
         return (
             bool(reply.paragraphs)
             and not reply.sentinel
-            and not any(
-                paragraph.markers or paragraph.general for paragraph in reply.paragraphs
-            )
+            and not any(p.markers or p.general or p.own for p in reply.paragraphs)
         )
 
     def _recite(
@@ -311,7 +315,9 @@ class AgentTurn(AnswerTurn):
         messages = [
             *outcome.messages,
             ChatMessage.assistant(text),
-            ChatMessage.user(_RECITE),
+            ChatMessage.user(
+                _RECITE + (_RECITE_OWN if request.verdict.allows_own_knowledge else "")
+            ),
         ]
         stream = llm.stream_chat_with_tools(
             messages,

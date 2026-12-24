@@ -46,7 +46,9 @@ Select a word in the browser or on the desktop: the **clippers** say whether you
 
 ![The Assistant answering a question, with numbered sources](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/assistant.png)
 
-*"Which words do I keep forgetting?" "How do these two features work together?"* It reads Omnia's guides and, if you allow it, your decks and cards. Every answer shows its sources, and it never changes anything.
+*"Which words do I keep forgetting?" "How do these two features work together?"* It reads Omnia's guides and, if you allow it, your decks and cards. Those answers show their sources, and it never changes anything.
+
+**Ask while you review.** One key opens it beside the card. Select a word, or press a saved question such as *How do these synonyms differ?*, and read the answer without leaving the card.
 
 ## 🧠 Memory Stages: cards that grow with your memory
 
@@ -84,6 +86,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Overdue Guard**: Keeps a late card close until you prove you remember it.
 - **Grading Status**: Shows the grade a card is about to get, and the reason.
 - **Display Interval**: Shows when the card comes back, on the answer side.
+- **Assistant panel**: Answers your questions about the card on screen, beside it, while you review.
 - **Study Path**: Opens practice and exam cards once their topic is learned, on a map.
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.

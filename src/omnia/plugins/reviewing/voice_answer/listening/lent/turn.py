@@ -120,11 +120,18 @@ class LentTurn:
         self._listening = False
         self._stopped = False
         self._recorded = False
+        # The answer was heard, or none came in time: only its outcome is left.
+        self._over = False
 
     @property
     def live(self) -> bool:
         """Whether the turn still has an outcome to hand back."""
         return self._done is not None
+
+    @property
+    def waits(self) -> bool:
+        """Whether it is still asking or listening: stopping it now loses no answer."""
+        return self.live and not self._over
 
     def start(self) -> None:
         """Say the prompt, then listen."""
@@ -166,6 +173,7 @@ class LentTurn:
         """Nothing was said in time: no answer, and its verdict."""
         if not self._listening:
             return
+        self._over = True
         self._close()
         self._verdict(SpokenOutcome("", 0.0, NO_ANSWER))
 
@@ -188,7 +196,7 @@ class LentTurn:
         """The take is over: hear what it said."""
         if not self._listening or self._stopped:
             return
-        self._stopped = True
+        self._stopped = self._over = True
         self._listening = False
         self._turns.cancel()
         self._recorder.stop(self._on_recorded)

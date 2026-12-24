@@ -10,6 +10,7 @@ and puts it back whenever Anki rebuilds the page.
 The order is each button's :attr:`BarButton.order`, so the row reads the same whichever plugins
 are on (``Edit 🎤 ⚖``, or ``Edit ⚖`` with Voice Answer off). The keys in use:
 
+* 5 — the Assistant panel's 💬;
 * 10 — Voice Answer's 🎤 record button;
 * 15 — Voice Answer's 🗣 Pronunciation check (its second button, named ``pron``);
 * 20 — Grading Status' ⚖ label.

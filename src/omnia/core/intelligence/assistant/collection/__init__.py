@@ -15,10 +15,13 @@ write.
   and :class:`SnapshotBuilder`, the reads, then the facts within a size;
 * :mod:`.context` — :class:`CollectionContext`, one question's reads, on the
   collection thread;
+* :mod:`.card_on_screen` — :class:`CardOnScreen`, the card the reviewer shows as a question about
+  it sends it, and :class:`CardQuestion` (ADR-146: sent because the learner asked about it,
+  whether or not they share their collection);
 * :class:`CollectionIndex` (in ``knowledge.retrieval``) — the learner's card templates and
   notes as passages found by relevance (ADR-069).
 
-Six modules.
+Seven modules: at the package limit, so the next one splits it first.
 
 Pure: no ``aqt``/``anki`` at import.
 
@@ -27,6 +30,7 @@ Modules:
 - ``anki_view``: The Assistant's read port over a real Anki collection, through ``anki_compat``.
 - ``applicability``: Which of Omnia's switched-on features act on a deck or a note type, and
   how.
+- ``card_on_screen``: The card on the learner's screen, and a question about it.
 - ``context``: The learner's collection, as one question may read it: read-only, on
   the collection thread.
 - ``view``: What the Assistant may read from the learner's collection: a narrow,
@@ -43,6 +47,10 @@ from omnia.core.intelligence.assistant.collection.anki_view import AnkiCollectio
 from omnia.core.intelligence.assistant.collection.applicability import (
     FeatureApplicability,
     FeatureFact,
+)
+from omnia.core.intelligence.assistant.collection.card_on_screen import (
+    CardOnScreen,
+    CardQuestion,
 )
 from omnia.core.intelligence.assistant.collection.context import CollectionContext
 from omnia.core.intelligence.assistant.collection.name_resolver import NameResolver
@@ -77,6 +85,8 @@ __all__ = [
     "WITHHELD",
     "AnkiCollectionView",
     "CardFacts",
+    "CardOnScreen",
+    "CardQuestion",
     "CardRow",
     "CardSchedule",
     "CollectionContext",

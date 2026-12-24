@@ -16,10 +16,11 @@ class _Repo:
         return dict(self.section)
 
 
-def _describe(section, deck_id=10):
-    return AutoFlipPlugin().describe_target(
-        _Repo(section), FeatureTarget(deck_id=deck_id, deck="Longman")
+def _describe(section, deck_id=10, note_types=()):
+    target = FeatureTarget(
+        deck_id=deck_id, deck="Longman", deck_note_types=tuple(note_types)
     )
+    return AutoFlipPlugin().describe_target(_Repo(section), target)
 
 
 class TestADeck:
@@ -62,9 +63,15 @@ class TestADeck:
             },
         }
 
-        line = _describe({"mode": "auto", "note_type_overrides": overrides})
+        section = {"mode": "auto", "note_type_overrides": overrides}
+        line = _describe(section, note_types=("Vocab", "Basic"))
 
         assert line.endswith("then Good; a mode of their own on Vocab, Basic › Card 2)")
+        # Another deck's note type is not this deck's business.
+        assert _describe(section, note_types=("Basic",)).endswith(
+            "a mode of their own on Basic › Card 2)"
+        )
+        assert "mode of their own" not in _describe(section, note_types=("Cloze",))
 
     @pytest.mark.parametrize("deck_id", [11, 20])
     def test_another_decks_row_does_not_apply(self, deck_id):

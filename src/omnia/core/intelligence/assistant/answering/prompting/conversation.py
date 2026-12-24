@@ -22,11 +22,14 @@ class Turn:
     Attributes:
         question: What was asked (after redaction).
         answer: The audited answer's Markdown (``""`` for a refusal).
-        in_scope: Whether it was answered about Omnia or Anki (a follow-up may lean on it).
+        in_scope: Whether it was answered (a follow-up may lean on it).
         sources: The ids of the passages the answer cited, in marker order.
+        own_knowledge: The answer came from the model's own knowledge and cited none of
+            Omnia's sources (ADR-146): a short follow-up is about the same.
     """
 
     question: str
     answer: str
     in_scope: bool
     sources: tuple[str, ...] = ()
+    own_knowledge: bool = False

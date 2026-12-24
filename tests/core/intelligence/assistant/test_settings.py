@@ -93,3 +93,25 @@ class TestLiveTranscription:
     def test_a_value_that_is_not_a_bool_reads_as_on(self, repo):
         repo.update_section("assistant", {"live_transcription": "no"})
         assert AssistantSettings(repo).live_transcription() is True
+
+
+class TestThePanelAboutTheCard:
+    def test_its_button_key_and_width_have_defaults(self, repo):
+        settings = AssistantSettings(repo)
+
+        assert settings.card_button() is True
+        assert settings.card_shortcut() == "Ctrl+Shift+E"
+        assert settings.panel_width() == 380
+
+    def test_each_is_remembered_an_empty_key_too(self, repo):
+        settings = AssistantSettings(repo)
+        settings.set_card_button(False)
+        settings.set_card_shortcut("")
+        settings.set_panel_width(500)
+
+        again = AssistantSettings(repo)
+        assert (again.card_button(), again.card_shortcut(), again.panel_width()) == (
+            False,
+            "",
+            500,
+        )

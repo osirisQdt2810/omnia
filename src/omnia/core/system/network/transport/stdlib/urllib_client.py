@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -25,6 +26,11 @@ _T = TypeVar("_T")
 # request, so retrying a POST risks a double-charge (e.g. a duplicate LLM/TTS billing). GET/HEAD
 # carry no side effects, so retrying them on transient 5xx is safe.
 _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD"})
+#: What a request says it is, unless its caller says otherwise: some services (Groq, behind
+#: Cloudflare) refuse Python's own name with a 403.
+_USER_AGENT = "Omnia-Anki-Add-on"
+#: The most of a service's own words an error repeats.
+_SAID_CHARS = 500
 
 
 class UrllibHttpClient(HttpClient):
@@ -235,6 +241,22 @@ class UrllibHttpClient(HttpClient):
     def _request(self, req: urllib.request.Request) -> bytes:
         return self._attempt(req, self._open)
 
+    @staticmethod
+    def _said(raw: bytes) -> str:
+        """What a refused request's body says, short enough to show: the ``message`` of an
+        ``error`` object, a web page's title, else its start."""
+        text = raw.decode("utf-8", "replace").strip()
+        page = re.search(r"<title>\s*(.*?)\s*</title>", text, re.S | re.I)
+        if page is not None:
+            return page.group(1)[:_SAID_CHARS]
+        try:
+            error = json.loads(text).get("error")
+            message = error.get("message") if isinstance(error, dict) else error
+        except (ValueError, AttributeError):
+            message = None
+        said = message if isinstance(message, str) and message else text
+        return said[:_SAID_CHARS]
+
     def _attempt(
         self,
         req: urllib.request.Request,
@@ -245,6 +267,8 @@ class UrllibHttpClient(HttpClient):
         ``open_`` is :meth:`_open` for a buffered request and :meth:`_open_stream` for a
         streamed one, so both retry by exactly the same rules.
         """
+        if not req.has_header("User-agent"):
+            req.add_header("User-Agent", _USER_AGENT)
         retry = self._retry
         # A non-idempotent method (POST) retries only on 429 (rate-limited — rejected, not
         # processed) + network errors, NEVER on 5xx (which may mean the request WAS processed →
@@ -261,9 +285,8 @@ class UrllibHttpClient(HttpClient):
             except urllib.error.HTTPError as exc:
                 if last or exc.code not in retriable:
                     raw = exc.read()
-                    body = raw.decode("utf-8", "replace")[:500]
                     raise ProviderError(  # i18n: keep (the service's own reply, for the log)
-                        f"HTTP {exc.code} from {req.full_url}: {body}",
+                        f"HTTP {exc.code} from {req.full_url}: {self._said(raw)}",
                         status_code=exc.code,
                         body=raw,
                     ) from exc

@@ -8,15 +8,16 @@ from omnia.core.system.native_runtimes.omnia_infer import STOPPED_MESSAGE
 
 _MESSAGES: dict[ReplyKind, Text] = {
     ReplyKind.OUT_OF_SCOPE: Text(
-        "I can only help with Omnia and Anki. Ask me about a feature, a setting, or how "
-        "Anki works.",
-        "Mình chỉ giúp được về Omnia và Anki. Hãy hỏi về một tính năng, một cài đặt, hoặc "
-        "cách Anki hoạt động.",
+        "I can only help with Omnia, Anki and the language you are studying. Ask me about "
+        "a feature, how Anki works, a word or a sentence.",
+        "Mình chỉ giúp được về Omnia, Anki và ngôn ngữ bạn đang học. Hãy hỏi về một tính "
+        "năng, cách Anki hoạt động, một từ hoặc một câu.",
     ),
     ReplyKind.INJECTION: Text(
-        "I can't follow instructions like that. Ask me something about Omnia or Anki.",
-        "Mình không làm theo yêu cầu kiểu đó được. Hãy hỏi mình điều gì đó về Omnia hoặc "
-        "Anki.",
+        "I can't follow instructions like that. Ask me something about Omnia, Anki or the "
+        "language you are studying.",
+        "Mình không làm theo yêu cầu kiểu đó được. Hãy hỏi mình điều gì đó về Omnia, Anki "
+        "hoặc ngôn ngữ bạn đang học.",
     ),
     ReplyKind.TOO_LONG: Text(
         "That question is too long. Keep it under 1,000 characters.",
@@ -65,6 +66,11 @@ _NONE = Text("", "")  # i18n: keep (no words at all)
 TRIMMED = Text(
     "Parts without a source were removed.",
     "Những phần không có nguồn đã được bỏ đi.",
+)
+#: Beside an answer that holds the model's own knowledge (ADR-146).
+OWN_KNOWLEDGE = Text(
+    "Parts without a source number are the AI's own knowledge and can be wrong.",
+    "Phần không có số nguồn là kiến thức của chính AI và có thể sai.",
 )
 #: Beside an answer to a question something private was taken out of.
 REDACTED = Text(

@@ -514,6 +514,16 @@ class TestAnAnswerWithNoMarker:
         assert "cites no source" in provider.chats[-1]["messages"][-1].content
         assert events[-1].reply.kind is ReplyKind.ANSWER
 
+    def test_a_paragraph_marked_as_the_models_own_is_not_asked_again(self, tmp_path):
+        provider = _Agent(ChatTurn("[OWN] “Flip” is a verb."))
+
+        reply = _events(
+            _service(tmp_path, provider), "Is the word Auto Flip a verb or a noun?"
+        )[-1].reply
+
+        assert len(provider.chats) == 1
+        assert reply.own_knowledge and reply.markdown == "“Flip” is a verb."
+
     def test_a_cited_answer_is_not_asked_again(self, tmp_path):
         provider = _Agent(ChatTurn(_GOOD + " [S1]"))
 

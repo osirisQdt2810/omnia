@@ -36,6 +36,7 @@ class AssistantDocument:
         "03-models.js",
         "03-conversations.js",
         "03-history.js",
+        "03-quick-asks.js",
         "04-init.js",
     ]
 

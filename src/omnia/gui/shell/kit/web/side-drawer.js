@@ -9,7 +9,8 @@
  * focus it and press ArrowLeft / ArrowRight (16 px a step); the width is clamped to
  * [min, min(max, 75% of the window)] and handed to `onResize` when the drag or the key ends.
  * Esc with focus inside it calls `onClose`. The window's resize is listened to only while it is
- * open.
+ * open. One drawer is open at a time: opening one closes the other and calls its `onClose`, and
+ * the page's room belongs to the drawer that is open.
  *
  * ES5, CSP-safe and worded by the page: every label is handed in, nothing here is English, so
  * the reviewer can evaluate it inside a snippet of its own.
@@ -20,7 +21,7 @@
  * @param {string} id The element's id.
  * @param {!Object} options {width, min, max, labels: {title, resize}, onResize(width),
  *     onClose()}.
- * @return {!Object} {element, body, open(), close(), remove()}.
+ * @return {!Object} {element, body, open(), close(), giveWay(), remove()}.
  */
 function omniaSideDrawer(id, options) {
   var root = document.documentElement;
@@ -52,9 +53,19 @@ function omniaSideDrawer(id, options) {
     return [low, high];
   }
 
+  function othersOpen() {
+    var open = document.querySelectorAll(".omnia-drawer--open");
+    return Array.prototype.filter.call(open, function (other) {
+      return other !== drawer && other.omniaDrawer;
+    });
+  }
+
   function apply(next) {
     var range = bounds();
     width = Math.round(Math.max(range[0], Math.min(range[1], Number(next) || range[0])));
+    if (othersOpen().length) {
+      return;  // The page's room is the open drawer's; open() takes it over.
+    }
     root.style.setProperty("--omnia-drawer-w", width + "px");
     handle.setAttribute("aria-valuemin", String(range[0]));
     handle.setAttribute("aria-valuemax", String(range[1]));
@@ -137,6 +148,7 @@ function omniaSideDrawer(id, options) {
       }
     },
     open: function () {
+      othersOpen().forEach(function (other) { other.omniaDrawer.giveWay(); });
       apply(width);
       root.classList.add("omnia-drawer-open");
       window.addEventListener("resize", onWindowResize);
@@ -147,12 +159,24 @@ function omniaSideDrawer(id, options) {
     close: function () {
       window.removeEventListener("resize", onWindowResize);
       drawer.classList.remove("omnia-drawer--open");
+      if (othersOpen().length) {
+        return;
+      }
       root.classList.remove("omnia-drawer-open");
       root.classList.remove("omnia-drawer-overlay");
     },
+    // Another drawer opens: this one closes, and its owner is told as by Esc.
+    giveWay: function () {
+      api.close();
+      if (opts.onClose) {
+        opts.onClose();
+      }
+    },
     remove: function () {
       api.close();
-      root.style.removeProperty("--omnia-drawer-w");
+      if (!othersOpen().length) {
+        root.style.removeProperty("--omnia-drawer-w");
+      }
       if (drawer.parentNode) {
         drawer.parentNode.removeChild(drawer);
       }

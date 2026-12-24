@@ -134,9 +134,11 @@ OMNIA_AI_CONSUMERS: tuple[AIConsumer, ...] = (
                 "text",
                 Text(
                     "Answers your questions about Omnia, Anki and your own decks, from "
-                    "Omnia's guides and your collection.",
+                    "Omnia's guides and your collection, and about the language you are "
+                    "studying.",
                     "Trả lời câu hỏi của bạn về Omnia, Anki và các deck của bạn, dựa trên "
-                    "hướng dẫn của Omnia và bộ sưu tập của bạn.",
+                    "hướng dẫn của Omnia và bộ sưu tập của bạn, và câu hỏi về ngôn ngữ bạn "
+                    "đang học.",
                 ),
             ),
             AINeed(

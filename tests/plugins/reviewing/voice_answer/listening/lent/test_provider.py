@@ -144,3 +144,66 @@ class TestTheService:
         assert SpokenAnswers.lookup() is provider
         provider.withdraw()
         assert SpokenAnswers.lookup() is None
+
+
+class TestWhileSomethingIsRead:
+    def _resting(self):
+        provider, bridge, queue = _provider()
+        reading = {"on": False}
+        provider._resting = lambda _card: reading["on"]
+        return provider, bridge, queue, reading
+
+    def test_a_turn_still_listening_is_asked_again_after(self):
+        provider, bridge, queue, reading = self._resting()
+        heard: list = []
+        provider.ask(bridge.card, ExpectedAnswer("sturdy", ("a.mp3",)), heard.append)
+        queue.finish()
+
+        reading["on"] = True
+        provider.rest()
+        _say(provider)
+        assert heard == []
+
+        reading["on"] = False
+        provider.resume()
+        queue.finish()
+        _say(provider)
+        assert queue.said == [("a.mp3",), ("a.mp3",)]
+        assert len(heard) == 1 and heard[0].right
+
+    def test_one_asked_meanwhile_waits(self):
+        provider, bridge, queue, reading = self._resting()
+        reading["on"] = True
+
+        provider.ask(bridge.card, ExpectedAnswer("sturdy", ("a.mp3",)), print)
+        assert queue.said == []
+
+        reading["on"] = False
+        provider.resume()
+        assert queue.said == [("a.mp3",)]
+
+    def test_an_answer_already_heard_is_kept(self):
+        provider, bridge, queue, _reading = self._resting()
+        heard: list = []
+        bridge.defer = True
+        provider.ask(bridge.card, ExpectedAnswer("sturdy"), heard.append)
+        queue.finish()
+        provider.listener.emit(SPEECH_STARTED, 300)
+        provider.listener.emit(TURN_ENDED, 900)
+
+        provider.rest()
+        provider.resume()
+        op, succeeded, _failed = bridge.deferred.pop()
+        succeeded(op())
+
+        assert provider.listener.starts == 1 and len(heard) == 1
+
+    def test_one_cancelled_meanwhile_is_never_asked(self):
+        provider, bridge, queue, reading = self._resting()
+        reading["on"] = True
+        provider.ask(bridge.card, ExpectedAnswer("sturdy", ("a.mp3",)), print)
+
+        provider.cancel()
+        provider.resume()
+
+        assert queue.said == []

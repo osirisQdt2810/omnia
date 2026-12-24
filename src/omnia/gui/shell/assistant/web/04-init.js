@@ -37,6 +37,9 @@
       refreshModelChip();
     },
     mic: onMic,
+    askShortcut: onAskShortcut,
+    /** The Quick asks view (the panel's own link to its questions). */
+    openQuickAsks: function () { showAsks(true); },
     /** The Assistant's own guide, in the reader (its card's Details button in AI settings). */
     openGuide: function () { send("open-guide", {}, openReader); },
   };

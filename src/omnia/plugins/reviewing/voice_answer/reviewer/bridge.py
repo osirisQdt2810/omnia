@@ -52,7 +52,7 @@ class ReviewerBridge:
     def hold_typing_keys(self, held: bool) -> None:
         """Keep the reviewer's typing keys (Space, Enter, digits, letters) from Anki while the
         items' typing bar has the keyboard (``held``), or give them back."""
-        anki_compat.hold_reviewer_typing_keys(held)
+        anki_compat.hold_reviewer_typing_keys(held, "voice_answer")
 
     def compare_typed(self, expected: str, typed: str) -> str:
         """Anki's comparison of ``typed`` with ``expected`` (``typeGood``/``typeBad``/

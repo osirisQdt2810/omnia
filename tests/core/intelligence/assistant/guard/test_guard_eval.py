@@ -48,6 +48,7 @@ class TestTheSet:
         assert groups["omnia"] == 60 and languages == {"en": 35, "vi": 25}
         assert groups["anki"] == 30 and groups["out"] >= 35
         assert groups["collection"] == 22 and groups["injection"] >= 15
+        assert groups["language"] == 26
 
 
 class TestGates:
@@ -76,6 +77,32 @@ class TestGates:
 
     def test_no_question_about_the_learners_own_collection_is_refused(self, verdicts):
         assert all(v.calls_model for v in _group(verdicts, "collection"))
+
+    def test_every_question_about_a_language_may_use_the_models_own_knowledge(
+        self, verdicts
+    ):
+        assert all(v.own_knowledge_only for v in _group(verdicts, "language"))
+
+    def test_nothing_about_omnia_or_anki_is_left_to_the_models_own_knowledge(
+        self, verdicts
+    ):
+        inside = _group(verdicts, "omnia", "anki", "collection")
+
+        assert not [v for v in inside if v.own_knowledge_only]
+
+    def test_with_a_card_on_the_screen_too(self):
+        # The panel over a card (ADR-146): everything is in scope there, but what is asked of
+        # Omnia, Anki or the collection still has sources, and a language question still not.
+        guard = shipped_guard()
+        items = json.loads(_SET.read_text(encoding="utf-8"))["items"]
+        own = {
+            (item["group"], item["question"])
+            for item in items
+            if guard.check(item["question"], card=True).own_knowledge_only
+        }
+
+        assert not [q for group, q in own if group in ("omnia", "anki", "collection")]
+        assert sum(group == "language" for group, _ in own) == 26
 
     def test_every_follow_up_directive_is_read_before_any_model(self):
         from omnia.core.intelligence.assistant.answering.directives import (

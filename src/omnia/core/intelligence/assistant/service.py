@@ -37,6 +37,15 @@ The flow (ADR-047, ADR-070):
    (:class:`~.answering.one_call.WorkflowTurn`). Both send the conversation's earlier turns as
    chat messages and audit the answer before it is the answer.
 
+**A question about a language, or about the card on the screen** (ADR-146) is answered from the
+model's own knowledge. When nothing in it points at Omnia or Anki, step 5's rewrite and the agent
+are skipped: one call, over the card (or the learner's matching notes) and nothing of Omnia's.
+Should the model find it is about Omnia or Anki after all (``NO_ANSWER``), it is asked again the
+grounded way, before anything was shown. With a card on the screen (:class:`CardQuestion`) the
+guard reads what the learner asked and the model what their prompt says with the card's fields in
+it; a caller whose prompts are written in one language and answered in another passes
+``follow_message=False``: the interface language, unless the question asks for one.
+
 Logs record verdicts, scores, passage ids, tool names, lengths and token counts — never a
 question, an answer, a tool's argument, the setup text, the collection facts or a key.
 
@@ -71,7 +80,10 @@ from omnia.core.intelligence.assistant.answering.prompting import (
 )
 from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.assistant.answering.small_talk import SmallTalk
-from omnia.core.intelligence.assistant.collection import CollectionContext
+from omnia.core.intelligence.assistant.collection import (
+    CardQuestion,
+    CollectionContext,
+)
 from omnia.core.intelligence.assistant.grounding import Grounding
 from omnia.core.intelligence.assistant.guard import (
     AnswerAuditor,
@@ -291,11 +303,14 @@ class AssistantService:
         language: str = "en",
         previous: str = "",
         stop: Callable[[], bool] = lambda: False,
+        card: Optional[CardQuestion] = None,
+        follow_message: bool = True,
     ) -> Iterator[AnswerEvent]:
         """Answer ``question`` as events (see the module docstring). Never raises.
 
         Args:
-            question: What the learner asked.
+            question: What the learner asked (with a ``card``, its own words are read
+                instead).
             history: The conversation's earlier in-scope turns, oldest first.
             setup: The learner's setup, or None when they do not share it.
             live_facts: The live facts, or None when the setup is not shared.
@@ -304,6 +319,9 @@ class AssistantService:
                 to tell its own by.
             previous: The last in-scope question, for the scope guard's short follow-up.
             stop: True once the learner pressed Stop (checked between pieces).
+            card: The question is about the card on the screen (ADR-146).
+            follow_message: Answer in the language the question is written in; False: in
+                ``language``. A language the question asks for wins either way.
         """
         try:
             yield from self._stream(
@@ -315,6 +333,8 @@ class AssistantService:
                 language=language,
                 previous=previous,
                 stop=stop,
+                card=card,
+                follow_message=follow_message,
             )
         # Boundary: the answer's worker has no caller to raise to. Anything unexpected is
         # one Final that says so (logged with its traceback, never shown: it may hold a path).
@@ -333,18 +353,31 @@ class AssistantService:
         language: str,
         previous: str,
         stop: Callable[[], bool],
+        card: Optional[CardQuestion],
+        follow_message: bool,
     ) -> Iterator[AnswerEvent]:
         self._knowledge.ensure_built()
-        text, redacted = self._redactor.redact(question or "")
+        text, redacted = self._redactor.redact(card.asked if card else question or "")
         named = collection.mentions(text) if collection is not None and text else 0
-        verdict = self._guard.check(text, previous=previous, collection_hits=named)
+        asked = self._asked(history)
+        verdict = self._guard.check(
+            text,
+            previous=previous,
+            collection_hits=named,
+            card=card is not None,
+            after_own=asked is not None and asked.own_knowledge,
+        )
         logger.info(
-            "assistant: verdict %s coverage=%.2f top=%.2f omnia=%d anki=%d length=%d",
+            "assistant: verdict %s coverage=%.2f top=%.2f omnia=%d anki=%d language=%d "
+            "card=%s own=%s length=%d",
             verdict.verdict.value,
             verdict.coverage,
             verdict.top,
             verdict.omnia_hits,
             verdict.anki_hits,
+            verdict.language_hits,
+            verdict.card,
+            verdict.own_knowledge_only,
             len(text),
         )
         normalised = self._guard.normalise(text)
@@ -356,9 +389,15 @@ class AssistantService:
         answer_language = (
             (directive.language if directive is not None else "")
             or LanguageRequest.of(normalised)
-            or LanguageGuess.of(text, fallback=language)
+            or (
+                LanguageGuess.of(text, fallback=language)
+                if follow_message
+                else language
+            )
         )
-        asked = self._asked(history)
+        if card is not None and asked is None:
+            # "Translate this into Vietnamese" with a card on the screen is about the card.
+            directive = None
         if directive is not None and asked is None:
             logger.info("assistant: a follow-up directive with nothing to redo")
             yield Final(SmallTalk.nothing_to_redo(answer_language))
@@ -403,11 +442,16 @@ class AssistantService:
             )
             return
         query = text
-        if directive is None:
+        own = verdict.own_knowledge_only
+        if directive is None and not own:
             rewrite = self._rewriter.rewrite(text, history, llm)
             query, directive = rewrite.query, rewrite.directive
+        prompt = text
+        if card is not None:
+            prompt, removed = self._redactor.redact(card.prompt())
+            redacted = redacted or removed
         request = TurnRequest(
-            text=text,
+            text=prompt,
             verdict=verdict,
             pick=pick,
             redacted=redacted,
@@ -418,12 +462,22 @@ class AssistantService:
             language=answer_language,
             stop=stop,
             query=query,
+            card=card.card.passage() if card is not None else None,
         )
         if directive is not None and asked is not None:
             yield from self._workflow.run(
                 self._redo(request, asked, directive, collection), llm
             )
             return
+        if own:
+            for event in self._workflow.run(request, llm):
+                if isinstance(event, Final) and event.reply.kind is ReplyKind.UNKNOWN:
+                    break
+                yield event
+            else:
+                return
+            logger.info("assistant: not the model's to answer; looking it up")
+            request = replace(request, verdict=replace(verdict, on_screen=True))
         agent = self._agent
         if (
             agent is not None
@@ -450,10 +504,36 @@ class AssistantService:
         """``request`` turned into ``asked``'s question answered again as ``directive`` says,
         under the guard's verdict on that question (the strict prompt when, read alone, it
         would not call the model)."""
+        if request.verdict.card:
+            # What was asked is the prompt with the card's fields in it: never the guard's to
+            # read. Sources are looked up again when the answer had needed one.
+            own = asked.own_knowledge and all(
+                source.startswith("note:") for source in asked.sources
+            )
+            verdict = replace(
+                request.verdict,
+                query=asked.question,
+                omnia_hits=0,
+                anki_hits=0,
+                on_screen=not own,
+            )
+            return self._redone(request, asked, directive, verdict)
         named = collection.mentions(asked.question) if collection is not None else 0
         verdict = self._guard.check(asked.question, collection_hits=named)
-        if not verdict.calls_model:
-            verdict = ScopeVerdict(Verdict.BORDERLINE, query=asked.question)
+        if not verdict.calls_model or (
+            asked.own_knowledge and not verdict.allows_own_knowledge
+        ):
+            verdict = ScopeVerdict(
+                Verdict.BORDERLINE,
+                query=asked.question,
+                language_hits=int(asked.own_knowledge),
+            )
+        return self._redone(request, asked, directive, verdict)
+
+    @staticmethod
+    def _redone(
+        request: TurnRequest, asked: Turn, directive: Directive, verdict: ScopeVerdict
+    ) -> TurnRequest:
         logger.info(
             "assistant: answering the last question again (%s), verdict %s",
             [kind.name for kind in directive.kinds],
@@ -464,7 +544,11 @@ class AssistantService:
             text=asked.question,
             verdict=verdict,
             query=asked.question,
-            directive=directive.instruction,
+            directive=(
+                directive.own_instruction
+                if verdict.own_knowledge_only
+                else directive.instruction
+            ),
         )
 
     # --- helpers ------------------------------------------------------------------------
@@ -482,5 +566,8 @@ class AssistantService:
             return ModelPick("", False, NEEDS_SETUP)
 
     def _suggestions(self, verdict: ScopeVerdict) -> tuple[SourceRef, ...]:
+        """Sections to read when no model answers (none for a question no guide is about)."""
+        if verdict.own_knowledge_only:
+            return ()
         hits = self._knowledge.search(verdict.query, k=self.SUGGESTIONS)
         return tuple(dict.fromkeys(hit.passage.ref for hit in hits))

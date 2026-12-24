@@ -7,6 +7,7 @@ import types
 import pytest
 
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.reviewing.auto_flip.config import (
     AutoFlipDeckOverride,
@@ -221,6 +222,7 @@ class TestAutoFlipPlugin:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 delay_question_seconds=3,
@@ -262,6 +264,7 @@ class TestAutoFlipPlugin:
         mw = _fake_mw(monkeypatch, schedule, calls)
         _record_reviewer_eval(monkeypatch)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(delay_question_seconds=3, wait_for_audio=False),
         )
@@ -284,6 +287,7 @@ class TestAutoFlipPlugin:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 delay_question_seconds=3, wait_for_audio=False, show_timer=False
@@ -309,6 +313,7 @@ class TestAutoFlipPlugin:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
@@ -333,6 +338,7 @@ class TestAutoFlipPlugin:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
@@ -359,7 +365,9 @@ class TestAutoFlipPlugin:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -384,6 +392,7 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=4),
         )
@@ -406,6 +415,7 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls, card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
@@ -432,6 +442,7 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls, card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
@@ -459,7 +470,9 @@ class TestAudioAwareArming:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=True)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -489,6 +502,7 @@ class TestFilteredDeckResolution:
         # Card is in a filtered deck (did=999) but its home deck (odid=42) is configured.
         card = types.SimpleNamespace(did=999, odid=42)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
@@ -514,6 +528,7 @@ class TestFilteredDeckResolution:
 
         card = types.SimpleNamespace(did=42, odid=0)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
@@ -545,6 +560,7 @@ class TestMpvRangeWiring:
             answer=lambda: "",
         )
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_question_seconds=2),
         )
@@ -568,6 +584,7 @@ class TestRuntimeToggle:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
@@ -596,6 +613,7 @@ class TestRuntimeToggle:
         mw.reviewer.state = "answer"
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_answer_seconds=4),
         )
@@ -622,6 +640,7 @@ class TestTwoStageEnterCancel:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
@@ -655,7 +674,9 @@ class TestTwoStageEnterCancel:
         _fake_mw(monkeypatch, schedule, calls)
 
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -679,7 +700,9 @@ class TestTwoStageEnterCancel:
 
         original = aqt.reviewer.Reviewer.onEnterKey
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False),
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -709,6 +732,7 @@ class TestAutoGradeChain:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=False,
@@ -767,6 +791,7 @@ class TestAudioEnterCancelThenNextSide:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 wait_for_audio=True,
@@ -808,6 +833,7 @@ class TestReviewerExitTeardown:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=False, delay_question_seconds=5),
         )
@@ -836,6 +862,7 @@ class TestToggleRespectsWaitForAudio:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
         )
@@ -901,7 +928,10 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, [], [])
         web = _FakeWeb()
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=True), web=web
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True),
+            web=web,
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -916,7 +946,10 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, [], [])
         web = _FakeWeb()
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False), web=web
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False),
+            web=web,
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -930,6 +963,7 @@ class TestHtml5MediaWait:
         evals = _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=4),
             web=_FakeWeb(),
@@ -964,6 +998,7 @@ class TestHtml5MediaWait:
         mw = _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_answer_seconds=3),
             web=_FakeWeb(),
@@ -991,6 +1026,7 @@ class TestHtml5MediaWait:
         mw = _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
             web=_FakeWeb(),
@@ -1028,6 +1064,7 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
             web=_FakeWeb(),
@@ -1059,6 +1096,7 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=5),
             web=_FakeWeb(),
@@ -1085,6 +1123,7 @@ class TestHtml5MediaWait:
         _record_reviewer_eval(monkeypatch)
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=4),
             web=_FakeWeb(),
@@ -1112,6 +1151,7 @@ class TestHtml5MediaWait:
         _fake_mw(monkeypatch, schedule, [], card=object())
 
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(wait_for_audio=True, delay_question_seconds=2),
             web=_FakeWeb(),
@@ -1139,6 +1179,7 @@ class TestSemiAutoMode:
         mw = _fake_mw(monkeypatch, schedule, calls, card=object())
         _record_reviewer_eval(monkeypatch)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 mode="semi_auto", delay_question_seconds=3, delay_answer_seconds=2, **kw
@@ -1267,7 +1308,9 @@ class TestRuntimeService:
 
         _fake_mw(monkeypatch, [], [])
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False),
         )
         card = types.SimpleNamespace(did=1, odid=0)
         plugin = AutoFlipPlugin()
@@ -1293,7 +1336,9 @@ class TestRuntimeService:
 
         _fake_mw(monkeypatch, [], [])
         ctx = types.SimpleNamespace(
-            ease=EasePipeline(), settings=_settings(wait_for_audio=False, mode=mode)
+            reading=ReadingPause(),
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=False, mode=mode),
         )
         card = types.SimpleNamespace(did=1, odid=0)
         plugin = AutoFlipPlugin()
@@ -1319,6 +1364,7 @@ class TestQuestionHold:
         _fake_mw(monkeypatch, schedule, calls, card=card)
         _record_reviewer_eval(monkeypatch)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(delay_question_seconds=3, wait_for_audio=False),
         )
@@ -1447,6 +1493,7 @@ class TestSemiAutoFlipMode:
         mw = _fake_mw(monkeypatch, schedule, calls, card=object())
         _record_reviewer_eval(monkeypatch)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             ease=EasePipeline(),
             settings=_settings(
                 mode="semi_auto_flip",
@@ -1588,7 +1635,9 @@ class TestAutoFlipDescriber:
         _record_reviewer_eval(monkeypatch)
         ease = EasePipeline()
         ctx = types.SimpleNamespace(
-            settings=_settings(wait_for_audio=False, **settings), ease=ease
+            reading=ReadingPause(),
+            settings=_settings(wait_for_audio=False, **settings),
+            ease=ease,
         )
         plugin = AutoFlipPlugin()
         plugin.on_enable(ctx)
@@ -1656,6 +1705,7 @@ class TestPerNoteType:
         }
         settings = AutoFlipSettings.parse_obj(section)
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             plugin_id="auto_flip",
             ease=EasePipeline(),
             settings=settings,
@@ -1753,6 +1803,7 @@ class TestSwitchedOff:
             **extra,
         }
         ctx = types.SimpleNamespace(
+            reading=ReadingPause(),
             plugin_id="auto_flip",
             ease=EasePipeline(),
             settings=AutoFlipSettings.parse_obj(section),
@@ -1852,3 +1903,78 @@ class TestSwitchedOff:
         gui_hooks.reviewer_did_show_question.fire(self._card(42))
         assert schedule[-1][0] == 3000
         plugin.on_disable(ctx)
+
+
+class TestWhileSomethingIsRead:
+    """``ctx.reading``: neither side moves while a panel is open over the card."""
+
+    def _enabled(self, monkeypatch, card):
+        return TestQuestionHold()._enabled(monkeypatch, card)
+
+    def test_the_question_stops_and_is_timed_again_whole(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, _runtime = self._enabled(monkeypatch, card)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        armed = schedule[-1][2]
+
+        ctx.reading.hold("panel", 7)
+        assert armed.stopped and plugin._timer.timer is None
+
+        ctx.reading.release("panel")
+        ms, _flip, again = schedule[-1]
+        assert ms == 3000 and again is not armed and not again.stopped
+        plugin.on_disable(ctx)
+
+    def test_an_answer_shown_under_it_is_not_timed_until_it_closes(
+        self, gui_hooks, monkeypatch
+    ):
+        import aqt
+
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, calls, _runtime = self._enabled(monkeypatch, card)
+        ctx.reading.hold("panel", 7)
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+        assert plugin._timer.timer is None
+
+        ctx.reading.release("panel")
+        schedule[-1][1]()
+        assert ("answer", 3) in calls
+        plugin.on_disable(ctx)
+
+    def test_a_question_memory_stages_holds_stays_held(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, _schedule, _calls, runtime = self._enabled(monkeypatch, card)
+        runtime.hold_question(7)
+
+        ctx.reading.hold("panel", 7)
+        ctx.reading.release("panel")
+
+        assert plugin._timer.timer is None
+        plugin.on_disable(ctx)
+
+    def test_a_step_enter_cancelled_stays_cancelled(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, _schedule, _calls, _runtime = self._enabled(monkeypatch, card)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        plugin._timer.cancel_by_enter()
+
+        ctx.reading.hold("panel", 7)
+        ctx.reading.release("panel")
+
+        assert plugin._timer.timer is None and plugin._timer.enter_cancelled
+        plugin.on_disable(ctx)
+
+    def test_paused_or_switched_off_nothing_starts(self, gui_hooks, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        plugin, ctx, schedule, _calls, _runtime = self._enabled(monkeypatch, card)
+        plugin._on_toggle(False)
+        before = len(schedule)
+
+        ctx.reading.hold("panel", 7)
+        ctx.reading.release("panel")
+        plugin.on_disable(ctx)
+        ctx.reading.hold("panel", 7)
+        ctx.reading.release("panel")
+
+        assert len(schedule) == before

@@ -908,6 +908,9 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 
 ## Watch out
 
+- **It stops listening while you ask the Assistant:** opening the [💬 panel](../assistant/README.md) stops the
+  microphone and nothing moves on by voice. Close the panel to go on.
+
 - **Listening while the audio plays needs headphones:** with speakers the microphone would hear
   the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
   microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.

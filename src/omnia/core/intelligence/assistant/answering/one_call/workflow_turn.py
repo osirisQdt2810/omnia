@@ -3,7 +3,8 @@
 The way every model answered before ADR-070, and the way a provider that cannot call tools
 still does: the guides, the code, the learner's templates and notes are picked by relevance to
 the question's search query (:class:`~...grounding.Grounding`, ADR-069), the prompt is built
-within the one budget (ADR-058), and the answer streams (ADR-050) through a
+within the one budget (ADR-058; a smaller pack and a longer answer when the whole answer is the
+model's own knowledge, ADR-146), and the answer streams (ADR-050) through a
 :class:`~..draft_stream.DraftStream`. The model is sent the conversation as a chat: the rules,
 the earlier turns as messages, then the question with its sources (:class:`~..model_chat.ModelChat`).
 
@@ -39,7 +40,10 @@ class WorkflowTurn(AnswerTurn):
 
     def run(self, request: TurnRequest, llm: Any) -> Iterator[AnswerEvent]:
         """Ground, stream, audit."""
-        budget = ContextBudget().within(self._window(llm))
+        own = request.verdict.own_knowledge_only
+        budget = (ContextBudget.own_knowledge() if own else ContextBudget()).within(
+            self._window(llm)
+        )
         grounded = self._grounding.ground(
             request.text,
             query=request.query,
@@ -52,6 +56,7 @@ class WorkflowTurn(AnswerTurn):
             canary=self._canary,
             budget=budget,
             directive=request.directive,
+            card=request.card,
         )
         prompt = grounded.prompt
         logger.info(

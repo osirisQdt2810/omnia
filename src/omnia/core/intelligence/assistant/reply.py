@@ -99,6 +99,8 @@ class AssistantReply:
         redo_of: The earlier question it answered again, for a follow-up directive ("answer
             in Vietnamese", ADR-137): the next question reads this turn as that question
             (``""``: it answered its own).
+        own_knowledge: Part of it is the model's own knowledge, about a language or the card
+            on the screen: written without a source, and said so beside it (ADR-146).
     """
 
     kind: ReplyKind
@@ -116,6 +118,7 @@ class AssistantReply:
     collection_decks: tuple[str, ...] = ()
     steps: int = 0
     redo_of: str = ""
+    own_knowledge: bool = False
 
 
 @dataclass(frozen=True)

@@ -17,7 +17,9 @@ Browse), ``manual-link`` (a link in an answer: only Anki's manual opens), ``mic`
 ``mic-cancel`` (a spoken question; ``mic-stop``, Esc, ends a live one keeping its words),
 ``models`` and ``save-ai-choice`` (its Model section: which text model answers and which speech
 recognition the microphone uses, ADR-048, and its "Live transcription" switch, ADR-120:
-``live-transcription``), ``model-chip`` (the name the composer's Model chip shows). Only loaded inside Anki; Qt is touched only through the host and lazily.
+``live-transcription``), ``model-chip`` (the name the composer's Model chip shows),
+``quick-asks``, ``save-quick-asks``, ``ask-shortcut`` and ``card-button`` (its Quick asks view,
+:class:`~.quick_asks.QuickAskEditor`). Only loaded inside Anki; Qt is touched only through the host and lazily.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import t
 from omnia.core.registry import get_registered
 from omnia.gui.shell.assistant.document import AssistantDocument
+from omnia.gui.shell.assistant.quick_asks import QuickAskEditor
 from omnia.gui.shell.assistant.session import AssistantSession
 from omnia.gui.shell.assistant.source_reader import SourceReader
 from omnia.gui.shell.assistant.voice import ComposerMic, LiveTranscription
@@ -87,6 +90,7 @@ class AssistantPage(EmbeddedPage):
         # Its Model section: the Assistant's own choices, stored as a consumer's (ADR-048).
         self._repo = repo
         self._models = FeatureModels.of(CONSUMER)
+        self._asks = QuickAskEditor(repo, self._listener, parent=host.parent_widget)
         session.attach(self._listener)
         session.warm()
         self._live.refresh()
@@ -122,6 +126,10 @@ class AssistantPage(EmbeddedPage):
             "mic-cancel": lambda _data: self._mic.cancel(),
             "mic-stop": lambda _data: self._mic.stop(),
             "live-transcription": self._on_live_transcription,
+            "quick-asks": self._asks.payload,
+            "save-quick-asks": self._asks.save,
+            "ask-shortcut": self._asks.record_shortcut,
+            "card-button": self._asks.set_button,
             "models": self._on_models,
             "model-chip": self._on_model_chip,
             "save-ai-choice": self._on_save_ai_choice,

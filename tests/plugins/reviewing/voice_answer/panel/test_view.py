@@ -101,6 +101,19 @@ class TestTheCardWatch:
 
         assert sent == []
 
+    def test_a_press_and_a_key_in_a_side_panel_are_the_panels_own(self, run_in_page):
+        (sent,) = run_in_page(
+            VoiceView.watch_js(),
+            VoiceView.retry_js(True),
+            "var panel = make(document.body, 'aside', {class: 'omnia-drawer'});"
+            "var chip = make(panel, 'button', {}, 'Compare');"
+            "var box = make(panel, 'textarea', {});"
+            "fire(chip, 'pointerdown'); fire(box, 'keydown', {key: 'a'});"
+            "fire(box, 'keydown', {key: 'Escape'}); out.push(calls);",
+        )
+
+        assert sent == []
+
     def test_a_press_on_the_text_of_the_card_is_nothing(self, run_in_page):
         (sent,) = run_in_page(
             VoiceView.watch_js(),
