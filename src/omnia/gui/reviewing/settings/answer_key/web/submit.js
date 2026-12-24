@@ -31,7 +31,7 @@
   function enter(node) {
     ["keydown", "keypress"].every(function (type) {
       return node.dispatchEvent(new KeyboardEvent(type,
-        {key: "Enter", code: "Enter", bubbles: true, cancelable: true}));
+        {key: "Enter", code: "Enter", bubbles: true, cancelable: true}));  // i18n: keep (a key's name)
     });
   }
 

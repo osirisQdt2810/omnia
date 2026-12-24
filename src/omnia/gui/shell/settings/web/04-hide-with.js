@@ -21,8 +21,7 @@
     row.appendChild(parts);
     node.appendChild(row);
     node.appendChild(el("p", "omnia-blocks-help",
-      t("Another part of the card that gives this field away, such as a line repeating one of " +
-        "its words.",
+      t("Another part of the card that gives this field away, such as a line repeating a word.",
         "Phần khác trên thẻ làm lộ field này, ví dụ một dòng lặp lại một từ của nó.")));
     let on = false;
     // The card's parts, {key: label}, once read, and the field they were read for.
