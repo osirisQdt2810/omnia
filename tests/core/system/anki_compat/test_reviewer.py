@@ -343,6 +343,18 @@ class TestTheTypingKeysHeldForABoxInTheCard:
 
         assert all(key.enabled for key in keys.values())
 
+    def test_the_keys_come_back_when_no_owner_holds_them(self, keys):
+        anki_compat.hold_reviewer_typing_keys(True, "a")
+        anki_compat.hold_reviewer_typing_keys(True, "b")
+
+        anki_compat.hold_reviewer_typing_keys(False, "a")
+        assert not keys["Space"].enabled
+        anki_compat.hold_reviewer_typing_keys(False, "a")
+        assert not keys["Space"].enabled
+
+        anki_compat.hold_reviewer_typing_keys(False, "b")
+        assert all(key.enabled for key in keys.values())
+
     def test_a_key_list_rebuilt_meanwhile_is_skipped(self, keys):
         anki_compat.hold_reviewer_typing_keys(True)
         keys["Space"].gone = True

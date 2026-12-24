@@ -15,6 +15,7 @@ Modules:
 - ``card_facts``: ``window.omniaCard``, the neutral facts of the card on screen for templates.
 - ``ease_pipeline``: the one ``_answerCard`` wrap, its graders and rules in the learner's
   order, describers and help penalties.
+- ``keys``: a feature's own keys in the reviewer, bound only when free.
 - ``media_watch``: what the reviewer's media players are doing.
 - ``side``: which side of the card the reviewer shows.
 - ``template_replay``: Anki's replay calls a template's ``window.omniaReplay`` when the side

@@ -330,6 +330,8 @@ def reviewing() -> bool:
 _COMMAND_MODIFIERS = ("ctrl+", "alt+", "meta+")
 #: The reviewer's keys switched off while a box in the card has the keyboard, to switch back.
 _HELD_TYPING_KEYS: list[Any] = []
+#: Who holds them: they come back once nobody does.
+_TYPING_KEY_OWNERS: set[str] = set()
 
 
 def types_a_character(sequence: str) -> bool:
@@ -340,9 +342,10 @@ def types_a_character(sequence: str) -> bool:
     return bool(text) and not any(mod in text for mod in _COMMAND_MODIFIERS)
 
 
-def hold_reviewer_typing_keys(held: bool) -> None:
+def hold_reviewer_typing_keys(held: bool, owner: str = "") -> None:
     """While ``held``, switch off the reviewer's own keys that type a character, so a text box
-    in the card gets them; ``False`` switches back on exactly those it switched off.
+    in the card gets them; ``False`` switches back on exactly those it switched off, once every
+    ``owner`` that held them has let go (two features may each draw a box).
 
     Anki binds its reviewer keys (Space and Enter answer, the digits grade, letters edit,
     replay, bury…) as window shortcuts, and a shortcut fires before the focused web page sees
@@ -352,13 +355,15 @@ def hold_reviewer_typing_keys(held: bool) -> None:
     Idempotent both ways.
     """
     if not held:
+        _TYPING_KEY_OWNERS.discard(owner)
+        if _TYPING_KEY_OWNERS:
+            return
         for shortcut in _HELD_TYPING_KEYS:
             with contextlib.suppress(RuntimeError):  # deleted with an earlier key list
                 shortcut.setEnabled(True)
         _HELD_TYPING_KEYS.clear()
         return
-    if _HELD_TYPING_KEYS:
-        return
+    _TYPING_KEY_OWNERS.add(owner)
     window = anki_compat.main_window()
     for shortcut in list(getattr(window, "stateShortcuts", None) or ()):
         with contextlib.suppress(RuntimeError):

@@ -57,7 +57,7 @@ coverage grade), :mod:`.feedback` (what the learner is told about the take, the 
 check, and the spoken practice it lends another feature while on), ``listening.lent`` (one answer
 at a time heard for a feature that asks a card's question itself: the core ``SpokenAnswers`` seam's
 provider, ADR-124), :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the
-reviewer bridge over ``anki_compat``, the record key), :mod:`.config` (the settings model;
+reviewer bridge over ``anki_compat``), :mod:`.config` (the settings model;
 :mod:`.cards` one card's), ``gui/reviewing/voice_answer/web`` (the script and stylesheet). This
 module is the plugin and nothing else; ``MicRecorder`` and ``LiveMicInput`` are bound here because
 tests replace them on this module.
@@ -90,6 +90,7 @@ from omnia.core.reviewer.ease_pipeline import (
     GraderStatus,
     GradeSource,
 )
+from omnia.core.reviewer.keys import ReviewerKey, ReviewerKeys
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
@@ -156,10 +157,6 @@ from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
 from omnia.plugins.reviewing.voice_answer.reviewer.headset import HeadsetSession
-from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
-    ReviewerKey,
-    ReviewerKeys,
-)
 from omnia.plugins.reviewing.voice_answer.reviewer.microphone import MicrophoneChoice
 from omnia.plugins.reviewing.voice_answer.reviewer.typed_ops import TypedOps
 
@@ -350,7 +347,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._ease: Optional[EasePipeline] = None
         # Who asks a card's question itself (a card claimed there is not graded here).
         self._askers: Optional[QuestionAskers] = None
-        self._keys = ReviewerKeys()
+        self._keys = ReviewerKeys(self.name)
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
         # This computer's microphone, read at each recording and listen.
@@ -446,7 +443,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._grading = any(scope.grade_from_coverage for scope in every)
         self._ease = ctx.ease
         self._askers = ctx.answers.askers
-        self._keys = ReviewerKeys()
+        self._keys = ReviewerKeys(self.name)
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.

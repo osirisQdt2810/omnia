@@ -1,4 +1,4 @@
-"""Whether the record shortcut is free among the reviewer's own keys (pure).
+"""Whether a feature's shortcut is free among the reviewer's own keys (pure).
 
 The shortcut is added to the reviewer's key list (``state_shortcuts_will_change``), where Qt
 does not resolve a duplicate: two bindings of one sequence make it ambiguous and NEITHER fires,
@@ -32,7 +32,7 @@ def normalise_shortcut(sequence: str) -> str:
 
 
 class ReviewerShortcut:
-    """The configured record key, and whether a reviewer key list already uses it."""
+    """A configured key, and whether a reviewer key list already uses it."""
 
     def __init__(self, sequence: str) -> None:
         self.sequence = (sequence or "").strip()

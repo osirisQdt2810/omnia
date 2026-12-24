@@ -31,10 +31,6 @@ from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.matching.score.options import ScoreOptions
-from omnia.plugins.reviewing.voice_answer.reviewer.shortcut import (
-    ReviewerShortcut,
-    normalise_shortcut,
-)
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     CARD_1,
     FakeBridge,
@@ -453,16 +449,6 @@ class TestShortcut:
         keys: list = []
         plugin._on_shortcuts("review", keys)
         assert keys == [] and env.tooltips == []
-
-    @pytest.mark.parametrize(
-        ("left", "right"),
-        [("Ctrl+Shift+R", "shift+ctrl+r"), ("Ctrl++", "ctrl++"), ("F9", "f9")],
-    )
-    def test_normalised_sequences_compare_equal(self, left, right):
-        assert normalise_shortcut(left) == normalise_shortcut(right)
-
-    def test_qt_key_enums_in_ankis_list_never_match(self):
-        assert not ReviewerShortcut("Ctrl+Shift+R").clashes_with([(16777220, None)])
 
 
 #: The score options a card reads by default: Word match's own default (0.9), not the scorer's floor.
