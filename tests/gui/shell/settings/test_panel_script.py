@@ -805,6 +805,7 @@ class TestTheShippedPanel:
         "sensitivity",
     )
     _ANSWER_ROWS = (
+        "answer_panel",
         "say_verdict",
         "verdict_pause_seconds",
         "verdict_when_correct",

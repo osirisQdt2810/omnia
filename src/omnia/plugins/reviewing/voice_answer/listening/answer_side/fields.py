@@ -17,7 +17,8 @@ and per card (``per_note_type=True``).
   goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
   greying the box).
 - "On the answer" is split into three sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
-  answer" (the verdict, moving on after it, saying it again: no ``subtab=``), "Move on by
+  answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
+  after it, saying it again: no ``subtab=``), "Move on by
   voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud) and "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it).
@@ -622,6 +623,62 @@ IDLE_MINUTES = Field(
                 "Mỗi lần bạn nói, nó đếm lại từ đầu. Nó nghe lại khi bạn nhấn nút 🎤 hoặc "
                 "phím ghi âm.",
             ),
+        ),
+    ),
+)
+#: "Answer panel": how much of the panel drawn on the back after a spoken answer shows, first
+#: on the "Your answer" sub-tab. A plain ``str`` with ``choices`` (ADR-010): an unknown value
+#: draws the full panel (:class:`~...panel.view.VoiceView`).
+FULL = "full"
+COMPACT = "compact"
+OFF = "off"
+PANELS = (FULL, COMPACT, OFF)
+ANSWER_PANEL = Field(
+    FULL,
+    per_note_type=True,
+    title=Text("Answer panel", "Khung câu trả lời"),
+    choices=PANELS,
+    choice_labels={
+        FULL: Text("Full", "Đầy đủ"),
+        COMPACT: Text("Compact", "Gọn"),
+        OFF: Text("Off", "Tắt"),
+    },
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    description=Help(
+        what=Text(
+            "How much of your spoken answer's result the back of the card shows, under the "
+            "answer.",
+            "Mặt sau của thẻ hiện bao nhiêu phần kết quả câu trả lời nói của bạn, bên dưới "
+            "đáp án.",
+        ),
+        why=Text(
+            "Keep the back of the card clean once you trust the check.",
+            "Giữ mặt sau của thẻ gọn gàng khi bạn đã tin cách chấm.",
+        ),
+        example=(
+            Text(
+                "Full: You said, the key phrases with ✓ and ✗, the meaning line, the "
+                "acoustic check's line and the AI feedback.",
+                "Đầy đủ: Bạn đã nói, các cụm từ khóa với ✓ và ✗, dòng độ gần nghĩa, dòng "
+                "của kiểm tra âm thanh và nhận xét của AI.",
+            ),
+            Text(
+                "Compact: only You said: “…” and ✓ Correct, ✗ Not quite or No answer; with "
+                "Ask the AI for feedback on, More opens the full panel.",
+                "Gọn: chỉ Bạn đã nói: “…” và ✓ Đúng, ✗ Chưa đúng hoặc Không có câu trả lời; "
+                "khi bật Nhờ AI nhận xét, Xem thêm mở khung đầy đủ.",
+            ),
+            Text(
+                "Off: no panel.",
+                "Tắt: không có khung.",
+            ),
+        ),
+        watch_out=Text(
+            "Compact and Off only hide lines: the spoken verdict, the grade and moving on "
+            "work as before, and a card template that draws the result itself still gets it.",
+            "Gọn và Tắt chỉ ẩn bớt dòng: câu đọc kết quả, điểm và việc qua thẻ vẫn hoạt động "
+            "như trước, và card template tự vẽ kết quả vẫn nhận được nó.",
         ),
     ),
 )

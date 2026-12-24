@@ -272,6 +272,34 @@ class TestSpeakingCard:
         assert controller.result_for(bridge.card).report.phrase_coverage == 1.0
 
 
+class TestTheAnswerPanel:
+    """The panel is drawn as the card's own "Answer panel" says (card > note type > page)."""
+
+    def test_by_default_the_full_panel_is_drawn(self):
+        controller, bridge, *_ = _build()
+        _speak(controller)
+
+        assert controller.result_for(bridge.card).panel == "full"
+        assert '}, "full");' in controller.answer_js(bridge.card)
+
+    def test_a_note_types_own_choice_is_drawn_and_redrawn(self):
+        section = scoped_section({"answer_panel": "compact"})
+        controller, bridge, *_ = _build(
+            bridge=FakeBridge(side="answer"), section=section
+        )
+        _speak(controller)
+
+        assert controller.result_for(bridge.card).panel == "compact"
+        assert '}, "compact");' in bridge.evals[-1]
+
+    def test_the_verdict_reaches_the_panel_and_the_template(self):
+        controller, bridge, *_ = _build()
+        _speak(controller)
+
+        # "It will pay off" says one of the card's two key phrases: not right.
+        assert controller.result_for(bridge.card).payload()["verdict"] == "incorrect"
+
+
 class TestLanguage:
     def test_the_settings_language_reaches_the_provider_and_the_check(self):
         bridge = FakeBridge(

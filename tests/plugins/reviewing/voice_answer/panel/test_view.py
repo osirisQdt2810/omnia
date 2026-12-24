@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.plugins.reviewing.voice_answer.panel.view import CSS, LABELS, VoiceView
 
@@ -314,3 +316,164 @@ class TestThePanelKeepsItsPlace:
             "out.push(qa.children.map(function (n) { return n.id || n.textContent; }));",
         )
         assert order == ["back", "omnia-voice-panel", "omnia-pron", "template footer"]
+
+
+#: A spoken answer with every line the full panel draws: a missed key phrase, the meaning line,
+#: the acoustic check's note and the AI feedback.
+_ANSWERED = {
+    "transcript": "it pays off",
+    "verdict": "incorrect",
+    "coverage": {
+        "summary": "1/2 key phrases (50%)",
+        "phrases": [
+            {"phrase": "pay off", "covered": True, "how": "words"},
+            {"phrase": "in the long run", "covered": False, "how": "words"},
+        ],
+        "similarity": 0.81,
+        "feedback": {"covered": ["cost"], "missed": ["time"], "suggestion": "Add one."},
+    },
+    "notes": ["accepted by acoustic check"],
+    "pending": [],
+}
+#: What a page test reads of the panel: whether it is there, its words, its "More" toggle and
+#: whether the full panel under it is folded.
+_READ = (
+    "var panel = document.getElementById('omnia-voice-panel');"
+    "var more = document.querySelector('.omnia-voice-more');"
+    "var details = document.querySelector('.omnia-voice-details');"
+    "out.push(panel ? {text: panel.textContent, more: more ? more.textContent : null,"
+    " folded: details ? details.hasAttribute('hidden') : null,"
+    " lines: document.querySelectorAll('.omnia-voice-line').length} : null);"
+)
+
+
+class TestTheAnswerPanelModes:
+    """The card's "Answer panel": Full (every line), Compact (what was heard and the verdict;
+    "More" opens the rest when AI feedback is on) and Off (nothing drawn)."""
+
+    def test_full_draws_every_line(self, run_in_page):
+        (panel,) = run_in_page(_EVENTS, VoiceView.render_js(_ANSWERED, "full"), _READ)
+
+        for line in (
+            "You said:",
+            "“it pays off”",
+            "1/2 key phrases (50%)",
+            "in the long run",
+            "Meaning close to the model answer: 81%",
+            "accepted by acoustic check",
+            "AI feedback:",
+            "→ Add one.",
+        ):
+            assert line in panel["text"]
+        assert (panel["more"], panel["lines"]) == (None, 0)
+        assert "Not quite" not in panel["text"]
+
+    def test_full_is_the_default_and_an_unknown_mode_reads_as_full(self, run_in_page):
+        default, unknown = run_in_page(
+            _EVENTS,
+            VoiceView.render_js(_ANSWERED),
+            _READ,
+            VoiceView.render_js(_ANSWERED, "tiny"),
+            _READ,
+        )
+
+        assert default == unknown
+        assert "AI feedback:" in default["text"]
+
+    @pytest.mark.parametrize(
+        ("verdict", "mark"),
+        [("correct", "✓ Correct"), ("incorrect", "✗ Not quite")],
+    )
+    def test_compact_shows_what_was_heard_and_the_verdict_only(
+        self, run_in_page, verdict, mark
+    ):
+        payload = {**_ANSWERED, "verdict": verdict}
+        payload["coverage"] = {**_ANSWERED["coverage"], "feedback": None}
+        (panel,) = run_in_page(_EVENTS, VoiceView.render_js(payload, "compact"), _READ)
+
+        assert panel == {
+            "text": "You said:“it pays off”" + mark,
+            "more": None,
+            "folded": None,
+            "lines": 1,
+        }
+
+    def test_compact_says_no_answer_once(self, run_in_page):
+        payload = {"transcript": "", "verdict": "no_answer", "coverage": None}
+        (panel,) = run_in_page(_EVENTS, VoiceView.render_js(payload, "compact"), _READ)
+
+        assert panel["text"] == "You said:No answer"
+
+    def test_compact_folds_the_ai_feedback_behind_more(self, run_in_page):
+        folded, opened, closed = run_in_page(
+            _EVENTS,
+            VoiceView.render_js(_ANSWERED, "compact"),
+            _READ,
+            "fire(document.querySelector('.omnia-voice-more'), 'click');",
+            _READ,
+            "fire(document.querySelector('.omnia-voice-more'), 'click');",
+            _READ,
+        )
+
+        assert (folded["more"], folded["folded"]) == ("More", True)
+        # The full panel is under the line, folded until More is pressed.
+        assert "AI feedback:" in folded["text"]
+        assert (opened["more"], opened["folded"]) == ("Less", False)
+        assert (closed["more"], closed["folded"]) == ("More", True)
+
+    def test_more_shows_while_the_ai_feedback_is_still_asked(self, run_in_page):
+        payload = {**_ANSWERED, "pending": ["feedback"]}
+        payload["coverage"] = {**_ANSWERED["coverage"], "feedback": None}
+        (panel,) = run_in_page(_EVENTS, VoiceView.render_js(payload, "compact"), _READ)
+
+        assert panel["more"] == "More"
+        assert "Asking the AI for feedback…" in panel["text"]
+
+    def test_an_opened_panel_stays_open_when_the_feedback_arrives(self, run_in_page):
+        asked = {**_ANSWERED, "pending": ["feedback"]}
+        asked["coverage"] = {**_ANSWERED["coverage"], "feedback": None}
+        (panel,) = run_in_page(
+            _EVENTS,
+            "make(document.body, 'div', {id: 'qa'});",
+            VoiceView.render_js(asked, "compact"),
+            "fire(document.querySelector('.omnia-voice-more'), 'click');",
+            VoiceView.render_js(_ANSWERED, "compact"),
+            _READ,
+        )
+
+        assert (panel["more"], panel["folded"]) == ("Less", False)
+        assert "→ Add one." in panel["text"]
+
+    def test_pressing_more_is_never_a_takeover(self, run_in_page):
+        (sent,) = run_in_page(
+            _EVENTS,
+            VoiceView.watch_js(),
+            VoiceView.render_js(_ANSWERED, "compact"),
+            "fire(document.querySelector('.omnia-voice-more'), 'pointerdown');"
+            "out.push(calls);",
+        )
+
+        assert sent == []
+
+    def test_off_draws_nothing_and_still_publishes_the_answer(self, run_in_page):
+        drawn, published = run_in_page(
+            _EVENTS,
+            "make(document.body, 'div', {id: 'qa'});",
+            VoiceView.render_js(_ANSWERED, "full"),
+            VoiceView.render_js(_ANSWERED, "off"),
+            _READ,
+            "out.push(window.omniaVoice.transcript);",
+        )
+
+        assert drawn is None
+        assert published == "it pays off"
+
+
+class TestTheCompactWords:
+    def test_each_verdict_has_its_mark_in_both_languages(self):
+        assert (LABELS["verdict_correct"], LABELS["verdict_incorrect"]) == (
+            "✓ Correct",
+            "✗ Not quite",
+        )
+        assert LABELS["verdict_correct"].vi == "✓ Đúng"
+        assert (LABELS["more"].vi, LABELS["less"].vi) == ("Xem thêm", "Thu gọn")

@@ -37,6 +37,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
         {
             "acoustic_ratio",
             "answer_fields",
+            "answer_panel",
             "bias_recognition",
             "context_fields",
             "done_enabled",

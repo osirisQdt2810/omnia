@@ -26,6 +26,10 @@ CLEAR_AS_IS: dict[str, str] = {
     "VoiceAnswerSettings.bluetooth_headset": (
         "the device it acts on, under Microphone; its three tabs say what it does"
     ),
+    "VoiceAnswerSettings.answer_panel": (
+        "the panel drawn on the back, named as the learner asked; its three tabs (Full, "
+        "Compact, Off) say how much of it shows"
+    ),
     "VoiceAnswerSettings.own_speech_model": (
         "stands in for the feature's Speech model row on a note type's page, so it keeps "
         "that row's name"

@@ -3,6 +3,10 @@
 :class:`VoiceView` builds them. Every value reaches a script as JSON (``json.dumps``), never by
 string concatenation, and the scripts write it with ``textContent``: a transcript is whatever
 the learner said. The 🎤 button that draws through them is :mod:`.record_button`.
+
+The answer panel is drawn as its card's "Answer panel" says: Full (every line), Compact (what
+was heard and the verdict mark on one line; with AI feedback, a "More" toggle opening the full
+panel under it) or Off (nothing drawn; the template contract is still published).
 """
 
 from __future__ import annotations
@@ -14,6 +18,10 @@ import omnia.gui.reviewing.voice_answer as _gui
 from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.gui.shell.kit.assets import ScriptSections, read_asset
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    FULL,
+    PANELS,
+)
 
 #: The answer panel's headings. Here rather than in the script so all wording stays in Python;
 #: :meth:`VoiceView.render_js` hands the script each one in the interface language.
@@ -31,6 +39,12 @@ LABELS = {
     # Where the transcript goes when a hands-free listen heard nothing in time.
     "no_answer": Text("No answer", "Không có câu trả lời"),
     "heard_all": Text("heard: {text}", "đã nghe: {text}"),
+    # The Compact panel's verdict mark (a "no_answer" verdict reads :data:`LABELS`' own), and
+    # its toggle opening the full panel when AI feedback is on.
+    "verdict_correct": Text("✓ Correct", "✓ Đúng"),
+    "verdict_incorrect": Text("✗ Not quite", "✗ Chưa đúng"),
+    "more": Text("More", "Xem thêm"),
+    "less": Text("Less", "Thu gọn"),
 }
 #: The heading of the line a card its own page answered shows on its back.
 HEARD_LABEL = Text("Heard:", "Đã nghe:")
@@ -117,13 +131,15 @@ class VoiceView:
         return _JS["REMOVE"]
 
     @staticmethod
-    def render_js(payload: dict[str, Any]) -> str:
-        """Publish ``payload`` to the template and draw the answer panel (unless it does)."""
+    def render_js(payload: dict[str, Any], panel: str = FULL) -> str:
+        """Publish ``payload`` to the template and draw the answer panel as ``panel`` (its
+        card's "Answer panel": Full, Compact or Off; an unknown one is Full), unless the
+        template draws it."""
         labels = {key: tr(text) for key, text in LABELS.items()}
         return VoiceView.after_render(
-            _JS["RENDER"].replace(
-                "__PAYLOAD__", json.dumps({**payload, "labels": labels})
-            )
+            _JS["RENDER"]
+            .replace("__PAYLOAD__", json.dumps({**payload, "labels": labels}))
+            .replace("__PANEL__", json.dumps(panel if panel in PANELS else FULL))
         )
 
     @staticmethod
