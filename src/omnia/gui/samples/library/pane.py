@@ -38,6 +38,7 @@ from omnia.gui.samples.library.features_pane import FeaturesPane
 from omnia.gui.samples.library.update_notes import UpdateNotes
 from omnia.gui.shell.guides.tabs import GuideTabs
 from omnia.gui.shell.settings.form import ShortcutDescriber
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.page.entries import (
     SAMPLE_PANE_PREFIX,
     SampleAction,
@@ -53,9 +54,9 @@ from omnia.plugins.samples.sample import (
     SampleFeature,
     registered_sample_features,
 )
-from omnia.plugins.samples.sample.declarations import FeatureConfig
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.core.components.config.repository import ConfigRepository
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 logger = get_logger("sample_library")
@@ -142,7 +143,7 @@ class SamplePanes:
 
     def __init__(
         self,
-        repo: FeatureConfig,
+        repo: ConfigRepository,
         guides: GuideCatalog,
         *,
         catalog: Optional[SampleCatalog] = None,
@@ -513,16 +514,22 @@ class SamplePanes:
                     if feature not in features
                 ]
             members = self._bundle_members(sample)
+            models = ModelChoices.read(self._repo)
             forms = []
             for feature in features:
                 settings = FeatureSettings(feature, declarations, self._repo, sample)
                 form = (
                     settings.members_payload(
-                        members, choices=choices, describe_shortcut=describe_shortcut
+                        members,
+                        choices=choices,
+                        describe_shortcut=describe_shortcut,
+                        models=models,
                     )
                     if sample.is_bundle
                     else settings.payload(
-                        choices=choices, describe_shortcut=describe_shortcut
+                        choices=choices,
+                        describe_shortcut=describe_shortcut,
+                        models=models,
                     )
                 )
                 guide = bool(feature.guide) and self._guides.has(feature.guide)

@@ -25,6 +25,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 |---|---|
 | [Audio Speed](audio-speed/README.md) | Phát audio của thẻ nhanh hơn hoặc chậm hơn bằng một phím |
 | [Auto Flip](auto-flip/README.md) | Tự lật thẻ và bấm Good giúp bạn sau một khoảng chờ |
+| [Band Estimate](band-estimate/README.md) | AI ước lượng band IELTS, đặt cạnh band bạn tự chấm |
 | [Conversation View](thread-view/README.md) | Hiện cả cuộc hội thoại phỏng vấn quanh một thẻ |
 | [Cultivation](cultivation/README.md) | Biến các lượt ôn thành một cấp độ từ vựng bạn thấy tăng dần |
 | [Display Interval](display-interval/README.md) | Hiện [interval](glossary/README.vi.md#interval) thật của lần ôn tới ở mặt đáp án |

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.intelligence.speech.listening import TurnUpdate
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.practice import SpokenPractice
@@ -120,6 +122,83 @@ class TestSpokenPractice:
         on_screen[0] = {}
         turn._transcription._transcriber()
         assert pins == [{"provider": "custom:home", "model": "tiny", "mode": ""}, {}]
+
+
+class TestHoldingATurn:
+    """``hold``: a turn only its release ends, each on a pipeline of its own."""
+
+    @staticmethod
+    def _held():
+        turns: list[_Turn] = []
+
+        def turn() -> _Turn:
+            turns.append(_Turn())
+            return turns[-1]
+
+        practice = SpokenPractice(
+            lambda: pytest.fail("a held turn has its own pipeline"),
+            _checker().first,
+            held=turn,
+        )
+        return practice, turns
+
+    def test_a_pause_does_not_end_it(self):
+        practice = SpokenPractice.of(
+            VoiceAnswerSettings(),
+            recorder=object(),
+            listener=object(),
+            transcriber=lambda: None,
+            check=lambda *_a: None,
+            before=lambda: None,
+        )
+        held = practice._held()._endpointing
+        assert held.end_silence_ms >= 180_000
+        assert held.start_timeout_ms >= 180_000 and held.max_speech_ms >= 180_000
+        # A live stream that sends nothing must not wait that long to be found out.
+        assert practice._held()._check_input
+        # listen() still ends on the learner's own pause.
+        assert practice._dictation()._endpointing.end_silence_ms < 180_000
+
+    def test_a_second_hold_releases_the_first_which_keeps_its_transcript(self):
+        practice, turns = self._held()
+        first, second = [], []
+        practice.hold(first.append)
+        turns[0].phase = "recording"
+
+        practice.hold(second.append)
+
+        assert turns[0].calls == ["press", "press"]
+        assert turns[1].calls == ["press"]
+        turns[0].report(TurnUpdate("idle", text="the first answer", done=True))
+        assert first[-1]["text"] == "the first answer" and first[-1]["done"]
+        assert not any(update["done"] for update in second)
+
+    def test_a_release_with_nothing_said_ends_empty_and_sends_nothing(self):
+        practice, turns = self._held()
+        updates: list[dict] = []
+        release = practice.hold(updates.append)
+
+        release()
+        release()
+
+        assert turns[0].calls == ["press", "cancel"]
+        assert [u["done"] for u in updates] == [False, True]
+        assert updates[-1]["text"] == "" and updates[-1]["error"] == ""
+
+    def test_cancel_drops_every_held_turn_and_late_words_are_not_told(self):
+        practice, turns = self._held()
+        first, second = [], []
+        practice.hold(first.append)
+        turns[0].phase = "recording"
+        practice.hold(second.append)
+
+        practice.cancel()
+
+        assert [turn.calls[-1] for turn in turns] == ["cancel", "cancel"]
+        assert first[-1]["done"] and second[-1]["done"]
+        told = len(first)
+        turns[0].report(TurnUpdate("idle", text="late", done=True))
+        assert len(first) == told
 
 
 class TestScoringWhatAnotherFeatureHeard:

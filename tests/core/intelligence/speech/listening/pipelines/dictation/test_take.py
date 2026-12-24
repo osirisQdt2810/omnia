@@ -16,6 +16,10 @@ from omnia.core.intelligence.speech.listening import (
     TurnEvent,
     TurnUpdate,
 )
+from omnia.core.intelligence.speech.listening.endpointing import (
+    NO_AUDIO_MS,
+    Endpointing,
+)
 from omnia.core.intelligence.speech.listening.pipelines.dictation import (
     IDLE,
     LISTENING,
@@ -90,6 +94,7 @@ class _Rig:
         listener: Optional[_Listener] = None,
         provider: Optional[_Provider] = None,
         defer: bool = False,
+        **options: Any,
     ) -> None:
         self.recorder = recorder or _Recorder()
         self.listener = listener or _Listener()
@@ -106,6 +111,7 @@ class _Rig:
             background=self._background,
             timer=lambda ms, fn: self.timers.append((ms, fn)),
             language=lambda: "en",
+            **options,
         )
 
     def _background(self, op: Any, on_done: Any, on_failed: Any, label: Any) -> None:
@@ -188,6 +194,17 @@ class TestAHandsFreeTurn:
 
         assert rig.turn.phase == RECORDING and rig.recorder.recording
         assert "press the microphone again" in rig.last.note and not rig.last.error
+
+    def test_a_checked_input_finds_the_silence_out_early(self):
+        minutes = Endpointing(start_timeout_ms=180_000)
+        rig = _Rig(check_input=True, endpointing=minutes)
+        rig.press()
+        rig.listener.heard_ms = 0
+
+        [early] = [fn for ms, fn in rig.timers if ms == NO_AUDIO_MS]
+        early()
+
+        assert rig.turn.phase == RECORDING and rig.recorder.recording
 
     def test_input_lost_while_listening_becomes_press_to_talk(self):
         from omnia.core.intelligence.speech.listening import InputLost

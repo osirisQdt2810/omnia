@@ -1026,6 +1026,73 @@ class TestExamFront:
         assert state["after"] == "Should cities have more parks?"
         assert state["phase"] == "Part 3: the examiner asks"
 
+    def test_the_page_says_when_each_answer_starts_and_ends(self):
+        (state,) = run_page(
+            _card(),
+            _PLAYER,
+            _SITTING,
+            """
+            var heard = [];
+            document.addEventListener("ielts:answer", function (ev) {
+              var d = ev.detail;
+              heard.push([d.on ? "on" : "off", d.index, d.part]);
+              if (d.on) { heard.push(d.question); }
+            });
+            """,
+            _front("Exam", _EXAM),
+            """
+            runTimers();
+            var asking = heard.length;
+            player().onended(); player().onended();
+            key("ArrowRight"); player().onended();
+            key("ArrowRight"); player().onended();
+            var preparing = heard.length;
+            key("Enter");
+            key("ArrowRight"); player().onended();
+            key("ArrowRight"); player().onended();
+            key("ArrowRight");
+            out.push({asking: asking, preparing: preparing, heard: heard,
+                      reported: calls.filter(function (c) { return c.indexOf("omnia:") === 0; })});
+            """,
+        )
+
+        # Nothing while the examiner speaks; preparing Part 2 is not an answer.
+        assert state["asking"] == 0 and state["preparing"] == 6
+        spans = [e for e in state["heard"] if isinstance(e, list)]
+        assert spans == [
+            [edge, index, part]
+            for index, part in enumerate([1, 1, 2, 3, 3])
+            for edge in ("on", "off")
+        ]
+        assert state["heard"][1] == "Where do you live at the moment?"
+        assert "Describe a park you enjoy visiting" in state["heard"][7]
+        assert state["reported"] == []
+
+    def test_a_question_asked_again_before_it_ends_still_gets_its_answer(self):
+        (state,) = run_page(
+            _card(),
+            _PLAYER,
+            _SITTING,
+            """
+            var heard = [];
+            document.addEventListener("ielts:answer", function (ev) {
+              heard.push([ev.detail.on, ev.detail.index]);
+            });
+            """,
+            _front("Exam", _EXAM),
+            """
+            runTimers();
+            fire(document.getElementById("ie-repeat"), "click");
+            var asking = heard.length;
+            player().onended();
+            out.push({asking: asking, heard: heard, turn: document.getElementById("ie-turn").textContent});
+            """,
+        )
+
+        assert state["asking"] == 0
+        assert state["heard"] == [[True, 0]]
+        assert state["turn"].startswith("⏱")
+
     def test_after_the_last_question_it_is_handed_in_and_turned_over(self):
         (state,) = run_page(
             _card(),
@@ -1211,6 +1278,12 @@ class TestExamBack:
             "Pronunciation",
         ]
         assert state["grade"].startswith("Grade yourself: Good at your target")
+
+    def test_the_ai_estimate_has_a_place_on_each_side(self):
+        front, back = _SAMPLE.templates["Exam"]
+        slot = 'class="omnia-slot" data-omnia="band_estimate"'
+        assert front.count(slot) == 1 and back.count(slot) == 1
+        assert back.index('id="ie-grade"') < back.index(slot)
 
     def test_the_exam_reports_its_own_score(self):
         front, back = _SAMPLE.templates["Exam"]

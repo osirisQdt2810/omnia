@@ -24,6 +24,7 @@ from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.samples.library.feature_settings import FeatureSettings
 from omnia.gui.shell.settings.categories import FeatureStyle
 from omnia.gui.shell.settings.form import ShortcutDescriber
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
@@ -31,9 +32,9 @@ from omnia.plugins.samples.sample import (
     FeatureDeclarations,
     registered_sample_features,
 )
-from omnia.plugins.samples.sample.declarations import FeatureConfig
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.core.components.config.repository import ConfigRepository
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 logger = get_logger("sample_library")
@@ -72,7 +73,7 @@ class FeaturesPane:
 
     def __init__(
         self,
-        repo: FeatureConfig,
+        repo: ConfigRepository,
         guides: GuideCatalog,
         catalog: SampleCatalog,
         reader: NoteTypeReader,
@@ -116,9 +117,13 @@ class FeaturesPane:
         # Decoration like a sample's pane: a section that cannot be read must not stop it.
         try:
             declarations = FeatureDeclarations(self._catalog, self._repo, names)
+            models = ModelChoices.read(self._repo)
             forms = [
                 FeatureSettings(feature, declarations, self._repo).pane_payload(
-                    installed, choices=choices, describe_shortcut=describe_shortcut
+                    installed,
+                    choices=choices,
+                    describe_shortcut=describe_shortcut,
+                    models=models,
                 )
                 for feature in registered_sample_features().values()
             ]

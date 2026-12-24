@@ -44,6 +44,7 @@ from omnia.gui.shell.settings.form import (
     field_payload,
     panel_payload,
 )
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.note_type_map import KIND, NoteTypeMap
 from omnia.plugins.samples.sample import (
     FeatureDeclarations,
@@ -170,6 +171,7 @@ class FeatureSettings:
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
+        models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
         """The feature's form, as the page draws it.
 
@@ -177,13 +179,14 @@ class FeatureSettings:
             choices: The collection's note types and their fields, for the list and the field
                 pickers; without it only the listed note types are drawn.
             describe_shortcut: How a stored shortcut reads on this platform.
+            models: This computer's endpoints and Omnia's defaults, for a model field.
 
         Returns:
             ``{"id", "name", "description", "fields"}``: the note types first — the listed ones
             (:meth:`rows`), then the collection's others, each starting as :meth:`new_row` —
             then the settings shared by every note type, under their own heading.
         """
-        rows, form = self._parts(choices, describe_shortcut)
+        rows, form = self._parts(choices, describe_shortcut, models)
         return {
             **form,
             "description": tr(self.feature.description),
@@ -196,6 +199,7 @@ class FeatureSettings:
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
+        models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
         """The feature's form as the Features pane draws it: the same values, the same saves.
 
@@ -205,12 +209,13 @@ class FeatureSettings:
                 stays listed, whatever it is.
             choices: As :meth:`payload`.
             describe_shortcut: As :meth:`payload`.
+            models: As :meth:`payload`.
 
         Returns:
             As :meth:`payload`, the settings shared by every note type first, then the note
             types, under a heading of their own.
         """
-        rows, form = self._parts(choices, describe_shortcut)
+        rows, form = self._parts(choices, describe_shortcut, models)
         listed = [
             row for row in rows["noteTypes"] if row["stored"] or row["name"] in offer
         ]
@@ -227,6 +232,7 @@ class FeatureSettings:
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
+        models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
         """The feature's form on a bundle's pane: its members' switches, then its settings.
 
@@ -255,6 +261,7 @@ class FeatureSettings:
             },
             describe_shortcut=describe_shortcut,
             choices=choices,
+            models=models,
         )
         return {**form, "description": tr(self.feature.description)}
 
@@ -290,6 +297,7 @@ class FeatureSettings:
         self,
         choices: Optional[CollectionChoices],
         describe_shortcut: ShortcutDescriber,
+        models: Optional[ModelChoices],
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         """The note types' map, and the form of the settings shared by every note type."""
         shared = [
@@ -310,6 +318,7 @@ class FeatureSettings:
             values=self.values(),
             describe_shortcut=describe_shortcut,
             choices=choices,
+            models=models,
         )
         return rows, form
 
@@ -443,7 +452,13 @@ class FeatureSettings:
             current = self.feature.config_model.parse_obj(raw).dict()
         except ValidationError:
             current = {**self.feature.config_model().dict(), **raw}
-        return {f.key: current.get(f.key, f.default) for f in self.form_fields}
+        values = {f.key: current.get(f.key, f.default) for f in self.form_fields}
+        # A model choice's other halves are not fields, but are drawn and saved with it.
+        for field in self.form_fields:
+            if field.kind == "model_source":
+                for half in filter(None, (field.provider_key, field.mode_key)):
+                    values[half] = current.get(half, "")
+        return values
 
 
 def _reason(exc: ValidationError) -> str:

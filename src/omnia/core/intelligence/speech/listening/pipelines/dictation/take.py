@@ -112,6 +112,8 @@ class DictationPipeline(ListenPipeline):
         timer: ``(milliseconds, callback)``: runs ``callback`` once on the main thread later.
         language: The language the turn is spoken in, or ``""`` to let the provider detect it.
         endpointing: When a turn starts and ends.
+        check_input: Whether a live stream that sends no audio is given up early, by
+            ``NO_AUDIO_MS``, for press-to-talk: for a turn whose start timeout is far off.
     """
 
     def __init__(
@@ -124,8 +126,10 @@ class DictationPipeline(ListenPipeline):
         timer: Callable[[int, Callable[[], None]], None],
         language: Callable[[], str] = lambda: "",
         endpointing: Optional[Endpointing] = None,
+        check_input: bool = False,
     ) -> None:
         super().__init__()
+        self._check_input = check_input
         self._recorder = recorder
         self._turns = HandsFreePipeline(listener, timer)
         self._transcription = Transcription(transcriber, background, language)
@@ -212,7 +216,9 @@ class DictationPipeline(ListenPipeline):
             return
         self._next_take()
         try:
-            self._turns.listen(self._endpointing, self._hooks, check_input=False)
+            self._turns.listen(
+                self._endpointing, self._hooks, check_input=self._check_input
+            )
         # Boundary: the live input failing to open leaves press-to-talk, which needs none.
         except Exception as exc:
             logger.info("speech_input: no live listening, press to stop: %s", exc)

@@ -25,6 +25,7 @@ How to use each Omnia feature, one worked example at a time.
 |---|---|
 | [Audio Speed](audio-speed/README.md) | Plays card audio faster or slower with a key |
 | [Auto Flip](auto-flip/README.md) | Turns the card over and presses Good for you, on a timer |
+| [Band Estimate](band-estimate/README.md) | An AI estimate of your IELTS band, beside your own rating |
 | [Conversation View](thread-view/README.md) | Shows the whole interview conversation around a card |
 | [Cultivation](cultivation/README.md) | Turns your reviews into a vocabulary level you can watch grow |
 | [Display Interval](display-interval/README.md) | Shows the real next [interval](glossary/README.md#interval) on the answer side |

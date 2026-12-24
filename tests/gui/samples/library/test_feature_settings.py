@@ -5,8 +5,10 @@ from __future__ import annotations
 import pytest
 
 from omnia.gui.samples.library.feature_settings import FeatureSettings
+from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.sample import (
+    BandEstimateFeature,
     ConversationViewFeature,
     FeatureDeclarations,
 )
@@ -307,6 +309,36 @@ class TestTheFeaturesPanesForm:
         )
 
         assert error == "" and repo.writes == []
+
+
+class TestAModelChoice:
+    """A model field's provider and mode are its other halves: drawn and saved with it."""
+
+    @staticmethod
+    def _of(catalog, repo: FakeRepo) -> FeatureSettings:
+        declarations = FeatureDeclarations(catalog, repo, ["IELTS Writing"])
+        return FeatureSettings(BandEstimateFeature, declarations, repo)
+
+    def test_provider_and_mode_survive_a_save(self, catalog):
+        repo = FakeRepo()
+        choice = {"provider": "custom:home", "model": "judge", "mode": "gpu"}
+
+        assert self._of(catalog, repo).save_posted(choice) == ""
+
+        assert repo.writes == [("band_estimate", choice)]
+        values = self._of(catalog, repo).values()
+        assert {key: values[key] for key in choice} == choice
+
+    def test_the_learners_endpoints_are_offered(self, catalog):
+        models = ModelChoices(endpoints=("custom:home",))
+        settings = self._of(catalog, FakeRepo())
+        for form in (
+            settings.payload(models=models),
+            settings.pane_payload([], models=models),
+            settings.members_payload([], models=models),
+        ):
+            field = next(f for f in form["fields"] if f["key"] == "model")
+            assert "custom:home" in str(field)
 
 
 class TestASwitchTheFeatureRefuses:

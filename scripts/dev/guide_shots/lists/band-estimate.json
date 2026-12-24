@@ -1,0 +1,102 @@
+{
+  "guide": "band-estimate",
+  "samples": [
+    "ielts"
+  ],
+  "enable": [
+    "answer_grading"
+  ],
+  "notes": [
+    {
+      "key": "wexam",
+      "note_type": "IELTS Writing",
+      "fields": {
+        "ID": "WX-01-1",
+        "Kind": "exam",
+        "Task": "1",
+        "Type": "bar",
+        "Prompt": "The chart shows how people in one city travelled to work in 2004 and 2024. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.",
+        "Figure": "<svg viewBox=\"0 0 300 170\" width=\"300\" height=\"170\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Arial, sans-serif\" font-size=\"10\" fill=\"#333\"><line x1=\"30\" y1=\"140\" x2=\"290\" y2=\"140\" stroke=\"#333\"/><line x1=\"30\" y1=\"20\" x2=\"30\" y2=\"140\" stroke=\"#333\"/><rect x=\"50\" y=\"80\" width=\"22\" height=\"60\" fill=\"#aaa\"/><rect x=\"74\" y=\"64\" width=\"22\" height=\"76\" fill=\"#444\"/><rect x=\"130\" y=\"30\" width=\"22\" height=\"110\" fill=\"#aaa\"/><rect x=\"154\" y=\"60\" width=\"22\" height=\"80\" fill=\"#444\"/><rect x=\"210\" y=\"110\" width=\"22\" height=\"30\" fill=\"#aaa\"/><rect x=\"234\" y=\"96\" width=\"22\" height=\"44\" fill=\"#444\"/><text x=\"52\" y=\"76\">30%</text><text x=\"76\" y=\"60\">38%</text><text x=\"132\" y=\"26\">55%</text><text x=\"156\" y=\"56\">40%</text><text x=\"212\" y=\"106\">15%</text><text x=\"236\" y=\"92\">22%</text><text x=\"62\" y=\"155\">Bus</text><text x=\"142\" y=\"155\">Car</text><text x=\"214\" y=\"155\">Bicycle</text><rect x=\"196\" y=\"6\" width=\"9\" height=\"9\" fill=\"#aaa\"/><text x=\"208\" y=\"14\">2004</text><rect x=\"240\" y=\"6\" width=\"9\" height=\"9\" fill=\"#444\"/><text x=\"252\" y=\"14\">2024</text></svg>",
+        "Parts": "The chart compares how people in one city travelled to work in 2004 and 2024: by bus, by car and by bicycle. || Overall, the car stayed the most common choice, but its share fell sharply, while buses and bicycles both gained ground. || In 2004, more than half of all journeys to work (55%) were made by car, against 30% by bus and only 15% by bicycle. || Twenty years later, the car's share had dropped to 40%, only slightly above the bus at 38%, and cycling had grown to 22%.",
+        "ExamCard": "20",
+        "Test": "WX-01",
+        "Words": "150",
+        "Rubric": "Task achievement :: the main features, some detail missing :: a clear overview and the key figures :: a full, well-chosen overview || Coherence and cohesion :: some linking, some repetition :: clear paragraphs, varied linking :: ideas flow with ease || Lexical resource :: enough words for the task :: some less common words, few slips :: a wide, precise range || Grammatical range and accuracy :: simple and some complex sentences :: many error-free sentences :: most sentences error-free",
+        "Source": "original; data: illustrative",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::writing::t1::bar",
+        "band::7.5"
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "01-estimate",
+      "surface": "reviewer",
+      "cards": [
+        "wexam"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "text": "{\"criteria\": {\"task\": {\"band\": 6, \"reason\": \"The main change is clear, but the last sentence only repeats the overview.\"}, \"cc\": {\"band\": 7, \"reason\": \"One point leads to the next and is easy to follow.\"}, \"lr\": {\"band\": 6, \"reason\": \"“Went up” and “popular” come back again and again.\"}, \"gra\": {\"band\": 6, \"reason\": \"Mostly correct, but few complex sentences.\"}}, \"faults\": [{\"quote\": \"This figures was higher\", \"better\": \"This figure was higher\", \"why\": \"“This” takes a singular noun.\"}]}"
+        },
+        {
+          "do": "js",
+          "code": "var b=document.getElementById('ie-box');b.value=\"The chart compares how people in one city travelled to work in 2004 and 2024. Overall, the car stayed the most common choice, but its share fell sharply, while the other two ways of travelling grew. In 2004, 55% of people went to work by car. This figures was higher than the bus and the bicycle together. By 2024 the share of the car had dropped to 40%, which is a big change. The bus went up from 30% to 38%, so in 2024 it was nearly as popular as the car. The bicycle was the least popular in both years, but it also went up, from 15% to 22%. Walking is not shown, and the chart does not say how many people travelled in each year. In conclusion, people in this city use the car less than before and they use the bus and the bicycle more than before.\";b.dispatchEvent(new Event('input',{bubbles:true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "show_answer"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('[data-omnia=band_estimate] button')"
+        },
+        {
+          "do": "click",
+          "selector": "[data-omnia=band_estimate] button"
+        },
+        {
+          "do": "wait_for",
+          "js": "/6\\.5/.test(document.querySelector('[data-omnia=band_estimate]').textContent)"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var s=document.createElement('style');s.textContent='.ie{transform:scale(0.7);transform-origin:top center}';document.head.appendChild(s);document.querySelector('[data-omnia=band_estimate]').scrollIntoView({block:'start'});window.scrollBy(0,-10);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": "[data-omnia=band_estimate]",
+        "pad": 10
+      }
+    }
+  ],
+  "config": {
+    "sample_library": {
+      "installed": {
+        "ielts-writing": {
+          "version": "1.1.0",
+          "note_type": "IELTS Writing",
+          "tools": {}
+        }
+      }
+    }
+  }
+}

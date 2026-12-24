@@ -6351,3 +6351,31 @@ Each box already does the right thing on Enter, so translating the key once is s
 ### Alternatives considered
 - A free shortcut recorder: rejected, since a letter or a digit could not be typed any more.
 - A setting in each feature: rejected, since the learner would have to keep them the same.
+
+## ADR-145: An AI band is an estimate beside the learner's own bands, and never grades
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+The IELTS Writing and Speaking Exam cards were rated by the learner alone. A second opinion helps, but a model sees only text, its bands vary, and ADR-023 keeps a model's opinion out of the grade. A Speaking test also kept no record of what was said: Voice Answer's `listen` ends at a pause of about a second and drops a turn still being transcribed.
+
+### Decision
+- One sample feature, `band_estimate`, serves both skills. The Writing and Speaking samples declare it, not their bundle, which would switch it on for Listening and Reading too.
+- It draws in the card's `data-omnia="band_estimate"` slot. It registers no ease transformer and reports no answer, and there is no setting that makes it grade.
+- The model is asked at the learner's press; running as the back shows is a setting. Results live in memory until the card changes.
+- The reply is checked in code: every judged criterion needs a whole band from 0 to 9 (a half is rounded down), a fault must quote the learner's own words, and the overall is computed, not asked for. An incomplete reply is an error, never a guess.
+- What text cannot show is said and left out: Pronunciation always, and Task Achievement when the note has no model answer.
+- The Speaking front says when an answer starts and ends with an `ielts:answer` page event. Voice Answer's practice service gains `hold(report) -> release`, a turn that only its release ends, each on a pipeline of its own, so one answer is still written down while the next is recorded.
+
+### Consequences
+- (+) The same bands always give the same overall, and a fault can be found in the answer it is about.
+- (+) The cards still work without Omnia: the event has no listener and the slot stays empty.
+- (−) With Voice Answer on, the microphone opens during the Speaking Exam and the speech model hears every answer even if no estimate is asked for. The chip, the setting and the guide say so.
+- (−) An estimate is lost when the learner leaves the card, and two models can disagree by half a band or more.
+
+### Alternatives considered
+- Grading the card from the estimate: rejected (ADR-023).
+- Showing a Pronunciation band from the transcript: rejected, since a transcript has no sound and the number would be invented.
+- Reusing `listen` for the test: rejected, since it ends at a pause and drops the answer before.
+- Estimating by itself as the back shows, as the default: rejected, since each estimate can cost money and the learner should rate first.

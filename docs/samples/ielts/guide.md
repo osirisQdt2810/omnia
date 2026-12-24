@@ -288,7 +288,7 @@ Cohesion, Lexical Resource, and Grammatical Range and Accuracy. Task 2 counts do
 **IELTS Writing** is the note type. A frame note makes **Frame**, then **Fix**; a model note
 (a model answer, its outline and a twin prompt) makes **Plan**, then **Draft**; an exam note
 makes one **Exam** card. No card grades your writing: each back sets yours beside the model,
-and you tick what yours does.
+and you tick what yours does. The Exam's back can also show an AI estimate of your band.
 
 | Card | When it comes | What you do |
 |---|---|---|
@@ -296,7 +296,7 @@ and you tick what yours does.
 | **Fix** | once its Frame card is secure | rewrite a band 5 sentence, then untick the fixes yours misses |
 | **Plan** | new from each model note | tap the paragraphs of the answer in order |
 | **Draft** | once its Plan card is secure | write the whole answer, then set it beside the model |
-| **Exam** | once Study Path opens it | one task on the clock, then rate it on the four criteria |
+| **Exam** | once Study Path opens it | one task on the clock, rate it on the four criteria, then ask for an AI estimate |
 
 1. **Frame**: the task, its small chart if any, and the frame with its slots. Write one
    sentence, then Enter or **Compare**.
@@ -337,7 +337,10 @@ and you tick what yours does.
    - Front: Task 1 · a bar chart of how people in one city travelled to work in 2004 and 2024.
      You write your report.
    - Back: your word count and time, the four criteria to rate 6, 7 or 8 (you pick 7, 8, 7, 7:
-     mean 7.25, Hard), your answer, the model and the task.
+     mean 7.25, Hard), your answer, the model and the task. Then press
+     **Estimate my band**, under your ratings: your AI model reads your answer and the task, and
+     gives a band for each criterion with a reason, and up to three things to fix (you wrote
+     *the figures was higher*, better *the figures were higher*).
 
    ![Exam, front: the chart beside your answer](images/13-writing-exam-front.png)
 
@@ -366,6 +369,11 @@ each reaches 10 days.
 - **The Exam grades your four ratings:** their mean against your target, 7.5: Good at 7.5 or
   above, Hard at 7 or 7.25, lower Again. Another target: change TARGET_BAND at the top of the
   Exam card's back template (*Tools → Manage Note Types → Cards*); a sample Update replaces it.
+- **The AI band is an estimate, not an official score,** and never grades the card. Two models
+  may differ by half a band or more: keep to one. The AI does not see a Task 1 figure: it reads
+  the note's **Model**, and without one leaves Task Achievement out. *Tools → Omnia* →
+  **Features** → **Band Estimate** has its **Model that estimates**, **When to estimate** (at
+  your press, or as the back shows) and the note types it works on.
 - **Nothing here is slow:** writing takes the time it takes. Voice Answer and Auto Flip are off
   for this note type.
 - **Memory Stages says *“Twin” is empty in N % of the notes checked*:** nothing is wrong, frame
@@ -379,6 +387,9 @@ each reaches 10 days.
 | Draft's back shows another task's model | That is the twin: the model answers the original prompt. |
 | *This card needs an Outline of two lines or more* | Split **Outline** with \|\|, one line a paragraph. |
 | The Exam was not graded | Rate all four criteria. |
+| No **Estimate my band** on the Exam's back | Update the sample, then turn on **Estimate my band on the Exam card** for IELTS Writing in **Features** → **Band Estimate**. |
+| *Too short to estimate* | Write at least half the task's word count. |
+| *No estimate:* and a reason | Check your connection and the model in **Band Estimate**, then press the button again. |
 | An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Frame and Plan cards are still to secure. |
 
 ## Speaking
@@ -419,7 +430,7 @@ and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) 
 | **Ask** | new from each question note | answer the examiner aloud in your own words, with the key phrases |
 | **Shadow** | once its Ask card is secure and its model has audio | say the model after it, with its rhythm |
 | **Talk** | Part 2 notes, once their Shadow card is secure | one minute to prepare, then talk to two minutes |
-| **Exam** | once Study Path opens it | a whole test in the examiner's voice, then rate it on the four criteria |
+| **Exam** | once Study Path opens it | a whole test in the examiner's voice, rate it on the four criteria, then ask for an AI estimate |
 
 1. **Ask**: the examiner's question (▶ Examiner; R asks it again). Memory Stages asks it from
    its key phrases: pick the set that fits (the others come from questions of the same part,
@@ -459,7 +470,9 @@ and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) 
    - Front: Part 1: *Do you work, or are you a student?*, then *How do you usually spend your
      evenings?*, the Part 2 card, two Part 3 questions.
    - Back: the four criteria to rate 6, 7 or 8 (you pick 7, 7, 6, 7: mean 6.75, Again), and the
-     questions you were asked.
+     questions you were asked. **Estimate my band** works as in Writing, from what you said:
+     with **Voice Answer** on, the front shows *Listening for your estimate* while each answer
+     is heard. Pauses are fine; press **Next** when you finish one.
 
    ![Exam, back: the four criteria rated](images/17-speaking-exam-back.png)
 
@@ -484,7 +497,7 @@ section's Ask cards have lasted 7 days.
 - **On Ask, Voice Answer grades** from the key phrases you said, with its **Grade spoken
   answers** on; what you type in the box is not graded. A pick at the choice stage is.
 - **Auto Flip** is *Semi-auto: move on only* on Ask and Shadow, and off on Talk and the Exam.
-- **Talk's 🎤 is manual:** hands-free listening would stop in your silent minute.
+  **Talk's 🎤 is manual:** hands-free listening would stop in your silent minute.
 - **Audio comes from Smart Notes:** generate it for the IELTS Speaking notes as in step 1 of
   Listening (the examiner's questions, the model answers and their parts). Shadow is made only
   once a model has audio.
@@ -492,6 +505,12 @@ section's Ask cards have lasted 7 days.
   `thread-step::01` on the Part 2 note; 💬 then shows the discussion, as the examiner leads it.
 - **The Exam's target is 7.5:** your four ratings' mean grades it, as in Writing; change
   TARGET_BAND at the top of its back template.
+- **The microphone opens during the Exam** when Voice Answer is on: its speech model, which may
+  be an online one, writes down every answer, even if you never press **Estimate my band**. To
+  stop that, turn off **Estimate my band on the Exam card** for IELTS Speaking in *Tools →
+  Omnia* → **Features** → **Band Estimate**. The estimate reads words, not sound: Pronunciation
+  is not judged, and Fluency is its least certain band. Ask for it before you grade the card:
+  your answers are gone once you leave it.
 
 ### When something looks wrong
 
@@ -501,4 +520,6 @@ section's Ask cards have lasted 7 days.
 | Shadow cards never come | The note needs **Answer audio**: generate it with Smart Notes. |
 | Talk stopped listening early | Press 🎤 yourself: it is manual on Talk. |
 | *No examiner audio yet* | Generate Prompt audio for the IELTS Speaking notes. |
+| *Turn on Voice Answer for an estimate of a spoken test* | Turn it on in *Tools → Omnia* → **Reviewing**, then take the test again. |
+| *Heard 9 of 12 answers* | The rest were not heard: check Voice Answer's **Microphone**, and wait for the question to end before you speak. |
 | An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Ask cards are still to secure. |

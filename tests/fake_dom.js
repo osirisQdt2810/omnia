@@ -172,6 +172,11 @@ var document = {
     docListeners = docListeners.filter(function (l) { return !(l.type === t && l.fn === fn && l.capture === !!capture); });
   },
 };
+// An event dispatched at the document itself: only its own listeners hear it.
+document.dispatchEvent = function (ev) {
+  docListeners.filter(function (l) { return l.type === ev.type; }).forEach(function (l) { l.fn(ev); });
+  return true;
+};
 document.documentElement = documentElement;
 documentElement.appendChild(document.head);
 documentElement.appendChild(document.body);

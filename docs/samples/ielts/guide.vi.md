@@ -282,7 +282,7 @@ Resource, và Grammatical Range and Accuracy. Task 2 được tính gấp đôi.
 **IELTS Writing** là note type. Một note khung câu tạo **Frame**, rồi **Fix**; một note bài mẫu
 (một bài mẫu, dàn ý của nó và một đề song sinh) tạo **Plan**, rồi **Draft**; một note bài thi tạo
 một thẻ **Exam**. Không thẻ nào chấm bài viết của bạn: mỗi mặt sau đặt bài của bạn cạnh bài mẫu,
-và bạn tích những gì bài mình làm được.
+và bạn tích những gì bài mình làm được. Mặt sau của Exam còn có thể hiện band do AI ước lượng.
 
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
@@ -290,7 +290,7 @@ và bạn tích những gì bài mình làm được.
 | **Fix** | khi thẻ Frame của nó đã vững | viết lại một câu band 5, rồi bỏ tích những chỗ sửa câu của bạn thiếu |
 | **Plan** | thẻ mới từ mỗi note bài mẫu | chạm các đoạn của bài theo đúng thứ tự |
 | **Draft** | khi thẻ Plan của nó đã vững | viết cả bài, rồi đặt nó cạnh bài mẫu |
-| **Exam** | khi Study Path mở nó | làm một đề có tính giờ, rồi tự chấm theo bốn tiêu chí |
+| **Exam** | khi Study Path mở nó | làm một đề có tính giờ, tự chấm theo bốn tiêu chí, rồi xem AI ước lượng |
 
 1. **Frame**: đề, biểu đồ nhỏ của nó nếu có, và khung câu với các ô trống. Viết một câu, rồi Enter
    hoặc **Compare**.
@@ -330,7 +330,10 @@ và bạn tích những gì bài mình làm được.
    - Mặt trước: Task 1 · một biểu đồ cột về cách người dân một thành phố đi làm năm 2004 và 2024.
      Bạn viết bài báo cáo.
    - Mặt sau: số từ và thời gian của bạn, bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 8, 7, 7:
-     trung bình 7.25, Hard), bài của bạn, bài mẫu và đề.
+     trung bình 7.25, Hard), bài của bạn, bài mẫu và đề. Rồi bấm
+     **Ước lượng band**, bên dưới phần bạn tự chấm: model AI của bạn đọc bài làm và đề, rồi cho
+     band từng tiêu chí kèm lý do, và tối đa ba điểm cần sửa (bạn viết *the figures was higher*,
+     nên là *the figures were higher*).
 
    ![Exam, mặt trước: biểu đồ bên cạnh bài làm](images/13-writing-exam-front.png)
 
@@ -359,6 +362,11 @@ mỗi thẻ đạt 10 ngày.
 - **Exam chấm bốn điểm bạn tự cho:** trung bình của chúng so với mục tiêu 7.5: Good từ 7.5 trở
   lên, Hard ở 7 hoặc 7.25, thấp hơn là Again. Mục tiêu khác: sửa TARGET_BAND ở đầu template mặt
   sau của thẻ Exam (*Tools → Manage Note Types → Cards*); một lần Update mẫu sẽ thay nó.
+- **Band của AI chỉ là ước lượng, không phải điểm chính thức,** và không bao giờ chấm thẻ. Hai
+  model có thể lệch nhau nửa band trở lên: hãy dùng một model. AI không nhìn thấy biểu đồ của
+  Task 1: nó đọc **Model** của note, và nếu note không có thì bỏ qua Task Achievement.
+  *Tools → Omnia* → **Tính năng** → **Band Estimate** có **Model ước lượng**, **Khi nào ước
+  lượng** (khi bạn bấm, hay khi mặt sau hiện ra) và các note type được áp dụng.
 - **Ở đây không có gì bị tính là chậm:** viết mất bao lâu thì mất bấy lâu. Voice Answer và Auto
   Flip tắt cho note type này.
 - **Memory Stages báo *“Twin” trống ở N % số note đã kiểm tra*:** không có gì sai, note khung câu
@@ -372,6 +380,9 @@ mỗi thẻ đạt 10 ngày.
 | Mặt sau của Draft hiện bài mẫu của đề khác | Đó là đề song sinh: bài mẫu trả lời đề gốc. |
 | *This card needs an Outline of two lines or more* | Tách **Outline** bằng \|\|, mỗi đoạn một dòng. |
 | Exam không được chấm | Chấm đủ cả bốn tiêu chí. |
+| Mặt sau của Exam không có **Ước lượng band** | Cập nhật mẫu, rồi bật **Ước lượng band ở thẻ Exam** cho IELTS Writing trong **Tính năng** → **Band Estimate**. |
+| *Quá ngắn để ước lượng* | Viết ít nhất một nửa số từ của đề. |
+| *Không ước lượng được:* kèm lý do | Kiểm tra kết nối và model trong **Band Estimate**, rồi bấm lại nút. |
 | Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Frame và Plan phải vững. |
 
 ## Nói
@@ -412,7 +423,7 @@ các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Pa
 | **Ask** | thẻ mới từ mỗi note câu hỏi | trả lời giám khảo thành tiếng bằng lời của bạn, có dùng các cụm từ chính |
 | **Shadow** | khi thẻ Ask của nó đã vững và bài mẫu đã có audio | nói theo bài mẫu, giữ nhịp của nó |
 | **Talk** | note Part 2, khi thẻ Shadow của chúng đã vững | một phút chuẩn bị, rồi nói đến hai phút |
-| **Exam** | khi Study Path mở nó | cả một bài thi bằng giọng giám khảo, rồi tự chấm theo bốn tiêu chí |
+| **Exam** | khi Study Path mở nó | cả một bài thi bằng giọng giám khảo, tự chấm theo bốn tiêu chí, rồi xem AI ước lượng |
 
 1. **Ask**: câu hỏi của giám khảo (▶ Examiner; R hỏi lại). Memory Stages hỏi nó qua các cụm từ
    chính: chọn bộ cụm từ hợp với câu hỏi (các bộ khác lấy từ câu hỏi cùng part, không bao giờ cùng
@@ -451,7 +462,9 @@ các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Pa
    - Mặt trước: Part 1: *Do you work, or are you a student?*, rồi *How do you usually spend your
      evenings?*, thẻ đề Part 2, hai câu Part 3.
    - Mặt sau: bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 7, 6, 7: trung bình 6.75, Again), và
-     các câu bạn đã được hỏi.
+     các câu bạn đã được hỏi. **Ước lượng band** hoạt động như ở Writing, từ những gì bạn nói:
+     khi bật **Voice Answer**, mặt trước hiện *Đang nghe để ước lượng* trong lúc nghe từng câu
+     trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu.
 
    ![Exam, mặt sau: bốn tiêu chí đã chấm](images/17-speaking-exam-back.png)
 
@@ -476,7 +489,7 @@ mọi phần Speaking đã bền 7 ngày.
 - **Ở Ask, Voice Answer chấm** theo các cụm từ chính bạn đã nói, khi bật **Grade spoken answers**
   của nó; những gì bạn gõ vào ô không được chấm. Lựa chọn ở giai đoạn chọn thì được chấm.
 - **Auto Flip** là *Semi-auto: move on only* ở Ask và Shadow, và tắt ở Talk và Exam.
-- **🎤 của Talk chạy thủ công:** nghe rảnh tay sẽ dừng trong phút chuẩn bị im lặng của bạn.
+  **🎤 của Talk chạy thủ công:** nghe rảnh tay sẽ dừng trong phút chuẩn bị im lặng của bạn.
 - **Audio do Smart Notes tạo:** tạo cho các note IELTS Speaking như ở bước 1 của tab Nghe (câu hỏi
   của giám khảo, các bài mẫu và từng phần của chúng). Thẻ Shadow chỉ được tạo khi bài mẫu đã có
   audio.
@@ -485,6 +498,12 @@ mọi phần Speaking đã bền 7 ngày.
   dẫn dắt.
 - **Mục tiêu của Exam là 7.5:** trung bình bốn điểm bạn tự cho quyết định điểm của thẻ, như ở
   Writing; sửa TARGET_BAND ở đầu template mặt sau của nó.
+- **Micro mở trong lúc thi Exam** khi Voice Answer đang bật: model giọng nói của nó, có thể là
+  model trực tuyến, chép lại mọi câu trả lời, kể cả khi bạn không bấm **Ước lượng band**. Muốn
+  dừng việc đó, tắt **Ước lượng band ở thẻ Exam** cho IELTS Speaking trong *Tools → Omnia* →
+  **Tính năng** → **Band Estimate**. Ước lượng đọc chữ, không nghe âm thanh: Pronunciation không
+  được chấm, và Fluency là band kém chắc chắn nhất. Hãy ước lượng trước khi chấm thẻ: câu trả lời
+  mất khi bạn rời thẻ.
 
 ### Khi có gì đó không đúng
 
@@ -494,4 +513,6 @@ mọi phần Speaking đã bền 7 ngày.
 | Thẻ Shadow không bao giờ đến | Note cần **Answer audio**: tạo nó bằng Smart Notes. |
 | Talk ngừng nghe quá sớm | Tự bấm 🎤: ở Talk nó chạy thủ công. |
 | *No examiner audio yet* | Tạo Prompt audio cho các note IELTS Speaking. |
+| *Hãy bật Voice Answer để ước lượng bài nói* | Bật nó trong *Tools → Omnia* → **Reviewing**, rồi thi lại. |
+| *Nghe được 9/12 câu trả lời* | Các câu còn lại không nghe được: kiểm tra **Microphone** của Voice Answer, và chờ câu hỏi đọc xong rồi hãy nói. |
 | Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Ask phải vững. |
