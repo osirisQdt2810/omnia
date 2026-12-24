@@ -596,8 +596,8 @@ said aloud.
    default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item
    (the moment listening starts or the typing bar opens, after the verdict, the card's audio and
    *Say it again*), each listed field's box on the card folds into a small *Show Synonyms*
-   button; click it to look.
-   A right item, the answer given after the last try, or the next card shows them again. The
+   button. The boxes open by themselves 5 seconds later and stay open; click a button to look
+   sooner. A right item, the answer given after the last try, or the next card shows them too. The
    card's template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
    AnkiVocabulary sample does for Synonyms and Antonyms; a field with no marked box stays shown.
 

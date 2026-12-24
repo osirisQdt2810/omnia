@@ -585,8 +585,9 @@ thúc bằng thêm một từ nói thành tiếng.
 5. **Ẩn chúng cho tới khi qua thẻ.** Tick **Ẩn chúng cho tới khi qua thẻ** trên cùng dòng (mặc
    định tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt
    đầu nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi
-   field đã liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*; bấm vào để xem. Một mục
-   đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ tiếp theo sẽ hiện lại chúng. Card template
+   field đã liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra
+   sau 5 giây và để mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần
+   thử cuối, hoặc thẻ tiếp theo cũng hiện lại chúng. Card template
    đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"` (tên của field), như mẫu AnkiVocabulary làm
    cho Synonyms và Antonyms; field không có ô được đánh dấu thì vẫn hiện.
 

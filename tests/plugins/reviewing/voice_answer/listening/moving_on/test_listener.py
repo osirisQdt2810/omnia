@@ -35,6 +35,9 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     MEDIA_GRACE_MS,
     BackListener,
 )
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    EXPAND_MS,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
@@ -922,6 +925,28 @@ class TestHidingTheItems:
         rig.done.toggle()
 
         assert rig.done.phase == LISTENING and _folds(rig) == ["fold"]
+
+    def test_they_show_by_themselves_and_stay_shown_at_the_next_listen(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.bridge.fire_timers(EXPAND_MS)
+        rig.say("timid")  # a miss: it listens again
+
+        assert rig.done.phase == LISTENING and rig.listener.starts == 2
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_a_back_shown_again_folds_afresh(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+        rig.bridge.fire_timers(EXPAND_MS)
+
+        rig.show_answer()
+        rig.settle()
+
+        assert _folds(rig) == ["fold", "unfold", "fold"]
 
     def test_a_right_item_shows_them_again(self):
         rig = _hiding_rig()

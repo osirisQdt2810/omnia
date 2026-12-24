@@ -273,10 +273,12 @@ HIDE_ITEMS = Field(
         what=Text(
             "As soon as the back asks for an item (listening starts or the typing bar opens, "
             "after the verdict, the card's audio and Say it again), each listed field's block "
-            "on the card folds into a small “Show <field>” button; click it to see the block.",
+            "on the card folds into a small “Show <field>” button. It opens by itself after 5 "
+            "seconds; click it to see the block sooner.",
             "Ngay khi mặt sau hỏi một mục (bắt đầu nghe hoặc thanh gõ mở ra, sau lời nhận "
             "xét, audio của thẻ và Hãy nói lại), khối của mỗi field đã liệt kê trên thẻ thu "
-            "lại thành một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
+            "lại thành một nút nhỏ “Hiện <field>”. Nó tự mở ra sau 5 giây; bấm vào để xem sớm "
+            "hơn.",
         ),
         why=Text(
             "Recall the items yourself instead of reading them off the card.",

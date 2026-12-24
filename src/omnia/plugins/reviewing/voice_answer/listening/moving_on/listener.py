@@ -103,8 +103,8 @@ again stays spoken.
 template marks fold into "Show <field>" buttons (:class:`~.item_blocks.ItemBlocks`) in the same
 step as the items step's bar opens (listening for an item, or the typing bar), each time it
 does; never at the flip, nor while the verdict, the card's audio (unless the items listen over
-it) or Say it again still run. Moving on (a right item, the answer given) or leaving the card
-shows them again.
+it) or Say it again still run. Five seconds after the first bar they show by themselves and
+stay shown; moving on (a right item, the answer given) or leaving the card shows them sooner.
 
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
@@ -316,7 +316,7 @@ class BackListener:
         self._pending: Optional[Callable[[], None]] = None
         self._keyboard = keyboard
         # The items' blocks on the card, folded while it waits for an item.
-        self._blocks = ItemBlocks(bridge.eval)
+        self._blocks = ItemBlocks(bridge.eval, bridge.single_shot)
         # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
         self._bar_up = False
         self._keys_held = False
@@ -339,6 +339,7 @@ class BackListener:
         """A back was shown: move on, say it again or "done" start by themselves, waiting for
         its audio; Manual "done" waits for a press; nothing else listens."""
         self._abandon()
+        self._blocks.unfold()  # a back shown again folds afresh
         self._asked_on = None  # a back shown again (an undo) is asked again
         self._misses = 0
         plan = self._reader.ready(card)

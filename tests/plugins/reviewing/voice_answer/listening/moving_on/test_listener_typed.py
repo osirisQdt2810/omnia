@@ -22,6 +22,9 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListener
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    EXPAND_MS,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import (
     TYPED_RIGHT_MS,
     TYPING,
@@ -531,6 +534,20 @@ class TestHidingTheItems:
         rig.run()
 
         assert rig.done.phase == LISTENING and _fold_steps(rig) == []
+
+    def test_they_show_by_themselves_with_the_bar_still_open(self):
+        rig = _Rig(hide=True)
+        rig.show_answer()
+        rig.run()
+
+        rig.bridge.fire_timers(EXPAND_MS)
+
+        assert rig.done.phase == TYPING and _fold_steps(rig) == [
+            "bar",
+            "fold",
+            "unfold",
+        ]
+        assert not rig.bar_removed()
 
     def test_a_right_item_shows_them_again(self):
         rig = _Rig(hide=True)

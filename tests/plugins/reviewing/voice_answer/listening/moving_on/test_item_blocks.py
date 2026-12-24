@@ -11,8 +11,13 @@ import json
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    EXPAND_MS,
     ItemBlocks,
 )
+
+
+def _no_timer(_ms, _callback) -> None:
+    """The clock that shows the blocks never runs out."""
 
 
 def _done(hide=True, items=("fearless", "cowardly"), fields=("Synonyms", "Antonyms")):
@@ -27,7 +32,7 @@ class TestWhenItFolds:
 
     def test_it_folds_the_fields_with_items_once_the_back_is_drawn(self):
         ran: list[str] = []
-        ItemBlocks(ran.append).fold(_done())
+        ItemBlocks(ran.append, _no_timer).fold(_done())
 
         [js] = ran
         assert "_queueAction" in js  # after Anki has drawn the back
@@ -37,7 +42,7 @@ class TestWhenItFolds:
 
     def test_nothing_without_the_tick_or_without_items(self):
         ran: list[str] = []
-        blocks = ItemBlocks(ran.append)
+        blocks = ItemBlocks(ran.append, _no_timer)
 
         blocks.fold(_done(hide=False))
         blocks.fold(_done(items=()))
@@ -47,7 +52,7 @@ class TestWhenItFolds:
 
     def test_each_bar_of_the_items_step_folds_again(self):
         ran: list[str] = []
-        blocks = ItemBlocks(ran.append)
+        blocks = ItemBlocks(ran.append, _no_timer)
 
         blocks.fold(_done())
         blocks.fold(_done())
@@ -56,13 +61,62 @@ class TestWhenItFolds:
 
     def test_shown_again_once_and_only_after_a_fold(self):
         ran: list[str] = []
-        blocks = ItemBlocks(ran.append)
+        blocks = ItemBlocks(ran.append, _no_timer)
         blocks.fold(_done())
 
         blocks.unfold()
         blocks.unfold()
 
         assert len(ran) == 2 and "omnia-folded-show" in ran[1]
+
+
+class _Clocked:
+    """Blocks whose timers the test fires; ``ran`` names each script run."""
+
+    def __init__(self) -> None:
+        self.timers: list = []
+        self.scripts: list[str] = []
+        self.blocks = ItemBlocks(
+            self.scripts.append, lambda ms, callback: self.timers.append((ms, callback))
+        )
+
+    @property
+    def ran(self) -> list[str]:
+        return ["fold" if "omnia-folded-css" in js else "unfold" for js in self.scripts]
+
+
+class TestTheyShowByThemselves:
+    def test_five_seconds_after_the_first_bar_whatever_bars_follow(self):
+        rig = _Clocked()
+        rig.blocks.fold(_done())
+        rig.blocks.fold(_done())  # a miss: the next bar does not start the clock again
+
+        [(ms, time_up)] = rig.timers
+        assert ms == EXPAND_MS == 5000
+        time_up()
+
+        assert rig.ran == ["fold", "fold", "unfold"]
+
+    def test_then_the_next_bars_of_this_back_leave_them_shown(self):
+        rig = _Clocked()
+        rig.blocks.fold(_done())
+        rig.timers[0][1]()
+
+        rig.blocks.fold(_done())
+
+        assert rig.ran == ["fold", "unfold"] and len(rig.timers) == 1
+
+    def test_the_next_back_folds_afresh_and_an_old_clock_does_nothing_to_it(self):
+        rig = _Clocked()
+        rig.blocks.fold(_done())
+        rig.blocks.unfold()  # moved on before the time was up
+        rig.blocks.fold(_done())
+
+        rig.timers[0][1]()
+        assert rig.ran == ["fold", "unfold", "fold"]
+        rig.timers[1][1]()
+
+        assert rig.ran == ["fold", "unfold", "fold", "unfold"]
 
 
 #: A back with the AnkiVocabulary sample's marked Synonyms and Antonyms blocks, an unmarked
@@ -88,13 +142,13 @@ function buttons() {
 
 def _fold_js(fields=("Synonyms", "Antonyms")) -> str:
     ran: list[str] = []
-    ItemBlocks(ran.append).fold(_done(fields=fields))
+    ItemBlocks(ran.append, _no_timer).fold(_done(fields=fields))
     return ran[0]
 
 
 def _unfold_js() -> str:
     ran: list[str] = []
-    blocks = ItemBlocks(ran.append)
+    blocks = ItemBlocks(ran.append, _no_timer)
     blocks.fold(_done())
     blocks.unfold()
     return ran[1]
