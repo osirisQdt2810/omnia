@@ -27,8 +27,8 @@ and per card (``per_note_type=True``).
   (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
   :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), then "Answer the items by" (:data:`ANSWER_BY`,
   two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
-  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, with "Hide them until moved on" on its row,
-  :data:`HIDE_ITEMS`; its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
+  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, with "Hide" and its seconds on its row,
+  :data:`HIDE_ITEMS`, :data:`HIDE_SECONDS`; its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
   with the items" (TODO 58; its rows are declared beside what they configure,
   :mod:`..items_aloud.fields`). The settings model declares them in that order, which is the
   form's.
@@ -263,7 +263,8 @@ HIDE_ITEMS = Field(
     False,
     per_note_type=True,
     scoped_only=True,
-    title=Text("Hide them until moved on", "Ẩn chúng cho tới khi qua thẻ"),
+    title=Text("Hide", "Ẩn"),
+    inline_with="done_hide_seconds",
     section=LISTENING,
     view=ON_THE_ANSWER,
     subtab=MOVE_ON,
@@ -273,12 +274,12 @@ HIDE_ITEMS = Field(
         what=Text(
             "As soon as the back asks for an item (listening starts or the typing bar opens, "
             "after the verdict, the card's audio and Say it again), each listed field's block "
-            "on the card folds into a small “Show <field>” button. It opens by itself after 5 "
-            "seconds; click it to see the block sooner.",
+            "on the card folds into a small “Show <field>” button. It opens by itself after the "
+            "seconds set beside it (3 by default); click it to see the block sooner.",
             "Ngay khi mặt sau hỏi một mục (bắt đầu nghe hoặc thanh gõ mở ra, sau lời nhận "
             "xét, audio của thẻ và Hãy nói lại), khối của mỗi field đã liệt kê trên thẻ thu "
-            "lại thành một nút nhỏ “Hiện <field>”. Nó tự mở ra sau 5 giây; bấm vào để xem sớm "
-            "hơn.",
+            "lại thành một nút nhỏ “Hiện <field>”. Nó tự mở ra sau số giây đặt "
+            "bên cạnh (mặc định 3); bấm vào để xem sớm hơn.",
         ),
         why=Text(
             "Recall the items yourself instead of reading them off the card.",
@@ -301,6 +302,31 @@ HIDE_ITEMS = Field(
         watch_out=Text(
             "A field with no marked block in the template is not hidden.",
             "Field không có khối được đánh dấu trong template thì không bị ẩn.",
+        ),
+    ),
+)
+#: How long they stay folded, on the same row beside the tick.
+HIDE_SECONDS = Field(
+    3,
+    per_note_type=True,
+    scoped_only=True,
+    ge=1,
+    le=60,
+    title=Text("Seconds to recall them", "Số giây để tự nhớ"),
+    unit=Text("s to recall them", "giây để tự nhớ"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires="done_hide_items",
+    description=Help(
+        what=Text(
+            "How long the items stay hidden once the back asks for one; then they show by "
+            "themselves.",
+            "Các mục được ẩn bao lâu kể từ khi mặt sau hỏi một mục; sau đó chúng tự hiện ra.",
+        ),
+        why=Text(
+            "Long enough to try from memory, short enough not to hold up the review.",
+            "Đủ lâu để thử nhớ lại, đủ ngắn để không làm chậm buổi ôn.",
         ),
     ),
 )

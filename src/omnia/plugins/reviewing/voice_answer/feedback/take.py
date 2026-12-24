@@ -77,6 +77,18 @@ class TakeFeedback:
             t("Heard: {text}", "Đã nghe: {text}", text=text),
         )
 
+    def opening(self) -> None:
+        """The microphone is opening and measures the room: a word said now may be missed, so
+        the button still says to wait (ADR-141)."""
+        self.push(
+            WAITING,
+            t("Waiting…", "Đang chờ…"),
+            t(
+                "The microphone is getting ready. Speak once this says it is listening.",
+                "Micro đang chuẩn bị. Hãy nói khi nút này báo đang nghe.",
+            ),
+        )
+
     def listening_after(self, text: str, right: bool, title: str) -> None:
         """A take on the back was checked while the card's own audio plays, and it listens on
         at once with nothing said (TODO 77): the button keeps what was heard, marked ✓ or ✗,

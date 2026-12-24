@@ -28,10 +28,6 @@ What counts as voice is the activity's (Standard's energy gate unless the listen
 that is not voice while listening, and, only when the activity asks for it (Robust), during
 speech too; the activity is shown the same frames (:meth:`~..activity.VoiceActivity.room`).
 
-Speech may begin before the room is measured (the learner answers as the microphone opens):
-when any calibration frame reaches the start level, those frames are gone through again once
-the floor is known, so a word said there starts the turn where it began.
-
 Two things a headset does are not taken for silence (ADR-117): exact digital silence between
 syllables (its noise gate) neither confirms nor drops a candidate start, up to
 :data:`~..endpointing.ZERO_GAP_MS` in a row; and a listen that reaches its start timeout
@@ -108,16 +104,15 @@ class TurnDetector:
         )
         self._state = CALIBRATING
         self._elapsed = 0
-        # The calibration's frames, gone through again when speech is among them.
-        self._first: list[FrameFeatures] = []
+        # How much of the room was measured: a headset switching to its microphone sends zeros
+        # first, which say nothing of it (ADR-141).
+        self._measured = 0
         # The sound that may be the start of speech: where it began, how much of it was loud
         # enough, and how long it has been quiet since.
         self._onset_at = 0
         self._voiced = 0
         self._gap = 0
         self._zeros = 0
-        # Listening: how long the sound has been at the start level without a break.
-        self._rising = 0
         # Before speech: how long the sound was at the start level or above, and its peak.
         self._loud = 0
         self.peak_db = SILENCE_DB
@@ -163,28 +158,6 @@ class TurnDetector:
         self._elapsed += self._frame_ms
         if self._state == CALIBRATING:
             return self._calibrate(frame)
-        return self._hear(frame, frame_at)
-
-    # --- the states -----------------------------------------------------------------------
-    def _calibrate(self, frame: FrameFeatures) -> Optional[TurnEvent]:
-        self._floor.calibrate(frame.level_db)
-        self._first.append(frame)
-        if self._elapsed < self._config.calibration_ms:
-            return self._timed_out()
-        self._floor.settle()
-        self._state = LISTENING
-        first, self._first = self._first, []
-        started: Optional[TurnEvent] = None
-        if any(f.level_db >= self.start_db() for f in first):
-            for index, early in enumerate(first):
-                started = self._hear(early, index * self._frame_ms) or started
-        else:
-            for early in first:
-                self.activity.room(early)
-        return started or self._timed_out()
-
-    def _hear(self, frame: FrameFeatures, frame_at: int) -> Optional[TurnEvent]:
-        """Take one frame that began at ``frame_at``, the room being known."""
         if self._state == SPEAKING:
             return self._speak(frame)
         self._measure(frame)
@@ -193,22 +166,27 @@ class TurnDetector:
             if event is not None or self._state == ONSET:
                 return event
         elif self.activity.voiced(frame, self.floor_db, holding=False):
-            # The activity may only be sure a few frames in: the loud frames before belong to
-            # the same sound, or a word of 100 ms counts for half of itself and is dropped.
-            before = min(self._rising, self.activity.lag_ms)
             self._state, self._onset_at, self._voiced, self._gap, self._zeros = (
                 ONSET,
-                frame_at - before,
-                self._frame_ms + before,
+                frame_at,
+                self._frame_ms,
                 0,
                 0,
             )
-            self._rising = 0
             return self._confirm()
         else:
-            loud = frame.level_db >= self.start_db()
-            self._rising = self._rising + self._frame_ms if loud else 0
             self._room(frame)
+        return self._timed_out()
+
+    # --- the states -----------------------------------------------------------------------
+    def _calibrate(self, frame: FrameFeatures) -> Optional[TurnEvent]:
+        self._floor.calibrate(frame.level_db)
+        if frame.level_db > SILENCE_DB:
+            self.activity.room(frame)
+            self._measured += self._frame_ms
+        if self._measured >= self._config.calibration_ms:
+            self._floor.settle()
+            self._state = LISTENING
         return self._timed_out()
 
     def _onset(self, frame: FrameFeatures) -> Optional[TurnEvent]:

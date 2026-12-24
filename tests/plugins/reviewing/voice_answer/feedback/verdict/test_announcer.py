@@ -283,6 +283,21 @@ class TestTheTemplatesOwnAudioWaits:
         announcer.reset()
         assert len(ran) == 1
 
+    def test_it_tells_once_that_the_verdict_and_its_pause_were_said(self, tmp_path):
+        told: list[bool] = []
+        announcer = _announcer(tmp_path, _said("pounds"))
+        announcer._on_said = lambda: told.append(announcer.saying)
+        card = _FakeCard(["card-audio"])
+        assert not announcer.saying
+        announcer.answer_sounds(card, card.answer_av_tags())
+
+        announcer.clip_ended()  # the verdict
+        assert announcer.saying and told == []
+        announcer.clip_ended()  # the pause
+        announcer.clip_ended()  # the card's own
+
+        assert told == [False]
+
     def test_a_new_side_drops_them_unplayed(self, tmp_path):
         announcer, _card, ran = self._said(tmp_path)
 

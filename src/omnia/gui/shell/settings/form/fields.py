@@ -425,7 +425,9 @@ def field_payloads(
             payload["inline"] = inlined
         tick = companions.get(field.key)
         if tick is not None:
-            payload["companion"] = _companion_payload(field, tick, values)
+            payload["companion"] = _companion_payload(
+                field, tick, values, inline, by_key, owned
+            )
         payload.update(_requires_payload(field, by_key, owned))
         group_switch = _group_switch(field, by_key, owned)
         if group_switch is not None:
@@ -639,17 +641,27 @@ def _inline_payload(
 
 
 def _companion_payload(
-    field: ConfigField, tick: ConfigField, values: dict[str, Any]
+    field: ConfigField,
+    tick: ConfigField,
+    values: dict[str, Any],
+    inline: dict[str, ConfigField],
+    by_key: dict[str, ConfigField],
+    owned: set[str],
 ) -> dict[str, Any]:
     """The payload of the tick box ``field``'s row draws before its switch: shown only while
     that switch is on (a list row: while the row is shown), whatever ``tick`` declares, and
-    greyed with its ``status_from`` line (``unavailable``) when it has one."""
+    greyed with its ``status_from`` line (``unavailable``) when it has one. A number of its own
+    (``inline_with``) is drawn after its words as a small spinner (``spin``), hidden while the
+    number's switch, the tick, is off."""
     payload = {
         **field_payload(tick, values.get(tick.key, tick.default)),
         "control": "tick",
         "requires": field.key,
         "requiresLabel": tr(field.label),
     }
+    number = _inline_payload(tick, inline, values, by_key, owned - {tick.key})
+    if number is not None:
+        payload["inline"] = {**number, "spin": True}
     why = _status(tick, values)
     if why:
         payload["unavailable"] = why

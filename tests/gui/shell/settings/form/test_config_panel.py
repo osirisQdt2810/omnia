@@ -290,9 +290,12 @@ class TestAgainstTheRealPlugins:
             # A stand-in (``stands_in_for``) is drawn on a note type's form only, in the place
             # of the shared row it replaces (``NoteTypePanel.stand_in``).
             reachable.update(f.key for f in fields if f.stands_in_for)
-            # So is the tick box of a note type's own row (``scoped_only``, ``companion``).
+            # So is the tick box of a note type's own row (``scoped_only``, ``companion``), with
+            # the number drawn beside it (``inline_with``).
+            ticks = {f.companion for f in fields if f.scoped_only and f.companion}
+            reachable.update(ticks)
             reachable.update(
-                f.companion for f in fields if f.scoped_only and f.companion
+                f.inline_with for f in fields if f.key in ticks and f.inline_with
             )
             assert {f.key for f in fields} == reachable, plugin.id
 
@@ -405,8 +408,12 @@ class TestAgainstTheRealPlugins:
                     )
                     member = member.get("inline")
                 # A tick box on a switch's row is shown only while that switch is on.
-                if row.get("companion"):
-                    sent[row["companion"]["key"]] = row["companion"]["requires"]
+                tick = row.get("companion")
+                if tick:
+                    sent[tick["key"]] = tick["requires"]
+                    # So is the number drawn beside it, only while it is ticked.
+                    if tick.get("inline"):
+                        sent[tick["inline"]["key"]] = tick["inline"]["requires"]
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields
@@ -1171,7 +1178,7 @@ class TestAModelField:
 
 
 class TestTheItemsHidingTick:
-    """ "Hide them until moved on" rides on "Fields whose items move on", a note type's own."""
+    """ "Hide" and its seconds ride on "Fields whose items move on", a note type's own."""
 
     @staticmethod
     def _rows(for_scope: bool) -> dict:
@@ -1189,7 +1196,12 @@ class TestTheItemsHidingTick:
     def test_on_a_note_types_form_it_is_on_the_items_row(self):
         rows = self._rows(for_scope=True)
 
-        assert rows["done_items"]["companion"]["key"] == "done_hide_items"
+        tick = rows["done_items"]["companion"]
+        assert (tick["key"], tick["label"]) == ("done_hide_items", "Hide")
+        seconds = tick["inline"]
+        assert (seconds["key"], seconds["value"]) == ("done_hide_seconds", 3)
+        assert seconds["spin"] is True and seconds["requires"] == "done_hide_items"
+        assert "done_hide_seconds" not in rows
         assert "done_hide_items" not in rows
 
     def test_the_features_own_page_draws_neither(self):
@@ -1197,4 +1209,5 @@ class TestTheItemsHidingTick:
 
         assert rows["done_items"]["control"] == "scope_note"
         assert "companion" not in rows["done_items"]
+        assert "done_hide_seconds" not in rows
         assert "done_hide_items" not in rows

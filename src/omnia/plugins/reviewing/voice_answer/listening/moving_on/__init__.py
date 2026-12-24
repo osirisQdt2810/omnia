@@ -8,6 +8,8 @@ Modules:
   (:class:`~.item_match.ItemMatch`, pure).
 - ``listener``: the back's flow (:class:`~.listener.BackListener`): waiting for its audio,
   what it says and listens for in turn, and what a judged take leads to.
+- ``overlap``: whether a listen may run over the back's own audio, and may start now
+  (:class:`~.overlap.AudioOverlap`).
 - ``reader``: what one card's back does and what its takes listen for
   (:class:`~.reader.BackReader`).
 - ``speaker``: the back's own clips and Auto Flip's hold while an item is said

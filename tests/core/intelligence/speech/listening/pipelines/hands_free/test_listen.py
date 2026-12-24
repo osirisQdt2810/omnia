@@ -22,6 +22,7 @@ from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     PAUSED,
+    READY,
     SPEECH_STARTED,
     TURN_ENDED,
     TurnEvent,
@@ -61,6 +62,7 @@ class _Rig:
             on_end=lambda: self.calls.append(("end", None)),
             on_nothing=lambda: self.calls.append(("nothing", None)),
             on_lost=lambda why: self.calls.append(("lost", str(why))),
+            on_ready=lambda event: self.calls.append(("ready", event.at_ms)),
         )
         self.pipeline.listen(Endpointing(), self.hooks, **listen)
 
@@ -326,3 +328,22 @@ class TestAnInterimPass:
 
         assert listener.endpointing.pause_ms == 0 and listener.on_audio is None
         assert (interim.pauses, interim.disarms) == (0, 0)
+
+
+class TestReady:
+    def test_it_is_reported_while_no_speech_has_started(self):
+        rig = _Rig()
+
+        rig.emit(READY, 300)
+        rig.emit(SPEECH_STARTED, 500)
+        rig.emit(READY, 600)
+
+        assert rig.calls == [("ready", 300), ("speech", 500)]
+
+    def test_a_surface_that_does_not_ask_hears_nothing_of_it(self):
+        rig = _Rig()
+        rig.pipeline.listen(Endpointing(), replace(rig.hooks, on_ready=None))
+
+        rig.emit(READY, 300)
+
+        assert rig.calls == []

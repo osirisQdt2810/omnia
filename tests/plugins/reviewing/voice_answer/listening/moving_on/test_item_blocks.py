@@ -1,5 +1,4 @@
-"""The note's item fields folded on the back while it asks for an item ("Hide them until
-moved on"): when it folds (pure), and its script in a page (node): each marked block of a listed
+"""The note's item fields folded on the back while it asks for an item ("Hide"): when it folds (pure), and its script in a page (node): each marked block of a listed
 field becomes a "Show <field>" button until clicked or shown again, each fold catches up with
 the page as the template left it (a block moved, copied or redrawn), a template with no marked
 block is left alone."""
@@ -11,7 +10,6 @@ import json
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
-    EXPAND_MS,
     ItemBlocks,
 )
 
@@ -86,16 +84,29 @@ class _Clocked:
 
 
 class TestTheyShowByThemselves:
-    def test_five_seconds_after_the_first_bar_whatever_bars_follow(self):
+    def test_three_seconds_after_the_first_bar_whatever_bars_follow(self):
         rig = _Clocked()
         rig.blocks.fold(_done())
         rig.blocks.fold(_done())  # a miss: the next bar does not start the clock again
 
         [(ms, time_up)] = rig.timers
-        assert ms == EXPAND_MS == 5000
+        assert ms == 3000
         time_up()
 
         assert rig.ran == ["fold", "fold", "unfold"]
+
+    def test_after_the_seconds_set_beside_the_tick(self):
+        settings = VoiceAnswerSettings(
+            done_enabled=True, done_hide_items=True, done_hide_seconds=8
+        )
+        rig = _Clocked()
+        rig.blocks.fold(
+            DoneSetup.of(settings).with_items(
+                ("fearless",), "en", lambda _text: None, ("Synonyms",)
+            )
+        )
+
+        assert [ms for ms, _ in rig.timers] == [8000]
 
     def test_then_the_next_bars_of_this_back_leave_them_shown(self):
         rig = _Clocked()

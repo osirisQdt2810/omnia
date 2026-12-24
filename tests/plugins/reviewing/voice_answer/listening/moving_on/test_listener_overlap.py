@@ -127,6 +127,7 @@ class _Rig:
         self.button = _Button()
         self.reads = 0
         self.private = private
+        self.verdict = False  # "Correct" / "Incorrect" is still being said
         section = scoped_section(note_type={"done_items": _SOURCES}, **values)
         reader = CardReader(settings, self.bridge, scoped(section))
         checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
@@ -145,6 +146,7 @@ class _Rig:
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
             private_output=self._private_output,
+            saying_verdict=lambda: self.verdict,
         )
 
     def _private_output(self) -> bool:
@@ -162,6 +164,7 @@ class _Rig:
         own clock is the listen's, not a wait) or nothing is left."""
         for _ in range(20):
             if not self.bridge.timers or self.done.phase == LISTENING:
+                self.listener.ready()
                 return
             self.bridge.fire_all_timers()
 
@@ -421,6 +424,55 @@ class TestAudioThatReportsLate:
         rig.fire()
 
         assert (rig.done.phase, rig.listener.starts) == (WAITING, 0)
+
+
+class TestTheVerdictComesFirst:
+    """ "Incorrect" is said, then the card's audio plays, and only then does it listen."""
+
+    def test_the_microphone_opens_with_the_cards_audio_not_with_the_verdict(self):
+        rig = _Rig(**_AGAIN)
+        rig.verdict = True
+        rig.show_answer_over_its_audio()
+        rig.gate.audio_starts()  # the pause's clip starts: still the verdict
+        rig.fire()
+        assert (rig.done.phase, rig.listener.starts) == (WAITING, 0)
+
+        rig.verdict = False
+        rig.done.verdict_said()
+        rig.fire()
+
+        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 1)
+        assert rig.clips == [] and rig.bridge.stops == 0
+
+    def test_a_card_with_no_audio_is_still_asked_its_prompt(self):
+        rig = _Rig(
+            first="brave",
+            done_enabled=True,
+            done_overlap=True,
+            done_aloud=True,
+            done_aloud_ask=True,
+        )
+        rig.verdict = True
+        rig.show_answer_over_its_audio()
+        assert rig.done.phase == WAITING
+
+        rig.verdict = False
+        rig.done.verdict_said()
+        rig.audio_ends()  # nothing follows the verdict
+
+        assert rig.clips == ["prompt.mp3"] and rig.done.phase == LISTENING
+
+    def test_the_card_left_while_the_verdict_was_said_opens_nothing(self):
+        rig = _Rig(**_AGAIN)
+        rig.verdict = True
+        rig.show_answer_over_its_audio()
+
+        rig.verdict = False
+        rig.done.verdict_said()
+        rig.done.cancel()
+        rig.fire()
+
+        assert (rig.done.phase, rig.listener.starts) == (IDLE, 0)
 
 
 class TestTheItemsOverTheAudio:

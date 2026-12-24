@@ -89,6 +89,8 @@ class _Rig:
         """The question is shown, its audio has ended: the microphone opens."""
         self.show_question()
         self.settle()
+        if isinstance(self.listener, FakeListener):
+            self.listener.ready()
 
     def speak(self) -> None:
         self.listen()
@@ -125,7 +127,11 @@ class TestWaitingForTheCard:
         rig.settle()
         assert rig.phase == LISTENING
         assert (rig.recorder.starts, rig.listener.starts) == (1, 1)
-        assert rig.states() == [WAITING, LISTENING]
+        # The microphone is open, but a word said now may be missed: it still says to wait.
+        assert rig.states() == [WAITING, WAITING]
+
+        rig.listener.ready()
+        assert rig.states() == [WAITING, WAITING, LISTENING]
 
     def test_it_waits_start_listening_after_once_the_audio_has_ended(self):
         rig = _Rig(
@@ -290,7 +296,14 @@ class TestATurn:
             rig.controller.result_for(rig.bridge.card).transcript == "It will pay off"
         )
         assert rig.bridge.answers_shown == 1
-        assert rig.states() == [WAITING, LISTENING, RECORDING, TRANSCRIBING, IDLE]
+        assert rig.states() == [
+            WAITING,
+            WAITING,
+            LISTENING,
+            RECORDING,
+            TRANSCRIBING,
+            IDLE,
+        ]
 
     def test_a_leading_ellipsis_is_neither_matched_nor_shown(self):
         rig = _Rig(stt=FakeSTT(text="…. It will pay off."))
@@ -308,6 +321,17 @@ class TestATurn:
 
         result = rig.controller.result_for(rig.bridge.card)
         assert (result.latency_s, result.spoken().latency_s) == (0.5, 0.5)
+
+    def test_the_microphone_getting_ready_is_not_the_learners_time(self):
+        rig = _Rig()
+        rig.show_question()
+        rig.settle()
+
+        rig.listener.ready(1500)  # a headset switched to its microphone first
+        rig.listener.emit(SPEECH_STARTED, 1900)
+        rig.listener.emit(TURN_ENDED, 4000, SILENCE)
+
+        assert rig.controller.result_for(rig.bridge.card).latency_s == 0.4
 
     def test_the_maximum_ends_the_turn_like_a_pause(self):
         rig = _Rig()

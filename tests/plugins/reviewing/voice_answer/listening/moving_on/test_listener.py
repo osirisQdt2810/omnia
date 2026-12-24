@@ -35,9 +35,6 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     MEDIA_GRACE_MS,
     BackListener,
 )
-from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
-    EXPAND_MS,
-)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
@@ -138,6 +135,7 @@ class _Rig:
 
     def settle(self) -> None:
         self.bridge.fire_timers(SETTLE_MS)
+        self.listener.ready()
 
     def say(self, words: str = "") -> None:
         """The learner speaks and pauses: the take ends and is checked."""
@@ -836,7 +834,7 @@ def _word_card() -> FakeCard:
 
 
 def _hiding_rig(first=None, **values) -> _Rig:
-    """An items rig whose note type ticks "Hide them until moved on"."""
+    """An items rig whose note type ticks "Hide"."""
     values = {"done_enabled": True, **values}
     rig = _Rig(
         VoiceAnswerSettings(**values),
@@ -859,7 +857,7 @@ def _folds(rig: _Rig) -> list[str]:
 
 
 class TestHidingTheItems:
-    """ "Hide them until moved on": the items' blocks fold (their "Show <field>" buttons drawn)
+    """ "Hide": the items' blocks fold (their "Show <field>" buttons drawn)
     in the same step as the items step opens its listening, never at the flip, and show again
     once it is over."""
 
@@ -877,7 +875,9 @@ class TestHidingTheItems:
 
     def test_over_the_audio_it_folds_as_that_listening_opens(self):
         rig = _hiding_rig(done_overlap=True)
-        rig.done._private_output = lambda: True  # headphones the microphone cannot hear
+        rig.done._overlap._private_output = (
+            lambda: True
+        )  # headphones the microphone cannot hear
         rig.gate.quiet = False
         rig.show_answer()
         assert _folds(rig) == []
@@ -927,7 +927,7 @@ class TestHidingTheItems:
         rig.show_answer()
         rig.settle()
 
-        rig.bridge.fire_timers(EXPAND_MS)
+        rig.bridge.fire_timers(3000)
         rig.say("timid")  # a miss: it listens again
 
         assert rig.done.phase == LISTENING and rig.listener.starts == 2
@@ -937,7 +937,7 @@ class TestHidingTheItems:
         rig = _hiding_rig()
         rig.show_answer()
         rig.settle()
-        rig.bridge.fire_timers(EXPAND_MS)
+        rig.bridge.fire_timers(3000)
 
         rig.show_answer()
         rig.settle()
@@ -1047,6 +1047,18 @@ class TestItems:
         assert rig.button.states[-1].title.startswith(
             "Say one of: courageous, fearless, cowardly, or “done”"
         )
+
+    def test_it_asks_only_once_a_word_would_be_heard(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.bridge.fire_timers(SETTLE_MS)
+        assert rig.listener.listening
+        assert not any(state.phase == LISTENING for state in rig.button.states)
+
+        rig.listener.ready()
+
+        assert rig.button.states[-1].phase == LISTENING
+        assert rig.button.states[-1].text == "Say an item…"
 
     @pytest.mark.parametrize("said", ["pounce", "bounce"])
     def test_the_items_come_only_once_saying_it_again_is_over(self, said):

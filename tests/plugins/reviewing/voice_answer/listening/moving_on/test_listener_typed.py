@@ -22,9 +22,6 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListener
-from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
-    EXPAND_MS,
-)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import (
     TYPED_RIGHT_MS,
     TYPING,
@@ -95,7 +92,7 @@ class _Rig:
     """The back's listener on a word card "brave" whose note type lists its Synonyms and
     Antonyms, "Say a word to move on" on, the items typed (``keyboard``) on this computer;
     ``first`` is what its first spoken answer heard (None: not answered by voice); ``hide``:
-    the note type ticks "Hide them until moved on"."""
+    the note type ticks "Hide"."""
 
     def __init__(
         self,
@@ -506,7 +503,7 @@ def _fold_steps(rig: _Rig) -> list[str]:
 
 
 class TestHidingTheItems:
-    """ "Hide them until moved on" typed: the items' blocks fold (their "Show <field>" buttons
+    """ "Hide" typed: the items' blocks fold (their "Show <field>" buttons
     drawn) right with the typing bar, never at the flip nor while the card's audio, a prompt
     or Say it again still run; a right item, the answer given or leaving shows them again.
     """
@@ -540,7 +537,7 @@ class TestHidingTheItems:
         rig.show_answer()
         rig.run()
 
-        rig.bridge.fire_timers(EXPAND_MS)
+        rig.bridge.fire_timers(3000)
 
         assert rig.done.phase == TYPING and _fold_steps(rig) == [
             "bar",

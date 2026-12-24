@@ -331,8 +331,9 @@ Answer Grading đo thêm chính tả.
    nói** (1,0 giây).
 
    ![Trang của Voice Answer với Cách bắt đầu ghi âm là Tự động (rảnh tay)](images/07-mode-auto.vi.png)
-2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành
-   *Thấp*.
+2. **Nói khi nút 🎤 ghi Đang nghe…** (viền nét đứt). Trước đó nút ghi **Đang chờ…**: micro đang
+   chuẩn bị, mất một thoáng, hoặc khoảng một giây với tai nghe Bluetooth, và từ nói lúc này có
+   thể bị bỏ lỡ. Ở phòng ồn, đặt **Độ to cần khi trả lời** thành *Thấp*.
    - Ở thẻ trắc nghiệm, nói số thứ tự, chữ cái hoặc nội dung của lựa chọn.
    - Trong lúc chờ bạn, năm chấm sau **Đang nghe…** cho thấy nó nghe bạn to tới đâu (●●●○○);
      chấm đầy dần khi bạn gần tới mức bắt đầu một câu trả lời. Rê chuột lên 🎤 để đọc vì sao nó
@@ -582,15 +583,16 @@ thúc bằng thêm một từ nói thành tiếng.
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
-   ![Trang của một note type, Ở đáp án, tab Qua thẻ bằng giọng nói: Field có mục để qua thẻ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
-5. **Ẩn chúng cho tới khi qua thẻ.** Tick **Ẩn chúng cho tới khi qua thẻ** trên cùng dòng (mặc
-   định tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt
-   đầu nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi
-   field đã liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra
-   sau 5 giây và để mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần
-   thử cuối, hoặc thẻ tiếp theo cũng hiện lại chúng. Card template
-   đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"` (tên của field), như mẫu AnkiVocabulary làm
-   cho Synonyms và Antonyms; field không có ô được đánh dấu thì vẫn hiện.
+   ![Trang của một note type, Ở đáp án, tab Qua thẻ bằng giọng nói: Field có mục để qua thẻ, đã tick Ẩn với 3 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
+5. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
+   tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt đầu
+   nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi field đã
+   liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
+   tick (**3** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
+   mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ
+   tiếp theo cũng hiện lại chúng. Card template đánh dấu mỗi ô bằng `data-omnia-field="Synonyms"`
+   (tên của field), như mẫu AnkiVocabulary làm cho Synonyms và Antonyms; field không có ô được đánh
+   dấu thì vẫn hiện.
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:
@@ -742,12 +744,13 @@ Ví dụ, khi bật **Ở lại thẻ sau khi nói lại đúng**: thẻ hỏi *
 
 **Nói lại khi audio đang phát.** Trên dòng **Khi trả lời sai: nói lại**, khi công tắc đang bật,
 có một ô tick ngay bên trái công tắc: **khi audio đang phát** (mặc định bật)<!-- setting: voice_answer.say_again_overlap -->.
-Khi tick, nó nghe ngay khi mặt sau hiện ra, trong lúc audio của thẻ còn phát; audio không bao
-giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤 hiện ✗ cùng điều đã nghe và được tính
-là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp theo, hoặc **Nói một từ để qua
-thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua trong lúc đó không được đọc
-lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định tắt)<!-- setting: voice_answer.done_overlap -->:
-khi tick, “done” hoặc một mục cũng được nghe trong lúc audio phát, còn câu hỏi một mục,
+Khi tick, thứ tự là: đọc xong *Correct* hoặc *Not quite*, rồi audio của thẻ mới phát, và nó nghe
+trong lúc audio đó phát. Audio không bao giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤
+hiện ✗ cùng điều đã nghe và được tính là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp
+theo, hoặc **Nói một từ để qua thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua
+trong lúc đó không được đọc lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định
+tắt)<!-- setting: voice_answer.done_overlap -->: khi tick, “done” hoặc một mục cũng được nghe trong
+lúc audio phát, còn câu hỏi một mục,
 *Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Qua thẻ bằng giọng nói**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 

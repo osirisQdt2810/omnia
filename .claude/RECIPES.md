@@ -77,7 +77,7 @@ How a short spoken answer is found in a transcript is pluggable
    shared fixtures. Add its own tests at the mirrored path (`strategies/<name>/test_<module>.py`).
 
 ## Marking a card template's field blocks (`data-omnia-field`)
-Voice Answer's "Hide them until moved on" (on the row of "Fields whose items move on") folds a
+Voice Answer's "Hide" (on the row of "Fields whose items move on") folds a
 note's item fields on the back while it waits for an item. It finds them by one convention:
 1. In the back template, put `data-omnia-field="<Field name>"` on the element that holds the
    field's block, the name exactly as the note type's field (`<div class="..."

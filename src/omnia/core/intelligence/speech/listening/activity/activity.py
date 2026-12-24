@@ -36,8 +36,6 @@ class VoiceActivity(ABC):
             a sound's colour, steadiness or a voice-activity model (Robust, Neural) can trust a
             shorter burst than one that judges loudness alone (Standard), which is what lets a
             short one-syllable word start a turn without mistaking every click for one.
-        lag_ms: How late it may call a voice voice, because it judges several frames together:
-            loud sound that long just before its first voiced frame is part of the same speech.
         needs_spectrum: Each frame's spectral shape is read for it.
         needs_samples: Each frame's samples are kept for it.
         learns_floor_during_speech: The noise floor keeps learning from the frames it says are
@@ -47,7 +45,6 @@ class VoiceActivity(ABC):
     id: ClassVar[str] = ""
     label: ClassVar[str] = ""
     min_speech_ms: ClassVar[int] = 300
-    lag_ms: ClassVar[int] = 0
     needs_spectrum: ClassVar[bool] = False
     needs_samples: ClassVar[bool] = False
     learns_floor_during_speech: ClassVar[bool] = False

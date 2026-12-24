@@ -12,6 +12,9 @@
    *
    * A number whose 0 means "never" (`offLabel`) is a switch with the stepper beside it while
    * on; off stores 0, exactly as typing 0 did, and says what that means ("Never").
+   *
+   * `spin` (a tick box's number, `companion`) draws it small, to sit among words: stacked
+   * arrows, the number, then its unit as text after the box; its range is the box's tooltip.
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
@@ -31,17 +34,25 @@
     input.setAttribute("inputmode", "decimal");
     input.setAttribute("aria-label", field.label);
     box.appendChild(input);
-    if (look.unit) {
+    if (look.unit && !field.spin) {
       box.appendChild(el("span", "omnia-unit", look.unit));
     }
-    const less = el("button", "omnia-stepper-btn", "\u2212");
+    const less = el("button", "omnia-stepper-btn", field.spin ? "\u25be" : "\u2212");
     less.type = "button";
     less.setAttribute("aria-label", t("Decrease", "Giảm"));
-    const more = el("button", "omnia-stepper-btn", "+");
+    const more = el("button", "omnia-stepper-btn", field.spin ? "\u25b4" : "+");
     more.type = "button";
     more.setAttribute("aria-label", t("Increase", "Tăng"));
-    box.appendChild(less);
-    box.appendChild(more);
+    if (field.spin) {
+      wrap.classList.add("omnia-number--spin");
+      const arrows = el("span", "omnia-spin-arrows");
+      arrows.appendChild(more);
+      arrows.appendChild(less);
+      box.insertBefore(arrows, input);
+    } else {
+      box.appendChild(less);
+      box.appendChild(more);
+    }
 
     // CLAMPED, as the slider is: a bound the settings model enforces (`Field(ge=…, le=…)`)
     // would otherwise reject the saved section — the plugin unloadable AND its panel
@@ -83,8 +94,12 @@
 
     if (Number.isFinite(low) && Number.isFinite(high)) {
       const from = optional ? Math.max(low, step) : low;
-      wrap.appendChild(el("span", "omnia-range-hint",
-        look.shown(from) + "\u2013" + look.shown(high)));
+      const range = look.shown(from) + "\u2013" + look.shown(high);
+      if (field.spin) {
+        box.title = range;
+      } else {
+        wrap.appendChild(el("span", "omnia-range-hint", range));
+      }
     }
     if (optional) {
       const never = el("span", "omnia-number-off", field.offLabel);
@@ -106,6 +121,9 @@
       show();
     } else {
       wrap.appendChild(box);
+    }
+    if (look.unit && field.spin) {
+      wrap.appendChild(el("span", "omnia-unit", look.unit));
     }
     return {node: wrap, read: function () { return on ? value : 0; }};
   }
@@ -344,6 +362,19 @@
       tick.node.classList.add("omnia-ctl", "omnia-ctl--tick");
       const group = el("span", "omnia-inline-group omnia-companion");
       group.appendChild(tick.node);
+      // Its own number (`inline`), after its words: shown while it is ticked.
+      const number = companion.inline;
+      if (number) {
+        const spinner = numberControl(number);
+        spinner.node.classList.add("omnia-ctl", "omnia-ctl--number");
+        group.appendChild(spinner.node);
+        extra[number.key] = spinner.read;
+        inlines.push({field: number, row: {
+          node: spinner.node,
+          read: spinner.read,
+          setAvailable: function (on) { spinner.node.hidden = !on; },
+        }});
+      }
       const about = companion.info || companion.help;
       if (about) {
         group.appendChild(omniaInfoMarker(companion.label, about, null));

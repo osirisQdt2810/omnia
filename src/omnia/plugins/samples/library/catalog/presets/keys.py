@@ -43,6 +43,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done_enabled",
             "done_end_silence_seconds",
             "done_hide_items",
+            "done_hide_seconds",
             "done_idle_minutes",
             "done_items",
             "done_aloud",

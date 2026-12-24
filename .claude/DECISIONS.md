@@ -6196,7 +6196,7 @@ One threshold and one line-up mean the verdict and the grade can never contradic
 ## ADR-139: Speech may begin before the room is measured; a held play is a busy page; the back asks for one thing at a time (amends ADR-122, ADR-134, ADR-136)
 
 **Date:** 2026-12-24
-**Status:** Accepted
+**Status:** Accepted; (a) superseded by ADR-141
 
 ### Context
 Four faults showed up while studying with headphones and "Listen while the card's audio plays" on.
@@ -6225,3 +6225,45 @@ Each fix is in the seam that had the wrong idea of the world (the room, the page
 - A pre-roll before the listen opens: rejected, since the microphone would have to be open while the card is not asking.
 - A fixed or remembered room level instead of measuring each time: rejected, since the microphone, its gain and the room change between listens.
 - Removing the "stay" switch and always moving on: rejected, since then "Say a word to move on" could never follow a retry.
+
+## ADR-140: The back listens over the card's audio, never over the spoken verdict (amends ADR-139)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+With "while the audio plays" ticked, saying the answer again opened the microphone as the back showed. The verdict's clip belongs to `VerdictAnnouncer`, not to the back's own speaker, so nothing told the listener that *Correct* or *Not quite* was still being said.
+
+### Decision
+The order on the back is: the verdict to its end, its pause, the card's own audio, and the microphone opens with that audio. `VerdictAnnouncer` says while its clip and pause last (`saying`) and tells once when they end (`on_said`); `BackListener.verdict_said` starts the listen. Whether a listen may run over the audio, and may start now, is one class, `moving_on/overlap.py` (`AudioOverlap`). The typing bar, which hears nothing, does not wait.
+
+### Consequences
+- (+) Nothing is recorded while Omnia itself speaks, and the 🎤 shows it is listening only when it is the learner's turn.
+- (−) The retry can start only after the verdict and its pause (about two seconds).
+
+### Alternatives considered
+- Playing the verdict through the back's own speaker: rejected, since the first verdict must sit in Anki's own queue in front of the card's `[sound:]` clips.
+
+## ADR-141: The 🎤 says it listens only once a word would be heard (supersedes ADR-139 (a))
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+A listen is deaf at first. A Bluetooth headset sends exact zeros for up to about a second while it switches to its microphone, then 300 ms of sound measure the room. The 🎤 said *Listening…* as soon as the microphone was opened, so a learner who spoke on that cue often had to say the answer twice. ADR-139 (a) searched the measuring time for speech and shortened Robust's minimum sound. In use that made the microphone jumpy: a knock or a chair as it opened became a take with no words in it. On recordings, an opening knock started a turn 9 times in 9 (0 before) and office noise 23 times in 30 (18 before).
+
+### Decision
+- ADR-139 (a) is taken back: the calibration is only measured, its floor is the lower quartile, Robust's minimum speech is 120 ms, and `VoiceActivity.lag_ms` is gone.
+- Zeros are not the room: the calibration counts only frames that carry sound.
+- `TurnListener` posts one `READY` event when sound arrives and the room is measured, and no meter reading before it. `TurnHooks.on_ready` hands it to whoever asks.
+- On the question the 🎤 says *Waiting…* until then, *Listening…* after, and the answer's latency starts there. On the back it keeps what it showed (✓ or ✗ and the word) until it can ask *Say it again…* or for an item.
+
+### Consequences
+- (+) The label can be trusted: said on the cue, once is enough.
+- (+) A headset's switch no longer uses up the measuring, so its floor is the room's.
+- (−) A word said before the cue may be missed.
+- (−) A microphone whose gate sends zeros in a quiet room is measured on its first sound, so its first word may be missed.
+
+### Alternatives considered
+- Keeping the replay but raising the level it needs: rejected, since a knock near the microphone is as loud as a word.
+- A pre-roll before the listen: rejected in ADR-139 for the same reason as now, the microphone would be open while nothing is asked.
