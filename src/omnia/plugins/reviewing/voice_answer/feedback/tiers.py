@@ -67,7 +67,7 @@ class CheckTiers:
         """Start every slow tier ``result`` wants, for ``take`` on the take's ``card_id``.
 
         ``checker`` holds the tiers as the card reads them. ``feedback`` False skips the AI
-        feedback (a typed take draws no panel to show it in).
+        feedback (nothing shows it: a typed take, or "Answer panel" Off).
         """
         report = result.report
         if report is None:

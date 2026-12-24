@@ -459,7 +459,7 @@ class TestTheAnswerPanelRow:
 
         assert "Compact: only You said" in info
         assert "More opens the full panel" in info
-        assert "Off: no panel." in info
+        assert "Off: no panel, and the AI is not asked" in info
 
     def test_a_note_type_or_a_card_has_its_own(self):
         section = {

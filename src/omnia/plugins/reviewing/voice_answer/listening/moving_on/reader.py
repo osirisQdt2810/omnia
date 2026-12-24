@@ -159,7 +159,7 @@ class BackReader:
             settings,
             plan.tries,
             done=self._done,
-            practise=plan.practise,
+            stay=plan.stay,
         )
 
     def _done_of(self, card: Any, done: DoneSetup) -> DoneSetup:

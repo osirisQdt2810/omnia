@@ -1,12 +1,17 @@
-"""The note's item fields folded on the back while it waits for an item (:class:`ItemBlocks`,
+"""The note's item fields folded on the back while it asks for an item (:class:`ItemBlocks`,
 pure).
 
 "Hide them until moved on" (``done_hide_items``, on the row of "Fields whose items move on"):
-while the back listens for an item (or waits for one typed), each block the card template marks
-``data-omnia-field="<field>"`` for a field the note has items in folds into a small "Show
-<field>" button, styled like the AnkiVocabulary card's Note button; a click shows that block.
-A right item, the answer given after "Tries at most", or leaving the card shows them all again.
-A template with no marked block shows everything, as before. The snippets are
+the fold opens with the items step itself, in the same step as its bar (the typing bar, or
+listening for an item), never at the flip: while the verdict, its clip, the card's own audio
+and Say it again still run, everything on the back stays in view. Then each block the card
+template marks ``data-omnia-field="<field>"`` for a field the note has items in folds into a
+small "Show <field>" button, styled like the AnkiVocabulary card's Note button; a click shows
+that block. Each new bar of the step folds again, catching up with the page as it is then (a
+block the template moved, copied or redrew), a block shown by a click staying shown.
+:data:`EXPAND_MS` after the step's first bar they all show by themselves, and stay shown for
+the rest of the card; a right item, the answer given after "Tries at most", or leaving the card
+shows them sooner. A template with no marked block shows everything, as before. The snippets are
 ``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
 
 Pure: no ``aqt``/``anki`` import.
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from typing import Any
 
 import omnia.gui.reviewing.voice_answer as _gui
 from omnia.core.language.i18n import t
@@ -26,6 +32,8 @@ from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 _JS = ScriptSections(_gui.__file__, "web", "folded.js")
 #: The folded block's and its button's look, put on the page by the first fold.
 CSS = read_asset(_gui.__file__, "web", "folded.css")
+#: How long the blocks stay folded once the items step asks (ms); then they show by themselves.
+EXPAND_MS = 5000
 
 
 class ItemBlocks:
@@ -33,17 +41,29 @@ class ItemBlocks:
 
     Args:
         run_js: Runs a statement in the card webview (the reviewer bridge's ``eval``).
+        single_shot: ``(ms, callback)``: runs ``callback`` once after ``ms`` (the bridge's).
     """
 
-    def __init__(self, run_js: Callable[[str], None]) -> None:
+    def __init__(
+        self,
+        run_js: Callable[[str], None],
+        single_shot: Callable[[int, Callable[[], None]], Any],
+    ) -> None:
         self._run_js = run_js
+        self._single_shot = single_shot
         # Something was folded on the back on screen, and not shown again yet.
         self._folded = False
+        # This back's blocks showed by themselves: its next bars leave them shown.
+        self._expanded = False
+        # Which back a running timer was started on: one of an earlier back does nothing.
+        self._back = 0
 
     def fold(self, done: DoneSetup) -> None:
         """Fold the blocks of ``done``'s item fields, once the back is drawn, when it hides
-        them ("Hide them until moved on") and the note has items."""
-        if not (done.hide and done.items and done.item_fields):
+        them ("Hide them until moved on") and the note has items. Called as the items step
+        opens its bar, each time it does: blocks folded already are left as they are. The
+        first one starts the clock that shows them (:data:`EXPAND_MS`)."""
+        if self._expanded or not (done.hide and done.items and done.item_fields):
             return
         labels = {
             name: t("Show {field}", "Hiện {field}", field=name)
@@ -51,9 +71,25 @@ class ItemBlocks:
         }
         spec = json.dumps({"labels": labels, "css": CSS})
         self._run_js(VoiceView.after_render(_JS["FOLD"].replace("__SPEC__", spec)))
-        self._folded = True
+        if not self._folded:
+            self._folded = True
+            back = self._back
+            self._single_shot(EXPAND_MS, lambda: self._expand(back))
+
+    def _expand(self, back: int) -> None:
+        """The time is up on ``back``: its blocks show by themselves, for the rest of it."""
+        if back == self._back and self._folded:
+            self._show()
+            self._expanded = True
 
     def unfold(self) -> None:
+        """The items step is over (moving on, or another card): every folded block shows again,
+        and the next back starts afresh."""
+        self._back += 1
+        self._expanded = False
+        self._show()
+
+    def _show(self) -> None:
         """Show every folded block again (nothing to do when none is)."""
         if not self._folded:
             return

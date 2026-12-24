@@ -5,24 +5,21 @@ the answer once more, and each take is judged exactly as the first one was, by t
 verdict (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`) over the
 answer check's first tier, against what the first answer was compared with:
 
-* **right**: the "Correct" clip, then the card moves on, as Enter would (so the grade the first
-  answer measured stands: a retry is practice, never a grade), whatever "When the answer is
-  right: move on" says: that switch is about the first answer only;
+* **right**: the "Correct" clip, and the loop is over, the answer never asked for again. "Stay
+  on the card after saying it right" decides the rest: on, the card stays and what "Say a word to
+  move on" listens for comes next (``Outcome.then_done``; with that off the card waits); off,
+  the card moves on, as Enter would, whatever "When the answer is right: move on" says: that
+  switch is about the first answer only (a retry is practice, never a grade);
 * **wrong**: the "Not quite" clip, then it listens again, until "at most [N] tries" have missed
   (0: no limit);
 * **nothing said**: it quietly listens again, as for "done" (no try is counted).
 
-With "Keep practising after saying it right" on, a right try does not end the loop: "Correct", and it
-keeps listening, the answer said again for practice (right or wrong, no try counted any more)
-until "done" moves on.
-
-"done" is not what it listens for while the loop runs (it would be one more wrong answer), unless
-"Keep practising after saying it right" is on and a try was right (above). Once the loop is
-over with nothing moving on by itself (out of tries), "done" is the fallback: the back listens for it when "Say a word to move
-on" is on (``Outcome.then_done``), else the card waits for a key or Auto Flip. What moves on
-then, and the words that say so, are the back's :class:`~.setup.DoneSetup`'s (the items of
-"Fields whose items move on", and "done" while it is accepted). The card's own audio is not
-replayed between tries; only the clip is said.
+One step at a time: neither "done" nor an item is listened for, or named, while the loop runs
+(it would be one more wrong answer), and hovering the 🎤 says only which try this is. Out of
+tries without the answer, the back listens for "next" (or an item) when "Say a word to move on"
+is on, else the card waits for a key or Auto Flip. What moves on then, and the words that say
+so, are the back's :class:`~.setup.DoneSetup`'s. The card's own audio is not replayed between
+tries; only the clip is said.
 """
 
 from __future__ import annotations
@@ -43,7 +40,7 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
     REARM_MS,
     DoneSetup,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import NEXT
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import DONE, NEXT
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
 )
@@ -63,11 +60,11 @@ class SayAgain:
         checker: The answer check, with the settings the card reads.
         hint: How the speech model is hinted, as for the card's own answer.
         settings: The settings the card reads (the back's timings and the answer's).
-        tries: At most this many misses before the loop ends (0: no limit).
+        tries: At most this many tries before the loop ends (0: no limit).
         done: How the back moves on once the loop is over (its items, and "done" while it is
             accepted), when it is enabled ("Say a word to move on"); disabled, the card waits.
-        practise: "Keep practising after saying it right": a right try keeps it listening, and
-            what ``done`` accepts moves on from then ("done" itself when it is disabled).
+        stay: "Stay on the card after saying it right": a right try goes on to ``done`` (or the
+            card waits); off, it moves the card on.
     """
 
     def __init__(
@@ -79,7 +76,7 @@ class SayAgain:
         tries: int,
         *,
         done: Optional[DoneSetup] = None,
-        practise: bool = False,
+        stay: bool = False,
     ) -> None:
         self._first = first
         self._checker = checker
@@ -92,10 +89,9 @@ class SayAgain:
         )
         self._tries = tries
         self._done = done or DoneSetup()
-        self._practise = practise
-        # Practising: said right once, so "done" moves on and a miss is no try.
-        self._got_it = False
-        self._misses = 0
+        self._stay = stay
+        # The takes with words so far, right or wrong.
+        self._tried = 0
         self._judge = VerdictJudge()
 
     @property
@@ -125,13 +121,7 @@ class SayAgain:
 
     @property
     def language(self) -> str:
-        """The language the first answer was checked in; once a practice try was right, and
-        what moves on is heard in another (English items or "done" beside a Vietnamese
-        answer), ``""``: the provider detects which was said."""
-        if self._got_it:
-            # ponytail: the take is still hinted with the answer, not with what moves on --
-            # hint both once a hint can carry two expected texts.
-            return self._done.language_beside(self._first.language)
+        """The language the first answer was checked in."""
         return self._first.language
 
     @property
@@ -141,99 +131,71 @@ class SayAgain:
 
     @property
     def short(self) -> bool:
-        """Whether the answer is a short one (and, once a practice try was right, what moves
-        on is short too)."""
-        first = self._first
-        return short_answer(first.answer, first.language) and (
-            not self._got_it or self._done.short
-        )
+        """Whether the answer is a short one."""
+        return short_answer(self._first.answer, self._first.language)
 
     def accepts(self, text: str) -> bool:
-        """Whether ``text`` is right (or, once a practice try was right, moves on): never a
-        miss, and no try is counted."""
-        if not text:
-            return False
-        if self._got_it and self._done.moving_on(text) is not None:
-            return True
-        return self._right(text)
+        """Whether ``text`` is right: no try is counted."""
+        return bool(text) and self._right(text)
 
     @property
-    def misses(self) -> int:
-        """The tries that missed so far."""
-        return self._misses
+    def tried(self) -> int:
+        """The tries so far, right or wrong (a take with no words is none)."""
+        return self._tried
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
-        """The 🎤's words while it listens for the answer, and its title."""
-        return t("Say it again…", "Hãy nói lại…"), t(
-            "Say the answer again. {shortcut}: check now.",
-            "Hãy nói lại đáp án. {shortcut}: kiểm tra ngay.",
-            shortcut=shortcut,
+        """The 🎤's words while it listens for the answer, and its title: which try this is,
+        and nothing of what comes after it."""
+        label, number = t("Say it again…", "Hãy nói lại…"), self._tried + 1
+        if not self._tries:
+            return label, t("Try {number}", "Lần thử {number}", number=number)
+        return label, t(
+            "Try {number} of {tries}",
+            "Lần thử {number}/{tries}",
+            number=number,
+            tries=self._tries,
         )
 
     def outcome(self, text: str, shown: str) -> Outcome:
-        """Right: "Correct", then move on (or, practising, listen on); wrong: "Not quite", and again,
-        or, out of tries, "next" from then (or the card waits)."""
+        """Right: "Correct", and on to what follows; wrong: "Not quite", and again, or, out of
+        tries, "next" from then (or the card waits)."""
         if not text:
             return Outcome()
-        moved = self._done.moving_on(text) if self._got_it else None
-        if moved is not None:
-            return moved
-        if self._practise and self._right(text):
-            self._got_it = True
-            return Outcome(
-                clip=CORRECT,
-                message=t(
-                    "Right. Say it again to practise. {then}",
-                    "Đúng. Hãy nói lại để luyện. {then}",
-                    then=self._done.move_on_line(),
-                ),
-            )
-        if self._got_it:
-            return Outcome(
-                clip=INCORRECT,
-                message=t(
-                    "Not quite — heard: “{text}”. Say it again. {then}",
-                    "Chưa đúng — đã nghe: “{text}”. Hãy nói lại. {then}",
-                    text=shown,
-                    then=self._done.move_on_line(),
-                ),
-            )
+        self._tried += 1
         if self._right(text):
-            return Outcome(move_on=True, clip=CORRECT)
-        self._misses += 1
-        if self._tries and self._misses >= self._tries:
-            return self._out_of_tries(shown)
+            return self._said_right()
+        missed = self._not_quite(shown)
+        if self._tries and self._tried >= self._tries:
+            return self._out_of_tries(missed)
         return Outcome(
             clip=INCORRECT,
-            message=t(
-                "Not quite — heard: “{text}”. Say it again.",
-                "Chưa đúng — đã nghe: “{text}”. Hãy nói lại.",
-                text=shown,
-            ),
+            message=t("{line} Say it again.", "{line} Hãy nói lại.", line=missed),
         )
 
-    def _out_of_tries(self, shown: str) -> Outcome:
-        """The last try missed: "next" (or an item) from now on, or the card waits."""
+    def _said_right(self) -> Outcome:
+        """The loop is over: the card moves on, or stays for what moves it on next."""
+        if not self._stay:
+            return Outcome(clip=CORRECT, move_on=True)
+        if self._done.enabled:
+            return Outcome(clip=CORRECT, then_done=True, then_word=DONE)
+        return Outcome(clip=CORRECT, stop=True)
+
+    def _out_of_tries(self, missed: str) -> Outcome:
+        """The answer was never said right: "next" is listened for from now on, or the card
+        waits."""
         if self._done.enabled:
             return Outcome(
-                clip=INCORRECT,
-                then_done=True,
-                then_word=NEXT,
-                message=t(
-                    "Not quite — heard: “{text}”. {then}",
-                    "Chưa đúng — đã nghe: “{text}”. {then}",
-                    text=shown,
-                    then=self._done.saying(NEXT).move_on_line(),
-                ),
+                clip=INCORRECT, message=missed, then_done=True, then_word=NEXT
             )
-        return Outcome(
-            clip=INCORRECT,
-            stop=True,
-            message=t(
-                "Not quite — heard: “{text}”. The card waits for you.",
-                "Chưa đúng — đã nghe: “{text}”. Thẻ chờ bạn.",
-                text=shown,
-            ),
+        waits = t("The card waits for you.", "Thẻ chờ bạn.")
+        return Outcome(clip=INCORRECT, message=f"{missed} {waits}", stop=True)
+
+    @staticmethod
+    def _not_quite(shown: str) -> str:
+        return t(
+            "Not quite — heard: “{text}”.",
+            "Chưa đúng — đã nghe: “{text}”.",
+            text=shown,
         )
 
     def _right(self, text: str) -> bool:

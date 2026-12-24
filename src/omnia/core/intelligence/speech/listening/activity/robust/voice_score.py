@@ -53,8 +53,9 @@ SHAPE_FRAMES = 5
 STEADY_SHARE = 0.5
 #: Robust also judges a sound's colour and steadiness, so it can trust a shorter burst than
 #: Standard's loudness-only gate: a short one-syllable word's ~150-250 ms of loud voiced sound
-#: still clears it (ADR-122).
-MIN_SPEECH_MS = 120
+#: still clears it (ADR-122). A Bluetooth headset that plays the card while the learner speaks
+#: may pass only about 110 ms of such a word.
+MIN_SPEECH_MS = 100
 
 
 @register_activity
@@ -70,6 +71,7 @@ class VoiceScore(VoiceActivity):
     id = ROBUST
     label = Text("Robust", "Chống ồn")
     min_speech_ms = MIN_SPEECH_MS
+    lag_ms = (SHAPE_FRAMES - 1) * FRAME_MS
     needs_spectrum = True
     learns_floor_during_speech = True
 

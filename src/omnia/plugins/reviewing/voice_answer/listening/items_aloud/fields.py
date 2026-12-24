@@ -83,10 +83,10 @@ ASK = Field(
         ),
         details=(
             Text(
-                "Half a second after the card's audio, the question, then the wait on this "
+                "About a second after the card's audio, the question, then the wait on this "
                 "row (0.3 s by default), then it listens.",
-                "Nửa giây sau audio của thẻ, câu hỏi, rồi khoảng chờ trên dòng này (mặc định "
-                "0,3 giây), rồi nó nghe.",
+                "Khoảng một giây sau audio của thẻ, câu hỏi, rồi khoảng chờ trên dòng này "
+                "(mặc định 0,3 giây), rồi nó nghe.",
             ),
             Text(
                 "It asks once on each back: after a word it heard, it listens again without "
@@ -110,9 +110,9 @@ ASK = Field(
             ),
         ),
         watch_out=Text(
-            "It replaces Start listening after: the wait is the half second, the question "
+            "It replaces Start listening after: the wait is that second, the question "
             "and the wait on this row.",
-            "Nó thay cho Bắt đầu nghe sau: khoảng chờ là nửa giây, câu hỏi và khoảng chờ "
+            "Nó thay cho Bắt đầu nghe sau: khoảng chờ là một giây đó, câu hỏi và khoảng chờ "
             "trên dòng này.",
         ),
     ),

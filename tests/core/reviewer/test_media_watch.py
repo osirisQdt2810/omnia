@@ -120,13 +120,13 @@ class TestTheHold:
     """While Anki's player says something first, the template's own plays wait their turn."""
 
     def test_held_plays_wait_then_start_in_order_on_release(self, run_in_page):
-        held, released, heard = run_in_page(
+        held, waiting, released, heard = run_in_page(
             _MEDIA,
             _PLAYED,
             MediaWatch.script("auto_flip"),
             MediaWatch.hold_script(3.5),
             "named('definition').play(); named('meaning').play();"
-            "out.push(started.slice()); sent();",
+            "out.push(started.slice()); out.push(sent());",
             MediaWatch.release_script(),
             "out.push(started.slice());",
             "out.push(sent());",
@@ -134,8 +134,22 @@ class TestTheHold:
 
         assert held == []
         assert released == ["definition", "meaning"]
-        # Busy only once something really plays: the watcher counts what is heard.
-        assert heard == ["auto_flip:media_busy"]
+        # Busy from the moment it is held: whoever waits for the card's audio waits for it too.
+        assert waiting == ["auto_flip:media_busy"]
+        assert heard == []
+
+    def test_what_is_held_and_dropped_is_quiet_again(self, run_in_page):
+        (heard,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("auto_flip"),
+            MediaWatch.hold_script(3.5),
+            "named('definition').play().catch(function () {}); sent();",
+            MediaWatch.cancel_script(),
+            "tick(); out.push(sent());",
+        )
+
+        assert heard == ["auto_flip:media_idle"]
 
     def test_its_own_timeout_lets_them_go(self, run_in_page):
         before, after = run_in_page(

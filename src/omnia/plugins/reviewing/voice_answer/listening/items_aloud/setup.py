@@ -7,7 +7,7 @@ card like every ``done_*`` setting:
   item, a fixed :data:`ASK_AFTER_MS` pause (so the prompt never follows the card's audio at
   once), the prompt (:class:`~.wording.ItemPrompt`) at :data:`PROMPT_SPEED`, then the pause set
   on the same row (``done_aloud_ask_pause_seconds``), then it listens; a listen after a clip
-  waits the fixed pause alone;
+  waits :data:`AFTER_CLIP_MS` alone;
 * **Say the result and the item** (``done_aloud_result``): a right item says "Correct", then
   after :data:`AROUND_ITEM_MS` that item's own sound (:class:`~.item_sound.ItemSound`), then
   after the same pause the card moves on; a wrong take says "Incorrect". Its child **Make
@@ -30,8 +30,12 @@ from omnia.plugins.reviewing.voice_answer.listening.items_aloud.wording import (
     ANSWER_IS,
 )
 
-#: The pause before the prompt asking for an item, in ms: not a setting.
-ASK_AFTER_MS = 500
+#: The pause before the prompt asking for an item, in ms: not a setting. With the media
+#: watcher's own 350 ms it outlasts the pauses a template leaves between its clips (about a
+#: second), so the prompt comes after the last of them.
+ASK_AFTER_MS = 900
+#: The pause before a listen that follows a clip, in ms: not a setting.
+AFTER_CLIP_MS = 500
 #: How fast the prompt is spoken (Edge TTS: +10 %): not a setting.
 PROMPT_SPEED = 1.1
 #: The pause before and after an item's own sound, in ms: not a setting.
@@ -115,7 +119,7 @@ class AloudSetup:
         if not self.asks or not words:
             return ()
         if asked:
-            return (Step(PAUSE, ASK_AFTER_MS),)
+            return (Step(PAUSE, AFTER_CLIP_MS),)
         return (
             Step(PAUSE, ASK_AFTER_MS),
             Step(PROMPT, text=words),

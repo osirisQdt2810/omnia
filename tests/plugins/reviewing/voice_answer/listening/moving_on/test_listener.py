@@ -35,6 +35,9 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     MEDIA_GRACE_MS,
     BackListener,
 )
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+    EXPAND_MS,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
@@ -676,26 +679,22 @@ class TestSayItAgainWhenItWasWrong:
 
         assert rig.done.phase == LISTENING and rig.listener.starts == 13
 
-    def test_no_answer_counts_as_wrong(self):
-        rig = _Rig(AGAIN_THEN_ON, first="", said="pounce")
+    def test_nothing_said_goes_straight_to_the_word_that_moves_on(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+        rig = _Rig(settings, first="")
         rig.show_answer()
         rig.settle()
 
-        assert rig.done.phase == LISTENING
-        rig.say()
-        rig.clip_plays()
-        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.done.action == "done" and rig.done.phase == LISTENING
+        rig.say("Done.")
         assert rig.bridge.default_answers == 1
 
     @pytest.mark.parametrize("move_on_when_right", [False, True])
-    @pytest.mark.parametrize("done_enabled", [False, True])
     def test_a_match_moves_on_whatever_move_on_when_right_says(
-        self, move_on_when_right, done_enabled
+        self, move_on_when_right
     ):
         settings = VoiceAnswerSettings(
-            say_again_when_wrong=True,
-            move_on_when_right=move_on_when_right,
-            done_enabled=done_enabled,
+            say_again_when_wrong=True, move_on_when_right=move_on_when_right
         )
         rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
@@ -709,12 +708,13 @@ class TestSayItAgainWhenItWasWrong:
         assert rig.bridge.default_answers == 1
 
     @pytest.mark.parametrize("move_on_when_right", [False, True])
-    def test_keep_practising_stays_whatever_move_on_when_right_says(
+    def test_said_right_it_stays_whatever_move_on_when_right_says(
         self, move_on_when_right
     ):
         settings = VoiceAnswerSettings(
             say_again_when_wrong=True,
             say_again_practise=True,
+            say_again_tries=2,
             move_on_when_right=move_on_when_right,
             done_enabled=True,
         )
@@ -727,6 +727,7 @@ class TestSayItAgainWhenItWasWrong:
         rig.clip_plays()
         rig.settle()
         assert rig.bridge.default_answers == 0 and rig.done.phase == LISTENING
+        assert rig.done.action == "done"  # said right once is enough: no more tries
 
         rig.say("Done.")
         assert rig.bridge.default_answers == 1
@@ -741,9 +742,7 @@ class TestSayItAgainWhenItWasWrong:
 
         rig.say()
 
-        assert rig.bridge.tooltips[-1] == (
-            "Not quite — heard: “bounce”. Say “next” to move on."
-        )
+        assert rig.bridge.tooltips[-1] == "Not quite — heard: “bounce”."
         rig.clip_plays()
         rig.settle()
         assert rig.done.phase == LISTENING
@@ -836,7 +835,7 @@ def _word_card() -> FakeCard:
     )
 
 
-def _hiding_rig(**values) -> _Rig:
+def _hiding_rig(first=None, **values) -> _Rig:
     """An items rig whose note type ticks "Hide them until moved on"."""
     values = {"done_enabled": True, **values}
     rig = _Rig(
@@ -844,6 +843,7 @@ def _hiding_rig(**values) -> _Rig:
         section=scoped_section(
             note_type={"done_items": _SOURCES, "done_hide_items": True}, **values
         ),
+        first=first,
     )
     rig.bridge.card = _word_card()
     return rig
@@ -859,22 +859,98 @@ def _folds(rig: _Rig) -> list[str]:
 
 
 class TestHidingTheItems:
-    """ "Hide them until moved on": the items' blocks fold while the back waits for an item."""
+    """ "Hide them until moved on": the items' blocks fold (their "Show <field>" buttons drawn)
+    in the same step as the items step opens its listening, never at the flip, and show again
+    once it is over."""
 
-    def test_they_fold_as_the_back_shows(self):
+    def test_not_at_the_flip_but_with_the_listening_for_an_item(self):
+        rig = _hiding_rig()
+        rig.gate.quiet = False  # the back plays its audio
+        rig.show_answer()
+        rig.gate.audio_ends()
+        assert rig.done.phase == WAITING and _folds(rig) == []  # no button yet
+
+        rig.settle()  # the one step that opens the listening
+
+        assert rig.done.phase == LISTENING and rig.listener.starts == 1
+        assert _folds(rig) == ["fold"]
+
+    def test_over_the_audio_it_folds_as_that_listening_opens(self):
+        rig = _hiding_rig(done_overlap=True)
+        rig.done._private_output = lambda: True  # headphones the microphone cannot hear
+        rig.gate.quiet = False
+        rig.show_answer()
+        assert _folds(rig) == []
+
+        rig.bridge.fire_timers(0)
+
+        assert rig.done.phase == LISTENING and _folds(rig) == ["fold"]
+
+    def test_each_listen_of_the_step_folds_again_and_nothing_else_does(self):
         rig = _hiding_rig()
         rig.show_answer()
+        rig.settle()
 
-        assert _folds(rig) == ["fold"]
+        rig.say("timid")  # a miss: it listens again
+
+        assert rig.listener.starts == 2 and _folds(rig) == ["fold", "fold"]
+
+    def test_never_while_saying_it_again(self):
+        rig = _hiding_rig(first="pounds", say_again_when_wrong=True, say_again_tries=2)
+        rig.show_answer()
+        rig.settle()
+        assert rig.done.action == "say_again" and rig.done.phase == LISTENING
+
+        rig.say("bounce")  # "Not quite", and again
+        rig.clip_plays()
+        rig.settle()
+        assert rig.done.phase == LISTENING and _folds(rig) == []
+        rig.say("bounce")  # the last try: "Not quite", then the items are asked for
+        assert rig.done.action == "done" and _folds(rig) == []  # while that clip plays
+        rig.clip_plays()
+        rig.settle()
+
+        assert rig.done.phase == LISTENING and _folds(rig) == ["fold"]
+
+    def test_in_manual_on_the_press(self):
+        rig = _hiding_rig(done_mode="manual")
+        rig.show_answer()
+        rig.bridge.fire_all_timers()
+        assert _folds(rig) == []
+
+        rig.done.toggle()
+
+        assert rig.done.phase == LISTENING and _folds(rig) == ["fold"]
+
+    def test_they_show_by_themselves_and_stay_shown_at_the_next_listen(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.bridge.fire_timers(EXPAND_MS)
+        rig.say("timid")  # a miss: it listens again
+
+        assert rig.done.phase == LISTENING and rig.listener.starts == 2
+        assert _folds(rig) == ["fold", "unfold"]
+
+    def test_a_back_shown_again_folds_afresh(self):
+        rig = _hiding_rig()
+        rig.show_answer()
+        rig.settle()
+        rig.bridge.fire_timers(EXPAND_MS)
+
+        rig.show_answer()
+        rig.settle()
+
+        assert _folds(rig) == ["fold", "unfold", "fold"]
 
     def test_a_right_item_shows_them_again(self):
         rig = _hiding_rig()
         rig.show_answer()
         rig.settle()
 
-        rig.say("timid")
-        assert _folds(rig) == ["fold"]
         rig.say("cowardly")
+
         assert _folds(rig) == ["fold", "unfold"] and rig.bridge.default_answers == 1
 
     def test_the_answer_given_after_the_tries_shows_them_again(self):
@@ -889,10 +965,20 @@ class TestHidingTheItems:
     def test_leaving_the_card_shows_them_again(self):
         rig = _hiding_rig()
         rig.show_answer()
+        rig.settle()
 
         rig.done.cancel()
 
         assert _folds(rig) == ["fold", "unfold"]
+
+    def test_leaving_before_the_items_step_has_nothing_to_show(self):
+        rig = _hiding_rig()
+        rig.gate.quiet = False
+        rig.show_answer()
+
+        rig.done.cancel()
+
+        assert _folds(rig) == []
 
     def test_off_by_default_nothing_folds(self):
         rig = _items_rig()
@@ -961,6 +1047,32 @@ class TestItems:
         assert rig.button.states[-1].title.startswith(
             "Say one of: courageous, fearless, cowardly, or “done”"
         )
+
+    @pytest.mark.parametrize("said", ["pounce", "bounce"])
+    def test_the_items_come_only_once_saying_it_again_is_over(self, said):
+        rig = _items_rig(
+            first="pounds",
+            said=said,
+            say_again_when_wrong=True,
+            say_again_practise=True,
+            say_again_tries=1,
+        )
+        rig.show_answer()
+        rig.settle()
+        listening = rig.button.states[-1]
+        assert (listening.text, listening.title) == ("Say it again…", "Try 1 of 1")
+
+        rig.say()
+        rig.clip_plays()
+        assert not any(s.text == "Say an item…" for s in rig.button.states)
+        assert not any("courageous" in tip for tip in rig.bridge.tooltips)
+        rig.settle()
+
+        listening = rig.button.states[-1]
+        assert listening.text == "Say an item…"
+        assert listening.title.startswith("Say one of: courageous")
+        rig.say("courageous")
+        assert rig.bridge.default_answers == 1
 
     def test_out_of_tries_keeps_the_items_and_listens_for_next(self):
         rig = _items_rig(

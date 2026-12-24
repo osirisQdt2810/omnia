@@ -1,8 +1,8 @@
 """Listening while the question's audio plays (TODO 79), headless: the question listens as it
 shows, over its audio, which is never stopped; the first take with words is the one answer,
 judged silently on the 🎤 and delivered only once the audio has ended; a take with no words is
-no answer and it listens on; a listen that heard nothing stands down at the audio's end and the
-question goes on as it does today; R keeps it waiting; early accept still ends a take; and none
+no answer and it listens on; a listen that heard nothing goes on past the audio's end, and once
+more before its silence counts; audio that starts late changes nothing; R keeps it waiting; early accept still ends a take; and none
 of it unless the card asks and this computer's sound goes to headphones the microphone cannot
 hear.
 
@@ -273,19 +273,77 @@ class TestWhileItWaitsForTheAudio:
 
 
 class TestNothingSaidOverTheAudio:
-    def test_it_listens_after_the_audio_as_today(self):
+    def test_the_listen_goes_on_past_the_audio(self):
         rig = _Rig()
         rig.show_question_over_its_audio()
 
         rig.gate.audio_ends()
 
-        # The listen over the audio stood down: Start listening after, then a new listen.
-        assert rig.phase == WAITING and rig.recorder.stops == 1
-        assert rig.waits()[-1] == SETTLE_MS
-        rig.settle()
-        assert (rig.phase, rig.listener.starts) == (LISTENING, 2)
+        # A word begun as the audio ends is not lost between two listens.
+        assert (rig.phase, rig.listener.starts, rig.recorder.stops) == (LISTENING, 1, 0)
         rig.say("pounce")
         assert (rig.heard(), rig.bridge.answers_shown) == ("pounce", 1)
+
+    def test_a_gap_between_two_clips_keeps_it_too(self):
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+
+        rig.gate.audio_ends()
+        rig.gate.audio_starts()
+
+        assert (rig.phase, rig.listener.starts) == (LISTENING, 1)
+
+    def test_silence_is_counted_only_for_a_whole_listen_after_the_audio(self):
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+        rig.gate.audio_ends()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+        assert (rig.phase, rig.listener.starts, rig.bridge.answers_shown) == (
+            LISTENING,
+            2,
+            0,
+        )
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert (rig.listener.starts, rig.bridge.answers_shown) == (2, 1)
+
+
+class TestTheLatency:
+    """It runs from where listening would have started after the audio."""
+
+    def _latency(self, rig: _Rig, at_ms: int) -> float:
+        rig.stt.text = "pounce"
+        rig.listener.emit(SPEECH_STARTED, at_ms)
+        rig.listener.emit(TURN_ENDED, at_ms + 2000, SILENCE)
+        return rig.controller.result_for(rig.bridge.card).latency_s
+
+    def test_an_answer_after_the_audio_is_timed_from_its_end_plus_the_wait(self):
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+        rig.listener.heard_ms = 2000
+        rig.gate.audio_ends()
+
+        assert self._latency(rig, 2000 + SETTLE_MS + 700) == 0.7
+
+    def test_one_begun_within_the_wait_has_none(self):
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+        rig.listener.heard_ms = 2000
+        rig.gate.audio_ends()
+
+        assert self._latency(rig, 2100) == 0.0
+
+    def test_it_runs_on_across_the_listen_opened_once_more(self):
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+        rig.listener.heard_ms = 2000
+        rig.gate.audio_ends()
+        rig.listener.heard_ms = 6000
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        # 6 s of the first listen, then 0.5 s of this one.
+        assert self._latency(rig, 500) == (6000 + 500 - 2000 - SETTLE_MS) / 1000
 
 
 class TestTheGate:
@@ -323,11 +381,26 @@ class TestTheGate:
 
         assert (rig.phase, rig.listener.starts, rig.reads) == (IDLE, 0, 0)
 
-    def test_a_question_with_no_audio_waits_its_moment_as_today(self):
+    def test_audio_that_starts_late_does_not_delay_the_listen(self):
         rig = _Rig()
 
+        rig.controller.on_question(rig.bridge.card)  # a template's audio is not on yet
+        assert (rig.phase, rig.listener.starts) == (LISTENING, 1)
+        rig.gate.audio_starts()
+
+        assert (rig.phase, rig.listener.starts, rig.recorder.stops) == (LISTENING, 1, 0)
+        rig.say("pounce")
+        assert (rig.label, rig.bridge.answers_shown) == ("✓ pounce", 0)
+        rig.gate.audio_ends()
+        assert rig.bridge.answers_shown == 1
+
+    def test_a_question_with_no_audio_listens_and_delivers_at_once(self):
+        rig = _Rig()
         rig.controller.on_question(rig.bridge.card)
 
-        assert (rig.phase, rig.listener.starts) == (WAITING, 0)
-        rig.settle()
-        assert rig.phase == LISTENING
+        rig.listener.emit(SPEECH_STARTED, SETTLE_MS + 400)
+        rig.stt.text = "pounce"
+        rig.listener.emit(TURN_ENDED, SETTLE_MS + 2000, SILENCE)
+
+        assert (rig.heard(), rig.bridge.answers_shown) == ("pounce", 1)
+        assert rig.controller.result_for(rig.bridge.card).latency_s == 0.4

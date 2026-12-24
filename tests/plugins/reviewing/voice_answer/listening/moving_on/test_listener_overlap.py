@@ -59,8 +59,6 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
 #: The note type's Synonyms and Antonyms move on (only a note type or card lists them).
 _SOURCES = [{"field": "Synonyms"}, {"field": "Antonyms"}]
 _SAID = {v: {n for n, _w in words} for v, words in VerdictClips.WORDS.items()}
-#: "Start listening after" on the back, as the default settings set it.
-SETTLE_MS = round(VoiceAnswerSettings().done_listen_after_seconds * 1000)
 #: Saying it again, its box "while the audio plays" ticked by default.
 _AGAIN = {"say_again_when_wrong": True}
 
@@ -231,7 +229,8 @@ class TestSayingItAgainOverTheAudio:
 
         assert rig.clips == []  # no "Not quite" over the card's audio
         assert (rig.done.phase, rig.listener.starts) == (LISTENING, 2)
-        assert rig.button.states[-1].text == "✗ bold"
+        state = rig.button.states[-1]
+        assert (state.text, state.title) == ("✗ bold", "Try 2 of 3")
         assert rig.bridge.tooltips == ["Not quite — heard: “bold”. Say it again."]
         rig.audio_ends()
         assert rig.clips == []  # nothing skipped is said afterwards
@@ -264,6 +263,31 @@ class TestSayingItAgainOverTheAudio:
         rig.audio_ends()
 
         assert rig.bridge.default_answers == 1 and rig.clips == []
+
+    def test_said_right_over_the_audio_the_items_come_once_it_ends(self):
+        # Even with their own box ticked: one step, then the audio's end, then the next.
+        rig = _Rig(
+            **_AGAIN, say_again_practise=True, done_enabled=True, done_overlap=True
+        )
+        rig.show_answer_over_its_audio()
+
+        rig.say("brave")
+        assert (rig.done.action, rig.done.phase) == ("say_again", WAITING)
+        assert rig.bridge.default_answers == 0
+        rig.audio_ends()
+
+        assert (rig.done.action, rig.done.phase) == ("done", LISTENING)
+        assert rig.button.states[-1].text == "Say an item…"
+        rig.say("courageous")
+        assert rig.bridge.default_answers == 1
+
+    def test_nothing_said_starts_the_items_over_the_audio(self):
+        rig = _Rig(first="", **_AGAIN, done_enabled=True, done_overlap=True)
+
+        rig.show_answer_over_its_audio()
+
+        assert (rig.done.action, rig.done.phase) == ("done", LISTENING)
+        assert rig.button.states[-1].text == "Say an item…"
 
     def test_out_of_tries_starts_the_items_once_the_audio_ends(self):
         rig = _Rig(
@@ -303,7 +327,7 @@ class TestSayingItAgainOverTheAudio:
 
         rig.gate.audio_starts()  # R
 
-        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 2)
+        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 1)
         rig.say("bold")
         assert rig.clips == []  # the audio plays again: nothing is said over it
 
@@ -319,7 +343,8 @@ class TestSayingItAgainOverTheAudio:
 
 
 class TestSilentOverTheAudio:
-    """Speaking over the audio is optional: from the audio's end, exactly today's back."""
+    """Speaking over the audio is optional: the listen goes on past its end, and what is said
+    from then on is judged, and answered aloud, as after any audio."""
 
     def _after_the_audio(self, rig: _Rig) -> list:
         """The audio ends; what the back then waits for, until it listens."""
@@ -329,15 +354,15 @@ class TestSilentOverTheAudio:
         rig.fire()
         return waits
 
-    def test_silent_then_right_after_it_moves_on_as_today(self):
+    def test_silent_then_right_after_it_moves_on(self):
         rig = _Rig(**_AGAIN, move_on_when_right=True)
         rig.show_answer_over_its_audio()
 
         waits = self._after_the_audio(rig)
 
-        # The listen over the audio stood down: "Start listening after", then a new listen.
-        assert waits == [SETTLE_MS]
-        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 2)
+        # The same listen goes on: a word begun as the audio ends is not lost between two.
+        assert waits == []
+        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 1)
         rig.say("brave")
         assert _verdicts(rig.clips) == [CORRECT]
         rig.bridge.playing = False
@@ -368,11 +393,34 @@ class TestSilentOverTheAudio:
         assert (rig.done.phase, rig.clips, rig.bridge.tooltips) == (LISTENING, [], [])
         waits = self._after_the_audio(rig)
 
-        assert waits == [SETTLE_MS]
+        assert waits == []
         assert rig.done.phase == LISTENING
         rig.say("bold")
         assert _verdicts(rig.clips) == [INCORRECT]
         assert rig.bridge.tooltips[-1].endswith("The card waits for you.")
+
+
+class TestAudioThatReportsLate:
+    """A template's own audio starts, and is reported, a moment after the back shows."""
+
+    def test_a_back_still_waiting_listens_as_its_audio_starts(self):
+        rig = _Rig(**_AGAIN)
+        rig.done.on_answer(rig.bridge.card)  # nothing plays yet
+        assert rig.done.phase == WAITING
+
+        rig.gate.audio_starts()
+        rig.fire()
+
+        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 1)
+
+    def test_unticked_it_waits_for_its_end(self):
+        rig = _Rig(**_AGAIN, say_again_overlap=False)
+        rig.done.on_answer(rig.bridge.card)
+
+        rig.gate.audio_starts()
+        rig.fire()
+
+        assert (rig.done.phase, rig.listener.starts) == (WAITING, 0)
 
 
 class TestTheItemsOverTheAudio:

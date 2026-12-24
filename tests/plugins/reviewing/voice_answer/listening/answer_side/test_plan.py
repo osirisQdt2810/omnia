@@ -27,9 +27,15 @@ class TestTheAction:
     def test_right_moves_on_while_its_switch_is_on(self):
         assert _plan(move_on_when_right=True).action(CORRECT) == MOVE_ON
 
-    @pytest.mark.parametrize("verdict", [INCORRECT, NO_ANSWER])
-    def test_wrong_or_nothing_heard_is_said_again_while_its_switch_is_on(self, verdict):
-        assert _plan(say_again_when_wrong=True).action(verdict) == SAY_AGAIN
+    def test_wrong_is_said_again_while_its_switch_is_on(self):
+        assert _plan(say_again_when_wrong=True).action(INCORRECT) == SAY_AGAIN
+
+    @pytest.mark.parametrize("verdict", [CORRECT, NO_ANSWER, None])
+    def test_right_or_nothing_said_goes_straight_to_the_next_step(self, verdict):
+        assert (
+            _plan(say_again_when_wrong=True, done_enabled=True).action(verdict) == DONE
+        )
+        assert _plan(say_again_when_wrong=True).action(verdict) == WAIT
 
     def test_a_switch_on_never_accepts_done(self):
         plan = _plan(

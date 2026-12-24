@@ -147,10 +147,10 @@ ENABLED = Field(
                 "không có gì được chấm điểm từ chúng.",
             ),
             Text(
-                "Not after a right answer while When the answer is right: move on is on, "
-                "nor after a wrong one while When the answer is wrong: say it again is on.",
-                "Không dùng sau câu trả lời đúng khi bật Khi trả lời đúng: qua thẻ, cũng "
-                "không dùng sau câu sai khi bật Khi trả lời sai: nói lại.",
+                "Not after a right answer while When the answer is right: move on is on; "
+                "after a wrong one, once When the answer is wrong: say it again is over.",
+                "Không dùng sau câu trả lời đúng khi bật Khi trả lời đúng: qua thẻ; sau câu "
+                "sai, chỉ dùng khi Khi trả lời sai: nói lại đã xong.",
             ),
         ),
     ),
@@ -271,10 +271,14 @@ HIDE_ITEMS = Field(
     requires="done_items",
     description=Help(
         what=Text(
-            "While the back waits for an item, each listed field's block on the card folds "
-            "into a small “Show <field>” button; click it to see the block.",
-            "Khi mặt sau chờ một mục, khối của mỗi field đã liệt kê trên thẻ thu lại thành "
-            "một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
+            "As soon as the back asks for an item (listening starts or the typing bar opens, "
+            "after the verdict, the card's audio and Say it again), each listed field's block "
+            "on the card folds into a small “Show <field>” button. It opens by itself after 5 "
+            "seconds; click it to see the block sooner.",
+            "Ngay khi mặt sau hỏi một mục (bắt đầu nghe hoặc thanh gõ mở ra, sau lời nhận "
+            "xét, audio của thẻ và Hãy nói lại), khối của mỗi field đã liệt kê trên thẻ thu "
+            "lại thành một nút nhỏ “Hiện <field>”. Nó tự mở ra sau 5 giây; bấm vào để xem sớm "
+            "hơn.",
         ),
         why=Text(
             "Recall the items yourself instead of reading them off the card.",
@@ -670,8 +674,8 @@ ANSWER_PANEL = Field(
                 "khi bật Nhờ AI nhận xét, Xem thêm mở khung đầy đủ.",
             ),
             Text(
-                "Off: no panel.",
-                "Tắt: không có khung.",
+                "Off: no panel, and the AI is not asked for feedback.",
+                "Tắt: không có khung, và không nhờ AI nhận xét.",
             ),
         ),
         watch_out=Text(
@@ -743,10 +747,10 @@ SAY_AGAIN = Field(
     companion="say_again_overlap",
     description=Help(
         what=Text(
-            "When your spoken answer was wrong, or nothing was heard, it listens for the "
-            "answer again until you say it right.",
-            "Khi câu trả lời nói của bạn sai, hoặc không nghe thấy gì, nó nghe lại đáp án "
-            "cho tới khi bạn nói đúng.",
+            "When your spoken answer was wrong, it listens for the answer again until you "
+            "say it right or the tries run out.",
+            "Khi câu trả lời nói của bạn sai, nó nghe lại đáp án cho tới khi bạn nói đúng "
+            "hoặc hết số lần thử.",
         ),
         why=Text(
             "Practise the right answer at once, hands-free.",
@@ -772,9 +776,13 @@ SAY_AGAIN = Field(
             ),
             Text(
                 "Said right, the card moves on by itself, whatever When the answer is right: "
-                "move on says; Keep practising after saying it right keeps it instead.",
-                "Nói lại đúng thì thẻ tự qua, dù Khi trả lời đúng: qua thẻ bật hay tắt; Tiếp "
-                "tục luyện sau khi nói lại đúng thì giữ thẻ lại.",
+                "move on says; with Stay on the card after saying it right, it stays.",
+                "Nói lại đúng thì thẻ tự qua, dù Khi trả lời đúng: qua thẻ bật hay tắt; khi bật "
+                "Ở lại thẻ sau khi nói lại đúng, thẻ ở lại.",
+            ),
+            Text(
+                "Hovering the 🎤 says which try it is listening for: Try 2 of 3.",
+                "Di chuột lên nút 🎤 cho biết nó đang nghe lần thử nào: Lần thử 2/3.",
             ),
             Text(
                 "After the last try the card stays: Move on by voice, a key or Auto Flip "
@@ -784,8 +792,10 @@ SAY_AGAIN = Field(
             ),
         ),
         watch_out=Text(
-            "While it is on, “done” is not listened for after a wrong answer.",
-            "Khi bật, sau câu trả lời sai sẽ không nghe “done”.",
+            "“done” and the items are not listened for until it is over. If you said "
+            "nothing at all, there is nothing to say again: it goes straight on.",
+            "“done” và các mục không được nghe cho tới khi nó xong. Nếu bạn không nói gì thì "
+            "không có gì để nói lại: nó đi thẳng tới bước sau.",
         ),
     ),
 )
@@ -851,8 +861,10 @@ SAY_AGAIN_TRIES = Field(
             "Thẻ bạn chưa nói đúng được sẽ không giữ bạn lại mãi.",
         ),
         example=Text(
-            "3: after the third “Not quite” the card waits for you.",
-            "3: sau lần “Not quite” thứ ba, thẻ chờ bạn.",
+            "3: after the third “Not quite” it goes on to Say a word to move on, or, with "
+            "that off, the card waits for you.",
+            "3: sau lần “Not quite” thứ ba, nó sang Nói một từ để qua thẻ, hoặc khi mục đó "
+            "tắt, thẻ chờ bạn.",
         ),
         details=Text(
             "Saying nothing is no try: it listens again quietly.",
@@ -861,40 +873,36 @@ SAY_AGAIN_TRIES = Field(
     ),
 )
 
+# Its key keeps its first name, so what a learner has set is still read.
 SAY_AGAIN_PRACTISE = Field(
     False,
     per_note_type=True,
     title=Text(
-        "Keep practising after saying it right", "Tiếp tục luyện sau khi nói lại đúng"
+        "Stay on the card after saying it right", "Ở lại thẻ sau khi nói lại đúng"
     ),
     section=LISTENING,
     view=ON_THE_ANSWER,
     requires="say_again_when_wrong",
     description=Help(
         what=Text(
-            "Once you say it again right, the card does not move on: say the answer again "
-            "to practise its pronunciation, or say “done” (or an item) to move on. Off, "
-            "the card moves on by itself once you say it right.",
-            "Khi bạn đã nói lại đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
-            "hoặc nói “done” (hoặc một mục) để qua thẻ. Khi tắt, thẻ tự qua khi bạn nói lại "
-            "đúng.",
+            "Once you say it again right, the card stays, so Say a word to move on can listen. "
+            "Off, the card moves on by itself.",
+            "Khi bạn đã nói lại đúng, thẻ ở lại, để Nói một từ để qua thẻ nghe tiếp. Khi tắt, "
+            "thẻ tự qua.",
         ),
         why=Text(
-            "Repeat a word you just got wrong until it sounds right, then go on when you "
-            "are ready.",
-            "Lặp lại từ vừa nói sai cho tới khi phát âm chuẩn, rồi qua thẻ khi bạn sẵn sàng.",
+            "Time to look at the card, or to say one of its items, before the next one.",
+            "Có thời gian xem thẻ, hoặc nói một mục của nó, trước khi sang thẻ sau.",
         ),
         example=Text(
-            "You say “pounds” for pounce: “Not quite”; “pounce”: “Correct”; “pounce” "
-            "again: “Correct”; “done”: the next card.",
-            "Bạn nói “pounds” cho pounce: “Not quite”; “pounce”: “Correct”; lại “pounce”: "
-            "“Correct”; “done”: thẻ tiếp theo.",
+            "You say “bounce”: “Not quite”; “pounce”: “Correct”; then the 🎤 asks for an item.",
+            "Bạn nói “bounce”: “Not quite”; “pounce”: “Correct”; rồi nút 🎤 mời nói một mục.",
         ),
         details=Text(
-            "It does not depend on When the answer is right: move on. Tries at most counts "
-            "only the misses before the first right one; Auto Flip waits while you practise.",
-            "Nó không phụ thuộc Khi trả lời đúng: qua thẻ. Số lần thử tối đa chỉ tính các "
-            "lần sai trước lần đúng đầu tiên; Auto Flip chờ trong lúc bạn luyện.",
+            "Said right once, the answer is never asked for again. With Say a word to move on "
+            "off, the card waits for a key or Auto Flip.",
+            "Nói đúng một lần là xong, nó không hỏi lại đáp án nữa. Khi tắt Nói một từ để qua "
+            "thẻ, thẻ chờ một phím hoặc Auto Flip.",
         ),
     ),
 )
