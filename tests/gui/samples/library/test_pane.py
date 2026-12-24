@@ -90,9 +90,10 @@ def _installed(sample: Sample, version: str = "") -> FakeRepo:
 
 class TestTheList:
     def test_every_listed_sample_is_an_item_with_its_status(self, catalog, tmp_path):
-        # A sample still being prepared (hidden) has a pane but is listed only in search.
-        models = [m for m in _panes(catalog, tmp_path).models() if not m.hidden]
+        models = _panes(catalog, tmp_path).models()
 
+        # A sample still being prepared would be hidden: none ships that way.
+        assert not any(m.hidden for m in models)
         assert [m.id for m in models] == [s.id for s in catalog.samples()]
         assert all(m.status == SampleStatus.NOT_INSTALLED.label for m in models)
         assert all(m.tone == "indigo" and m.has_guide for m in models)
@@ -623,7 +624,9 @@ class TestItsGuide:
         assert not catalog.get(member).guides
         assert (guide["id"], guide["name"]) == ("sample:" + member, bundle.title)
         assert guide["path"] == "ielts/guide.md"
-        assert guide["initialTab"] == tab
+        # The tab's own title, so a section put before the members' is caught here too.
+        opened = guide["tabs"][guide["initialTab"]]["title"]
+        assert guide["initialTab"] == tab and opened == member.split("-")[1].title()
         assert guide["tabs"] == panes.guide(bundle, "en")["tabs"]
         models = {m.id: m for m in panes.models()}
         assert models[member].has_guide and not models[member].hidden
