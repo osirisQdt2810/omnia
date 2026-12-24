@@ -45,18 +45,35 @@ def sample_features() -> dict:
 
 
 def _rows(listing: str) -> dict[str, str]:
-    """The plugin table, as ``{bolded name: what it says}``."""
+    """The list of everything inside, as ``{bolded name: what it says}``."""
+    inside = listing.partition("## Everything inside")[2].partition("\n## ")[0]
     rows = {}
-    for line in listing.splitlines():
-        match = re.match(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.+?)\s*\|$", line)
+    for line in inside.splitlines():
+        match = re.match(r"^- \*\*(.+?)\*\*: (.+)$", line)
         if match:
             rows[match.group(1)] = match.group(2)
     return rows
 
 
+class TestWhatAnkiWebDraws:
+    def test_there_is_no_table(self, listing):
+        # AnkiWeb's Markdown has none: a table shows as one paragraph full of pipes.
+        assert not re.search(r"^\|", listing, re.M)
+
+    def test_the_title_is_not_repeated(self, listing):
+        # The page prints the add-on's name above the description.
+        assert not listing.startswith("# ")
+
+    def test_every_picture_is_a_file_here(self, listing):
+        names = re.findall(r"/main/(docs/images/ankiweb/[\w-]+\.png)", listing)
+
+        assert len(names) >= 5
+        assert all((REPO_ROOT / name).is_file() for name in names)
+
+
 class TestEveryPluginIsListed:
     def test_the_table_was_found_at_all(self, listing):
-        # Guards the parser, not the content: a reformatted table that stopped matching would
+        # Guards the parser, not the content: a reformatted list that stopped matching would
         # make every test below pass vacuously, which is the failure mode of this whole file.
         assert len(_rows(listing)) >= 5
 
@@ -86,7 +103,6 @@ class TestEveryPluginIsListed:
     ):
         real = {plugin.name for plugin in (cls() for cls in plugins.values())}
         real |= {cls.name for cls in sample_features.values()}
-        # The header row's "Plugin | What it does" is not bolded, so it never reaches here.
         ghosts = [name for name in _rows(listing) if name not in real]
 
         assert not ghosts, (
