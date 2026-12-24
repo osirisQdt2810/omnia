@@ -409,6 +409,23 @@ class TestSlowTiers:
         # The answer side was showing (submit flipped it), so the panel was redrawn.
         assert "window.omniaVoice" in bridge.evals[-1]
 
+    @pytest.mark.parametrize(
+        ("panel", "pending"),
+        [("compact", {"meaning", "feedback"}), ("off", {"meaning"})],
+    )
+    def test_no_panel_asks_the_ai_nothing(self, panel, pending):
+        bridge = FakeBridge()
+        bridge.defer = True
+        settings = VoiceAnswerSettings(
+            semantic_check=True, llm_feedback=True, answer_panel=panel
+        )
+        controller, *_ = _build(bridge=bridge, settings=settings)
+        controller.toggle()
+        controller.toggle()
+        bridge.run_deferred()  # the transcription
+
+        assert controller.result_for(bridge.card).pending == pending
+
     def test_a_failing_tier_leaves_a_note_and_keeps_tier_one(self):
         def broken():
             raise ProviderError("Speech recognition isn't installed")

@@ -71,8 +71,8 @@ Bạn học một thẻ luyện nói:
    - **Khung câu trả lời** (trong **Nghe**: **Ở đáp án**, rồi **Câu trả lời của bạn**) chọn mặt
      sau hiện bao nhiêu phần kết quả này: **Đầy đủ** (tất cả, mặc định), **Gọn** (chỉ **Bạn đã
      nói:** và *✓ Đúng*, *✗ Chưa đúng* hoặc *Không có câu trả lời*; khi bật **Nhờ AI nhận xét**,
-     **Xem thêm** mở phần còn lại) hoặc **Tắt** (không hiện gì; câu đọc kết quả và điểm vẫn hoạt
-     động). Một note type hoặc thẻ có thể có lựa chọn riêng.
+     **Xem thêm** mở phần còn lại) hoặc **Tắt** (không hiện gì, cũng không nhờ AI; câu đọc kết quả
+     và điểm vẫn hoạt động). Một note type hoặc thẻ có thể có lựa chọn riêng.
 
    ![Mặt sau: Bạn đã nói, 3/4 cụm từ khóa (75%), "listen to a podcast" bị thiếu](images/05-result.vi.png)
 7. **Kiểm tra một từ bị nghe sai.** Nhấn nút **🗣** trên thanh dưới cùng. Nó cho

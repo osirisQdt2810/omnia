@@ -674,8 +674,8 @@ ANSWER_PANEL = Field(
                 "khi bật Nhờ AI nhận xét, Xem thêm mở khung đầy đủ.",
             ),
             Text(
-                "Off: no panel.",
-                "Tắt: không có khung.",
+                "Off: no panel, and the AI is not asked for feedback.",
+                "Tắt: không có khung, và không nhờ AI nhận xét.",
             ),
         ),
         watch_out=Text(

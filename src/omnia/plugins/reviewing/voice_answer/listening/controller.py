@@ -46,6 +46,9 @@ from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import CheckTiers
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    OFF as NO_PANEL,
+)
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     Acceptance,
@@ -565,7 +568,14 @@ class VoiceController:
         self._on_change()
         if text:
             self._feedback.heard(text)
-            self._tiers.start(card, result, self._take, self._card_id, checker)
+            self._tiers.start(
+                card,
+                result,
+                self._take,
+                self._card_id,
+                checker,
+                feedback=settings.answer_panel != NO_PANEL,
+            )
         else:
             # Nothing to check the meaning of, nor to ask the AI about.
             self._feedback.no_answer()
