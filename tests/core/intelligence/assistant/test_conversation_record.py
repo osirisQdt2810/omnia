@@ -31,6 +31,36 @@ def _answer(text="It flips. [S1]", passage="guide:auto-flip/README.md#1.0@en"):
     )
 
 
+def _own(citations=()):
+    return AssistantReply(
+        ReplyKind.ANSWER,
+        markdown="A verb.",
+        citations=tuple(citations),
+        own_knowledge=True,
+    )
+
+
+class TestOwnKnowledge:
+    def test_it_round_trips_and_an_older_file_reads_as_none(self):
+        record = ConversationRecord.new(0.0)
+        record.add("A synonym of happy?", _own(), 1.0)
+        saved = json.loads(json.dumps(record.to_json()))
+
+        loaded = ConversationRecord.from_json(saved)
+        assert loaded is not None and loaded.turns[0].reply.own_knowledge
+
+        del saved["turns"][0]["reply"]["own_knowledge"]
+        older = ConversationRecord.from_json(saved)
+        assert older is not None and not older.turns[0].reply.own_knowledge
+
+    def test_a_follow_up_leans_on_it_unless_the_answer_cited_omnia(self):
+        record = ConversationRecord.new(0.0)
+        record.add("A synonym of happy?", _own([Citation("S1", _NOTE, "")]), 1.0)
+        record.add("And in Auto Flip?", _own([Citation("S1", _REF, "en")]), 2.0)
+
+        assert [turn.own_knowledge for turn in record.history()] == [True, False]
+
+
 class TestTheTurns:
     def test_a_new_conversation_has_a_fresh_id_and_no_title(self):
         first, second = ConversationRecord.new(10.0), ConversationRecord.new(10.0)

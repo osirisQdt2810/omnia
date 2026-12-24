@@ -19,6 +19,8 @@ after earlier turns, the standalone query the model rewrote it as
    with the code's words for the learner's, :class:`~.knowledge.sources.CodeGlossary`); and,
    when the learner shares their collection, their card templates and notes
    (:meth:`~.collection.CollectionContext.pools`).
+   A question about the card on the screen carries that card's note before them all (``S1``,
+   ADR-146); its own copy in the notes' pool is then left out.
 4. **The collection facts**, the **facts sheet** trimmed to the features the passages and
    the facts are about, and the **setup**.
 5. **The prompt**: the conversation's earlier turns as messages, then the rest trimmed to the
@@ -31,6 +33,8 @@ after earlier turns, the standalone query the model rewrote it as
 
 The budget decides what is picked: the one-call answer gets every pool; the agent's small pack
 (:meth:`~.answering.prompting.ContextBudget.agent`) only the guides, the rest left to its tools.
+An answer from the model's own knowledge (:meth:`~.answering.prompting.ContextBudget.own_knowledge`,
+ADR-146) is grounded in nothing of Omnia's: the card, the learner's matching notes, no more.
 
 Pure: no ``aqt``/``anki``.
 """
@@ -45,6 +49,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.answering.prompting import (
     AssistantPrompt,
     ContextBudget,
+    OwnKnowledge,
     PromptBuilder,
     SetupSnapshot,
     SourceLedger,
@@ -184,11 +189,13 @@ class Grounding:
         budget: Optional[ContextBudget] = None,
         tools: str = "",
         directive: str = "",
+        card: Optional[Passage] = None,
     ) -> Grounded:
         """Everything the answer to ``text`` is grounded in, searched with ``query`` (the
         question itself by default; within ``budget``, the one budget by default; ``tools``
         says what the agent's tools may read, ADR-070; ``directive``: ``text`` is the previous
-        question, answered again as it says, from every passage its answer cited, ADR-137).
+        question, answered again as it says, from every passage its answer cited, ADR-137;
+        ``card``: the note of the card on the screen the question is about, ADR-146).
         """
         budget = budget or ContextBudget()
         # Never the guard's reading of a short question with the last one after it: a
@@ -201,17 +208,19 @@ class Grounding:
             else self._carried(history, named, language, budget.carried)
         )
         hits = self.passages(query, named, collection, language, budget, carried)
+        if card is not None:
+            hits = self._carry([card], hits)
         snapshot = self._snapshot(collection, query, budget)
         sent = snapshot.text() if snapshot is not None else ""
         only = self._relevant(hits, query) | (
             snapshot.acting() if snapshot is not None else set()
         )
-        facts = self._facts.text(live=live_facts, only=only)
+        facts = self._facts.text(live=live_facts, only=only) if budget.facts else ""
         prompt = self._prompts.build(
             text,
             hits=hits,
             facts=facts,
-            setup=self._setup_text(setup, only),
+            setup=self._setup_text(setup, only) if budget.facts else "",
             history=history,
             language=language,
             general_anki=verdict.allows_general_anki,
@@ -220,6 +229,8 @@ class Grounding:
             collection=sent,
             tools=tools,
             directive=directive,
+            own=self._own(verdict),
+            card=verdict.card,
         )
         return Grounded(
             prompt=prompt,
@@ -263,6 +274,15 @@ class Grounding:
         return self._carry(carried, hits)
 
     # --- helpers ------------------------------------------------------------------------
+    @staticmethod
+    def _own(verdict: ScopeVerdict) -> OwnKnowledge:
+        """How much of the answer may be the model's own knowledge."""
+        if verdict.own_knowledge_only:
+            return OwnKnowledge.WHOLE
+        if verdict.allows_own_knowledge:
+            return OwnKnowledge.MARKED
+        return OwnKnowledge.NONE
+
     def _carried(
         self, history: Sequence[Turn], named: Topics, language: str, most: int
     ) -> list[Passage]:
@@ -323,7 +343,8 @@ class Grounding:
         ledger = SourceLedger(self._knowledge.section, cut=cut)
         for slot in prompt.sources:
             ledger.carry(slot.passage, slot.marker)
-        ledger.enter_text("F", FACTS_REF, facts)
+        if facts:
+            ledger.enter_text("F", FACTS_REF, facts)
         if sent:
             ledger.enter_text("C", COLLECTION_REF, sent)
         return ledger

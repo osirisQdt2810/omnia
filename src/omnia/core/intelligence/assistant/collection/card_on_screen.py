@@ -1,0 +1,92 @@
+"""The card on the learner's screen, and a question about it (ADR-146).
+
+:class:`CardOnScreen` is what of a card a question may send: its note's fields as stored, and
+which note type and card template it is. As a passage it is a note like any other the Assistant
+reads (kind ``note``, its fields as plain words, no picture or sound, a field that reads as an
+instruction withheld), so an answer cites it ``[S1]`` and its chip shows what was read. It is sent
+because the learner asked about it, whether or not they share their collection.
+
+:class:`CardQuestion` keeps apart what the learner asked and what the model reads: a saved prompt
+holds the names of fields, and the text sent holds what those fields say. The scope guard reads
+the first, never the second: a field is the learner's data, and its words say nothing about
+whether the question is one to answer.
+
+Pure: no ``aqt``/``anki``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from typing import ClassVar, Optional
+
+from omnia.core.intelligence.assistant.collection.snapshot import quoted
+from omnia.core.intelligence.assistant.collection.view import NoteRow
+from omnia.core.intelligence.assistant.knowledge.passage import Passage
+from omnia.core.intelligence.assistant.knowledge.retrieval.collection_passages import (
+    CollectionPassages,
+)
+
+
+@dataclass(frozen=True)
+class CardOnScreen:
+    """A card the reviewer shows (see the module docstring).
+
+    Attributes:
+        note_id: Its note's id.
+        card_id: Its id.
+        note_type_id: Its note type's id, as text (what a saved prompt is limited to).
+        note_type: Its note type's name.
+        template: Its card template's name.
+        fields: Its note's fields by name, HTML as stored.
+    """
+
+    #: The most of one field, and of the whole card, a question sends (characters).
+    FIELD_CHARS: ClassVar[int] = 1500
+    MAX_CHARS: ClassVar[int] = 6000
+
+    note_id: int
+    card_id: int
+    note_type_id: str
+    note_type: str
+    template: str
+    fields: Mapping[str, str] = field(default_factory=dict)
+
+    def passage(self) -> Optional[Passage]:
+        """The card as a source the model reads and cites (None when no field holds a word)."""
+        note = CollectionPassages(field_chars=self.FIELD_CHARS).note(
+            NoteRow(self.note_id, self.note_type, 0, self.fields)
+        )
+        if note is None:
+            return None
+        text = f"Card template: {quoted(self.template)}\n{note.text}"
+        return replace(note, text=text[: self.MAX_CHARS])
+
+
+@dataclass(frozen=True)
+class CardQuestion:
+    """A question about the card on the screen (see the module docstring).
+
+    Attributes:
+        card: The card.
+        asked: What the learner typed, or the prompt as they saved it: what the scope guard
+            reads.
+        text: What the model is asked: ``asked`` with the names of fields replaced by what
+            they hold.
+        selection: The part of the card the learner selected, when the question does not
+            already hold it (``""``: none).
+    """
+
+    card: CardOnScreen
+    asked: str
+    text: str
+    selection: str = ""
+
+    def prompt(self) -> str:
+        """The question as the model is asked it, with what the learner selected."""
+        if not self.selection.strip():
+            return self.text
+        return (
+            f"{self.text}\n\nAbout the part the learner selected: "
+            f"{quoted(self.selection, 500)}"
+        )

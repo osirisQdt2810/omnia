@@ -58,8 +58,10 @@ class SavedTurn:
         """What the next question is read with (no content when it was not answered)."""
         if not self.answered:
             return Turn("", "", False)
-        cited = tuple(c.passage for c in self.reply.citations if c.passage)
-        return Turn(self.asked, self.reply.markdown, True, cited)
+        citations = self.reply.citations
+        cited = tuple(c.passage for c in citations if c.passage)
+        own = self.reply.own_knowledge and all(c.ref.kind == "note" for c in citations)
+        return Turn(self.asked, self.reply.markdown, True, cited, own)
 
 
 class ConversationRecord:
@@ -224,6 +226,7 @@ class _ReplyJson:
             "collection_decks": list(reply.collection_decks),
             "steps": reply.steps,
             "redo_of": reply.redo_of,
+            "own_knowledge": reply.own_knowledge,
         }
 
     @classmethod
@@ -256,6 +259,7 @@ class _ReplyJson:
                 ),
                 steps=int(raw.get("steps", 0)),
                 redo_of=str(raw.get("redo_of", "")),
+                own_knowledge=bool(raw.get("own_knowledge", False)),
             )
             return SavedTurn(str(item["question"]), reply)
         # A turn written by another version, or edited by hand, is skipped, not fatal.

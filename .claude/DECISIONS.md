@@ -6384,3 +6384,30 @@ The IELTS Writing and Speaking Exam cards were rated by the learner alone. A sec
 - Showing a Pronunciation band from the transcript: rejected, since a transcript has no sound and the number would be invented.
 - Reusing `listen` for the test: rejected, since it ends at a pause and drops the answer before.
 - Estimating by itself as the back shows, as the default: rejected, since each estimate can cost money and the learner should rate first.
+
+## ADR-146: The Assistant answers about a language and the card on screen from the model's own knowledge, and says so once (amends ADR-047, ADR-058, ADR-070)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+The Assistant answered only from Omnia's guides, its code and the learner's collection, and refused everything else. Learners ask it about what they are studying: a synonym, a tense, why the word on the card in front of them is used. No guide holds that, so the model has to answer from what it knows, which the audit was built to drop.
+
+### Decision
+- **Still one Assistant, with one wider scope.** There is no second mode to pick. Questions about Omnia, Anki and the learner's collection are grounded and cited as before, with the same prompt word for word; coding help, news and the like are still refused.
+- **The local guard decides.** `ScopeLexicon.language` reads phrases that ask about a language, in two strengths: clear ones ("a synonym of", "đặt câu với") always count; loose ones ("what does X mean", "the difference between A and B") count only when nothing points at Omnia or Anki. `ScopeVerdict.allows_own_knowledge` says own knowledge may be used, `own_knowledge_only` that it is the whole answer.
+- **With a card on the screen, any question about it is in scope.** Only an empty, too long or injected question, or small talk, is stopped. `CardQuestion` keeps `asked` (what the guard reads) apart from `text` (what the model reads, with the fields filled in). The card is source `S1`, sent because the learner asked about it, whether or not they share their collection. Nothing hides a card's answer.
+- **Own knowledge alone is one light call:** no guide, code, facts, setup, query rewrite or agent, and a longer answer. If the model says the question is about Omnia or Anki after all (`NO_ANSWER`), it is asked again the grounded way before anything is shown.
+- **Beside sources it is marked `[OWN]`,** and the audit drops an uncited paragraph without that mark. It is said once per reply ("Parts without a source number are the AI's own knowledge and can be wrong."), never per paragraph: a label breaks lists and tables. It is never cited.
+- **A citation still means something.** In an own-knowledge answer, a marker its source does not support is taken off, and a count the source does not hold is still dropped.
+
+### Consequences
+- (+) Measured on the grown eval set: every language question may be answered (26/26), nothing about Omnia, Anki or the collection is left to own knowledge (0 of 112), and 91% of out-of-scope questions are refused without a call (92% before).
+- (−) What the model says about a language is not checked. The learner is told so.
+- (−) A few subjects phrased like a word question ("the difference between Python and Java") now reach the model, whose rules refuse them.
+- (−) A question about Omnia that uses only language words costs one extra short call before it is looked up.
+
+### Alternatives considered
+- Asking a model to classify the question: rejected, since it costs a call and a wait for every question, the refused ones too.
+- Letting the audit keep any uncited paragraph: rejected, since an invented Omnia setting would then pass.
+- A label over each own paragraph, as `[ANKI]` has: rejected, since it breaks on lists and tables.

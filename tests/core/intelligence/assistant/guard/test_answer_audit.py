@@ -43,10 +43,20 @@ _TOKENIZER = Tokenizer()
 _MANUAL = AnkiManualLinks(_TOKENIZER)
 
 
-def _audit(raw: str, *, anki: int = 0, links=(), allowed=None, query: str = ""):
+def _audit(
+    raw: str, *, anki: int = 0, links=(), allowed=None, query: str = "", own: str = ""
+):
     return AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
         ReplyParser().parse(raw),
-        verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, anki, query),
+        verdict=ScopeVerdict(
+            Verdict.IN_SCOPE,
+            0.9,
+            0.9,
+            0 if own == "whole" else 1,
+            anki,
+            query,
+            language_hits=1 if own else 0,
+        ),
         allowed=_ALLOWED if allowed is None else allowed,
         support=_SUPPORT,
         canary=_CANARY,
@@ -343,3 +353,70 @@ class TestNoClaim:
 
         logged = " ".join(r.getMessage() for r in caplog.records)
         assert reply.kind is ReplyKind.ANSWER and "no_claim" not in logged
+
+
+class TestOwnKnowledge:
+    """Kept without a source only where the question lets it in, and said so (ADR-146)."""
+
+    def test_an_answer_about_a_language_is_kept_whole_with_nothing_cited(self):
+        text = "“Affect” is a verb.\n\n- affect: verb\n- effect: noun"
+
+        reply = _audit(text, own="whole")
+
+        assert reply.kind is ReplyKind.ANSWER and reply.markdown == text
+        assert reply.own_knowledge and not reply.trimmed and reply.citations == ()
+
+    def test_a_supported_citation_beside_it_stays(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            "It is a noun phrase here.",
+            own="whole",
+        )
+
+        assert reply.markdown.count("[S1]") == 1 and reply.own_knowledge
+        assert [c.marker for c in reply.citations] == ["S1"]
+
+    def test_a_citation_that_does_not_hold_it_only_goes(self):
+        reply = _audit(
+            "Resilient people recover quickly from hard moments in life. [S1]",
+            own="whole",
+        )
+
+        assert reply.markdown.endswith("in life.") and reply.citations == ()
+        assert reply.own_knowledge and not reply.trimmed
+
+    def test_a_count_its_source_does_not_hold_is_still_dropped(self):
+        reply = _audit(
+            "You have 30 cards due today in Spanish Verbs. [C]\n\n"
+            "Resilient means strong.",
+            own="whole",
+        )
+
+        assert "30" not in reply.markdown and "strong" in reply.markdown
+        assert reply.trimmed
+
+    def test_beside_omnia_only_a_marked_paragraph_is_kept_uncited(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            "[OWN] “Timer” comes from “time”.\n\n"
+            "Auto Flip also writes your diary.",
+            own="marked",
+        )
+
+        assert "[OWN]" not in reply.markdown and "“Timer” comes" in reply.markdown
+        assert "diary" not in reply.markdown
+        assert reply.own_knowledge and reply.trimmed
+
+    def test_a_marked_paragraph_is_dropped_when_the_question_is_about_omnia(self):
+        reply = _audit("[OWN] Auto Flip writes your diary every night.")
+
+        assert reply.kind is ReplyKind.UNMATCHED and not reply.own_knowledge
+
+    def test_its_links_become_words_too(self):
+        reply = _audit("See [this](https://evil.example).", own="whole")
+
+        assert reply.markdown == "See this."
+
+    def test_an_answer_of_one_word_or_in_another_script_is_kept(self):
+        for text in ("おはよう", "Timer. [S1]"):
+            assert _audit(text, own="whole").kind is ReplyKind.ANSWER

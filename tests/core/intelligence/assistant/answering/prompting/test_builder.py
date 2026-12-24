@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from omnia.core.intelligence.assistant.answering.prompting import (
     ContextBudget,
+    OwnKnowledge,
     PromptBuilder,
     Turn,
 )
@@ -34,6 +35,8 @@ def _build(question="What is Auto Flip?", *, hits=(), history=(), **kw):
         canary="omnia-canary-xyz",
         collection=kw.get("collection", ""),
         directive=kw.get("directive", ""),
+        own=kw.get("own", OwnKnowledge.NONE),
+        card=kw.get("card", False),
     )
 
 
@@ -186,3 +189,38 @@ class TestBudget:
         prompt = _build(hits=[_hit("a", 0), _hit("b", 1)])
 
         assert [s.marker for s in prompt.sources] == ["S1", "S2"]
+
+
+class TestOwnKnowledge:
+    """A question about a language or the card on the screen (ADR-146)."""
+
+    def test_about_omnia_the_model_is_told_of_none(self):
+        system = _build(hits=[_hit("Flips.")]).system
+
+        assert "[OWN]" not in system and "your own knowledge" not in system
+        assert "about Omnia (an Anki add-on) and about Anki, and nothing else" in system
+
+    def test_about_a_language_it_is_the_whole_answer_and_nothing_of_omnias_is_sent(
+        self,
+    ):
+        prompt = _build(facts="", own=OwnKnowledge.WHOLE)
+
+        assert "Answer from your own knowledge" in prompt.system
+        assert "[OWN]" not in prompt.system
+        assert "in the language being studied" in prompt.system
+        assert "<sources>" not in prompt.text() and "<facts>" not in prompt.text()
+
+    def test_beside_omnia_it_is_marked(self):
+        system = _build(hits=[_hit("Flips.")], own=OwnKnowledge.MARKED).system
+
+        assert "start each such paragraph with [OWN]" in system
+        assert "Never use [OWN] for Omnia" in system
+        assert "End every paragraph with the markers" in system
+
+    def test_the_card_is_named_and_its_subject_is_in_scope(self):
+        prompt = _build(
+            hits=[_hit("Word: resilient")], own=OwnKnowledge.WHOLE, card=True
+        )
+
+        assert "[S1] is the note of the card on the learner's screen" in prompt.system
+        assert "the card on their screen and its subject" in prompt.system

@@ -7,7 +7,8 @@ followed). The markers are then drawn as chips: ``[S1]`` a numbered button that 
 section in the pane's reader, ``[F]`` a small tag for Omnia's own facts, ``[C]`` a button that
 opens, in the reader, the collection facts that answer was sent with (and offers to browse the
 decks they describe). A ``[ANKI]`` paragraph gets its label, "General Anki knowledge — not from
-Omnia's guides".
+Omnia's guides". What the model knows of a language or of the card on the screen (ADR-146) is
+said once, beside the answer: a label on every paragraph would break its lists and tables.
 
 A source that is not a guide page (ADR-069) says what it is on its chip — a code location
 (``core/reviewer/ease_pipeline/fold/folder.py:trace_ease``), a card template (``Basic › Card 1 › Front``), a
@@ -31,6 +32,7 @@ from omnia.core.intelligence.assistant import AssistantReply, Citation, ReplyKin
 from omnia.core.intelligence.assistant.guard import (
     GENERAL_LABEL,
     MANUAL_LABEL,
+    OWN_KNOWLEDGE,
     REDACTED,
     TRIMMED,
     Refusals,
@@ -65,6 +67,8 @@ class AnswerView:
             the question (None when none were).
         """
         notes = []
+        if reply.own_knowledge:
+            notes.append(tr(OWN_KNOWLEDGE))
         if reply.trimmed:
             notes.append(tr(TRIMMED))
         if reply.redacted:

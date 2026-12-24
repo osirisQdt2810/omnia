@@ -70,14 +70,20 @@ class TestAnAnswer:
         assert notes[0].startswith("Parts without a source")
         assert "private" in notes[1]
 
+    def test_the_models_own_knowledge_is_said_once(self):
+        reply = _reply(own_knowledge=True, markdown="- a\n- b", citations=())
+
+        assert reply["notes"] == [
+            "Parts without a source number are the AI's own knowledge and can be wrong."
+        ]
+
 
 class TestNoAnswer:
     def test_a_refusal_has_its_words_and_no_html(self):
         reply = _reply(kind=ReplyKind.OUT_OF_SCOPE, markdown="", citations=())
 
-        assert (
-            reply["html"] == "" and "only help with Omnia and Anki" in reply["message"]
-        )
+        assert reply["html"] == ""
+        assert "only help with Omnia, Anki and the language" in reply["message"]
         assert reply["setup"] is False
 
     def test_offline_says_why(self):

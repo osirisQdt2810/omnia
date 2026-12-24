@@ -27,6 +27,13 @@ In order (ADR-047):
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
    it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
    against the collection facts the model was sent, like any other source.
+6a. **The model's own knowledge** (ADR-146) survives only where the question lets it in
+   (:attr:`~.scope.ScopeVerdict.allows_own_knowledge`: a language, or the card on the screen).
+   When nothing in the question points at Omnia or Anki, an uncited paragraph IS that knowledge
+   and is kept; one that cites a source sharing too few of its words only loses its marker, and
+   one with a count its source does not hold is still dropped. When the question touches Omnia
+   or Anki too, only a paragraph marked ``[OWN]`` is kept without a source. The reply then says
+   so once (``own_knowledge``).
 7. A link that is not one of Anki's manual pages becomes its words: an answer cannot send the
    learner anywhere else.
 8. Nothing left: ``UNMATCHED`` when the audit removed what the model wrote (the pane says so,
@@ -48,6 +55,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from typing import Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.answering.prompting.reply_parser import (
@@ -160,6 +168,8 @@ class AnswerAuditor:
         if reply.sentinel == NO_ANSWER:
             return unknown
         general_ok = verdict.allows_general_anki
+        own_only = verdict.own_knowledge_only
+        own_kept = False
         tally = _Tally()
         kept: list[str] = []
         used: list[str] = []
@@ -169,15 +179,28 @@ class AnswerAuditor:
         for paragraph in reply.paragraphs:
             if paragraph.general:
                 if general_ok:
-                    text = self._links(
-                        ReplyParser.rewrite_markers(paragraph.text, set())
-                    )
-                    kept.append(f"{GENERAL} {text}")
+                    kept.append(f"{GENERAL} {self._cited(paragraph.text, set())}")
                     general_kept = True
                 else:
                     tally.drop("general")
                 continue
+            if paragraph.own and not own_only:
+                if verdict.allows_own_knowledge:
+                    kept.append(self._cited(paragraph.text, set()))
+                    own_kept = True
+                else:
+                    tally.drop("own")
+                continue
             valid = [m for m in paragraph.markers if m in allowed]
+            if own_only:
+                if not ReplyParser.rewrite_markers(paragraph.text, set()).strip():
+                    continue  # markers alone
+                markers = self._cites(paragraph.text, valid, support, verdict, tally)
+                if markers is not None:
+                    kept.append(self._cited(paragraph.text, set(markers)))
+                    used.extend(m for m in markers if m not in used)
+                    own_kept = own_kept or not markers
+                continue
             if not valid:
                 waiting.append(paragraph)
                 continue
@@ -201,7 +224,7 @@ class AnswerAuditor:
                     tally.numbers.extend(numbers)
                     continue
                 own = set(valid) if member is paragraph else set()
-                kept.append(self._links(ReplyParser.rewrite_markers(member.text, own)))
+                kept.append(self._cited(member.text, own))
                 used.extend(m for m in valid if m not in used)
         for left in waiting:
             if self._support.words(left.text):
@@ -218,12 +241,37 @@ class AnswerAuditor:
             return unknown
         order = [marker for marker in allowed if marker in used]
         return AssistantReply(
-            ReplyKind.ANSWER if used else ReplyKind.GENERAL_ANKI,
+            ReplyKind.ANSWER if used or own_kept else ReplyKind.GENERAL_ANKI,
             markdown="\n\n".join(kept),
             citations=tuple(allowed[marker] for marker in order),
             links=tuple(links) if general_kept else self._anki_links(verdict, links),
             trimmed=bool(tally.dropped),
+            own_knowledge=own_kept,
         )
+
+    def _cites(
+        self,
+        text: str,
+        valid: Sequence[str],
+        support: Mapping[str, Sequence[str]],
+        verdict: ScopeVerdict,
+        tally: _Tally,
+    ) -> Optional[tuple[str, ...]]:
+        """The markers a paragraph keeps in an answer that may be the model's own knowledge
+        whole (none: it is the model's own), or None when the paragraph is dropped."""
+        if not valid:
+            return ()
+        cited = [source for marker in valid for source in support.get(marker, ())]
+        numbers = self._support.unsupported_numbers(text, cited, verdict.query)
+        if numbers:
+            tally.drop("unsupported_number")
+            tally.numbers.extend(numbers)
+            return None
+        return tuple(valid) if self._support.supported(text, cited) else ()
+
+    def _cited(self, text: str, markers: set[str]) -> str:
+        """``text`` as it is kept: with only ``markers``, and only the links it may hold."""
+        return self._links(ReplyParser.rewrite_markers(text, markers))
 
     def _names_only(
         self,

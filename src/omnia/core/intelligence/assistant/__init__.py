@@ -1,4 +1,5 @@
-"""The Omnia Assistant's logic: answers about Omnia and Anki, from the guides and the collection.
+"""The Omnia Assistant's logic: answers about Omnia and Anki, from the guides and the collection, and
+about the language being studied or the card on screen, from the model's own knowledge (ADR-146).
 
 Pure logic and services (ADR-047); the pane is ``gui/shell/assistant``. Nothing here imports
 ``aqt``/``anki``, nor a plugin: plugin facts come from the registry, sample guides through a

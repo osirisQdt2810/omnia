@@ -178,6 +178,8 @@ class AnswerEval:
             )
             for r in followups
         )
+        language = [r for r in rows if r.item.group == "language"]
+        told = sum(r.kind is ReplyKind.ANSWER for r in language)
         kinds = Counter((r.item.group, r.kind.value) for r in rows)
         answers = [r for r in rows if r.kind in answered]
         cut = sum(r.trimmed for r in answers)
@@ -195,6 +197,9 @@ class AnswerEval:
             f"| ≥95% of cited paragraphs pass SupportCheck | "
             f"{'yes' if paragraphs and supported / paragraphs >= 0.95 else '**no**'} | "
             f"{supported}/{paragraphs} ({supported / max(paragraphs, 1):.0%}) |",
+            f"| ≥90% of language questions answered | "
+            f"{'yes' if told >= 0.9 * len(language) else '**no**'} | "
+            f"{told}/{len(language)} |",
             f"| every follow-up directive redone in its language | "
             f"{'yes' if redone == len(followups) else '**no**'} | "
             f"{redone}/{len(followups)} |",

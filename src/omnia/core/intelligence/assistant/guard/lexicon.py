@@ -1,4 +1,5 @@
-"""The words that say a question is about Omnia or about Anki (the scope guard's lexicon).
+"""The words that say a question is about Omnia, about Anki or about a language (the scope
+guard's lexicon).
 
 Two lists of TERMS, in the tokenizer's form (folded words, and ``a+b`` pairs):
 
@@ -11,11 +12,26 @@ Two lists of TERMS, in the tokenizer's form (folded words, and ``a+b`` pairs):
 Generic words that happen to be a button's name ("hard", "good") or a feature's ("check") are
 not here: they are as likely in a question about anything else. Coverage and the BM25 score
 decide for those.
+
+And **what a question about a language looks like** (:meth:`ScopeLexicon.language`, ADR-146), read
+as phrases on the guard's normalised text (lowercase, folded), EN and VI, in two strengths:
+
+* **clear**: nothing else is asked that way ("a synonym of", "which tense", "in a sentence",
+  "translate … into Japanese", "đồng nghĩa", "đặt câu với");
+* **loose**: also how a setting or a button is asked about ("what does X mean", "the difference
+  between A and B", "X nghĩa là gì"). The guard counts one only when nothing in the question
+  points at Omnia or Anki, their guides included.
+
+:attr:`LanguageCues.on_screen` says the question uses a word of the two programs' own screens
+("field", "button", "Again and Hard", "cài đặt"): not one of their names, but enough that their
+guides must be looked at before the model answers from what it knows.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from itertools import pairwise
 
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import Tokenizer
@@ -75,9 +91,112 @@ _ANKI_PHRASES = (
     "thẻ đến hạn",
 )
 
+#: Languages a question may name, folded: English names, and the word after "tiếng".
+_NAMES_EN = (
+    r"(?:english|vietnamese|japanese|chinese|mandarin|cantonese|korean|french|german|spanish"
+    r"|italian|portuguese|russian|thai|indonesian|arabic|hindi|dutch|swedish|polish|turkish"
+    r"|greek|latin)"
+)
+_NAMES_VI = (
+    r"tieng (?:anh|viet|nhat|trung|hoa|han|phap|duc|tay ban nha|bo dao nha|y|nga|thai"
+    r"|indonesia|a rap|ha lan)"
+)
+#: What a question about words is about.
+_UNIT = r"(?:word|phrase|expression|idiom|sentence|verb|noun|adjective|adverb)"
+_UNIT_VI = r"(?:tu|cum tu|cau|thanh ngu)"
+
+#: Nothing but a question about a language is asked that way.
+_CLEAR = re.compile(
+    "|".join(
+        (
+            # --- English
+            r"\b(?:synonyms?|antonyms?|collocations?|collocates?|homophones?|homonyms?|idioms?"
+            r"|idiomatic(?:ally)?|phrasal verbs?|prepositions?|conjugat\w+|gerunds?"
+            r"|infinitives?|participles?|part of speech|parts of speech|connotations?"
+            r"|etymology|nouns?|verbs?|adjectives?|adverbs?|slang|syllables?|tenses"
+            r"|(?:un)?grammatical(?:ly)?|grammar)\b",
+            r"\b(?:which|what|verb|past|present|future|perfect|continuous|simple|correct"
+            r"|right|the) tense\b",
+            r"\b(?:in|into|using) (?:a|one|some|\d+) (?:\w+ ){0,2}sentences?\b",
+            r"\bsentences? (?:with|using|for)\b|\bexample sentences?\b",
+            r"\banother (?:word|way to say)\b|\bother words? (?:for|to say)\b",
+            r"\bnative(?: \w+)? speakers?\b|\bsounds? (?:more )?(?:un)?natural\b",
+            rf"\b(?:the|this|that|these) {_UNIT}s?\b(?: \w+){{0,6}} means?\b",
+            rf"\b(?:meaning|definition|plural|opposite) of (?:the |this |that )?{_UNIT}\b",
+            rf"\b(?:define|use|using|explain) (?:the|this|that) {_UNIT}\b",
+            rf"\b(?:correct|check|fix|proofread|rewrite|improve) (?:my|this|the) "
+            rf"(?:{_UNIT}|{_NAMES_EN}|grammar|writing|paragraph)\b",
+            rf"\b(?:say|write|call|called|word for)\b(?: \w+){{0,8}} in {_NAMES_EN}\b",
+            rf"\btranslate\b(?: \w+){{0,40}} (?:in|into|to) {_NAMES_EN}\b",
+            rf"\btranslate (?:the|this|that|my|these) (?:\w+ )?(?:{_UNIT}s?|paragraph)\b",
+            rf"\b{_NAMES_EN} (?:{_UNIT}s?|grammar)\b",
+            r"\bhow (?:do|would) (?:you|i) spell\b",
+            # --- Vietnamese, accents folded
+            r"\b(?:dong nghia|trai nghia|ngu phap|tu loai|gioi tu|dong tu|danh tu|tinh tu"
+            r"|trang tu|thanh ngu|nguoi ban xu|nguoi ban ngu)\b",
+            r"\bthi (?:hien tai|qua khu|tuong lai)\b",
+            r"\bdat (?:mot |hai |ba |vai |\d+ )?cau\b(?! hoi)",
+            rf"\b{_UNIT_VI} (?:\w+ ){{1,6}}(?:co )?nghia (?:la )?(?:gi|the nao)\b",
+            rf"\bnghia cua {_UNIT_VI}\b",
+            rf"(?<!giao )\bdich (?:giup |ho |gium |cho )?(?:toi |minh )?"
+            rf"(?:{_UNIT_VI}|doan van|doan nay)\b(?! (?:\w+ ){{0,3}}code\b)",
+            rf"(?<!giao )\bdich\b(?: \w+){{0,40}} (?:sang|ra|qua|bang) {_NAMES_VI}\b",
+            rf"\b(?:noi|viet|goi)\b(?: \w+){{0,8}} (?:bang|trong) {_NAMES_VI}\b",
+            rf"\b{_NAMES_VI} (?:\w+ ){{0,3}}(?:noi|goi|viet) (?:la gi|the nao|sao)\b",
+            r"\btu (?:\w+ ){0,6}(?:doc|phat am) (?:la gi|the nao|nhu the nao|ra sao|sao)\b",
+        )
+    )
+)
+#: How a word is asked about, and a setting too.
+_LOOSE = re.compile(
+    r"\bwhat (?:do|does|did|is|s)\b(?: \w+){1,8} (?:mean|meant)\b"
+    r"|\bpronounced?\b|\bhow (?:do|would|should|can) (?:you|i|we) say\b"
+    r"|\bdifferences? between\b"
+    r"|\bnghia la gi\b|\bkhac nhau\b|\bkhac gi\b|\bphan biet\b"
+    r"|\bphat am\b(?: \w+){0,4} (?:the nao|nhu the nao|ra sao|sao|dung)\b"
+)
+#: The same, about something the learner put in quotes: words, not a topic ("the meaning of life").
+_ABOUT_QUOTED = re.compile(
+    r"\b(?:meaning|means?|define|definition|correct|wrong|right|natural|nghia|dung|sai"
+    r"|tu nhien)\b"
+)
+#: Two of them compared.
+_COMPARED = re.compile(r"\b(?:differences?|different|khac|phan biet)\b")
+_QUOTED = re.compile(
+    r"[\"“”«»*][^\"“”«»*\n]{1,80}[\"“”«»*]|(?<!\w)['‘][^'’\n]{1,60}['’](?!\w)"
+)
+#: Words of Omnia's and Anki's screens and of scheduling. English ones only where folded
+#: Vietnamese would not write the same ("the", thẻ, is an English article).
+_ON_SCREEN = re.compile(
+    r"\b(?:settings?|features?|buttons?|shortcuts?|panels?|tabs?|menus?|screens?|timers?"
+    r"|badges?|icons?|templates?|decks?|plugins?|add ons?|addons?|profiles?|backups?"
+    r"|api keys?|endpoints?|providers?|tokens?|microphones?"
+    r"|intervals?|ease|lapses?|leech(?:es)?|retention|stability|retrievability|schedul\w+"
+    r"|relearning|overdue|grad(?:e|es|ing)|tinh nang|cai dat|phim tat|man hinh|bieu tuong"
+    r"|cham diem|nut)\b"
+    r"|\b(?:again|hard|good|easy)\b(?: \w+){0,4} (?:again|hard|good|easy)\b"
+)
+#: Those that name the learner's own material: with a card on the screen, they mean that card.
+_OF_A_CARD = re.compile(r"\b(?:cards?|notes?|fields?|reviews?|learning|due)\b")
+
+
+@dataclass(frozen=True)
+class LanguageCues:
+    """What of a question asks about a language (see the module docstring).
+
+    Attributes:
+        clear: How many of its phrases ask nothing else.
+        loose: It is asked the way a word is, and a setting too.
+        on_screen: It uses a word of Omnia's or Anki's own screens.
+    """
+
+    clear: int = 0
+    loose: bool = False
+    on_screen: bool = False
+
 
 class ScopeLexicon:
-    """Counts a question's Omnia and Anki terms.
+    """Counts a question's Omnia and Anki terms, and reads whether it asks about a language.
 
     Args:
         tokenizer: Cuts the phrases the way it cuts a question.
@@ -104,6 +223,30 @@ class ScopeLexicon:
         """``(omnia_hits, anki_hits)``: how many distinct terms of each list ``terms`` has."""
         present = set(terms)
         return len(present & self._omnia), len(present & self._anki)
+
+    @staticmethod
+    def language(text: str, normalised: str, *, card: bool = False) -> LanguageCues:
+        """What of a question asks about a language.
+
+        Args:
+            text: The question as typed (its quotes are read).
+            normalised: It as the guard reads it: lowercase, folded, one space.
+            card: A card is on the screen: "this card" and "the Meaning field" are the
+                card's, not Omnia's or Anki's.
+        """
+        on_screen = bool(_ON_SCREEN.search(normalised)) or (
+            not card and bool(_OF_A_CARD.search(normalised))
+        )
+        quoted = len(_QUOTED.findall(text))
+        clear = len({match.group(0) for match in _CLEAR.finditer(normalised)})
+        if quoted > 1 and not on_screen and _COMPARED.search(normalised):
+            clear += 1
+        return LanguageCues(
+            clear=clear,
+            loose=bool(_LOOSE.search(normalised))
+            or bool(quoted and _ABOUT_QUOTED.search(normalised)),
+            on_screen=on_screen,
+        )
 
     @staticmethod
     def _terms(tokenizer: Tokenizer, phrases: Iterable[str]) -> frozenset[str]:
