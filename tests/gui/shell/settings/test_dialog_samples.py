@@ -105,7 +105,7 @@ class TestOpeningASample:
             def shown(self):
                 pass
 
-        from omnia.gui.samples.sample.interview_prep.study_path import (
+        from omnia.gui.samples.sample.shared_features.study_path import (
             page as page_module,
         )
         from omnia.gui.shell.settings.ops.pane_pages import PanePages
@@ -388,7 +388,7 @@ class TestABundleWithItsOwnStudyPath:
         return dialog
 
     def test_its_map_is_its_own_paths(self, course, monkeypatch):
-        from omnia.gui.samples.sample.interview_prep.study_path import (
+        from omnia.gui.samples.sample.shared_features.study_path import (
             page as page_module,
         )
         from omnia.gui.shell.settings.ops.pane_pages import PanePages
@@ -405,13 +405,11 @@ class TestABundleWithItsOwnStudyPath:
     def test_the_pane_ids_the_feature_restates_are_the_windows(self):
         """The feature imports no GUI code, so it restates how a sample's pane is named."""
         from omnia.gui.shell.settings.page import SAMPLE_PANE_PREFIX
-        from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
+        from omnia.plugins.samples.sample.shared_features.study_path.bundles import (
             _PANE_PREFIX,
-            DEFAULT_PANE,
         )
 
         assert _PANE_PREFIX == SAMPLE_PANE_PREFIX
-        assert DEFAULT_PANE == SAMPLE_PANE_PREFIX + "interview-prep"
 
     def test_a_save_on_its_pane_writes_its_own_settings(self, course):
         course._on_open_pane({"id": "sample:course"})

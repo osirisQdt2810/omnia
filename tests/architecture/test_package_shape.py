@@ -7,7 +7,7 @@
   (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). One exception sits
   one level deeper: a package of one sample's own code (``omnia.plugins.samples.sample.<name>…``,
   ADR-108), where the sample's folder is the one level a plugin does not have
-  (``…sample.interview_prep.study_path.decks``). The other is an implementation of an
+  (``…sample.shared_features.study_path.decks``). The other is an implementation of an
   interface: a package whose parent holds an interface module (one defining an abstract class,
   read by what it is: :mod:`tests.architecture.interfaces`, ADR-110) is one implementation of it
   (``…listening.activity.robust``, ADR-109), and may sit one level below the interface's

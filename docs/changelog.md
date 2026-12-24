@@ -1,0 +1,116 @@
+# What's new in Omnia
+
+## New in 0.6.0
+
+- **Voice Answer, hands-free from front to back.** Say the answer again on the back, then say any
+  item of the fields you choose (a synonym, an antonym) to move on; type the items instead when
+  you cannot speak. The fields can hide while you recall, for as many seconds as you set. It can
+  listen while the card's audio plays, says *Correct* or *Not quite* aloud, and one judgement now
+  gives both the verdict and the grade.
+- **Voice Answer, hears more.** Short words and the first word of an answer are caught, a silent
+  microphone is said, noise handling is set per note type, and Bluetooth headsets have their own
+  setting. The Pronunciation check scores by words or by sounds.
+- **New samples.** *IELTS (Academic)*: Listening, Reading, Writing and Speaking, with a Study Path
+  from learning to exam. *Interview Prep*: Learning Quiz and Interview Speaking as one bundle, with
+  Study Path and a Mock card.
+- **Step-through and Conversation View.** A long interview answer is asked, scored and played part
+  by part; a conversation can be practised as a whole.
+- **Memory Stages** has answer levels, swaps for any group of fields and a clearer settings page.
+- **Settings.** Switch a feature off for one note type or card, copy its settings to another, and
+  see every change saved at once. Rows that a switch controls appear under it, and each ⓘ explains
+  what a setting does and why.
+- **Auto Flip** gains *Semi-auto*: it flips the card and leaves the grade to you.
+- **Smart Notes** can voice one clip per item, make a row for one kind of note only, and no longer
+  makes a voice again when its text did not change.
+- **AnkiVocabulary 1.9–1.14**: mean2word asks from the definition, word2mean moves on with a synonym,
+  then an antonym, the relation boxes can hide while you recall, and every listed word has a speaker.
+- **Round 2 in Voice Answer.** After one item, the back asks for one more from other fields.
+- **Band Estimate.** On the IELTS Writing and Speaking Exam cards, an AI estimate of your band.
+- **Typed Answers.** Submit what you type with Enter, Tab or Ctrl/⌘ + Enter.
+
+## New in 0.5.0
+
+- **Voice Answer, scored.** A spoken answer gets a graded score from 0 to 1 instead of a plain
+  pass or fail, matching tolerates hesitations and self-corrections, and a single-word key
+  phrase is no longer rescued by a near meaning. The Pronunciation check hears the sounds you
+  made.
+- **Voice Answer settings, reorganised.** Settings follow the order you meet them, are set per
+  note type and per card, keep the advanced ones folded away, and grading is one switch.
+- **Grading order: the last grader wins.** When several graders measure an answer, the last one
+  in your order decides, and each card type can have its own order. Display Interval keeps
+  Anki's time on a button a grader lowers.
+- **Memory Stages journey preview** answers with Again/Hard/Good/Easy, and its same-day and
+  sub-day waits match Anki.
+- **Note type settings per card**, with full copies, and the check opens as a side panel.
+- **Smart Notes**: one "Generate Smart Fields…" action, stricter synonym and antonym lists, image
+  fields that chain the text model into the image model, and long jobs that stop cleanly when the
+  profile closes.
+- **AnkiVocabulary 1.7–1.8**: one Synonyms/Antonyms field with 3–5 weighted items, synonyms facing
+  the antonyms, and one HTML5 audio field per clip that the templates play themselves.
+- **Keys** installs models, Local models is a catalog showing each model's speed, and local
+  models run on omnia-infer 1.1.
+
+## New in 0.4.0
+
+- **Memory Stages, redesigned.** Each card is asked as a choice, a cue or typed, worked out from
+  how well it is remembered right now; at the typing stage it can ask from another field or play
+  other audio, picked from lists you build per card template. Cards open in a chain, one after
+  another, and a preview walks one note through its whole journey, review by review.
+- **Answer Grading** (was Typing Accuracy) grades clicks and template quizzes too, with their own
+  bands and a deduction for slow answers; one grader per answer, in an order you can change per
+  note type.
+- **Voice Answer per card**: tick the cards of a note type it should listen on, choose each
+  card's key phrases, and decide whether word forms count as the same word. It listens a moment
+  after the question's audio ends.
+- **Settings per note type** for Auto Flip, Audio Speed, Voice Answer, Answer Grading and
+  Overdue Guard: view a note type's values, then Edit only what should differ.
+- **Clippers** have their own page: four switches per clipper, and Phrase Check works on any
+  note type (a test panel, rules per note type, and "Fix phrases…" in the Browser).
+- **Local models** (omnia-infer 0.13–0.14): each GPU can run its own process, and a gateway can
+  place models on a second machine.
+
+## New in 0.3.1
+
+- **The Assistant's history, tidier.** The open conversation's title sits in the header beside
+  icon buttons for the guide, a bookmark, History and a new conversation. History opens as a
+  small list over the page, with a search box and a Bookmarked group; a bookmarked conversation
+  is never removed to make room. The collection switches and the model are chips under the
+  question box.
+- **Local models take several requests at once** (omnia-infer 0.10): a model answers requests
+  together up to its own limit instead of one by one, and a model on a card shared with a vLLM
+  model is loaded instead of being refused.
+
+## New in 0.3.0
+
+- **Local models, simpler.** Every model you install is ready to use: it loads when a feature
+  first asks for it and unloads when idle. Each model shows its real context window, and each
+  endpoint card takes one key.
+- **The Assistant holds a conversation.** It remembers what you said earlier, understands
+  follow-up questions, keeps several saved conversations, and shows when it is thinking.
+- **Overdue Guard trusts the answers you tick** (typed and spoken by default, choices optional)
+  and caps Hard at a multiple of the old interval.
+- **Voice Answer** grades by bands you can tune, and lets you pick the model that compares
+  meanings.
+- **Memory Stages and Note Maintenance save as you go**, with Undo, like every other pane.
+- **Guides show every card.** Each sample and Memory Stages guide shows every card type with its
+  own picture and how to study it; a number that comes from a setting says so, and shows your own
+  value when you changed it. Each feature has its own Terms page, with pictures for hard terms.
+- **Smart Notes** shows a readable preview of what a field will receive.
+- **Fixes:** the local llama.cpp model starts without a hand-set path; Windows can install it;
+  Auto-detect is a voice choice, not a provider.
+
+## New in 0.2.0
+
+- **A new settings window.** A sidebar lists every feature; each opens as its own pane with a
+  live preview, its guide in tabs (English | Tiếng Việt), and changes that apply as you make them,
+  with Undo. Every setting that is not obvious has an ⓘ that explains it.
+- **Omnia Assistant.** Ask a question in plain words and get an answer grounded in Omnia's guides,
+  your card templates and, if you allow it, your notes, with each source cited.
+- **Voice Answer on any card.** Answer any card by voice, hands-free with
+  Auto mode, and see a word-by-word **Pronunciation check** of what the speech model heard.
+- **Local models with omnia-infer.** Install Omnia's local model server from Local models,
+  then add it in Keys with the address and key it shows, like any other endpoint. Each model runs
+  in a CPU or GPU mode, and each feature picks its own model in its own pane.
+- **Samples** show a short note of what changed before you update one.
+- **Sync** can set up Tailscale from its pane, so two computers on different networks can reach
+  each other.

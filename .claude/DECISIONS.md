@@ -5409,6 +5409,11 @@ Each sample's features can be found, read and removed with the sample; a new sam
 - (−) One package level deeper under `sample/`, and four deliberate exceptions in the architecture tests.
 - No behaviour change, no config migration.
 
+### Amendment (2026-12-24)
+- A sample never depends on another. A feature two samples declare lives in `sample/shared_features/`: `study_path`, `conversation_view` and `step_through` serve both Interview Prep and IELTS. A test reads the manifests and holds features to this.
+- A bundle's members have no folder of their own: `interview_speaking/` is gone, and its `merge` is in `interview_prep/`.
+- Which pane draws Study Path's shared map comes from the manifests (`FeatureScope.home`), not from a sample's name in the code. No stored id changed.
+
 ### Alternatives considered
 - Keeping `sample_library/features/` (rejected: the mixing the maintainer asked to remove).
 - Flattening `study_path`'s engine to stay within five levels (rejected: it hides the design to satisfy a rule).

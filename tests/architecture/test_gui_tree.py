@@ -7,7 +7,7 @@
   GUIs by id; elsewhere the section's own settings pane, whose packages are its own. Or it is
   named after a package of the section's plugins that is not a component (the Samples section's
   ``library`` and ``sample``, ADR-108); then every gui package below it sits at the same path
-  as a plugins package (``gui/samples/sample/interview_prep/study_path``). So a feature's views
+  as a plugins package (``gui/samples/sample/shared_features/study_path``). So a feature's views
   sit where its plugin sits.
 - R16: every file in a ``web/`` folder is named in some Python module (none is left behind by a
   move), and its name does not repeat its feature folder's (``answer_grading/web/stats.css``,

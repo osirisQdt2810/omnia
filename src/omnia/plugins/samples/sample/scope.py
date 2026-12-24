@@ -75,6 +75,8 @@ class FeatureScope:
         bundles: Each installed bundle's own settings (the same model), by bundle id.
         bundle_of: Which bundle's settings a note type reads, by note type; a note type not
             here reads :attr:`settings`.
+        home: The bundle that shares :attr:`settings` instead of having its own: the sample
+            whose pane shows them (``""``: no sample does).
     """
 
     settings: PersistedModel
@@ -82,6 +84,7 @@ class FeatureScope:
     fallback: Optional[PersistedModel] = None
     bundles: Mapping[str, PersistedModel] = field(default_factory=dict)
     bundle_of: Mapping[str, str] = field(default_factory=dict)
+    home: str = ""
 
     def applies_to(self, note_type: str) -> bool:
         """Whether the feature runs on cards of ``note_type``."""
@@ -109,6 +112,7 @@ class FeatureScopeResolver:
         *,
         bundles: Optional[Mapping[str, Mapping[str, Any]]] = None,
         bundle_of: Optional[Mapping[str, str]] = None,
+        home: str = "",
     ) -> None:
         """Hold what the decision is made from.
 
@@ -122,7 +126,9 @@ class FeatureScopeResolver:
             bundles: Each installed bundle with settings of its own: its declared defaults,
                 by bundle id.
             bundle_of: Which of those bundles each note type belongs to.
+            home: The bundle that shares the feature's settings (:attr:`FeatureScope.home`).
         """
+        self._home = home
         self._feature = feature
         self._declared = dict(declared)
         self._stored = dict(stored)
@@ -151,7 +157,12 @@ class FeatureScopeResolver:
         }
         bundles = {bundle: self.bundle_settings(bundle) for bundle in self._bundles}
         return FeatureScope(
-            settings, entries, self.fallback(), bundles, dict(self._bundle_of)
+            settings,
+            entries,
+            self.fallback(),
+            bundles,
+            dict(self._bundle_of),
+            self._home,
         )
 
     def bundle_settings(self, bundle: str) -> PersistedModel:

@@ -225,7 +225,7 @@ def _back(template: str, fields: dict[str, str]) -> str:
 
 def _asked(forms: list[str], voice: bool = False) -> dict:
     """Step-through's question payload for the Part 2 card, each part in its form."""
-    from omnia.plugins.samples.sample.interview_speaking.step_through.reviewer.page import (
+    from omnia.plugins.samples.sample.shared_features.step_through.reviewer.page import (
         StepPage,
     )
 
@@ -528,7 +528,7 @@ class TestAskWithStepThrough:
         assert state["declared"][:2] == [["next", "done"], ["next", "done"]]
 
     def test_step_throughs_enter_hook_asks_the_next_part(self):
-        from omnia.plugins.samples.sample.interview_speaking.step_through.reviewer.page import (
+        from omnia.plugins.samples.sample.shared_features.step_through.reviewer.page import (
             ENTER_JS,
         )
 
@@ -1687,7 +1687,7 @@ class TestTheSampleFeatures:
             )
 
     def test_step_through_steps_an_answer_with_parts_and_asks_a_short_one_whole(self):
-        from omnia.plugins.samples.sample.interview_speaking.step_through.answer import (
+        from omnia.plugins.samples.sample.shared_features.step_through.answer import (
             AnswerParts,
         )
 
@@ -1709,10 +1709,10 @@ class TestTheSampleFeatures:
         assert stepped.parts[0].key_phrases == ("the place I'd like to describe",)
 
     def test_conversation_view_reads_an_exam_as_a_mock_with_its_rubric(self):
-        from omnia.plugins.samples.sample.interview_speaking.conversation_view.sources import (
+        from omnia.plugins.samples.sample.shared_features.conversation_view.sources import (
             SourcePicker,
         )
-        from omnia.plugins.samples.sample.interview_speaking.conversation_view.spec import (
+        from omnia.plugins.samples.sample.shared_features.conversation_view.spec import (
             ThreadSpec,
         )
 

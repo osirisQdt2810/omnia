@@ -999,7 +999,7 @@ class TestInterviewSpeakingFigure:
             CardView,
             ModelAnswerResolver,
         )
-        from omnia.plugins.samples.sample.interview_speaking.conversation_view.spec import (
+        from omnia.plugins.samples.sample.shared_features.conversation_view.spec import (
             ThreadSpec,
         )
 
@@ -1370,7 +1370,7 @@ class TestTheIeltsBundle:
 
     @classmethod
     def _settings(cls, catalog):
-        from omnia.plugins.samples.sample.interview_prep.study_path.config import (
+        from omnia.plugins.samples.sample.shared_features.study_path.config import (
             StudyPathSettings,
         )
 
@@ -1422,7 +1422,7 @@ class TestTheIeltsBundle:
     def test_its_stage_decks_are_learning_and_exam_under_each_skill(
         self, catalog, deck, group, role
     ):
-        from omnia.plugins.samples.sample.interview_prep.study_path.rules import Role
+        from omnia.plugins.samples.sample.shared_features.study_path.rules import Role
 
         layout = self._settings(catalog).layout()
         place = layout.place(deck)
@@ -1433,13 +1433,13 @@ class TestTheIeltsBundle:
 
     def test_its_path_is_learn_then_mock_on_its_own_pane(self, catalog):
         from omnia.plugins.samples.sample.declarations import FeatureDeclarations
-        from omnia.plugins.samples.sample.interview_prep.study_path import (
+        from omnia.plugins.samples.sample.shared_features.study_path import (
             StudyPathFeature,
         )
-        from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
+        from omnia.plugins.samples.sample.shared_features.study_path.bundles import (
             StudyPaths,
         )
-        from omnia.plugins.samples.sample.interview_prep.study_path.rules import Role
+        from omnia.plugins.samples.sample.shared_features.study_path.rules import Role
         from tests.plugins.samples.library.library_fakes import FakeRepo
 
         samples = [catalog.get(i) for i in ("ielts", *_IELTS_ROLES)]
