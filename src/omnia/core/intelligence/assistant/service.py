@@ -504,10 +504,20 @@ class AssistantService:
         """``request`` turned into ``asked``'s question answered again as ``directive`` says,
         under the guard's verdict on that question (the strict prompt when, read alone, it
         would not call the model)."""
+        if request.verdict.card:
+            # What was asked is the prompt with the card's fields in it: never the guard's to
+            # read. Guides are looked up again only when the answer had cited one.
+            own = all(source.startswith("note:") for source in asked.sources)
+            verdict = replace(
+                request.verdict,
+                query=asked.question,
+                omnia_hits=0,
+                anki_hits=0,
+                on_screen=not own,
+            )
+            return self._redone(request, asked, directive, verdict)
         named = collection.mentions(asked.question) if collection is not None else 0
-        verdict = self._guard.check(
-            asked.question, collection_hits=named, card=request.verdict.card
-        )
+        verdict = self._guard.check(asked.question, collection_hits=named)
         if not verdict.calls_model or (
             asked.own_knowledge and not verdict.allows_own_knowledge
         ):
@@ -516,6 +526,12 @@ class AssistantService:
                 query=asked.question,
                 language_hits=int(asked.own_knowledge),
             )
+        return self._redone(request, asked, directive, verdict)
+
+    @staticmethod
+    def _redone(
+        request: TurnRequest, asked: Turn, directive: Directive, verdict: ScopeVerdict
+    ) -> TurnRequest:
         logger.info(
             "assistant: answering the last question again (%s), verdict %s",
             [kind.name for kind in directive.kinds],

@@ -8,13 +8,16 @@
 </head>
 <body class="{theme_class}">
 <div class="as-root" id="as-root">
-  <section class="as-main" aria-labelledby="as-title">
+  <section class="as-main" id="as-main" data-asks="false" aria-labelledby="as-title">
     <header class="as-head">
       <h1 class="as-title" id="as-title" data-vi="Trợ lý">Assistant</h1>
       <p class="as-conv-name" id="as-conv-name" data-new="true" data-vi="Cuộc hội thoại mới">New conversation</p>
       <div class="as-tools">
         <button type="button" class="as-icon" id="as-guide" aria-label="Guide" data-vi-aria-label="Hướng dẫn" title="Guide: how the Assistant works" data-vi-title="Hướng dẫn: Trợ lý hoạt động thế nào">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.4v.6"/><path d="M12 16.9v.2"/></svg>
+        </button>
+        <button type="button" class="as-icon" id="as-asks-open" aria-expanded="false" aria-controls="as-asks" aria-label="Quick asks" data-vi-aria-label="Câu hỏi nhanh" title="Quick asks: questions about the card you are reviewing" data-vi-title="Câu hỏi nhanh: những câu hỏi về thẻ bạn đang ôn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8.5-11h-6z"/></svg>
         </button>
         <button type="button" class="as-icon" id="as-bookmark" aria-pressed="false" disabled aria-label="Bookmark" data-vi-aria-label="Đánh dấu" title="Bookmark: keep this conversation beyond the newest 50" data-vi-title="Đánh dấu: giữ cuộc hội thoại này ngoài 50 cuộc mới nhất">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="as-icon-fill" d="M6.5 3.8h11v16.4L12 16.3l-5.5 3.9z"/></svg>
@@ -45,6 +48,28 @@
         </button>
       </div>
     </header>
+    <div class="as-asks" id="as-asks" hidden>
+      <div class="as-asks-top">
+        <button type="button" class="as-link" id="as-asks-back" data-vi="← Về cuộc hội thoại">← Back to the conversation</button>
+        <span class="as-asks-state" id="as-asks-state" role="status"></span>
+      </div>
+      <h2 class="as-asks-title" data-vi="Câu hỏi nhanh">Quick asks</h2>
+      <p class="as-asks-lead" data-vi="Hỏi Trợ lý về thẻ bạn đang ôn mà không cần rời thẻ: nhấn 💬 ở thanh dưới của Anki, rồi chọn một câu hỏi. Mỗi lần hỏi, các field dạng chữ của note, phần bạn bôi chọn và câu hỏi được gửi tới model của bạn, kể cả khi Bộ sưu tập đang tắt. Hình ảnh và âm thanh không bao giờ được gửi.">Ask the Assistant about the card you are reviewing, without leaving it: press 💬 in Anki's bottom bar and pick a question. Each time, the note's text fields, what you selected and the question are sent to your model, even with My collection off. Pictures and sounds are never sent.</p>
+      <div class="as-asks-panel">
+        <label class="as-asks-row">
+          <span data-vi="Nút khi ôn thẻ">Button while reviewing</span>
+          <span class="as-toggle as-asks-switch"><input type="checkbox" role="switch" id="as-asks-button"></span>
+        </label>
+        <div class="as-asks-row">
+          <span data-vi="Mở hoặc đóng bảng">Open or close the panel</span>
+          <button type="button" class="as-btn" id="as-asks-key"></button>
+        </div>
+        <p class="as-asks-note" data-vi="Phím mới có tác dụng từ lần mở ôn tiếp theo.">A new key works from the next time you open a review.</p>
+      </div>
+      <ul class="as-asks-list" id="as-asks-list"></ul>
+      <p class="as-asks-lead" id="as-asks-empty" hidden data-vi="Chưa có câu hỏi nhanh nào. Mẫu AnkiVocabulary có sẵn vài câu; bạn cũng có thể tự viết.">No quick asks yet. The AnkiVocabulary sample comes with a few; you can also write your own.</p>
+      <button type="button" class="as-btn as-asks-add" id="as-asks-add" data-vi="+ Thêm câu hỏi nhanh">+ Add a quick ask</button>
+    </div>
     <div class="as-thread" id="as-thread" role="log" aria-live="polite" aria-labelledby="as-title">
       <div class="as-intro" id="as-intro">
         <p class="as-intro-lead" data-vi="Hỏi về các tính năng của Omnia, các deck và từ của bạn, và cách Anki hoạt động: Trợ lý tự tra hướng dẫn, code của Omnia, deck, template và note của bạn, và ghi nguồn cho từng phần. Bạn cũng có thể hỏi về ngôn ngữ đang học, như một từ, một câu hay một điểm ngữ pháp: phần đó là kiến thức của chính AI và có thể sai.">Ask about Omnia's features, your decks and words, and how Anki works: the Assistant looks things up in Omnia's guides and code and in your decks, templates and notes, and says where each part comes from. You can also ask about the language you are studying, such as a word, a sentence or a grammar point: that part is the AI's own knowledge and can be wrong.</p>

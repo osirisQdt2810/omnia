@@ -85,6 +85,9 @@ class ContextBudget:
     """What one answer may use (see the module docstring)."""
 
     passages: int = 7
+    #: The most shown of the card on the screen a question is about (its other sources:
+    #: :attr:`passage_chars`): a whole vocabulary note, beside three guide passages at least.
+    card_chars: int = 4000
     passage_chars: int = 1500
     #: Every source the prompt may hold, of every kind (the input budget trims it first).
     sources: int = 16
@@ -122,6 +125,7 @@ class ContextBudget:
         """The agent's pack: a few guide passages; its tools read the rest (ADR-070)."""
         return cls(
             passages=4,
+            card_chars=2500,
             sources=6,
             input_tokens=3200,
             code_passages=0,
@@ -137,6 +141,7 @@ class ContextBudget:
         return cls(
             passages=0,
             passage_chars=6000,
+            card_chars=6000,
             sources=6,
             carried=0,
             collection_chars=0,
@@ -157,6 +162,7 @@ class ContextBudget:
         return replace(
             self,
             input_tokens=int(self.input_tokens * scale),
+            card_chars=int(self.card_chars * min(1.0, scale)),
             window_tokens=window.context_tokens,
         )
 

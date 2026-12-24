@@ -53,6 +53,15 @@ class TestOwnKnowledge:
         older = ConversationRecord.from_json(saved)
         assert older is not None and not older.turns[0].reply.own_knowledge
 
+    def test_a_question_about_a_card_is_read_next_as_the_model_was_asked_it(self):
+        record = ConversationRecord.new(0.0)
+        record.add("Compare synonyms", _own(), 1.0, sent="Compare tough, hardy")
+
+        loaded = ConversationRecord.from_json(json.loads(json.dumps(record.to_json())))
+
+        assert loaded is not None and loaded.title == "Compare synonyms"
+        assert loaded.history()[0].question == "Compare tough, hardy"
+
     def test_a_follow_up_leans_on_it_unless_the_answer_cited_omnia(self):
         record = ConversationRecord.new(0.0)
         record.add("A synonym of happy?", _own([Citation("S1", _NOTE, "")]), 1.0)

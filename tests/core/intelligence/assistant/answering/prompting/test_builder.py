@@ -218,9 +218,11 @@ class TestOwnKnowledge:
         assert "End every paragraph with the markers" in system
 
     def test_the_card_is_named_and_its_subject_is_in_scope(self):
-        prompt = _build(
-            hits=[_hit("Word: resilient")], own=OwnKnowledge.WHOLE, card=True
-        )
+        ref = SourceRef("note", "V", "601", 0, "resilient", "V")
+        note = Hit(Passage("note:601", ref, "", "Word: resilient " * 400), 1.0)
+        prompt = _build(hits=[note], own=OwnKnowledge.MARKED, card=True)
 
+        # More of it than of any other source (1,500 characters).
+        assert prompt.text().count("Word: resilient") == 4000 // len("Word: resilient ")
         assert "[S1] is the note of the card on the learner's screen" in prompt.system
         assert "the card on their screen and its subject" in prompt.system

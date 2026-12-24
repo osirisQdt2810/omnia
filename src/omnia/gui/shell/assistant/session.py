@@ -54,6 +54,7 @@ from omnia.core.intelligence.assistant import (
 )
 from omnia.core.intelligence.assistant.answering.prompting import SetupSnapshot
 from omnia.core.intelligence.assistant.collection import (
+    CardQuestion,
     CollectionContext,
     CollectionIndex,
 )
@@ -107,6 +108,8 @@ class _Pending:
 
     request: int
     question: str
+    #: What the model is asked, when it is not the question shown (a question about a card).
+    sent: str = ""
     streamed: str = ""
     citations: tuple[Citation, ...] = ()
     provider: str = ""
@@ -126,6 +129,8 @@ class AssistantSession:
             (on Anki's collection thread by default; a test hands a stub view).
         store: Where conversations are kept (the add-on's ``user_files`` by default).
         clock: Seconds since the epoch (when a conversation started and was added to).
+        follow_message: Answer in the language each question is written in; False: in the
+            interface's (the panel about a card, whose prompts are written once; ADR-146).
     """
 
     def __init__(
@@ -139,6 +144,7 @@ class AssistantSession:
         read_collection: Optional[Callable[[Callable[[Any], Any]], Any]] = None,
         store: Optional[ConversationStore] = None,
         clock: Callable[[], float] = time.time,
+        follow_message: bool = True,
     ) -> None:
         if post is None:
             from omnia.core.system import anki_compat
@@ -152,6 +158,7 @@ class AssistantSession:
         self._read_collection = read_collection or _read_collection
         self._store = store
         self._clock = clock
+        self._follow_message = follow_message
         self._open = ConversationRecord.new(clock())
         self._pending: Optional[_Pending] = None
         self._view = AnswerView()
@@ -304,8 +311,37 @@ class AssistantSession:
         return found
 
     # --- asking -------------------------------------------------------------------------
-    def ask(self, question: str) -> dict[str, Any]:
+    @property
+    def busy(self) -> bool:
+        """Whether an answer is still coming."""
+        return self._worker.busy
+
+    @property
+    def last_reply(self) -> Optional[AssistantReply]:
+        """The open conversation's last reply (None before the first)."""
+        turns = self._open.turns
+        return turns[-1].reply if turns else None
+
+    @property
+    def replies(self) -> tuple[AssistantReply, ...]:
+        """The open conversation's replies, oldest first."""
+        return tuple(turn.reply for turn in self._open.turns)
+
+    def recall(self, question: str, reply: AssistantReply, *, sent: str = "") -> None:
+        """Put an answer kept from before in the open conversation, as if just answered (no
+        model is asked), so a follow-up is read with it."""
+        self._open.add(question, reply, self._clock(), sent=sent)
+        self._save()
+
+    def ask(
+        self, question: str, *, card: Optional[CardQuestion] = None
+    ) -> dict[str, Any]:
         """Start answering ``question`` (main thread; the answer streams to the page).
+
+        Args:
+            question: What the learner asked, as the thread shows it.
+            card: It is about the card on the screen (ADR-146): what the guard and the model
+                read of it.
 
         Returns:
             ``{"request": id}``, or ``{"error": …}`` while another answer is still coming.
@@ -329,7 +365,6 @@ class AssistantSession:
                 if share
                 else None
             )
-            service = self.service
         # Boundary: the page must get an answer it can act on, never a silent None that
         # leaves its box closed.
         except Exception:
@@ -345,7 +380,9 @@ class AssistantSession:
         language = i18n.language()
 
         def run(stop: Callable[[], bool]) -> Any:
-            return service.answer_stream(
+            # Built here, on the answer's own thread, when the warm-up has not finished: a
+            # question asked at once never holds Anki up.
+            return self.service.answer_stream(
                 text,
                 history=history,
                 setup=setup,
@@ -354,10 +391,12 @@ class AssistantSession:
                 language=language,
                 previous=previous,
                 stop=stop,
+                card=card,
+                follow_message=self._follow_message,
             )
 
         request = self._worker.ask(run, self._on_event)
-        self._pending = _Pending(request, text)
+        self._pending = _Pending(request, text, card.prompt() if card else "")
         return {"request": request}
 
     def stop(self) -> None:
@@ -371,9 +410,7 @@ class AssistantSession:
         self._worker.stop()
         reply = AssistantReply(ReplyKind.CANCELLED)
         if pending is not None:
-            question = self._redactor.redact(pending.question)[0]
-            self._open.add(question, reply, self._clock())
-            self._save()
+            self._add(pending, reply)
         self._push(
             "final",
             {
@@ -565,9 +602,7 @@ class AssistantSession:
 
     def _finish(self, pending: _Pending, reply: AssistantReply) -> None:
         self._pending = None
-        question = self._redactor.redact(pending.question)[0]
-        self._open.add(question, reply, self._clock())
-        self._save()
+        self._add(pending, reply)
         self._push(
             "final",
             {
@@ -577,6 +612,14 @@ class AssistantSession:
                 "title": self._open.title,
             },
         )
+
+    def _add(self, pending: _Pending, reply: AssistantReply) -> None:
+        """Keep the finished turn, both its wordings redacted."""
+        question, sent = (
+            self._redactor.redact(text)[0] for text in (pending.question, pending.sent)
+        )
+        self._open.add(question, reply, self._clock(), sent=sent)
+        self._save()
 
     def _push(self, method: str, payload: dict[str, Any]) -> None:
         if self._listener is not None:

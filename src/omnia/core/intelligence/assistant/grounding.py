@@ -234,7 +234,7 @@ class Grounding:
         )
         return Grounded(
             prompt=prompt,
-            ledger=self._ledger(prompt, facts, sent, budget.passage_chars),
+            ledger=self._ledger(prompt, facts, sent, budget, card),
             facts=facts,
             collection=sent,
             decks=snapshot.deck_names() if snapshot is not None else (),
@@ -333,16 +333,23 @@ class Grounding:
         ]
 
     def _ledger(
-        self, prompt: AssistantPrompt, facts: str, sent: str, cut: int
+        self,
+        prompt: AssistantPrompt,
+        facts: str,
+        sent: str,
+        budget: ContextBudget,
+        card: Optional[Passage] = None,
     ) -> SourceLedger:
         """The prompt's sources, the facts and the collection facts, by marker.
 
         Code, a template or a note is checked against, and shows, only what the model read
-        of it: the prompt cuts a source to ``cut`` characters.
+        of it: the prompt cuts a source to the budget's passage size characters, and the
+        ``card`` on the screen to its card size.
         """
-        ledger = SourceLedger(self._knowledge.section, cut=cut)
+        ledger = SourceLedger(self._knowledge.section, cut=budget.passage_chars)
         for slot in prompt.sources:
-            ledger.carry(slot.passage, slot.marker)
+            cut = budget.card_chars if slot.passage is card else 0
+            ledger.carry(slot.passage, slot.marker, cut=cut)
         if facts:
             ledger.enter_text("F", FACTS_REF, facts)
         if sent:

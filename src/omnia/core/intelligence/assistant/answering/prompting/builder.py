@@ -319,7 +319,8 @@ class PromptBuilder:
         while True:
             suffix = tail
             if slots or own is not OwnKnowledge.WHOLE:
-                suffix = self._sources(slots, budget) + tail
+                first = card and self._is_note(slots)
+                suffix = self._sources(slots, budget, first) + tail
             total = ContextBudget.tokens(system + prefix + suffix)
             if total <= limit or len(slots) <= 1:
                 break
@@ -363,7 +364,7 @@ class PromptBuilder:
         elif own is OwnKnowledge.MARKED:
             use += _USE_MIXED.format(card=" or the card" if card else "")
             general = (_GENERAL_ON if general_anki else _MIXED_OFF) + _MIXED_NEVER
-        if card and hits:
+        if card and hits and hits[0].passage.ref.kind == "note":
             use += _THE_CARD
         unknown = _UNKNOWN_OWN if own is OwnKnowledge.WHOLE else _UNKNOWN
         scope, subjects = _SCOPE, _SUBJECTS
@@ -385,12 +386,25 @@ class PromptBuilder:
         )
 
     @staticmethod
-    def _sources(slots: Sequence[SourceSlot], budget: ContextBudget) -> str:
+    def _is_note(slots: Sequence[SourceSlot]) -> bool:
+        """Whether the first source is a note: the card on the screen always comes first."""
+        return bool(slots) and slots[0].passage.ref.kind == "note"
+
+    @staticmethod
+    def _sources(
+        slots: Sequence[SourceSlot], budget: ContextBudget, card: bool = False
+    ) -> str:
+        """The passages, each cut to what the budget shows of one; the first is the card on
+        the screen (``card``), which may take more."""
         if not slots:
             return "<sources>\n(none found)\n</sources>\n"
         blocks = [
-            SourceLedger.render(slot.marker, slot.passage, budget.passage_chars)
-            for slot in slots
+            SourceLedger.render(
+                slot.marker,
+                slot.passage,
+                budget.card_chars if card and not index else budget.passage_chars,
+            )
+            for index, slot in enumerate(slots)
         ]
         return "<sources>\n" + "\n".join(blocks) + "\n</sources>\n"
 

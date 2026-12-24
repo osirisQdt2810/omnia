@@ -21,12 +21,23 @@ Node.prototype.closest = function (selector) {
   return null;
 };
 window.setTimeout = function () {};
+window.clearTimeout = function () {};
 const body = document.body;
 const root = make(body, "div", {id: "as-root"});
-const main = make(root, "section", {});
+const main = make(root, "section", {id: "as-main"});
 make(main, "h1", {id: "as-title"});
 const convName = make(main, "p", {id: "as-conv-name", "data-new": "true"});
 const guideButton = make(main, "button", {id: "as-guide"});
+const asksOpen = make(main, "button", {id: "as-asks-open", "aria-expanded": "false"});
+const asksBox = make(main, "div", {id: "as-asks"});
+asksBox.hidden = true;
+["as-asks-back", "as-asks-key", "as-asks-add"].forEach(function (id) {
+  make(asksBox, "button", {id: id});
+});
+make(asksBox, "span", {id: "as-asks-state"});
+make(asksBox, "input", {id: "as-asks-button"});
+make(asksBox, "ul", {id: "as-asks-list"});
+make(asksBox, "p", {id: "as-asks-empty"});
 const bookmarkButton = make(main, "button", {id: "as-bookmark", "aria-pressed": "false"});
 bookmarkButton.disabled = true;
 const convButton = make(main, "button", {id: "as-convs", "aria-expanded": "false"});
@@ -1288,6 +1299,87 @@ class TestTheConversationSurvivesALanguageSwitch:
         )
 
         assert asked == []
+
+
+class TestTheQuickAsks:
+    _ROW = {
+        "id": "a",
+        "name": "Compare",
+        "text": "Why?",
+        "shortcut": {"value": "F9", "display": "F9"},
+        "where": [{"note_type_id": "17", "name": "Old", "card": "Card 1"}],
+    }
+    _OPEN = (
+        "replies['quick-asks'] = "
+        + json.dumps(
+            {
+                "asks": [_ROW, {**_ROW, "id": "b", "name": "Quiz", "where": []}],
+                "noteTypes": [
+                    {"id": "17", "name": "V", "fields": ["Word"], "cards": ["Card 1"]}
+                ],
+                "button": True,
+                "shortcut": {"value": "Ctrl+Shift+E", "display": "⇧⌘E"},
+            }
+        )
+        + "; replies['save-quick-asks'] = {};"
+        "const rows = () => byIdAll('as-ask');"
+        "function byIdAll(cls) {"
+        "  return document.querySelectorAll('.' + cls); }"
+        "function saves() { return calls.filter(c => c.op === 'save-quick-asks')"
+        "  .map(c => c.data.asks); }"
+        "fire(asksOpen, 'click');"
+    )
+
+    def test_the_list_takes_the_threads_place_with_where_each_is_shown(
+        self, run_in_page
+    ):
+        shown, subs, key = _run(
+            run_in_page,
+            self._OPEN,
+            "out.push([asksBox.hidden, main.getAttribute('data-asks')]);"
+            "out.push(byIdAll('as-ask-sub').map(n => n.textContent));"
+            "out.push(document.getElementById('as-asks-key').textContent);",
+        )
+
+        assert shown == [False, "true"]
+        assert subs == ["V › Card 1", "Every card"] and key == "⇧⌘E"
+
+    def test_moving_and_deleting_save_at_once(self, run_in_page):
+        moved, left = _run(
+            run_in_page,
+            self._OPEN,
+            "fire(rows()[0].querySelectorAll('.as-ask-icon')[1], 'click');"
+            "out.push(saves()[0].map(a => a.id));"
+            "fire(rows()[0].querySelectorAll('.as-ask-icon')[2], 'click');"
+            "out.push(saves()[1].map(a => a.id));",
+        )
+
+        assert moved == ["b", "a"] and left == ["a"]
+
+    def test_a_field_is_inserted_into_the_open_question(self, run_in_page):
+        (text,) = _run(
+            run_in_page,
+            self._OPEN,
+            "fire(rows()[0].querySelector('.as-ask-open'), 'click');"
+            "const area = document.querySelector('.as-ask-text');"
+            "area.selectionStart = area.selectionEnd = 3;"
+            "const insert = rows()[0].querySelectorAll('.as-ask-select')[0];"
+            "insert.value = 'Word'; fire(insert, 'change');"
+            "out.push(saves()[0][0].text);",
+        )
+
+        assert text == "Why{{Word}}?"
+
+    def test_a_recorded_key_goes_to_its_row(self, run_in_page):
+        (saved,) = _run(
+            run_in_page,
+            self._OPEN,
+            "window.omniaAssistant.askShortcut("
+            "{row: 1, value: 'F8', display: 'F8', takenBy: []});"
+            "out.push(saves()[0].map(a => a.shortcut));",
+        )
+
+        assert saved == ["F9", "F8"]
 
 
 class TestAPageDrawnAgain:

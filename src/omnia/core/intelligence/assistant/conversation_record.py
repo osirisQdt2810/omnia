@@ -37,10 +37,18 @@ from omnia.core.language.i18n import Text
 
 @dataclass(frozen=True)
 class SavedTurn:
-    """One question and the reply the pane showed for it."""
+    """One question and the reply the pane showed for it.
+
+    Attributes:
+        question: The question as the learner sees it (a quick ask: its name).
+        reply: What was answered.
+        sent: What the model was asked, when it is not ``question``: a question about a card,
+            the card's fields and the selection in it. A follow-up is read with this one.
+    """
 
     question: str
     reply: AssistantReply
+    sent: str = ""
 
     @property
     def answered(self) -> bool:
@@ -52,7 +60,7 @@ class SavedTurn:
     def asked(self) -> str:
         """The question it answered: the earlier one a follow-up directive answered again
         (ADR-137: "answer in Vietnamese" twice redoes the same question), or its own."""
-        return self.reply.redo_of or self.question
+        return self.reply.redo_of or self.sent or self.question
 
     def turn(self) -> Turn:
         """What the next question is read with (no content when it was not answered)."""
@@ -146,9 +154,11 @@ class ConversationRecord:
             return first
         return first[: self.TITLE_CHARS - 1].rstrip() + "…"
 
-    def add(self, question: str, reply: AssistantReply, now: float) -> None:
-        """Add a turn, answered at ``now``."""
-        self._turns.append(SavedTurn(question, reply))
+    def add(
+        self, question: str, reply: AssistantReply, now: float, *, sent: str = ""
+    ) -> None:
+        """Add a turn, answered at ``now`` (``sent``: see :class:`SavedTurn`)."""
+        self._turns.append(SavedTurn(question, reply, sent))
         self._updated = now
 
     def history(self) -> tuple[Turn, ...]:
@@ -169,7 +179,11 @@ class ConversationRecord:
             "updated": self._updated,
             "bookmarked": self._bookmarked,
             "turns": [
-                {"question": t.question, "reply": _ReplyJson.dump(t.reply)}
+                {
+                    "question": t.question,
+                    "sent": t.sent,
+                    "reply": ReplyJson.dump(t.reply),
+                }
                 for t in self._turns
             ],
         }
@@ -190,7 +204,7 @@ class ConversationRecord:
             return None
         turns = []
         for item in data.get("turns") or ():
-            turn = _ReplyJson.turn(item)
+            turn = ReplyJson.turn(item)
             if turn is not None:
                 turns.append(turn)
         return cls(
@@ -202,11 +216,12 @@ class ConversationRecord:
         )
 
 
-class _ReplyJson:
+class ReplyJson:
     """A reply as JSON-able data and back (every field; an EN/VI pair as both halves)."""
 
     @classmethod
     def dump(cls, reply: AssistantReply) -> dict[str, Any]:
+        """``reply`` as JSON-able data."""
         return {
             "kind": reply.kind.value,
             "markdown": reply.markdown,
@@ -234,9 +249,19 @@ class _ReplyJson:
         """One saved turn, or None when it cannot be read."""
         if not isinstance(item, Mapping):
             return None
+        reply = cls.load(item.get("reply"))
+        question = item.get("question")
+        if reply is None or question is None:
+            return None
+        return SavedTurn(str(question), reply, str(item.get("sent") or ""))
+
+    @classmethod
+    def load(cls, raw: object) -> Optional[AssistantReply]:
+        """A reply read back from :meth:`dump`'s data, or None when it cannot be."""
+        if not isinstance(raw, Mapping):
+            return None
         try:
-            raw = item["reply"]
-            reply = AssistantReply(
+            return AssistantReply(
                 ReplyKind(raw["kind"]),
                 markdown=str(raw.get("markdown", "")),
                 citations=tuple(
@@ -261,7 +286,6 @@ class _ReplyJson:
                 redo_of=str(raw.get("redo_of", "")),
                 own_knowledge=bool(raw.get("own_knowledge", False)),
             )
-            return SavedTurn(str(item["question"]), reply)
         # A turn written by another version, or edited by hand, is skipped, not fatal.
         except (KeyError, TypeError, ValueError):
             return None

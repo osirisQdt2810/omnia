@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Optional
 
-from omnia.core.intelligence.assistant.collection.snapshot import quoted
+from omnia.core.intelligence.assistant.collection.snapshot import field_text, quoted
 from omnia.core.intelligence.assistant.collection.view import NoteRow
 from omnia.core.intelligence.assistant.knowledge.passage import Passage
 from omnia.core.intelligence.assistant.knowledge.retrieval.collection_passages import (
@@ -51,6 +51,12 @@ class CardOnScreen:
     note_type: str
     template: str
     fields: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def shortened(self) -> bool:
+        """Whether a question sends less than the whole card (it holds too much)."""
+        sizes = [len(field_text(value)) for value in self.fields.values()]
+        return max(sizes, default=0) > self.FIELD_CHARS or sum(sizes) > self.MAX_CHARS
 
     def passage(self) -> Optional[Passage]:
         """The card as a source the model reads and cites (None when no field holds a word)."""

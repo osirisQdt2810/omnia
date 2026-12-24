@@ -17,6 +17,12 @@
   words while it is spoken, and a final pass corrects them. Off: the question is transcribed
   once it is finished, as before.
 
+* ``card_button``, ``card_shortcut``, ``panel_width``: the panel that asks about the card being
+  reviewed (ADR-146): whether its 💬 is in Anki's bottom bar, the key that opens and closes it,
+  and how wide it was left.
+* ``quick_asks``, ``quick_asks_shipped``: the learner's saved questions
+  (:class:`~.answering.quick_asks.QuickAskBook`).
+
 Raw reads, merged writes (ADR-010/027): a key a newer build adds survives, and an unreadable
 value reads as the default.
 """
@@ -42,6 +48,12 @@ class AssistantSettings:
     SHARE_SETUP: ClassVar[str] = "share_setup"
     INCLUDE_CARDS: ClassVar[str] = "include_cards"
     LIVE_TRANSCRIPTION: ClassVar[str] = "live_transcription"
+    CARD_BUTTON: ClassVar[str] = "card_button"
+    CARD_SHORTCUT: ClassVar[str] = "card_shortcut"
+    PANEL_WIDTH: ClassVar[str] = "panel_width"
+    #: Free in Anki's reviewer and its menus.
+    DEFAULT_SHORTCUT: ClassVar[str] = "Ctrl+Shift+E"
+    DEFAULT_WIDTH: ClassVar[int] = 380
 
     def __init__(self, repo: Any) -> None:
         self._repo = repo
@@ -71,12 +83,42 @@ class AssistantSettings:
         """Remember the learner's choice (one merged write)."""
         self._repo.update_section(self.SECTION, {self.LIVE_TRANSCRIPTION: bool(on)})
 
+    def card_button(self) -> bool:
+        """Whether the 💬 is in Anki's bottom bar while reviewing (on unless turned off)."""
+        return self._flag(self.CARD_BUTTON, True)
+
+    def set_card_button(self, on: bool) -> None:
+        """Remember the learner's choice (one merged write)."""
+        self._repo.update_section(self.SECTION, {self.CARD_BUTTON: bool(on)})
+
+    def card_shortcut(self) -> str:
+        """The key that opens and closes the panel about the card (``""``: none)."""
+        value = self._read(self.CARD_SHORTCUT, self.DEFAULT_SHORTCUT)
+        return value if isinstance(value, str) else self.DEFAULT_SHORTCUT
+
+    def set_card_shortcut(self, sequence: str) -> None:
+        """Remember the key (one merged write)."""
+        self._repo.update_section(self.SECTION, {self.CARD_SHORTCUT: str(sequence)})
+
+    def panel_width(self) -> int:
+        """How wide the panel about the card was left, in pixels."""
+        value = self._read(self.PANEL_WIDTH, self.DEFAULT_WIDTH)
+        whole = isinstance(value, int) and not isinstance(value, bool) and value > 0
+        return value if whole else self.DEFAULT_WIDTH
+
+    def set_panel_width(self, width: int) -> None:
+        """Remember the width (one merged write)."""
+        self._repo.update_section(self.SECTION, {self.PANEL_WIDTH: int(width)})
+
     def _flag(self, key: str, default: bool) -> bool:
+        value = self._read(key, default)
+        return value if isinstance(value, bool) else default
+
+    def _read(self, key: str, default: Any) -> Any:
         try:
-            value = self._repo.raw_section(self.SECTION).get(key, default)
+            return self._repo.raw_section(self.SECTION).get(key, default)
         # Boundary: a config that cannot be read must not stop a question; it reads as the
         # default.
         except Exception:
             logger.exception("assistant: cannot read [%s]", self.SECTION)
             return default
-        return value if isinstance(value, bool) else default
