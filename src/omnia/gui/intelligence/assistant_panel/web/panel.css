@@ -1,0 +1,189 @@
+/* The panel that asks the Assistant about the card on screen (panel.js), in the reviewer's side
+ * drawer (gui/shell/kit/web/side-drawer.css). It wears Omnia's design tokens, set on the drawer
+ * for Anki's light and night modes (gui/shell/kit/assets.scoped_tokens), as the Pronunciation
+ * check beside it does; the card's own stylesheet stops at it, so every size, colour and margin a
+ * template sets on plain elements is set again here. */
+#omnia-ask-drawer {
+  --drawer-bg: var(--canvas);
+  --drawer-fg: var(--fg);
+  --drawer-line: var(--hairline-strong);
+  --drawer-shadow: rgba(0, 0, 0, 0.14);
+  --drawer-accent: var(--accent);
+  font: 400 var(--t-body)/1.45 var(--font);
+  outline: none;
+}
+#omnia-ask-drawer * { box-sizing: border-box; }
+#omnia-ask-drawer .omnia-drawer-body { display: flex; overflow: hidden; }
+.omnia-ask {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3);
+  padding: var(--s4); color: var(--fg); text-align: left;
+}
+.omnia-ask button, .omnia-ask select, .omnia-ask textarea, .omnia-ask p {
+  margin: 0; font: inherit; letter-spacing: normal; text-transform: none;
+}
+.omnia-ask [hidden] { display: none; }
+.omnia-ask button:focus-visible, .omnia-ask select:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+
+/* -- header ------------------------------------------------------------------------------ */
+.omnia-ask-head { display: flex; align-items: center; gap: var(--s1); }
+.omnia-ask-title { flex: 1; min-width: 0; font-size: var(--t-lead); font-weight: 650; line-height: 1.3; }
+.omnia-ask .omnia-ask-icon {
+  flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; font-size: 16px; line-height: 1;
+  cursor: pointer; color: var(--fg-muted); background: transparent; border: 0; border-radius: var(--r-ctl);
+  box-shadow: none;
+}
+.omnia-ask .omnia-ask-icon:hover { color: var(--fg); background: var(--hover); }
+
+/* -- quick asks: chips that wrap, the number that presses each -------------------------------- */
+.omnia-ask-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-height: 30%; overflow-y: auto; }
+.omnia-ask .omnia-ask-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 28px;
+  padding: 3px 11px 3px 5px; cursor: pointer; color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: 999px; box-shadow: var(--control-shadow);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.omnia-ask .omnia-ask-chip:hover { background: var(--surface-2); border-color: var(--accent); }
+.omnia-ask .omnia-ask-chip[aria-disabled="true"] { opacity: .5; cursor: default; border-color: var(--control-border); }
+.omnia-ask .omnia-ask-chip--add { padding-left: 11px; color: var(--accent-text); }
+.omnia-ask-key {
+  flex: none; min-width: 18px; height: 18px; font-size: var(--t-cap); font-weight: 650;
+  line-height: 18px; text-align: center; color: var(--fg-muted); background: var(--track);
+  border-radius: 999px;
+}
+.omnia-ask-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* -- the conversation ----------------------------------------------------------------------- */
+.omnia-ask-thread {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex;
+  flex-direction: column; gap: var(--s4); margin: 0 calc(-1 * var(--s1)); padding: 0 var(--s1);
+}
+.omnia-ask .omnia-ask-empty { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-ask-turn { display: flex; flex-direction: column; gap: var(--s2); }
+.omnia-ask-q {
+  align-self: flex-end; max-width: 88%; padding: 6px 11px; white-space: pre-wrap;
+  overflow-wrap: anywhere; background: var(--selected);
+  border-radius: var(--r-group) var(--r-group) 4px var(--r-group);
+}
+.omnia-ask-a {
+  padding: 10px 12px; background: var(--surface); border: 1px solid var(--group-line);
+  border-radius: var(--r-group);
+}
+.omnia-ask-a[data-kind="offline"], .omnia-ask-a[data-kind="needs_setup"],
+.omnia-ask-a[data-kind="stopped"], .omnia-ask-a[data-kind="failed"],
+.omnia-ask-a[data-kind="injection"], .omnia-ask-a[data-kind="too_long"] {
+  background: rgba(var(--warn-rgb), .06); border-color: rgba(var(--warn-rgb), .3);
+}
+.omnia-ask-draft { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg-muted); }
+.omnia-ask .omnia-ask-typing { display: flex; gap: 5px; padding: 4px 0; }
+.omnia-ask-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--fg-muted);
+  animation: omnia-ask-dot 1.2s infinite ease-in-out both;
+}
+.omnia-ask-dot:nth-child(2) { animation-delay: .15s; }
+.omnia-ask-dot:nth-child(3) { animation-delay: .3s; }
+@keyframes omnia-ask-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+/* An answer: lists and tables stay readable at the panel's narrowest. */
+.omnia-ask-body { line-height: 1.55; overflow-wrap: anywhere; }
+.omnia-ask .omnia-ask-body > :last-child { margin-bottom: 0; }
+/* The card's own rules for plain elements (a red table, a wide list) stop here. */
+.omnia-ask .omnia-ask-body :is(p, ul, ol, li, table, th, td, strong, em, h1, h2, h3, h4) {
+  color: inherit; letter-spacing: normal; text-transform: none; float: none;
+}
+.omnia-ask .omnia-ask-body p { margin: 0 0 8px; }
+.omnia-ask-body ul, .omnia-ask-body ol { margin: 0 0 8px; padding-left: 18px; text-align: left; }
+.omnia-ask-body li { margin: 0 0 4px; }
+.omnia-ask-body h1, .omnia-ask-body h2, .omnia-ask-body h3, .omnia-ask-body h4 {
+  margin: 10px 0 4px; font: 650 var(--t-body)/1.4 var(--font); color: var(--fg);
+}
+.omnia-ask-body > :first-child { margin-top: 0; }
+.omnia-ask-body table {
+  display: block; width: 100%; margin: 0 0 10px; overflow-x: auto; border-collapse: collapse;
+  font-size: var(--t-help); line-height: 1.45;
+}
+.omnia-ask-body th, .omnia-ask-body td {
+  min-width: 72px; padding: 5px 8px; text-align: left; vertical-align: top;
+  border: 1px solid var(--hairline-strong); overflow-wrap: break-word;
+}
+.omnia-ask-body th { font-weight: 650; background: var(--surface-2); }
+.omnia-ask-body blockquote {
+  margin: 0 0 8px; padding: 0 0 0 10px; color: var(--fg-muted);
+  border-left: 3px solid var(--hairline-strong);
+}
+.omnia-ask-body code { font: 12px var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--surface-2); color: inherit; }
+.omnia-ask-body pre { margin: 0 0 8px; padding: 8px; overflow-x: auto; background: var(--surface-2); border-radius: var(--r-ctl); }
+.omnia-ask-body .as-cite {
+  display: inline-block; min-width: 16px; height: 16px; min-height: 0; margin: 0 1px; padding: 0 4px;
+  font: 600 10px/16px var(--font); text-align: center; vertical-align: 1px; pointer-events: none;
+  color: var(--accent-text); background: rgba(var(--accent-rgb), .1); border: 0;
+  border-radius: 999px; box-shadow: none;
+}
+.omnia-ask-body .as-general-label { display: block; font-size: var(--t-cap); color: var(--fg-muted); }
+.omnia-ask .omnia-ask-kept, .omnia-ask .omnia-ask-note { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-ask .omnia-ask-kept { margin-bottom: 6px; }
+.omnia-ask .omnia-ask-note { margin-top: 6px; }
+.omnia-ask-sources { display: flex; flex-wrap: wrap; gap: 5px; margin-top: var(--s2); }
+.omnia-ask .omnia-ask-source {
+  max-width: 100%; min-height: 0; padding: 2px 8px; font-size: var(--t-cap); color: var(--fg-muted);
+  background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 999px;
+  box-shadow: none; overflow-wrap: anywhere; text-align: left;
+}
+.omnia-ask button.omnia-ask-source { color: var(--fg); cursor: pointer; }
+.omnia-ask button.omnia-ask-source:hover { border-color: var(--accent); }
+.omnia-ask-foot {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: var(--s1) var(--s3); margin-top: var(--s2);
+}
+.omnia-ask-foot:empty { display: none; }
+.omnia-ask-model { font-size: var(--t-cap); color: var(--fg-faint); }
+.omnia-ask .omnia-ask-link {
+  min-height: 0; padding: 0; font-size: var(--t-help); cursor: pointer; color: var(--accent-text);
+  background: none; border: 0; box-shadow: none;
+}
+.omnia-ask .omnia-ask-link:hover { text-decoration: underline; }
+.omnia-ask-save { min-width: 0; }
+.omnia-ask-save-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.omnia-ask .omnia-ask-select, .omnia-ask .omnia-ask-btn {
+  height: 28px; min-height: 0; padding: 0 9px; color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+  box-shadow: var(--control-shadow);
+}
+.omnia-ask .omnia-ask-select { max-width: 190px; }
+.omnia-ask .omnia-ask-btn { font-weight: 500; cursor: pointer; }
+.omnia-ask .omnia-ask-btn:hover { background: var(--surface-2); }
+
+/* -- the box ---------------------------------------------------------------------------------- */
+.omnia-ask .omnia-ask-status { min-height: 17px; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-ask .omnia-ask-status[data-error="true"] { color: var(--danger); }
+.omnia-ask-composer {
+  flex: none; background: var(--control-bg); border: 1px solid var(--control-border);
+  border-radius: var(--r-group); box-shadow: var(--control-shadow);
+}
+.omnia-ask-composer:focus-within { border-color: var(--focus); }
+.omnia-ask-selection {
+  display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 11px;
+  font-size: var(--t-help); border-bottom: 1px solid var(--hairline);
+}
+.omnia-ask-selection-label { flex: none; color: var(--fg-muted); }
+.omnia-ask-selected { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.omnia-ask .omnia-ask-input {
+  display: block; width: 100%; min-height: 44px; max-height: 160px; padding: 9px 11px 3px;
+  resize: vertical; color: var(--fg); background: transparent; border: 0; outline: none;
+  box-shadow: none;
+}
+.omnia-ask-bar { display: flex; align-items: center; gap: 6px; padding: 3px 7px 7px 11px; }
+.omnia-ask-hint { flex: 1; min-width: 0; font-size: var(--t-cap); color: var(--fg-faint); }
+.omnia-ask .omnia-ask-mic, .omnia-ask .omnia-ask-send {
+  height: 28px; min-height: 0; cursor: pointer; border-radius: var(--r-ctl);
+  border: 1px solid var(--control-border); box-shadow: none;
+}
+.omnia-ask .omnia-ask-mic { width: 32px; padding: 0; color: var(--fg); background: var(--control-bg); }
+.omnia-ask .omnia-ask-mic[aria-pressed="true"] { background: rgba(var(--danger-rgb), .16); border-color: var(--danger); }
+.omnia-ask .omnia-ask-send { padding: 0 13px; font-weight: 600; color: var(--on-accent); background: var(--accent); border-color: transparent; }
+.omnia-ask .omnia-ask-send[data-stop="true"] { color: var(--fg); background: var(--control-bg); border-color: var(--control-border); }
+@media (prefers-reduced-motion: reduce) {
+  .omnia-ask-dot { animation: none; opacity: .6; }
+  .omnia-ask .omnia-ask-chip { transition: none; }
+}

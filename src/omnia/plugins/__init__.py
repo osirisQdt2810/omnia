@@ -25,6 +25,7 @@ from __future__ import annotations
 # isort: off
 from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
 from omnia.plugins.reviewing.settings.answer_key import AnswerKeySetting
+from omnia.plugins.intelligence.assistant_panel import AssistantPanelFacility
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.progress.cultivation import CultivationPlugin

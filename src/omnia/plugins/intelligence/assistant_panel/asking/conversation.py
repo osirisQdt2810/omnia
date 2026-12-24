@@ -1,0 +1,341 @@
+"""The conversation behind the panel: one card's, from its first question until the card changes
+(:class:`CardConversation`).
+
+The Assistant's own session does the asking (its worker, its service, the learner's choices), with
+a store that keeps nothing: these conversations are about a card, and would push the learner's own
+out of the newest 50. What is added here:
+
+* **a quick ask, or typed words**, become a question about the card as it stands now
+  (:class:`~omnia.core.intelligence.assistant.collection.CardQuestion`), answered in the interface
+  language unless the question asks for another;
+* **the first question about a card** is looked up among the answers kept on this computer before
+  a model is asked, and kept after;
+* **the reading hold**: from the panel opening until it closes, nothing else moves the card
+  (``ctx.reading``);
+* **the card**: turning it over, or drawing it again, changes nothing; another card, or leaving
+  the review, stops an answer on its way, closes the panel and forgets the conversation. Closed
+  and opened again on the same card, the conversation is still there.
+
+Main thread only. Never logs a question, an answer or a field.
+
+No ``aqt``/``anki`` import: what it needs of Anki is handed in.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, Optional, Protocol
+
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant import AssistantReply, ReplyKind
+from omnia.core.intelligence.assistant.answering.quick_asks import (
+    QuickAsk,
+    QuickAskBook,
+)
+from omnia.core.intelligence.assistant.collection import CardOnScreen, CardQuestion
+from omnia.core.language import i18n
+from omnia.core.language.i18n import t, tr
+from omnia.core.reviewer.reading_pause import ReadingPause
+from omnia.plugins.intelligence.assistant_panel.asking.remembered import (
+    RememberedAnswers,
+)
+
+logger = get_logger("assistant_panel")
+
+#: Whose hold on the card it is.
+OWNER = "assistant_panel"
+#: The most of what is typed, and of what is selected, a question takes (characters).
+TYPED_CHARS = 1000
+SELECTED_CHARS = 500
+
+
+class PanelSurface(Protocol):
+    """Where the conversation is drawn (:class:`~..page.view.PanelView`)."""
+
+    def open(self, payload: dict[str, Any]) -> None:
+        """Draw the panel, open."""
+
+    def call(self, method: str, payload: Optional[dict[str, Any]] = None) -> None:
+        """Push something to the open panel."""
+
+    def remove(self) -> None:
+        """Take it off the page."""
+
+
+class CardConversation:
+    """Asks about the card on screen, and keeps the panel in step with it (module docstring).
+
+    Args:
+        session: Builds the Assistant's session, once, at the first open.
+        mic: Builds the panel's microphone over that session and a push to the page.
+        card: The card on screen, or None.
+        read: A card as a question sends it.
+        book: The quick asks.
+        remembered: Answers kept on this computer.
+        reading: Holds the card while the panel is open.
+        surface: Where it is drawn.
+        draw: A reply as the page draws it.
+        hold_keys: Keeps Anki's typing keys from the card (True), or gives them back.
+        tell: A short notice, for a key pressed with no panel open.
+        language: The language answers are written in, read at each question.
+    """
+
+    def __init__(
+        self,
+        *,
+        session: Callable[[], Any],
+        mic: Callable[[Any, Callable[[str, dict[str, Any]], None]], Any],
+        card: Callable[[], Any],
+        read: Callable[[Any], Optional[CardOnScreen]],
+        book: QuickAskBook,
+        remembered: RememberedAnswers,
+        reading: ReadingPause,
+        surface: PanelSurface,
+        draw: Callable[[AssistantReply], dict[str, Any]],
+        hold_keys: Callable[[bool], None] = lambda _held: None,
+        tell: Callable[[str], None] = lambda _text: None,
+        language: Callable[[], str] = i18n.language,
+    ) -> None:
+        self._build_session = session
+        self._build_mic = mic
+        self._card = card
+        self._read = read
+        self._book = book
+        self._remembered = remembered
+        self._reading = reading
+        self._surface = surface
+        self._draw = draw
+        self._hold_keys = hold_keys
+        self._tell = tell
+        self._language = language
+        self._session: Any = None
+        self._mic: Any = None
+        self._is_open = False
+        # The card the conversation is about (None: none yet).
+        self._card_id: Optional[int] = None
+        # What the answer on its way is kept under ("": it is not kept).
+        self._key = ""
+
+    @property
+    def is_open(self) -> bool:
+        """Whether the panel is on screen."""
+        return self._is_open
+
+    # --- the panel ----------------------------------------------------------------------
+    def toggle(self) -> None:
+        """The 💬 or the shortcut."""
+        if self._is_open:
+            self.close()
+        else:
+            self.open()
+
+    def open(self, run: str = "") -> None:
+        """Open the panel on the card on screen; ``run`` asks that quick ask at once."""
+        card = self._read(self._card())
+        if card is None:
+            return
+        ask = self._book.find(run) if run else None
+        if ask is not None and not ask.applies_to(card):
+            self._tell(
+                t(
+                    "“{name}” is not for this card.",
+                    "“{name}” không dành cho thẻ này.",
+                    name=tr(ask.name),
+                )
+            )
+            return
+        if self._is_open:
+            if ask is not None:
+                self._surface.call("run", {"id": ask.id})
+            return
+        if self._session is None:
+            self._session = self._build_session()
+            self._session.attach(self._on_event)
+            self._session.warm()
+            self._mic = self._build_mic(self._session, self._surface.call)
+        if card.card_id != self._card_id:
+            self._session.new_conversation()
+            self._card_id = card.card_id
+        self._is_open = True
+        self._reading.hold(OWNER, card.card_id)
+        self._surface.open(
+            {
+                "asks": self._asks(card),
+                "fields": list(card.fields),
+                "thread": self._session.state()["thread"],
+                "run": ask.id if ask is not None else "",
+            }
+        )
+
+    def close(self) -> None:
+        """Close the panel: an answer on its way is stopped, the card moves again."""
+        if not self._is_open:
+            return
+        self._is_open = False
+        if self._session.busy:
+            self._session.stop()
+        self._mic.cancel()
+        self._hold_keys(False)
+        self._surface.call("close")
+        # Last: what moves the card by itself starts again on a page the panel has left.
+        self._reading.release(OWNER)
+
+    def on_question(self, card: Any) -> None:
+        """A question was shown: another card ends the conversation, the same one does not."""
+        if self._card_id is not None and getattr(card, "id", None) != self._card_id:
+            self._forget()
+
+    def end(self) -> None:
+        """The review is over, or the panel's feature stops."""
+        self._forget()
+        self._surface.remove()
+
+    def shut(self) -> None:
+        """The profile closes: nothing more is asked or pushed."""
+        self.end()
+        if self._session is not None:
+            self._session.close()
+        self._session = self._mic = None
+
+    def refresh(self) -> None:
+        """The quick asks may have been edited: draw the open panel's chips again."""
+        card = self._read(self._card()) if self._is_open else None
+        if card is not None:
+            self._surface.call("asks", {"asks": self._asks(card)})
+
+    def _forget(self) -> None:
+        self.close()
+        self._card_id = None
+
+    def _asks(self, card: CardOnScreen) -> list[dict[str, Any]]:
+        """The chips of ``card``: every quick ask offered on it, and why one cannot be asked."""
+        return [
+            {
+                "id": ask.id,
+                "name": tr(ask.name),
+                "text": ask.text,
+                "selection": ask.needs_selection,
+                # With a selection: the page says when one is missing, as it changes.
+                "problem": tr(ask.problem(card, "x")),
+            }
+            for ask in self._book.all()
+            if ask.applies_to(card)
+        ]
+
+    # --- asking -------------------------------------------------------------------------
+    def ask(self, ask_id: str, selection: str, again: bool = False) -> dict[str, Any]:
+        """Ask a quick ask about the card on screen.
+
+        Returns:
+            ``{"request": id, "note"?}`` while the answer comes, ``{"reply", "turn",
+            "remembered", "question", "again"}`` for one kept from before, or ``{"error"}``.
+        """
+        card = self._read(self._card()) if self._is_open else None
+        ask = self._book.find(ask_id)
+        if card is None or ask is None or not ask.applies_to(card):
+            return {
+                "error": t(
+                    "That quick ask is not on this card.",
+                    "Câu hỏi nhanh đó không có ở thẻ này.",
+                )
+            }
+        picked = _clean(selection, SELECTED_CHARS)
+        problem = ask.problem(card, picked)
+        if problem:
+            return {"error": tr(problem)}
+        found = self._ask(tr(ask.name), self._question(ask, card, picked), again)
+        repeat = {"id": ask.id, "selection": picked, "again": True}
+        return {**found, "again": {"op": "ask", "data": repeat}}
+
+    def send(self, text: str, selection: str, again: bool = False) -> dict[str, Any]:
+        """Ask typed words, about the card and what is selected on it (as :meth:`ask`)."""
+        card = self._read(self._card()) if self._is_open else None
+        words = str(text or "").strip()[:TYPED_CHARS]
+        if card is None or not words:
+            return {"error": t("Type a question first.", "Hãy nhập câu hỏi trước.")}
+        picked = _clean(selection, SELECTED_CHARS)
+        found = self._ask(words, CardQuestion(card, words, words, picked), again)
+        repeat = {"text": words, "selection": picked, "again": True}
+        return {**found, "again": {"op": "send", "data": repeat}}
+
+    def stop(self) -> None:
+        """The learner pressed Stop."""
+        if self._is_open and self._session.busy:
+            self._session.stop()
+
+    def press_mic(self) -> dict[str, Any]:
+        """One spoken question into the box, or the end of it."""
+        return self._mic.press() if self._is_open else {}
+
+    def focus(self, inside: bool) -> None:
+        """The keyboard went into the panel, or back to the card."""
+        self._hold_keys(inside and self._is_open)
+
+    def reply(self, turn: Any) -> Optional[AssistantReply]:
+        """The conversation's answer number ``turn``, or None."""
+        replies = self._session.replies if self._session is not None else ()
+        whole = isinstance(turn, int) and not isinstance(turn, bool)
+        return replies[turn] if whole and 0 <= turn < len(replies) else None
+
+    def cites(self, path: str, section: int) -> bool:
+        """Whether one of the conversation's answers cites that section of that guide."""
+        replies = self._session.replies if self._session is not None else ()
+        return any(
+            c.ref.kind == "guide" and (c.ref.path, c.ref.section) == (path, section)
+            for reply in replies
+            for c in reply.citations
+        )
+
+    @staticmethod
+    def _question(ask: QuickAsk, card: CardOnScreen, selection: str) -> CardQuestion:
+        # A question that names the selection already holds it.
+        beside = "" if ask.needs_selection else selection
+        return CardQuestion(card, ask.text, ask.expand(card, selection), beside)
+
+    def _ask(self, shown: str, question: CardQuestion, again: bool) -> dict[str, Any]:
+        if self._session.busy:
+            return {
+                "error": t(
+                    "Wait for the answer, or press Stop.",
+                    "Hãy chờ câu trả lời, hoặc bấm Dừng.",
+                )
+            }
+        if again:
+            self._session.new_conversation()
+        first = not self._session.replies
+        key = RememberedAnswers.key(question, self._language()) if first else ""
+        kept = self._remembered.get(key) if key and not again else None
+        if kept is not None:
+            self._session.recall(shown, kept, sent=question.prompt())
+            return {
+                "reply": self._draw(kept),
+                "turn": 0,
+                "remembered": True,
+                "question": shown,
+            }
+        started = self._session.ask(shown, card=question)
+        if "error" in started:
+            return dict(started)
+        self._key = key
+        if question.card.shortened:
+            started["note"] = t(
+                "This note is long: only its first part is sent.",
+                "Note này dài: chỉ phần đầu được gửi.",
+            )
+        return dict(started)
+
+    def _on_event(self, method: str, payload: dict[str, Any]) -> None:
+        """An event of the session: the answer as it comes, and kept once it is whole."""
+        if method == "final":
+            replies = self._session.replies
+            key, self._key = self._key, ""
+            if key and replies and replies[-1].kind is ReplyKind.ANSWER:
+                self._remembered.put(key, replies[-1])
+            payload = {**payload, "turn": len(replies) - 1}
+        if self._is_open:
+            self._surface.call(method, payload)
+
+
+def _clean(text: object, most: int) -> str:
+    """What the page sent as selected: one line, cut."""
+    return " ".join(str(text or "").split())[:most]

@@ -330,6 +330,8 @@ class AssistantSession:
     def recall(self, question: str, reply: AssistantReply, *, sent: str = "") -> None:
         """Put an answer kept from before in the open conversation, as if just answered (no
         model is asked), so a follow-up is read with it."""
+        sent = self._redactor.redact(sent)[0]
+        question = self._redactor.redact(question)[0]
         self._open.add(question, reply, self._clock(), sent=sent)
         self._save()
 

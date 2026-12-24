@@ -171,6 +171,18 @@ def reviewer_eval(js: str) -> None:
         web.eval(js)
 
 
+def focus_reviewer_card() -> None:
+    """Give the card webview the keyboard, as a click in it does (nothing outside the reviewer).
+
+    For a panel opened in it from the bottom bar, which is a webview of its own: the keys
+    pressed next must reach the panel.
+    """
+    reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+    focus = getattr(getattr(reviewer, "web", None), "setFocus", None)
+    if callable(focus):
+        focus()
+
+
 def card_web_eval(context: Any, js: str) -> None:
     """Evaluate ``js`` in the page a card's ``pycmd`` came from; in the reviewer's once that
     page is gone.
