@@ -41,7 +41,7 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
@@ -108,6 +108,7 @@ class DoneSetup:
         recheck: What a written take becomes once checked against the item it fits best
             (``(heard, audio, language)``: the card's Acoustic check); None: it stays.
         item_fields: The names of the fields :attr:`items` came from, in order.
+        listed: Each field's own answers, to name only fields with something left to say.
         hide: "Hide": the blocks of :attr:`item_fields` the card template
             marks fold while the back waits for an item.
         hide_ms: How long they stay folded before they show by themselves.
@@ -133,6 +134,9 @@ class DoneSetup:
         default=None, compare=False, repr=False
     )
     item_fields: tuple[str, ...] = ()
+    listed: Mapping[str, Sequence[str]] = field(
+        default_factory=dict, compare=False, repr=False
+    )
     hide: bool = False
     hide_ms: int = 3000
     aloud: AloudSetup = field(default_factory=AloudSetup)
@@ -171,6 +175,7 @@ class DoneSetup:
         said_item: Callable[[str], Optional[str]],
         fields: tuple[str, ...] = (),
         recheck: Optional[Callable[[Transcript, bytes, str], Transcript]] = None,
+        listed: Optional[Mapping[str, Sequence[str]]] = None,
     ) -> DoneSetup:
         """This setup, moving on as well when a take says one of ``items`` (``said_item``
         says which), heard in ``language``, read from the fields named ``fields``, each
@@ -184,6 +189,7 @@ class DoneSetup:
             item_language=language,
             said_item=said_item,
             item_fields=tuple(fields),
+            listed=listed or {},
             recheck=recheck,
         )
 
@@ -213,7 +219,18 @@ class DoneSetup:
         if not self.aloud.asks or not self.items:
             return ""
         word = self.word if self.accepts_word else ""
-        return ItemPrompt(self.item_fields, word).text
+        return ItemPrompt(self.asked_fields, word).text
+
+    @property
+    def asked_fields(self) -> tuple[str, ...]:
+        """The :attr:`item_fields` with an item still to say (:meth:`without` takes one out)."""
+        left = {item.casefold() for item in self.items}
+        return tuple(
+            name
+            for name in self.item_fields
+            if name not in self.listed
+            or any(item.casefold() in left for item in self.listed[name])
+        )
 
     @property
     def accepts_word(self) -> bool:

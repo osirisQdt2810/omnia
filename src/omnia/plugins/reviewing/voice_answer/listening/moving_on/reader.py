@@ -215,11 +215,12 @@ class BackReader:
             answers: list[str] = []
             seen: set[str] = set()
             # The fields the note has items in: the ones the prompt names.
-            named: list[str] = []
+            named: dict[str, list[str]] = {}
             for source in sources:
                 items = source.read(self._items, fields)
-                if items and source.field not in named:
-                    named.append(source.field)
+                if items:
+                    said = named.setdefault(source.field, [])
+                    said += [item.answer for item in items]
                 for item in items:
                     if item.answer.casefold() not in seen:
                         seen.add(item.answer.casefold())
@@ -240,7 +241,7 @@ class BackReader:
             acoustic=self._acoustic(card, language),
         )
         return done.with_items(
-            tuple(answers), language, match.said, tuple(named), match.recheck
+            tuple(answers), language, match.said, tuple(named), match.recheck, named
         )
 
     def _acoustic(

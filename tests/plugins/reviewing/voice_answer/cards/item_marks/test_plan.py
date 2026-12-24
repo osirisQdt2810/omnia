@@ -41,6 +41,7 @@ def test_round_twos_fields_are_marked_as_well():
         "done_items": [{"field": "Syn"}],
         "done2_items": [{"field": "Ant"}, {"field": "Syn"}],
         "done2_hide_with": {"Ant": ["b.hint"]},
+        "done2_enabled": True,
     }
     back = "<p>{{Syn}}</p><i>{{Ant}}</i><b class=hint>≈</b>"
 
@@ -49,6 +50,13 @@ def test_round_twos_fields_are_marked_as_well():
         '<p data-omnia-field="Syn">{{Syn}}</p><i data-omnia-field="Ant">{{Ant}}</i>'
         '<b data-omnia-field-also="Ant" class=hint>≈</b>'
     )
+
+
+def test_round_two_off_hides_nothing_more_with_a_field_of_round_one():
+    values = {"done_items": [{"field": "Syn"}], "done2_hide_with": {"Syn": ["b.hint"]}}
+
+    [marked] = _plan(values=values).changed("7", [("Card 1", "", _BACK)]).values()
+    assert "field-also" not in marked
 
 
 def test_a_card_off_or_with_no_field_listed_is_left_alone():

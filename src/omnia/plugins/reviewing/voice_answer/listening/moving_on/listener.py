@@ -20,9 +20,7 @@ Moving on is exactly Enter / Space: the reviewer's default ease (Good), through 
 so the ease pipeline folds it as any key press and a grade measured from the spoken answer on
 the question side replaces Good by the Grading order. A take on the back is never scored for
 the grade, never kept as a ``VoiceResult``, nothing is typed, and it is not kept for the
-Pronunciation check. Auto Flip is never paused by it (the two stay apart: a learner whose Auto
-Flip moves on too soon turns it off or lengthens it): whichever moves first wins, and the other
-stands down (this listener stops when the card is answered; Auto Flip drops its timer).
+Pronunciation check. Auto Flip is never paused by it: whichever moves first wins.
 
 A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
 audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
@@ -83,11 +81,8 @@ audio (unless the items listen over it) or Say it again still run.
 asks its reader for the next round first (:meth:`~.reader.BackReader.next_round`). "done" moves on
 from either round.
 
-Nothing of a back outlives its card: once the card is being answered (the reviewer's
-"transition") or another side is shown, no clip of it starts, however late it was made, and
-:meth:`cancel` (a key, Auto Flip, moving on, the next question about to play its audio, the
-reviewer closing) stops a clip of its own still playing and drops whatever was still to be
-said.
+Nothing of a back outlives its card: once the card is being answered or another side is shown, no
+clip of it starts, and :meth:`cancel` stops one still playing and drops what was still to be said.
 
 Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
 HandsFreePipeline`). The question's controller owns the microphone while its own take runs
@@ -308,8 +303,8 @@ class BackListener:
         # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
         self._bar_up = False
         self._keys_held = False
-        # That bar holds the item round 1 took: round 2 draws one of its own.
-        self._bar_done = False
+        # Round 1 is over and round 2 has not asked yet: what is still said is heard out.
+        self._between = False
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
@@ -514,7 +509,8 @@ class BackListener:
         """Whether a listen is what comes next, and may start over the card's audio; moving on,
         a take's outcome and a clip of the back's own wait for its end. The microphone waits
         for the spoken verdict too: only the card's audio is listened over."""
-        waits = self._moving_on or self._pending or self._speaker.speaking
+        waits = self._moving_on or self._between or self._pending
+        waits = waits or self._speaker.speaking
         return not waits and self._overlap.may_start
 
     def verdict_said(self) -> None:
@@ -671,9 +667,9 @@ class BackListener:
         if cue.asking and not self._over_audio():
             self._asked_on = self._card_id  # as a listen for what the prompt asks
         label, title = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
-        if self._bar_done:
-            self._bridge.eval(TypingBar.remove_js())
-        self._bar_up, self._bar_done = True, False
+        if self._between and self._bar_up:
+            self._bridge.eval(TypingBar.remove_js())  # it holds round 1's item
+        self._bar_up = True
         self._bridge.eval(TypingBar.show_js(label, title))
         self._fold_items()  # with the bar, never before
         self._feedback.push(IDLE, label, title)
@@ -682,6 +678,7 @@ class BackListener:
         """The items step opened its bar (listening for an item, or the typing bar): the item
         fields fold with it ("Hide"), never at the flip nor while Say it again runs. Auto Flip,
         held while the rounds changed, times the card again."""
+        self._between = False
         self._speaker.release()
         if self._reader.action == DONE:
             self._blocks.fold(self._reader.done, self._reader.later_fields)
@@ -696,7 +693,8 @@ class BackListener:
         )
         if not (self._bar_up and waits and text.strip()):
             return {"ok": False}
-        if self._moving_on or self._pending is not None or not self._here():
+        ending = self._moving_on or self._between or self._pending is not None
+        if ending or not self._here():
             return {"ok": False}
         card = self._bridge.current_card()
         text = text.strip()
@@ -920,7 +918,7 @@ class BackListener:
         said of round 1's item (:attr:`_steps`) has been."""
         self._misses = 0
         self._asked_on = None
-        self._bar_done = self._bar_up
+        self._between = True
         self._blocks.next_round(self._reader.done)
         if self._steps:
             self._steps += self._before_listening()
@@ -969,6 +967,7 @@ class BackListener:
 
     def _failed(self, error: object) -> None:
         self._started = self._moving_on = False
+        self._speaker.release()
         self._reset()
         self._feedback.failed(
             t(
@@ -988,10 +987,11 @@ class BackListener:
 
     def _reset(self) -> None:
         if self._bar_up:
-            self._bar_up = self._bar_done = False
+            self._bar_up = False
             self._bridge.eval(TypingBar.remove_js())
         self._hold_keys(False)
         self._phase = IDLE
+        self._between = False
         self._pending = None
         self._takes.reset()
         self._card_id = None

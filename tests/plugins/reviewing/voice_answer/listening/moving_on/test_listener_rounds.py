@@ -251,3 +251,44 @@ class TestTyped:
         rig.done.typed("cowardly")
         rig.run()
         assert _moved_on(rig)
+
+    def test_enter_again_on_the_right_item_is_no_take_of_round_two(self):
+        rig = _rig(done_answer_by="keyboard", done2_tries=1)
+        rig.done.typed("courageous")
+
+        assert rig.done.typed("courageous") == {"ok": False}
+        rig.run()
+        assert not _moved_on(rig)
+
+
+class TestBetweenTheRounds:
+    def test_the_cards_audio_starting_then_does_not_drop_the_items_sound(self):
+        rig = _rig(done_overlap=True, private_output=True, **_RESULT)
+        rig.say("courageous")
+        rig.end_clip()  # "Correct"
+        rig.gate.audio_starts()  # the template's next clip
+        for _ms, callback in list(rig.bridge.timers):
+            callback()
+        assert rig.done.phase != LISTENING
+
+        rig.bridge.timers.clear()
+        rig.gate.audio_ends()
+        rig.run()
+        assert [item for item, *_ in rig.aloud.items] == ["courageous"]
+        assert rig.done.phase == LISTENING
+
+    def test_a_microphone_that_fails_then_lets_auto_flip_go(self, monkeypatch):
+        rig = _rig(**_RESULT)
+        rig.say("courageous")
+        monkeypatch.setattr(rig.done._takes, "record", lambda: "no microphone")
+        rig.run()
+
+        assert [call for call, _ in rig.bridge.answer_holds] == ["hold", "release"]
+
+    def test_a_field_with_nothing_left_to_say_is_not_asked_for(self):
+        rig = _rig(_ANT, [*_SYN, *_ANT], **_ASK)
+        rig.say("cowardly")
+        rig.run()
+
+        assert rig.bridge.tooltips[-1] == "Round 2: one more item, from Synonyms"
+        assert rig.aloud.asked[-1] == "Say a synonym, or done, to move on"

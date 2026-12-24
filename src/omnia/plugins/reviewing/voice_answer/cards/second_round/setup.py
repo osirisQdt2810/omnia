@@ -53,5 +53,5 @@ class SecondRound:
         return t(
             "Round 2: one more item, from {fields}",
             "Lượt 2: thêm một mục, từ {fields}",
-            fields=", ".join(done.item_fields),
+            fields=", ".join(done.asked_fields),
         )

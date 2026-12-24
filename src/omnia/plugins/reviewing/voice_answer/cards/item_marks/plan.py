@@ -43,7 +43,9 @@ class MarkPlan:
             fields = [source.field for source in ItemSource.all_of(listed)]
             if not fields:
                 continue
-            first, second = settings.done_hide_with, settings.done2_hide_with
+            # What hides with a field does show in round 1's Hide: only while round 2 is on.
+            first = settings.done_hide_with
+            second = settings.done2_hide_with if settings.done2_enabled else {}
             hide_with = {
                 name: [*first.get(name, ()), *second.get(name, ())]
                 for name in (*first, *second)

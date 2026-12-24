@@ -156,6 +156,7 @@ class _Rig:
         first: Optional[str] = None,
         gate: Any = None,
         note_type: Optional[dict] = None,
+        private_output: bool = False,
         **values: Any,
     ) -> None:
         values = {"done_enabled": True, **values}
@@ -195,6 +196,7 @@ class _Rig:
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
             keyboard=lambda: settings.done_answer_by == "keyboard",
+            private_output=lambda: private_output,
         )
 
     def show_answer(self) -> None:

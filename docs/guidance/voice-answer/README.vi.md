@@ -642,7 +642,8 @@ Nên biết:
 - “done”, hoặc một phím, qua thẻ ngay ở bất kỳ lượt nào.
 - Note không có gì trong các field của một lượt thì bỏ qua lượt đó.
 - Khi tick **Ẩn** ở cả hai tab, field của lượt 2 được ẩn ngay từ lượt đầu, nên lượt đầu không bao giờ làm
-  lộ đáp án của nó.
+  lộ đáp án của nó. Với field có ở cả hai lượt, thứ bạn chọn trong **Ẩn kèm** sẽ ẩn cùng nó ở cả hai
+  lượt.
 - Mục bạn đã nói ở lượt đầu không được tính lại ở lượt 2, trừ khi ở đó chỉ có mỗi mục đó.
 
 #### Nghe hỏi mục và nghe đọc lại mục

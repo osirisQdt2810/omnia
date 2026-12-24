@@ -652,7 +652,8 @@ Good to know:
 - “done”, or a key, moves the card on at once in either round.
 - A note with nothing in the fields of one round skips that round.
 - With **Hide** ticked on both tabs, round 2's fields are hidden from the first round on, so the first
-  round never shows its answers.
+  round never shows its answers. What you pick in **Hide with them** for a field listed in both rounds
+  hides with it in both.
 - An item you said in the first round does not count again in round 2, unless it is the only one there.
 
 #### Hear the items asked for and said back
