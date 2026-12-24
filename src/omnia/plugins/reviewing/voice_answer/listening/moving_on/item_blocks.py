@@ -1,12 +1,16 @@
-"""The note's item fields folded on the back while it waits for an item (:class:`ItemBlocks`,
+"""The note's item fields folded on the back while it asks for an item (:class:`ItemBlocks`,
 pure).
 
 "Hide them until moved on" (``done_hide_items``, on the row of "Fields whose items move on"):
-while the back listens for an item (or waits for one typed), each block the card template marks
-``data-omnia-field="<field>"`` for a field the note has items in folds into a small "Show
-<field>" button, styled like the AnkiVocabulary card's Note button; a click shows that block.
-A right item, the answer given after "Tries at most", or leaving the card shows them all again.
-A template with no marked block shows everything, as before. The snippets are
+the fold opens with the items step itself, in the same step as its bar (the typing bar, or
+listening for an item), never at the flip: while the verdict, its clip, the card's own audio
+and Say it again still run, everything on the back stays in view. Then each block the card
+template marks ``data-omnia-field="<field>"`` for a field the note has items in folds into a
+small "Show <field>" button, styled like the AnkiVocabulary card's Note button; a click shows
+that block. Each new bar of the step folds again, catching up with the page as it is then (a
+block the template moved, copied or redrew), a block shown by a click staying shown. A right
+item, the answer given after "Tries at most", or leaving the card shows them all again. A
+template with no marked block shows everything, as before. The snippets are
 ``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
 
 Pure: no ``aqt``/``anki`` import.
@@ -42,7 +46,8 @@ class ItemBlocks:
 
     def fold(self, done: DoneSetup) -> None:
         """Fold the blocks of ``done``'s item fields, once the back is drawn, when it hides
-        them ("Hide them until moved on") and the note has items."""
+        them ("Hide them until moved on") and the note has items. Called as the items step
+        opens its bar, each time it does: blocks folded already are left as they are."""
         if not (done.hide and done.items and done.item_fields):
             return
         labels = {

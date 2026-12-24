@@ -91,10 +91,16 @@ class _Bridge(FakeBridge):
 class _Rig:
     """The back's listener on a word card "brave" whose note type lists its Synonyms and
     Antonyms, "Say a word to move on" on, the items typed (``keyboard``) on this computer;
-    ``first`` is what its first spoken answer heard (None: not answered by voice)."""
+    ``first`` is what its first spoken answer heard (None: not answered by voice); ``hide``:
+    the note type ticks "Hide them until moved on"."""
 
     def __init__(
-        self, *, keyboard: bool = True, first: Optional[str] = None, **values: Any
+        self,
+        *,
+        keyboard: bool = True,
+        first: Optional[str] = None,
+        hide: bool = False,
+        **values: Any,
     ) -> None:
         values = {"done_enabled": True, **values}
         settings = VoiceAnswerSettings(**values)
@@ -110,7 +116,8 @@ class _Rig:
         )
         self.recorder = FakeRecorder()
         self.listener = FakeListener()
-        section = scoped_section(note_type={"done_items": _SOURCES}, **values)
+        note_type = {"done_items": _SOURCES, "done_hide_items": hide}
+        section = scoped_section(note_type=note_type, **values)
         reader = CardReader(settings, self.bridge, scoped(section))
         checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
         self.first = None if first is None else _first(checker, first)
@@ -480,3 +487,79 @@ class TestTriesAtTheItems:
             "_omnia_tts_courageous.mp3",
         ]
         assert rig.bridge.default_answers == 1
+
+
+def _fold_steps(rig: _Rig) -> list[str]:
+    """The bar and the items' blocks, as the bridge was told of them, in order."""
+    steps = []
+    for js in rig.bridge.evals:
+        if "omnia-folded-css" in js:
+            steps.append("fold")
+        elif "omnia-folded" in js:
+            steps.append("unfold")
+        elif _SHOW in js and "omnia-typed" in js:
+            steps.append("bar")
+    return steps
+
+
+class TestHidingTheItems:
+    """ "Hide them until moved on" typed: the items' blocks fold (their "Show <field>" buttons
+    drawn) right with the typing bar, never at the flip nor while the card's audio, a prompt
+    or Say it again still run; a right item, the answer given or leaving shows them again.
+    """
+
+    def test_they_fold_with_the_bar_not_at_the_flip(self):
+        rig = _Rig(hide=True, done_aloud=True)
+        rig.gate.quiet = False  # the back plays its audio
+        rig.show_answer()
+        assert _fold_steps(rig) == []
+        rig.gate.audio_ends()
+        assert _fold_steps(rig) == []  # the prompt is still to be said
+
+        rig.run()
+
+        assert rig.done.phase == TYPING and _fold_steps(rig) == ["bar", "fold"]
+
+    def test_never_while_saying_it_again(self):
+        rig = _Rig(
+            hide=True,
+            first="timid",
+            say_again_when_wrong=True,
+            say_again_overlap=False,
+        )
+        rig.show_answer()
+        rig.run()
+
+        assert rig.done.phase == LISTENING and _fold_steps(rig) == []
+
+    def test_a_right_item_shows_them_again(self):
+        rig = _Rig(hide=True)
+        rig.show_answer()
+        rig.run()
+        rig.done.typed("timid")
+        rig.run()
+        # Each bar of the step folds with it (a block folded already is left as it is).
+        assert _fold_steps(rig) == ["bar", "fold", "bar", "fold"]
+
+        rig.done.typed("cowardly")
+
+        assert _fold_steps(rig)[-1] == "unfold" and rig.bridge.default_answers == 0
+
+    def test_the_answer_given_after_the_tries_shows_them_again(self):
+        rig = _Rig(hide=True, done_tries=1)
+        rig.show_answer()
+        rig.run()
+
+        rig.done.typed("timid")
+
+        assert _fold_steps(rig) == ["bar", "fold", "unfold"]
+
+    def test_leaving_the_card_shows_them_again(self):
+        rig = _Rig(hide=True)
+        rig.show_answer()
+        rig.run()
+
+        rig.done.cancel()
+
+        assert _fold_steps(rig) == ["bar", "fold", "unfold"]
+        assert rig.bar_removed()

@@ -99,10 +99,12 @@ keys are held, so Space, Enter and the digits never answer the card; Esc in the 
 back, and the bar goes (keys released) whenever the back stops waiting for an item. Saying it
 again stays spoken.
 
-**Hiding the items** ("Hide them until moved on"): while the back waits for an item, the
-note's item fields' blocks the card template marks fold into "Show <field>" buttons
-(:class:`~.item_blocks.ItemBlocks`); moving on (a right item, the answer given) or leaving the
-card shows them again.
+**Hiding the items** ("Hide them until moved on"): the note's item fields' blocks the card
+template marks fold into "Show <field>" buttons (:class:`~.item_blocks.ItemBlocks`) in the same
+step as the items step's bar opens (listening for an item, or the typing bar), each time it
+does; never at the flip, nor while the verdict, the card's audio (unless the items listen over
+it) or Say it again still run. Moving on (a right item, the answer given) or leaving the card
+shows them again.
 
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
@@ -341,8 +343,6 @@ class BackListener:
         self._misses = 0
         plan = self._reader.ready(card)
         action = self._reader.action
-        if action == DONE:
-            self._blocks.fold(self._reader.done)
         self._moving_on = action == MOVE_ON
         self._started = action in (MOVE_ON, SAY_AGAIN) or (
             action == DONE and plan.done.hands_free
@@ -641,6 +641,7 @@ class BackListener:
             self._failed(error)
             return
         self._phase = LISTENING
+        self._fold_items()  # with the listening it opens, never before
         if cue.asking and not self._over_audio():
             # Listened for what the prompt asks (asked or skipped by a press): never again here.
             self._asked_on = self._card_id
@@ -663,7 +664,15 @@ class BackListener:
         label, title = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
         self._bar_up = True
         self._bridge.eval(TypingBar.show_js(label, title))
+        self._fold_items()  # with the bar, never before
         self._feedback.push(IDLE, label, title)
+
+    def _fold_items(self) -> None:
+        """The items step opened its bar (listening for an item, or the typing bar): the item
+        fields fold with it ("Hide them until moved on"), never at the flip nor while Say it
+        again runs."""
+        if self._reader.action == DONE:
+            self._blocks.fold(self._reader.done)
 
     def typed(self, text: str) -> dict[str, Any]:
         """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
@@ -903,7 +912,6 @@ class BackListener:
         in Auto; in Manual from the next press).
         """
         self._reader.switch_to_done(word)
-        self._blocks.fold(self._reader.done)
         if not self._reader.done.hands_free:
             self._started = False
             self._reset()

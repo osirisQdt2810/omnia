@@ -271,10 +271,12 @@ HIDE_ITEMS = Field(
     requires="done_items",
     description=Help(
         what=Text(
-            "While the back waits for an item, each listed field's block on the card folds "
-            "into a small “Show <field>” button; click it to see the block.",
-            "Khi mặt sau chờ một mục, khối của mỗi field đã liệt kê trên thẻ thu lại thành "
-            "một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
+            "As soon as the back asks for an item (listening starts or the typing bar opens, "
+            "after the verdict, the card's audio and Say it again), each listed field's block "
+            "on the card folds into a small “Show <field>” button; click it to see the block.",
+            "Ngay khi mặt sau hỏi một mục (bắt đầu nghe hoặc thanh gõ mở ra, sau lời nhận "
+            "xét, audio của thẻ và Hãy nói lại), khối của mỗi field đã liệt kê trên thẻ thu "
+            "lại thành một nút nhỏ “Hiện <field>”; bấm vào để xem khối đó.",
         ),
         why=Text(
             "Recall the items yourself instead of reading them off the card.",

@@ -1,6 +1,7 @@
-"""The note's item fields folded on the back while it waits for an item ("Hide them until
+"""The note's item fields folded on the back while it asks for an item ("Hide them until
 moved on"): when it folds (pure), and its script in a page (node): each marked block of a listed
-field becomes a "Show <field>" button until clicked or shown again, a template with no marked
+field becomes a "Show <field>" button until clicked or shown again, each fold catches up with
+the page as the template left it (a block moved, copied or redrawn), a template with no marked
 block is left alone."""
 
 from __future__ import annotations
@@ -43,6 +44,15 @@ class TestWhenItFolds:
         blocks.unfold()
 
         assert ran == []
+
+    def test_each_bar_of_the_items_step_folds_again(self):
+        ran: list[str] = []
+        blocks = ItemBlocks(ran.append)
+
+        blocks.fold(_done())
+        blocks.fold(_done())
+
+        assert len(ran) == 2 and all("omnia-folded-css" in js for js in ran)
 
     def test_shown_again_once_and_only_after_a_fold(self):
         ran: list[str] = []
@@ -140,3 +150,118 @@ class TestTheBlocksInAPage:
         )
 
         assert out == [0, 0]
+
+
+#: The AnkiVocabulary word2mean back as its own script leaves it: the Synonyms box in the left
+#: cell, its list turned into a table; the Antonyms box in the right cell.
+_TEMPLATE = """
+var qa = make(document.body, "div", {id: "qa"});
+var grid = make(qa, "div", {class: "topGrid v3"});
+var left = make(make(grid, "div", {class: "sideBlock leftBlock"}), "div", {class: "sideCell synCell"});
+var centre = make(grid, "div", {class: "centerCol"});
+var right = make(make(grid, "div", {class: "sideBlock rightBlock"}), "div", {class: "sideCell antCell"});
+var syn = make(left, "div", {class: "therasus sideBox synSide synExplained", "data-omnia-field": "Synonyms"});
+var list = make(syn, "ul", {});
+make(list, "li", {}, "send (gửi): general word");
+var ant = make(right, "div", {class: "therasus sideBox antSide", "data-omnia-field": "Antonyms"});
+make(make(ant, "ul", {}), "li", {}, "receive (nhận): getting a signal");
+// The template's own script: the list becomes a table, in the same box.
+syn.removeChild(list);
+make(syn, "table", {class: "synTable"});
+function shown(field) {
+  return qa.querySelectorAll("[data-omnia-field]").filter(function (n) {
+    return n.getAttribute("data-omnia-field") === field && !n.hasAttribute("data-omnia-folded");
+  }).length;
+}
+function buttons() {
+  return qa.querySelectorAll(".omnia-folded-show").map(function (b) { return b.textContent; });
+}
+function before(node) {
+  var kids = node.parentNode.children;
+  return kids[kids.indexOf(node) - 1] || null;
+}
+"""
+
+
+class TestTheTemplatesBlocks:
+    def test_the_restructured_template_folds_both_boxes(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            "out.push([shown('Synonyms'), shown('Antonyms'), buttons(),"
+            " before(syn).className, before(ant).className]);",
+        )
+
+        assert out == [
+            0,
+            0,
+            ["Show Synonyms", "Show Antonyms"],
+            "omnia-folded-show",
+            "omnia-folded-show",
+        ]
+
+    def test_a_box_moved_after_the_fold_keeps_its_button_beside_it(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            "centre.appendChild(syn);",  # the template moves the Synonyms box
+            _fold_js(),  # the items step's next bar
+            "out.push([shown('Synonyms'), buttons().length,"
+            " before(syn).className, left.children.length]);",
+        )
+
+        assert out == [0, 2, "omnia-folded-show", 0]
+
+    def test_a_copy_of_a_box_folds_too(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            # Drawn by the template before the items step: a second Synonyms box below.
+            "var copy = make(centre, 'div', {class: 'therasus sideBox synSide',"
+            " 'data-omnia-field': 'Synonyms'});",
+            _fold_js(),
+            "out.push([shown('Synonyms'), buttons(), before(copy).className]);",
+        )
+
+        assert out == [
+            0,
+            ["Show Synonyms", "Show Synonyms", "Show Antonyms"],
+            "omnia-folded-show",
+        ]
+
+    def test_a_box_redrawn_after_the_fold_folds_at_the_next_bar(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            # The template redraws the Synonyms box: the old one (and its button's block) goes.
+            "left.removeChild(syn);"
+            " var redrawn = make(left, 'div', {class: 'therasus sideBox synSide',"
+            " 'data-omnia-field': 'Synonyms'});",
+            _fold_js(),
+            "out.push([shown('Synonyms'), buttons(), before(redrawn).className,"
+            " left.children.length]);",
+        )
+
+        assert out == [0, ["Show Synonyms", "Show Antonyms"], "omnia-folded-show", 2]
+
+    def test_a_box_clicked_open_stays_open_at_the_next_bar(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            "fire(before(syn), 'click');",
+            _fold_js(),
+            "out.push([shown('Synonyms'), shown('Antonyms'), buttons()]);",
+        )
+
+        assert out == [1, 0, ["Show Antonyms"]]
+
+    def test_shown_again_every_box_is_back_and_no_button_is_left(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            "fire(before(syn), 'click');",
+            _unfold_js(),
+            "out.push([shown('Synonyms'), shown('Antonyms'), buttons(),"
+            " qa.querySelectorAll('[data-omnia-shown]').length]);",
+        )
+
+        assert out == [1, 1, [], 0]
