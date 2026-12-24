@@ -360,6 +360,7 @@ html, body { height: 100%; }
 }
 .as-ask-field { display: flex; flex-direction: column; gap: var(--s1); }
 .as-ask-field--row { flex-direction: row; align-items: center; justify-content: space-between; }
+.as-ask-needed { margin: 0; font-size: var(--t-help); color: var(--danger); }
 .as-ask-label { font-size: var(--t-help); font-weight: 600; color: var(--fg-muted); }
 .as-ask-input, .as-ask-select {
   width: 100%; padding: 6px 9px; font: inherit; color: var(--fg); background: var(--control-bg);

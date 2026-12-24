@@ -41,6 +41,13 @@ class FakeSession:
     def replies(self) -> tuple[AssistantReply, ...]:
         return tuple(self.kept)
 
+    @property
+    def has_context(self) -> bool:
+        return any(
+            reply.kind is not ReplyKind.CANCELLED and not reply.kind.refused
+            for reply in self.kept
+        )
+
     def attach(self, listener: Any) -> None:
         self.listener = listener
 

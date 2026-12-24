@@ -2,7 +2,7 @@
 
 The view opens from the ⚡ in the pane's header (``web/03-quick-asks.js``) and saves as it changes:
 ``quick-asks`` answers what is stored with the collection's note types (their fields to insert,
-their cards to offer an ask on), ``save-quick-asks`` stores the whole list
+their cards to offer an ask on), ``save-quick-asks`` stores the list, and the ids deleted from it
 (:class:`~omnia.core.intelligence.assistant.answering.quick_asks.QuickAskBook` merges it),
 ``card-button`` the panel's switch, and ``ask-shortcut`` records a key in Anki's own dialog, whose
 answer is pushed back (``askShortcut``): a page cannot record one itself (ADR-042).
@@ -78,12 +78,15 @@ class QuickAskEditor:
         }
 
     def save(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Store the list as posted; answer with the ids it is stored under, in order."""
+        """Store the list as posted, less the ids in ``deleted``."""
         posted = data.get("asks")
         if not isinstance(posted, list):
             return {"error": t("Nothing to save.", "Không có gì để lưu.")}
         rows = [row for row in posted[: self.MOST] if isinstance(row, dict)]
-        return {"ids": [ask.id for ask in self._book.save(rows)]}
+        deleted = data.get("deleted")
+        ids = deleted if isinstance(deleted, list) else []
+        self._book.save(rows, {ask_id for ask_id in ids if isinstance(ask_id, str)})
+        return {"ok": True}
 
     def set_button(self, data: dict[str, Any]) -> None:
         """The panel's button in the bottom bar, on or off."""

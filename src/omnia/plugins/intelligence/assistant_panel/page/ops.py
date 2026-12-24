@@ -32,7 +32,6 @@ class PanelOps:
         conversation: What they act on.
         settings: The Assistant's settings (the panel's width).
         writer: Saves an answer in a field.
-        note: The id of the note on screen (0: none).
         view: Where a save says how it went.
         from_reviewer: Whether a message's context is the reviewer on screen or its bar.
         windows: Opens a guide, the quick asks' editor and the AI settings.
@@ -44,7 +43,6 @@ class PanelOps:
         settings: AssistantSettings,
         *,
         writer: AnswerWriter,
-        note: Callable[[], int],
         view: PanelView,
         from_reviewer: Callable[[Any], bool],
         windows: PanelWindows,
@@ -52,7 +50,6 @@ class PanelOps:
         self._conversation = conversation
         self._settings = settings
         self._writer = writer
-        self._note = note
         self._view = view
         self._from_reviewer = from_reviewer
         self._windows = windows
@@ -98,7 +95,7 @@ class PanelOps:
 
     def _save(self, data: dict[str, Any]) -> dict[str, Any]:
         reply = self._conversation.reply(data.get("turn"))
-        field, note_id = str(data.get("field", "")), self._note()
+        field, note_id = str(data.get("field", "")), self._conversation.note_to_save()
         if reply is None or not reply.markdown or not field or not note_id:
             return {"error": t("Nothing to save.", "Không có gì để lưu.")}
 
@@ -109,7 +106,7 @@ class PanelOps:
         self._writer.save(
             note_id,
             field,
-            FieldHtml.of(reply.markdown),
+            FieldHtml.of(reply.markdown, {c.marker for c in reply.citations}),
             data.get("mode") == "replace",
             done,
         )

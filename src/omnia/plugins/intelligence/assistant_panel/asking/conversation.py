@@ -8,8 +8,10 @@ out of the newest 50. What is added here:
 * **a quick ask, or typed words**, become a question about the card as it stands now
   (:class:`~omnia.core.intelligence.assistant.collection.CardQuestion`), answered in the interface
   language unless the question asks for another;
-* **the first question about a card** is looked up among the answers kept on this computer before
-  a model is asked, and kept after;
+* **the first question about a card** (one no earlier answer is read with) is looked up among the
+  answers kept on this computer before a model is asked, and kept after, when it says only what
+  the model knows of the card and the language: an answer about the learner's reviews or their
+  settings is out of date by the next one;
 * **the reading hold**: from the panel opening until it closes, nothing else moves the card
   (``ctx.reading``);
 * **the card**: turning it over, or drawing it again, changes nothing; another card, or leaving
@@ -113,8 +115,12 @@ class CardConversation:
         self._is_open = False
         # The card the conversation is about (None: none yet).
         self._card_id: Optional[int] = None
+        # Its note: the one an answer may be saved into.
+        self._note_id = 0
         # What the answer on its way is kept under ("": it is not kept).
         self._key = ""
+        # The note the answer on its way is about.
+        self._asked_note = 0
 
     @property
     def is_open(self) -> bool:
@@ -155,7 +161,7 @@ class CardConversation:
             self._mic = self._build_mic(self._session, self._surface.call)
         if card.card_id != self._card_id:
             self._session.new_conversation()
-            self._card_id = card.card_id
+            self._card_id, self._note_id = card.card_id, card.note_id
         self._is_open = True
         self._reading.hold(OWNER, card.card_id)
         self._surface.open(
@@ -180,8 +186,8 @@ class CardConversation:
         # Last: what moves the card by itself starts again on a page the panel has left.
         self._reading.release(OWNER)
 
-    def on_question(self, card: Any) -> None:
-        """A question was shown: another card ends the conversation, the same one does not."""
+    def on_card(self, card: Any) -> None:
+        """A side of ``card`` was shown: another card ends the conversation, the same one does not."""
         if self._card_id is not None and getattr(card, "id", None) != self._card_id:
             self._forget()
 
@@ -205,7 +211,7 @@ class CardConversation:
 
     def _forget(self) -> None:
         self.close()
-        self._card_id = None
+        self._card_id, self._note_id = None, 0
 
     def _asks(self, card: CardOnScreen) -> list[dict[str, Any]]:
         """The chips of ``card``: every quick ask offered on it, and why one cannot be asked."""
@@ -272,10 +278,19 @@ class CardConversation:
         self._hold_keys(inside and self._is_open)
 
     def reply(self, turn: Any) -> Optional[AssistantReply]:
-        """The conversation's answer number ``turn``, or None."""
-        replies = self._session.replies if self._session is not None else ()
+        """The conversation's answer number ``turn``; None when there is none, or the panel is
+        closed."""
+        replies = self._session.replies if self._is_open else ()
         whole = isinstance(turn, int) and not isinstance(turn, bool)
         return replies[turn] if whole and 0 <= turn < len(replies) else None
+
+    def note_to_save(self) -> int:
+        """The note an answer may be saved into: the conversation's, while its card is still the
+        one on screen (0: none, a late press must not write into another card's note).
+        """
+        card = self._read(self._card()) if self._is_open else None
+        same = card is not None and card.note_id == self._note_id
+        return self._note_id if same else 0
 
     def cites(self, path: str, section: int) -> bool:
         """Whether one of the conversation's answers cites that section of that guide."""
@@ -302,14 +317,14 @@ class CardConversation:
             }
         if again:
             self._session.new_conversation()
-        first = not self._session.replies
+        first = not self._session.has_context
         key = RememberedAnswers.key(question, self._language()) if first else ""
         kept = self._remembered.get(key) if key and not again else None
         if kept is not None:
             self._session.recall(shown, kept, sent=question.prompt())
             return {
                 "reply": self._draw(kept),
-                "turn": 0,
+                "turn": len(self._session.replies) - 1,
                 "remembered": True,
                 "question": shown,
             }
@@ -317,6 +332,7 @@ class CardConversation:
         if "error" in started:
             return dict(started)
         self._key = key
+        self._asked_note = question.card.note_id
         if question.card.shortened:
             started["note"] = t(
                 "This note is long: only its first part is sent.",
@@ -324,12 +340,27 @@ class CardConversation:
             )
         return dict(started)
 
+    @staticmethod
+    def _keeps(reply: AssistantReply, note_id: int) -> bool:
+        """Whether ``reply`` is as true days later: the model's own knowledge, made from the
+        card's note alone. One a tool looked something up for may state a card's schedule.
+        """
+        return (
+            reply.kind is ReplyKind.ANSWER
+            and reply.own_knowledge
+            and not reply.steps
+            and all(
+                c.ref.kind == "note" and c.ref.path == str(note_id)
+                for c in reply.citations
+            )
+        )
+
     def _on_event(self, method: str, payload: dict[str, Any]) -> None:
         """An event of the session: the answer as it comes, and kept once it is whole."""
         if method == "final":
             replies = self._session.replies
             key, self._key = self._key, ""
-            if key and replies and replies[-1].kind is ReplyKind.ANSWER:
+            if key and replies and self._keeps(replies[-1], self._asked_note):
                 self._remembered.put(key, replies[-1])
             payload = {**payload, "turn": len(replies) - 1}
         if self._is_open:

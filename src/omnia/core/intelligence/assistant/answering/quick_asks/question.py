@@ -41,7 +41,8 @@ class AskScope:
 
     Attributes:
         note_type_id: The note type's id, as text (it survives a rename).
-        name: The note type's name when it was chosen: matched when the id is unknown here.
+        name: The note type's name when it was chosen. Matched only when there is no id: a
+            sample installed again gives its asks the new id (:meth:`~.book.QuickAskBook.rebind`).
         card: The card template's name (``""``: every card of the note type).
     """
 
@@ -146,10 +147,11 @@ class QuickAsk:
     def to_value(self) -> dict[str, Any]:
         """As stored (a name that is a pair, as both its halves)."""
         name = self.name
-        paired = isinstance(name, Text) and name.vi and name.vi != str(name)
+        vi = name.vi if isinstance(name, Text) else ""
+        paired = vi and vi != str(name)
         return {
             "id": self.id,
-            "name": {"en": str(name), "vi": name.vi} if paired else str(name),
+            "name": {"en": str(name), "vi": vi} if paired else str(name),
             "text": self.text,
             "shortcut": self.shortcut,
             "where": [scope.to_value() for scope in self.where],

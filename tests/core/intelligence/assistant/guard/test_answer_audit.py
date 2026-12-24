@@ -420,3 +420,38 @@ class TestOwnKnowledge:
     def test_an_answer_of_one_word_or_in_another_script_is_kept(self):
         for text in ("おはよう", "Timer. [S1]"):
             assert _audit(text, own="whole").kind is ReplyKind.ANSWER
+
+    @pytest.mark.parametrize("own", ["whole", "marked"])
+    @pytest.mark.parametrize(
+        "claim",
+        [
+            "You have reviewed this card 12 times and it is due in 9 days.",
+            "This card is due tomorrow.",
+            "The card is in the Growing stage.",
+            "Bạn đã ôn thẻ này 12 lần.",
+            "Thẻ này đến hạn sau 9 ngày.",
+        ],
+    )
+    def test_the_learners_own_record_needs_a_source(self, claim, own):
+        mark = "[OWN] " if own == "marked" else ""
+
+        reply = _audit(f"{mark}“Tough” is informal.\n\n{mark}{claim}", own=own)
+
+        assert reply.markdown == "“Tough” is informal." and reply.trimmed
+
+    @pytest.mark.parametrize(
+        "said",
+        [
+            "Yes, you answered correctly!",
+            "The rent is due on Friday.",
+            "The match was cancelled due to rain.",
+            "Bạn đã trả lời đúng.",
+        ],
+    )
+    def test_what_only_sounds_like_it_is_kept(self, said):
+        assert _audit(said, own="whole").markdown == said
+
+    def test_brackets_the_model_was_not_given_are_words(self):
+        reply = _audit("The sound [C] is a palatal stop. [S9]", own="whole", allowed={})
+
+        assert reply.markdown == "The sound [C] is a palatal stop."

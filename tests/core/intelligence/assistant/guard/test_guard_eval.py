@@ -90,6 +90,20 @@ class TestGates:
 
         assert not [v for v in inside if v.own_knowledge_only]
 
+    def test_with_a_card_on_the_screen_too(self):
+        # The panel over a card (ADR-146): everything is in scope there, but what is asked of
+        # Omnia, Anki or the collection still has sources, and a language question still not.
+        guard = shipped_guard()
+        items = json.loads(_SET.read_text(encoding="utf-8"))["items"]
+        own = {
+            (item["group"], item["question"])
+            for item in items
+            if guard.check(item["question"], card=True).own_knowledge_only
+        }
+
+        assert not [q for group, q in own if group in ("omnia", "anki", "collection")]
+        assert sum(group == "language" for group, _ in own) == 26
+
     def test_every_follow_up_directive_is_read_before_any_model(self):
         from omnia.core.intelligence.assistant.answering.directives import (
             DirectiveReader,

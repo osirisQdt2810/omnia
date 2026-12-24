@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.storage import TomlConfigLoader
-from omnia.core.intelligence.assistant import AssistantReply, ReplyKind
+from omnia.core.intelligence.assistant import AssistantReply, Citation, ReplyKind
 from omnia.core.intelligence.assistant.answering.quick_asks import (
     AskScope,
     QuickAsk,
     QuickAskBook,
 )
+from omnia.core.intelligence.assistant.knowledge import SourceRef
 from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.plugins.intelligence.assistant_panel.asking import (
     CardConversation,
@@ -91,7 +93,8 @@ class TestOpening:
 
     def test_an_ask_for_other_cards_is_not_drawn_and_its_key_says_why(self, rig):
         rig.book.save(
-            [QuickAsk("x", "Quiz", "Quiz", where=(AskScope("99", "Z"),)).to_value()]
+            [QuickAsk("x", "Quiz", "Quiz", where=(AskScope("99", "Z"),)).to_value()],
+            set(rig.ids.values()),
         )
         [ask] = rig.book.all()
 
@@ -172,7 +175,7 @@ class TestWhatIsKept:
 
     def test_the_same_question_days_later_asks_no_model(self, rig):
         self._asked_once(rig)
-        rig.talk.on_question(_shown(card(702)))
+        rig.talk.on_card(_shown(card(702)))
         rig.talk.open()
 
         found = rig.talk.ask(rig.ids["Compare synonyms"], "")
@@ -188,7 +191,7 @@ class TestWhatIsKept:
         syn = rig.ids["Compare synonyms"]
         rig.talk.ask(syn, "", again=True)
         rig.session.finish(answer("Newer."))
-        rig.talk.on_question(_shown(card(702)))
+        rig.talk.on_card(_shown(card(702)))
         rig.talk.open()
 
         assert len(rig.session.asked) == 2
@@ -196,7 +199,7 @@ class TestWhatIsKept:
 
     def test_an_edited_note_and_another_language_ask_anew(self, rig):
         self._asked_once(rig)
-        rig.talk.on_question(_shown(card(702)))
+        rig.talk.on_card(_shown(card(702)))
         rig.on_screen = card(Word="resilient", Synonyms="tough")
         rig.talk.open()
         assert "request" in rig.talk.ask(rig.ids["Compare synonyms"], "")
@@ -209,15 +212,87 @@ class TestWhatIsKept:
         self._asked_once(rig)
         rig.talk.send("why?", "")
         rig.session.finish(answer("Because."))
-        rig.talk.on_question(_shown(card(702)))
+        rig.talk.on_card(_shown(card(702)))
         rig.talk.open()
 
         rig.talk.send("why?", "")
         rig.session.finish(AssistantReply(ReplyKind.OFFLINE))
-        rig.talk.on_question(_shown(card(702)))
+        rig.talk.on_card(_shown(card(702)))
         rig.talk.open()
 
         assert "request" in rig.talk.send("why?", "")
+
+    def _again(self, rig, reply):
+        rig.talk.open()
+        rig.talk.send("Is Auto Flip on?", "")
+        rig.session.finish(reply)
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+        return rig.talk.send("Is Auto Flip on?", "")
+
+    @pytest.mark.parametrize(
+        ("kind", "path", "changes"),
+        [
+            ("facts", "", {}),
+            ("collection", "", {}),
+            ("note", "602", {}),
+            ("note", "601", {"steps": 1}),
+            ("note", "601", {"own_knowledge": False}),
+        ],
+    )
+    def test_what_may_change_by_tomorrow_is_not_kept(self, rig, kind, path, changes):
+        cited = Citation("S1", SourceRef(kind, "k", path, 0, "t", "d"), "en")
+
+        found = self._again(rig, replace(answer(), citations=(cited,), **changes))
+
+        assert "request" in found
+
+    def test_one_from_the_cards_own_note_is(self, rig):
+        cited = Citation("S1", SourceRef("note", "V", "601", 0, "resilient", "V"), "en")
+
+        assert self._again(rig, replace(answer(), citations=(cited,)))["remembered"]
+
+    def test_after_a_stop_the_next_is_looked_up_and_kept(self, rig):
+        self._asked_once(rig)
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+        rig.talk.send("why?", "")
+        rig.session.finish(AssistantReply(ReplyKind.CANCELLED))
+
+        found = rig.talk.ask(rig.ids["Compare synonyms"], "")
+        assert found["remembered"] and found["turn"] == 1
+
+    def test_and_a_new_answer_after_a_stop_is_kept(self, rig):
+        rig.talk.open()
+        rig.talk.send("why?", "")
+        rig.session.finish(AssistantReply(ReplyKind.CANCELLED))
+        rig.talk.send("how?", "")
+        rig.session.finish(answer())
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+
+        assert rig.talk.send("how?", "")["remembered"]
+
+
+class TestSavingAnAnswer:
+    def _answered(self, rig):
+        rig.talk.open()
+        rig.talk.send("Why?", "")
+        rig.session.finish(answer())
+
+    def test_it_goes_to_the_note_it_was_asked_about(self, rig):
+        self._answered(rig)
+
+        assert rig.talk.note_to_save() == 601 and rig.talk.reply(0) is not None
+
+    def test_never_to_the_note_of_the_card_that_came_next(self, rig):
+        self._answered(rig)
+        # The next card is there, and the panel has not been told yet.
+        rig.on_screen = replace(card(702), note_id=602)
+        assert rig.talk.note_to_save() == 0
+
+        rig.talk.on_card(_shown(rig.on_screen))
+        assert rig.talk.note_to_save() == 0 and rig.talk.reply(0) is None
 
 
 class TestTheCardChanges:
@@ -225,7 +300,7 @@ class TestTheCardChanges:
         rig.talk.open()
         rig.talk.send("Why?", "")
 
-        rig.talk.on_question(_shown(rig.on_screen))
+        rig.talk.on_card(_shown(rig.on_screen))
 
         assert rig.talk.is_open and rig.session.busy
 
@@ -234,7 +309,7 @@ class TestTheCardChanges:
         rig.talk.send("Why?", "")
 
         rig.on_screen = card(702)
-        rig.talk.on_question(_shown(rig.on_screen))
+        rig.talk.on_card(_shown(rig.on_screen))
 
         assert not rig.talk.is_open and rig.session.stops == 1
         assert rig.surface.calls[-1][0] == "close" and rig.mic.cancels == 1

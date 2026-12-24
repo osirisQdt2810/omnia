@@ -183,6 +183,33 @@ def focus_reviewer_card() -> None:
         focus()
 
 
+def pause_auto_advance() -> bool:
+    """Stop Anki's own Auto Advance on the card on screen; return whether it was running.
+
+    :func:`resume_auto_advance` starts it again, the side on screen timed anew. False on an Anki
+    without one.
+    """
+    reviewer: Any = getattr(anki_compat.main_window(), "reviewer", None)
+    if not getattr(reviewer, "auto_advance_enabled", False):
+        return False
+    reviewer.auto_advance_enabled = False
+    clear = getattr(reviewer, "_clear_auto_advance_timers", None)
+    if callable(clear):  # else its timer finds the switch off, and does nothing
+        clear()
+    return True
+
+
+def resume_auto_advance() -> None:
+    """Start Anki's Auto Advance again after :func:`pause_auto_advance`."""
+    reviewer: Any = getattr(anki_compat.main_window(), "reviewer", None)
+    if getattr(reviewer, "card", None) is None:
+        return
+    reviewer.auto_advance_enabled = True
+    start = getattr(reviewer, "auto_advance_if_enabled", None)
+    if callable(start):
+        start()
+
+
 def card_web_eval(context: Any, js: str) -> None:
     """Evaluate ``js`` in the page a card's ``pycmd`` came from; in the reviewer's once that
     page is gone.

@@ -79,7 +79,9 @@ def library(repo, col, tmp_path):
         NoteTypeEntryLink(repo, "memory_stage"),
         {s: NoteTypeScopeLink(repo, s, note_type_id) for s in PRESET_KEYS},
         UserToolFolder(tmp_path / "tools"),
-        QuickAskLink(repo, note_type_id),
+        QuickAskLink(
+            repo, note_type_id, lambda found: found == str(note_type_id("Vocab"))
+        ),
     )
 
 
@@ -204,8 +206,21 @@ class TestTheQuickAsksOfASample:
         self, library, col, repo
     ):
         _install(library, col)
-        QuickAskBook(repo).save([])
+        QuickAskBook(repo).save([], {"vocab.quiz"})
 
         report = _install(library, col, InstallMode.UPDATE)
 
         assert QuickAskBook(repo).all() == [] and report.quick_asks_added == 0
+
+    def test_installed_again_with_a_new_id_they_follow_it(self, library, col, repo):
+        _install(library, col)
+        [ask] = QuickAskBook(repo).all()
+        gone = {
+            **ask.to_value(),
+            "where": [AskScope("1", "Vocab", "Recall").to_value()],
+        }
+        repo.update_section("assistant", {"quick_asks": [gone]})
+
+        _install(library, col, InstallMode.UPDATE)
+
+        assert QuickAskBook(repo).all() == [ask]

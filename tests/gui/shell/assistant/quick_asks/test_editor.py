@@ -31,14 +31,19 @@ class TestTheList:
         _repo, editor, _pushed = rig
         scope = {"note_type_id": "17", "name": "V", "card": ""}
 
-        saved = editor.save(
+        editor.save(
             {"asks": [{"id": "", "name": "Why", "text": "Why?", "where": [scope]}, 3]}
         )
 
         payload = editor.payload({})
         assert payload["noteTypes"] == _TYPES and payload["button"] is True
         [row] = payload["asks"]
-        assert [row["id"]] == saved["ids"] and row["where"] == [scope]
+        assert row["id"].startswith("my-") and row["where"] == [scope]
+
+        editor.save({"asks": []})
+        assert len(editor.payload({})["asks"]) == 1
+        editor.save({"asks": [], "deleted": [row["id"], 3]})
+        assert editor.payload({})["asks"] == []
 
     def test_a_post_with_no_list_changes_nothing(self, rig):
         assert "error" in rig[1].save({"asks": "x"})

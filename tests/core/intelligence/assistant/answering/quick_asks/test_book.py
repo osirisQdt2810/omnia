@@ -45,7 +45,7 @@ class TestShipped:
     def test_one_deleted_or_rewritten_stays_so_and_a_new_one_is_added(self, repo):
         book = QuickAskBook(repo)
         book.add_shipped("sample", _SHIPPED, "17", "V")
-        book.save([_post(book.all()[0], text="Mine")])
+        book.save([_post(book.all()[0], text="Mine")], {"sample.quiz"})
 
         new = QuickAsk("new", "New", "New?")
         assert book.add_shipped("sample", (*_SHIPPED, new), "17", "V") == 1
@@ -95,3 +95,50 @@ class TestSaving:
 
     def test_one_with_no_question_is_not_kept(self, repo):
         assert QuickAskBook(repo).save([{"id": "", "name": "x", "text": " "}]) == []
+
+    def test_an_emptied_question_keeps_the_stored_one(self, repo):
+        book = QuickAskBook(repo)
+        book.add_shipped("sample", _SHIPPED, "17", "V")
+
+        book.save(
+            [_post(book.all()[0], text="  ", shortcut="F9"), _post(book.all()[1])]
+        )
+
+        assert (book.all()[0].text, book.all()[0].shortcut) == ("{{Synonyms}}?", "F9")
+
+    def test_only_a_named_ask_is_deleted_whatever_an_old_list_leaves_out(self, repo):
+        book = QuickAskBook(repo)
+        book.add_shipped("sample", _SHIPPED[:1], "17", "V")
+        old = [_post(ask) for ask in book.all()]
+        book.add_shipped("sample", _SHIPPED, "17", "V")
+
+        book.save(old)
+        assert [ask.id for ask in book.all()] == ["sample.syn", "sample.quiz"]
+
+        book.save([], {"sample.syn"})
+        assert [ask.id for ask in book.all()] == ["sample.quiz"]
+
+
+class TestANoteTypeInstalledAgain:
+    def _rebind(self, book, **changes):
+        call = {"sample": "sample", "note_type_id": "18", "name": "V"}
+        return book.rebind(**{**call, **changes}, exists=lambda found: found == "20")
+
+    def test_the_asks_of_the_one_that_is_gone_move_to_it(self, repo):
+        book = QuickAskBook(repo)
+        book.add_shipped("sample", _SHIPPED, "17", "Old name")
+        mine = AskScope("17", "V", "c")
+        book.save([QuickAsk("mine", "Mine", "Why?", where=(mine,)).to_value()])
+
+        assert self._rebind(book) == 3
+
+        where = {ask.id: ask.where for ask in book.all()}
+        assert where["sample.syn"] == (AskScope("18", "V"),)
+        assert where["sample.quiz"] == where["mine"] == (AskScope("18", "V", "c"),)
+
+    def test_a_note_type_still_there_or_another_ones_is_left_alone(self, repo):
+        book = QuickAskBook(repo)
+        there, other = AskScope("20", "V"), AskScope("17", "Other")
+        book.save([QuickAsk("mine", "Mine", "Why?", where=(there, other)).to_value()])
+
+        assert self._rebind(book) == 0 and book.all()[0].where == (there, other)

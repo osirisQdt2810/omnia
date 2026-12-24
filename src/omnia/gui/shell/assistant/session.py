@@ -327,6 +327,12 @@ class AssistantSession:
         """The open conversation's replies, oldest first."""
         return tuple(turn.reply for turn in self._open.turns)
 
+    @property
+    def has_context(self) -> bool:
+        """Whether the next question is read with an earlier one (a stopped or refused answer
+        leaves nothing to read)."""
+        return bool(self._open.history())
+
     def recall(self, question: str, reply: AssistantReply, *, sent: str = "") -> None:
         """Put an answer kept from before in the open conversation, as if just answered (no
         model is asked), so a follow-up is read with it."""

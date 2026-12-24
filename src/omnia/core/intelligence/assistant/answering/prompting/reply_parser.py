@@ -18,7 +18,9 @@ Pure: stdlib only.
 from __future__ import annotations
 
 import re
+from collections.abc import Container
 from dataclasses import dataclass
+from typing import Optional
 
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
 NO_ANSWER = "NO_ANSWER"
@@ -132,14 +134,27 @@ class ReplyParser:
         return tuple(found)
 
     @staticmethod
-    def rewrite_markers(text: str, keep: set[str]) -> str:
-        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only."""
+    def rewrite_markers(
+        text: str, keep: set[str], issued: Optional[Container[str]] = None
+    ) -> str:
+        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only.
+
+        Args:
+            text: Markdown as the model wrote it.
+            keep: The markers that stay.
+            issued: The markers the model was given: a ``[C]`` or ``[F]`` it was not given is
+                text (a sound, a note), and stays as written. None: every marker is one.
+        """
 
         def one(match: re.Match[str]) -> str:
             markers = re.split(r"\s*[,;]\s*", match.group(1))
-            return "".join(f"[{m}]" for m in markers if m in keep)
+            if issued is not None and not any(
+                m in issued or m.startswith("S") for m in markers
+            ):
+                return match.group(0)
+            return _spaced("".join(f"[{m}]" for m in markers if m in keep))
 
-        return re.sub(r" ?" + _MARKERS.pattern, lambda m: _spaced(one(m)), text)
+        return re.sub(r" ?" + _MARKERS.pattern, one, text)
 
 
 def _spaced(markers: str) -> str:

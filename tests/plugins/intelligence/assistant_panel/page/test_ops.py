@@ -18,10 +18,12 @@ _REVIEWER = object()
 @pytest.fixture
 def rig():
     calls: list = []
+    note = [601]
     talk = SimpleNamespace(
         ask=lambda *args: calls.append(("ask", *args)) or {"request": 1},
         send=lambda *args: calls.append(("send", *args)) or {"request": 2},
         reply=lambda turn: answer("**Hi**") if turn == 0 else None,
+        note_to_save=lambda: note[0],
         cites=lambda path, section: (path, section) == ("auto-flip/README.md", 1),
         focus=lambda inside: calls.append(("focus", inside)),
         **{
@@ -42,12 +44,11 @@ def rig():
         talk,
         settings,
         writer=writer,
-        note=lambda: 601,
         view=surface,
         from_reviewer=lambda context: context is _REVIEWER,
         windows=windows,
     ).handlers()
-    return SimpleNamespace(ops=ops, calls=calls, surface=surface)
+    return SimpleNamespace(ops=ops, calls=calls, note=note, surface=surface)
 
 
 class TestOps:
@@ -81,6 +82,8 @@ class TestOps:
             ("status", {"text": "Saved to Notes.", "error": False})
         ]
         assert "error" in rig.ops["save"]({**data, "turn": 7}, _REVIEWER)
+        rig.note[0] = 0
+        assert "error" in rig.ops["save"](data, _REVIEWER) and len(rig.calls) == 1
 
     def test_only_a_cited_guide_opens(self, rig):
         ref = {"path": "auto-flip/README.md", "section": 1}

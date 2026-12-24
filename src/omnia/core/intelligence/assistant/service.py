@@ -506,8 +506,10 @@ class AssistantService:
         would not call the model)."""
         if request.verdict.card:
             # What was asked is the prompt with the card's fields in it: never the guard's to
-            # read. Guides are looked up again only when the answer had cited one.
-            own = all(source.startswith("note:") for source in asked.sources)
+            # read. Sources are looked up again when the answer had needed one.
+            own = asked.own_knowledge and all(
+                source.startswith("note:") for source in asked.sources
+            )
             verdict = replace(
                 request.verdict,
                 query=asked.question,

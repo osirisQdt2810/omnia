@@ -30,9 +30,12 @@ In order (ADR-047):
 6a. **The model's own knowledge** (ADR-146) survives only where the question lets it in
    (:attr:`~.scope.ScopeVerdict.allows_own_knowledge`: a language, or the card on the screen).
    When nothing in the question points at Omnia or Anki, an uncited paragraph IS that knowledge
-   and is kept; one that cites a source sharing too few of its words only loses its marker, and
+   and is kept, unless it states something of the learner's own record (how often they reviewed
+   the card, when it is due, what state it is in: :meth:`~.support_check.SupportCheck.of_the_learner`),
+   which only a source can say; one that cites a source sharing too few of its words only loses its marker, and
    one with a count its source does not hold is still dropped. When the question touches Omnia
-   or Anki too, only a paragraph marked ``[OWN]`` is kept without a source. The reply then says
+   or Anki too, only a paragraph marked ``[OWN]`` is kept without a source, under the same rule.
+   A ``[C]`` or ``[F]`` the model was not given is text there, not a marker. The reply then says
    so once (``own_knowledge``).
 7. A link that is not one of Anki's manual pages becomes its words: an answer cannot send the
    learner anywhere else.
@@ -54,7 +57,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Mapping, Sequence
 from typing import Optional
 
 from omnia.core.components.logs import get_logger
@@ -185,19 +188,22 @@ class AnswerAuditor:
                     tally.drop("general")
                 continue
             if paragraph.own and not own_only:
-                if verdict.allows_own_knowledge:
-                    kept.append(self._cited(paragraph.text, set()))
-                    own_kept = True
-                else:
+                if not verdict.allows_own_knowledge:
                     tally.drop("own")
+                elif self._support.of_the_learner(paragraph.text):
+                    tally.drop("own_record")
+                else:
+                    kept.append(self._cited(paragraph.text, set(), allowed))
+                    own_kept = True
                 continue
             valid = [m for m in paragraph.markers if m in allowed]
             if own_only:
-                if not ReplyParser.rewrite_markers(paragraph.text, set()).strip():
+                bare = ReplyParser.rewrite_markers(paragraph.text, set(), allowed)
+                if not bare.strip():
                     continue  # markers alone
                 markers = self._cites(paragraph.text, valid, support, verdict, tally)
                 if markers is not None:
-                    kept.append(self._cited(paragraph.text, set(markers)))
+                    kept.append(self._cited(paragraph.text, set(markers), allowed))
                     used.extend(m for m in markers if m not in used)
                     own_kept = own_kept or not markers
                 continue
@@ -259,19 +265,29 @@ class AnswerAuditor:
     ) -> Optional[tuple[str, ...]]:
         """The markers a paragraph keeps in an answer that may be the model's own knowledge
         whole (none: it is the model's own), or None when the paragraph is dropped."""
+        uncited = None if self._support.of_the_learner(text) else ()
         if not valid:
-            return ()
+            if uncited is None:
+                tally.drop("own_record")
+            return uncited
         cited = [source for marker in valid for source in support.get(marker, ())]
         numbers = self._support.unsupported_numbers(text, cited, verdict.query)
         if numbers:
             tally.drop("unsupported_number")
             tally.numbers.extend(numbers)
             return None
-        return tuple(valid) if self._support.supported(text, cited) else ()
+        if self._support.supported(text, cited):
+            return tuple(valid)
+        if uncited is None:
+            tally.drop("own_record")
+        return uncited
 
-    def _cited(self, text: str, markers: set[str]) -> str:
-        """``text`` as it is kept: with only ``markers``, and only the links it may hold."""
-        return self._links(ReplyParser.rewrite_markers(text, markers))
+    def _cited(
+        self, text: str, markers: set[str], issued: Optional[Container[str]] = None
+    ) -> str:
+        """``text`` as it is kept: with only ``markers`` (of ``issued``, when given), and only
+        the links it may hold."""
+        return self._links(ReplyParser.rewrite_markers(text, markers, issued))
 
     def _names_only(
         self,

@@ -50,12 +50,9 @@ class SampleQuickAsks:
         ask_id, name, text = raw.get("id"), raw.get("name"), raw.get("text")
         if not isinstance(ask_id, str) or not cls._ID.match(ask_id):
             raise ManifestError(f"'quick_asks' id {ask_id!r} must be snake_case")
-        halves = (
-            [name.get(k) for k in ("en", "vi")] if isinstance(name, Mapping) else []
-        )
-        if len(halves) != 2 or not all(
-            isinstance(h, str) and h.strip() for h in halves
-        ):
+        names = name if isinstance(name, Mapping) else {}
+        en, vi = (str(names.get(half) or "").strip() for half in ("en", "vi"))
+        if not (en and vi):
             raise ManifestError(f"'quick_asks' {ask_id!r} needs a name in en and vi")
         if (
             not isinstance(text, str)
@@ -70,7 +67,7 @@ class SampleQuickAsks:
             raise ManifestError(f"'quick_asks' {ask_id!r}: 'cards' must be names")
         return QuickAsk(
             ask_id,
-            Text(*halves),  # i18n: keep (the sample's own words)
+            Text(en, vi),  # i18n: keep (the sample's own words)
             text.strip(),
             where=tuple(AskScope("", "", card) for card in cards),
         )

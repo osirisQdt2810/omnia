@@ -3,6 +3,8 @@
    * about the card being reviewed, and above them the button and the key of the panel that asks
    * them. It takes the thread's place while it is open, and saves as it changes
    * (`save-quick-asks`, half a second after the last keystroke; at once for a pick or a move).
+   * An ask is deleted by its × only, by name: one whose question is emptied keeps the one stored
+   * until another is typed.
    * A row is drawn closed (its name and where it is offered) and opens to be edited, one at a
    * time. Its key is recorded by Anki's own dialog, whose answer comes back as `askShortcut`.
    */
@@ -10,24 +12,33 @@
   const asksButton = byId("as-asks-open");
   const asksView = byId("as-asks");
   const mainBox = byId("as-main");
-  const asks = {rows: [], types: [], open: -1, timer: null, shortcut: null};
+  const asks = {rows: [], types: [], deleted: [], open: -1, timer: null, shortcut: null};
+
+  /** @return {string} An id for a new ask: its own from the start, so saving twice is one ask. */
+  function newAskId() {
+    return "my-" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-4);
+  }
+
+  /** @param {!Object} row @return {boolean} Whether it has a question. */
+  function hasQuestion(row) {
+    return !!String(row.text).trim();
+  }
 
   /** Send the whole list now. */
   function saveAsks() {
     window.clearTimeout(asks.timer);
     asks.timer = null;
-    const posted = asks.rows.filter(function (row) { return String(row.text).trim(); });
+    const deleted = asks.deleted.slice();
     send("save-quick-asks", {
-      asks: posted.map(function (row) {
+      deleted: deleted,
+      asks: asks.rows.map(function (row) {
         return {id: row.id, name: row.name || row.text.trim().slice(0, 40), text: row.text,
                 shortcut: row.shortcut.value, where: row.where};
       }),
     }, function (res) {
-      ((res && res.ids) || []).forEach(function (id, index) {
-        if (posted[index]) {
-          posted[index].id = id;
-        }
-      });
+      if (res && !res.error) {
+        asks.deleted = asks.deleted.filter(function (id) { return deleted.indexOf(id) < 0; });
+      }
       byId("as-asks-state").textContent = (res && res.error) || t("Saved", "Đã lưu");
     });
   }
@@ -210,11 +221,19 @@
     text.rows = 5;
     text.maxLength = 1000;
     text.value = row.text;
+    const needed = el("p", "as-ask-needed", t(
+      "Type a question. Until you do, the last one saved is kept; × deletes the quick ask.",
+      "Hãy nhập câu hỏi. Khi còn trống, câu đã lưu trước đó vẫn được giữ; bấm × để xóa."));
+    needed.setAttribute("role", "alert");
+    // A new ask is not told off before anything is typed.
+    needed.hidden = true;
     text.addEventListener("input", function () {
       row.text = text.value;
+      needed.hidden = hasQuestion(row);
       saveAsksSoon();
     });
     form.appendChild(askField(t("Question", "Câu hỏi"), text));
+    form.appendChild(needed);
 
     const insert = askSelect(
       [["", t("Insert a field…", "Chèn field…")],
@@ -230,6 +249,7 @@
         const end = typeof text.selectionEnd === "number" ? text.selectionEnd : at;
         text.value = text.value.slice(0, at) + "{{" + field + "}}" + text.value.slice(end);
         row.text = text.value;
+        needed.hidden = true;
         insert.value = "";
         text.focus();
         saveAsks();
@@ -295,6 +315,7 @@
       head.appendChild(down);
       head.appendChild(askIcon("×", t("Delete", "Xóa"), function () {
         asks.rows.splice(index, 1);
+        asks.deleted.push(row.id);
         asks.open = -1;
         saveAsks();
         drawAsks();
@@ -329,7 +350,7 @@
   asksButton.addEventListener("click", function () { showAsks(asksView.hidden); });
   byId("as-asks-back").addEventListener("click", function () { showAsks(false); });
   byId("as-asks-add").addEventListener("click", function () {
-    asks.rows.push({id: "", name: "", text: "", shortcut: {value: "", display: ""}, where: []});
+    asks.rows.push({id: newAskId(), name: "", text: "", shortcut: {value: "", display: ""}, where: []});
     asks.open = asks.rows.length - 1;
     drawAsks();
   });

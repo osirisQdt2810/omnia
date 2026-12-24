@@ -20,7 +20,7 @@ Node.prototype.closest = function (selector) {
   }
   return null;
 };
-window.setTimeout = function () {};
+window.setTimeout = function () { return 1; };
 window.clearTimeout = function () {};
 const body = document.body;
 const root = make(body, "div", {id: "as-root"});
@@ -1345,16 +1345,48 @@ class TestTheQuickAsks:
         assert subs == ["V › Card 1", "Every card"] and key == "⇧⌘E"
 
     def test_moving_and_deleting_save_at_once(self, run_in_page):
-        moved, left = _run(
+        moved, left, deleted = _run(
             run_in_page,
             self._OPEN,
             "fire(rows()[0].querySelectorAll('.as-ask-icon')[1], 'click');"
             "out.push(saves()[0].map(a => a.id));"
             "fire(rows()[0].querySelectorAll('.as-ask-icon')[2], 'click');"
-            "out.push(saves()[1].map(a => a.id));",
+            "out.push(saves()[1].map(a => a.id));"
+            "out.push(calls.filter(c => c.op === 'save-quick-asks').pop().data.deleted);",
         )
 
-        assert moved == ["b", "a"] and left == ["a"]
+        assert moved == ["b", "a"] and left == ["a"] and deleted == ["b"]
+
+    def test_emptying_a_question_deletes_nothing_and_says_one_is_needed(
+        self, run_in_page
+    ):
+        hidden, posted, deleted = _run(
+            run_in_page,
+            self._OPEN,
+            "fire(rows()[0].querySelector('.as-ask-open'), 'click');"
+            "const area = document.querySelector('.as-ask-text');"
+            "area.value = ''; fire(area, 'input');"
+            "out.push(document.querySelector('.as-ask-needed').hidden);"
+            "window.omniaFlush(null);"
+            "out.push(saves().pop().map(a => a.id));"
+            "out.push(calls.filter(c => c.op === 'save-quick-asks').pop().data.deleted);",
+        )
+
+        assert hidden is False and posted == ["a", "b"] and deleted == []
+
+    def test_a_new_one_has_an_id_of_its_own_before_it_is_saved(self, run_in_page):
+        (ids,) = _run(
+            run_in_page,
+            self._OPEN,
+            "fire(document.getElementById('as-asks-add'), 'click');"
+            "const area = document.querySelector('.as-ask-text');"
+            "area.value = 'Why?'; fire(area, 'input');"
+            "window.omniaFlush(null); window.omniaAssistant.askShortcut("
+            "{row: 2, value: 'F8', display: 'F8', takenBy: []});"
+            "out.push(saves().map(rows => rows[2].id));",
+        )
+
+        assert ids[0] == ids[1] and ids[0].startswith("my-")
 
     def test_a_field_is_inserted_into_the_open_question(self, run_in_page):
         (text,) = _run(

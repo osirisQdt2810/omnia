@@ -2,6 +2,8 @@
 
 * ``quick_asks``: the list, in the order its chips are drawn. An edit is merged onto what is
   stored, by id (ADR-010): a key a newer Omnia wrote into an ask, and an ask it cannot read, stay.
+  Nothing is deleted by being left out of a post, since the editor's list may be older than what
+  is stored (a sample installed meanwhile, a sync): a deletion is named.
 * ``quick_asks_shipped``: the ids of every ask a sample has ever added. One is added once, so an
   ask the learner rewrote stays rewritten, and one they deleted stays deleted, whatever the
   sample's next version ships.
@@ -12,7 +14,7 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, ClassVar
 
@@ -52,11 +54,15 @@ class QuickAskBook:
         """The ask with ``ask_id``, or None."""
         return next((ask for ask in self.all() if ask.id == ask_id), None)
 
-    def save(self, posted: Sequence[Mapping[str, Any]]) -> list[QuickAsk]:
+    def save(
+        self, posted: Sequence[Mapping[str, Any]], deleted: Collection[str] = ()
+    ) -> list[QuickAsk]:
         """Store the list as the editor posted it, and return it as stored.
 
-        One with no question in it yet is left out; one without a known id gets one of its
-        own; a name left as it was shown keeps both its languages.
+        A new one with no question in it yet is left out; one stored already keeps its
+        question when the post has none. One without an id gets one of its own; a name left as
+        it was shown keeps both its languages. What is stored and neither posted nor
+        ``deleted`` stays, after the posted ones.
         """
         before = {
             raw["id"]: raw
@@ -66,13 +72,17 @@ class QuickAskBook:
         kept: list[Any] = []
         seen: set[str] = set()
         for item in posted:
-            ask = QuickAsk.from_value({**item, "id": str(item.get("id") or "new")})
-            if ask is None:
+            ask_id = str(item.get("id") or "")
+            if not ask_id or ask_id in seen:
+                ask_id = f"my-{secrets.token_hex(4)}"
+            old = QuickAsk.from_value(before.get(ask_id))
+            text = str(item.get("text") or "")
+            if not text.strip() and old is not None:
+                text = old.text
+            ask = QuickAsk.from_value({**item, "id": ask_id, "text": text})
+            if ask is None or ask_id in deleted:
                 continue
-            if ask.id not in before or ask.id in seen:
-                ask = replace(ask, id=f"my-{secrets.token_hex(4)}")
-            seen.add(ask.id)
-            old = QuickAsk.from_value(before.get(ask.id))
+            seen.add(ask_id)
             name = " ".join(str(ask.name).split())[: self.NAME_CHARS]
             if old is not None and name in (
                 str(old.name),
@@ -81,9 +91,10 @@ class QuickAskBook:
                 name = old.name
             ask = replace(ask, name=name, text=ask.text.strip()[: self.TEXT_CHARS])
             kept.append({**before.get(ask.id, {}), **ask.to_value()})
-        kept += [
-            raw for raw in self._stored(self.ASKS) if QuickAsk.from_value(raw) is None
-        ]
+        for raw in self._stored(self.ASKS):
+            stored = QuickAsk.from_value(raw)
+            if stored is None or stored.id not in seen.union(deleted):
+                kept.append(raw)
         self._repo.update_section(self.SECTION, {self.ASKS: kept})
         return self.all()
 
@@ -127,6 +138,46 @@ class QuickAskBook:
                 },
             )
         return len(new)
+
+    def rebind(
+        self, sample: str, note_type_id: str, name: str, exists: Callable[[str], bool]
+    ) -> int:
+        """Point the asks of a note type that is gone at the one now installed in its place (a
+        sample deleted and installed again has a new id).
+
+        Args:
+            sample: The sample's id: an ask it shipped is its note type's whatever that was
+                called then; any other is matched by the note type's name.
+            note_type_id: The installed note type's id, as text.
+            name: Its name.
+            exists: Whether the collection has a note type with an id.
+
+        Returns:
+            How many asks changed.
+        """
+        changed = 0
+        kept: list[Any] = []
+        for raw in self._stored(self.ASKS):
+            ask = QuickAsk.from_value(raw)
+            if ask is not None:
+                own = ask.id.startswith(f"{sample}.")
+                where = tuple(
+                    (
+                        AskScope(note_type_id, name, scope.card)
+                        if (own or scope.name == name)
+                        and scope.note_type_id
+                        and not exists(scope.note_type_id)
+                        else scope
+                    )
+                    for scope in ask.where
+                )
+                if where != ask.where:
+                    changed += 1
+                    raw = {**raw, "where": [scope.to_value() for scope in where]}
+            kept.append(raw)
+        if changed:
+            self._repo.update_section(self.SECTION, {self.ASKS: kept})
+        return changed
 
     def _stored(self, key: str) -> list[Any]:
         try:

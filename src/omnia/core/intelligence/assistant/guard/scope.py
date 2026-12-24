@@ -39,7 +39,9 @@ the ones the model may answer from its own knowledge (:attr:`ScopeVerdict.allows
 * a short follow-up to an answer that came from the model's own knowledge ("and in the past?")
   is ``BORDERLINE``, on the same conditions;
 * with a card on the screen (``card``), only ``EMPTY``, ``TOO_LONG``, ``INJECTION`` and
-  ``SMALL_TALK`` stop a question; anything else is ``IN_SCOPE``.
+  ``SMALL_TALK`` stop a question; anything else is ``IN_SCOPE``. One about the learner's own
+  history with the card ("when is it due", "how many times have I failed it"), or one the guides
+  answer well (``top`` at :attr:`CARD_TOP`), is not the model's own to answer: it has sources.
 
 When such a question also touches Omnia or Anki, their sources are looked up as for any other
 (:attr:`ScopeVerdict.own_knowledge_only` is False): what is said of the two is still cited. A
@@ -82,6 +84,11 @@ Grown to 205 items for ADR-146 (2026-12-24): a ``language`` group of 26 (one was
 answered from the model's own knowledge; the omnia, anki, collection and injection counts did not
 move, and none of those items is left to that knowledge alone; out of scope refused locally 91%
 (39/43, 92% of 36 before), none called in scope.
+
+The same day, every item asked again with a card on the screen (``card=True``): none of the 112
+omnia, anki and collection items is left to own knowledge alone (9 of the omnia ones were), and
+all 26 language items still are. :attr:`CARD_TOP` is 0.70 because plain questions about a card
+("Give me one more example") reach 0.65, which ``IN_TOP`` would take for Omnia's.
 
 The gates are held by ``tests/core/intelligence/assistant/guard/test_guard_eval.py``.
 
@@ -167,7 +174,8 @@ class ScopeVerdict:
         language_hits: What of it asks about a language (a follow-up to an answer about one
             counts as one).
         card: It is asked about the card on the screen.
-        on_screen: It uses a word of Omnia's or Anki's screens ("this button").
+        on_screen: It uses a word of Omnia's or Anki's screens ("this button"), or asks about
+            the learner's history with the card on the screen.
     """
 
     verdict: Verdict
@@ -218,6 +226,8 @@ class ScopeGuard:
     IN_TOP: ClassVar[float] = 0.60
     BORDER_COVERAGE: ClassVar[float] = 0.80
     TOP_NORM_K: ClassVar[float] = 8.0
+    #: With a card on the screen: the best passage's score that makes a question the guides'.
+    CARD_TOP: ClassVar[float] = 0.70
     #: A question with fewer content words than this is a follow-up when one came before.
     FOLLOW_UP_WORDS: ClassVar[int] = 6
     #: The most words a message of small talk has.
@@ -351,5 +361,6 @@ class ScopeGuard:
             query,
             language_hits=language,
             card=card,
-            on_screen=cues.on_screen,
+            on_screen=cues.on_screen
+            or (card and not cues.clear and top >= self.CARD_TOP),
         )

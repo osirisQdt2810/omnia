@@ -74,6 +74,41 @@ class TestTheKeys:
             action()  # the reviewer has not rebuilt its key list yet
 
 
+class TestAnkisAutoAdvance:
+    @pytest.fixture
+    def advance(self, monkeypatch):
+        calls: list[str] = []
+        state = {"on": True}
+
+        def pause():
+            was, state["on"] = state["on"], False
+            calls.append("pause")
+            return was
+
+        monkeypatch.setattr(anki_compat, "pause_auto_advance", pause)
+        monkeypatch.setattr(
+            anki_compat, "resume_auto_advance", lambda: calls.append("resume")
+        )
+        monkeypatch.setattr(
+            anki_compat, "current_card", lambda: SimpleNamespace(id=701)
+        )
+        return SimpleNamespace(calls=calls, state=state)
+
+    def test_it_waits_while_something_is_read_over_the_card(self, rig, advance):
+        rig.ctx.reading.hold("assistant_panel", 701)
+        rig.ctx.reading.release("assistant_panel")
+
+        assert advance.calls == ["pause", "resume"]
+
+    def test_it_is_not_started_when_it_was_off(self, rig, advance):
+        advance.state["on"] = False
+
+        rig.ctx.reading.hold("assistant_panel", 701)
+        rig.ctx.reading.release("assistant_panel")
+
+        assert advance.calls == ["pause"]
+
+
 class TestStopping:
     def test_nothing_is_left(self, rig):
         rig.hooks.reviewer_did_show_question.fire(SimpleNamespace(id=1))

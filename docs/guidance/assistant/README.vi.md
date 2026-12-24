@@ -108,14 +108,15 @@ Hỏi về thẻ đang hiện mà không cần rời thẻ.
 5. **Giữ câu trả lời.** Bấm **Lưu vào field** bên dưới, chọn field, rồi **Thêm** (vào sau nội dung đang
    có) hoặc **Thay thế**. Undo của Anki lấy lại nội dung cũ.
 
-- Khi bảng còn mở, Auto Flip và Voice Answer đều chờ.
+- Khi bảng còn mở, Auto Flip, Voice Answer và Auto Advance của Anki đều chờ.
 - Nó trả lời bằng ngôn ngữ Omnia đang hiển thị. Muốn ngôn ngữ khác, hãy nói trong câu hỏi.
 - Câu trả lời được nhớ trên máy tính này. Hỏi lại về một thẻ không đổi, nó hiện ngay kèm *Đã trả lời
   trước đây*; **Hỏi lại** để hỏi model lần nữa.
+  Câu trả lời về lượt ôn hay cài đặt của bạn thì không được nhớ, vì chúng thay đổi.
 
 **Tự viết câu hỏi nhanh:** nút ⚡ ở đầu Trợ lý, hoặc ⚙ trong bảng.
 
-- **Câu hỏi** là điều được hỏi. **Chèn field…** đưa vào một field của note, như `{{Word}}`, hoặc
+- **Câu hỏi** là điều được hỏi. Khi để trống, câu đã lưu trước đó vẫn được giữ; bấm **×** để xóa. **Chèn field…** đưa vào một field của note, như `{{Word}}`, hoặc
   `{{Selection}}`: phần bạn bôi chọn trên thẻ.
 - **Hiện ở** giới hạn câu hỏi cho một note type, hoặc một thẻ của nó. Để trống thì có ở mọi thẻ.
 - **Phím tắt riêng (không bắt buộc)** mở bảng và hỏi luôn.

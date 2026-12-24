@@ -107,14 +107,15 @@ Ask about the card on screen without leaving it.
 5. **Keep an answer.** **Save to a field** under it, pick the field, then **Add** (after what the
    field holds) or **Replace**. Anki's Undo takes it back.
 
-- Until you close the panel, Auto Flip and Voice Answer wait.
+- Until you close the panel, Auto Flip, Voice Answer and Anki's Auto Advance wait.
 - It answers in the language Omnia is shown in. To have another, say so in the question.
 - An answer is remembered on this computer. Asked again about an unchanged card, it shows at once
   with *Answered earlier*; **Ask again** asks the model anew.
+  An answer about your reviews or settings is not remembered: those change.
 
 **Write your own quick asks:** the ⚡ at the top of the Assistant, or ⚙ in the panel.
 
-- **Question** is what is asked. **Insert a field…** puts in a field of the note, such as
+- **Question** is what is asked. Emptied, the last one saved is kept; **×** deletes a quick ask. **Insert a field…** puts in a field of the note, such as
   `{{Word}}`, or `{{Selection}}`: what you select on the card.
 - **Shown on** limits it to a note type, or to one card of it. Empty, it is on every card.
 - **Its own shortcut (optional)** opens the panel and asks at once.

@@ -287,3 +287,43 @@ class TestACardOnTheScreen:
         verdict = guard.check("Why does Auto Flip skip this card?", card=True)
 
         assert verdict.allows_own_knowledge and not verdict.own_knowledge_only
+
+
+class TestTheLearnersHistoryWithTheCard:
+    """No model knows it: it is looked up, with the card on the screen too."""
+
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "When is this card due?",
+            "How many times have I failed this card?",
+            "Have I learned this word before?",
+            "What stage is this card in?",
+            "Why did it flip by itself?",
+            "When will I see this again?",
+            "Tôi đã sai thẻ này bao nhiêu lần?",
+            "Thẻ này khi nào đến hạn?",
+            "Mình đã học từ này chưa?",
+            "Sao thẻ tự lật?",
+        ],
+    )
+    def test_it_is_not_the_models_own_to_answer(self, guard, question):
+        verdict = guard.check(question, card=True)
+
+        assert verdict.calls_model and not verdict.own_knowledge_only
+
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "Why is this the answer?",
+            "Give me one more example",
+            "When do people use it?",
+            "How often is this used?",
+            "What does this word mean here?",
+            "Từ này dùng khi nào?",
+            "Người ta có hay dùng từ này không?",
+            "Quiz me",
+        ],
+    )
+    def test_what_the_card_teaches_still_is(self, guard, question):
+        assert guard.check(question, card=True).own_knowledge_only

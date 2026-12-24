@@ -13,6 +13,7 @@ facility of the AI section, whose button, key and questions are set in the Assis
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any, Optional
 
 from omnia.core.components.sections import SectionFacility
@@ -62,6 +63,9 @@ class AssistantPanelFacility(SectionFacility):
     def __init__(self) -> None:
         self._talk: Optional[CardConversation] = None
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
+        self._stop_pausing: Callable[[], None] = lambda: None
+        # Whether Anki's Auto Advance was running and was stopped for the panel.
+        self._advance_paused = False
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -92,7 +96,6 @@ class AssistantPanelFacility(SectionFacility):
             talk,
             self._settings,
             writer=AnswerWriter(),
-            note=lambda: int(getattr(anki_compat.current_card(), "nid", 0) or 0),
             view=view,
             from_reviewer=self._from_reviewer,
             windows=PanelWindows(talk.refresh),
@@ -103,11 +106,13 @@ class AssistantPanelFacility(SectionFacility):
         ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
         self._hooks = [
             ("reviewer_did_show_question", self._on_question),
+            ("reviewer_did_show_answer", talk.on_card),
             ("reviewer_will_end", talk.end),
             ("state_shortcuts_will_change", self._on_shortcuts),
         ]
         for hook, callback in self._hooks:
             anki_compat.subscribe_hook(hook, callback)
+        self._stop_pausing = ctx.reading.subscribe(self._on_reading)
 
     def on_disable(self, ctx: PluginContext) -> None:
         for hook, callback in self._hooks:
@@ -116,13 +121,15 @@ class AssistantPanelFacility(SectionFacility):
         if self._talk is not None:
             self._talk.shut()
         self._talk = None
+        # After the panel let go of the card: Anki's Auto Advance is on again.
+        self._stop_pausing()
         ctx.bar.remove_button(self.id)
         ctx.web.remove(self.id)
 
     # --- the reviewer ---------------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
         if self._talk is not None:
-            self._talk.on_question(card)
+            self._talk.on_card(card)
         # Read at each card, so the Assistant pane's switch and key show at once.
         shortcut = self._settings.card_shortcut()
         tip = (
@@ -137,6 +144,15 @@ class AssistantPanelFacility(SectionFacility):
         shown = self._settings.card_button()
         self._ctx.bar.show(self.id, ButtonLook(_ICON, "", tip) if shown else None)
 
+    def _on_reading(self, _held: bool) -> None:
+        """Something is read over the card, or no more: Anki's Auto Advance waits too."""
+        card_id = getattr(anki_compat.current_card(), "id", None)
+        if self._ctx.reading.held(card_id):
+            self._advance_paused |= anki_compat.pause_auto_advance()
+        elif self._advance_paused:
+            self._advance_paused = False
+            anki_compat.resume_auto_advance()
+
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
         """Add the panel's key and each quick ask's own to the reviewer's, unless something
         holds them."""
@@ -148,11 +164,7 @@ class AssistantPanelFacility(SectionFacility):
             ReviewerKey(self._settings.card_shortcut(), lambda: self._press(), _ICON)
         ]
         for ask in self._book.all():
-            keys.append(
-                ReviewerKey(
-                    ask.shortcut, lambda ask_id=ask.id: self._press(ask_id), _ICON
-                )
-            )
+            keys.append(ReviewerKey(ask.shortcut, partial(self._press, ask.id), _ICON))
         self._keys.bind(keys, shortcuts)
 
     def _press(self, ask_id: str = "") -> None:

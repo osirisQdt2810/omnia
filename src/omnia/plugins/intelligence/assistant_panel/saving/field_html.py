@@ -3,7 +3,8 @@
 A field is shown on every device by the learner's own card template, so it gets plain structure
 and nothing else: paragraphs, lists, tables, bold and italic, with no class, no attribute, no link
 and no source number. Everything else the renderer drew becomes its words, escaped; ``{{`` is
-written so that Anki never reads it as a field or a cloze.
+written so that Anki never reads it as a field or a cloze. A formula Anki draws (``\\(..\\)``,
+``\\[..\\]``) stays as the model wrote it: a ``*`` in it is no emphasis.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -11,24 +12,43 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import html
+import re
+from collections.abc import Container
 from html.parser import HTMLParser
 from typing import ClassVar
 
 from omnia.core.intelligence.assistant.answering.prompting import ReplyParser
 from omnia.gui.shell.guides.markdown import GuideMarkdown
 
+#: A formula as Anki writes one, inline or on its own line.
+_MATH = re.compile(r"\\\(.+?\\\)|\\\[.+?\\\]", re.S)
+#: Where one was held out while the rest is drawn (private-use characters: no answer has them).
+_HELD = re.compile("\ue000(\\d+)\ue001")
+
 
 class FieldHtml:
     """Turns an answer's Markdown into a field's HTML (see the module docstring)."""
 
     @staticmethod
-    def of(markdown: str) -> str:
-        """``markdown`` as a field's HTML."""
-        words = ReplyParser.rewrite_markers(markdown, set()).replace("[ANKI] ", "")
+    def of(markdown: str, issued: Container[str] = ()) -> str:
+        """``markdown`` as a field's HTML.
+
+        Args:
+            markdown: The answer.
+            issued: The markers of the sources it cites: any other ``[C]`` in it is text.
+        """
+        formulas: list[str] = []
+
+        def hold(match: re.Match[str]) -> str:
+            formulas.append(html.escape(match.group(0), quote=False))
+            return f"\ue000{len(formulas) - 1}\ue001"
+
+        words = ReplyParser.rewrite_markers(_MATH.sub(hold, markdown), set(), issued)
         keeper = _Keeper()
-        keeper.feed(GuideMarkdown().html(words))
+        keeper.feed(GuideMarkdown().html(words.replace("[ANKI] ", "")))
         keeper.close()
-        return "".join(keeper.out).replace("{{", "&#123;&#123;").strip()
+        whole = _HELD.sub(lambda m: formulas[int(m.group(1))], "".join(keeper.out))
+        return whole.replace("{{", "&#123;&#123;").strip()
 
 
 class _Keeper(HTMLParser):

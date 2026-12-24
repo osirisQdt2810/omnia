@@ -179,6 +179,38 @@ _ON_SCREEN = re.compile(
 #: Those that name the learner's own material: with a card on the screen, they mean that card.
 _OF_A_CARD = re.compile(r"\b(?:cards?|notes?|fields?|reviews?|learning|due)\b")
 
+#: With a card on the screen: what is asked of the learner's own history with it, its schedule,
+#: or what the two programs do by themselves. No field of the note says it, and no model knows.
+_OF_ITS_HISTORY = re.compile(
+    "|".join(
+        (
+            # --- English
+            r"\bdue\b(?! to)|\b(?:next|last|first|previous) (?:review|time)\b|\breview(?:s|ed)\b",
+            r"\bhow (?:many times|often|many days|long ago) (?:have|did|do|had|has|was|were) "
+            r"(?:i|this card|the card|it)\b",
+            r"\b(?:have|did|had) i (?:\w+ ){0,3}(?:learn(?:ed|t)?|stud(?:y|ied)|see|seen|review"
+            r"|fail(?:ed)?|answer(?:ed)?|forg[eo]t(?:ten)?|miss(?:ed)?|remember(?:ed)?"
+            r"|press(?:ed)?|pass(?:ed)?|get|got|gotten|know|known|met)\b",
+            r"\bwhen (?:did|will|should) (?:i|this card|the card)\b",
+            r"\bwill (?:i|this card|the card|it) (?:\w+ ){0,3}(?:again|back|come|appear)\b",
+            r"\b(?:what|which) stage\b|\bstage (?:is|of) (?:this|the) (?:card|word|note)\b",
+            r"\b(?:streaks?|suspended|buried|mature|history|statistics|stats)\b",
+            r"\b(?:how|am) (?:well |am )?i (?:\w+ )?doing\b|\bmy (?:\w+ )?(?:level|progress"
+            r"|answers?|scores?|recall)\b",
+            r"\bflip(?:s|ped|ping)?\b|\bautomatic(?:ally)?\b|\bby itself\b",
+            r"\b(?:language|ai|speech) models?\b|\baudio\b|\bsamples?\b",
+            # --- Vietnamese, accents folded
+            r"\b(?:bao nhieu|may) (?:lan|ngay)\b|\bden han\b",
+            r"\blan (?:on|hoc|toi|tiep|sau|cuoi|dau|gan nhat|truoc)\b",
+            r"\b(?:toi|minh|em) (?:da |tung |co |hay |se |phai )+(?:\w+ ){0,2}(?:hoc|on|sai"
+            r"|quen|gap|tra loi|nho|thuoc|bam)\b",
+            r"\b(?:khi nao|bao gio|chung nao) (?:\w+ ){0,5}(?:on lai|gap lai|hien lai|on tiep)\b",
+            r"\b(?:giai doan|tien do|lich on|lich su|thong ke|trinh do)\b",
+            r"\btu (?:dong )?(?:lat|chuyen|qua the|phat)\b|\btu dong\b|\bam thanh\b",
+        )
+    )
+)
+
 
 @dataclass(frozen=True)
 class LanguageCues:
@@ -187,7 +219,8 @@ class LanguageCues:
     Attributes:
         clear: How many of its phrases ask nothing else.
         loose: It is asked the way a word is, and a setting too.
-        on_screen: It uses a word of Omnia's or Anki's own screens.
+        on_screen: It uses a word of Omnia's or Anki's own screens or, with a card on the
+            screen, asks about the learner's history with it.
     """
 
     clear: int = 0
@@ -232,10 +265,11 @@ class ScopeLexicon:
             text: The question as typed (its quotes are read).
             normalised: It as the guard reads it: lowercase, folded, one space.
             card: A card is on the screen: "this card" and "the Meaning field" are the
-                card's, not Omnia's or Anki's.
+                card's, not Omnia's or Anki's; when it is due and how often it was failed
+                are Anki's to say.
         """
         on_screen = bool(_ON_SCREEN.search(normalised)) or (
-            not card and bool(_OF_A_CARD.search(normalised))
+            bool((_OF_ITS_HISTORY if card else _OF_A_CARD).search(normalised))
         )
         quoted = len(_QUOTED.findall(text))
         clear = len({match.group(0) for match in _CLEAR.finditer(normalised)})
