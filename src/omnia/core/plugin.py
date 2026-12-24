@@ -51,6 +51,8 @@ class FeatureTarget:
         deck_id: The deck's id, or None when the question is about a note type.
         deck: The deck's full name (``"Spanish::Verbs"``); ``""`` with no deck.
         note_type: The note type's name; ``""`` with none.
+        deck_note_types: The names of the note types the deck holds cards of, as far as the
+            caller read them; empty with no deck.
         typing_templates: The note type's card templates whose front asks to type the answer
             (``{{type:…}}``), in order: read from the collection by the caller, because
             :meth:`Component.describe_target` reads config only.
@@ -60,6 +62,7 @@ class FeatureTarget:
     deck: str = ""
     note_type: str = ""
     typing_templates: tuple[str, ...] = ()
+    deck_note_types: tuple[str, ...] = ()
 
 
 #: The entry value kinds :meth:`Component.describe_target` repeats: what a learner set by

@@ -215,7 +215,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         """For the Assistant: this deck's per-deck row, or the global delays it gets, and the
-        note types and cards whose own mode differs from the feature's."""
+        deck's note types and cards whose own mode differs from the feature's."""
         if target.deck_id is None:
             return ""
         section = repo.raw_section(self.id)
@@ -224,7 +224,8 @@ class AutoFlipPlugin(FeaturePlugin):
             f"{entry.name or entry.note_type_id}"
             + (f" › {entry.card}" if entry.card else "")
             for entry in NoteTypeOverrides.of_section(section).entries()
-            if entry.values.get("mode", settings.mode) != settings.mode
+            if entry.name in target.deck_note_types
+            and entry.values.get("mode", settings.mode) != settings.mode
         )
         return describe_deck(settings, target.deck_id, own)
 
