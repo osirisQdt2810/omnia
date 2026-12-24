@@ -11,54 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
+from tests.core.intelligence.speech.word_sound.fakes import FakeSoundHub
 from tests.plugins.reviewing.voice_answer.voice_fakes import FakeBridge
 
 
-class _TTS:
-    def __init__(self, hub: _Hub, ext: str) -> None:
-        self._hub = hub
-        self.audio_ext = ext
-
-    def synthesize(self, text, *, lang=None, voice=None, speed=1.0) -> bytes:
-        if self._hub.fail:
-            raise ProviderError("offline")
-        self._hub.spoken.append((text, lang, voice, speed))
-        return b"ID3" + text.encode()
-
-
-class _Hub:
-    """Voice Answer's provider hub: its sound choice, the Auto-detect voices, a TTS."""
-
-    def __init__(self, choice: AIChoice | None = None, *, ext: str = "mp3") -> None:
-        self.choice = choice or AIChoice()
-        self.ext = ext
-        self.auto: dict[str, tuple[str, str]] = {}
-        self.fail = False
-        self.built: list[dict] = []
-        self.spoken: list[tuple] = []
-
-    def sound_choice(self) -> AIChoice:
-        return self.choice
-
-    def resolve_auto_voice(self, lang: str) -> tuple[str, str]:
-        if lang not in self.auto:
-            raise ProviderError(f"no voice for {lang}")
-        return self.auto[lang]
-
-    def tts(self, **pin) -> _TTS:
-        self.built.append(pin)
-        return _TTS(self, self.ext)
-
-    def tts_speed(self) -> float:
-        return 1.0
-
-
 class _Rig:
-    def __init__(self, tmp_path: Path, hub: _Hub | None = None) -> None:
-        self.hub = hub or _Hub()
+    def __init__(self, tmp_path: Path, hub: FakeSoundHub | None = None) -> None:
+        self.hub = hub or FakeSoundHub()
         self.bridge = FakeBridge(side="answer")
         self.bridge.media = tmp_path / "collection.media"
         self.bridge.media.mkdir()
@@ -98,7 +59,7 @@ class TestThePrompt:
         assert len(rig.hub.spoken) == 2 and rig.heard[0] != rig.heard[1]
 
     def test_a_chosen_voice_speaks_it(self, tmp_path):
-        hub = _Hub(AIChoice("edge_tts", voice="en-US-AriaNeural"))
+        hub = FakeSoundHub(AIChoice("edge_tts", voice="en-US-AriaNeural"))
         rig = _Rig(tmp_path, hub)
 
         rig.prompt("Say a synonym to move on")
@@ -109,8 +70,18 @@ class TestThePrompt:
             ("Say a synonym to move on", None, "en-US-AriaNeural", 1.1)
         ]
 
+    def test_a_prompt_already_kept_is_still_found(self, tmp_path):
+        """Its name is a hash learners already have on disk: the same voice keeps it."""
+        rig = _Rig(
+            tmp_path, FakeSoundHub(AIChoice("edge_tts", voice="en-US-AriaNeural"))
+        )
+
+        rig.prompt("Say a synonym to move on")
+
+        assert rig.heard[0].name == "prompt-428ee4e85f80a784.mp3"
+
     def test_auto_detect_speaks_it_in_the_english_voice(self, tmp_path):
-        hub = _Hub(AIChoice(voice=AUTO_VOICES))
+        hub = FakeSoundHub(AIChoice(voice=AUTO_VOICES))
         hub.auto["en"] = ("edge_tts", "en-GB-SoniaNeural")
         rig = _Rig(tmp_path, hub)
 
@@ -119,7 +90,7 @@ class TestThePrompt:
         assert hub.spoken[0][1:3] == ("en", "en-GB-SoniaNeural")
 
     def test_a_wav_voice_keeps_its_extension(self, tmp_path):
-        rig = _Rig(tmp_path, _Hub(ext="wav"))
+        rig = _Rig(tmp_path, FakeSoundHub(ext="wav"))
 
         rig.prompt("Say a synonym to move on")
 
@@ -177,7 +148,7 @@ class TestAnItemsSound:
         assert rig.heard == [None] and rig.bridge.written == []
 
     def test_without_a_language_it_is_spoken_in_english(self, tmp_path):
-        hub = _Hub(AIChoice(voice=AUTO_VOICES))
+        hub = FakeSoundHub(AIChoice(voice=AUTO_VOICES))
         hub.auto["en"] = ("edge_tts", "en-US-AriaNeural")
         rig = _Rig(tmp_path, hub)
 

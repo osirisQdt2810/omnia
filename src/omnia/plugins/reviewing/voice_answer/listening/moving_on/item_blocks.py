@@ -4,14 +4,15 @@ pure).
 "Hide" (``done_hide_items``, on the row of "Fields whose items move on"): the fold opens with
 the items step itself, in the same step as its bar (the typing bar, or listening for an item),
 never at the flip: while the verdict, its clip, the card's own audio and Say it again still run,
-everything on the back stays in view. Then each block the card template marks
-``data-omnia-field="<field>"`` for a field the note has items in folds into a small "Show
-<field>" button, styled like the AnkiVocabulary card's Note button; a click shows that block.
-Each new bar of the step folds again, catching up with the page as it is then (a block the
-template moved, copied or redrew), a block shown by a click staying shown. The seconds set
-beside it (``done_hide_seconds``) after the step's first bar they all show by themselves, and
-stay shown for the rest of the card; a right item, the answer given after "Tries at most", or
-leaving the card shows them sooner. A template with no marked block shows everything, as before.
+everything on the back stays in view. Then the block of each field the note has items in folds
+into a small "Show <field>" button, styled like the AnkiVocabulary card's Note button, and
+whatever hides with it (the field's other places, and what "Hide with them" names) is hidden
+too, with no button of its own; a click shows that field's blocks and followers. Both are marked
+in the card template, by Omnia (:mod:`...cards.item_marks`). Each new bar of the step folds
+again, catching up with the page as it is then (a block the template moved, copied or redrew), a
+field shown by a click staying shown. The seconds set beside it (``done_hide_seconds``) after
+the step's first bar they all show by themselves, and stay shown for the rest of the card; a
+right item, the answer given after "Tries at most", or leaving the card shows them sooner.
 The snippets are ``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
 
 Pure: no ``aqt``/``anki`` import.

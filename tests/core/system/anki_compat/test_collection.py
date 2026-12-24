@@ -440,3 +440,55 @@ class TestMoveCardsToDecks:
 
         assert move_cards_to_decks(col, {"X": []}, undo_label="x") == "empty"
         assert col.calls == []
+
+
+class TestSetTemplateBacks:
+    @staticmethod
+    def _col(saved: list):
+        model = {
+            "name": "Vocab",
+            "tmpls": [
+                {"name": "a", "qfmt": "qa", "afmt": "A"},
+                {"name": "b", "qfmt": "qb", "afmt": "B"},
+            ],
+        }
+
+        def update_dict(changed):
+            saved.append(changed)
+            return "changes"
+
+        models = types.SimpleNamespace(
+            by_name=lambda name: model if name == "Vocab" else None,
+            update_dict=update_dict,
+        )
+        return types.SimpleNamespace(models=models), model
+
+    def test_only_the_named_backs_change_in_one_save_of_a_copy(self):
+        from omnia.core.system.anki_compat import set_template_backs
+
+        saved: list = []
+        col, model = self._col(saved)
+
+        assert set_template_backs(col, "Vocab", {"b": "B2", "gone": "x"}) == "changes"
+        [written] = saved
+        assert written["tmpls"] == [
+            {"name": "a", "qfmt": "qa", "afmt": "A"},
+            {"name": "b", "qfmt": "qb", "afmt": "B2"},
+        ]
+        assert model["tmpls"][1]["afmt"] == "B"
+
+    def test_nothing_different_saves_nothing(self, monkeypatch):
+        import sys
+
+        from omnia.core.system.anki_compat import set_template_backs
+
+        anki_collection = types.ModuleType("anki.collection")
+        anki_collection.OpChanges = lambda: "empty"
+        monkeypatch.setitem(sys.modules, "anki.collection", anki_collection)
+        saved: list = []
+        col, _ = self._col(saved)
+
+        assert set_template_backs(col, "Vocab", {"a": "A"}) == "empty"
+        assert set_template_backs(col, "Vocab", {}) == "empty"
+        assert set_template_backs(col, "Gone", {"a": "A2"}) == "empty"
+        assert saved == []

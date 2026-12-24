@@ -247,6 +247,17 @@ class TestApplyCardChanges:
 
         assert undo_last_step(_UndoCol(last_step=17)) == 17
 
+    def test_a_write_joins_the_last_step_or_opens_its_own(self):
+        from omnia.core.system.anki_compat import join_last_step
+
+        joined, alone = _UndoCol(last_step=42), _UndoCol(last_step=0)
+        for col in (joined, alone):
+            join_last_step(col, "L", lambda col=col: col.calls.append(("write",)))
+
+        assert joined.calls == [("write",), ("merge", 42)]
+        assert alone.calls[:2] == [("entry", "L"), ("write",)]
+        assert alone.calls[2][0] == "merge"
+
 
 class TestRescheduleAnsweredCard:
     def test_due_and_interval_move_and_join_the_answers_undo_step(self):

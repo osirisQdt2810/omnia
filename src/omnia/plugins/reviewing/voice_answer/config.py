@@ -46,6 +46,9 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     sections,
     spoken_verdict,
 )
+from omnia.plugins.reviewing.voice_answer.cards.item_marks import (
+    hide_with,
+)
 from omnia.plugins.reviewing.voice_answer.listening import input_fields
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as back_fields,
@@ -491,6 +494,8 @@ class VoiceAnswerSettings(PersistedModel):
     # New keys (ADR-010): an older build ignores them and leaves the items' blocks shown.
     done_hide_items: bool = back_fields.HIDE_ITEMS
     done_hide_seconds: int = back_fields.HIDE_SECONDS
+    # A new key (ADR-010): an older build ignores it, and hides the items' own blocks only.
+    done_hide_with: dict[str, Any] = hide_with.HIDE_WITH
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
     done_word_too: bool = back_fields.WORD_TOO
@@ -898,6 +903,19 @@ class VoiceAnswerSettings(PersistedModel):
         if not isinstance(value, list):
             return []
         return [entry for entry in value if isinstance(entry, dict)]
+
+    # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
+    @validator("done_hide_with", pre=True)  # type: ignore[misc]
+    @classmethod
+    def _keep_the_blocks(cls, value: Any) -> dict[str, Any]:
+        """Only the lists of block names of a stored table, for the same reason."""
+        if not isinstance(value, dict):
+            return {}
+        return {
+            name: [key for key in keys if isinstance(key, str)]
+            for name, keys in value.items()
+            if isinstance(keys, list)
+        }
 
     # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
     @validator("bluetooth_headset")  # type: ignore[misc]

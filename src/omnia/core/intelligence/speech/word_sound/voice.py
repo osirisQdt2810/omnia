@@ -1,0 +1,56 @@
+"""What a text is spoken with (:class:`Voice`): a feature's sound choice, for one language.
+
+The provider hub's sound choice (a provider, its model and voice), or the Auto-detect voice of
+the language; Omnia's default until one is picked.
+
+Pure: no ``aqt``/``anki`` imports (the provider hub is handed in).
+"""
+
+from __future__ import annotations
+
+import contextlib
+from dataclasses import dataclass
+from typing import Any
+
+from omnia.core.intelligence.providers.errors import ProviderError
+
+
+@dataclass(frozen=True)
+class Voice:
+    """What one text is spoken with: the provider, its model and voice, and the language."""
+
+    provider: str = ""
+    model: str = ""
+    mode: str = ""
+    voice: str = ""
+    language: str = ""
+    speed: float = 1.0
+
+    @classmethod
+    def of(cls, hub: Any, language: str, speed: float) -> Voice:
+        """The sound choice of ``hub``'s feature for ``language`` (main thread: it reads the settings)."""
+        choice = hub.sound_choice()
+        if not choice.auto_voice:
+            # A chosen voice fixes the language; without one the model's own voice speaks it.
+            own = "" if choice.voice else language
+            return cls(
+                choice.provider, choice.model, choice.mode, choice.voice, own, speed
+            )
+        provider, voice = "", ""
+        # No Auto-detect voice for the language: Omnia's default voice speaks it.
+        with contextlib.suppress(ProviderError):
+            provider, voice = hub.resolve_auto_voice(language)
+        return cls(provider, voice=voice, language=language, speed=speed)
+
+    def speak(self, hub: Any, text: str) -> tuple[bytes, str]:
+        """``text`` spoken, as ``(audio, extension)`` (any thread; slow)."""
+        tts = hub.tts(
+            provider=self.provider, voice=self.voice, model=self.model, mode=self.mode
+        )
+        audio = tts.synthesize(
+            text,
+            lang=self.language or None,
+            voice=self.voice or None,
+            speed=self.speed,
+        )
+        return audio, str(tts.audio_ext)

@@ -8,7 +8,8 @@
    * editor, gui/shell/kit/web/item-rule.js) and an example of what it reads. Rules are checked
    * on the note type's notes (`note-type` op, `item-rule`), and what each field reads is asked
    * as the list opens and after an edit (`item-preview`). Every edit tells the form (a bubbling
-   * `change`), and the list reads back as its tables, with whatever else they held.
+   * `change`), and its "Hide" tick (the row's `companion`) turns on the lines under the list
+   * about fields no template marks (04-template-marks). The list reads back as its tables, with whatever else they held.
    */
 
   /**
@@ -17,7 +18,9 @@
    * @param {!Object} field The field payload: `value` (the tables), `options` (the scope's
    *     fields), `scope` {id, noteType, card}, `skeletons` {items, answer_part}, `ruleSources`
    *     (each table's {items, answer_part}: {source, missing}).
-   * @return {{node: !Element, read: ?function(): !Array<!Object>}}
+   * @return {{node: !Element, read: ?function(): !Array<!Object>,
+   *     companion: function(boolean)}} `companion` hears the row's tick, as drawn and as it
+   *     changes.
    */
   function itemSourcesControl(field) {
     if (!field.scope) {
@@ -30,6 +33,10 @@
     add.type = "button";
     root.appendChild(list);
     root.appendChild(add);
+    const marks = templateMarkLines(
+      {id: scope.id, noteType: scope.noteType, card: scope.card, key: field.key},
+      function () { return sources.map(function (item) { return item.table.field || ""; }); });
+    root.appendChild(marks.node);
     // The preview asked last: an answer to an older one is dropped.
     let asked = 0;
     let wait = null;
@@ -76,6 +83,7 @@
         drawList();
         changed();
         previewSoon();
+        marks.refresh();
       });
       head.appendChild(toggle);
       head.appendChild(drop);
@@ -131,6 +139,7 @@
         summary();
         previewSoon();
         changed();
+        marks.refresh();
       });
       fieldLine.appendChild(picker.node);
       box.appendChild(fieldLine);
@@ -251,5 +260,6 @@
       read: function () {
         return sources.map(function (item) { return JSON.parse(JSON.stringify(item.table)); });
       },
+      companion: marks.turn,
     };
   }

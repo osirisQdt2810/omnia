@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-24 — A speaker beside every listed word, one sound per word, Hide for any note type
+
+- **What:** (1) every word's sound is one file, `_omnia_tts_<text>.mp3`, found or made by `core/intelligence/speech/word_sound/`; the `_ow-` name is gone. (2) `word_sound`, an always-on facility: a card template asks for a word's sound (`say`) and plays it. (3) AnkiVocabulary 1.14.0 shows 🔊 beside each word of its Synonyms, Antonyms, Word (family) and Phrasal Verb lists. (4) Voice Answer's Hide works on any note type with nothing to do in the template: Omnia marks the listed fields itself and again when a template is replaced, and "Hide with them" picks what else hides with each field (AnkiVocabulary presets its ≈ / ≠ lines).
+- **Why:** the words in a list could not be heard, the same word was made twice under two names, and Hide worked only for templates marked by hand.
+- **Files:** `core/intelligence/speech/word_sound/`, `plugins/reviewing/word_sound/`, `core/language/notes/template_marks/`, `plugins/reviewing/voice_answer/cards/item_marks/`, `plugins/reviewing/voice_answer/listening/{items_aloud,moving_on}/`, `gui/shell/settings/`, `docs/samples/ankivocabulary/sample.md`; ADR-142.
+- **How to verify:** `pytest tests/core/intelligence/speech/word_sound tests/plugins/reviewing tests/plugins/samples tests/gui/shell/settings`; in Anki, turn an AnkiVocabulary card and press 🔊 beside a synonym.
+- **Notes / rollback:** a collection with `_ow-` files needs them renamed once (or **Synonyms (audio)** made again).
+
 ## 2026-12-24 — Voice Answer: the first word is caught, nothing talks over the card, one step at a time on the back
 
 - **Amended (ADR-141):** the detector half of (1) was taken back; the 🎤 says *Listening…* only once a word would be heard.

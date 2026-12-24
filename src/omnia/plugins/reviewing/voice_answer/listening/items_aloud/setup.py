@@ -9,7 +9,7 @@ card like every ``done_*`` setting:
   on the same row (``done_aloud_ask_pause_seconds``), then it listens; a listen after a clip
   waits :data:`AFTER_CLIP_MS` alone;
 * **Say the result and the item** (``done_aloud_result``): a right item says "Correct", then
-  after :data:`AROUND_ITEM_MS` that item's own sound (:class:`~.item_sound.ItemSound`), then
+  after :data:`AROUND_ITEM_MS` that item's own sound (its media file, ``_omnia_tts_<item>.mp3``), then
   after the same pause the card moves on; a wrong take says "Incorrect". Its child **Make
   missing sounds with TTS** (``done_aloud_make_sounds``) speaks an item that has no sound yet.
   Once "Tries at most" words named no item, it says "The answer is" (:data:`~.wording.ANSWER_IS`)

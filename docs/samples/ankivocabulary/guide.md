@@ -4,8 +4,7 @@
 
 Learn an English word's meaning, spelling and neighbours. You type the word; **Smart Notes**
 fills every other [field](../../guidance/glossary/README.md#field) of the
-[note](../../guidance/glossary/README.md#note). To practise speaking, use the
-**Interview Speaking** sample.
+[note](../../guidance/glossary/README.md#note). To practise speaking: the **Interview Speaking** sample.
 
 One note makes up to three [cards](../../guidance/glossary/README.md#card):
 
@@ -18,6 +17,7 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 On word2mean's and mean2word's backs, **Synonyms** face **Antonyms** at the top, **Word (family)** is a
 table under Example 1, **Phrasal Verb** one bottom right, the **Note** under it (empty: 📝 Note). The ≈ / ≠
 word changes each review: closer words more often, one shown often a little less; a new card shows the closest.
+🔊 beside a listed word says it; Omnia makes a missing sound once, with your default voice, and keeps it.
 
 You learn the word *resilient*:
 
@@ -139,7 +139,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Synonyms** is empty. |
 | A word has no ≠ antonym, or a list has only 1 or 2 words | Only those fit this sense: a list holds 3 to 5 words when that many truly fit, and stays empty when none does (most concrete nouns have no opposite). |
-| A card, or a rotated synonym, is silent | Smart Notes has not made that audio field (**Synonyms (audio)** for a rotated synonym) yet; or the deck's *Don't play audio automatically* is on: press ▶ or **R**. |
+| A card, or a rotated synonym, is silent | Smart Notes has not made that audio field (**Synonyms (audio)** for a rotated synonym) yet; or the deck's *Don't play audio automatically* is on: press ▶ or **R**. For the 🔊 beside a word: check the default voice in *Tools → Omnia* → the ⚙ by **AI**, and your connection; on a phone, press it once in Anki on your computer, then sync. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |
 

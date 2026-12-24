@@ -604,6 +604,13 @@ def sources_plugin(window, monkeypatch):
             rules_folder="move_rules",
             per_note_type=True,
         )
+        hide_with: dict = Field(
+            default_factory=dict,
+            title="Hide with them",
+            renders_as="template_blocks",
+            blocks_of="move_on",
+            per_note_type=True,
+        )
         word_field: str = Field(
             "", title="Word field", renders_as="note_field", per_note_type=True
         )
@@ -702,6 +709,74 @@ class TestItemSources:
             "sources": [
                 {"field": "Synonyms", "count": 2, "items": ["recover", "bounce back"]}
             ]
+        }
+
+    @pytest.fixture
+    def templates(self, monkeypatch):
+        """Vocab's templates: a script shows Synonyms, beside a block that says the card."""
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_template_sources",
+            lambda name, col=None: [
+                (
+                    card,
+                    "",
+                    f"<script>'{{{{Synonyms}}}}'</script>{{{{Word}}}}<b>{card}</b>",
+                )
+                for card in ("word2mean", "mean2word")
+            ],
+        )
+
+    def test_item_marks_looks_at_the_scopes_cards(
+        self, window, sources_plugin, tmp_path, templates
+    ):
+        def cards(**scope):
+            out = _ask(
+                window,
+                tmp_path,
+                "item-marks",
+                key="move_on",
+                fields=["Synonyms", 3],
+                **scope,
+            )
+            return out["cards"], out["fields"][0]["cards"]
+
+        assert cards(card="mean2word") == (1, ["mean2word"])
+        assert cards() == (2, ["word2mean", "mean2word"])
+
+        # A card with settings of its own does not follow its note type's.
+        _ask(window, tmp_path, "save", card="mean2word", values={})
+        assert cards() == (1, ["word2mean"])
+
+    def test_item_blocks_reads_the_scopes_cards(
+        self, window, sources_plugin, tmp_path, templates
+    ):
+        out = _ask(
+            window,
+            tmp_path,
+            "item-blocks",
+            key="move_on",
+            fields=["Word"],
+            card="word2mean",
+        )
+
+        assert out == {
+            "fields": [
+                {"field": "Word", "blocks": [{"key": "b", "label": "word2mean"}]}
+            ]
+        }
+
+    def test_open_gives_the_blocks_row_its_scope(
+        self, window, sources_plugin, tmp_path
+    ):
+        page = _ask(window, tmp_path, "open", card="word2mean")
+        row = next(r for r in page["fields"] if r["key"] == "hide_with")
+
+        assert row["control"] == "template_blocks" and row["blocksOf"] == "move_on"
+        assert row["scope"] == {
+            "id": "item_sources_probe",
+            "noteType": "7",
+            "card": "word2mean",
         }
 
     def test_an_unknown_key_or_one_of_another_kind_is_refused(

@@ -72,6 +72,8 @@ FORM_JS_PARTS = [
     "04-bands.js",
     "04-map.js",
     "04-item-sources.js",
+    "04-template-marks.js",
+    "04-template-blocks.js",
     "05-form.js",
     "05-views.js",
     "05-apply.js",

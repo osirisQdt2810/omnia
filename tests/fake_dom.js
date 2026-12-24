@@ -90,8 +90,12 @@ Node.prototype.all = function () {
   this.children.forEach(function (c) { found.push(c); found = found.concat(c.all()); });
   return found;
 };
-// One compound selector: tag, #id, .class (any number), [attr] and [attr="value"].
+// Compound selectors, any of a comma-separated list: tag, #id, .class (any number), [attr] and
+// [attr="value"].
 function matches(node, selector) {
+  return selector.split(",").some(function (one) { return matchesOne(node, one); });
+}
+function matchesOne(node, selector) {
   var part = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g;
   var m;
   while ((m = part.exec(selector))) {

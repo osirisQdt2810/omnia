@@ -1,7 +1,8 @@
-"""The note's item fields folded on the back while it asks for an item ("Hide"): when it folds (pure), and its script in a page (node): each marked block of a listed
-field becomes a "Show <field>" button until clicked or shown again, each fold catches up with
-the page as the template left it (a block moved, copied or redrawn), a template with no marked
-block is left alone."""
+"""The note's item fields folded on the back while it asks for an item ("Hide"): when it
+folds (pure), and its script in a page (node): each marked block of a listed field becomes a
+"Show <field>" button until clicked or shown again, what else gives the field away is hidden with
+it and has no button, each fold catches up with the page as the template left it (a block moved,
+copied or redrawn), a template with no marked block is left alone."""
 
 from __future__ import annotations
 
@@ -181,7 +182,7 @@ class TestTheBlocksInAPage:
             True,
         ]
 
-    def test_a_click_shows_that_block_alone(self, run_in_page):
+    def test_a_click_shows_that_field_alone(self, run_in_page):
         (out,) = run_in_page(
             _PAGE,
             _fold_js(),
@@ -293,6 +294,18 @@ class TestTheTemplatesBlocks:
             "omnia-folded-show",
         ]
 
+    def test_a_click_shows_every_copy_of_that_field(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            "make(centre, 'div', {'data-omnia-field': 'Synonyms'});",
+            _fold_js(),
+            "fire(before(syn), 'click');",
+            _fold_js(),
+            "out.push([shown('Synonyms'), shown('Antonyms'), buttons()]);",
+        )
+
+        assert out == [2, 0, ["Show Antonyms"]]
+
     def test_a_box_redrawn_after_the_fold_folds_at_the_next_bar(self, run_in_page):
         (out,) = run_in_page(
             _TEMPLATE,
@@ -326,7 +339,98 @@ class TestTheTemplatesBlocks:
             "fire(before(syn), 'click');",
             _unfold_js(),
             "out.push([shown('Synonyms'), shown('Antonyms'), buttons(),"
-            " qa.querySelectorAll('[data-omnia-shown]').length]);",
+            " qa.querySelectorAll('[data-omnia-folded]').length]);",
         )
 
         assert out == [1, 1, [], 0]
+
+    def test_a_click_is_forgotten_by_the_next_back(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _fold_js(),
+            "fire(before(syn), 'click');",
+            _unfold_js(),
+            _fold_js(),
+            "out.push(buttons());",
+        )
+
+        assert out == ["Show Synonyms", "Show Antonyms"]
+
+
+#: The template's wordweb line, too: the same words in two chips that follow their fields.
+_FOLLOWERS = """
+var synChip = make(centre, "span", {class: "wl", "data-omnia-field-also": "Synonyms"}, "send");
+var antChip = make(centre, "span", {class: "wl", "data-omnia-field-also": "Antonyms"}, "receive");
+var plain = make(centre, "span", {class: "wl", "data-omnia-field-also": "Example"}, "e.g.");
+function hidden(nodes) {
+  return nodes.map(function (n) { return n.hasAttribute("data-omnia-folded"); });
+}
+"""
+
+
+class TestWhatFollowsAField:
+    def test_it_is_hidden_with_the_block_and_has_no_button(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _FOLLOWERS,
+            _fold_js(),
+            "out.push([hidden([synChip, antChip, plain]), buttons(),"
+            " centre.children.length]);",
+        )
+
+        assert out == [
+            [True, True, False],
+            ["Show Synonyms", "Show Antonyms"],
+            3,
+        ]
+
+    def test_the_click_shows_it_and_the_next_bar_leaves_it_shown(self, run_in_page):
+        clicked, again = run_in_page(
+            _TEMPLATE,
+            _FOLLOWERS,
+            _fold_js(),
+            "fire(before(syn), 'click'); out.push(hidden([syn, synChip, ant, antChip]));",
+            _fold_js(),
+            "out.push(hidden([syn, synChip, ant, antChip]));",
+        )
+
+        assert clicked == again == [False, False, True, True]
+
+    def test_one_redrawn_after_the_click_stays_shown(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _FOLLOWERS,
+            _fold_js(),
+            "fire(before(syn), 'click'); centre.removeChild(synChip);"
+            " synChip = make(centre, 'span', {'data-omnia-field-also': 'Synonyms'});",
+            _fold_js(),
+            "out.push(hidden([synChip]));",
+        )
+
+        assert out == [False]
+
+    def test_unfold_shows_it(self, run_in_page):
+        (out,) = run_in_page(
+            _TEMPLATE,
+            _FOLLOWERS,
+            _fold_js(),
+            _unfold_js(),
+            "out.push(hidden([syn, synChip, ant, antChip]));",
+        )
+
+        assert out == [False] * 4
+
+    def test_with_no_block_of_its_field_it_is_hidden_until_unfold(self, run_in_page):
+        folded, back = run_in_page(
+            _TEMPLATE,
+            _FOLLOWERS,
+            "left.removeChild(syn);",
+            _fold_js(),
+            "out.push([hidden([synChip]), buttons()]);",
+            _unfold_js(),
+            "out.push(hidden([synChip]));",
+        )
+
+        # The button stands before the follower: there is no block of its own to stand before.
+        assert folded == [[True], ["Show Synonyms", "Show Antonyms"]]
+        assert back == [False]

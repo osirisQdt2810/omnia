@@ -728,6 +728,10 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
                                     }
                                     for name in ("Synonyms", "Antonyms")
                                 ],
+                                "done_hide_with": {
+                                    "Synonyms": ["span.wl.wlSyn"],
+                                    "Antonyms": ["span.wl.wlAnt"],
+                                },
                             },
                             "enabled": True,
                         },

@@ -42,6 +42,9 @@ def _field(**kw) -> ConfigField:
     if base["kind"] == "item_sources":
         # A list of item sources is refused without a folder for its Python rules.
         base.setdefault("rules_folder", "sample_rules")
+    if base["kind"] == "template_blocks":
+        # Blocks are refused without the list of fields they go with.
+        base.setdefault("blocks_of", "items")
     return ConfigField(**base)
 
 
@@ -296,6 +299,10 @@ class TestAgainstTheRealPlugins:
             reachable.update(ticks)
             reachable.update(
                 f.inline_with for f in fields if f.key in ticks and f.inline_with
+            )
+            # And a note type's own row shown under that tick box (``requires``).
+            reachable.update(
+                f.key for f in fields if f.scoped_only and f.requires in ticks
             )
             assert {f.key for f in fields} == reachable, plugin.id
 

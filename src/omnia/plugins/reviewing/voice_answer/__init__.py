@@ -84,7 +84,6 @@ from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import QuestionAskers
-from omnia.core.reviewer.bottom_bar import BarButton
 from omnia.core.reviewer.ease_pipeline import (
     AdjustedScore,
     EasePipeline,
@@ -94,6 +93,9 @@ from omnia.core.reviewer.ease_pipeline import (
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.voice_answer.cards.item_marks.keeper import (
+    ItemMarkKeeper,
+)
 from omnia.plugins.reviewing.voice_answer.cards.scoring_form import ScoringFormNotes
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
@@ -143,7 +145,6 @@ from omnia.plugins.reviewing.voice_answer.panel import (
     CardRecordButton,
     CheckBarButton,
     PronunciationView,
-    RecordButton,
     TypingBar,
     VoiceView,
 )
@@ -197,8 +198,6 @@ _DESCRIBED = (
     "hint_strength",
     "grade_from_coverage",
 )
-#: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
-_BAR_ORDER = 10
 #: Its line on the settings overview (``status_summary``).
 _SUMMARY_RECORD = Text("Record with {keys}", "Ghi âm bằng {keys}")
 _SUMMARY_NO_RECORD = Text("No record shortcut", "Chưa có phím ghi âm")
@@ -357,6 +356,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # This computer's microphone, read at each recording and listen.
         self._microphone = MicrophoneChoice(self._bridge, self.id, self.guide)
         self._headset = HeadsetSession()
+        self._item_marks: Optional[ItemMarkKeeper] = None
         self._answer_by = AnswerBy()
 
     @classmethod
@@ -501,7 +501,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
             LiveMicInput(device=lambda: self._microphone.name, on_close=closed),
             post=self._bridge.run_on_main,
         )
-        button = self._record_button(ctx, settings)
+        # Hidden (``show_button`` off), the card's hidden button only carries the take's state.
+        button = (
+            BarRecordButton.added(ctx.bar, self.id)
+            if settings.show_button
+            else CardRecordButton(self._bridge.eval, show=False, corner=DEFAULT_CORNER)
+        )
         checker = AnswerChecker(
             settings,
             embedder=ctx.providers.embedder,
@@ -585,9 +590,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             pin=lambda: controller.card.speech_pin(self._bridge.current_card()),
         )
         services.provide(PRACTICE, self._practice)
-        # A feature that asks a card's question itself (AnkiVocabulary's wordweb, a blank at a
-        # time) hears each answer through the core seam, as the card's own settings say
-        # (ADR-124).
+        # A feature that asks a card's question itself (a blank at a time) hears each answer
+        # through the core seam, as the card's own settings say (ADR-124).
         self._lent = LentAnswers(
             reader=controller.card,
             scoped=self._scoped,
@@ -635,7 +639,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 measures=frozenset({GradeSource.SPOKEN}),
                 describer=self._status,
             )
+        self._item_marks = ItemMarkKeeper(self._scoped)
+        self._item_marks.start()
         self._hooks = self._headset.hooks() + self._answer_by.hooks()
+        self._hooks += self._item_marks.hooks()
         if clips is not None and any(scope.say_verdict for scope in every):
             # First, so the audio gate below already sees the verdict clip (TODO 42).
             self._verdict = VerdictAnnouncer.for_settings(
@@ -681,17 +688,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         for hook, callback in self._hooks:
             anki_compat.subscribe_hook(hook, callback)
 
-    def _record_button(
-        self, ctx: PluginContext, settings: VoiceAnswerSettings
-    ) -> RecordButton:
-        """The 🎤 button: in Anki's bottom bar after Edit; hidden (``show_button`` off), the
-        card's hidden button, which only carries the take's state."""
-        if settings.show_button:
-            ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
-            return BarRecordButton(ctx.bar, self.id)
-        return CardRecordButton(self._bridge.eval, show=False, corner=DEFAULT_CORNER)
-
     def on_disable(self, ctx: PluginContext) -> None:
+        if self._item_marks is not None:
+            self._item_marks.close()
+        self._item_marks = None
         if self._practice is not None:
             self._practice.cancel()
             if services.lookup(PRACTICE) is self._practice:

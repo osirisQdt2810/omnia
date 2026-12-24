@@ -16,6 +16,7 @@ from omnia.plugins.samples.library.catalog.presets.keys import (
     ITEM_SOURCES,
     NOTE_FIELD,
     NOTE_FIELDS,
+    TEMPLATE_BLOCKS,
 )
 
 #: The features a sample may preset (ADR-129).
@@ -40,7 +41,7 @@ class TestThePresetKeys:
 
     @pytest.mark.parametrize("section", _SECTIONS)
     def test_the_keys_that_name_fields_are_pinned_too(self, section):
-        kinds = (NOTE_FIELD, NOTE_FIELDS, ITEM_SOURCES)
+        kinds = (NOTE_FIELD, NOTE_FIELDS, ITEM_SOURCES, TEMPLATE_BLOCKS)
         own = {
             name: field.field_info.extra.get("renders_as")
             for name, field in _model(section).__fields__.items()

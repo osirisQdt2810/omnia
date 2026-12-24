@@ -56,6 +56,7 @@ window.setTimeout = function (cb) { timers.push(cb); return timers.length; };
 window.clearTimeout = function (id) { if (id) { timers[id - 1] = null; } };
 function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb) { cb(); } }); }
 const sent = [];
+const toasts = [];
 const replies = {
   "item-preview": {sources: [
     {field: "Back", count: 7, items: ["brave", "bold", "daring", "fearless", "plucky", "gutsy", "game"]},
@@ -88,11 +89,14 @@ def _control_script(field: dict) -> str:
         "(function () {\n"
         "function send(op, data, cb) { data.op = op; sent.push(data);"
         " if (cb) { cb(replies[data.action] || {}); } }\n"
+        "function toast(text) { toasts.push(text); }\n"
         + read_asset(folder, "web", "03-controls.js")
         + "\n"
         + scope_note.group(0)
         + "\n"
         + read_asset(folder, "web", "04-item-sources.js")
+        + "\n"
+        + read_asset(folder, "web", "04-template-marks.js")
         + "\nwindow.built = itemSourcesControl("
         + json.dumps(field)
         + ");\n})();\n"

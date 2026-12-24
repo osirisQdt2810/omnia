@@ -82,6 +82,8 @@ class ImportGuard(CodeGuard):
             # The media folder's location and the audio runtime, so a tool does not have to
             # guess either.
             "omnia.core.intelligence.speech.audio",
+            # The one name a word's sound has, so a tool that makes one is found by the rest.
+            "omnia.core.intelligence.speech.word_sound",
             "omnia.core.system.native_runtimes.audio_codec",
             "pydantic",
             "omnia.core.components.config.base",

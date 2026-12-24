@@ -20,6 +20,7 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 góc dưới bên phải, ô **Note** ngay dưới (trống: 📝 Note).
 Từ ≈ / ≠ (ở mặt sau word2mean và trên wordweb) thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay
 xuất hiện, từ đã hiện nhiều lần thì ít hơn một chút, và thẻ mới hiện từ gần nhất.
+🔊 cạnh một từ đọc từ đó; âm thanh nào chưa có, Omnia tạo một lần bằng giọng mặc định rồi giữ lại.
 
 Bạn học từ *resilient*:
 
@@ -138,7 +139,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |
 | Một từ không có từ trái nghĩa ≠, hoặc danh sách chỉ có 1 hay 2 từ | Chỉ những từ đó hợp với nghĩa này: danh sách có 3 đến 5 từ khi có đủ từ thật sự hợp, và để trống khi không có từ nào (đa số danh từ cụ thể không có từ trái nghĩa). |
-| Thẻ, hoặc từ đồng nghĩa xoay vòng, không có tiếng | Smart Notes chưa tạo field audio đó (**Synonyms (audio)** cho từ đồng nghĩa xoay vòng); hoặc tùy chọn deck *Don't play audio automatically* đang bật: bấm ▶ hoặc **R**. |
+| Thẻ, hoặc từ đồng nghĩa xoay vòng, không có tiếng | Smart Notes chưa tạo field audio đó (**Synonyms (audio)** cho từ đồng nghĩa xoay vòng); hoặc tùy chọn deck *Don't play audio automatically* đang bật: bấm ▶ hoặc **R**. Với 🔊 cạnh một từ: kiểm tra giọng mặc định trong *Tools → Omnia* → nút ⚙ cạnh **AI** và kết nối mạng; trên điện thoại, hãy bấm nó một lần trong Anki trên máy tính rồi đồng bộ. |
 | Phím số ở mặt hỏi không có tác dụng | Phím 1 đến 4 không chấm gì trước khi thẻ lật. |
 | Samples ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |
 

@@ -600,9 +600,18 @@ said aloud.
    again*), each listed field's box on the card folds into a small *Show Synonyms* button. The boxes
    open by themselves after the seconds set beside the tick (**3** *s to recall them*, from 1 to
    60)<!-- setting: voice_answer.done_hide_seconds --> and stay open; click a button to look sooner.
-   A right item, the answer given after the last try, or the next card shows them too. The card's
-   template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
-   AnkiVocabulary sample does for Synonyms and Antonyms; a field with no marked box stays shown.
+   A right item, the answer given after the last try, or the next card shows them too.
+
+   It works for any note type, and there is nothing to set up in the card template: Omnia marks the
+   listed fields there itself, after a backup, and again whenever the template is replaced. The marks
+   change nothing on the card while **Hide** is off. A field the card shows in several places has one
+   button, and the other places hide and show with it. If a line says *Synonyms cannot be hidden*, a
+   script or the front side of the card shows that field, and it stays in view.
+6. **Hide what gives them away.** Another line can hold the same words. On **Hide with
+   them**, right under the fields (empty by default)<!-- setting: voice_answer.done_hide_with -->, press **Add** beside a
+   field and pick the part of the card that hides and shows with it. Each part is named by what it says
+   on the card. The AnkiVocabulary sample comes with word2mean's two picked: the *≈* line hides with
+   Synonyms, the *≠* line with Antonyms. Press ✕ on a part to leave it in view.
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You

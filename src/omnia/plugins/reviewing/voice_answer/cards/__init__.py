@@ -16,7 +16,9 @@
 Every field here may differ per note type and card (``per_note_type=True``; the shared Note
 types / cards button).
 
-Pure: no ``aqt``/``anki`` import.
+Subpackage: ``item_marks`` (the fields "Hide" hides on the back, marked in the card templates).
+
+Pure: no ``aqt``/``anki`` import, except ``item_marks.keeper``, which writes the marks.
 """
 
 from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import (

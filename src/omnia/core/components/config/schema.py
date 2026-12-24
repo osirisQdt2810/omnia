@@ -61,12 +61,14 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., renders_as="item_sources", rules_folder="<folder>")`` on a ``list`` -> fields of
   the note type whose items count, each with its rules, its Python rules kept in that
   ``user_files`` folder,
+* ``Field(..., renders_as="template_blocks", blocks_of="<key>")`` on a ``dict`` -> for each field
+  the ``item_sources`` setting ``<key>`` lists, the card template's blocks that go with it,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
 Complex fields (typed lists/dicts and nested models, e.g. ``per_deck`` / ``note_types`` /
 ``fields``) are SKIPPED — they are edited by bespoke dialogs, not the generic form — unless the
-field declares itself a note-type map or a list of item sources, which the generic form
+field declares itself a note-type map, a list of item sources or their blocks, which the generic form
 draws. Pure
 module: no ``aqt``/``anki`` imports, so it unit-tests headless.
 """
@@ -264,6 +266,12 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             if isinstance(folder := field_info.extra.get("rules_folder"), str)
             else ""
         ),
+        # As above: a template_blocks field without it is refused.
+        blocks_of=(
+            listed
+            if isinstance(listed := field_info.extra.get("blocks_of"), str)
+            else ""
+        ),
         # Presentation only: anything but a callable costs the line, never the field.
         status_from=(
             reader if callable(reader := field_info.extra.get("status_from")) else None
@@ -293,8 +301,8 @@ def _read(reader: object) -> Mapping[str, str] | None:
 _SCALAR = "scalar"
 #: A complex kind the generic form draws: a ``{note type: entry}`` table.
 _NOTE_TYPE_MAP = "note_type_map"
-#: The complex kinds the generic form draws: that table, and a list of item sources.
-_DRAWN_COMPLEX = (_NOTE_TYPE_MAP, "item_sources")
+#: The complex kinds the generic form draws: that table, a list of item sources, their blocks.
+_DRAWN_COMPLEX = (_NOTE_TYPE_MAP, "item_sources", "template_blocks")
 
 
 def _entry_fields(entry_model: object, rendered: str | None) -> tuple[ConfigField, ...]:
