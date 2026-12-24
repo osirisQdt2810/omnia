@@ -119,6 +119,8 @@ Ask about the card on screen without leaving it.
   `{{Word}}`, or `{{Selection}}`: what you select on the card.
 - **Shown on** limits it to a note type, or to one card of it. Empty, it is on every card.
 - **Its own shortcut (optional)** opens the panel and asks at once.
+- **Remember its answer** (on by default) shows the answer it had when the card has not changed. Turn it
+  off for a question that should differ each time, such as a quiz.
 - **Button while reviewing** hides or shows the 💬; **Open or close the panel** sets its key.
 - Some samples add quick asks of their own. One you change or delete stays as you left it.
 

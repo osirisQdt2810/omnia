@@ -33,6 +33,10 @@ OWN = "[OWN]"
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
 _OPEN_THINK = re.compile(r"<think>", re.I)
 _MARKERS = re.compile(r"\[\s*((?:S\d+|F|C)(?:\s*[,;]\s*(?:S\d+|F|C))*)\s*\]")
+#: One with the spaces around it (a no-break one too): those after it, before punctuation only.
+_SPACED_MARKERS = re.compile(
+    rf"[ \u00a0\u202f]*{_MARKERS.pattern}((?:[ \u00a0\u202f]+(?=[.,;:!?)\]]))?)"
+)
 #: :data:`OWN` at the start of a block, a list's or a quote's own signs before it.
 _OWN_LEAD = re.compile(r"[\s*_>#\-\d.]*\[OWN\]")
 _OWN = re.compile(r"\[OWN\]\s*")
@@ -137,7 +141,8 @@ class ReplyParser:
     def rewrite_markers(
         text: str, keep: set[str], issued: Optional[Container[str]] = None
     ) -> str:
-        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only.
+        """``text`` with each marker group rewritten as ``[S1][S3]``, kept markers only. One
+        taken out whole leaves no space behind, before the punctuation after it either.
 
         Args:
             text: Markdown as the model wrote it.
@@ -152,10 +157,7 @@ class ReplyParser:
                 m in issued or m.startswith("S") for m in markers
             ):
                 return match.group(0)
-            return _spaced("".join(f"[{m}]" for m in markers if m in keep))
+            kept = "".join(f"[{m}]" for m in markers if m in keep)
+            return f" {kept}{match.group(2)}" if kept else ""
 
-        return re.sub(r" ?" + _MARKERS.pattern, one, text)
-
-
-def _spaced(markers: str) -> str:
-    return f" {markers}" if markers else ""
+        return _SPACED_MARKERS.sub(one, text)

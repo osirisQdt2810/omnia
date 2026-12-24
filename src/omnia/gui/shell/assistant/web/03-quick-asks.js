@@ -33,7 +33,7 @@
       deleted: deleted,
       asks: asks.rows.map(function (row) {
         return {id: row.id, name: row.name || row.text.trim().slice(0, 40), text: row.text,
-                shortcut: row.shortcut.value, where: row.where};
+                shortcut: row.shortcut.value, where: row.where, remember: row.remember !== false};
       }),
     }, function (res) {
       if (res && !res.error) {
@@ -273,6 +273,24 @@
                           t("Its own shortcut (optional)", "Phím tắt riêng (không bắt buộc)")));
     keyBox.appendChild(key);
     form.appendChild(keyBox);
+
+    const remember = el("input", "");
+    remember.type = "checkbox";
+    remember.setAttribute("role", "switch");
+    remember.checked = row.remember !== false;
+    remember.addEventListener("change", function () {
+      row.remember = !!remember.checked;
+      saveAsks();
+    });
+    const rememberBox = el("label", "as-ask-field as-ask-field--row as-ask-remember");
+    rememberBox.title = t(
+      "Asked again about an unchanged card, it shows the answer it had. Off for a quiz.",
+      "Hỏi lại về một thẻ không đổi thì hiện câu trả lời đã có. Tắt với câu hỏi kiểu đố.");
+    rememberBox.appendChild(el("span", "as-ask-label", t("Remember its answer", "Nhớ câu trả lời")));
+    const rememberSwitch = el("span", "as-toggle as-asks-switch");
+    rememberSwitch.appendChild(remember);
+    rememberBox.appendChild(rememberSwitch);
+    form.appendChild(rememberBox);
     return form;
   }
 
@@ -350,7 +368,7 @@
   asksButton.addEventListener("click", function () { showAsks(asksView.hidden); });
   byId("as-asks-back").addEventListener("click", function () { showAsks(false); });
   byId("as-asks-add").addEventListener("click", function () {
-    asks.rows.push({id: newAskId(), name: "", text: "", shortcut: {value: "", display: ""}, where: []});
+    asks.rows.push({id: newAskId(), name: "", text: "", shortcut: {value: "", display: ""}, where: [], remember: true});
     asks.open = asks.rows.length - 1;
     drawAsks();
   });

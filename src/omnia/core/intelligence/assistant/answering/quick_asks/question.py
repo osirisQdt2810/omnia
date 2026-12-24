@@ -85,6 +85,7 @@ class QuickAsk:
         text: The question, with its placeholders.
         shortcut: The key that asks it at once in the reviewer (``""``: none).
         where: The cards it is offered on (none: every card).
+        remember: Whether its answer about a card is kept and shown again (a quiz asks anew).
     """
 
     #: The most of a field, and of a selection, a question holds (characters).
@@ -96,6 +97,7 @@ class QuickAsk:
     text: str
     shortcut: str = ""
     where: tuple[AskScope, ...] = ()
+    remember: bool = True
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -155,6 +157,7 @@ class QuickAsk:
             "text": self.text,
             "shortcut": self.shortcut,
             "where": [scope.to_value() for scope in self.where],
+            "remember": self.remember,
         }
 
     @classmethod
@@ -186,4 +189,5 @@ class QuickAsk:
             text,
             str(raw.get("shortcut") or ""),
             tuple(scope for scope in scopes if scope is not None),
+            raw.get("remember") is not False,
         )

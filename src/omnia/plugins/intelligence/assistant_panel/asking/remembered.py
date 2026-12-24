@@ -75,6 +75,12 @@ class RememberedAnswers:
             del kept[next(iter(kept))]
         self._save(kept)
 
+    def forget(self, key: str) -> None:
+        """Drop the answer kept under ``key``: it is asked again."""
+        kept = self._load()
+        if kept.pop(key, None) is not None:
+            self._save(kept)
+
     def _load(self) -> dict[str, Any]:
         if self._kept is None:
             try:

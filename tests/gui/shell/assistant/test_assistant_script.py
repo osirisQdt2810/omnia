@@ -1374,6 +1374,18 @@ class TestTheQuickAsks:
 
         assert hidden is False and posted == ["a", "b"] and deleted == []
 
+    def test_its_answer_may_be_not_remembered(self, run_in_page):
+        before, after = _run(
+            run_in_page,
+            self._OPEN,
+            "fire(rows()[0].querySelector('.as-ask-open'), 'click');"
+            "const box = document.querySelector('.as-ask-remember').querySelector('input');"
+            "out.push(box.checked); box.checked = false; fire(box, 'change');"
+            "out.push(saves()[0].map(a => a.remember));",
+        )
+
+        assert before is True and after == [False, True]
+
     def test_a_new_one_has_an_id_of_its_own_before_it_is_saved(self, run_in_page):
         (ids,) = _run(
             run_in_page,

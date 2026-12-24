@@ -17,7 +17,7 @@
 
   var MOST_SELECTED = 500;
   // The markers a draft carries before Python has drawn it.
-  var MARKS = /\s?\[(?:OWN|ANKI|F|C|S\d+(?:\s*,\s*S\d+)*)\]/g;
+  var MARKS = /\s*\[(?:OWN|ANKI|F|C|S\d+(?:\s*,\s*S\d+)*)\](?:\s+(?=[.,;:!?)]))?/g;
   var state = {labels: {}, asks: [], fields: [], selection: "", pending: null, open: false};
   var ui = null;
   var drawer = null;
@@ -152,10 +152,10 @@
       status(state.labels.wait, true);
       return;
     }
-    if (data.again) {
-      ui.thread.querySelectorAll(".omnia-ask-turn").forEach(function (old) {
-        old.parentNode.removeChild(old);
-      });
+    var turns = ui.thread.querySelectorAll(".omnia-ask-turn");
+    if (data.again && turns.length === 1) {
+      // Asked anew in its place; one with a conversation around it is asked after it.
+      turns[0].parentNode.removeChild(turns[0]);
     }
     var drawn = newTurn(question);
     var draft = el("div", "omnia-ask-draft");
@@ -330,7 +330,8 @@
     if (event.target === ui.input) {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
-        submit();
+        // Only the button stops an answer: Enter keeps what was typed for after it.
+        if (state.pending) { status(state.labels.wait, true); } else { submit(); }
       }
       return;
     }

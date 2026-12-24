@@ -113,9 +113,10 @@ _NO_CODE = "Write no code beyond what a source quotes."
 _CARD_CODE = "Write code only when the card is about code."
 _BRIEF = "Be brief: a few short paragraphs or a short list."
 _STYLE_OWN = (
-    "Write examples, and the words and sentences you discuss, in the language being "
-    "studied. Be no longer than the question needs; compare words in a list or a small "
-    "table."
+    "An example is a whole, natural sentence in the language being studied, never one "
+    "that mixes two languages; when the answer is in another language, its translation "
+    "follows in brackets. Do not repeat what the note already lists. Be no longer than the "
+    "question needs; compare words in a list or a small table."
 )
 #: Rules 1 and 2 when the whole answer is the model's own knowledge.
 _USE_OWN = "Answer from your own knowledge; say so when you are not sure."

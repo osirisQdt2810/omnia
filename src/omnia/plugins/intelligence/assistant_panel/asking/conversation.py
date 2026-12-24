@@ -8,8 +8,9 @@ out of the newest 50. What is added here:
 * **a quick ask, or typed words**, become a question about the card as it stands now
   (:class:`~omnia.core.intelligence.assistant.collection.CardQuestion`), answered in the interface
   language unless the question asks for another;
-* **the first question about a card** (one no earlier answer is read with) is looked up among the
-  answers kept on this computer before a model is asked, and kept after, when it says only what
+* **the first question about a card** (one no earlier answer is read with), and any quick ask, is
+  looked up among the answers kept on this computer before a model is asked, unless the quick ask
+  is one not to remember. What is kept is a first question's answer, when it says only what
   the model knows of the card and the language: an answer about the learner's reviews or their
   settings is out of date by the next one;
 * **the reading hold**: from the panel opening until it closes, nothing else moves the card
@@ -249,7 +250,8 @@ class CardConversation:
         problem = ask.problem(card, picked)
         if problem:
             return {"error": tr(problem)}
-        found = self._ask(tr(ask.name), self._question(ask, card, picked), again)
+        question = self._question(ask, card, picked)
+        found = self._ask(tr(ask.name), question, again, kept=ask.remember, quick=True)
         repeat = {"id": ask.id, "selection": picked, "again": True}
         return {**found, "again": {"op": "ask", "data": repeat}}
 
@@ -307,7 +309,27 @@ class CardConversation:
         beside = "" if ask.needs_selection else selection
         return CardQuestion(card, ask.text, ask.expand(card, selection), beside)
 
-    def _ask(self, shown: str, question: CardQuestion, again: bool) -> dict[str, Any]:
+    def _ask(
+        self,
+        shown: str,
+        question: CardQuestion,
+        again: bool,
+        *,
+        kept: bool = True,
+        quick: bool = False,
+    ) -> dict[str, Any]:
+        """Show the answer kept from before, or ask.
+
+        Args:
+            shown: The question as the thread shows it.
+            question: What is asked.
+            again: Ask the model whatever is kept, and keep the new answer instead. The only
+                question of the conversation starts it anew; a later one is asked after it.
+            kept: Whether its answer may be kept, and shown again.
+            quick: It is a quick ask, which means the same wherever it is pressed: it is
+                looked up in the middle of a conversation too. Typed words there are a
+                follow-up.
+        """
         if self._session.busy:
             return {
                 "error": t(
@@ -315,15 +337,17 @@ class CardConversation:
                     "Hãy chờ câu trả lời, hoặc bấm Dừng.",
                 )
             }
-        if again:
+        if again and len(self._session.replies) <= 1:
             self._session.new_conversation()
         first = not self._session.has_context
-        key = RememberedAnswers.key(question, self._language()) if first else ""
-        kept = self._remembered.get(key) if key and not again else None
-        if kept is not None:
-            self._session.recall(shown, kept, sent=question.prompt())
+        key = RememberedAnswers.key(question, self._language()) if kept else ""
+        if again and key:
+            self._remembered.forget(key)
+        found = self._remembered.get(key) if key and (first or quick) else None
+        if found is not None:
+            self._session.recall(shown, found, sent=question.prompt())
             return {
-                "reply": self._draw(kept),
+                "reply": self._draw(found),
                 "turn": len(self._session.replies) - 1,
                 "remembered": True,
                 "question": shown,
@@ -331,7 +355,8 @@ class CardConversation:
         started = self._session.ask(shown, card=question)
         if "error" in started:
             return dict(started)
-        self._key = key
+        # An answer read with an earlier one is about that too: never kept for later.
+        self._key = key if first else ""
         self._asked_note = question.card.note_id
         if question.card.shortened:
             started["note"] = t(

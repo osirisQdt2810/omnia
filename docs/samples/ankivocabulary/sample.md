@@ -132,7 +132,8 @@
         "en": "Quiz me",
         "vi": "Đố tôi"
       },
-      "text": "Quiz me on using “{{Word}}” ({{Definition}}). Ask one short question about how it is used, for example which of two sentences sounds natural, or which of “{{Word}}” and a similar word fits a gap. Synonyms you can use: {{Synonyms}}. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why in two sentences, then ask the next one, a little harder."
+      "text": "Quiz me on using “{{Word}}” ({{Definition}}). Ask one short question about how it is used, for example which of two sentences sounds natural, or which of “{{Word}}” and a similar word fits a gap. Synonyms you can use: {{Synonyms}}. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why in two sentences, then ask the next one, a little harder.",
+      "remember": false
     }
   ],
   "changes": [

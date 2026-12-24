@@ -1238,6 +1238,8 @@ class TestTheShippedQuickAsks:
             "When natives use it",
             "Quiz me",
         ]
+        # Kept, the quiz would be the same question for ever.
+        assert [ask.remember for ask in asks] == [True, True, True, False]
 
     @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_each_is_answered_from_the_models_own_knowledge(self, catalog, sample_id):

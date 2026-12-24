@@ -76,6 +76,13 @@ class TestStored:
 
         assert back == ask and back is not None and back.name.vi == "So sánh"
 
+    def test_its_answer_is_remembered_unless_it_says_not(self):
+        ask = QuickAsk("a", "Quiz", "Quiz me", remember=False)
+
+        assert QuickAsk.from_value(ask.to_value()) == ask
+        old = {"id": "a", "name": "Quiz", "text": "Quiz me"}
+        assert QuickAsk.from_value(old).remember
+
     def test_what_is_not_one_reads_as_none(self):
         for raw in (None, {}, {"id": "a"}, {"id": "a", "name": "x", "text": " "}):
             assert QuickAsk.from_value(raw) is None

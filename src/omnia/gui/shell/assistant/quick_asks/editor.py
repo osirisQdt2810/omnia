@@ -130,6 +130,7 @@ class QuickAskEditor:
             "text": ask.text,
             "shortcut": {"value": ask.shortcut, "display": cls._display(ask.shortcut)},
             "where": [scope.to_value() for scope in ask.where],
+            "remember": ask.remember,
         }
 
     @staticmethod

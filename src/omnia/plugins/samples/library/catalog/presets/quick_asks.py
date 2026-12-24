@@ -2,7 +2,8 @@
 
 ``"quick_asks": [{"id": "synonyms", "name": {"en": "…", "vi": "…"}, "text": "… {{Synonyms}} …",
 "cards": ["word2mean"]}]``: questions about the card on screen, offered in the Assistant's panel on
-the sample's note type, or on the ``cards`` it names. An install adds each once
+the sample's note type, or on the ``cards`` it names; ``"remember": false`` for one whose answer is
+not shown again (a quiz). An install adds each once
 (:class:`~omnia.core.intelligence.assistant.answering.quick_asks.QuickAskBook`): from then on it is
 the learner's, whatever a later version says.
 """
@@ -65,11 +66,15 @@ class SampleQuickAsks:
         cards = raw.get("cards", [])
         if not isinstance(cards, list) or not all(isinstance(c, str) for c in cards):
             raise ManifestError(f"'quick_asks' {ask_id!r}: 'cards' must be names")
+        remember = raw.get("remember", True)
+        if not isinstance(remember, bool):
+            raise ManifestError(f"'quick_asks' {ask_id!r}: 'remember' is true or false")
         return QuickAsk(
             ask_id,
             Text(en, vi),  # i18n: keep (the sample's own words)
             text.strip(),
             where=tuple(AskScope("", "", card) for card in cards),
+            remember=remember,
         )
 
     @staticmethod

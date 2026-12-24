@@ -120,6 +120,8 @@ Hỏi về thẻ đang hiện mà không cần rời thẻ.
   `{{Selection}}`: phần bạn bôi chọn trên thẻ.
 - **Hiện ở** giới hạn câu hỏi cho một note type, hoặc một thẻ của nó. Để trống thì có ở mọi thẻ.
 - **Phím tắt riêng (không bắt buộc)** mở bảng và hỏi luôn.
+- **Nhớ câu trả lời** (mặc định bật) hiện lại câu trả lời đã có khi thẻ không đổi. Hãy tắt với câu hỏi cần
+  khác đi mỗi lần, như câu đố.
 - **Nút khi ôn thẻ** ẩn hoặc hiện nút 💬; **Mở hoặc đóng bảng** đặt phím cho bảng.
 - Một số mẫu thêm câu hỏi nhanh của riêng chúng. Câu nào bạn đã sửa hay xóa thì giữ nguyên như vậy.
 

@@ -17,6 +17,8 @@ class TestReading:
 
         assert (str(ask.name), ask.name.vi) == ("Quiz me", "Đố tôi")
         assert [scope.card for scope in ask.where] == ["Recall"]
+        assert ask.remember
+        assert not SampleQuickAsks.from_value([{**_ASK, "remember": False}])[0].remember
         assert SampleQuickAsks.from_value(None) == ()
 
     @pytest.mark.parametrize(
@@ -31,6 +33,7 @@ class TestReading:
             [{**_ASK, "text": " "}],
             [{**_ASK, "text": "x" * 5000}],
             [{**_ASK, "cards": "Recall"}],
+            [{**_ASK, "remember": "no"}],
         ],
     )
     def test_anything_else_is_refused(self, value):

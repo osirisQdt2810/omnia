@@ -168,6 +168,37 @@ class TestAnAnswer:
 
         assert asked.count("send") == 1 and asked[-1] == "stop"
 
+    def test_enter_meanwhile_says_to_wait_and_keeps_what_is_typed(self, run):
+        asked, typed, status = run(
+            self._ASK,
+            "at('omnia-ask-input').value = 'and then?';"
+            "fire(at('omnia-ask-input'), 'keydown', {key: 'Enter'}); out.push(ops());"
+            "out.push(at('omnia-ask-input').value);"
+            "out.push(at('omnia-ask-status').textContent);",
+        )
+
+        assert asked.count("send") == 1 and "stop" not in asked
+        assert typed == "and then?" and status.startswith("Wait for the answer")
+
+    def test_ask_again_in_a_conversation_leaves_it_there(self, run):
+        thread = [{"question": "first", "reply": _REPLY}]
+        kept = {
+            "reply": _REPLY,
+            "turn": 1,
+            "remembered": True,
+            "question": "Compare",
+            "again": {"op": "ask", "data": {"id": "a", "again": True}},
+        }
+        (questions,) = run(
+            f"replies.ask = {json.dumps(kept)}; fire(drawer(), 'keydown', {{key: '1'}});"
+            "replies.ask = {request: 9};"
+            "fire(at('omnia-ask-kept').querySelector('button'), 'click');"
+            "out.push(all('omnia-ask-q').map(function (q) { return q.textContent; }));",
+            thread=thread,
+        )
+
+        assert questions == ["first", "Compare", "Compare"]
+
     def test_one_refused_goes_back_in_the_box(self, run):
         box, turns, status = run(
             "replies.send = {error: 'No model'}; at('omnia-ask-input').value = 'why?';"

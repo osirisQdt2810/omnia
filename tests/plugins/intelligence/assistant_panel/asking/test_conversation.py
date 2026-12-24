@@ -273,6 +273,53 @@ class TestWhatIsKept:
 
         assert rig.talk.send("how?", "")["remembered"]
 
+    def test_a_quick_ask_pressed_later_shows_its_kept_answer(self, rig):
+        self._asked_once(rig)
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+        rig.talk.send("why?", "")
+        rig.session.finish(answer("Because."))
+
+        found = rig.talk.ask(rig.ids["Compare synonyms"], "")
+
+        assert found["remembered"] and found["turn"] == 1
+        # Typed words there are a follow-up: "why?" again is asked.
+        assert "request" in rig.talk.send("why?", "")
+
+    def test_a_quick_ask_answered_after_another_is_not_kept(self, rig):
+        rig.talk.open()
+        rig.talk.send("why?", "")
+        rig.session.finish(answer())
+        rig.talk.ask(rig.ids["Compare synonyms"], "")
+        rig.session.finish(answer("In context."))
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+
+        assert "request" in rig.talk.ask(rig.ids["Compare synonyms"], "")
+
+    def test_ask_again_in_a_conversation_keeps_it_and_drops_the_old_answer(self, rig):
+        self._asked_once(rig)
+        rig.talk.send("why?", "")
+        rig.session.finish(answer("Because."))
+        started = rig.session.conversations
+
+        assert "request" in rig.talk.ask(rig.ids["Compare synonyms"], "", again=True)
+        assert rig.session.conversations == started
+
+        rig.session.finish(answer("Newer."))
+        rig.talk.on_card(_shown(card(702)))
+        rig.talk.open()
+        assert "request" in rig.talk.ask(rig.ids["Compare synonyms"], "")
+
+    def test_an_ask_not_to_remember_is_asked_every_time(self, rig):
+        quiz = QuickAsk("quiz", "Quiz me", "Quiz me on {{Word}}.", remember=False)
+        rig.book.save([quiz.to_value()])
+        for _day in range(2):
+            rig.talk.open()
+            assert "request" in rig.talk.ask("quiz", "")
+            rig.session.finish(answer())
+            rig.talk.on_card(_shown(card(702)))
+
 
 class TestSavingAnAnswer:
     def _answered(self, rig):
