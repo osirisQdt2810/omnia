@@ -604,6 +604,13 @@ def sources_plugin(window, monkeypatch):
             rules_folder="move_rules",
             per_note_type=True,
         )
+        hide_with: dict = Field(
+            default_factory=dict,
+            title="Hide with them",
+            renders_as="template_blocks",
+            blocks_of="move_on",
+            per_note_type=True,
+        )
         word_field: str = Field(
             "", title="Word field", renders_as="note_field", per_note_type=True
         )
@@ -706,27 +713,19 @@ class TestItemSources:
 
     @pytest.fixture
     def templates(self, monkeypatch):
-        """Vocab's templates, none marked; a collection op runs at once."""
-        written: list = []
+        """Vocab's templates: a script shows Synonyms, beside a block that says the card."""
         monkeypatch.setattr(
             anki_compat,
             "note_type_template_sources",
             lambda name, col=None: [
-                ("word2mean", "", "{{Synonyms}}"),
-                ("mean2word", "", "{{Synonyms}}"),
+                (
+                    card,
+                    "",
+                    f"<script>'{{{{Synonyms}}}}'</script>{{{{Word}}}}<b>{card}</b>",
+                )
+                for card in ("word2mean", "mean2word")
             ],
         )
-        monkeypatch.setattr(
-            anki_compat,
-            "run_collection_op",
-            lambda op, on_success, on_failure: on_success(op("col")),
-        )
-        monkeypatch.setattr(
-            anki_compat,
-            "set_template_backs",
-            lambda col, name, backs: written.append((name, sorted(backs))),
-        )
-        return written
 
     def test_item_marks_looks_at_the_scopes_cards(
         self, window, sources_plugin, tmp_path, templates
@@ -740,7 +739,7 @@ class TestItemSources:
                 fields=["Synonyms", 3],
                 **scope,
             )
-            return out["cards"], out["fields"][0]["markable"]
+            return out["cards"], out["fields"][0]["cards"]
 
         assert cards(card="mean2word") == (1, ["mean2word"])
         assert cards() == (2, ["word2mean", "mean2word"])
@@ -749,27 +748,36 @@ class TestItemSources:
         _ask(window, tmp_path, "save", card="mean2word", values={})
         assert cards() == (1, ["word2mean"])
 
-    def test_item_mark_writes_only_the_agreed_cards_of_the_scope_and_tells_the_page(
-        self, window, sources_plugin, tmp_path, templates, monkeypatch
+    def test_item_blocks_reads_the_scopes_cards(
+        self, window, sources_plugin, tmp_path, templates
     ):
-        ran: list = []
-        monkeypatch.setattr(window, "eval_js", ran.append)
-
         out = _ask(
             window,
             tmp_path,
-            "item-mark",
+            "item-blocks",
             key="move_on",
-            field="Synonyms",
+            fields=["Word"],
             card="word2mean",
-            cards=["word2mean", "mean2word"],
         )
 
-        assert out == {"ok": True}
-        assert templates == [("Vocab", ["word2mean"])]
-        [js] = ran
-        assert js.startswith("window.omniaSettings.templateMarked({")
-        assert '"cards": ["word2mean"]' in js and '"field": "Synonyms"' in js
+        assert out == {
+            "fields": [
+                {"field": "Word", "blocks": [{"key": "b", "label": "word2mean"}]}
+            ]
+        }
+
+    def test_open_gives_the_blocks_row_its_scope(
+        self, window, sources_plugin, tmp_path
+    ):
+        page = _ask(window, tmp_path, "open", card="word2mean")
+        row = next(r for r in page["fields"] if r["key"] == "hide_with")
+
+        assert row["control"] == "template_blocks" and row["blocksOf"] == "move_on"
+        assert row["scope"] == {
+            "id": "item_sources_probe",
+            "noteType": "7",
+            "card": "word2mean",
+        }
 
     def test_an_unknown_key_or_one_of_another_kind_is_refused(
         self, window, sources_plugin, tmp_path

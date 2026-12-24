@@ -47,6 +47,44 @@ class TestStageAnswerCustomData:
         )
 
 
+class TestCardWebEval:
+    """An answer to a card's ``pycmd`` goes to the page it came from."""
+
+    class _Web:
+        def __init__(self, deleted: bool = False) -> None:
+            self.ran: list[str] = []
+            self._deleted = deleted
+
+        def eval(self, js: str) -> None:
+            if self._deleted:
+                raise RuntimeError("wrapped C/C++ object has been deleted")
+            self.ran.append(js)
+
+    @pytest.fixture
+    def reviewing(self, monkeypatch) -> _Web:
+        web = self._Web()
+        window = types.SimpleNamespace(reviewer=types.SimpleNamespace(web=web))
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        return web
+
+    @pytest.mark.parametrize("name", ["web", "_web", "preview_web"])
+    def test_the_page_that_asked_is_told(self, reviewing, name):
+        page = self._Web()
+
+        anki_compat.card_web_eval(types.SimpleNamespace(**{name: page}), "x()")
+
+        assert page.ran == ["x()"] and reviewing.ran == []
+
+    def test_once_it_is_gone_the_reviewer_is_told(self, reviewing):
+        closed = types.SimpleNamespace(_web=None)
+        deleted = types.SimpleNamespace(preview_web=self._Web(deleted=True))
+
+        for context in (closed, deleted, None):
+            anki_compat.card_web_eval(context, "x()")
+
+        assert reviewing.ran == ["x()"] * 3
+
+
 class TestEnterKeyChain:
     """Several features may decide what Enter does; Anki's own Enter is the end of the chain."""
 

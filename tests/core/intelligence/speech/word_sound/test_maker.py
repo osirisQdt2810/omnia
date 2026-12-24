@@ -60,6 +60,52 @@ class TestWordSounds:
 
         assert len(rig.hub.spoken) == 1 and rig.heard[0] == rig.heard[1]
 
+    def test_two_features_asking_for_one_word_share_one_making(self, rig):
+        other = FakeSoundHub(AIChoice(provider="edge_tts"))
+        heard: list = []
+        WordSounds(lambda: other, rig.bridge).get("Medley", "en", heard.append)
+        rig.get("medley")
+
+        rig.bridge.run_deferred()
+
+        made = rig.bridge.media / "_omnia_tts_medley.mp3"
+        assert heard == rig.heard == [made]
+        assert list(rig.bridge.media.iterdir()) == [made]
+        assert rig.hub.spoken == [] and len(other.spoken) == 1
+
+    def test_a_file_that_came_while_making_is_the_sound(self, rig):
+        rig.get("medley")
+        synced = rig.bridge.media / "_omnia_tts_medley.mp3"
+        synced.write_bytes(b"ID3 from another machine")
+
+        rig.bridge.run_deferred()
+
+        assert rig.heard == [synced] and list(rig.bridge.media.iterdir()) == [synced]
+        assert synced.read_bytes() == b"ID3 from another machine"
+
+    def test_an_asker_that_fails_does_not_cost_the_others_the_sound(self, rig):
+        def broken(_path) -> None:
+            raise RuntimeError("its card is gone")
+
+        rig.sounds.get("medley", "en", broken)
+        rig.get("medley")
+
+        rig.bridge.run_deferred()
+
+        assert len(rig.heard) == 1 and rig.heard[0].is_file()
+
+    def test_a_making_that_cannot_start_leaves_nobody_waiting(self, rig, monkeypatch):
+        def closing(*_args) -> None:
+            raise AttributeError("no main window")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(rig.bridge, "run_in_background", closing)
+            rig.get("medley")
+        rig.get("medley")
+        rig.bridge.run_deferred()
+
+        assert rig.heard[0] is None and rig.heard[1].is_file()
+
     def test_a_failure_answers_none_and_the_next_ask_tries_again(self, rig):
         rig.hub.fail = True
         rig.get("medley")

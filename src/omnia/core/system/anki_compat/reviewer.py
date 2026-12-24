@@ -171,6 +171,25 @@ def reviewer_eval(js: str) -> None:
         web.eval(js)
 
 
+def card_web_eval(context: Any, js: str) -> None:
+    """Evaluate ``js`` in the page a card's ``pycmd`` came from; in the reviewer's once that
+    page is gone.
+
+    ``context`` is what Anki's message hook hands over: the ``Reviewer`` (its page is ``web``),
+    a Browser previewer (``_web``, None once closed) or the card layout (``preview_web``, the
+    same).
+    """
+    for name in ("web", "_web", "preview_web"):
+        web = getattr(context, name, None)
+        if web is None:
+            continue
+        # A page Qt has already deleted raises RuntimeError: it is gone.
+        with contextlib.suppress(RuntimeError):
+            web.eval(js)
+            return
+    anki_compat.reviewer_eval(js)
+
+
 def reviewer_bottom_eval(js: str) -> None:
     """Evaluate ``js`` in the reviewer's bottom-bar (grading) webview; no-op if not reviewing.
 

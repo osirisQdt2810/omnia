@@ -11,7 +11,7 @@ from omnia.core.system import anki_compat
 
 
 class CardBridge:
-    """The media folder, the background runner, and the card on screen."""
+    """The media folder, the background runner, and the card that asks."""
 
     def media_dir(self) -> Path:
         """The collection's media folder."""
@@ -32,9 +32,9 @@ class CardBridge:
             op, on_success=on_success, on_failure=on_failure, uses_collection=False
         )
 
-    def eval(self, js: str) -> None:
-        """Run ``js`` in the card on screen (nothing when no card is reviewed)."""
-        anki_compat.reviewer_eval(js)
+    def eval(self, js: str, context: Any) -> None:
+        """Run ``js`` in the page whose ``pycmd`` came with ``context``, else in the reviewer's."""
+        anki_compat.card_web_eval(context, js)
 
     def tooltip(self, text: str, period_ms: int) -> None:
         """Anki's transient tooltip; ``text`` is plain (a tooltip draws HTML)."""

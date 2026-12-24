@@ -425,6 +425,4 @@
     setCardState: setFeatureState,
     // A sample, drawn again by Python once one of its buttons has run (06-samples).
     showSample: showSample,
-    // A field's mark written into the card templates, or not (04-template-marks).
-    templateMarked: templateMarked,
   };

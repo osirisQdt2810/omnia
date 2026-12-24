@@ -107,12 +107,12 @@
       "en": [
         "Each word in Synonyms, Antonyms, Word (family) and Phrasal Verb has a small speaker on the backs: tap it to hear the word. Omnia makes a sound that does not exist yet and keeps it.",
         "A word has one sound file for all of Omnia, _omnia_tts_<word>.mp3, so the same word is not made twice.",
-        "Voice Answer's Hide also covers the ≈ / ≠ line, and can cover Word (family) and Phrasal Verb."
+        "Voice Answer's Hide also covers the ≈ / ≠ line, and can cover any field you list. Hide with them, under the fields, says what hides with each."
       ],
       "vi": [
         "Ở mặt sau, mỗi từ trong Synonyms, Antonyms, Word (family) và Phrasal Verb có một loa nhỏ: bấm để nghe từ đó. Âm thanh nào chưa có, Omnia tạo ra và giữ lại.",
         "Mỗi từ chỉ có một file âm thanh cho cả Omnia, _omnia_tts_<từ>.mp3, nên cùng một từ không bị tạo hai lần.",
-        "Ẩn của Voice Answer giờ ẩn cả dòng ≈ / ≠, và có thể ẩn Word (family) và Phrasal Verb."
+        "Ẩn của Voice Answer giờ ẩn cả dòng ≈ / ≠, và ẩn được mọi field bạn liệt kê. Mục Ẩn kèm, ngay dưới các field, cho biết thứ gì ẩn cùng mỗi field."
       ]
     },
     {
@@ -545,7 +545,15 @@
                 "mode": "auto"
               }
             }
-          ]
+          ],
+          "done_hide_with": {
+            "Synonyms": [
+              "span.wl.wlSyn"
+            ],
+            "Antonyms": [
+              "span.wl.wlAnt"
+            ]
+          }
         }
       },
       "off": [
@@ -846,15 +854,20 @@
             omniaSayPlay(btn, got.file);
         });
     }
-    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something".
+       "So" is someone after another word or before a "/"; the word so opens a phrase ("So far so good")
+       or stands before a capital ("Not So Fast"). */
     function omniaPhrase(text){
-        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b[Ss]b\b/g, "someone")
+                   .replace(/\bSo\b(?!-|\s+[A-Z])(\s*\/)?/g, function(so, slash, at, all){
+                       return slash || all.slice(0, at).trim() ? "someone" + (slash || "") : so;
+                   })
                    .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
     }
     function omniaSayIcon(host, word){
         if (!host || !word) return;
         var btn = document.createElement("button");
-        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen"; btn.omniaSays = word;
         btn.setAttribute("aria-label", "Listen: " + word);
         btn.setAttribute("contenteditable", "false");
         /* the box is editable in place: a tap on the speaker must not open it for editing */
@@ -865,8 +878,42 @@
         });
         host.appendChild(btn);
     }
+    /* A speaker is never part of a field. "Edit Field During Review" saves all that is inside the box when
+       the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
+       it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
+    function omniaSayClean(){
+        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+    }
+    function omniaSayOut(box){
+        var out = box.omniaSaysOut = box.omniaSaysOut || [];
+        box.querySelectorAll(".sayWord").forEach(function(btn){
+            var host = btn.parentNode, next = btn.nextSibling;
+            host.removeChild(btn);
+            btn.classList.remove("making");
+            if (btn.omniaSays) out.push({ btn: btn, host: host, next: next, line: host.textContent });
+        });
+    }
+    function omniaSayBack(box){
+        if (document.activeElement === box) return;       /* only the window lost the focus */
+        var out = box.omniaSaysOut || [];
+        box.omniaSaysOut = [];
+        out.forEach(function(it){
+            /* a line that was edited may hold another word: its speaker comes with the next drawing */
+            if (!box.contains(it.host) || it.host.textContent !== it.line) return;
+            it.host.insertBefore(it.btn, it.next && it.next.parentNode === it.host ? it.next : null);
+        });
+    }
     if (!window.omniaSayReady) {
         window.omniaSayReady = true;
+        /* on the way down to the box, so before any listener of the box itself reads it */
+        ["focus", "blur"].forEach(function(type){
+            document.addEventListener(type, function(e){
+                var box = e.target;
+                if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaSayOut(box);
+                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+            }, true);
+        });
         window.addEventListener("omnia:word-sound", function(e){
             var ask = window.omniaSaying, d = (e && e.detail) || {};
             if (!ask || d.text !== ask.word) return;
@@ -879,7 +926,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -899,8 +946,8 @@
         {{#Synonyms}}
         <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn" data-omnia-field-also="Synonyms"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
-            {{#Antonyms}}<span class="wl wlAnt" data-omnia-field-also="Antonyms"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-aud="syn" hidden></span>
             <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
@@ -910,11 +957,12 @@
        antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
     /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
-       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. The spaces are written
+       out where a script and Omnia count different characters as one. */
     function omniaSoundName(word){
-        var name = String(word || "").toLowerCase().trim();
+        var name = String(word || "").toLowerCase().replace(/[\s\x1c-\x1f\x85\ufeff]+/g, " ").trim();
         if (name.normalize) name = name.normalize("NFC");
-        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        name = name.replace(/ /g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
         var chars = Array.from(name);
         while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
         return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
@@ -1149,7 +1197,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>
@@ -1161,7 +1209,7 @@
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox famSide" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
         {{/Word (family)}}
     </div>
 
@@ -1174,7 +1222,7 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox pvList" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         <div class="gapAfterVN"></div>
         <div class="noteLow noteRight">
@@ -1265,6 +1313,7 @@
     }
     function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
     function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    omniaSayClean();
     document.querySelectorAll(".famSide").forEach(function(box){
         var rows = [];
         lines(box).forEach(function(text){
@@ -1650,6 +1699,7 @@
             var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
             return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
         }
+    omniaSayClean();
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
@@ -1913,15 +1963,20 @@
             omniaSayPlay(btn, got.file);
         });
     }
-    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something".
+       "So" is someone after another word or before a "/"; the word so opens a phrase ("So far so good")
+       or stands before a capital ("Not So Fast"). */
     function omniaPhrase(text){
-        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b[Ss]b\b/g, "someone")
+                   .replace(/\bSo\b(?!-|\s+[A-Z])(\s*\/)?/g, function(so, slash, at, all){
+                       return slash || all.slice(0, at).trim() ? "someone" + (slash || "") : so;
+                   })
                    .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
     }
     function omniaSayIcon(host, word){
         if (!host || !word) return;
         var btn = document.createElement("button");
-        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen"; btn.omniaSays = word;
         btn.setAttribute("aria-label", "Listen: " + word);
         btn.setAttribute("contenteditable", "false");
         /* the box is editable in place: a tap on the speaker must not open it for editing */
@@ -1932,8 +1987,42 @@
         });
         host.appendChild(btn);
     }
+    /* A speaker is never part of a field. "Edit Field During Review" saves all that is inside the box when
+       the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
+       it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
+    function omniaSayClean(){
+        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+    }
+    function omniaSayOut(box){
+        var out = box.omniaSaysOut = box.omniaSaysOut || [];
+        box.querySelectorAll(".sayWord").forEach(function(btn){
+            var host = btn.parentNode, next = btn.nextSibling;
+            host.removeChild(btn);
+            btn.classList.remove("making");
+            if (btn.omniaSays) out.push({ btn: btn, host: host, next: next, line: host.textContent });
+        });
+    }
+    function omniaSayBack(box){
+        if (document.activeElement === box) return;       /* only the window lost the focus */
+        var out = box.omniaSaysOut || [];
+        box.omniaSaysOut = [];
+        out.forEach(function(it){
+            /* a line that was edited may hold another word: its speaker comes with the next drawing */
+            if (!box.contains(it.host) || it.host.textContent !== it.line) return;
+            it.host.insertBefore(it.btn, it.next && it.next.parentNode === it.host ? it.next : null);
+        });
+    }
     if (!window.omniaSayReady) {
         window.omniaSayReady = true;
+        /* on the way down to the box, so before any listener of the box itself reads it */
+        ["focus", "blur"].forEach(function(type){
+            document.addEventListener(type, function(e){
+                var box = e.target;
+                if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaSayOut(box);
+                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+            }, true);
+        });
         window.addEventListener("omnia:word-sound", function(e){
             var ask = window.omniaSaying, d = (e && e.detail) || {};
             if (!ask || d.text !== ask.word) return;
@@ -1946,7 +2035,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -1966,8 +2055,8 @@
         {{#Synonyms}}
         <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn" data-omnia-field-also="Synonyms"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
-            {{#Antonyms}}<span class="wl wlAnt" data-omnia-field-also="Antonyms"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-aud="syn" hidden></span>
             <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
@@ -1977,11 +2066,12 @@
        antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
     /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
-       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. The spaces are written
+       out where a script and Omnia count different characters as one. */
     function omniaSoundName(word){
-        var name = String(word || "").toLowerCase().trim();
+        var name = String(word || "").toLowerCase().replace(/[\s\x1c-\x1f\x85\ufeff]+/g, " ").trim();
         if (name.normalize) name = name.normalize("NFC");
-        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        name = name.replace(/ /g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
         var chars = Array.from(name);
         while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
         return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
@@ -2199,7 +2289,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>
@@ -2211,7 +2301,7 @@
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox famSide" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
         {{/Word (family)}}
     </div>
 
@@ -2224,7 +2314,7 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox pvList" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         <div class="gapAfterVN"></div>
         <div class="noteLow noteRight">
@@ -2311,6 +2401,7 @@
     }
     function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
     function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    omniaSayClean();
     document.querySelectorAll(".famSide").forEach(function(box){
         var rows = [];
         lines(box).forEach(function(text){
@@ -2584,6 +2675,7 @@
             var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
             return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
         }
+    omniaSayClean();
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
@@ -2700,11 +2792,12 @@
        antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
     /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
-       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. The spaces are written
+       out where a script and Omnia count different characters as one. */
     function omniaSoundName(word){
-        var name = String(word || "").toLowerCase().trim();
+        var name = String(word || "").toLowerCase().replace(/[\s\x1c-\x1f\x85\ufeff]+/g, " ").trim();
         if (name.normalize) name = name.normalize("NFC");
-        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        name = name.replace(/ /g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
         var chars = Array.from(name);
         while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
         return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";
@@ -3309,15 +3402,20 @@
             omniaSayPlay(btn, got.file);
         });
     }
-    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something". */
+    /* A phrase as it is said: "call (up) to mind + So/Sth" is "call up to mind someone or something".
+       "So" is someone after another word or before a "/"; the word so opens a phrase ("So far so good")
+       or stands before a capital ("Not So Fast"). */
     function omniaPhrase(text){
-        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b(So|[Ss]b)\b/g, "someone")
+        return text.replace(/[()+]/g, " ").replace(/\b[Ss]th\b/g, "something").replace(/\b[Ss]b\b/g, "someone")
+                   .replace(/\bSo\b(?!-|\s+[A-Z])(\s*\/)?/g, function(so, slash, at, all){
+                       return slash || all.slice(0, at).trim() ? "someone" + (slash || "") : so;
+                   })
                    .replace(/\s*\/\s*/g, " or ").replace(/\s+/g, " ").trim();
     }
     function omniaSayIcon(host, word){
         if (!host || !word) return;
         var btn = document.createElement("button");
-        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen";
+        btn.type = "button"; btn.className = "sayWord"; btn.title = "Listen"; btn.omniaSays = word;
         btn.setAttribute("aria-label", "Listen: " + word);
         btn.setAttribute("contenteditable", "false");
         /* the box is editable in place: a tap on the speaker must not open it for editing */
@@ -3328,8 +3426,42 @@
         });
         host.appendChild(btn);
     }
+    /* A speaker is never part of a field. "Edit Field During Review" saves all that is inside the box when
+       the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
+       it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
+    function omniaSayClean(){
+        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+    }
+    function omniaSayOut(box){
+        var out = box.omniaSaysOut = box.omniaSaysOut || [];
+        box.querySelectorAll(".sayWord").forEach(function(btn){
+            var host = btn.parentNode, next = btn.nextSibling;
+            host.removeChild(btn);
+            btn.classList.remove("making");
+            if (btn.omniaSays) out.push({ btn: btn, host: host, next: next, line: host.textContent });
+        });
+    }
+    function omniaSayBack(box){
+        if (document.activeElement === box) return;       /* only the window lost the focus */
+        var out = box.omniaSaysOut || [];
+        box.omniaSaysOut = [];
+        out.forEach(function(it){
+            /* a line that was edited may hold another word: its speaker comes with the next drawing */
+            if (!box.contains(it.host) || it.host.textContent !== it.line) return;
+            it.host.insertBefore(it.btn, it.next && it.next.parentNode === it.host ? it.next : null);
+        });
+    }
     if (!window.omniaSayReady) {
         window.omniaSayReady = true;
+        /* on the way down to the box, so before any listener of the box itself reads it */
+        ["focus", "blur"].forEach(function(type){
+            document.addEventListener(type, function(e){
+                var box = e.target;
+                if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaSayOut(box);
+                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+            }, true);
+        });
         window.addEventListener("omnia:word-sound", function(e){
             var ask = window.omniaSaying, d = (e && e.detail) || {};
             if (!ask || d.text !== ask.word) return;
@@ -3342,7 +3474,7 @@
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
             {{#Synonyms}}
-                <div class="therasus sideBox synSide synExplained" data-omnia-field="Synonyms">{{edit:Synonyms}}</div>
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
             {{/Synonyms}}
         </div>
     </div></div>
@@ -3422,7 +3554,7 @@
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
             {{#Antonyms}}
-                <div class="therasus sideBox antSide" data-omnia-field="Antonyms">{{edit:Antonyms}}</div>
+                <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
             {{/Antonyms}}
         </div>
     </div></div>
@@ -3484,11 +3616,11 @@
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox" data-omnia-field="Phrasal Verb">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
         {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox" data-omnia-field="Word (family)">{{edit:Word (family)}}</div>
+            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
         {{/Word (family)}}
         {{#Etymology}}
             <div class="gapAfterVN"></div>
@@ -3759,6 +3891,7 @@
             var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
             return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
         }
+    omniaSayClean();
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
         var rows = [];
         box.querySelectorAll("li").forEach(function(li){
@@ -3803,11 +3936,12 @@
        antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _omnia_tts_<word>.mp3 (silent if it is not made yet). */
     /* The file of a word's sound, by the one rule all of Omnia names it with: lowercase, each run of
-       spaces one "_", what a file name cannot hold left out, at most 120 bytes. */
+       spaces one "_", what a file name cannot hold left out, at most 120 bytes. The spaces are written
+       out where a script and Omnia count different characters as one. */
     function omniaSoundName(word){
-        var name = String(word || "").toLowerCase().trim();
+        var name = String(word || "").toLowerCase().replace(/[\s\x1c-\x1f\x85\ufeff]+/g, " ").trim();
         if (name.normalize) name = name.normalize("NFC");
-        name = name.replace(/\s+/g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
+        name = name.replace(/ /g, "_").replace(/[\[\]<>:"\/?*^\\|\x00-\x1f\x7f]/g, "");
         var chars = Array.from(name);
         while (chars.length && unescape(encodeURIComponent(chars.join(""))).length > 105) chars.pop();
         return chars.length ? "_omnia_tts_" + chars.join("") + ".mp3" : "";

@@ -77,7 +77,8 @@ def field_payload(
 
     A list of item sources carries its tables as ``value`` and ``options``, the fields of the
     note type it is drawn for (``note_fields``, as a field picker gets them); the note-type
-    form adds what its rules need (``note_types/item_sources.ItemSourceOps.decorate``).
+    form adds what its rules need (``note_types/item_sources.ItemSourceOps.decorate``). The
+    blocks that go with those fields carry the list's key as ``blocksOf``.
 
     ``help`` is the line under the label and ``info`` the whole explanation behind the label's
     ⓘ, ``""`` when the help is one sentence (:class:`HelpText`).
@@ -184,6 +185,8 @@ def field_payload(
         payload["labels"] = sources.labels()
     if control == "item_sources":
         payload["options"] = list(note_fields)
+    if control == "template_blocks":
+        payload["blocksOf"] = field.blocks_of
     if control == "note_type_map":
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None
@@ -428,7 +431,9 @@ def field_payloads(
             payload["companion"] = _companion_payload(
                 field, tick, values, inline, by_key, owned
             )
-        payload.update(_requires_payload(field, by_key, owned))
+        # A tick box is a switch too, though another row draws it.
+        ticks = {tick.key for tick in companions.values()}
+        payload.update(_requires_payload(field, by_key, owned - ticks))
         group_switch = _group_switch(field, by_key, owned)
         if group_switch is not None:
             # The row's whole group is that switch's child (``Group.requires``).
@@ -464,13 +469,16 @@ def children_under_parents(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     its parent, after that parent's earlier children, at every depth, whatever the order the
     fields were declared in.
 
-    Only a child placed like its parent moves (:data:`_PLACE`): one in another section or
-    sub-tab stays where it was declared. Rows keep their declared order otherwise.
+    A child of a row's tick box (``companion``) is that row's child. Only a child placed like
+    its parent moves (:data:`_PLACE`): one in another section or sub-tab stays where it was
+    declared. Rows keep their declared order otherwise.
     """
     by_key = {row["key"]: row for row in rows}
+    ticks = {row["companion"]["key"]: row for row in rows if row.get("companion")}
 
     def parent_of(row: dict[str, Any]) -> str:
-        parent = by_key.get(row.get("requires", ""))
+        switch = row.get("requires", "")
+        parent = by_key.get(switch) or ticks.get(switch)
         if parent is None or parent is row:
             return ""
         same = all(row.get(key) == parent.get(key) for key in _PLACE)

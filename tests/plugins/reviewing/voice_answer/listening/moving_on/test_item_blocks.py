@@ -431,5 +431,6 @@ class TestWhatFollowsAField:
             "out.push(hidden([synChip]));",
         )
 
-        assert folded == [[True], ["Show Antonyms"]]
+        # The button stands before the follower: there is no block of its own to stand before.
+        assert folded == [[True], ["Show Synonyms", "Show Antonyms"]]
         assert back == [False]

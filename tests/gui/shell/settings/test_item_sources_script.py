@@ -97,11 +97,9 @@ def _control_script(field: dict) -> str:
         + read_asset(folder, "web", "04-item-sources.js")
         + "\n"
         + read_asset(folder, "web", "04-template-marks.js")
-        + "\nwindow.templateMarked = templateMarked;"
         + "\nwindow.built = itemSourcesControl("
         + json.dumps(field)
         + ");\n})();\n"
-        "const templateMarked = window.templateMarked;\n"
         "const host = document.body.appendChild(window.built.node);\n"
     )
 

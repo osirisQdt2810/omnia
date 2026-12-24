@@ -23,11 +23,10 @@ several actions (``data["action"]``):
   type's notes, a Python one stored once it passes (:meth:`ItemSourceOps.check`);
 - ``item-preview``: the items each of that setting's sources on screen (``data["sources"]``)
   reads from one note (:meth:`ItemSourceOps.preview`);
-- ``item-marks``: which of ``data["fields"]`` the scope's cards show with no mark in their
-  template, for that setting's "Hide" (:meth:`TemplateMarkOps.missing`);
-- ``item-mark``: mark ``data["field"]`` in the back of the cards ``data["cards"]`` (those of the
-  scope only); answers at once, and tells the page when it is done
-  (``templateMarked``).
+- ``item-marks``: which of ``data["fields"]`` cannot be hidden on the scope's cards by that
+  setting's "Hide" (:meth:`TemplateMarkOps.missing`);
+- ``item-blocks``: the blocks of those cards' templates that each of ``data["fields"]`` can take
+  with it (:meth:`TemplateMarkOps.blocks`).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
 answered by voice) is not opened, rendered, saved or switched on: the page is told why
@@ -42,7 +41,6 @@ saved as it changes: note-type mode saves on Save (ADR-090).
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
@@ -131,7 +129,7 @@ class NoteTypeOps:
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
-        if action in ("item-rule", "item-preview", "item-marks", "item-mark"):
+        if action in ("item-rule", "item-preview", "item-marks", "item-blocks"):
             return self._item_source(plugin, action, Scope(note_type_id, card), data)
         if action == "targets":
             return {"targets": self._listing(plugin).targets(note_type_id, card)}
@@ -214,7 +212,7 @@ class NoteTypeOps:
         self, plugin: Component, action: str, scope: Scope, data: dict[str, Any]
     ) -> dict[str, Any]:
         """Check one rule of the ``item_sources`` setting ``data["key"]``, preview it, or read
-        or write the template marks its "Hide" needs."""
+        what its "Hide" can reach in the card templates."""
         field = self._item_fields(plugin).get(str(data.get("key", "")))
         if field is None:
             return {
@@ -228,27 +226,8 @@ class NoteTypeOps:
             return self._items.check(field, name, data)
         if action == "item-preview":
             return self._items.preview(field, name, data)
-        cards = self._covered(plugin, scope)
-        if action == "item-marks":
-            return self._marks.missing(name, cards, _texts(data.get("fields")))
-        agreed = _texts(data.get("cards"))
-        marked = str(data.get("field", ""))
-
-        def told(result: dict[str, Any]) -> None:
-            done = {
-                "id": plugin.id,
-                "noteType": scope.note_type_id,
-                "card": scope.card,
-                "key": field.key,
-                "field": marked,
-                **result,
-            }
-            self._window.eval_js(
-                f"window.omniaSettings.templateMarked({json.dumps(done)});"
-            )
-
-        self._marks.mark(name, [c for c in cards if c in agreed], marked, told)
-        return {"ok": True}
+        read = self._marks.missing if action == "item-marks" else self._marks.blocks
+        return read(name, self._covered(plugin, scope), _texts(data.get("fields")))
 
     def _covered(self, plugin: Component, scope: Scope) -> list[str]:
         """The card templates ``scope``'s settings run on: its card; for a note type, those with
@@ -330,6 +309,8 @@ class NoteTypeOps:
         for row in payload["fields"]:
             if row.get("kind") == "item_sources" and row.get("key") in items:
                 self._items.decorate(row, items[row["key"]], scope)
+            elif row.get("kind") == "template_blocks":
+                row["scope"] = scope
         return payload
 
     def _save(
@@ -461,7 +442,8 @@ class NoteTypeOps:
         """The labels of the copied field settings naming a field ``note_type`` lacks.
 
         A field picker's value names its fields, never its fixed entries (Voice Answer's "None"
-        key phrases); an ``item_sources`` value names each source's.
+        key phrases); an ``item_sources`` value names each source's, and the blocks chosen for
+        one are named by it already.
         """
         choices = CollectionChoices.read()
         fields = plugin.config_schema(self._window._manager.config)

@@ -13,11 +13,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
+from omnia.core.reviewer.bottom_bar import BarButton, BottomBar, ButtonLook
 from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 
 #: The button's symbol.
 ICON = "🎤"
+#: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
+BAR_ORDER = 10
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,12 @@ class BarRecordButton(RecordButton):
     def __init__(self, bar: BottomBar, plugin_id: str) -> None:
         self._bar = bar
         self._plugin_id = plugin_id
+
+    @classmethod
+    def added(cls, bar: BottomBar, plugin_id: str) -> BarRecordButton:
+        """The button, put in ``bar``; a click on it sends the plugin's ``toggle``."""
+        bar.add_button(plugin_id, BarButton(order=BAR_ORDER, click_op="toggle"))
+        return cls(bar, plugin_id)
 
     def draw(self, state: Optional[ButtonState] = None) -> str:
         if state is not None:

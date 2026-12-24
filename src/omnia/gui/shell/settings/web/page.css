@@ -1093,7 +1093,8 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-control="fields_picker"] > .omnia-field-control,
 .omnia-field[data-control="note_type_map"] > .omnia-field-control,
 .omnia-field[data-control="scope_note"] > .omnia-field-control,
-.omnia-field[data-control="item_sources"] > .omnia-field-control {
+.omnia-field[data-control="item_sources"] > .omnia-field-control,
+.omnia-field[data-control="template_blocks"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1166,12 +1167,16 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-isrc-example { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-muted); overflow-wrap: anywhere; }
 .omnia-isrc-example[hidden] { display: none; }
 .omnia-isrc-add { align-self: flex-start; }
-/* What its "Hide" cannot hide yet (04-template-marks.js). */
+/* What its "Hide" cannot hide (04-template-marks.js). */
 .omnia-marks { display: flex; flex-direction: column; gap: 4px; }
 .omnia-marks[hidden] { display: none; }
 .omnia-marks-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .omnia-marks-words { min-width: 0; font-size: var(--t-help); color: var(--warn); overflow-wrap: anywhere; }
-.omnia-marks-btn { width: auto; height: 26px; padding: 0 10px; font-size: var(--t-help); }
+/* What hides with each of them (04-template-blocks.js): the fields side by side on one line. */
+.omnia-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.omnia-blocks-name { font-weight: 500; }
+.omnia-blocks .omnia-chip { max-width: 240px; }
+.omnia-blocks .omnia-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* -- a setting per note type: the note types beside the open one's own form ------------ */
 .omnia-map { display: flex; gap: 12px; align-items: flex-start; }

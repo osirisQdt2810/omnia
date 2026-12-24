@@ -93,6 +93,12 @@ def panel_payload(
         # A stand-in's feature-wide row is on this page already: it is not drawn twice.
         stand_ins = {field.key for field in fields if field.stands_in_for}
         notes = {field.key: field.shared_note for field in fields}
+        # What only such a field's tick box shows has nothing to stand under either.
+        ticks = {
+            row["companion"]["key"]
+            for row in rows
+            if row.get("companion") and row.get("key") in scoped_only
+        }
         # A scope note draws no control, so no tick box on its row either (``companion``).
         rows = [
             (
@@ -105,7 +111,7 @@ def panel_payload(
                 else _unswitched(row, scoped_only, notes)
             )
             for row in rows
-            if row.get("key") not in stand_ins
+            if row.get("key") not in stand_ins and row.get("requires") not in ticks
         ]
     return {"id": plugin_id, "name": name, "fields": rows}
 

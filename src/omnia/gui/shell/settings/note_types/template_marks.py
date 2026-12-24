@@ -1,99 +1,82 @@
-"""The marks an ``item_sources`` setting's "Hide" needs in the card templates, for its scope.
+"""What an ``item_sources`` setting's "Hide" can reach in the card templates of its scope.
 
-"Hide" folds, on a card's back, the block its template marks for each field listed
-(:class:`~omnia.core.language.notes.template_marks.TemplateMarks`). :meth:`TemplateMarkOps.missing`
-says which of those fields a card shows with no mark, so the page can warn; :meth:`TemplateMarkOps.mark`
-writes the marks into the templates the learner agreed to change, as one step Anki can undo.
-What to change is read again as it is written, never taken from the page.
+"Hide" folds the block of each listed field on a card's back
+(:class:`~omnia.core.language.notes.template_marks.TemplateMarks`), and the blocks the learner
+picked to go with it. This says which of those fields it cannot hide, so the page can warn, and
+which blocks there are to pick from. It only reads: the feature writes the marks.
 
 No Qt; the collection is reached through ``anki_compat``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import t
 from omnia.core.language.notes.template_marks import MarkState, TemplateMarks
 from omnia.core.system import anki_compat
 
 logger = get_logger()
 
-#: Receives what a write did: ``{"cards": [names]}``, or ``{"error": why}``.
-Told = Callable[[dict[str, Any]], None]
-
 
 class TemplateMarkOps:
-    """Reads and writes the field marks of a note type's card templates."""
+    """Reads what the backs of a note type's card templates show."""
 
     def missing(
         self, note_type: str, cards: Sequence[str], fields: Sequence[str]
     ) -> dict[str, Any]:
-        """The fields that some of ``cards`` show with no mark, in the order asked.
+        """The fields that some of ``cards`` show out of Omnia's reach, in the order asked.
 
         Returns:
-            ``{"cards": how many cards were looked at, "fields": [{"field", "markable": [card],
-            "byHand": [card]}]}``: the cards whose template can be marked here, and those only
-            their author can mark. A field that is marked, or not on the card, is left out.
+            ``{"cards": how many cards were looked at, "fields": [{"field", "cards": [card]}]}``.
         """
-        try:
-            backs = self._backs(note_type, cards)
-        # Broad at this boundary: a warning must never cost the settings page.
-        except Exception:
-            logger.exception("settings: could not read the templates of %r", note_type)
-            return {"cards": 0, "fields": []}
+        backs = self._backs(note_type, cards)
         found = []
-        for field in dict.fromkeys(name for name in fields if name):
+        for field in _each(fields):
             states = {card: marks.state(field) for card, marks in backs.items()}
-            markable = [c for c, s in states.items() if s is MarkState.MARKABLE]
-            by_hand = [c for c, s in states.items() if s is MarkState.BY_HAND]
-            if markable or by_hand:
-                found.append({"field": field, "markable": markable, "byHand": by_hand})
+            hidden = [c for c, s in states.items() if s is MarkState.OUT_OF_REACH]
+            if hidden:
+                found.append({"field": field, "cards": hidden})
         return {"cards": len(backs), "fields": found}
 
-    def mark(
-        self, note_type: str, cards: Sequence[str], field: str, told: Told
-    ) -> None:
-        """Mark ``field`` in the back of each of ``cards`` that shows it with no mark, in the
-        background; ``told`` hears on the main thread what was changed."""
-        changed: list[str] = []
+    def blocks(
+        self, note_type: str, cards: Sequence[str], fields: Sequence[str]
+    ) -> dict[str, Any]:
+        """The blocks each of ``fields`` can take with it on any of ``cards``.
 
-        def op(col: Any) -> Any:
-            backs = {
-                card: marks.marking(field)
-                for card, marks in self._backs(note_type, cards, col).items()
-                if marks.state(field) is MarkState.MARKABLE
-            }
-            changes = anki_compat.set_template_backs(col, note_type, backs)
-            changed.extend(backs)
-            return changes
-
-        def failed(error: Exception) -> None:
-            logger.error("settings: could not mark %r", note_type, exc_info=error)
-            told(
-                {
-                    "error": t(
-                        "The card template could not be changed.",
-                        "Không sửa được card template.",
-                    )
-                }
-            )
-
-        anki_compat.run_collection_op(
-            op, on_success=lambda _changes: told({"cards": changed}), on_failure=failed
-        )
+        Returns:
+            ``{"fields": [{"field", "blocks": [{"key", "label"}]}]}``, one entry per field asked.
+        """
+        backs = self._backs(note_type, cards).values()
+        found = []
+        for field in _each(fields):
+            labels: dict[str, str] = {}
+            for marks in backs:
+                for block in marks.blocks(field):
+                    labels.setdefault(block.key, block.label)
+            blocks = [{"key": key, "label": label} for key, label in labels.items()]
+            found.append({"field": field, "blocks": blocks})
+        return {"fields": found}
 
     @staticmethod
-    def _backs(
-        note_type: str, cards: Sequence[str], col: Any = None
-    ) -> dict[str, TemplateMarks]:
-        """The marks of each of ``cards``'s backs, in the note type's order."""
-        return {
-            name: TemplateMarks(back, front)
-            for name, front, back in anki_compat.note_type_template_sources(
-                note_type, col
-            )
-            if name in cards
-        }
+    def _backs(note_type: str, cards: Sequence[str]) -> dict[str, TemplateMarks]:
+        """The marks of each of ``cards``'s backs, in the note type's order; none when the
+        templates cannot be read."""
+        try:
+            return {
+                name: TemplateMarks(back, front)
+                for name, front, back in anki_compat.note_type_template_sources(
+                    note_type
+                )
+                if name in cards
+            }
+        # Broad at this boundary: a template must never cost the settings page.
+        except Exception:
+            logger.exception("settings: could not read the templates of %r", note_type)
+            return {}
+
+
+def _each(fields: Sequence[str]) -> list[str]:
+    """``fields`` once each, the blank ones left out."""
+    return list(dict.fromkeys(name for name in fields if name))

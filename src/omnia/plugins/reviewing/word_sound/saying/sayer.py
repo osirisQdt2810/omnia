@@ -37,7 +37,7 @@ TOOLTIP_MS = 4000
 
 
 class WordSayer:
-    """Finds a word's sound for the card on screen, or makes it and tells the card.
+    """Finds a word's sound for the card that asks, or makes it and tells that card.
 
     Args:
         providers: Returns the provider hub whose sound choice speaks.
@@ -48,8 +48,9 @@ class WordSayer:
         self._sounds = WordSounds(providers, bridge)
         self._bridge = bridge
 
-    def say(self, data: Any, _context: Any = None) -> dict[str, Any]:
-        """The ``say`` op's reply (main thread; see the module docstring)."""
+    def say(self, data: Any, context: Any = None) -> dict[str, Any]:
+        """The ``say`` op's reply (main thread; see the module docstring). ``context`` is the
+        screen that asks: the reviewer, a Browser preview or the card layout."""
         request = SayRequest.read(data)
         if request is None:
             return {"file": ""}
@@ -64,7 +65,7 @@ class WordSayer:
             if path is None:
                 self._say_failed(request.text)
             if replied:
-                self._tell(request.raw, path)
+                self._tell(request.raw, path, context)
             else:
                 early.append(path)
 
@@ -74,12 +75,13 @@ class WordSayer:
             return {"file": early[0].name if early[0] else ""}
         return {"file": "", "making": True}
 
-    def _tell(self, raw: str, path: Optional[Path]) -> None:
-        """The page's event: ``raw``'s sound is ``path``, or could not be made."""
+    def _tell(self, raw: str, path: Optional[Path], context: Any) -> None:
+        """The asking page's event: ``raw``'s sound is ``path``, or could not be made."""
         detail = json.dumps({"text": raw, "file": path.name if path else ""})
         event = json.dumps(MADE_EVENT)
         self._bridge.eval(
-            f"window.dispatchEvent(new CustomEvent({event}, {{detail: {detail}}}));"
+            f"window.dispatchEvent(new CustomEvent({event}, {{detail: {detail}}}));",
+            context,
         )
 
     def _say_failed(self, text: str) -> None:

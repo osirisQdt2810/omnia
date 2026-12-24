@@ -23,12 +23,15 @@ class ClipMaking:
 
     Args:
         bridge: Runs the speaking off the main thread (``run_in_background``).
+        waiting: What is being made, with whoever waits for it (main thread only); shared by
+            the makers that keep the same clips, else this one's own.
     """
 
-    def __init__(self, bridge: Any) -> None:
+    def __init__(
+        self, bridge: Any, waiting: Optional[dict[str, list[Then]]] = None
+    ) -> None:
         self._bridge = bridge
-        # What is being made, with whoever waits for it.
-        self._waiting: dict[str, list[Then]] = {}
+        self._waiting = {} if waiting is None else waiting
 
     def make(
         self,
@@ -46,7 +49,11 @@ class ClipMaking:
 
         def answer(path: Optional[Path]) -> None:
             for each in self._waiting.pop(key, []):
-                each(path)
+                # Boundary: they may be of different features; one that fails is its own loss.
+                try:
+                    each(path)
+                except Exception:
+                    logger.exception("word sound: a clip's asker failed")
 
         def made(spoken: tuple[bytes, str]) -> None:
             try:
@@ -61,4 +68,8 @@ class ClipMaking:
             logger.warning("word sound: could not speak a clip: %s", exc)
             answer(None)
 
-        self._bridge.run_in_background(speak, made, failed)
+        try:
+            self._bridge.run_in_background(speak, made, failed)
+        # Boundary: a making that never started leaves nobody waiting (Anki may be closing).
+        except Exception as exc:
+            failed(exc)

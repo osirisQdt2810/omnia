@@ -76,15 +76,13 @@ How a short spoken answer is found in a transcript is pluggable
 3. The settings offer it at once; `tests/.../matching/strategies/test_strategy.py` runs it on the
    shared fixtures. Add its own tests at the mirrored path (`strategies/<name>/test_<module>.py`).
 
-## Marking a card template's field blocks (`data-omnia-field`)
-Voice Answer's "Hide" (on the row of "Fields whose items move on") folds a
-note's item fields on the back while it waits for an item. It finds them by one convention:
-1. In the back template, put `data-omnia-field="<Field name>"` on the element that holds the
-   field's block, the name exactly as the note type's field (`<div class="..."
-   data-omnia-field="Synonyms">{{edit:Synonyms}}</div>`). Mark every block of that field the back
-   draws; a field with no marked block is simply not hidden.
-2. Nothing else: the attribute is inert without Omnia (the template keeps working on AnkiDroid,
-   AnkiMobile and AnkiWeb), and the fold (`listening/moving_on/item_blocks.py`, its snippets in
-   `gui/reviewing/voice_answer/web/folded.js`) puts a "Show <field>" button in its place.
-3. A shipped sample that adds the attribute bumps its version with a `changes` note (the
-   AnkiVocabulary sample marks Synonyms and Antonyms since 1.13.1).
+## Hiding a field on the back (`data-omnia-field`)
+Voice Answer's "Hide" folds a note's item fields on the back while it waits for an item. It finds
+them by marks Omnia writes itself (ADR-142); a template is never marked by hand:
+1. `core/language/notes/template_marks/` works out the marked back (`TemplateMarks.marked`); marking
+   a marked back gives the same back. `cards/item_marks/keeper.py` writes it, after a backup.
+2. A shipped sample carries no mark. What hides with a field is its preset
+   (`settings.voice_answer.cards.<card>.done_hide_with`: `{field: [block key]}`); a test checks that
+   each key names a block of that card's back.
+3. A field only a script draws cannot be reached. Its script may write `data-omnia-field="<field>"`
+   on the element it draws: such a mark is the author's, and stays.

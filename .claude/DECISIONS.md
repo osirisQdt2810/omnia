@@ -6279,18 +6279,25 @@ A word's spoken clip was kept under two names: AnkiVocabulary's tool wrote `_ow-
 ### Decision
 - **One name.** `core/intelligence/speech/word_sound/` owns a word's sound: `WordSoundName` (`_omnia_tts_<text>.mp3`) and `WordSounds` (find the file, else make it with the default voice). Voice Answer, the AnkiVocabulary tool and the cards use it; a user tool may import it.
 - **The card asks, Omnia answers.** `word_sound` is a `SectionFacility` (no switch, no setting) with one op, `say`: `{text, lang}` in, `{file, making}` out, and the page event `omnia:word-sound` with `{text, file}` once a missing sound is made. The template draws the speaker and plays the file. Without Omnia the template plays the file by its name.
-- **Hide stays a template mark.** `data-omnia-field="<field>"` marks the box that folds. `data-omnia-field-also="<field>"` marks whatever else gives the field away: it goes and comes back with the box and has no button. The settings page names the chosen fields a template does not mark and, when asked, marks them.
+- **Hide works from marks Omnia writes.** `data-omnia-field="<field>"` marks the block that folds into a button; `data-omnia-field-also="<field>:<field>"` marks what goes and comes back with it, with no button: the field's other places, and the blocks chosen in "Hide with them" (`done_hide_with`). `TemplateMarks` computes the marked back from the settings alone, so writing it twice changes nothing, and a mark of a field Omnia cannot reach is the author's and stays.
+- **The learner is never asked, and never sees the marks.** `ItemMarkKeeper` compares the templates with the settings when it starts, after a sync and after any operation that changed a note type (a sample update), and writes what differs: after a backup, joined to the learner's last undo step, and not while something can be redone. The marks do not wait for Hide to be ticked, since they show nothing by themselves.
+- **One line when it cannot.** A field only a script or `{{FrontSide}}` shows is named on the settings page; nothing else is said.
+- **A sample declares, it does not mark.** AnkiVocabulary presets `done_hide_with` for its ≈ / ≠ lines; its templates hold no mark.
 
 ### Rationale
-A plugin serves every note type; what a card looks like belongs to its template. So Omnia offers an op and a mark, and knows no note type's layout.
+A plugin serves every note type; what a card looks like belongs to its template. So Omnia offers an op, finds a field's block from the template's own source, and lets the learner pick the rest by what it says on the card; it knows no note type's layout.
 
 ### Consequences
 - (+) A word is made once, whoever asks first; the file syncs with the media.
 - (+) Any template gets a speaker with one `pycmd`, and any note type can use Hide without editing HTML by hand.
 - (−) Files under the old `_ow-` name are not found any more: a collection that has them needs them renamed once, or its rule run again.
+- (−) Omnia changes card templates without asking. Only attributes are added, or a `display:contents` span around a field that no element holds alone; a CSS rule that counts children or siblings (`>`, `+`, `:first-child`) can still see that span.
+- (−) A chosen block is stored by its id or classes, told apart by its text: a template that renames it loses the choice, which the settings page then shows as gone.
 - (−) The name rule exists twice, in Python and in the template's JavaScript; a test compares them.
 
 ### Alternatives considered
 - Omnia adding speakers to every list it recognises: rejected, since it would have to know each note type's layout.
 - Looking up both names for ever: rejected, since two files for one word was the fault.
+- A button that marks a field after a confirmation: tried first, rejected, since it asks a learner to know what a template mark is, and a template update silently lost the marks.
+- Marking the page as it is shown, not the template: rejected, since the page no longer says which text came from which field.
 - Finding the box of an unmarked field by its text: rejected, since a wrong guess hides the wrong part of a card.

@@ -1617,6 +1617,216 @@ class TestTheWordsSpeakers:
         assert played == ["_omnia_tts_tough.mp3"]
 
 
+#: "Edit Field During Review": a box saves all it holds when it loses the focus. ``focused``
+#: enters the box of a cell and ``left`` leaves it.
+_EDITABLE = """
+function html(node) {
+  if (node.tagName === "#TEXT") { return node.textContent; }
+  var tag = node.tagName.toLowerCase(), cls = node.className ? ' class="' + node.className + '"' : "";
+  return "<" + tag + cls + ">" + node._text + node.children.map(html).join("") + "</" + tag + ">";
+}
+var saved = [];
+document.querySelectorAll("[contenteditable]").forEach(function (box) {
+  if (box.getAttribute("contenteditable") !== "true") { return; }
+  box.addEventListener("blur", function () { saved.push(box.children.map(html).join("")); });
+});
+function box(cell) { return document.querySelector(cell + " [data-field]"); }
+function says(cell) { return box(cell).querySelectorAll(".sayWord").length; }
+function focused(cell) { document.activeElement = box(cell); fire(box(cell), "focus", {bubbles: false}); }
+function left(cell) {
+  document.activeElement = document.body; fire(box(cell), "blur", {bubbles: false}); runTimers();
+}
+"""
+
+
+class TestASpeakerIsNeverSavedInAField:
+    """The boxes are edited in place: what one saves holds no speaker."""
+
+    _LIST = "<ul><li>weak</li><li>fragile</li></ul>"
+    #: A field that holds a speaker of an earlier card.
+    _HOLDS_ONE = (
+        '<ul><li>weak<button class="sayWord making" type="button"></button></li>'
+        "<li>fragile</li></ul>"
+    )
+
+    _CARDS = ("word2mean", "mean2word", "wordweb")
+
+    @pytest.fixture(scope="class")
+    def backs(self) -> dict[str, CardTemplate]:
+        """Each back with its ``edit:`` fields in the boxes the add-on makes."""
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        box = r'<div contenteditable="true" data-field="\1">{{\1}}</div>'
+        return {
+            t["name"]: CardTemplate(re.sub(r"\{\{edit:([^}]*)\}\}", box, t["back"]))
+            for t in sample.note_type["templates"]
+        }
+
+    @staticmethod
+    def _run(run_in_page, back: CardTemplate, check: str, *antonyms: str):
+        """``check`` on the last of the cards holding ``antonyms``, drawn one after another."""
+        sides = [
+            PageScript.side(back.render({**_FIELDS, "Antonyms": field}))
+            for field in antonyms
+        ]
+        (result,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _OMNIA_SAYS.replace("REPLY", "null"),
+            *sides,
+            _EDITABLE,
+            "playThrough();",
+            check,
+        )
+        return result
+
+    @pytest.mark.parametrize("card", _CARDS)
+    def test_the_box_saves_the_field_and_has_its_speakers_back_after(
+        self, run_in_page, backs, card
+    ):
+        steps = self._run(
+            run_in_page,
+            backs[card],
+            """
+            var steps = [says(".antSide")];
+            focused(".antSide"); steps.push(says(".antSide"));
+            left(".antSide"); steps.push(says(".antSide"));
+            tap(".antSide", 1);
+            out.push([steps, saved, asked]);
+            """,
+            self._LIST,
+        )
+
+        assert steps == [[2, 0, 2], [self._LIST], ["fragile"]]
+
+    @pytest.mark.parametrize("card", _CARDS)
+    def test_a_box_that_never_said_it_was_entered_saves_none_either(
+        self, run_in_page, backs, card
+    ):
+        saved = self._run(
+            run_in_page,
+            backs[card],
+            'left(".antSide"); out.push(saved);',
+            self._LIST,
+        )
+
+        assert saved == [self._LIST]
+
+    @pytest.mark.parametrize("box", [".famSide", ".pvList", ".synSide"])
+    def test_a_box_drawn_as_a_table_saves_none(self, run_in_page, backs, box):
+        fields = TestTheWordsSpeakers._LISTS
+        drawn, saved = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _TABLES,
+            PageScript.side(backs["word2mean"].render({**_FIELDS, **fields})),
+            _EDITABLE,
+            f"""
+            out.push(says("{box}")); focused("{box}"); left("{box}"); out.push(saved);
+            """,
+        )
+
+        assert drawn > 0 and "<table" in saved[0] and "sayWord" not in saved[0]
+
+    @pytest.mark.parametrize("card", _CARDS)
+    def test_a_speaker_left_in_the_field_is_not_drawn_and_goes_at_the_save(
+        self, run_in_page, backs, card
+    ):
+        drawn, saved = self._run(
+            run_in_page,
+            backs[card],
+            """
+            var drawn = says(".antSide"); focused(".antSide"); left(".antSide");
+            out.push([drawn, saved]);
+            """,
+            self._HOLDS_ONE,
+        )
+
+        assert drawn == 2 and saved == [self._LIST]
+
+    @pytest.mark.parametrize("card", _CARDS)
+    def test_a_second_card_in_the_same_window_is_as_the_first(
+        self, run_in_page, backs, card
+    ):
+        steps = self._run(
+            run_in_page,
+            backs[card],
+            """
+            var steps = [says(".antSide")];
+            focused(".antSide"); left(".antSide"); steps.push(says(".antSide"));
+            focused(".antSide"); left(".antSide"); steps.push(says(".antSide"));
+            out.push([steps, saved]);
+            """,
+            "<ul><li>late</li></ul>",
+            self._LIST,
+        )
+
+        assert steps == [[2, 2, 2], [self._LIST, self._LIST]]
+
+    def test_an_edited_line_waits_for_the_next_drawing(self, run_in_page, backs):
+        says = self._run(
+            run_in_page,
+            backs["mean2word"],
+            """
+            focused(".antSide");
+            box(".antSide").querySelectorAll("li")[0].textContent = "feeble";
+            left(".antSide"); tap(".antSide"); out.push([says(".antSide"), asked]);
+            """,
+            self._LIST,
+        )
+
+        assert says == [1, ["fragile"]]
+
+    def test_leaving_the_window_keeps_them_out_until_the_box_is_left(
+        self, run_in_page, backs
+    ):
+        steps = self._run(
+            run_in_page,
+            backs["mean2word"],
+            """
+            focused(".antSide");
+            fire(box(".antSide"), "blur", {bubbles: false}); runTimers();
+            var away = says(".antSide");
+            focused(".antSide"); left(".antSide"); out.push([away, says(".antSide")]);
+            """,
+            self._LIST,
+        )
+
+        assert steps == [0, 2]
+
+
+class TestAPhraseAsItIsSaid:
+    """``So``, ``Sb`` and ``Sth`` are someone and something; the word so stays so."""
+
+    _SAID: ClassVar[dict[str, str]] = {
+        "foul up + So": "foul up someone",
+        "depend on So/Sth": "depend on someone or something",
+        "So/Sth": "someone or something",
+        "give So Sth": "give someone something",
+        "Let So down": "Let someone down",
+        "take So's side": "take someone's side",
+        "remind sb of sth": "remind someone of something",
+        "Sb / Sth": "someone or something",
+        "So far so good": "So far so good",
+        "So Far So Good": "So Far So Good",
+        "Not So Fast": "Not So Fast",
+        "so far": "so far",
+    }
+
+    @pytest.mark.parametrize("card", ["word2mean", "mean2word", "wordweb"])
+    def test_a_person_is_someone_and_so_is_so(self, run_in_page, cards, card):
+        (said,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            PageScript.side(cards[card][1].render(_FIELDS)),
+            f"out.push({json.dumps(list(self._SAID))}.map(omniaPhrase));",
+        )
+
+        assert said == list(self._SAID.values())
+
+
 class TestAWordsSoundHasOneName:
     """The cards name a word's file exactly as Omnia does (``WordSoundName``)."""
 
@@ -1633,6 +1843,11 @@ class TestAWordsSoundHasOneName:
         "a" * 200,
         "???",
         "",
+        "\ufeffa\ufeffb\ufeff",
+        "a\x85b\x85",
+        "\x1ca\x1d\x1e b\x1f",
+        "a\u00a0\u2003\u3000b",
+        "a\x00b\x7f\u200bc",
     )
 
     @pytest.mark.parametrize("card", ["word2mean", "mean2word", "wordweb"])
@@ -1645,3 +1860,32 @@ class TestAWordsSoundHasOneName:
         )
 
         assert names == [WordSoundName(word).file_name for word in self._WORDS]
+
+
+class TestWhatVoiceAnswerHides:
+    """The sample holds no mark of its own: its preset names blocks its backs do have."""
+
+    @pytest.fixture(scope="class")
+    def sample(self) -> SampleDocument:
+        return SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+
+    def test_no_template_is_marked_by_hand(self, sample):
+        assert "data-omnia-field" not in json.dumps(sample.note_type["templates"])
+
+    def test_the_preset_hides_each_line_with_its_field(self, sample):
+        from omnia.core.language.notes.template_marks import TemplateMarks
+
+        preset = sample.manifest["settings"]["voice_answer"]["cards"]["word2mean"]
+        [card] = [t for t in sample.note_type["templates"] if t["name"] == "word2mean"]
+        marks = TemplateMarks(card["back"], card["front"])
+        fields = [source["field"] for source in preset["done_items"]]
+        marked = marks.marked(fields, preset["done_hide_with"])
+
+        for field, sign in (("Synonyms", "≈"), ("Antonyms", "≠")):
+            offered = {block.key: block.label for block in marks.blocks(field)}
+            [key] = preset["done_hide_with"][field]
+            assert offered[key] == sign
+            assert f'data-omnia-field="{field}"' in marked
+            assert f'data-omnia-field-also="{field}"' in marked

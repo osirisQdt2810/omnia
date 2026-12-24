@@ -30,7 +30,8 @@ EXTENSION = ".mp3"
 MAX_NAME_BYTES = 120
 #: What Anki drops from a media name.
 _UNSAFE = re.compile(r'[\[\]<>:"/?*^\\|\x00-\x1f\x7f]')
-_SPACES = re.compile(r"\s+")
+#: A run of whitespace, as Python or a card's script counts it (U+FEFF is only a script's).
+_SPACES = re.compile(r"[\s\ufeff]+")
 
 
 @dataclass(frozen=True)
@@ -47,10 +48,8 @@ class WordSoundName:
     def file_name(self) -> str:
         """``_omnia_tts_<text>.mp3`` (``""``: nothing of the text can be in a file name)."""
         # Whitespace first (a tab or a line break is a space), then what a name cannot hold.
-        spaced = _SPACES.sub(
-            "_", unicodedata.normalize("NFC", self.text.lower()).strip()
-        )
-        slug = _UNSAFE.sub("", spaced)
+        spaced = _SPACES.sub(" ", self.text.lower()).strip()
+        slug = _UNSAFE.sub("", unicodedata.normalize("NFC", spaced).replace(" ", "_"))
         while slug and len(f"{PREFIX}{slug}{EXTENSION}".encode()) > MAX_NAME_BYTES:
             slug = slug[:-1]
         return f"{PREFIX}{slug}{EXTENSION}" if slug else ""

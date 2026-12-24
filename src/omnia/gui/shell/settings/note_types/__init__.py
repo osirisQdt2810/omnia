@@ -9,8 +9,8 @@
 - ``ops``: :class:`NoteTypeOps`, the ``note-type`` op that answers the page.
 - ``item_sources``: :class:`ItemSourceOps`, what an ``item_sources`` row needs on a scope's
   form: its rules' code, checked and previewed on the note type's notes.
-- ``template_marks``: :class:`TemplateMarkOps`, the field marks its "Hide" needs in the card
-  templates: which are missing, and writing them.
+- ``template_marks``: :class:`TemplateMarkOps`, what its "Hide" can reach in the card templates:
+  the fields it cannot hide, and the blocks each field can take with it.
 """
 
 from omnia.gui.shell.settings.note_types.item_sources import ItemSourceOps

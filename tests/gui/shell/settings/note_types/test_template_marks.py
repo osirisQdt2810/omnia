@@ -1,4 +1,4 @@
-"""The marks a list of fields needs in the card templates: which are missing, and writing them."""
+"""What "Hide" can reach in the card templates: the fields it cannot, and the blocks to pick."""
 
 from __future__ import annotations
 
@@ -8,82 +8,87 @@ from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.note_types import TemplateMarkOps
 
 _TEMPLATES = [
-    ("plain", "{{Word}}", "<p>{{Synonyms}}</p>"),
-    ("marked", "", '<p data-omnia-field="Synonyms">{{Synonyms}}</p>'),
+    ("plain", "{{Word}}", "<p>{{Synonyms}}</p><b class=hint>≈ close</b>"),
+    (
+        "marked",
+        "",
+        '<p data-omnia-field="Synonyms">{{Synonyms}}</p><i id=note>Note</i>',
+    ),
     ("scripted", "", "<script>'{{Synonyms}}'</script>"),
+    ("fronted", "{{Synonyms}}", "{{FrontSide}}"),
     ("without", "", "{{Word}}"),
 ]
 _ALL = [name for name, _front, _back in _TEMPLATES]
 
 
-@pytest.fixture
-def written(monkeypatch) -> list:
-    """The template backs written; a collection op runs at once."""
-    saved: list = []
-
-    def run(op, *, on_success, on_failure):
-        try:
-            changes = op("col")
-        except Exception as error:
-            on_failure(error)
-        else:
-            on_success(changes)
-
+@pytest.fixture(autouse=True)
+def templates(monkeypatch) -> None:
     monkeypatch.setattr(
         anki_compat, "note_type_template_sources", lambda name, col=None: _TEMPLATES
     )
-    monkeypatch.setattr(anki_compat, "run_collection_op", run)
-    monkeypatch.setattr(
-        anki_compat,
-        "set_template_backs",
-        lambda col, name, backs: saved.append((name, backs)),
-    )
-    return saved
+
+
+@pytest.fixture
+def unreadable(monkeypatch) -> None:
+    def broken(name, col=None):
+        raise RuntimeError("closed")
+
+    monkeypatch.setattr(anki_compat, "note_type_template_sources", broken)
 
 
 class TestMissing:
-    def test_each_field_with_the_cards_it_is_not_marked_on(self, written):
+    def test_each_field_with_the_cards_that_show_it_out_of_reach(self):
         found = TemplateMarkOps().missing("Vocab", _ALL, ["Synonyms", "", "Synonyms"])
 
         assert found == {
-            "cards": 4,
-            "fields": [
-                {"field": "Synonyms", "markable": ["plain"], "byHand": ["scripted"]}
-            ],
+            "cards": 5,
+            "fields": [{"field": "Synonyms", "cards": ["scripted", "fronted"]}],
         }
 
-    def test_only_the_scopes_cards_are_looked_at(self, written):
-        ops = TemplateMarkOps()
+    def test_a_field_omnia_marks_or_no_card_shows_is_not_warned_of(self):
+        cards = ["plain", "marked", "without"]
+        found = TemplateMarkOps().missing("Vocab", cards, ["Synonyms", "Antonyms"])
 
-        assert ops.missing("Vocab", ["marked", "without"], ["Synonyms"])["fields"] == []
-        assert ops.missing("Vocab", ["marked"], ["Synonyms"])["cards"] == 1
+        assert found == {"cards": 3, "fields": []}
 
-    def test_unreadable_templates_warn_of_nothing(self, monkeypatch):
-        def broken(name, col=None):
-            raise RuntimeError("closed")
-
-        monkeypatch.setattr(anki_compat, "note_type_template_sources", broken)
-
+    def test_unreadable_templates_warn_of_nothing(self, unreadable):
         found = TemplateMarkOps().missing("Vocab", _ALL, ["Synonyms"])
 
         assert found == {"cards": 0, "fields": []}
 
 
-class TestMark:
-    def test_it_writes_the_cards_that_can_be_marked_and_tells_which(self, written):
-        told: list = []
-        TemplateMarkOps().mark("Vocab", _ALL, "Synonyms", told.append)
+class TestBlocks:
+    def test_each_field_with_the_blocks_of_every_card_of_the_scope(self):
+        found = TemplateMarkOps().blocks("Vocab", _ALL, ["Synonyms"])
 
-        back = '<p data-omnia-field="Synonyms">{{Synonyms}}</p>'
-        assert written == [("Vocab", {"plain": back})]
-        assert told == [{"cards": ["plain"]}]
+        assert found == {
+            "fields": [
+                {
+                    "field": "Synonyms",
+                    "blocks": [
+                        {"key": "b.hint", "label": "≈ close"},
+                        {"key": "#note", "label": "Note"},
+                    ],
+                }
+            ]
+        }
 
-    def test_a_failure_is_told(self, written, monkeypatch):
-        def broken(col, name, backs):
-            raise RuntimeError("no")
+    def test_only_the_scopes_cards_are_read(self):
+        (one,) = TemplateMarkOps().blocks("Vocab", ["marked"], ["Synonyms"])["fields"]
 
-        monkeypatch.setattr(anki_compat, "set_template_backs", broken)
-        told: list = []
-        TemplateMarkOps().mark("Vocab", _ALL, "Synonyms", told.append)
+        assert [block["key"] for block in one["blocks"]] == ["#note"]
 
-        assert told == [{"error": "The card template could not be changed."}]
+    def test_a_field_with_no_block_is_still_answered(self):
+        found = TemplateMarkOps().blocks("Vocab", ["scripted"], ["Synonyms", "Word"])
+
+        assert found == {
+            "fields": [
+                {"field": "Synonyms", "blocks": []},
+                {"field": "Word", "blocks": []},
+            ]
+        }
+
+    def test_unreadable_templates_offer_nothing(self, unreadable):
+        found = TemplateMarkOps().blocks("Vocab", _ALL, ["Synonyms"])
+
+        assert found == {"fields": [{"field": "Synonyms", "blocks": []}]}

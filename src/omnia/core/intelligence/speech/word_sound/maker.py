@@ -2,7 +2,8 @@
 
 The file is the one :class:`~.name.WordSoundName` names, in the collection's media folder so it
 syncs. A missing one is spoken with the caller's sound choice (:class:`~.voice.Voice`) off the
-main thread and written under exactly that name on it.
+main thread and written under exactly that name on it. The file is one for all of Omnia, so its
+making is too: whichever feature asks for it while it is being made waits for that one.
 
 Pure: no ``aqt``/``anki`` imports (the provider hub and the media folder are handed in).
 """
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.word_sound.making import ClipMaking, Then
@@ -33,10 +34,13 @@ class WordSounds:
             ``write_media``.
     """
 
+    #: The files being made, by path, for every instance (main thread only).
+    _being_made: ClassVar[dict[str, list[Then]]] = {}
+
     def __init__(self, providers: Callable[[], Any], bridge: Any) -> None:
         self._providers = providers
         self._bridge = bridge
-        self._making = ClipMaking(bridge)
+        self._making = ClipMaking(bridge, self._being_made)
 
     def find(self, text: str) -> Optional[Path]:
         """The sound of ``text`` when it is in the media folder, else None."""
@@ -66,12 +70,15 @@ class WordSounds:
             return
 
         def keep(audio: bytes, _ext: str) -> Path:
+            # One that came meanwhile (a sync) is the sound: Anki would rename a second one.
+            if path.is_file():
+                return path
             # Exactly the text's name (Anki answers with the name it kept).
             # ponytail: a voice that speaks WAV (omnia-infer) is kept under the .mp3 name too;
             # Anki's player reads the content, not the name -- transcode once a phone cannot.
             return path.parent / str(self._bridge.write_media(path.name, audio))
 
-        self._making.make(path.name, lambda: voice.speak(hub, text), keep, then)
+        self._making.make(str(path), lambda: voice.speak(hub, text), keep, then)
 
     def _path(self, text: str) -> Optional[Path]:
         """Where the sound of ``text`` is kept; None when it can have none."""

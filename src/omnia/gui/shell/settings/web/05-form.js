@@ -253,6 +253,7 @@
     note_type_map: noteTypeMapControl,
     model_source: modelSourceControl,
     item_sources: itemSourcesControl,
+    template_blocks: templateBlocksControl,
     ai_model: aiModelControl,
     scope_note: scopeNoteControl,
   };
@@ -465,6 +466,8 @@
       // which can be told about a clash on the panel.
       set: control.set || null,
       warn: control.warn || null,
+      // Hears an edit of the row it follows (`blocksOf`).
+      follow: control.follow || null,
       // The row's view switch, when it carries one (`linkViews` follows it).
       views: views,
       // The numbers on its line with a switch of their own, and its tick box (`linkRequires`
@@ -522,7 +525,7 @@
    */
   function isWide(field) {
     return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "scope_note",
-      "item_sources"].indexOf(field.control) >= 0;
+      "item_sources", "template_blocks"].indexOf(field.control) >= 0;
   }
 
   /**
@@ -990,9 +993,17 @@
         rows[inline.field.key] = inline.row;
       });
     });
+    fields.forEach(function (field) {
+      const listed = rows[field.blocksOf];
+      const follow = rows[field.key].follow;
+      if (listed && follow) {
+        listed.node.addEventListener("change", follow);
+        follow();
+      }
+    });
     linkRequires(fields.concat(switched), rows);
     linkViews(fields, rows, form);
-    markDepths(fields, rows);
+    markDepths(fields.concat(switched), rows);
     frameSwitchGroups(fields, rows);
     toneFrames(container);
     // After the frames: a view's sub-tabs are drawn right under its switch's row, wherever

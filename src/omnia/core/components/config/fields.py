@@ -33,6 +33,9 @@ from typing import Any, Optional
 # ``item_sources`` is a list of fields of the note type being configured whose items count, each
 # with its rules (``{field, items, answer_part}``, ``core/language/notes/items.ItemSource``); a
 # Python rule's code is kept in the ``user_files`` folder :attr:`ConfigField.rules_folder` names.
+# ``template_blocks`` is, for each field listed by the ``item_sources`` setting
+# :attr:`ConfigField.blocks_of` names, the blocks of the card template that go with it
+# (``{field: [block key]}``, ``core/language/notes/template_marks.TemplateBlock``).
 FIELD_KINDS = (
     "bool",
     "int",
@@ -51,6 +54,7 @@ FIELD_KINDS = (
     "note_type_map",
     "model_source",
     "item_sources",
+    "template_blocks",
 )
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
@@ -363,8 +367,8 @@ class ConfigField:
             [on]"); that field gets no row of its own and is saved under its own key. An
             ``item_sources`` row draws it on its title's line, shown while the row is
             ("Fields whose items move on [✓] Hide [3] s to recall them ⓘ"): that tick hides
-            the listed fields' marked blocks on the card, so while it is on the row warns of a
-            field its card templates do not mark, and offers to mark it. A tick
+            the listed fields' marked blocks on the card, so while it is on the row says which
+            field cannot be hidden (one a script or the front side shows). A tick
             with a number of its own (:attr:`inline_with`) draws it after its words, as a small
             spinner shown while it is ticked. Its
             :attr:`status_from` line, when it has one, says why the box cannot act on this
@@ -395,6 +399,8 @@ class ConfigField:
             note types with key phrases"). ``""``: none.
         rules_folder: For an ``item_sources``: the ``user_files`` subfolder its Python rules
             are stored in (``voice_answer``), one plain folder name.
+        blocks_of: For a ``template_blocks``: the ``item_sources`` setting whose fields it is
+            about.
         status_from: Reads what is true on this computer now, for a muted line under the row
             (a ``Text`` pair, or ``""`` for none): called with the values the form is drawn
             with, each time it is drawn (Voice Answer's "Your microphone and speakers are the
@@ -452,6 +458,7 @@ class ConfigField:
     action_label: str = ""
     shared_note: str = ""
     rules_folder: str = ""
+    blocks_of: str = ""
     status_from: Optional[Callable[[Mapping[str, Any]], str]] = None
 
     def __post_init__(self) -> None:
@@ -475,6 +482,9 @@ class ConfigField:
             raise ValueError(
                 f"An item_sources needs a rules_folder like 'voice_answer': {self.key!r}"
             )
+        # Blocks of no list's fields have nothing to draw: our own source is wrong.
+        if self.kind == "template_blocks" and not self.blocks_of:
+            raise ValueError(f"A template_blocks needs a blocks_of: {self.key!r}")
         # The schema deriver already drops one; this says it once for a hand-written field.
         if self.step is not None and not self.step > 0:
             raise ValueError(f"A config field's step must be above zero: {self.step!r}")

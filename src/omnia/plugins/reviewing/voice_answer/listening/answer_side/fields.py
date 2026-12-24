@@ -293,26 +293,19 @@ HIDE_ITEMS = Field(
                 "lại tất cả.",
             ),
             Text(
-                'The card template marks each block with data-omnia-field="<field>"; the '
-                "AnkiVocabulary sample comes marked. For a field that is not marked, a line "
-                "under the list says so, and Mark it in the template adds the mark for you.",
-                'Card template đánh dấu mỗi khối bằng data-omnia-field="<field>"; mẫu '
-                "AnkiVocabulary đã được đánh dấu sẵn. Field nào chưa được đánh dấu thì có một "
-                "dòng dưới danh sách cho biết, và nút Đánh dấu trong template sẽ thêm dấu giúp "
-                "bạn.",
-            ),
-            Text(
-                "Anything else that gives the field away can be marked by hand with "
-                'data-omnia-field-also="<field>": it is hidden and shown with the block.',
-                "Chỗ nào khác làm lộ field có thể tự đánh dấu bằng tay với "
-                'data-omnia-field-also="<field>": nó ẩn và hiện cùng khối đó.',
+                "It works on any note type: Omnia finds the field on the back of the card and "
+                "marks it in the card template, which changes nothing else on the card. A field "
+                "shown in several places hides in all of them, with one button.",
+                "Dùng được cho mọi note type: Omnia tự tìm field ở mặt sau và đánh dấu nó trong "
+                "card template, ngoài ra thẻ không thay đổi gì. Field xuất hiện ở nhiều chỗ thì "
+                "ẩn ở tất cả, với một nút.",
             ),
         ),
         watch_out=Text(
-            "A field with no marked block in the template is not hidden. One the template "
-            "shows through its front side or a script can only be marked by hand.",
-            "Field không có khối được đánh dấu trong template thì không bị ẩn. Field mà "
-            "template hiện qua mặt trước hoặc một script thì chỉ có thể tự đánh dấu bằng tay.",
+            "A field the card shows only through its front side or a script cannot be hidden; "
+            "a line under the list says so.",
+            "Field mà thẻ chỉ hiện qua mặt trước hoặc một script thì không ẩn được; một dòng "
+            "dưới danh sách cho biết điều đó.",
         ),
     ),
 )

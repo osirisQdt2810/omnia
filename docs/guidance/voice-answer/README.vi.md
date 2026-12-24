@@ -591,13 +591,17 @@ thúc bằng thêm một từ nói thành tiếng.
    tick (**3** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
    mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ
    tiếp theo cũng hiện lại chúng.
-   Tính năng này dùng được cho mọi note type có card template đánh dấu ô của field. Mẫu AnkiVocabulary
-   đã đánh dấu sẵn: Synonyms ẩn cùng dòng ≈ trên thẻ, Antonyms ẩn cùng dòng ≠. Với note type khác, field
-   đã chọn mà chưa có dấu sẽ báo *Synonyms chưa được đánh dấu trong card template nên vẫn hiện*: bấm
-   **Đánh dấu trong template**, rồi **Đánh dấu**. Chỉ có dấu được thêm vào template mặt sau, và *Edit →
-   Undo* của Anki hoàn tác được. Nếu dòng đó nói *chỉ có thể tự đánh dấu bằng tay*, hãy đặt
-   `data-omnia-field="Synonyms"` (tên của field) lên phần tử bao quanh nó trong cửa sổ **Cards…** của
-   Anki. Thứ khác làm lộ field có thể mang `data-omnia-field-also="Synonyms"`: nó ẩn và hiện cùng field.
+
+   Tính năng này dùng được cho mọi note type và bạn không phải sửa gì trong card template: Omnia tự
+   đánh dấu các field đã liệt kê, sau khi backup, và tự đánh dấu lại mỗi khi template bị thay. Khi
+   **Ẩn** đang tắt, dấu không làm thẻ thay đổi gì. Field xuất hiện ở nhiều chỗ thì chỉ có một nút, các
+   chỗ còn lại ẩn và hiện theo. Nếu có dòng *Không ẩn được Synonyms*, field đó do một script hoặc mặt
+   trước của thẻ hiện ra, nên nó vẫn hiện.
+6. **Ẩn cả những gì làm lộ chúng.** Một dòng khác có thể chứa cùng những từ đó. Ở **Ẩn
+   kèm**, ngay dưới các field (mặc định trống)<!-- setting: voice_answer.done_hide_with -->, bấm **Thêm** cạnh một field
+   rồi chọn phần của thẻ sẽ ẩn và hiện cùng nó. Mỗi phần được gọi bằng đúng chữ nó hiện trên thẻ. Mẫu
+   AnkiVocabulary đã chọn sẵn hai dòng của word2mean: dòng *≈* ẩn cùng Synonyms, dòng *≠* ẩn cùng
+   Antonyms. Bấm ✕ trên một phần để nó luôn hiện.
 
 Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
 là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:

@@ -60,6 +60,14 @@ class TestSay:
         assert [e["text"] for e in rig.events()] == [" Medley ", "medley"]
         assert [s[0] for s in rig.hub.spoken] == ["Medley"]
 
+    def test_each_screen_that_asked_is_told_itself(self, rig):
+        rig.sayer.say({"text": "medley"}, "reviewer")
+        rig.sayer.say({"text": "medley"}, "previewer")
+
+        rig.bridge.run_deferred()
+
+        assert rig.bridge.asked_from == ["reviewer", "previewer"]
+
     def test_a_failure_is_an_empty_file_and_a_tooltip(self, rig):
         rig.hub.fail = True
         rig.say("medley")

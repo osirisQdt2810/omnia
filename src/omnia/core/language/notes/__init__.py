@@ -20,8 +20,8 @@ Modules:
 - ``items``: a field's items by the learner's rules (:class:`~.items.ItemReader`), the
   splitters and answer pickers behind them, and the learner's own Python rules.
 - ``language_guess``: :class:`LanguageGuess`, English or Vietnamese.
-- ``template_marks``: :class:`~.template_marks.TemplateMarks`, a template's
-  ``data-omnia-field`` marks, read and written.
+- ``template_marks``: :class:`~.template_marks.TemplateMarks`, a card's back with its fields'
+  blocks marked (``data-omnia-field``), and the blocks that can go with them.
 - ``text``: a field's markup as the words a person wrote, and back, and text as compared.
 - ``word_forms``: the shared de-inflector.
 """

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +58,7 @@ class FakeSoundBridge:
         self.closed = False
         self.deferred: list[tuple[Any, Any, Any]] = []
         self.evals: list[str] = []
+        self.asked_from: list[Any] = []
         self.tooltips: list[str] = []
 
     def media_dir(self) -> Path:
@@ -65,8 +67,13 @@ class FakeSoundBridge:
         return self.media
 
     def write_media(self, name: str, data: bytes) -> str:
-        (self.media_dir() / name).write_bytes(data)
-        return name
+        """As Anki: a name taken by other content is kept, and the new file is renamed."""
+        path = self.media_dir() / name
+        if path.is_file() and path.read_bytes() != data:
+            digest = hashlib.sha1(data).hexdigest()
+            path = path.with_name(f"{path.stem}-{digest}{path.suffix}")
+        path.write_bytes(data)
+        return path.name
 
     def run_in_background(self, op, on_success, on_failure) -> None:
         self.deferred.append((op, on_success, on_failure))
@@ -81,8 +88,9 @@ class FakeSoundBridge:
             else:
                 on_success(result)
 
-    def eval(self, js: str) -> None:
+    def eval(self, js: str, context: Any) -> None:
         self.evals.append(js)
+        self.asked_from.append(context)
 
     def tooltip(self, text: str, _period_ms: int) -> None:
         self.tooltips.append(text)

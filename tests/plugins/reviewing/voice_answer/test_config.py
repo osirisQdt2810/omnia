@@ -979,7 +979,9 @@ class TestTheModeOnTheAnswer:
     def test_a_note_types_form_draws_the_same_order(self):
         keys = [key for key in _rows(for_scope=True) if key.startswith("done_")]
 
-        assert keys == _SAY_A_WORD
+        # And what hides with the items, which only a note type's own card can offer.
+        after = _SAY_A_WORD.index("done_items") + 1
+        assert keys == [*_SAY_A_WORD[:after], "done_hide_with", *_SAY_A_WORD[after:]]
 
     @pytest.mark.parametrize("for_scope", [False, True])
     def test_it_is_two_tabs_not_cards(self, for_scope):

@@ -94,9 +94,14 @@ def env(monkeypatch, gui_hooks, tmp_path):
     monkeypatch.setattr(
         "omnia.plugins.reviewing.voice_answer.MicRecorder", FakeRecorder
     )
-    monkeypatch.setattr(
-        anki_compat, "main_window", lambda: types.SimpleNamespace(reviewer=reviewer)
+    timers: list[tuple[int, object]] = []
+    window = types.SimpleNamespace(
+        reviewer=reviewer,
+        progress=types.SimpleNamespace(
+            single_shot=lambda ms, callback: timers.append((ms, callback))
+        ),
     )
+    monkeypatch.setattr(anki_compat, "main_window", lambda: window)
     monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
     monkeypatch.setattr(
         anki_compat, "show_tooltip", lambda text, period_ms=None: tooltips.append(text)
@@ -115,6 +120,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
         tooltips=tooltips,
         hooks=gui_hooks,
         listener=listener,
+        timers=timers,
         tmp_path=tmp_path,
     )
 

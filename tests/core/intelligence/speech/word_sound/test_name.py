@@ -24,6 +24,7 @@ class TestTheFileName:
             ("café", "_omnia_tts_café.mp3"),
             ('a/b\\c:d*e?f"g<h>i|j[k]l^m', "_omnia_tts_abcdefghijklm.mp3"),
             ("tab\there", "_omnia_tts_tab_here.mp3"),
+            ("\ufeffice\x1f \x85cream\ufeff", "_omnia_tts_ice_cream.mp3"),
         ],
     )
     def test_the_text_lowercased_spaces_as_underscores_unsafe_dropped(self, text, name):

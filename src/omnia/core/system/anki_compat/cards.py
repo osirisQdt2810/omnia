@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, Optional
 
 from omnia.core.system import anki_compat
@@ -228,6 +228,27 @@ def undo_last_step(col: Optional[Any] = None) -> int:
     if col is None:
         col = anki_compat.main_window().col
     return int(col.undo_status().last_step or 0)
+
+
+def can_redo(col: Optional[Any] = None) -> bool:
+    """Whether a step just undone can still be redone: any new write would drop it."""
+    if col is None:
+        col = anki_compat.main_window().col
+    return bool(col.undo_status().redo)
+
+
+def join_last_step(col: Any, label: str, write: Callable[[], None]) -> Any:
+    """Run ``write`` (inside a ``CollectionOp``) as part of the step on top of the undo stack,
+    so Undo takes back what the learner did, not what followed from it.
+
+    With an empty stack it is a step of its own, named ``label``.
+
+    Returns:
+        The ``OpChanges`` of the joined step.
+    """
+    step = undo_last_step(col) or col.add_custom_undo_entry(label)
+    write()
+    return col.merge_undo_entries(step)
 
 
 def collection_today(col: Optional[Any] = None) -> int:

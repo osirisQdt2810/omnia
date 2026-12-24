@@ -32,6 +32,7 @@ from omnia.plugins.samples.library.catalog.presets.keys import (
     NOTE_FIELD,
     NOTE_FIELDS,
     PRESET_KEYS,
+    TEMPLATE_BLOCKS,
 )
 from omnia.plugins.samples.library.catalog.validation import ManifestError
 
@@ -103,6 +104,8 @@ class ScopedPreset:
                     names |= {part.strip() for part in value.split(",") if part.strip()}
                 elif kind == ITEM_SOURCES:
                     names |= {source["field"] for source in value}
+                elif kind == TEMPLATE_BLOCKS:
+                    names |= set(value)
         return names
 
     def template_names(self) -> set[str]:
@@ -211,7 +214,8 @@ def _off(where: str, value: Any) -> tuple[str, ...]:
 
 
 def _value(where: str, key: str, value: Any) -> Any:
-    """One preset value, type-checked: fields named as text, item sources, else one value."""
+    """One preset value, type-checked: fields named as text, item sources, the
+    blocks of fields, else one value."""
     kind = FIELD_KEYS.get(key)
     if kind == ITEM_SOURCES:
         sources = (
@@ -220,6 +224,15 @@ def _value(where: str, key: str, value: Any) -> Any:
         if not isinstance(value, list) or not all(sources):
             raise ManifestError(f"{where}: {key!r} must list objects that name a field")
         return [source.stored() for source in sources if source]
+    if kind == TEMPLATE_BLOCKS:
+        if not isinstance(value, Mapping) or not all(
+            isinstance(keys, list) and all(isinstance(block, str) for block in keys)
+            for keys in value.values()
+        ):
+            raise ManifestError(
+                f"{where}: {key!r} must map a field to a list of blocks"
+            )
+        return {name: list(keys) for name, keys in value.items()}
     if kind in (NOTE_FIELD, NOTE_FIELDS):
         if not isinstance(value, str):
             raise ManifestError(f"{where}: {key!r} must name fields as text")
