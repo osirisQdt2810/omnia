@@ -493,7 +493,7 @@ class TestATickBoxOnASwitchsRow:
         assert "unavailable" not in row["companion"]
 
     def test_a_list_of_fields_carries_one_on_its_row(self):
-        # "Fields whose items move on [✓] Hide them until moved on": shown while the row is.
+        # "Fields whose items move on [✓] Hide": shown while the row is.
         fields = [
             ConfigField(
                 "items",
@@ -503,7 +503,7 @@ class TestATickBoxOnASwitchsRow:
                 companion="hide",
                 rules_folder="voice_answer",
             ),
-            ConfigField("hide", "Hide them until moved on", "bool", False),
+            ConfigField("hide", "Hide", "bool", False),
         ]
         (row,) = field_payloads(fields, {"hide": True})
 

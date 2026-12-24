@@ -73,6 +73,8 @@ class VerdictAnnouncer:
             never held).
         settle: Holds the audio while a Bluetooth headset switches back after a take (None:
             nothing is held).
+        on_said: Called once the verdict and its pause have ended, just before the card's own
+            audio plays.
     """
 
     def __init__(
@@ -84,10 +86,12 @@ class VerdictAnnouncer:
         requeue: Optional[Callable[[list[Any]], None]] = None,
         run_js: Optional[Callable[[str], None]] = None,
         settle: Optional[AudioSettle] = None,
+        on_said: Callable[[], None] = lambda: None,
     ) -> None:
         self._result_for = result_for
         self._run_js = run_js
         self._settle = settle
+        self._on_said = on_said
         # The template's own plays are held until what is said first (the settle's silence,
         # the verdict and its pause) has ended: how many clips are still to end, and the
         # hold's own limit, in seconds. ``_prepended`` is how many went in front of the card's.
@@ -117,6 +121,7 @@ class VerdictAnnouncer:
         requeue: Optional[Callable[[list[Any]], None]] = None,
         run_js: Optional[Callable[[str], None]] = None,
         settle: Optional[AudioSettle] = None,
+        on_said: Callable[[], None] = lambda: None,
     ) -> VerdictAnnouncer:
         """Saying ``clips``, with each card's settings read by ``settings_for``."""
         return cls(
@@ -127,7 +132,13 @@ class VerdictAnnouncer:
             requeue,
             run_js,
             settle,
+            on_said,
         )
+
+    @property
+    def saying(self) -> bool:
+        """The verdict or its pause is still to end: the card's own audio has not begun."""
+        return bool(self._said_first)
 
     def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
         """``(hook_name, callback)`` pairs the plugin subscribes/unsubscribes as one unit."""
@@ -216,6 +227,7 @@ class VerdictAnnouncer:
             self._said_first -= 1
             if not self._said_first:
                 self._release()
+                self._on_said()
 
     def _release(self) -> None:
         """Let the template's held plays go, in the order it asked for them."""

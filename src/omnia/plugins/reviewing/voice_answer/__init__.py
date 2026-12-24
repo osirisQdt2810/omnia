@@ -512,9 +512,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             settings,
             bridge=self._bridge,
             recorder=recorder,
-            # Resolved per recording rather than once at enable: Voice Answer's choice and this
-            # machine's [stt] are read fresh, so a change applies to the next answer; pinned to
-            # a note type's or card's own speech model when it has one (ADR-115).
+            # Resolved per recording, so a changed choice applies to the next answer; pinned to a
+            # note type's or card's own speech model when it has one (ADR-115).
             transcriber=lambda **pin: ctx.providers.stt(**pin),
             checker=checker,
             on_change=(
@@ -571,10 +570,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             private_output=self._headset.private_output,
             interim=controller.interim,
             keyboard=lambda: self._answer_by.keyboard,
+            saying_verdict=lambda: self._verdict is not None and self._verdict.saying,
         )
-        # Another feature's spoken practice (Conversation View's whole interview) borrows the
-        # same microphone, speech model and key-phrase check while Voice Answer is on: the
-        # speech model of the card on screen, as its own take would be heard (ADR-115).
+        # Another feature's spoken practice (Conversation View's whole interview) borrows the same
+        # microphone, key-phrase check and the card's own speech model (ADR-115).
         self._practice = SpokenPractice.of(
             settings,
             recorder=recorder,
@@ -639,7 +638,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._hooks = self._headset.hooks() + self._answer_by.hooks()
         if clips is not None and any(scope.say_verdict for scope in every):
             # First, so the audio gate below already sees the verdict clip (TODO 42).
-            self._verdict = verdict = VerdictAnnouncer.for_settings(
+            self._verdict = VerdictAnnouncer.for_settings(
                 controller.result_for,
                 controller.card.settings,
                 clips,
@@ -647,8 +646,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 anki_compat.replace_audio_queue,
                 anki_compat.reviewer_eval,
                 self._headset.settle,
+                on_said=self._done.verdict_said,
             )
-            self._hooks += verdict.hooks()  # TODO 42/44/45, see VerdictAnnouncer.hooks
+            self._hooks += self._verdict.hooks()  # TODO 42/44/45
         self._hooks += [
             ("reviewer_did_show_question", self._on_question),
             ("reviewer_did_show_answer", self._on_answer),

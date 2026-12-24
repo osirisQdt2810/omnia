@@ -105,10 +105,10 @@
     {
       "version": "1.13.1",
       "en": [
-        "On the backs, the Synonyms and Antonyms boxes can be hidden until you move on: tick Voice Answer's Hide them until moved on, beside Fields whose items move on, and each box becomes a Show button until you say a right item."
+        "On the backs, the Synonyms and Antonyms boxes can be hidden until you move on: tick Voice Answer's Hide, beside Fields whose items move on, and each box becomes a Show button for the seconds you set there, or until you say a right item."
       ],
       "vi": [
-        "Ở mặt sau, ô Synonyms và Antonyms có thể được ẩn cho tới khi bạn qua thẻ: tick Ẩn chúng cho tới khi qua thẻ của Voice Answer, cạnh Field có mục để qua thẻ, và mỗi ô thành một nút Hiện cho tới khi bạn nói đúng một mục."
+        "Ở mặt sau, ô Synonyms và Antonyms có thể được ẩn cho tới khi bạn qua thẻ: tick Ẩn của Voice Answer, cạnh Field có mục để qua thẻ, và mỗi ô thành một nút Hiện trong số giây bạn đặt ở đó, hoặc cho tới khi bạn nói đúng một mục."
       ]
     },
     {

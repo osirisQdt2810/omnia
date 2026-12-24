@@ -1,18 +1,18 @@
 """The note's item fields folded on the back while it asks for an item (:class:`ItemBlocks`,
 pure).
 
-"Hide them until moved on" (``done_hide_items``, on the row of "Fields whose items move on"):
-the fold opens with the items step itself, in the same step as its bar (the typing bar, or
-listening for an item), never at the flip: while the verdict, its clip, the card's own audio
-and Say it again still run, everything on the back stays in view. Then each block the card
-template marks ``data-omnia-field="<field>"`` for a field the note has items in folds into a
-small "Show <field>" button, styled like the AnkiVocabulary card's Note button; a click shows
-that block. Each new bar of the step folds again, catching up with the page as it is then (a
-block the template moved, copied or redrew), a block shown by a click staying shown.
-:data:`EXPAND_MS` after the step's first bar they all show by themselves, and stay shown for
-the rest of the card; a right item, the answer given after "Tries at most", or leaving the card
-shows them sooner. A template with no marked block shows everything, as before. The snippets are
-``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
+"Hide" (``done_hide_items``, on the row of "Fields whose items move on"): the fold opens with
+the items step itself, in the same step as its bar (the typing bar, or listening for an item),
+never at the flip: while the verdict, its clip, the card's own audio and Say it again still run,
+everything on the back stays in view. Then each block the card template marks
+``data-omnia-field="<field>"`` for a field the note has items in folds into a small "Show
+<field>" button, styled like the AnkiVocabulary card's Note button; a click shows that block.
+Each new bar of the step folds again, catching up with the page as it is then (a block the
+template moved, copied or redrew), a block shown by a click staying shown. The seconds set
+beside it (``done_hide_seconds``) after the step's first bar they all show by themselves, and
+stay shown for the rest of the card; a right item, the answer given after "Tries at most", or
+leaving the card shows them sooner. A template with no marked block shows everything, as before.
+The snippets are ``gui/reviewing/voice_answer/web/folded.js``; the back listener says when.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -32,8 +32,6 @@ from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 _JS = ScriptSections(_gui.__file__, "web", "folded.js")
 #: The folded block's and its button's look, put on the page by the first fold.
 CSS = read_asset(_gui.__file__, "web", "folded.css")
-#: How long the blocks stay folded once the items step asks (ms); then they show by themselves.
-EXPAND_MS = 5000
 
 
 class ItemBlocks:
@@ -60,9 +58,9 @@ class ItemBlocks:
 
     def fold(self, done: DoneSetup) -> None:
         """Fold the blocks of ``done``'s item fields, once the back is drawn, when it hides
-        them ("Hide them until moved on") and the note has items. Called as the items step
-        opens its bar, each time it does: blocks folded already are left as they are. The
-        first one starts the clock that shows them (:data:`EXPAND_MS`)."""
+        them ("Hide") and the note has items. Called as the items step opens its bar, each
+        time it does: blocks folded already are left as they are. The first one starts the clock
+        that shows them (the setup's ``hide_ms``)."""
         if self._expanded or not (done.hide and done.items and done.item_fields):
             return
         labels = {
@@ -74,7 +72,7 @@ class ItemBlocks:
         if not self._folded:
             self._folded = True
             back = self._back
-            self._single_shot(EXPAND_MS, lambda: self._expand(back))
+            self._single_shot(done.hide_ms, lambda: self._expand(back))
 
     def _expand(self, back: int) -> None:
         """The time is up on ``back``: its blocks show by themselves, for the rest of it."""

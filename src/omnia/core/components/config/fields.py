@@ -362,7 +362,9 @@ class ConfigField:
             the switch is on ("Say it again when it was wrong: [✓] while the audio plays ⓘ
             [on]"); that field gets no row of its own and is saved under its own key. An
             ``item_sources`` row draws it on its title's line, shown while the row is
-            ("Fields whose items move on [✓] Hide them until moved on ⓘ"). Its
+            ("Fields whose items move on [✓] Hide [3] s to recall them ⓘ"). A tick
+            with a number of its own (:attr:`inline_with`) draws it after its words, as a small
+            spinner shown while it is ticked. Its
             :attr:`status_from` line, when it has one, says why the box cannot act on this
             computer now: the box is drawn greyed with that line (and can still be ticked: the
             value is kept for where it can). ``""``: none.

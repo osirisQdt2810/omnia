@@ -703,7 +703,7 @@ class TestATickBoxOnASwitchsRow:
 
 
 class TestTheItemsHidingTick:
-    """ "Fields whose items move on [✓] Hide them until moved on": the tick sits on the items'
+    """ "Fields whose items move on [✓] Hide [3] s to recall them": the tick sits on the items'
     row's title line, read-only while viewing, and saved under its own key while editing.
     """
 
@@ -736,7 +736,7 @@ class TestTheItemsHidingTick:
             " !!hideBox.checked, !!hideTick.querySelector('.omnia-ctl').inert]);",
         )
 
-        assert seen == ["omnia-field-head", "Hide them until moved on", False, True]
+        assert seen == ["omnia-field-head", "Hide", False, True]
 
     def test_ticked_while_editing_it_is_saved(self, run_in_page):
         (values,) = self._run(
@@ -747,6 +747,24 @@ class TestTheItemsHidingTick:
         )
 
         assert values["done_hide_items"] is True
+
+    def test_its_seconds_follow_its_words_while_ticked(self, run_in_page):
+        off, shown, values = self._run(
+            run_in_page,
+            _edit(),
+            "const spin = hideTick.querySelector('.omnia-number--spin');"
+            " const steps = spin.querySelectorAll('.omnia-stepper-btn');"
+            " out.push(spin.hidden);"
+            " hideBox.checked = true; fire(hideBox, 'change');"
+            " out.push([spin.hidden, spin.querySelector('.omnia-stepper-num').value,"
+            " spin.querySelector('.omnia-unit').textContent]);",
+            "fire(steps[0], 'click'); tick();"
+            " out.push(sent('note-type', 'save').pop().data.values);",
+        )
+
+        assert off is True
+        assert shown == [False, "3", "s to recall them"]
+        assert values["done_hide_seconds"] == 4
 
 
 def _with_a_second_microphone() -> dict:

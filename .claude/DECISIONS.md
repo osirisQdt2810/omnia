@@ -6225,3 +6225,21 @@ Each fix is in the seam that had the wrong idea of the world (the room, the page
 - A pre-roll before the listen opens: rejected, since the microphone would have to be open while the card is not asking.
 - A fixed or remembered room level instead of measuring each time: rejected, since the microphone, its gain and the room change between listens.
 - Removing the "stay" switch and always moving on: rejected, since then "Say a word to move on" could never follow a retry.
+
+## ADR-140: The back listens over the card's audio, never over the spoken verdict (amends ADR-139)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+With "while the audio plays" ticked, saying the answer again opened the microphone as the back showed. The verdict's clip belongs to `VerdictAnnouncer`, not to the back's own speaker, so nothing told the listener that *Correct* or *Not quite* was still being said.
+
+### Decision
+The order on the back is: the verdict to its end, its pause, the card's own audio, and the microphone opens with that audio. `VerdictAnnouncer` says while its clip and pause last (`saying`) and tells once when they end (`on_said`); `BackListener.verdict_said` starts the listen. Whether a listen may run over the audio, and may start now, is one class, `moving_on/overlap.py` (`AudioOverlap`). The typing bar, which hears nothing, does not wait.
+
+### Consequences
+- (+) Nothing is recorded while Omnia itself speaks, and the 🎤 shows it is listening only when it is the learner's turn.
+- (−) The retry can start only after the verdict and its pause (about two seconds).
+
+### Alternatives considered
+- Playing the verdict through the back's own speaker: rejected, since the first verdict must sit in Anki's own queue in front of the card's `[sound:]` clips.

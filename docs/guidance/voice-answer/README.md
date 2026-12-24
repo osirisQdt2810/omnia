@@ -591,14 +591,15 @@ said aloud.
    *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
-   ![A note type's page, On the answer, the Move on by voice tab: Fields whose items move on, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
-5. **Hide them until you move on.** Tick **Hide them until moved on** on the same row (off by
-   default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item
-   (the moment listening starts or the typing bar opens, after the verdict, the card's audio and
-   *Say it again*), each listed field's box on the card folds into a small *Show Synonyms*
-   button. The boxes open by themselves 5 seconds later and stay open; click a button to look
-   sooner. A right item, the answer given after the last try, or the next card shows them too. The
-   card's template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
+   ![A note type's page, On the answer, the Move on by voice tab: Fields whose items move on with Hide ticked and 3 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
+5. **Hide them while you recall.** Tick **Hide** on the same row (off by
+   default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item (the
+   moment listening starts or the typing bar opens, after the verdict, the card's audio and *Say it
+   again*), each listed field's box on the card folds into a small *Show Synonyms* button. The boxes
+   open by themselves after the seconds set beside the tick (**3** *s to recall them*, from 1 to
+   60)<!-- setting: voice_answer.done_hide_seconds --> and stay open; click a button to look sooner.
+   A right item, the answer given after the last try, or the next card shows them too. The card's
+   template marks each box with `data-omnia-field="Synonyms"` (the field's name), as the
    AnkiVocabulary sample does for Synonyms and Antonyms; a field with no marked box stays shown.
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
@@ -753,9 +754,9 @@ audio. You say *pounce*: *Correct*. The 🎤 asks for an item; you say *leap*: t
 
 **Say it again while the audio plays.** On the **When the answer is wrong: say it again** row, a tick
 box sits just left of the switch while the switch is on: **while the audio plays**
-(on by default)<!-- setting: voice_answer.say_again_overlap -->. Ticked, it listens as soon as the back
-shows, while the card's audio still plays; the audio is never stopped, and nothing is said over
-it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
+(on by default)<!-- setting: voice_answer.say_again_overlap -->. Ticked, the order is:
+*Correct* or *Not quite* is said to its end, then the card's audio plays, and it listens while that
+audio plays. The audio is never stopped, and nothing is said over it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
 comes next (the next card, or **Say a word to move on**) waits for the audio to end, and a
 *Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** has the
 same box (off by default)<!-- setting: voice_answer.done_overlap -->: ticked, “done” or an item
