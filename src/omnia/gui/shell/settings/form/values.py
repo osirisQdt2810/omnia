@@ -42,19 +42,11 @@ def as_json(value: Any, field: ConfigField) -> Any:
 
     A list of item sources stays a list of tables: an entry that is not one is dropped (it has
     nothing the control could show), a value that is not a list reads as none, and anything in
-    a table JSON cannot carry (a TOML date) is carried as its text. The blocks of each field
-    stay a table of lists of names, anything else in it dropped.
+    a table JSON cannot carry (a TOML date) is carried as its text.
     """
     if field.kind == "item_sources":
         entries = value if isinstance(value, (list, tuple)) else []
         return [_json_safe(entry) for entry in entries if isinstance(entry, Mapping)]
-    if field.kind == "template_blocks":
-        chosen = value if isinstance(value, Mapping) else {}
-        return {
-            str(name): [key for key in keys if isinstance(key, str)]
-            for name, keys in chosen.items()
-            if isinstance(keys, (list, tuple))
-        }
     try:
         if field.kind == "bool":
             return bool(value)

@@ -532,7 +532,7 @@ graded itself.
 
 1. **Switch it on.** On Voice Answer's page, under **Listening**, the **How recording starts** row
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
-   the **Move on by voice** tab under it, and turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
+   the **Round 1** tab under it, and turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
 2. **Pick how it starts** (**Mode on the answer**, the first row under the switch):
    - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
@@ -545,14 +545,14 @@ graded itself.
    note's words*, below). Another word shows *Say “done” to go on — heard: “…”*, and it listens
    again straight away.
 
-All of this is on the **Move on by voice** tab (dimmed while **Say a word to move on** is off).
+All of this is on the **Round 1** tab (dimmed while **Say a word to move on** is off).
 Under **Say a word to move on**, **Mode on the answer** comes first, as two tabs: **Manual |
 Auto (hands-free)**. **Start listening after** sits under *Auto* and shows only there. The rows
 that follow act on both tabs: **End after a pause of**, **How loud “done” or an item must be**
 and **Turn the mic off if you’re away for**. What moves on comes last: **Fields whose items move
 on** (on a note type's page), **“done” moves on too** and **Speak aloud with the items**.
 
-![On the answer, the Move on by voice tab: Say a word to move on is on; Mode on the answer's two tabs on Auto (hands-free), Answer the items by, Shortcut to switch voice / keyboard, then Start listening after](images/18-answer-mode.png)
+![On the answer, the Round 1 tab: Say a word to move on is on; Mode on the answer's two tabs on Auto (hands-free), Answer the items by, Shortcut to switch voice / keyboard, then Start listening after](images/18-answer-mode.png)
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
@@ -575,7 +575,7 @@ list (any synonym, any antonym) and the card goes on, so every card ends with on
 said aloud.
 
 1. **Open the note type.** **Note types / cards** → add the note type, **Customise**, then
-   **On the answer** at the right of **How recording starts**, and the **Move on by voice** tab.
+   **On the answer** at the right of **How recording starts**, and the **Round 1** tab.
    **Fields whose items move on** is under **Say a word to move on**, after its listening rows, on a note type's or a card's
    page only.
 2. **Add its fields.** **+ Add a field**, then pick its **Field** (e.g. *Synonyms*). **Items**
@@ -593,7 +593,7 @@ said aloud.
    *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
-   ![A note type's page, On the answer, the Move on by voice tab: Fields whose items move on with Hide ticked and 3 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
+   ![A note type's page, On the answer, the Round 1 tab: Fields whose items move on with Hide ticked and 3 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
 5. **Hide them while you recall.** Tick **Hide** on the same row (off by
    default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item (the
    moment listening starts or the typing bar opens, after the verdict, the card's audio and *Say it
@@ -607,11 +607,12 @@ said aloud.
    change nothing on the card while **Hide** is off. A field the card shows in several places has one
    button, and the other places hide and show with it. If a line says *Synonyms cannot be hidden*, a
    script or the front side of the card shows that field, and it stays in view.
-6. **Hide what gives them away.** Another line can hold the same words. On **Hide with
-   them**, right under the fields (empty by default)<!-- setting: voice_answer.done_hide_with -->, press **Add** beside a
-   field and pick the part of the card that hides and shows with it. Each part is named by what it says
-   on the card. The AnkiVocabulary sample comes with word2mean's two picked: the *≈* line hides with
-   Synonyms, the *≠* line with Antonyms. Press ✕ on a part to leave it in view.
+6. **Hide what gives them away.** A card may repeat one of the words somewhere else: AnkiVocabulary's
+   *≈* line shows one of the Synonyms again. Open the field's card: under **Answer part**, **Hide with
+   it** lists what hides and shows together with that field (it is there while **Hide** is ticked).
+   Press **Add** and pick the part of the card; each is named by what it says on the card. The
+   AnkiVocabulary sample comes with word2mean's two picked: the *≈* line with Synonyms, the *≠* line
+   with Antonyms. Press ✕ on a part to leave it in view.
 
 Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
 *cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
@@ -631,18 +632,18 @@ One card can ask for two things, one after the other: say a synonym, then an ant
 card.
 
 1. **Switch it on.** On the note type's page, **On the answer**, open the **Round 2** tab beside
-   **Move on by voice** and turn on **Round 2: say one more item** (off by
+   **Round 1** and turn on **Round 2: say one more item** (off by
    default)<!-- setting: voice_answer.done2_enabled -->. It is greyed until **Say a word to move on** is on.
 2. **Add its fields.** In **Fields of round 2**, press **+ Add a field**, as you did for the first
-   round. For the example, keep only *Synonyms* on **Move on by voice** and add *Antonyms* here.
+   round. For the example, keep only *Synonyms* on **Round 1** and add *Antonyms* here.
 3. **Choose when it follows.** **Go on to round 2** is *Always* (by
    default)<!-- setting: voice_answer.done2_when -->: when the first round runs out of tries, the back
    gives its answer and round 2 follows. *After a right item* moves the card on instead.
-4. **Set the rest as in the first round.** **Hide** with its seconds and **Hide with them**, **Tries at
+4. **Set the rest as in the first round.** **Hide** with its seconds, **Tries at
    most** (3 by default)<!-- setting: voice_answer.done2_tries --> and **“done” moves on too** (on by
    default)<!-- setting: voice_answer.done2_word_too --> are round 2's own. How it listens and speaks
    (Manual or Auto, the loudness, voice or keyboard, **Speak aloud with the items**) is one setting for
-   both rounds, on **Move on by voice**.
+   both rounds, on **Round 1**.
 
 Example: for *brave* you say *courageous*. The card stays and a line says *Round 2: one more item, from
 Antonyms*. You say *cowardly*: the next card.
@@ -651,9 +652,9 @@ Good to know:
 
 - “done”, or a key, moves the card on at once in either round.
 - A note with nothing in the fields of one round skips that round.
-- With **Hide** ticked on both tabs, round 2's fields are hidden from the first round on, so the first
-  round never shows its answers. What you pick in **Hide with them** for a field listed in both rounds
-  hides with it in both.
+- **Hide** works round by round: each round hides only its own fields, when it asks, and shows them again
+  after its seconds or when the round is over. In the example, *Antonyms* stay in view during the first
+  round and fold when round 2 asks for one.
 - An item you said in the first round does not count again in round 2, unless it is the only one there.
 
 #### Hear the items asked for and said back
@@ -661,7 +662,7 @@ Good to know:
 On a card whose note has items to say, a voice can speak too, so you can move on without looking
 at the screen.
 
-1. **Switch it on.** On the note type's page, on the **Move on by voice** tab, under **“done”
+1. **Switch it on.** On the note type's page, on the **Round 1** tab, under **“done”
    moves on too**, turn on **Speak aloud with the items**. Two switches appear under it; turn on one or both:
    - **Ask for an item aloud**: about a second after the card's audio, a voice asks
      *“Say a synonym, or an antonym, or done, to move on”*, built from the names of the fields
@@ -755,7 +756,7 @@ switch says:
 1. **Switch them on.** On Voice Answer's page, under **Listening**, in **How recording starts** →
    **On the answer**, on the **Your answer** tab, under the verdict's rows:
    - **When the answer is right: move on**: a right first answer moves on at once, once the
-     verdict and the card's own audio have played. Off, the card stays: **Move on by voice** (or
+     verdict and the card's own audio have played. Off, the card stays: **Round 1** (or
      a key) moves it on.
    - **When the answer is wrong: say it again**: after a wrong answer, it listens for the
      answer again (say nothing at all and there is nothing to say again: it goes to the next
@@ -765,7 +766,7 @@ switch says:
      **Stay on the card after saying it right** (off by default)<!-- setting: voice_answer.say_again_practise -->
      decides what follows: off, the next card comes; on, the card stays, and **Say a word to
      move on** listens (with that off, the card waits for a key). The first rule (right: move
-     on) has no say here. Off, a wrong answer keeps the card: **Move on by voice** (or a key) moves it on.
+     on) has no say here. Off, a wrong answer keeps the card: **Round 1** (or a key) moves it on.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
@@ -803,7 +804,7 @@ comes next (the next card, or **Say a word to move on**) waits for the audio to 
 *Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** has the
 same box (off by default)<!-- setting: voice_answer.done_overlap -->: ticked, “done” or an item
 is heard over the audio too, and the question asking for an item, *Correct* and the item's own
-sound come once the audio ends (it is on the **Move on by voice** tab). The box is greyed, with the reason under the row, when your
+sound come once the audio ends (it is on the **Round 1** tab). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
 ## How a spoken answer is judged and graded
@@ -968,7 +969,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
-  **Sound-alikes** or **Full**. Its rows (**On the answer** → **Move on by voice**) are separate from the question's.
+  **Sound-alikes** or **Full**. Its rows (**On the answer** → **Round 1**) are separate from the question's.
 - **Items on the back are heard in their own language** (English or Vietnamese, told from the
   items; otherwise the card's **Language you answer in**): English synonyms move on even on a
   card you answer in Vietnamese. Only on a card Voice Answer is switched on for.
@@ -1018,8 +1019,8 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |
-| Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer** → **Move on by voice**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
-| *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer** → **Move on by voice**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
+| Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer** → **Round 1**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
+| *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer** → **Round 1**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
 | An item does not move on, only “done” does | The note's listed fields are blank, or the card's own settings (**Note types / cards**) have no fields listed. |
 | *Correct* but no item sound | There is no *\_omnia_tts_…mp3* file for that item yet. Turn on **Make missing sounds with TTS**, or check the **Sound model**, both on **On the answer** → **Sounds**. |
 | No question is asked before it listens | Turn on **Speak aloud with the items** and **Ask for an item aloud** for the card's note type (**Note types / cards**); the note needs items in its listed fields. |

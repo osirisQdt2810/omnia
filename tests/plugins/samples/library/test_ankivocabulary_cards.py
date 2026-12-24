@@ -1880,12 +1880,12 @@ class TestWhatVoiceAnswerHides:
         preset = sample.manifest["settings"]["voice_answer"]["cards"]["word2mean"]
         [card] = [t for t in sample.note_type["templates"] if t["name"] == "word2mean"]
         marks = TemplateMarks(card["back"], card["front"])
-        fields = [source["field"] for source in preset["done_items"]]
-        marked = marks.marked(fields, preset["done_hide_with"])
+        hide_with = {s["field"]: s["hide_with"] for s in preset["done_items"]}
+        marked = marks.marked(list(hide_with), hide_with)
 
         for field, sign in (("Synonyms", "≈"), ("Antonyms", "≠")):
             offered = {block.key: block.label for block in marks.blocks(field)}
-            [key] = preset["done_hide_with"][field]
+            [key] = hide_with[field]
             assert offered[key] == sign
             assert f'data-omnia-field="{field}"' in marked
             assert f'data-omnia-field-also="{field}"' in marked

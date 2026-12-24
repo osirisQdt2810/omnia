@@ -409,7 +409,7 @@ class TestTheShippedPanel:
             "hesitation_cost",
         }
         assert not any(row["greyed"] for row in drawn)
-        # Its switch is on another sub-tab ("Move on by voice"): greyed there, never hidden.
+        # Its switch is on another sub-tab ("Round 1"): greyed there, never hidden.
         greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
         assert greyed == {"done_aloud_make_sounds", "done2_enabled"}
 

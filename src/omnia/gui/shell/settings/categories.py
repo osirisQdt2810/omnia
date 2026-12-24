@@ -217,6 +217,10 @@ FEATURE_STYLES: dict[str, FeatureStyle] = {
     "grading_status": FeatureStyle(
         icon="M3.5 12V5.5a2 2 0 0 1 2-2H12l8.5 8.5-8 8z M8 8h.01", hue="sky"
     ),
+    "answer_key": FeatureStyle(
+        icon="M20 6v5a3 3 0 0 1-3 3H5 M9 10l-4 4 4 4",
+        hue="cyan",  # the Enter key's arrow
+    ),
     "display_interval": FeatureStyle(
         icon=(
             "M8 3v3 M16 3v3 M4 8.5h16 M5.5 5h13a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5h-13"

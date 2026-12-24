@@ -82,7 +82,7 @@ them by marks Omnia writes itself (ADR-142); a template is never marked by hand:
 1. `core/language/notes/template_marks/` works out the marked back (`TemplateMarks.marked`); marking
    a marked back gives the same back. `cards/item_marks/keeper.py` writes it, after a backup.
 2. A shipped sample carries no mark. What hides with a field is its preset
-   (`settings.voice_answer.cards.<card>.done_hide_with`: `{field: [block key]}`); a test checks that
+   (`hide_with`, a list of block keys, in the field's table of `done_items`); a test checks that
    each key names a block of that card's back.
 3. A field only a script draws cannot be reached. Its script may write `data-omnia-field="<field>"`
    on the element it draws: such a mark is the author's, and stays.

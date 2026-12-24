@@ -1,5 +1,5 @@
 """A view's sub-tabs (TODO 82, 83), in the shipped page script: Voice Answer's "On the answer"
-split into "Your answer", "Move on by voice", "Round 2" and "Sounds".
+split into "Your answer", "Round 1", "Round 2" and "Sounds".
 
 The page script is run whole on the shared fake DOM, with the panel harness of
 ``test_panel_script``: Voice Answer's real panel payload is opened in its pane, and what the
@@ -108,7 +108,7 @@ class TestTheTabs:
         # Opens on the first; the three whose switch is off (by default) are dimmed.
         assert answer["tabs"] == [
             ["Your answer", "true", False],
-            ["Move on by voice", "false", True],
+            ["Round 1", "false", True],
             ["Round 2", "false", True],
             ["Sounds", "false", True],
         ]
@@ -289,13 +289,13 @@ class TestRowsInATab:
         assert everything_off["depth"] == 1
         assert everything_off["across"] is True
         assert everything_off["reason"] == (
-            "Turn on “Say a word to move on” in Move on by voice to use this"
+            "Turn on “Say a word to move on” in Round 1 to use this"
         )
         assert moving["reason"] == (
-            "Turn on “Speak aloud with the items” in Move on by voice to use this"
+            "Turn on “Speak aloud with the items” in Round 1 to use this"
         )
         assert aloud["reason"] == (
-            "Turn on “Say the result and the item” in Move on by voice to use this"
+            "Turn on “Say the result and the item” in Round 1 to use this"
         )
         assert (result["across"], result["reason"]) == (False, "")
 

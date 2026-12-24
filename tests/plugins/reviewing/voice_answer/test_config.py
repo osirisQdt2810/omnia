@@ -209,7 +209,7 @@ class TestTheForm:
                     {"name": "your_answer", "label": "Your answer", "switch": ""},
                     {
                         "name": "move_on",
-                        "label": "Move on by voice",
+                        "label": "Round 1",
                         "switch": "done_enabled",
                     },
                     {"name": "round_2", "label": "Round 2", "switch": "done2_enabled"},
@@ -317,7 +317,7 @@ class TestTheForm:
         assert views["labels"] == ["Ở câu hỏi", "Ở đáp án"]
         assert [tab["label"] for tab in views["subtabs"]["answer"]] == [
             "Câu trả lời của bạn",
-            "Qua thẻ bằng giọng nói",
+            "Lượt 1",
             "Lượt 2",
             "Âm thanh",
         ]
@@ -1004,9 +1004,7 @@ class TestTheModeOnTheAnswer:
     def test_a_note_types_form_draws_the_same_order(self):
         keys = [key for key in _rows(for_scope=True) if key.startswith("done_")]
 
-        # And what hides with the items, which only a note type's own card can offer.
-        after = _SAY_A_WORD.index("done_items") + 1
-        assert keys == [*_SAY_A_WORD[:after], "done_hide_with", *_SAY_A_WORD[after:]]
+        assert keys == _SAY_A_WORD
 
     @pytest.mark.parametrize("for_scope", [False, True])
     def test_it_is_two_tabs_not_cards(self, for_scope):

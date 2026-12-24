@@ -97,6 +97,8 @@ def _control_script(field: dict) -> str:
         + read_asset(folder, "web", "04-item-sources.js")
         + "\n"
         + read_asset(folder, "web", "04-template-marks.js")
+        + "\n"
+        + read_asset(folder, "web", "04-hide-with.js")
         + "\nwindow.built = itemSourcesControl("
         + json.dumps(field)
         + ");\n})();\n"
@@ -158,7 +160,8 @@ class TestTheList:
             "open": True,
             "field": "Back",
             "rules": 2,
-            "labels": ["Field", "Items", "Answer part"],
+            # The last one is hidden until "Hide" is ticked (test_hide_with_script).
+            "labels": ["Field", "Items", "Answer part", "Hide with it"],
             "example": "e.g. brave · bold · daring · fearless · plucky · …",
             "expanded": "true",
         }

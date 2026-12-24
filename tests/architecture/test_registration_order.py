@@ -34,6 +34,7 @@ from tests.conftest import REPO_ROOT
 
 PINNED_FEATURES = [
     "answer_grading",
+    "answer_key",
     "audio_speed",
     "auto_flip",
     "cultivation",

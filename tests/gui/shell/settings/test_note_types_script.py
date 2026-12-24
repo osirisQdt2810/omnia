@@ -613,10 +613,7 @@ class TestTheModeOnTheAnswer:
             fields=get_registered()["voice_answer"]().config_schema(),
             values={},
         )["fields"]
-        # And, under the items, what hides with them: a note type's own card offers it.
-        keys = [key for key, _hidden, _depth in rows]
-        assert keys.pop(keys.index("done_items") + 1) == "done_hide_with"
-        assert keys == [
+        assert [key for key, _hidden, _depth in rows] == [
             row["key"] for row in own_page if row["key"].startswith("done_")
         ]
         assert rows[:2] == [["done_enabled", False, 1], ["done_mode", False, 2]]

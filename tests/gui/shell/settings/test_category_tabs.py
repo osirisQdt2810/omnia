@@ -113,7 +113,8 @@ class TestWhichComponentsAreTabs:
     ):
         settings = CategorySettings.of(registered_sections(), registered)
 
-        assert settings.categories() == {"Grading"}
+        assert settings.categories() == {"Grading", "Reviewing"}
+        assert [p.id for p in settings.tabs("Reviewing")] == ["answer_key"]
         assert [p.id for p in settings.tabs("Grading")] == [
             "display_interval",
             "grading_status",

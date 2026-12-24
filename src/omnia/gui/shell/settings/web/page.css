@@ -1093,8 +1093,7 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-control="fields_picker"] > .omnia-field-control,
 .omnia-field[data-control="note_type_map"] > .omnia-field-control,
 .omnia-field[data-control="scope_note"] > .omnia-field-control,
-.omnia-field[data-control="item_sources"] > .omnia-field-control,
-.omnia-field[data-control="template_blocks"] > .omnia-field-control {
+.omnia-field[data-control="item_sources"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1172,9 +1171,9 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-marks[hidden] { display: none; }
 .omnia-marks-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .omnia-marks-words { min-width: 0; font-size: var(--t-help); color: var(--warn); overflow-wrap: anywhere; }
-/* What hides with each of them (04-template-blocks.js): the fields side by side on one line. */
-.omnia-blocks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.omnia-blocks-name { font-weight: 500; }
+/* What hides with a field, in its card under its rules (04-hide-with.js). */
+.omnia-blocks[hidden] { display: none; }
+.omnia-blocks-help { margin: 0; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-blocks .omnia-chip { max-width: 240px; }
 .omnia-blocks .omnia-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

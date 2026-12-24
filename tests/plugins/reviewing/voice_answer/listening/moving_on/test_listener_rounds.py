@@ -202,11 +202,16 @@ def _folded(rig: _Rig) -> list[str]:
 
 
 class TestHide:
-    def test_round_twos_fields_are_hidden_from_round_one_on(self):
-        rig = _rig(done_hide_items=True, done2_hide_items=True)
-        assert _folded(rig) == ["Synonyms", "Antonyms"]
+    """Each round hides its own fields only, when it asks, until its seconds or its end."""
 
-        rig.say("courageous")
+    def test_round_one_hides_its_own_field_alone(self):
+        rig = _rig(done_hide_items=True, done2_hide_items=True, **_RESULT)
+        assert _folded(rig) == ["Synonyms"]
+
+        rig.say(
+            "courageous"
+        )  # round 1 is over: its field shows, round 2's folds as it asks
+        assert _folded(rig) == []
         rig.run()
         assert _folded(rig) == ["Antonyms"]
 
@@ -214,26 +219,32 @@ class TestHide:
         rig.run()
         assert _folded(rig) == []
 
-    def test_the_seconds_of_round_one_leave_round_two_hidden(self):
-        rig = _rig(done_hide_items=True, done2_hide_items=True)
-        rig.bridge.fire_timers(3000)
-
-        assert _folded(rig) == ["Antonyms"]
-
-    def test_round_two_has_seconds_of_its_own(self):
-        rig = _rig(done2_hide_items=True, done2_hide_seconds=8)
-        assert _folded(rig) == ["Antonyms"]
-        rig.bridge.fire_timers(8000)  # round 1 starts no clock for it
-        assert _folded(rig) == ["Antonyms"]
+    def test_a_round_with_no_tick_hides_nothing(self):
+        rig = _rig(done2_hide_items=True)
+        assert _folded(rig) == []
 
         rig.say("courageous")
         rig.run()
+        assert _folded(rig) == ["Antonyms"]
+
+    def test_each_round_has_seconds_of_its_own(self):
+        rig = _rig(done_hide_items=True, done2_hide_items=True, done2_hide_seconds=8)
+        rig.bridge.fire_timers(3000)
+        assert _folded(rig) == []
+
+        rig.say("courageous")
+        rig.run()
+        assert _folded(rig) == ["Antonyms"]
         rig.bridge.fire_timers(8000)
         assert _folded(rig) == []
 
-    def test_a_field_of_both_rounds_stays_hidden_until_round_two(self):
-        rig = _rig(second=[*_SYN, *_ANT], done_hide_items=True, done2_hide_items=True)
-        rig.bridge.fire_timers(3000)
+    def test_a_field_of_both_rounds_shows_between_them_and_folds_again(self):
+        both = {"done_hide_items": True, "done2_hide_items": True}
+        rig = _rig(second=[*_SYN, *_ANT], **both, **_RESULT)
+        assert _folded(rig) == ["Synonyms"]
+        rig.say("courageous")
+        assert _folded(rig) == []
+        rig.run()
 
         assert _folded(rig) == ["Synonyms", "Antonyms"]
 

@@ -309,8 +309,6 @@ class NoteTypeOps:
         for row in payload["fields"]:
             if row.get("kind") == "item_sources" and row.get("key") in items:
                 self._items.decorate(row, items[row["key"]], scope)
-            elif row.get("kind") == "template_blocks":
-                row["scope"] = scope
         return payload
 
     def _save(

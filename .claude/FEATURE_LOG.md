@@ -19,9 +19,17 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-24 — Typed Answers: another key than Enter submits; Hide is per round and set in the field
+
+- **What:** (1) a Reviewing setting, `answer_key`: Enter, Tab or Ctrl/⌘+Enter submits in every box an answer is typed in. (2) Voice Answer's Hide folds only the fields of the round that asks. (3) What hides with a field is chosen in that field's card and stored in its table (`hide_with`); the separate row and its `template_blocks` kind are gone.
+- **Why:** a learner's key of choice; a round hiding another round's fields was not what the tick says; a separate row could not fold with its field.
+- **Files:** `plugins/reviewing/settings/answer_key/`, `gui/reviewing/settings/answer_key/`, `gui/shell/settings/web/04-hide-with.js`, `voice_answer/listening/moving_on/`; ADR-142, ADR-143, ADR-144.
+- **How to verify:** `pytest tests/plugins/reviewing tests/gui/shell/settings`; in Anki, pick Tab and answer a typing card.
+- **Notes / rollback:** `done_hide_with` / `done2_hide_with` (one day old, never released) are not read any more.
+
 ## 2026-12-24 — Voice Answer: Round 2, one more item before the next card
 
-- **What:** an optional second round of "Say a word to move on", from other fields, with its own tries, Hide, "Hide with them" and "done" switch, on a new "Round 2" sub-tab.
+- **What:** an optional second round of "Say a word to move on", from other fields, with its own tries, Hide and "done" switch, on a new "Round 2" sub-tab.
 - **Why:** to practise two things on one card, one after the other.
 - **Files:** `plugins/reviewing/voice_answer/cards/second_round/`, `listening/answer_side/plan.py`, `listening/moving_on/{reader,listener,item_blocks}.py`; ADR-143.
 - **How to verify:** `pytest tests/plugins/reviewing/voice_answer/listening/moving_on/test_listener_rounds.py`; in Anki, list Synonyms in round 1 and Antonyms in round 2, then say one of each.
@@ -29,7 +37,7 @@ Format for each entry:
 
 ## 2026-12-24 — A speaker beside every listed word, one sound per word, Hide for any note type
 
-- **What:** (1) every word's sound is one file, `_omnia_tts_<text>.mp3`, found or made by `core/intelligence/speech/word_sound/`; the `_ow-` name is gone. (2) `word_sound`, an always-on facility: a card template asks for a word's sound (`say`) and plays it. (3) AnkiVocabulary 1.14.0 shows 🔊 beside each word of its Synonyms, Antonyms, Word (family) and Phrasal Verb lists. (4) Voice Answer's Hide works on any note type with nothing to do in the template: Omnia marks the listed fields itself and again when a template is replaced, and "Hide with them" picks what else hides with each field (AnkiVocabulary presets its ≈ / ≠ lines).
+- **What:** (1) every word's sound is one file, `_omnia_tts_<text>.mp3`, found or made by `core/intelligence/speech/word_sound/`; the `_ow-` name is gone. (2) `word_sound`, an always-on facility: a card template asks for a word's sound (`say`) and plays it. (3) AnkiVocabulary 1.14.0 shows 🔊 beside each word of its Synonyms, Antonyms, Word (family) and Phrasal Verb lists. (4) Voice Answer's Hide works on any note type with nothing to do in the template: Omnia marks the listed fields itself and again when a template is replaced, and "Hide with it", in each field, picks what else hides with each field (AnkiVocabulary presets its ≈ / ≠ lines).
 - **Why:** the words in a list could not be heard, the same word was made twice under two names, and Hide worked only for templates marked by hand.
 - **Files:** `core/intelligence/speech/word_sound/`, `plugins/reviewing/word_sound/`, `core/language/notes/template_marks/`, `plugins/reviewing/voice_answer/cards/item_marks/`, `plugins/reviewing/voice_answer/listening/{items_aloud,moving_on}/`, `gui/shell/settings/`, `docs/samples/ankivocabulary/sample.md`; ADR-142.
 - **How to verify:** `pytest tests/core/intelligence/speech/word_sound tests/plugins/reviewing tests/plugins/samples tests/gui/shell/settings`; in Anki, turn an AnkiVocabulary card and press 🔊 beside a synonym.
