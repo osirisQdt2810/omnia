@@ -675,8 +675,8 @@ Bạn sẽ nghe:
 - **Không nghe thấy gì:** *No answer* hoặc *I didn't hear an answer*.
 
 Câu đọc đổi ngẫu nhiên mỗi lần và không lặp lại hai lần liền. Câu trả lời đúng khi được nói đúng
-từng từ, hoặc khi Khớp đáp án hay các cụm từ khóa đúng (xem [Từ lời bạn nói tới đúng hay
-sai](#từ-lời-bạn-nói-tới-đúng-hay-sai)); khi tắt **Đưa về từ gốc**, *pounced* cho *pounce* là chưa
+từng từ, hoặc khi Khớp đáp án hay các cụm từ khóa đúng (xem [Câu trả lời nói được chấm đúng hay sai
+và chấm điểm thế nào](#câu-trả-lời-nói-được-chấm-đúng-hay-sai-và-chấm-điểm-thế-nào)); khi tắt **Đưa về từ gốc**, *pounced* cho *pounce* là chưa
 đúng. Thẻ không trả lời bằng giọng nói thì không đọc gì. Nó vẫn phát cả ở deck không tự phát audio, trên mọi note type, và không bao giờ sửa card
 template của bạn. Template tự phát audio của nó (một trình phát audio trong thẻ, như của
 AnkiVocabulary) cũng chờ câu đọc kết quả và khoảng nghỉ, tối đa vài giây.
@@ -745,38 +745,66 @@ khi tick, “done” hoặc một mục cũng được nghe trong lúc audio ph�
 *Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Qua thẻ bằng giọng nói**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 
-## Từ lời bạn nói tới đúng hay sai
+## Câu trả lời nói được chấm đúng hay sai và chấm điểm thế nào
 
-Cách một câu trả lời nói thành *Correct* hay *Not quite*, và một điểm số: một quy trình trong đó
-mỗi mục nhận những gì mục trước đưa ra. Các cài đặt in đậm thay đổi nó.
+Cách một câu trả lời nói thành *Correct* hay *Not quite*, và một điểm số. Các cài đặt in đậm thay
+đổi nó.
 
-### Quy trình
+Những gì được nghe đến từ model giọng nói, nghiêng về đáp án tới mức **Nghiêng nhận dạng** cho
+phép; ở mức **Kiểm tra âm học**, **Model chấm điểm** có thể đặt đáp án vào chỗ đó (**Chấp nhận khi
+đáp án có khả năng ít nhất**). **Đưa về từ gốc** cho phép câu trả lời đúng từng từ dùng dạng
+khác của từ (*pounced* thay cho *pounce*). **Khớp đáp án ›** tìm một đáp án ngắn (**Cách so đáp án ngắn**,
+**Khớp từ (chữ viết + âm)**, **Phần câu cần nói**, **Lần thử tối đa cho mỗi từ**, **Số từ thừa
+trên mỗi từ của đáp án**). **Cụm từ khóa ›** kiểm tra từng cụm từ khóa (**Phần cụm từ khóa cần
+nói**, **Kiểm tra cả nghĩa**). Khi bật **Chấm câu trả lời nói**, **Các dải điểm cho câu trả lời
+nói** đổi điểm số thành một mức. Toàn bộ logic:
 
-1. **Nghe.** Lượt nói của bạn → chữ được chép. Model giọng nói chép lại, nghiêng về đáp án của
-   thẻ tới mức **Nghiêng nhận dạng** cho phép.
-2. **Sửa phần nghe** (chỉ khi có **Kiểm tra âm học**). Chữ được chép và âm thanh của bạn → chữ
-   được chép. **Model chấm điểm** đo âm thanh của bạn với những gì được chép và với đáp án; đáp
-   án thay vào khi nó có khả năng ít nhất bằng mức **Chấp nhận khi đáp án có khả năng ít nhất**.
-3. **Không nghe được gì?** → *Không có câu trả lời*; nếu chấm điểm thì là Again.
-4. **Lối tắt.** Chữ được chép → *Correct* với 100% khi chúng đúng là đáp án, hoặc một dòng của
-   nó, từng từ một: bỏ qua từ đệm, hoa thường và dấu câu, mỗi từ được đưa về gốc khi bật **Đưa
-   về từ gốc**, từ viết liền hay tách như nhau. Rồi đi thẳng tới mục 8.
-5. **Khớp đáp án** (đáp án một dòng, tối đa 15 từ). Chữ được chép → đúng hay không, và một điểm.
-   **Cách so đáp án ngắn** tìm đáp án, ghép các từ từ mức **Khớp từ**, trong giới hạn **Lần thử
-   tối đa cho mỗi từ**, **Phần câu cần nói** và **Số từ thừa trên mỗi từ của đáp án**. Đúng khi
-   các từ nó tìm được chính là đáp án; nó được điểm theo mức khớp khi tìm thấy đáp án, nếu không
-   thì 0. Nói thêm một đáp án khác là đoán.
-6. **Cụm từ khóa** (các cụm từ khóa của thẻ; đáp án dài không có cụm nào thì cả đáp án là một
-   cụm). Chữ được chép → từng cụm đã nói hay chưa, và một điểm. Mỗi cụm được xếp thẳng hàng với
-   các từ theo thứ tự, các cặp được tính từ mức **Khớp từ**: tổng điểm các cặp ÷ số từ của cụm.
-   Dưới **Phần cụm từ khóa cần nói** (**Phần câu cần nói** với cả đáp án) thì được 0 và coi như
-   chưa nói. Với **Kiểm tra cả nghĩa**, cụm nói bằng từ khác được 100%, và độ giống nghĩa của
-   cả câu trả lời được đo. Đúng khi mọi cụm đều đã nói; điểm là trung bình của chúng.
-7. **Kết hợp.** Đoán → *Not quite*, độ đúng 0. Nếu không, *Correct* khi mục 5 HOẶC mục 6 đúng,
-   và độ đúng là điểm CAO HƠN trong hai.
-8. **Chấm điểm** (chỉ khi bật **Chấm câu trả lời nói**). Độ đúng × mức bạn bắt đầu sớm × (1 −
-   ngập ngừng) × (1 − tự sửa) → **Các dải điểm cho câu trả lời nói** → Again, Hard, Good hay Easy.
-   Lối tắt cũng tính các yếu tố này.
+```text
+heard = what the speech model writes down          # chữ model giọng nói chép: Nghiêng nhận dạng
+if Bias recognition is Acoustic check and the answer is likely enough:
+    heard = the answer                             # Chấp nhận khi đáp án có khả năng ít nhất
+if heard is empty:
+    verdict = No answer, grade = Again, stop       # không nghe được gì
+
+if heard is the answer word for word:              # bỏ qua từ đệm, hoa thường, dấu câu;
+    verdict = Correct, correctness = 100%          # cả dạng từ khi bật Đưa về từ gốc;
+    go to GRADE                                    # "nail brush" = "nailbrush"
+
+if the answer is one line of at most 15 words:     # Khớp đáp án
+    look for the answer in heard
+    if more tries than allowed, or too many extra words:
+        verdict = Not quite (a guess), correctness = 0, go to GRADE   # đoán
+    found = enough of its words heard, in order, each at Word match or above
+    right = found and the words found ARE the answer   # đúng là chính đáp án
+    score = its pairs added up ÷ its words if found, else 0
+
+parts = the key phrases, or the whole answer when it is long and has none
+if there are parts:                                # kiểm tra cụm từ khóa
+    for each part:
+        line its words up with heard, in order; a pair counts at Word match or above
+        part score = its pairs added up ÷ its words
+        if Also check meaning hears it in other words: part score = 100%
+        else if part score < Share: part score = 0, the part is missed   # bị sót
+    right = no part missed, score = the average of the part scores
+
+verdict     = Correct if ANY check is right, else Not quite   # một cách đúng là đủ
+correctness = the HIGHER score of the checks                 # điểm CAO HƠN
+# độ giống nghĩa của cả câu trả lời (Kiểm tra cả nghĩa) chỉ được hiện, không được chấm
+
+GRADE (only with Grade spoken answers):            # chỉ khi bật Chấm câu trả lời nói
+    score = correctness × speed × (1 − hesitation) × (1 − self-correction)
+    grade = Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy    # các dải điểm
+
+ITEMS ON THE BACK (Fields whose items move on), nothing graded:   # các mục ở mặt sau
+    item = the item heard fits best, by Answer match
+    if Acoustic check and the take was said, not typed: check heard against that item alone
+    judge heard against that item as above; Correct: move on      # Correct thì qua thẻ
+```
+
+*Share* là **Phần cụm từ khóa cần nói** (60%) với một cụm từ khóa, **Phần câu cần nói** (90%) với
+cả đáp án. Đáp án không cách nào chấm được (một ngôn ngữ viết không có dấu cách) thì chỉ được
+hiện, không bao giờ được chấm. Các thành phần của điểm nằm ở [Điểm câu trả lời nói được tính thế
+nào](#điểm-câu-trả-lời-nói-được-tính-thế-nào).
 
 ### Mỗi kết quả dùng vào đâu
 
@@ -786,21 +814,37 @@ mỗi mục nhận những gì mục trước đưa ra. Các cài đặt in đ�
 - Độ giống nghĩa của cả câu trả lời (**Kiểm tra cả nghĩa**): chỉ hiện trên khung; nó không
   quyết định kết quả đúng/sai lẫn điểm số.
 
-### Bốn trường hợp
+### Ví dụ cụ thể
 
-- **Đáp án ngắn.** Đáp án *pounce*; bạn nói *um, Pounce.*: mục 4, Correct với 100%; nói ngay
-  thì Easy. Bạn nói *pounds*: mục 5 không tìm thấy, Not quite với 0%, Again.
-- **Một cách đúng, cách kia không.** Đáp án *book a table for two at seven*, với các cụm từ khóa
-  *book a table*, *for two*, *at seven*; bạn nói *book a tabel for two at seven*. Mục 5 tìm thấy
-  đáp án với *tabel*, 98%, nhưng các từ đó không đúng là đáp án: không đúng. Mục 6 nói đủ mọi
-  cụm, 98%: đúng. Correct, với 98%: Easy.
-- **Đáp án dài không có cụm từ khóa.** Đáp án *we moved the meeting to friday because two of the
-  team were travelling and needed more time* (17 từ) là một cụm. Nói đủ: Correct với 100%. Nói
-  *we moved the meeting to friday*: 6 trên 17 từ, dưới 90%: 0, Not quite.
-- **Các mục.** Các mục *ban, prohibit, forbid*, và *Bang* được chép. Mỗi mục được chấm như trên,
-  và *ban* hợp nhất; với **Kiểm tra âm học** âm của bạn khớp với *ban*, nên nó thành *ban*: mục
-  4, Correct, và thẻ qua. Nói *bang* thì giữ *Bang*: Not quite, không phải mục. Mục được gõ bỏ
-  qua mục 2; không có gì ở mặt sau được chấm điểm.
+Cài đặt mặc định. Điểm chấm được ghi ở những chỗ cần: nói trong thời gian ân hạn (2 s, + 0,5 s cho
+mỗi cụm từ khóa sau cụm đầu tiên) thì tốc độ là 1,00; sau đó nó giảm dần về 0,75 ở 6 s.
+
+| | Thẻ | Được nghe | Điều quyết định | Kết quả, độ đúng | Điểm chấm |
+|---|---|---|---|---|---|
+| a | *pounce* | *um, Pounce.* | đúng từng từ (bỏ qua *um*): lối tắt | Correct, 100% | ở 1 s: 100% → Easy. *um… pounce* ở 4 s: 100% × 0,875 × (1 − 0,05) = 83% → Good |
+| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Khớp đáp án tìm thấy nó (*recomended* 0,91): (1 + 0,91 + 1 + 1 + 1) ÷ 5 = 98%, nhưng các từ tìm được không đúng là chính đáp án | Not quite, 98% | |
+| c | *pounce* | *pounced* | bật **Đưa về từ gốc**: cùng gốc, lối tắt. Tắt: dạng khác của từ được 0, Khớp đáp án không tìm thấy | bật: Correct, 100%; tắt: Not quite, 0% | |
+| d | *pounce* | *pounds* | Khớp đáp án không tìm thấy | Not quite, 0% | Again |
+| e | *allege* | *Alleged.*, ở mức **Kiểm tra âm học** | Model chấm điểm thấy *allege* có khả năng ít nhất 85% so với *Alleged*: được nghe thành *allege*, lối tắt (ghi *→ by sounds*). Không có bước kiểm tra này, *Alleged* chỉ đúng khi bật Đưa về từ gốc | Correct, 100% | |
+| f | *we moved the meeting to friday because two of the team were travelling and needed more time* (17 từ, không có cụm từ khóa) | cả câu trừ *more* | cả đáp án là một phần: 16 ÷ 17 = 94%, ít nhất 90% | Correct, 94% | ở 3 s: tốc độ 0,94, 94% × 0,94 = 88% → Good |
+| | cùng thẻ đó | *we moved the meeting to friday* | 6 ÷ 17 = 35%, dưới 90%: 0, bị sót | Not quite, 0% | Again |
+| g | một đáp án dài với các cụm từ khóa *postpone the picnic*, *heavy rain*, *next saturday* | *we postponed the picnic since they said heavy rain, so it is next saturday now* | hơn 15 từ, nên không có Khớp đáp án. Cụm từ khóa: 97% (*postponed* 0,90), 100%, 100%; không cụm nào bị sót | Correct, 99% | ba cụm từ khóa, ân hạn 3 s; ở 4 s: tốc độ 0,92, 99% × 0,92 = 91% → Good |
+| h | *a quiet table by the window*, cụm từ khóa *quiet table*, *window seat* | *um, a quiet table by the window, please* | *please* là từ thừa, nên không đúng từng từ. Khớp đáp án tìm thấy chính đáp án: đúng, 100%. Cụm từ khóa: 100%, *window seat* 50% → 0, bị sót: không đúng, 50%. MỘT cách đúng là đủ; lấy điểm CAO HƠN | Correct, 100% | |
+| i | *book a table for two at seven*, cụm từ khóa *book a table*, *for two*, *at seven* | *book a table at seven* | Khớp đáp án: 5 trên 7 từ, dưới 90%: không tìm thấy, 0. Cụm từ khóa: 100%, *for two* bị sót (0), 100%: 67% | Not quite, 67% | ở 1,5 s: 67% → Hard |
+| j | một đáp án dài với các cụm từ khóa *skilled staff*, *train them* | *we hire staff who are skilled and train them* | theo thứ tự, chỉ một từ của *skilled staff* xếp được: 50%, dưới 60%: 0, bị sót. *train them* 100%: 50% | Not quite, 50% | |
+| k | *pounce* | *bounce, pounds, ounce, pounce* | bốn lần thử, nhiều hơn **Lần thử tối đa cho mỗi từ** (3): đoán | Not quite, 0% | Again |
+| l | bất kỳ | không gì cả | không nghe được gì | Không có câu trả lời | Again |
+
+Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban, prohibit, forbid*.
+
+| Được nghe | Mục gần nhất | Điều quyết định | Kết quả |
+|---|---|---|---|
+| *forbid* | *forbid* | đúng từng từ | Correct: thẻ qua |
+| *permit* | *prohibit* | không đúng từng từ, không tìm thấy | Not quite: không phải mục |
+| *Bang* (bạn nói *ban*) | *ban* | ở mức **Kiểm tra âm học**, âm của bạn khớp với *ban*: được nghe thành *ban*, đúng từng từ | Correct: thẻ qua |
+| *Bang* (bạn nói *bang*) | *ban* | bước kiểm tra giữ *Bang*: không tìm thấy | Not quite: không phải mục |
+| gõ *forbidd* | *forbid* | gõ, nên không có Kiểm tra âm học. Khớp đáp án tìm thấy nó (90%), nhưng nó không đúng là chính mục | Not quite: không phải mục |
+| gõ *forbid* | *forbid* | đúng từng từ | Correct: thẻ qua |
 
 ## Lưu ý
 

@@ -687,8 +687,8 @@ What you hear:
 - **Nothing heard:** *No answer* or *I didn't hear an answer*.
 
 The words change at random each time and never repeat twice in a row. An answer is right when
-said word for word, or when Answer match or the key phrases are right (see [From what you said
-to right or wrong](#from-what-you-said-to-right-or-wrong)); with **Reduce words to their stem**
+said word for word, or when Answer match or the key phrases are right (see [How a spoken
+answer is judged and graded](#how-a-spoken-answer-is-judged-and-graded)); with **Reduce words to their stem**
 off, *pounced* for *pounce* is not right. A card not answered by voice says nothing. It plays even on a deck that does not play audio by itself, on every note type, and
 never changes your card templates. A template that plays its own audio (an audio player in the
 card, as AnkiVocabulary's) waits for the verdict and the pause too, a few seconds at most.
@@ -758,41 +758,64 @@ is heard over the audio too, and the question asking for an item, *Correct* and 
 sound come once the audio ends (it is on the **Move on by voice** tab). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
-## From what you said to right or wrong
+## How a spoken answer is judged and graded
 
-How a spoken answer becomes *Correct* or *Not quite*, and a score: a workflow in which each step
-takes what the one before gave. The settings in bold change it.
+How a spoken answer becomes *Correct* or *Not quite*, and a score. The settings in bold change it.
 
-### The workflow
+What was heard comes from the speech model, leaning toward the answer as much as **Bias
+recognition** says; at **Acoustic check**, the **Scoring model** may put the answer in its place
+(**Accept when the answer is at least**). **Reduce words to their stem** lets a word for word
+answer use another form of a word (*pounced* for *pounce*). **Answer match ›** looks for a short answer
+(**How a short answer is matched**, **Word match (spelling + sound)**, **Share of a sentence to
+say**, **Tries allowed per word**, **Extra words per answer word**). **Key phrases ›** checks
+each key phrase (**Share of a key phrase to say**, **Also check meaning**). With **Grade spoken
+answers** on, **Grade bands for spoken answers** turn the score into a grade. The whole logic:
 
-1. **Hear.** Your take → written words. The speech model writes it down, leaning toward the
-   card's answer as much as **Bias recognition** says.
-2. **Correct the hearing** (only with **Acoustic check**). Written words and your audio →
-   written words. The **Scoring model** weighs your audio against what was written and against
-   the answer; the answer takes its place when it is at least **Accept when the answer is at
-   least** as likely.
-3. **Nothing heard?** → *No answer*; graded, it is Again.
-4. **Shortcut.** Written words → *Correct* at 100% when they are the answer, or one of its
-   lines, word for word: fillers, case and punctuation aside, each word reduced to its stem
-   while **Reduce words to their stem** is on, a word written joined or apart the same. Then
-   straight to step 8.
-5. **Answer match** (an answer of one line, up to 15 words). Written words → right or not, and a
-   score. **How a short answer is matched** looks for the answer, pairing words from **Word
-   match**, within **Tries allowed per word**, **Share of a sentence to say** and **Extra words
-   per answer word**. Right when the words it found are the answer itself; it scores its match
-   when it found the answer, else 0. Another answer said as well is a guess.
-6. **Key phrases** (the card's key phrases; a long answer without them is one phrase, the whole
-   answer). Written words → each phrase covered or not, and a score. Each phrase is lined up with
-   the words in order, pairs counting from **Word match**: its pairs, added up, ÷ its words. Under
-   **Share of a key phrase to say** (**Share of a sentence to say** for a whole answer) it scores
-   0 and is not covered. With **Also check meaning**, a phrase said in other words scores 100%,
-   and the whole answer's meaning similarity is measured. Right when every phrase is covered; the
-   score is their mean.
-7. **Combine.** A guess → *Not quite*, correctness 0. Else *Correct* when step 5 OR step 6 is
-   right, and the correctness is the HIGHER of their two scores.
-8. **Grade** (only with **Grade spoken answers**). Correctness × how soon you started × (1 −
-   hesitation) × (1 − self-correction) → **Grade bands for spoken answers** → Again, Hard, Good
-   or Easy. The shortcut pays these too.
+```text
+heard = what the speech model writes down          # leaning toward the answer: Bias recognition
+if Bias recognition is Acoustic check and the answer is likely enough:
+    heard = the answer                             # Accept when the answer is at least
+if heard is empty:
+    verdict = No answer, grade = Again, stop
+
+if heard is the answer word for word:              # fillers, case, punctuation aside;
+    verdict = Correct, correctness = 100%          # word forms too while Stem is on;
+    go to GRADE                                    # "nail brush" = "nailbrush"
+
+if the answer is one line of at most 15 words:     # Answer match
+    look for the answer in heard
+    if more tries than allowed, or too many extra words:
+        verdict = Not quite (a guess), correctness = 0, go to GRADE
+    found = enough of its words heard, in order, each at Word match or above
+    right = found and the words found ARE the answer
+    score = its pairs added up ÷ its words if found, else 0
+
+parts = the key phrases, or the whole answer when it is long and has none
+if there are parts:                                # key-phrase check
+    for each part:
+        line its words up with heard, in order; a pair counts at Word match or above
+        part score = its pairs added up ÷ its words
+        if Also check meaning hears it in other words: part score = 100%
+        else if part score < Share: part score = 0, the part is missed
+    right = no part missed, score = the average of the part scores
+
+verdict     = Correct if ANY check is right, else Not quite
+correctness = the HIGHER score of the checks
+# the whole answer's meaning similarity (Also check meaning) is only shown, never judged
+
+GRADE (only with Grade spoken answers):
+    score = correctness × speed × (1 − hesitation) × (1 − self-correction)
+    grade = Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy    # the grade bands
+
+ITEMS ON THE BACK (Fields whose items move on), nothing graded:
+    item = the item heard fits best, by Answer match
+    if Acoustic check and the take was said, not typed: check heard against that item alone
+    judge heard against that item as above; Correct: move on
+```
+
+*Share* is **Share of a key phrase to say** (60%) for a key phrase, **Share of a sentence to
+say** (90%) for a whole answer. An answer judged by neither (a language written without spaces)
+is shown, never judged. The grade's parts are in [How the spoken score is worked out](#how-the-spoken-score-is-worked-out).
 
 ### What each result is for
 
@@ -802,21 +825,37 @@ takes what the one before gave. The settings in bold change it.
 - The whole answer's meaning similarity (**Also check meaning**): shown on the panel only; it
   decides neither the verdict nor the score.
 
-### Four cases
+### Worked examples
 
-- **A short answer.** The answer *pounce*; you say *um, Pounce.*: step 4, Correct at 100%; said
-  at once, Easy. You say *pounds*: step 5 does not find it, Not quite at 0%, Again.
-- **One check right, the other not.** The answer *book a table for two at seven*, with the key
-  phrases *book a table*, *for two*, *at seven*; you say *book a tabel for two at seven*. Step 5
-  finds the answer with *tabel*, 98%, but those words are not the answer itself: not right. Step
-  6 covers every phrase, 98%: right. Correct, at 98%: Easy.
-- **A long answer without key phrases.** The answer *we moved the meeting to friday because two
-  of the team were travelling and needed more time* (17 words) is one phrase. Said in full:
-  Correct at 100%. Said *we moved the meeting to friday*: 6 of 17 words, under 90%: 0, Not quite.
-- **Items.** The items *ban, prohibit, forbid*, and *Bang* is written. Each item is judged as
-  above, and *ban* fits best; with **Acoustic check** your sounds fit *ban*, so it becomes *ban*:
-  step 4, Correct, and the card moves on. Said *bang*, it stays *Bang*: Not quite, no item. A
-  typed item skips step 2; nothing on the back is graded.
+Default settings. A grade is shown where it helps: said within the grace period (2 s, + 0.5 s
+for each key phrase after the first), speed is 1.00; later it falls toward 0.75 at 6 s.
+
+| | Card | Heard | What decides | Verdict, correctness | Grade |
+|---|---|---|---|---|---|
+| a | *pounce* | *um, Pounce.* | word for word (*um* aside): the shortcut | Correct, 100% | at 1 s: 100% → Easy. *um… pounce* at 4 s: 100% × 0.875 × (1 − 0.05) = 83% → Good |
+| b | *she recommended a quiet restaurant* | *she recomended a quiet restaurant* | Answer match finds it (*recomended* 0.91): (1 + 0.91 + 1 + 1 + 1) ÷ 5 = 98%, but the words found are not the answer itself | Not quite, 98% | |
+| c | *pounce* | *pounced* | **Reduce words to their stem** on: the same stem, the shortcut. Off: another form of the word scores 0, Answer match does not find it | on: Correct, 100%; off: Not quite, 0% | |
+| d | *pounce* | *pounds* | Answer match does not find it | Not quite, 0% | Again |
+| e | *allege* | *Alleged.*, at **Acoustic check** | the Scoring model finds *allege* at least 85% as likely as *Alleged*: heard becomes *allege*, the shortcut (marked *→ by sounds*). Without the check, *Alleged* is right only while Stem is on | Correct, 100% | |
+| f | *we moved the meeting to friday because two of the team were travelling and needed more time* (17 words, no key phrases) | all of it but *more* | the whole answer is one part: 16 ÷ 17 = 94%, at least 90% | Correct, 94% | at 3 s: speed 0.94, 94% × 0.94 = 88% → Good |
+| | the same card | *we moved the meeting to friday* | 6 ÷ 17 = 35%, under 90%: 0, missed | Not quite, 0% | Again |
+| g | a long answer with the key phrases *postpone the picnic*, *heavy rain*, *next saturday* | *we postponed the picnic since they said heavy rain, so it is next saturday now* | over 15 words, so no Answer match. Key phrases: 97% (*postponed* 0.90), 100%, 100%; none missed | Correct, 99% | three key phrases, grace 3 s; at 4 s: speed 0.92, 99% × 0.92 = 91% → Good |
+| h | *a quiet table by the window*, key phrases *quiet table*, *window seat* | *um, a quiet table by the window, please* | *please* is extra, so not word for word. Answer match finds the answer itself: right, 100%. Key phrases: 100%, *window seat* 50% → 0, missed: not right, 50%. ANY check right; the HIGHER score | Correct, 100% | |
+| i | *book a table for two at seven*, key phrases *book a table*, *for two*, *at seven* | *book a table at seven* | Answer match: 5 of 7 words, under 90%: not found, 0. Key phrases: 100%, *for two* missed (0), 100%: 67% | Not quite, 67% | at 1.5 s: 67% → Hard |
+| j | a long answer with the key phrases *skilled staff*, *train them* | *we hire staff who are skilled and train them* | in order, only one word of *skilled staff* lines up: 50%, under 60%: 0, missed. *train them* 100%: 50% | Not quite, 50% | |
+| k | *pounce* | *bounce, pounds, ounce, pounce* | four tries, more than **Tries allowed per word** (3): a guess | Not quite, 0% | Again |
+| l | any | nothing | nothing heard | No answer | Again |
+
+Items: the field named in **Fields whose items move on** holds *ban, prohibit, forbid*.
+
+| Heard | Best item | What decides | Result |
+|---|---|---|---|
+| *forbid* | *forbid* | word for word | Correct: the card moves on |
+| *permit* | *prohibit* | not word for word, not found | Not quite: no item |
+| *Bang* (you said *ban*) | *ban* | at **Acoustic check**, your sounds fit *ban*: heard becomes *ban*, word for word | Correct: the card moves on |
+| *Bang* (you said *bang*) | *ban* | the check keeps *Bang*: not found | Not quite: no item |
+| typed *forbidd* | *forbid* | typed, so no Acoustic check. Answer match finds it (90%), but it is not the item itself | Not quite: no item |
+| typed *forbid* | *forbid* | word for word | Correct: the card moves on |
 
 ## Watch out
 
