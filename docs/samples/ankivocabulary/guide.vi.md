@@ -149,3 +149,6 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 - *Tools → Omnia* → **Memory Stages**: các ngưỡng của note type này và thiết lập của từng thẻ.
 - *Tools → Omnia* → **Smart Notes**: các quy tắc điền từng field.
 - Danh sách deck → bánh răng của một deck → **Omnia: Auto-Flip…**: khoảng chờ riêng của một deck.
+- **💬** ở thanh dưới của Anki khi đang ôn: **So sánh từ đồng nghĩa**, **So sánh từ trái nghĩa**,
+  **Người bản xứ dùng khi nào** hoặc **Đố tôi**, hỏi về từ trên thẻ. Cần một model văn bản; sửa các
+  câu này trong [Trợ lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.

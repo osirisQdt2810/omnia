@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.14.1",
+  "version": "1.15.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -101,7 +101,52 @@
       "carry": "html5_audio"
     }
   ],
+  "quick_asks": [
+    {
+      "id": "compare_synonyms",
+      "name": {
+        "en": "Compare synonyms",
+        "vi": "So sánh từ đồng nghĩa"
+      },
+      "text": "Compare “{{Word}}” ({{Definition}}) with its synonyms: {{Synonyms}}. If no synonyms are listed, take the three closest ones you know. Start with one sentence on what they all share. Then, for “{{Word}}” and each synonym, give a bullet with: its nuance in a few words (how strong, how formal, the feeling it carries); when a native speaker picks it and not the others, with the words it often goes with; and one short, natural example sentence. End with one line that helps me remember the difference, and say which pairs can replace each other in most sentences. Keep it short: a list, not an essay."
+    },
+    {
+      "id": "compare_antonyms",
+      "name": {
+        "en": "Compare antonyms",
+        "vi": "So sánh từ trái nghĩa"
+      },
+      "text": "Compare “{{Word}}” ({{Definition}}) with its antonyms: {{Antonyms}}. If no antonyms are listed, take the two or three clearest ones you know. For each antonym, give a bullet with: in what way it is the opposite (a full opposite, or only of one sense or degree) and its nuance; when a native speaker picks it and not the others; and one short, natural example that sets it against “{{Word}}”. End with one line that helps me remember them. Keep it short: a list, not an essay."
+    },
+    {
+      "id": "natives_use",
+      "name": {
+        "en": "When natives use it",
+        "vi": "Người bản xứ dùng khi nào"
+      },
+      "text": "When does a native English speaker really say “{{Word}}” ({{Definition}})? Tell me, in short bullets: how common and how formal it is, in speech and in writing; two or three typical situations; the words it most often goes with; one mistake learners make with it; and what people say instead in casual talk, if that is something else. Give two natural example sentences, one spoken and one written. Keep it short."
+    },
+    {
+      "id": "quiz_me",
+      "name": {
+        "en": "Quiz me",
+        "vi": "Đố tôi"
+      },
+      "text": "Quiz me on using “{{Word}}” ({{Definition}}). Ask one short question about how it is used, for example which of two sentences sounds natural, or which of “{{Word}}” and a similar word fits a gap. Synonyms you can use: {{Synonyms}}. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why in two sentences, then ask the next one, a little harder."
+    }
+  ],
   "changes": [
+    {
+      "version": "1.15.0",
+      "en": [
+        "Four quick asks for the Assistant's new panel: press 💬 while reviewing to compare synonyms, compare antonyms, see when natives use the word, or be quizzed on it.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng mới của Trợ lý: nhấn 💬 khi đang ôn để so sánh từ đồng nghĩa, so sánh từ trái nghĩa, xem người bản xứ dùng từ đó khi nào, hoặc để Trợ lý đố bạn.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.14.1",
       "en": [

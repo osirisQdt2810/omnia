@@ -14,12 +14,14 @@ import re
 
 import pytest
 
+from omnia.core.intelligence.assistant.guard import Verdict
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
 )
 from tests.conftest import REPO_ROOT
+from tests.core.intelligence.assistant.corpus import shipped_guard
 
 SHIPPED = REPO_ROOT / "docs" / "samples"
 #: Every Omnia feature that can set or show a card's grade: each guide sets them all up in its
@@ -1222,6 +1224,29 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
     def test_each_names_a_field_of_its_note_type(self, catalog):
         for (sample_id, field), condition in self._DECLARED.items():
             assert condition in catalog.get(sample_id).note_type.fields, field
+
+
+class TestTheShippedQuickAsks:
+    """ADR-146: a shipped question is about the word on the card, never about Omnia or Anki."""
+
+    def test_ankivocabulary_ships_its_four(self, catalog):
+        asks = catalog.get("ankivocabulary").manifest.quick_asks
+
+        assert [str(ask.name) for ask in asks] == [
+            "Compare synonyms",
+            "Compare antonyms",
+            "When natives use it",
+            "Quiz me",
+        ]
+
+    @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
+    def test_each_is_answered_from_the_models_own_knowledge(self, catalog, sample_id):
+        guard = shipped_guard()
+
+        for ask in catalog.get(sample_id).manifest.quick_asks:
+            verdict = guard.check(ask.text, card=True)
+            assert verdict.verdict is Verdict.IN_SCOPE, ask.id
+            assert verdict.own_knowledge_only, ask.id
 
 
 class TestEveryVersionSaysWhatChanged:

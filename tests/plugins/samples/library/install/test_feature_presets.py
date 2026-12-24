@@ -10,6 +10,10 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.intelligence.assistant.answering.quick_asks import (
+    AskScope,
+    QuickAskBook,
+)
 from omnia.plugins.samples.library.catalog import PRESET_KEYS, SampleCatalog
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
 from omnia.plugins.samples.library.install.installer import InstallMode
@@ -17,6 +21,7 @@ from omnia.plugins.samples.library.install.ledger import (
     InstallLedger,
     NoteTypeEntryLink,
     NoteTypeScopeLink,
+    QuickAskLink,
 )
 from omnia.plugins.samples.library.install.tools import UserToolFolder
 from tests.plugins.samples.library.library_fakes import (
@@ -35,6 +40,16 @@ SETTINGS = {
 }
 
 
+QUICK_ASKS = [
+    {
+        "id": "quiz",
+        "name": {"en": "Quiz me", "vi": "Đố tôi"},
+        "text": "Quiz me on {{Word}}.",
+        "cards": ["Recall"],
+    }
+]
+
+
 @pytest.fixture()
 def col():
     return FakeCollection()
@@ -49,7 +64,10 @@ def repo():
 def library(repo, col, tmp_path):
     import omnia.plugins  # noqa: F401  (registers every feature: its model and its name)
 
-    write_sample(tmp_path / "samples", manifest={"settings": SETTINGS})
+    write_sample(
+        tmp_path / "samples",
+        manifest={"settings": SETTINGS, "quick_asks": QUICK_ASKS},
+    )
 
     def note_type_id(name):
         model = col.models.by_name(name)
@@ -61,6 +79,7 @@ def library(repo, col, tmp_path):
         NoteTypeEntryLink(repo, "memory_stage"),
         {s: NoteTypeScopeLink(repo, s, note_type_id) for s in PRESET_KEYS},
         UserToolFolder(tmp_path / "tools"),
+        QuickAskLink(repo, note_type_id),
     )
 
 
@@ -169,3 +188,24 @@ class TestAnUpdate:
         assert report.presets_written == ("Voice Answer",)
         assert _entry(repo, "voice_answer", col)["enabled"] is False
         assert _entry(repo, "voice_answer", col)["cards"]["Recall"]["enabled"] is True
+
+
+class TestTheQuickAsksOfASample:
+    def test_they_join_the_learners_once(self, library, col, repo):
+        report = _install(library, col)
+
+        [ask] = QuickAskBook(repo).all()
+        note_type_id = str(col.models.by_name("Vocab")["id"])
+        assert ask.id == "vocab.quiz"
+        assert ask.where == (AskScope(note_type_id, "Vocab", "Recall"),)
+        assert any("Quick asks added" in line for line in report.lines())
+
+    def test_one_the_learner_deleted_stays_deleted_after_an_update(
+        self, library, col, repo
+    ):
+        _install(library, col)
+        QuickAskBook(repo).save([])
+
+        report = _install(library, col, InstallMode.UPDATE)
+
+        assert QuickAskBook(repo).all() == [] and report.quick_asks_added == 0

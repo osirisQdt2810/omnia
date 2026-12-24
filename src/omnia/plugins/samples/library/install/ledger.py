@@ -26,7 +26,7 @@ this build does not understand survives (CONVENTIONS, "a dialog that rewrites a 
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
@@ -34,6 +34,10 @@ from pydantic import BaseModel, ValidationError
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeOverrides
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.assistant.answering.quick_asks import (
+    QuickAsk,
+    QuickAskBook,
+)
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.library.catalog import Sample
 from omnia.plugins.samples.library.install.note_type import NoteTypeNames
@@ -362,6 +366,30 @@ def _registered_model(section: str) -> Optional[type[BaseModel]]:
 
     model = getattr(get_registered().get(section), "config_model", None)
     return model if isinstance(model, type) and issubclass(model, BaseModel) else None
+
+
+class QuickAskLink:
+    """Adds the quick asks a sample ships to the learner's, each once (ADR-146).
+
+    Args:
+        repo: The config seam.
+        note_type_id: The id of a note type by name (the collection's, by default).
+    """
+
+    def __init__(
+        self,
+        repo: ConfigSections,
+        note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
+    ) -> None:
+        self._book = QuickAskBook(repo)
+        self._note_type_id = note_type_id
+
+    def write(self, sample: str, note_type: str, asks: Sequence[QuickAsk]) -> int:
+        """Add ``sample``'s asks on ``note_type``; return how many were new."""
+        found = self._note_type_id(note_type) if asks else None
+        if found is None:
+            return 0
+        return self._book.add_shipped(sample, asks, str(found), note_type)
 
 
 class NoteTypeScopeLink:

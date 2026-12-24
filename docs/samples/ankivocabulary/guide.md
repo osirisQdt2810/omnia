@@ -149,3 +149,6 @@ The days follow your answers. An Again puts that card back on the first row unti
 - *Tools → Omnia* → **Memory Stages**: the note type's thresholds and each card's setup.
 - *Tools → Omnia* → **Smart Notes**: the rules that fill each field.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: one deck's delays.
+- **💬** in Anki's bottom bar while reviewing: **Compare synonyms**, **Compare antonyms**, **When
+  natives use it** or **Quiz me**, asked about the word on the card. They need a text model; change
+  them in the [Assistant](../../guidance/assistant/README.md) under **Quick asks**.

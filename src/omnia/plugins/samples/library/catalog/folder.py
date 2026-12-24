@@ -14,7 +14,10 @@ from omnia.plugins.samples.library.catalog.document import (
     SampleDocumentError,
 )
 from omnia.plugins.samples.library.catalog.manifest import SampleManifest
-from omnia.plugins.samples.library.catalog.presets import FeaturePresets
+from omnia.plugins.samples.library.catalog.presets import (
+    FeaturePresets,
+    SampleQuickAsks,
+)
 from omnia.plugins.samples.library.catalog.validation import (
     DEFAULT_LANGUAGE,
     ManifestError,
@@ -109,9 +112,11 @@ class Sample:
             or manifest.tools
             or not manifest.memory_stage.is_empty
             or not manifest.settings.is_empty
+            or manifest.quick_asks
         ):
             raise ManifestError(
-                "Smart Notes settings, tools, roles and feature settings need a note type"
+                "Smart Notes settings, tools, roles, feature settings and quick asks need a "
+                "note type"
             )
         if manifest.smart_notes_file and note_type is not None:
             entry = _smart_notes_entry(
@@ -123,6 +128,7 @@ class Sample:
         if note_type is not None:
             _require_known_templates(manifest.memory_stage, note_type)
             _require_preset_names(manifest.settings, note_type)
+            _require_quick_ask_names(manifest, note_type)
             _require_retired_fields(manifest, note_type)
         guides = {}
         for language, name in manifest.guide_files.items():
@@ -205,6 +211,16 @@ def _require_retired_fields(manifest: SampleManifest, note_type: NoteTypeSpec) -
     for name in retired.names():
         if name in note_type.fields:
             raise ManifestError(f"a renamed or removed field is still there: {name!r}")
+
+
+def _require_quick_ask_names(manifest: SampleManifest, note_type: NoteTypeSpec) -> None:
+    """Every field and card template a quick ask names is the note type's."""
+    templates = [template.name for template in note_type.templates]
+    strays = list(
+        SampleQuickAsks.strays(manifest.quick_asks, note_type.fields, templates)
+    )
+    if strays:
+        raise ManifestError(f"quick_asks names what does not exist: {strays}")
 
 
 def _require_preset_names(presets: FeaturePresets, note_type: NoteTypeSpec) -> None:
