@@ -57,9 +57,9 @@ Merging a PR releases nothing. A release is cut from a version tag and bundles e
 since the previous `v*` tag.
 
 1. **Pick the version** `x.y.z`, higher than the newest `v*` tag (`git tag -l 'v*' --sort=-v:refname | head -1`).
-2. **Update the release notes.** There is no CHANGELOG; the user-facing notes are the
-   "New in x.y.z" section of `docs/ankiweb.md`, which is the AnkiWeb listing text sent with every
-   upload. Land that through a normal PR first.
+2. **Update the release notes**, the "New in x.y.z" section of `docs/changelog.md`, and
+   `docs/ankiweb.md`, the AnkiWeb listing sent with every upload, when what it says changed (its
+   Markdown has no tables; its pictures are read from `main`). Land that through a normal PR first.
 3. **Tag `v<x.y.z>` on main**, on a commit that is already on `origin/main`:
    `git fetch origin && git tag vX.Y.Z origin/main`.
 4. **Push the tag** from your machine: `git push origin vX.Y.Z`. The Release workflow
