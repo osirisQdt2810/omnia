@@ -615,6 +615,36 @@ với từng mục bằng **Khớp đáp án**; mục gần nhất rồi đượ
 Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Khi trả lời sai: nói lại** hết
 số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
+#### Nói thêm một mục nữa: Lượt 2
+
+Một thẻ có thể hỏi hai thứ, lần lượt từng thứ: nói một từ đồng nghĩa, rồi một từ trái nghĩa, rồi sang
+thẻ tiếp theo.
+
+1. **Bật nó lên.** Trên trang của note type, **Ở đáp án**, mở tab **Lượt 2** cạnh **Qua thẻ bằng giọng
+   nói** và bật **Lượt 2: nói thêm một mục** (mặc định
+   tắt)<!-- setting: voice_answer.done2_enabled -->. Nó bị mờ cho tới khi bật **Nói một từ để qua thẻ**.
+2. **Thêm field.** Ở **Field của lượt 2**, bấm **+ Thêm field** như bạn đã làm ở lượt đầu. Với ví dụ
+   trên, chỉ để *Synonyms* ở **Qua thẻ bằng giọng nói** và thêm *Antonyms* ở đây.
+3. **Chọn khi nào thì sang lượt 2.** **Sang lượt 2** là *Luôn luôn* (mặc
+   định)<!-- setting: voice_answer.done2_when -->: khi lượt đầu hết số lần thử, mặt sau đưa ra đáp án
+   rồi sang lượt 2. Chọn *Khi nói đúng một mục* thì lúc đó thẻ qua luôn.
+4. **Đặt phần còn lại như ở lượt đầu.** **Ẩn** với số giây của nó và **Ẩn kèm**, **Số lần thử tối đa**
+   (mặc định 3)<!-- setting: voice_answer.done2_tries --> và **“done” cũng qua thẻ** (mặc định
+   bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2. Cách nghe và nói (Thủ công hay
+   Tự động, độ to, giọng nói hay bàn phím, **Đọc thành tiếng cùng các mục**) dùng chung cho cả hai lượt,
+   ở tab **Qua thẻ bằng giọng nói**.
+
+Ví dụ: với *brave*, bạn nói *courageous*. Thẻ ở lại và một dòng hiện ra: *Lượt 2: thêm một mục, từ
+Antonyms*. Bạn nói *cowardly*: thẻ tiếp theo.
+
+Nên biết:
+
+- “done”, hoặc một phím, qua thẻ ngay ở bất kỳ lượt nào.
+- Note không có gì trong các field của một lượt thì bỏ qua lượt đó.
+- Khi tick **Ẩn** ở cả hai tab, field của lượt 2 được ẩn ngay từ lượt đầu, nên lượt đầu không bao giờ làm
+  lộ đáp án của nó.
+- Mục bạn đã nói ở lượt đầu không được tính lại ở lượt 2, trừ khi ở đó chỉ có mỗi mục đó.
+
 #### Nghe hỏi mục và nghe đọc lại mục
 
 Ở thẻ mà note có mục để nói, một giọng đọc cũng có thể lên tiếng, để bạn qua thẻ mà không cần nhìn

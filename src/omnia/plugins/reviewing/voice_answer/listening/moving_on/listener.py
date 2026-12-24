@@ -54,44 +54,34 @@ back says its result.
 With **Speak aloud with the items** on a card that has items (TODO 58,
 :mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
 thing at a time and never over its own audio: **Ask for an item aloud** says the prompt once on
-a back, before its first listen for an item (about a second after the back's audio, then the
-prompt, then the row's wait); every listen after that is never asked again: after a clip it
-waits half a second alone, after a word with no clip, a silence or the idle pause it listens
-at once. **Say the result and the item** says "Incorrect" after a word that is no item (then it
+a back, before its first listen for an item; every listen after that is never asked again.
+**Say the result and the item** says "Incorrect" after a word that is no item (then it
 listens again, as before), and after an item "Correct", a pause, that item's own sound, a
 pause, and only then moves on, with Auto Flip held meanwhile. A press while it speaks stops its
 clip and listens at once.
 
-**Listening while the back's audio plays** (TODO 77, ADR-140) is
-:class:`~.overlap.AudioOverlap`'s: whether a listen may, and that the verdict is said first.
+**Listening while the back's audio plays** (TODO 77, ADR-140) is :class:`~.overlap.AudioOverlap`'s.
 
 **Tries at the items** ("Tries at most", ``done_tries``, 0: no limit): each take with words
-that names no item and is not "done" is a try, typed ones too; a silence or a take with no
-words never is. Once the tries are used up on a back, the first item is the answer given
-(``Outcome.revealed``, :meth:`~..answer_side.DoneSetup.after_misses`): with "Say the result and
-the item" on, "The answer is" and that item's sound are said, then the card moves on as after a
-right item; typed, the item is shown against what was typed first.
+that names no item and is not "done" is a try; once they are used up the first item is the answer
+given (:meth:`~..answer_side.DoneSetup.after_misses`), then the card moves on as after a right item.
 
 **Typing the items instead** (TODO 78): with "Answer the items by" Keyboard on this computer
 (``keyboard``, read at each listen, so the bar's ⌨ switch acts at once through
-:meth:`BackListener.switched`), a listen for "done" or the items opens no microphone: at the
-moment it would start (after the audio, or over it when "while the audio plays" is ticked, no
-headphones needed), the typing bar (:class:`~...panel.typing_bar.TypingBar`) shows under the
-card and takes the keyboard. Enter (:meth:`BackListener.typed`) is one take, read by the same
-cue as a spoken one, so everything after it is the same: "Correct" and the item's sound then
-moving on (a right item with nothing to say shows its comparison briefly first), "Incorrect"
-then another try. Anki's comparison of what was typed against the closest item is the reply the
-bar draws. While the bar has the keyboard (:meth:`BackListener.typing_focus`), Anki's typing
-keys are held, so Space, Enter and the digits never answer the card; Esc in the bar gives them
-back, and the bar goes (keys released) whenever the back stops waiting for an item. Saying it
-again stays spoken.
+:meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.TypingBar`) shows
+where the microphone would open, and takes the keyboard. Enter (:meth:`BackListener.typed`) is
+one take, read by the same cue as a spoken one, so everything after it is the same (a right item
+with nothing to say shows its comparison briefly first). While the bar has the keyboard
+(:meth:`BackListener.typing_focus`), Anki's typing keys are held, so Space, Enter and the digits
+never answer the card; Esc in the bar gives them back. Saying it again stays spoken.
 
-**Hiding the items** ("Hide"): the note's item fields' blocks the card template marks fold into
-"Show <field>" buttons (:class:`~.item_blocks.ItemBlocks`) in the same step as the items step's
-bar opens (listening for an item, or the typing bar), each time it does; never at the flip, nor
-while the verdict, the card's audio (unless the items listen over it) or Say it again still run.
-The seconds set beside it after the first bar, they show by themselves and stay shown; moving on
-(a right item, the answer given) or leaving the card shows them sooner.
+**Hiding the items** ("Hide", :class:`~.item_blocks.ItemBlocks`): the item fields' blocks fold
+with the items step's bar, each time it opens, never at the flip, nor while the verdict, the card's
+audio (unless the items listen over it) or Say it again still run.
+
+**Round 2** (``cards.second_round``, ADR-143): where an item would move the card on, the listener
+asks its reader for the next round first (:meth:`~.reader.BackReader.next_round`). "done" moves on
+from either round.
 
 Nothing of a back outlives its card: once the card is being answered (the reviewer's
 "transition") or another side is shown, no clip of it starts, however late it was made, and
@@ -100,8 +90,7 @@ reviewer closing) stops a clip of its own still playing and drops whatever was s
 said.
 
 Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
-HandsFreePipeline`, with no early input check, and a stream that measured nothing is a silence
-like any other). The question's controller owns the microphone while its own take runs
+HandsFreePipeline`). The question's controller owns the microphone while its own take runs
 (``busy``): the back is listened to only once it is idle.
 
 The listener is the back's flow: what it waits for, in which order, and what a judged take leads
@@ -128,6 +117,7 @@ from omnia.core.intelligence.speech.listening.pipelines import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.plugins.reviewing.voice_answer.cards.second_round.setup import SecondRound
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
@@ -318,6 +308,8 @@ class BackListener:
         # The typing bar is on the page, and whether it has Anki's typing keys (TODO 78).
         self._bar_up = False
         self._keys_held = False
+        # That bar holds the item round 1 took: round 2 draws one of its own.
+        self._bar_done = False
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
@@ -623,15 +615,10 @@ class BackListener:
         """The card on the back moves on, as Enter would (the reviewer's default ease)."""
         # Answering the card (or its having gone) ends Auto Flip's hold by itself.
         self._speaker.let_go()
-        card = self._bridge.current_card()
-        if (
-            card is None
-            or int(card.id) != self._card_id
-            or self._bridge.side() != "answer"
-        ):
+        if not self._here():
             self._reset()
             return
-        logger.info("voice_answer: card %s moves on by voice", card.id)
+        logger.info("voice_answer: card %s moves on by voice", self._card_id)
         self._started = self._moving_on = False
         self._reset()
         self._feedback.push(IDLE, "", self._feedback.idle_state().title)
@@ -684,17 +671,20 @@ class BackListener:
         if cue.asking and not self._over_audio():
             self._asked_on = self._card_id  # as a listen for what the prompt asks
         label, title = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
-        self._bar_up = True
+        if self._bar_done:
+            self._bridge.eval(TypingBar.remove_js())
+        self._bar_up, self._bar_done = True, False
         self._bridge.eval(TypingBar.show_js(label, title))
         self._fold_items()  # with the bar, never before
         self._feedback.push(IDLE, label, title)
 
     def _fold_items(self) -> None:
         """The items step opened its bar (listening for an item, or the typing bar): the item
-        fields fold with it ("Hide"), never at the flip nor while Say it
-        again runs."""
+        fields fold with it ("Hide"), never at the flip nor while Say it again runs. Auto Flip,
+        held while the rounds changed, times the card again."""
+        self._speaker.release()
         if self._reader.action == DONE:
-            self._blocks.fold(self._reader.done)
+            self._blocks.fold(self._reader.done, self._reader.later_fields)
 
     def typed(self, text: str) -> dict[str, Any]:
         """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
@@ -828,16 +818,11 @@ class BackListener:
         """The take's words, read by the cue: move on, try again, or stop."""
         if take != self._take:
             return
-        card = self._bridge.current_card()
-        if (
-            card is None
-            or int(card.id) != self._card_id
-            or self._bridge.side() != "answer"
-        ):
+        if not self._here():
             self._reset()
             return
         text = self._cleaner.clean(str(getattr(transcript, "text", "") or ""))
-        self._judge(card, text)
+        self._judge(self._bridge.current_card(), text)
 
     def _judge(self, card: Any, text: str, *, typed: bool = False) -> Outcome:
         """Read ``text`` (said, or ``typed`` in the bar) by the cue, and go on from it: move
@@ -897,23 +882,26 @@ class BackListener:
         clip, when ``said``, has played; a ``typed`` item's comparison is seen first).
         """
         if outcome.move_on:
-            self._moving_on = True
-            self._blocks.unfold()  # a right item, or the answer given
             # "Correct", then the item's own sound between two pauses, before it moves on; once
             # the tries ran out, "The answer is" in place of "Correct".
-            aloud = self._reader.done.aloud
-            if outcome.revealed:
-                self._steps = list(aloud.giving(outcome.item))
-            else:
-                self._steps = list(aloud.after_item(outcome.item))
+            done = self._reader.done
+            tell = done.aloud.giving if outcome.revealed else done.aloud.after_item
+            self._steps = list(tell(outcome.item, done.item_language))
             if typed and not (said or self._steps):
                 self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
+            self._moving_on = not self._reader.next_round(outcome)
+            if self._moving_on:
+                self._blocks.unfold()  # a right item, or the answer given
+            else:
+                self._enter_round(outcome)
             if self._steps:
                 self._speaker.hold(card)
             if said or self._steps:
-                self._await_audio(card)  # moves on once the clip has played
-            else:
+                self._await_audio(card)  # goes on once the clip has played
+            elif self._moving_on:
                 self._move_on()
+            else:
+                self._listen_again(card)
         elif outcome.then_done:
             self._switch_to_done(card, said, outcome.then_word)
         elif outcome.stop:
@@ -926,6 +914,19 @@ class BackListener:
             self._await_audio(card)  # listens again once the clip has played
         else:
             self._listen_again(card)
+
+    def _enter_round(self, outcome: Outcome) -> None:
+        """Round 2 begins: its own tries, prompt and hidden fields, once what was still to be
+        said of round 1's item (:attr:`_steps`) has been."""
+        self._misses = 0
+        self._asked_on = None
+        self._bar_done = self._bar_up
+        self._blocks.next_round(self._reader.done)
+        if self._steps:
+            self._steps += self._before_listening()
+        line = SecondRound.line(self._reader.done)
+        said = f"{outcome.message} {line}" if outcome.message else line
+        self._bridge.tooltip(said, 3000)
 
     def _listen_again(self, card: Any) -> None:
         """After a take that did not move on, with no clip said: asked aloud first when the
@@ -987,7 +988,7 @@ class BackListener:
 
     def _reset(self) -> None:
         if self._bar_up:
-            self._bar_up = False
+            self._bar_up = self._bar_done = False
             self._bridge.eval(TypingBar.remove_js())
         self._hold_keys(False)
         self._phase = IDLE

@@ -38,11 +38,17 @@ class MarkPlan:
             if not self._scoped.enabled_for(note_type_id, name):
                 continue
             settings = self._scoped.for_note_type(note_type_id, name)
-            sources = ItemSource.all_of(settings.done_items)
-            fields = [source.field for source in sources]
+            # Both rounds': a mark shows nothing by itself, so round 2 need not be on.
+            listed = [*settings.done_items, *settings.done2_items]
+            fields = [source.field for source in ItemSource.all_of(listed)]
             if not fields:
                 continue
-            marked = TemplateMarks(back, front).marked(fields, settings.done_hide_with)
+            first, second = settings.done_hide_with, settings.done2_hide_with
+            hide_with = {
+                name: [*first.get(name, ()), *second.get(name, ())]
+                for name in (*first, *second)
+            }
+            marked = TemplateMarks(back, front).marked(fields, hide_with)
             if marked != back:
                 backs[name] = marked
         return backs

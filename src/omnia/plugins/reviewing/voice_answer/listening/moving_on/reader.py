@@ -9,7 +9,8 @@ well when a take says an item of the note's fields listed in "Fields whose items
 with the core :class:`~omnia.core.language.notes.items.ItemReader`) and judged by the card's own
 answer check (:class:`~.item_match.ItemMatch`). Once saying it again is
 over with nothing moving on by itself, :meth:`BackReader.switch_to_done` listens for "done" (or
-"next") from then.
+"next") from then. With round 2 on, :meth:`BackReader.next_round` goes on to its items instead of
+moving on.
 
 No ``aqt`` import: the note is read through the bridge.
 """
@@ -27,6 +28,7 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictJudge
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     Cue,
     DoneSetup,
+    Outcome,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
@@ -92,6 +94,8 @@ class BackReader:
         self._plan = BackPlan()
         # How this back listens for "done", with the note's items that move on too.
         self._done = DoneSetup()
+        # Round 2 as it will listen, once an item of round 1 is over (None: there is none).
+        self._second: Optional[DoneSetup] = None
         self._ready_for: Optional[int] = None
 
     @property
@@ -116,6 +120,12 @@ class BackReader:
         return self._done
 
     @property
+    def later_fields(self) -> tuple[str, ...]:
+        """The fields round 2 hides, kept hidden while round 1 runs (none once it has begun)."""
+        second = self._second
+        return second.item_fields if second is not None and second.hide else ()
+
+    @property
     def ready_for(self) -> Optional[int]:
         """The card the back was last worked out on (None: none, or forgotten)."""
         return self._ready_for
@@ -130,7 +140,7 @@ class BackReader:
         )
         self._plan = plan
         self._action = plan.action(self._judge.judge(self._result_for(card)))
-        self._done = self._done_of(card, plan.done)
+        self._read_rounds(card, plan)
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
         self._speaker.warm(self._cue.asking)
@@ -145,6 +155,34 @@ class BackReader:
         self._action = DONE
         self._cue = self._done.saying(word)
         self._speaker.warm(self._cue.asking)
+
+    def next_round(self, outcome: Outcome) -> bool:
+        """Go on to round 2 after ``outcome``, a take of round 1 that would move the card on;
+        whether there is one to go on to."""
+        second = self._second
+        plan = self._plan.second
+        if second is None or plan is None or not plan.follows(outcome):
+            return False
+        self._second = None
+        word = self._cue.word if isinstance(self._cue, DoneSetup) else self._done.word
+        self._done = second.without(outcome.item)
+        self.switch_to_done(word)
+        return True
+
+    def _read_rounds(self, card: Any, plan: BackPlan) -> None:
+        """Both rounds of ``card``'s back; one whose fields hold no items is skipped."""
+        settings = self._card.settings(card)
+        self._done = self._done_of(card, plan.done, settings.done_items)
+        self._second = None
+        if plan.second is None:
+            return
+        second = self._done_of(card, plan.second.done, settings.done2_items)
+        if not second.items:
+            return
+        if self._done.items:
+            self._second = second
+        else:
+            self._done = second
 
     def _cue_of(self, card: Any, plan: BackPlan) -> Cue:
         """What a take on ``card``'s back listens for: the answer again, or "done"."""
@@ -162,14 +200,14 @@ class BackReader:
             stay=plan.stay,
         )
 
-    def _done_of(self, card: Any, done: DoneSetup) -> DoneSetup:
+    def _done_of(self, card: Any, done: DoneSetup, listed: Any) -> DoneSetup:
         """``done``, moving on as well when a take says an item of ``card``'s note in the
-        fields its settings list; ``done`` itself when there are none, or they cannot be read.
-        """
+        fields ``listed`` (the setting's value); ``done`` itself when there are none, or they
+        cannot be read."""
         if not done.enabled:
             return done
         settings = self._card.settings(card)
-        sources = ItemSource.all_of(settings.done_items)
+        sources = ItemSource.all_of(listed)
         if not sources:
             return done
         try:

@@ -148,6 +148,12 @@ class TestTheForm:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
+            # Round 2, on a sub-tab of its own (ADR-143).
+            "done2_enabled",
+            "done2_when",
+            "done2_items",
+            "done2_tries",
+            "done2_word_too",
             "done_aloud_make_sounds",
         ]
         assert of("Recognition") == [
@@ -197,7 +203,7 @@ class TestTheForm:
         assert rows["mode"]["views"] == {
             "options": ["question", "answer"],
             "labels": ["On the question", "On the answer"],
-            # TODO 82: "On the answer" in three sub-tabs, two dimmed by their switch.
+            # TODO 82: "On the answer" in sub-tabs, three dimmed by their switch.
             "subtabs": {
                 "answer": [
                     {"name": "your_answer", "label": "Your answer", "switch": ""},
@@ -206,6 +212,7 @@ class TestTheForm:
                         "label": "Move on by voice",
                         "switch": "done_enabled",
                     },
+                    {"name": "round_2", "label": "Round 2", "switch": "done2_enabled"},
                     {"name": "sounds", "label": "Sounds", "switch": "done_aloud"},
                 ]
             },
@@ -234,6 +241,11 @@ class TestTheForm:
             "done_items": "answer",
             "done_tries": "answer",
             "done_word_too": "answer",
+            "done2_enabled": "answer",
+            "done2_when": "answer",
+            "done2_items": "answer",
+            "done2_tries": "answer",
+            "done2_word_too": "answer",
             "done_aloud": "answer",
             "done_aloud_ask": "answer",
             "done_aloud_result": "answer",
@@ -282,6 +294,13 @@ class TestTheForm:
             "done_aloud_ask",
             "done_aloud_result",
         ]
+        assert tabs["round_2"] == [
+            "done2_enabled",
+            "done2_when",
+            "done2_items",
+            "done2_tries",
+            "done2_word_too",
+        ]
         assert tabs["sounds"] == ["done_aloud_make_sounds"]
         assert all(
             rows[key]["viewValue"] == "question" for key in tabs[""]
@@ -299,6 +318,7 @@ class TestTheForm:
         assert [tab["label"] for tab in views["subtabs"]["answer"]] == [
             "Câu trả lời của bạn",
             "Qua thẻ bằng giọng nói",
+            "Lượt 2",
             "Âm thanh",
         ]
 
@@ -377,6 +397,11 @@ class TestTheForm:
             "done_items": ("done_enabled", ""),
             "done_tries": ("done_enabled", ""),
             "done_word_too": ("done_enabled", ""),
+            "done2_enabled": ("done_enabled", ""),
+            "done2_when": ("done2_enabled", ""),
+            "done2_items": ("done2_enabled", ""),
+            "done2_tries": ("done2_enabled", ""),
+            "done2_word_too": ("done2_enabled", ""),
             "done_aloud": ("done_enabled", ""),
             "done_aloud_ask": ("done_aloud", ""),
             "done_aloud_result": ("done_aloud", ""),

@@ -155,6 +155,7 @@ class _Rig:
         said: str = "",
         first: Optional[str] = None,
         gate: Any = None,
+        note_type: Optional[dict] = None,
         **values: Any,
     ) -> None:
         values = {"done_enabled": True, **values}
@@ -174,7 +175,8 @@ class _Rig:
         self.stt = FakeSTT(said)
         self.aloud = _Aloud()
         self.button = _Button()
-        section = scoped_section(note_type={"done_items": _SOURCES}, **values)
+        listed = {"done_items": _SOURCES, **(note_type or {})}
+        section = scoped_section(note_type=listed, **values)
         reader = CardReader(settings, self.bridge, scoped(section))
         checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
         self.first = None if first is None else _first(checker, first)

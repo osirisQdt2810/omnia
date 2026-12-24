@@ -187,6 +187,12 @@ class DoneSetup:
             recheck=recheck,
         )
 
+    def without(self, item: str) -> DoneSetup:
+        """This setup without ``item``, said already in the round before (kept when it is the
+        only one)."""
+        kept = tuple(e for e in self.items if e.casefold() != item.casefold())
+        return replace(self, items=kept) if kept else self
+
     @staticmethod
     def items_language(items: Sequence[str], card_language: str) -> str:
         """The language ``items`` are in: guessed from them (English or Vietnamese), the
@@ -327,7 +333,8 @@ class DoneSetup:
             return Outcome(move_on=True)
         if text and self.items and self.said_item is not None:
             item = self.said_item(text)
-            if item is not None:
+            # One taken out (``without``) is still what the take said, but moves nothing on.
+            if item is not None and item in self.items:
                 logger.debug("voice_answer: the item %r moves on", item)
                 return Outcome(move_on=True, item=item)
         return None

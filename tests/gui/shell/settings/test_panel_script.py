@@ -373,6 +373,10 @@ class TestTheShippedPanel:
             "done_items",
             "done_tries",
             "done_word_too",
+            "done2_when",
+            "done2_items",
+            "done2_tries",
+            "done2_word_too",
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
@@ -407,7 +411,7 @@ class TestTheShippedPanel:
         assert not any(row["greyed"] for row in drawn)
         # Its switch is on another sub-tab ("Move on by voice"): greyed there, never hidden.
         greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
-        assert greyed == {"done_aloud_make_sounds"}
+        assert greyed == {"done_aloud_make_sounds", "done2_enabled"}
 
     @pytest.mark.parametrize(
         "switch, child",
@@ -817,6 +821,11 @@ class TestTheShippedPanel:
         "done_items",
         "done_tries",
         "done_word_too",
+        "done2_enabled",
+        "done2_when",
+        "done2_items",
+        "done2_tries",
+        "done2_word_too",
         "done_aloud",
         "done_aloud_ask",
         "done_aloud_result",
