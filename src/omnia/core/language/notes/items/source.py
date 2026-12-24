@@ -24,17 +24,21 @@ from omnia.core.language.notes.items.rule import ExtractionRule
 
 @dataclass(frozen=True)
 class ItemSource:
-    """One field whose items count, read by its rules: ``{field, items, answer_part}``.
+    """One field whose items count, read by its rules: ``{field, items, answer_part}``, and
+    ``hide_with`` when something hides with it.
 
     Attributes:
         field: The note field's name.
         items: How the field is split into items.
         answer_part: How each item's answer part is picked.
+        hide_with: The blocks of the card template that hide together with the field
+            (``core/language/notes/template_marks.TemplateBlock`` keys).
     """
 
     field: str
     items: ExtractionRule = dataclasses.field(default_factory=ExtractionRule)
     answer_part: ExtractionRule = dataclasses.field(default_factory=ExtractionRule)
+    hide_with: tuple[str, ...] = ()
 
     # ``Any``: a stored value read from the synced config, of whatever shape it was written.
     @classmethod
@@ -46,10 +50,16 @@ class ItemSource:
         name = name.strip() if isinstance(name, str) else ""
         if not name:
             return None
+        blocks = stored.get("hide_with")
         return cls(
             field=name,
             items=ExtractionRule.of(stored.get("items")),
             answer_part=ExtractionRule.of(stored.get("answer_part")),
+            hide_with=tuple(
+                key
+                for key in (blocks if isinstance(blocks, (list, tuple)) else ())
+                if isinstance(key, str)
+            ),
         )
 
     @classmethod
@@ -61,11 +71,13 @@ class ItemSource:
 
     def stored(self) -> dict[str, Any]:
         """The source as a stored table."""
-        return {
+        table = {
             "field": self.field,
             "items": self.items.stored(),
             "answer_part": self.answer_part.stored(),
         }
+        # Named only when there is some, so a table without any stays as it was written.
+        return {**table, "hide_with": list(self.hide_with)} if self.hide_with else table
 
     def read(self, reader: ItemReader, fields: Mapping[str, str]) -> tuple[Item, ...]:
         """The items a note's fields hold in this source's field (none: the field is blank)."""

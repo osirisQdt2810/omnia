@@ -18,8 +18,8 @@ and per card (``per_note_type=True``).
   greying the box).
 - "On the answer" is split into four sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
-  after it, saying it again: no ``subtab=``), "Move on by
-  voice" (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud), "Round 2" (``subtab=ROUND_2``: one more round of items, declared in
+  after it, saying it again: no ``subtab=``), "Round 1"
+  (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud), "Round 2" (``subtab=ROUND_2``: one more round of items, declared in
   ``cards.second_round``) and "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it).
@@ -78,7 +78,7 @@ VIEWS = Views(
         ANSWER: {
             YOUR_ANSWER: SubTab(Text("Your answer", "Câu trả lời của bạn")),
             MOVE_ON: SubTab(
-                Text("Move on by voice", "Qua thẻ bằng giọng nói"),
+                Text("Round 1", "Lượt 1"),
                 switch="done_enabled",
             ),
             ROUND_2: SubTab(Text("Round 2", "Lượt 2"), switch="done2_enabled"),
@@ -762,10 +762,10 @@ MOVE_ON_WHEN_RIGHT = Field(
             ),
         ),
         watch_out=Text(
-            "Off, the card stays after a right answer: Move on by voice (“done” or an "
+            "Off, the card stays after a right answer: Round 1 (“done” or an "
             "item) or a key moves it on. On, “done” is not listened for after a right "
             "answer.",
-            "Khi tắt, thẻ ở lại sau câu trả lời đúng: Qua thẻ bằng giọng nói (“done” hoặc "
+            "Khi tắt, thẻ ở lại sau câu trả lời đúng: Lượt 1 (“done” hoặc "
             "một mục) hoặc một phím sẽ qua thẻ. Khi bật, sau câu trả lời đúng sẽ không nghe "
             "“done”.",
         ),
@@ -818,9 +818,9 @@ SAY_AGAIN = Field(
                 "Di chuột lên nút 🎤 cho biết nó đang nghe lần thử nào: Lần thử 2/3.",
             ),
             Text(
-                "After the last try the card stays: Move on by voice, a key or Auto Flip "
+                "After the last try the card stays: Round 1, a key or Auto Flip "
                 "moves it on.",
-                "Sau lần thử cuối, thẻ ở lại: Qua thẻ bằng giọng nói, một phím hoặc Auto Flip "
+                "Sau lần thử cuối, thẻ ở lại: Lượt 1, một phím hoặc Auto Flip "
                 "sẽ qua thẻ.",
             ),
         ),

@@ -35,6 +35,8 @@
   input.title = bar.title;
   input.setAttribute("autocomplete", "off");
   input.setAttribute("spellcheck", "false");
+  // The key that submits may be another than Enter (Typed Answers).
+  input.setAttribute("data-omnia-answer-box", "");
   var result = document.createElement("div");
   result.className = "omnia-typed-result";
   box.appendChild(input);

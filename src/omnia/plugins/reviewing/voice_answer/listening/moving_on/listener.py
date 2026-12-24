@@ -681,7 +681,7 @@ class BackListener:
         self._between = False
         self._speaker.release()
         if self._reader.action == DONE:
-            self._blocks.fold(self._reader.done, self._reader.later_fields)
+            self._blocks.fold(self._reader.done)
 
     def typed(self, text: str) -> dict[str, Any]:
         """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
@@ -888,9 +888,8 @@ class BackListener:
             if typed and not (said or self._steps):
                 self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
             self._moving_on = not self._reader.next_round(outcome)
-            if self._moving_on:
-                self._blocks.unfold()  # a right item, or the answer given
-            else:
+            self._blocks.unfold()  # a right item, or the answer given
+            if not self._moving_on:
                 self._enter_round(outcome)
             if self._steps:
                 self._speaker.hold(card)
@@ -914,12 +913,11 @@ class BackListener:
             self._listen_again(card)
 
     def _enter_round(self, outcome: Outcome) -> None:
-        """Round 2 begins: its own tries, prompt and hidden fields, once what was still to be
+        """Round 2 begins: its own tries, prompt and hidden fields (folded as it asks), once what was still to be
         said of round 1's item (:attr:`_steps`) has been."""
         self._misses = 0
         self._asked_on = None
         self._between = True
-        self._blocks.next_round(self._reader.done)
         if self._steps:
             self._steps += self._before_listening()
         line = SecondRound.line(self._reader.done)

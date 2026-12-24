@@ -289,8 +289,10 @@ class DoneSetup:
         else:
             label = t("Type “{word}”…", "Hãy gõ “{word}”…", word=self.word)
         return label, t(
-            "Enter checks what you typed. Esc gives the keys back to Anki.",
-            "Enter kiểm tra những gì bạn gõ. Esc trả các phím lại cho Anki.",
+            "Enter, or the key set in Typed Answers, checks what you typed. Esc gives the keys "
+            "back to Anki.",
+            "Enter, hoặc phím đặt trong Typed Answers, kiểm tra những gì bạn gõ. Esc trả các "
+            "phím lại cho Anki.",
         )
 
     def closest(self, text: str) -> str:

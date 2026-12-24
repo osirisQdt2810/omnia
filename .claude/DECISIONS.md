@@ -6279,10 +6279,10 @@ A word's spoken clip was kept under two names: AnkiVocabulary's tool wrote `_ow-
 ### Decision
 - **One name.** `core/intelligence/speech/word_sound/` owns a word's sound: `WordSoundName` (`_omnia_tts_<text>.mp3`) and `WordSounds` (find the file, else make it with the default voice). Voice Answer, the AnkiVocabulary tool and the cards use it; a user tool may import it.
 - **The card asks, Omnia answers.** `word_sound` is a `SectionFacility` (no switch, no setting) with one op, `say`: `{text, lang}` in, `{file, making}` out, and the page event `omnia:word-sound` with `{text, file}` once a missing sound is made. The template draws the speaker and plays the file. Without Omnia the template plays the file by its name.
-- **Hide works from marks Omnia writes.** `data-omnia-field="<field>"` marks the block that folds into a button; `data-omnia-field-also="<field>:<field>"` marks what goes and comes back with it, with no button: the field's other places, and the blocks chosen in "Hide with them" (`done_hide_with`). `TemplateMarks` computes the marked back from the settings alone, so writing it twice changes nothing, and a mark of a field Omnia cannot reach is the author's and stays.
+- **Hide works from marks Omnia writes.** `data-omnia-field="<field>"` marks the block that folds into a button; `data-omnia-field-also="<field>:<field>"` marks what goes and comes back with it, with no button: the field's other places, and the blocks chosen in "Hide with it" (`hide_with`, in the field's own table). `TemplateMarks` computes the marked back from the settings alone, so writing it twice changes nothing, and a mark of a field Omnia cannot reach is the author's and stays.
 - **The learner is never asked, and never sees the marks.** `ItemMarkKeeper` compares the templates with the settings when it starts, after a sync and after any operation that changed a note type (a sample update), and writes what differs: after a backup, joined to the learner's last undo step, and not while something can be redone. The marks do not wait for Hide to be ticked, since they show nothing by themselves.
 - **One line when it cannot.** A field only a script or `{{FrontSide}}` shows is named on the settings page; nothing else is said.
-- **A sample declares, it does not mark.** AnkiVocabulary presets `done_hide_with` for its ≈ / ≠ lines; its templates hold no mark.
+- **A sample declares, it does not mark.** AnkiVocabulary presets `hide_with` for its ≈ / ≠ lines; its templates hold no mark.
 
 ### Rationale
 A plugin serves every note type; what a card looks like belongs to its template. So Omnia offers an op, finds a field's block from the template's own source, and lets the learner pick the rest by what it says on the card; it knows no note type's layout.
@@ -6314,7 +6314,7 @@ A plugin serves every note type; what a card looks like belongs to its template.
 - **A round is a `DoneSetup`.** `BackPlan.second` (`cards/second_round/`) is round 1's setup with round 2's own tries, "Hide" and "“done” moves on too". Everything else (mode, timings, voice or keyboard, speaking aloud) stays one setting for both, so it cannot differ between them.
 - **One question in the flow.** Where a take would move the card on, `BackListener` asks `BackReader.next_round(outcome)`. It says no after "done", with round 2 off or empty, or when the tries ran out and `done2_when` is `right`; then the card moves on as before.
 - **An empty round does not exist.** The reader drops it while the back is read, so a note with only round 2's items starts there.
-- **What round 2 hides is hidden from round 1 on**, and its seconds start with its own first listen.
+- **Hide is per round.** A round folds only its own fields, when it asks, and shows them again after its seconds or when it is over. Hiding round 2's fields from round 1 on was tried first and taken back: the learner's tick says which round hides what.
 - **Settings.** `done2_*` keys on a sub-tab of their own; a row that means the same in both rounds is round 1's field copied with another key, tab and switch.
 
 ### Rationale
@@ -6327,3 +6327,27 @@ The flow (audio, prompt, listen, judge, say) is the same for both rounds, so onl
 ### Alternatives considered
 - A list of rounds in one setting: rejected, since the form has no list of groups, and two is what was asked for.
 - "done" in round 1 going on to round 2: rejected, since "done" would then stop meaning the next card.
+
+## ADR-144: One key submits a typed answer everywhere: a page listener turns it into the Enter each box knows
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+An answer is typed in three boxes (Anki's `#typeans`, Memory Stages' hint, Voice Answer's typing bar), each with its own Enter handler. A learner wanted another key, such as Tab, for all of them.
+
+### Decision
+- `answer_key` is a `SectionSetting` of Reviewing (its first; tab "Typed Answers") with one setting, `submit_key`: `enter`, `tab` or `ctrl_enter`.
+- Its script listens on the window in the capture phase. In an answer box the chosen key is replaced by a synthetic Enter, and a real Enter goes nowhere. With `enter` it leaves every key alone.
+- Omnia's own boxes carry `data-omnia-answer-box`; the script knows no feature.
+
+### Rationale
+Each box already does the right thing on Enter, so translating the key once is smaller than teaching three handlers a setting, and a new box joins with one attribute.
+
+### Consequences
+- (+) No plugin depends on the setting, and its default changes nothing.
+- (−) Only reviewer pages are covered, not Anki's card previews; a template's own input is left alone.
+
+### Alternatives considered
+- A free shortcut recorder: rejected, since a letter or a digit could not be typed any more.
+- A setting in each feature: rejected, since the learner would have to keep them the same.

@@ -2,7 +2,7 @@
 
 Round 2 is one more "Say a word to move on", with other fields, once an item of round 1 was said
 (or its tries ran out). It has what differs between the rounds: its fields, "Hide" with its
-seconds and what hides with them, its tries and whether "done" moves on too. How the back listens,
+seconds, its tries and whether "done" moves on too. How the back listens,
 speaks and is answered (Mode, loudness, Voice | Keyboard, Speak aloud) is one setting for both.
 
 A row that means the same in both rounds is the round 1 row (:mod:`...listening.answer_side.fields`)
@@ -21,7 +21,6 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.language.i18n import Help, Text
-from omnia.plugins.reviewing.voice_answer.cards.item_marks.hide_with import HIDE_WITH
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as round_one,
@@ -55,9 +54,9 @@ ENABLED = Field(
     requires="done_enabled",
     description=Help(
         what=Text(
-            "After an item of Move on by voice, the card stays and the back asks for one more, "
+            "After an item of round 1, the card stays and the back asks for one more, "
             "from the fields listed here. Then the card moves on.",
-            "Sau khi bạn nói một mục ở Qua thẻ bằng giọng nói, thẻ ở lại và mặt sau hỏi thêm "
+            "Sau khi bạn nói một mục ở lượt 1, thẻ ở lại và mặt sau hỏi thêm "
             "một mục nữa, từ các field liệt kê ở đây. Sau đó mới qua thẻ.",
         ),
         why=Text(
@@ -72,9 +71,9 @@ ENABLED = Field(
         ),
         details=(
             Text(
-                "It listens and speaks as Move on by voice is set to: Manual or Auto, the "
+                "It listens and speaks as the Round 1 tab is set to: Manual or Auto, the "
                 "loudness, voice or keyboard, Speak aloud with the items.",
-                "Nó nghe và nói theo cài đặt ở Qua thẻ bằng giọng nói: Thủ công hay Tự động, độ "
+                "Nó nghe và nói theo cài đặt ở tab Lượt 1: Thủ công hay Tự động, độ "
                 "to, giọng nói hay bàn phím, Đọc thành tiếng cùng các mục.",
             ),
             Text(
@@ -156,23 +155,20 @@ HIDE_ITEMS = _again(
 )
 HIDE_ITEMS.description = Help(
     what=Text(
-        "The fields of round 2 fold into “Show <field>” buttons as soon as round 1 asks for an "
-        "item, and open by themselves the seconds set beside it after round 2 asks for one.",
-        "Các field của lượt 2 thu lại thành nút “Hiện <field>” ngay khi lượt 1 hỏi một mục, và tự "
-        "mở ra sau số giây đặt bên cạnh, tính từ lúc lượt 2 hỏi.",
+        "The fields of round 2 fold into “Show <field>” buttons when round 2 asks for an item, "
+        "and open by themselves after the seconds set beside it.",
+        "Các field của lượt 2 thu lại thành nút “Hiện <field>” khi lượt 2 hỏi một mục, và tự mở "
+        "ra sau số giây đặt bên cạnh.",
     ),
     why=Text(
-        "Round 1 must not show the answers of round 2.",
-        "Để lượt 1 không làm lộ đáp án của lượt 2.",
+        "Recall the items yourself instead of reading them off the card.",
+        "Tự nhớ ra các mục thay vì đọc chúng trên thẻ.",
     ),
     details=Text(
-        "A field listed in both rounds stays hidden until round 2 shows it.",
-        "Field có ở cả hai lượt thì vẫn ẩn cho tới khi lượt 2 hiện nó.",
+        "Each round hides only its own fields: these stay in view during round 1.",
+        "Mỗi lượt chỉ ẩn các field của lượt đó: các field này vẫn hiện trong lượt 1.",
     ),
 )
 HIDE_SECONDS = _again(round_one.HIDE_SECONDS, requires="done2_hide_items")
-HIDE_WITH_ITEMS = _again(
-    HIDE_WITH, blocks_of="done2_items", requires="done2_hide_items"
-)
 TRIES = _again(round_one.TRIES, requires=_ON)
 WORD_TOO = _again(round_one.WORD_TOO, requires=_ON)

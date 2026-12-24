@@ -11,7 +11,7 @@ _MARKED = (
     '<p data-omnia-field="Syn">{{Syn}}</p>'
     '<b data-omnia-field-also="Syn" class=hint>≈</b>'
 )
-_VALUES = {"done_items": [{"field": "Syn"}], "done_hide_with": {"Syn": ["b.hint"]}}
+_VALUES = {"done_items": [{"field": "Syn", "hide_with": ["b.hint"]}]}
 
 
 def _plan(**entry) -> MarkPlan:
@@ -30,7 +30,7 @@ def test_a_back_marked_already_needs_nothing():
 
 
 def test_another_choice_moves_the_marks():
-    plan = _plan(values={**_VALUES, "done_hide_with": {}})
+    plan = _plan(values={"done_items": [{"field": "Syn"}]})
 
     [back] = plan.changed("7", [("Card 1", "", _MARKED)]).values()
     assert "field-also" not in back and 'data-omnia-field="Syn"' in back
@@ -39,8 +39,7 @@ def test_another_choice_moves_the_marks():
 def test_round_twos_fields_are_marked_as_well():
     values = {
         "done_items": [{"field": "Syn"}],
-        "done2_items": [{"field": "Ant"}, {"field": "Syn"}],
-        "done2_hide_with": {"Ant": ["b.hint"]},
+        "done2_items": [{"field": "Ant", "hide_with": ["b.hint"]}, {"field": "Syn"}],
         "done2_enabled": True,
     }
     back = "<p>{{Syn}}</p><i>{{Ant}}</i><b class=hint>≈</b>"
@@ -53,7 +52,10 @@ def test_round_twos_fields_are_marked_as_well():
 
 
 def test_round_two_off_hides_nothing_more_with_a_field_of_round_one():
-    values = {"done_items": [{"field": "Syn"}], "done2_hide_with": {"Syn": ["b.hint"]}}
+    values = {
+        "done_items": [{"field": "Syn"}],
+        "done2_items": [{"field": "Syn", "hide_with": ["b.hint"]}],
+    }
 
     [marked] = _plan(values=values).changed("7", [("Card 1", "", _BACK)]).values()
     assert "field-also" not in marked

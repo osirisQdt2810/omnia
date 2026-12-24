@@ -120,12 +120,6 @@ class BackReader:
         return self._done
 
     @property
-    def later_fields(self) -> tuple[str, ...]:
-        """The fields round 2 hides, kept hidden while round 1 runs (none once it has begun)."""
-        second = self._second
-        return second.item_fields if second is not None and second.hide else ()
-
-    @property
     def ready_for(self) -> Optional[int]:
         """The card the back was last worked out on (None: none, or forgotten)."""
         return self._ready_for

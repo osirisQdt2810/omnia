@@ -37,6 +37,7 @@ How to use each Omnia feature, one worked example at a time.
 | [Smart Notes](smart-notes/README.md) | Type the word; Omnia writes the rest of the note |
 | [Answer Grading](answer-grading/README.md) | Grades a typed answer by how much of it was right, and a click or a quiz by the share right |
 | [Study Path](study-path/README.md) | Opens practice, then the Mock card, once their topics are learned |
+| [Typed Answers](typed-answers/README.md) | Another key than Enter submits what you type on a card |
 | [Voice Answer](voice-answer/README.md) | Say your answer instead of typing it |
 
 ## Shared settings and tools

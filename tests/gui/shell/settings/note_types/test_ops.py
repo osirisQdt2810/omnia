@@ -604,13 +604,6 @@ def sources_plugin(window, monkeypatch):
             rules_folder="move_rules",
             per_note_type=True,
         )
-        hide_with: dict = Field(
-            default_factory=dict,
-            title="Hide with them",
-            renders_as="template_blocks",
-            blocks_of="move_on",
-            per_note_type=True,
-        )
         word_field: str = Field(
             "", title="Word field", renders_as="note_field", per_note_type=True
         )
@@ -764,19 +757,6 @@ class TestItemSources:
             "fields": [
                 {"field": "Word", "blocks": [{"key": "b", "label": "word2mean"}]}
             ]
-        }
-
-    def test_open_gives_the_blocks_row_its_scope(
-        self, window, sources_plugin, tmp_path
-    ):
-        page = _ask(window, tmp_path, "open", card="word2mean")
-        row = next(r for r in page["fields"] if r["key"] == "hide_with")
-
-        assert row["control"] == "template_blocks" and row["blocksOf"] == "move_on"
-        assert row["scope"] == {
-            "id": "item_sources_probe",
-            "noteType": "7",
-            "card": "word2mean",
         }
 
     def test_an_unknown_key_or_one_of_another_kind_is_refused(

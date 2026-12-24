@@ -43,7 +43,6 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done2_enabled",
             "done2_hide_items",
             "done2_hide_seconds",
-            "done2_hide_with",
             "done2_items",
             "done2_tries",
             "done2_when",
@@ -52,7 +51,6 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done_end_silence_seconds",
             "done_hide_items",
             "done_hide_seconds",
-            "done_hide_with",
             "done_idle_minutes",
             "done_items",
             "done_aloud",
@@ -135,15 +133,11 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
 NOTE_FIELD = "note_field"
 NOTE_FIELDS = "note_fields"
 ITEM_SOURCES = "item_sources"
-#: The card's blocks that go with each field (``{field: [block key]}``).
-TEMPLATE_BLOCKS = "template_blocks"
 #: The preset keys whose value names fields, by how (restated and pinned like the keys).
 FIELD_KEYS: Mapping[str, str] = {
     "answer_fields": NOTE_FIELDS,
     "context_fields": NOTE_FIELDS,
-    "done2_hide_with": TEMPLATE_BLOCKS,
     "done2_items": ITEM_SOURCES,
-    "done_hide_with": TEMPLATE_BLOCKS,
     "done_items": ITEM_SOURCES,
     "key_phrases_field": NOTE_FIELD,
     "lead_in_fields": NOTE_FIELDS,

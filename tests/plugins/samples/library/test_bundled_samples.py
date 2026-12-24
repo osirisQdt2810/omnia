@@ -725,13 +725,10 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
                                         "field": name,
                                         "items": {"mode": "auto"},
                                         "answer_part": {"mode": "auto"},
+                                        "hide_with": [f"span.wl.wl{name[:3]}"],
                                     }
                                     for name in ("Synonyms", "Antonyms")
                                 ],
-                                "done_hide_with": {
-                                    "Synonyms": ["span.wl.wlSyn"],
-                                    "Antonyms": ["span.wl.wlAnt"],
-                                },
                             },
                             "enabled": True,
                         },

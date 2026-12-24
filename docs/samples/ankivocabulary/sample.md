@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.14.0",
+  "version": "1.14.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -103,16 +103,25 @@
   ],
   "changes": [
     {
+      "version": "1.14.1",
+      "en": [
+        "What hides together with a field in Voice Answer's Hide (the ≈ line with Synonyms, the ≠ line with Antonyms) is now set inside that field, under Answer part."
+      ],
+      "vi": [
+        "Thứ ẩn cùng một field trong mục Ẩn của Voice Answer (dòng ≈ với Synonyms, dòng ≠ với Antonyms) giờ được đặt ngay trong field đó, dưới Phần đáp án."
+      ]
+    },
+    {
       "version": "1.14.0",
       "en": [
         "Each word in Synonyms, Antonyms, Word (family) and Phrasal Verb has a small speaker on the backs: tap it to hear the word. Omnia makes a sound that does not exist yet and keeps it.",
         "A word has one sound file for all of Omnia, _omnia_tts_<word>.mp3, so the same word is not made twice.",
-        "Voice Answer's Hide also covers the ≈ / ≠ line, and can cover any field you list. Hide with them, under the fields, says what hides with each."
+        "Voice Answer's Hide also covers the ≈ / ≠ line, and can cover any field you list."
       ],
       "vi": [
         "Ở mặt sau, mỗi từ trong Synonyms, Antonyms, Word (family) và Phrasal Verb có một loa nhỏ: bấm để nghe từ đó. Âm thanh nào chưa có, Omnia tạo ra và giữ lại.",
         "Mỗi từ chỉ có một file âm thanh cho cả Omnia, _omnia_tts_<từ>.mp3, nên cùng một từ không bị tạo hai lần.",
-        "Ẩn của Voice Answer giờ ẩn cả dòng ≈ / ≠, và ẩn được mọi field bạn liệt kê. Mục Ẩn kèm, ngay dưới các field, cho biết thứ gì ẩn cùng mỗi field."
+        "Ẩn của Voice Answer giờ ẩn cả dòng ≈ / ≠, và ẩn được mọi field bạn liệt kê."
       ]
     },
     {
@@ -534,7 +543,10 @@
               },
               "answer_part": {
                 "mode": "auto"
-              }
+              },
+              "hide_with": [
+                "span.wl.wlSyn"
+              ]
             },
             {
               "field": "Antonyms",
@@ -543,17 +555,12 @@
               },
               "answer_part": {
                 "mode": "auto"
-              }
+              },
+              "hide_with": [
+                "span.wl.wlAnt"
+              ]
             }
-          ],
-          "done_hide_with": {
-            "Synonyms": [
-              "span.wl.wlSyn"
-            ],
-            "Antonyms": [
-              "span.wl.wlAnt"
-            ]
-          }
+          ]
         }
       },
       "off": [

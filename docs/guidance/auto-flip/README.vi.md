@@ -53,7 +53,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   chấm điểm: xem [Grading Status](../grading-status/README.md).
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động: chỉ
   tự qua thẻ*, hoặc bỏ chọn **Tự lật trong deck này** cho deck đó.
-- **Qua thẻ bằng giọng nói:** với **Khi trả lời đúng: qua thẻ**, **Khi trả lời sai: nói lại** hay
+- **Lượt 1 của Voice Answer:** với **Khi trả lời đúng: qua thẻ**, **Khi trả lời sai: nói lại** hay
   *“done”* của Voice Answer, Auto Flip không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng
   lại. Nếu nó qua thẻ trước khi bạn kịp nói lại, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán
   tự động: chỉ tự lật* để mặt đáp án chỉ do giọng nói của bạn quyết định.

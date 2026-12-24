@@ -8,8 +8,9 @@
    * editor, gui/shell/kit/web/item-rule.js) and an example of what it reads. Rules are checked
    * on the note type's notes (`note-type` op, `item-rule`), and what each field reads is asked
    * as the list opens and after an edit (`item-preview`). Every edit tells the form (a bubbling
-   * `change`), and its "Hide" tick (the row's `companion`) turns on the lines under the list
-   * about fields no template marks (04-template-marks). The list reads back as its tables, with whatever else they held.
+   * `change`), and its "Hide" tick (the row's `companion`) turns on what hides with each field, at
+   * the foot of its card (04-hide-with), and the lines under the list about fields that cannot be
+   * hidden (04-template-marks). The list reads back as its tables, with whatever else they held.
    */
 
   /**
@@ -33,8 +34,10 @@
     add.type = "button";
     root.appendChild(list);
     root.appendChild(add);
-    const marks = templateMarkLines(
-      {id: scope.id, noteType: scope.noteType, card: scope.card, key: field.key},
+    const named = {id: scope.id, noteType: scope.noteType, card: scope.card, key: field.key};
+    // The row's "Hide" is ticked.
+    let hides = false;
+    const marks = templateMarkLines(named,
       function () { return sources.map(function (item) { return item.table.field || ""; }); });
     root.appendChild(marks.node);
     // The preview asked last: an answer to an older one is dropped.
@@ -60,7 +63,7 @@
      */
     function source(stored, code, open) {
       const item = {table: JSON.parse(JSON.stringify(stored || {})), code: code, open: open,
-        preview: null, body: null};
+        preview: null, body: null, hideWith: null};
       const row = el("div", "omnia-isrc-item");
       const head = el("div", "omnia-isrc-head");
       const toggle = el("button", "omnia-isrc-toggle");
@@ -123,7 +126,7 @@
     }
 
     /**
-     * A card's body: its field, its two rules and its example.
+     * A card's body: its field, its two rules, what hides with it and its example.
      * @param {!Object} item
      * @param {!Element} example
      * @param {function()} summary Redraws the card's header and example.
@@ -137,6 +140,9 @@
       picker.node.addEventListener("change", function () {
         item.table.field = picker.read();
         summary();
+        // What hid with the field before is no choice for this one.
+        delete item.table.hide_with;
+        item.hideWith.refresh();
         previewSoon();
         changed();
         marks.refresh();
@@ -148,6 +154,9 @@
       box.appendChild(rule(item, "answer_part", t("Answer part", "Phần đáp án"),
         t("The first match is the answer, e.g. ^([^(:]+)",
           "Kết quả khớp đầu tiên là đáp án, ví dụ ^([^(:]+)")));
+      item.hideWith = hideWithLine(named, item.table, changed);
+      item.hideWith.turn(hides);
+      box.appendChild(item.hideWith.node);
       box.appendChild(example);
       return box;
     }
@@ -260,6 +269,10 @@
       read: function () {
         return sources.map(function (item) { return JSON.parse(JSON.stringify(item.table)); });
       },
-      companion: marks.turn,
+      companion: function (ticked) {
+        hides = ticked;
+        marks.turn(ticked);
+        sources.forEach(function (item) { if (item.hideWith) { item.hideWith.turn(ticked); } });
+      },
     };
   }

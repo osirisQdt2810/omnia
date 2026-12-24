@@ -94,16 +94,14 @@ class TestChildrenSitUnderTheirParent:
             rows = field_payloads(list(fields), {})
             index = {row["key"]: at for at, row in enumerate(rows)}
             by_key = {row["key"]: row for row in rows}
-            # A child of a row's tick box is that row's child.
-            by_key |= {r["companion"]["key"]: r for r in rows if r.get("companion")}
 
             def under(row: dict, ancestor: str, by_key: dict = by_key) -> bool:
                 seen: set[str] = set()
                 while row.get("requires") in by_key and row["key"] not in seen:
                     seen.add(row["key"])
-                    row = by_key[row["requires"]]
-                    if row["key"] == ancestor:
+                    if row["requires"] == ancestor:
                         return True
+                    row = by_key[row["requires"]]
                 return False
 
             for row in rows:
