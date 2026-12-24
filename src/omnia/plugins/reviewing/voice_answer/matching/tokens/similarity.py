@@ -6,7 +6,8 @@ first of these that applies:
 
 * **the same word**: 1.0;
 * **homophones** (English only): a pair listed in :class:`~.homophones.Homophones` ("there" /
-  "their") scores as two forms of one word (:data:`SAME_WORD`);
+  "their") scores as two forms of one word (:data:`SAME_WORD`), and so does one word spelled the
+  British and the American way ("theatre" / "theater", :class:`~.spellings.Spellings`);
 * **form** (English only): two forms of one word ("resilient", "resilience": the same stem,
   :class:`~..coverage.Stemmer`) score :data:`SAME_WORD` when the card lets word forms count
   (its "Reduce words to their stem"), and 0.0 when it does not — then only the word itself is
@@ -19,8 +20,8 @@ first of these that applies:
 It is a real score, never lifted (ADR-147): "in so" for "ensue" is 0.40 by spelling and 0.75 by
 sound, so 0.61. :data:`ACCEPT` is the default score at which a heard word counts as the
 target word; the learner may set another ("Word match", carried by ``MatchLimits.word_match``), and
-the matchers count a pair below it as nothing. Only the two rules about one word (a listed
-homophone, a word form) are raised to that threshold, so a stricter one does not undo them.
+the matchers count a pair below it as nothing. Only the rules about one word (a listed
+homophone, another spelling, a word form) are raised to that threshold, so a stricter one does not undo them.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -40,6 +41,7 @@ from omnia.plugins.reviewing.voice_answer.matching.sounds import (
     levenshtein_ratio,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens.homophones import Homophones
+from omnia.plugins.reviewing.voice_answer.matching.tokens.spellings import Spellings
 
 #: A heard word at or above this counts as the word it is compared with.
 ACCEPT = 0.8
@@ -68,7 +70,7 @@ class FuzzyPhoneticScorer(TokenScorer):
         forms: Whether another form of the word counts (the card's "Reduce words to their
             stem").
         accept: The threshold the matcher accepts a word at; :data:`SAME_WORD` is raised to it,
-            so a word form and a listed homophone stay accepted.
+            so a word form, a listed homophone and another spelling stay accepted.
         sound: How the card compares sounds, and how much they weigh.
     """
 
@@ -84,16 +86,19 @@ class FuzzyPhoneticScorer(TokenScorer):
         self._forms = forms
         self._stemmer = Stemmer()
         self._homophones = _HOMOPHONES
+        self._spellings = Spellings()
         self._same_word = max(SAME_WORD, accept)
         self._sound = sound
 
     def score_run(self, expected: Sequence[str], heard: Sequence[str]) -> float:
-        """1.0 for the same word; else a listed homophone, the form rule, or spelling
+        """1.0 for the same word; else a listed homophone or spelling, the form rule, or spelling
         and sound weighed together."""
         word, said = "".join(expected), "".join(heard)
         if word == said:
             return 1.0
-        if self._english and self._homophones.alike(word, said):
+        if self._english and (
+            self._homophones.alike(word, said) or self._spellings.same(word, said)
+        ):
             return self._same_word
         if self._english and self._stemmer.stem(word) == self._stemmer.stem(said):
             return self._same_word if self._forms else 0.0

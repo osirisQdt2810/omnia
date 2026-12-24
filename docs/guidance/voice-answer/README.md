@@ -124,8 +124,8 @@ Again.
   counts as the answer word; below it the pair scores 0. The score is how alike the two words are
   in spelling and in sound, taken together. *headstand* against *handstand* scores 0.82: not
   accepted at 0.90, accepted at 0.80. Another form of the word (**Reduce words to their stem**)
-  and common words that sound the same (*there*, *their*) always count, at 0.90 or at Word match
-  if that is higher. Both answer matchings and the spoken score use it. How it all fits together:
+  common words that sound the same (*there*, *their*) and the British or American spelling of the
+  word (*theatre*, *theater*) always count, at 0.90 or at Word match if that is higher. Both answer matchings and the spoken score use it. How it all fits together:
   [4a. Answer match](#4a-answer-match-b).
 - **Compare sounds by**, two tabs under it, for answers in English:
   - **IPA** (the default) compares the sounds a dictionary gives each word, vowels included.

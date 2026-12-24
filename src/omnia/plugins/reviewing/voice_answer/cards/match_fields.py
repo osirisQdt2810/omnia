@@ -209,12 +209,13 @@ WORD_MATCH_HELP = Help(
             "Thấp hơn mức này thì cặp từ được 0 điểm.",
         ),
         Text(
-            "The same word is 1.00. Another form of it (with Reduce words to their stem on) "
-            "and common words that sound the same (“there” / “their”) always count, at 0.90 "
-            "or this score if it is higher.",
-            "Đúng từ đó là 1,00. Dạng khác của nó (khi bật Đưa về từ gốc) và các từ thông dụng "
-            "đọc giống nhau (“there” / “their”) luôn được tính, ở 0,90 hoặc bằng mức này nếu "
-            "nó cao hơn.",
+            "The same word is 1.00. Another form of it (with Reduce words to their stem on), "
+            "its British or American spelling (“theatre” / “theater”) and common words that "
+            "sound the same (“there” / “their”) always count, at 0.90 or this score if it is "
+            "higher.",
+            "Đúng từ đó là 1,00. Dạng khác của nó (khi bật Đưa về từ gốc), cách viết Anh hay Mỹ "
+            "của nó (“theatre” / “theater”) và các từ thông dụng đọc giống nhau (“there” / "
+            "“their”) luôn được tính, ở 0,90 hoặc bằng mức này nếu nó cao hơn.",
         ),
         Text(
             "Read by the Answer match and by each key phrase's line-up: a word written a "
@@ -227,9 +228,9 @@ WORD_MATCH_HELP = Help(
 WORD_SOUND_HELP = Help(
     what=(
         Text(
-            "How the sound half of Word match is scored. IPA (the default): how many of the "
+            "How Word match scores the sound. IPA (the default): how many of the "
             "two words' sounds agree, as a dictionary says them.",
-            "Cách tính nửa phần âm của Khớp từ. IPA (mặc định): bao nhiêu âm của hai từ trùng "
+            "Cách tính điểm âm của Khớp từ. IPA (mặc định): bao nhiêu âm của hai từ trùng "
             "nhau, theo cách từ điển phiên âm chúng.",
         ),
         Text(

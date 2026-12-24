@@ -7,8 +7,7 @@ pairs with nothing. :class:`SpanScorer` scores a run of up to :data:`MAX_SPAN` c
 expected words against ONE heard word, or one expected word against a run of heard words, on
 the runs written together (spaces, hyphens and apostrophes count for nothing), with the same
 :class:`~.similarity.TokenScorer` as a single word. So a mishearing still counts across the
-join: "losterpot" for "lobster pot" scores 0.90, while "pom pon" for "pom-pom" (0.83) does
-not reach the default Word match.
+join: "losterpot" for "lobster pot" scores 0.88, while "pom pon" for "pom-pom" scores 0.73.
 
 A run is tried beside the single words, never instead of them: the alignments that use it
 (:mod:`..strategies`, :mod:`..judging.line_up`) keep the line-up that earns the most, and a

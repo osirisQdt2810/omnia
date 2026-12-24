@@ -53,7 +53,10 @@ class TestFits:
     @pytest.mark.parametrize(
         ("candidate", "heard"),
         [
-            (("ʃ", "iː", "p"), ("ʃ", "ɪ")),  # sheep: "ship" with its end lost
+            (
+                ("ʃ", "iː", "p"),
+                ("ʃ", "ɪ"),
+            ),  # sheep: "ship" with its end lost, its /ɪ/ kept
             (("s", "ɪ", "k"), ("θ", "ɛ", "k")),  # sick: "thick"
             (("b", "æ", "n"), ("p", "ɛ", "ŋ")),  # ban: "bang"
         ],
@@ -66,6 +69,16 @@ class TestFits:
             return SoundGate.similarity(("b", "ɪ", "t"), ("b", vowel, "t"))
 
         assert 1.0 > alike("iː") > alike("ɛ") > alike("ɑː") > 2 / 3
+
+    @pytest.mark.parametrize(("one", "other"), [("ɾ", "t"), ("i", "iː"), ("ɚ", "ə")])
+    def test_one_sound_written_two_ways_costs_nothing(self, one, other):
+        assert SoundGate.similarity(("b", one), ("b", other)) == 1.0
+
+    def test_butter_with_a_tap_is_butter(self):
+        assert SoundGate().fits(("b", "ʌ", "ɾ", "ɚ"), ("b", "ʊ", "t", "ə"))
+
+    def test_the_british_and_the_american_go_are_near(self):
+        assert SoundGate.similarity(("ɡ", "oʊ"), ("ɡ", "əʊ")) > 0.75
 
     def test_a_consonant_costs_a_whole_edit_however_near(self):
         crab, crap = ("k", "ɹ", "æ", "b"), ("k", "ɹ", "æ", "p")

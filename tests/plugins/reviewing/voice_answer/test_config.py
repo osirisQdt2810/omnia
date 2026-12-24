@@ -1365,6 +1365,9 @@ class TestTheMatchingSettings:
 
         scorer = FuzzyPhoneticScorer("en", sound=settings.sound_rule)
         assert scorer.score("adopt", "adapt") == pytest.approx(0.8)
+        # The form says so too: the IPA tab is picked, which shows its weight.
+        row = _rows(word_sound="newer")["word_sound"]
+        assert (row["value"], row["choices"]) == ("ipa", ["ipa", "metaphone"])
 
     def test_every_matching_setting_explains_itself_with_an_example(self):
         rows = _rows()

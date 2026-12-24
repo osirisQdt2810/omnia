@@ -1,7 +1,7 @@
 """English words that sound the same but are spelled differently (pure).
 
 Averaged with their spelling, short words that sound exactly alike ("site" / "sight": 0.40 and
-1.0, 0.70) stay under Word match, yet a speech model picks between them by context alone. So the
+1.0, 0.76) stay under Word match, yet a speech model picks between them by context alone. So the
 common short groups are listed: :class:`Homophones` says whether two words are one of them, and
 the scorer gives such a pair the score of two forms of one word.
 

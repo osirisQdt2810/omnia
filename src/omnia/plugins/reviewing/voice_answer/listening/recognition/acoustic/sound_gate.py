@@ -9,9 +9,10 @@ weighed by the ratio only when those are close:
 
 * their **edit similarity** (1 − the phoneme edit distance over the longer sequence) is at least
   :data:`MIN_SIMILARITY`. A vowel heard as another vowel costs 0.4 to 0.9 of an edit, the nearer
-  the two the less (:class:`~omnia.core.intelligence.speech.pronunciation.phonemes.PhoneFeatures`),
+  the two the less (:meth:`~omnia.core.intelligence.speech.pronunciation.phonemes.PhoneFeatures.swap`),
   since accents and the model itself move vowels: "ensue" heard as /ɪ n s iː/ is still "ensue". A
-  consonant costs a whole edit, however near: *crab* and *crap* differ by that alone;
+  consonant costs a whole edit, however near: *crab* and *crap* differ by that alone. One sound
+  written two ways (ɾ and t, i and iː) costs nothing;
 * their **lengths** are within :data:`MAX_LENGTH_GAP` of the candidate's.
 
 The gate only says what is possible: "in so" /ɪ n s oʊ/ is near enough to /ɛ n s uː/ to be
@@ -33,15 +34,12 @@ from omnia.core.intelligence.speech.pronunciation.phonemes import (
     PhoneFeatures,
     PhonemeInventory,
 )
+from omnia.core.intelligence.speech.pronunciation.phonemes.features import SWAP_NEAR
 
 #: The least phoneme edit similarity between what was heard and a candidate.
 MIN_SIMILARITY = 0.6
 #: How far the heard phonemes' count may be from a candidate's, as a share of the candidate's.
 MAX_LENGTH_GAP = 0.4
-#: What a vowel heard as another costs, in edits: the first plus the second times how far apart
-#: they are (0..1), as :class:`~omnia.core.intelligence.speech.pronunciation.phonemes.PhonemeAligner`
-#: weighs a swap.
-VOWEL_NEAR, VOWEL_SPREAD = 0.4, 0.5
 _FEATURES = PhoneFeatures()
 _INVENTORY = PhonemeInventory()
 
@@ -106,10 +104,10 @@ class SoundGate:
 @lru_cache(maxsize=4096)
 def _swap(a: str, b: str) -> float:
     """What hearing ``b`` for ``a`` costs, in edits."""
-    if a == b:
+    left, right = (_INVENTORY.keys(symbol) or (symbol,) for symbol in (a, b))
+    if left == right:  # one sound written two ways: ɾ / t, i / iː
         return 0.0
-    # By broad symbol; one that is two sounds ("ɑːɹ") by its first, the vowel.
-    first, second = ((_INVENTORY.keys(symbol) or (symbol,))[0] for symbol in (a, b))
-    if not (_FEATURES.is_vowel(first) and _FEATURES.is_vowel(second)):
+    # A symbol that is two sounds ("ɑːɹ") by its first, the vowel.
+    if not (_FEATURES.is_vowel(left[0]) and _FEATURES.is_vowel(right[0])):
         return 1.0
-    return VOWEL_NEAR + VOWEL_SPREAD * _FEATURES.distance(first, second)
+    return max(_FEATURES.swap(left[0], right[0]), SWAP_NEAR)

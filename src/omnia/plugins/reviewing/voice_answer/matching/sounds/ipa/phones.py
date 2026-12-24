@@ -25,9 +25,9 @@ from omnia.plugins.reviewing.voice_answer.matching.sounds.likeness import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.sounds.registry import register_sound
 
-#: The most ways of saying one run that are tried: a whole transcript ranked against an item
-#: would have thousands.
-MAX_READINGS = 32
+#: The most ways of saying one run that are tried, and the longest run they are: a whole
+#: transcript ranked against an item has thousands, and one says as much.
+MAX_READINGS, MAX_VARIED = 32, 3
 #: One dictionary for every scorer (it never changes, and is unpacked at the first lookup).
 _DICTIONARY = PronouncingDictionary()
 
@@ -60,4 +60,5 @@ class IpaLikeness(SoundLikeness):
 def _readings(words: tuple[str, ...]) -> tuple[str, ...]:
     """Each way ``words`` are said together (none: a word is not in the dictionary)."""
     said = (_DICTIONARY.pronunciations(word) for word in words)
-    return tuple(map("".join, islice(product(*said), MAX_READINGS)))
+    most = MAX_READINGS if len(words) <= MAX_VARIED else 1
+    return tuple(map("".join, islice(product(*said), most)))

@@ -29,6 +29,7 @@ _VOWELS = {
     "ɔ": (2, 2, 1, 0),
     "ɔɪ": (2, 2, 1, 1),
     "oʊ": (1, 2, 1, 1),
+    "əʊ": (1, 1.5, 1, 1),
     "o": (1, 2, 1, 0),
     "oː": (1, 2, 1, 1),
     "ʊ": (0.5, 1.7, 1, 0),
@@ -73,6 +74,11 @@ _CONSONANTS = {
 }
 
 
+#: What a swap within one class costs, in edits (a sound missing or extra is 1): the first, plus
+#: the second times how far apart the two are.
+SWAP_NEAR, SWAP_SPREAD = 0.4, 0.5
+
+
 class PhoneFeatures:
     """Distances between broad IPA sounds (:class:`~.inventory.PhonemeInventory`'s keys)."""
 
@@ -107,3 +113,8 @@ class PhoneFeatures:
                 1.0, (abs(pa - pb) / 6 + (ma != mb) * 0.6 + (va != vb) * 0.3) / 1.4
             )
         return 1.0
+
+    def swap(self, a: str, b: str) -> float:
+        """What hearing ``b`` for ``a``, two vowels or two consonants, costs in edits: 0 for the
+        same sound, else 0.4 to 0.9, the nearer the cheaper."""
+        return 0.0 if a == b else SWAP_NEAR + SWAP_SPREAD * self.distance(a, b)

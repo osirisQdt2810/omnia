@@ -121,8 +121,8 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 - **Khớp từ (chữ viết + âm)** (0,90, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
   đáp án; thấp hơn thì cặp từ được 0. Điểm là độ giống nhau của hai từ về chữ viết và về âm, tính
   chung. *headstand* so với *handstand* được 0,82: không được chấp nhận ở 0,90, được chấp nhận ở
-  0,80. Dạng khác của từ (**Đưa về từ gốc**) và các từ thông dụng đọc giống nhau (*there*, *their*)
-  luôn được tính, ở 0,90 hoặc bằng mức Khớp từ nếu mức đó cao hơn. Cả hai cách so đáp án và điểm
+  0,80. Dạng khác của từ (**Đưa về từ gốc**), các từ thông dụng đọc giống nhau (*there*, *their*)
+  và cách viết Anh hay Mỹ của cùng một từ (*theatre*, *theater*) luôn được tính, ở 0,90 hoặc bằng mức Khớp từ nếu mức đó cao hơn. Cả hai cách so đáp án và điểm
   câu trả lời nói đều dùng nó. Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
 - **So âm theo**, hai tab ngay bên dưới, cho đáp án tiếng Anh:
   - **IPA** (mặc định) so các âm mà từ điển ghi cho mỗi từ, kể cả nguyên âm. **Tỉ lệ điểm âm**

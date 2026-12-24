@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.reviewing.voice_answer.matching.sounds import IpaLikeness
+from omnia.plugins.reviewing.voice_answer.matching.sounds.ipa.phones import _readings
 
 
 def _alike(expected: str, heard: str) -> float | None:
@@ -39,5 +40,8 @@ class TestIpaLikeness:
         assert _alike(expected, heard) is None
 
     def test_a_whole_transcript_does_not_try_every_reading(self):
-        # Two or more readings a word: thousands of millions together.
-        assert _alike("ban", " ".join(["a the of read lead to and"] * 8)) is not None
+        # Two or more readings a word, millions together: a long run is read one way.
+        said = tuple(["a", "the", "of", "read", "lead", "to", "and"] * 8)
+
+        assert len(_readings(said)) == 1
+        assert len(_readings(("read", "lead"))) == 4

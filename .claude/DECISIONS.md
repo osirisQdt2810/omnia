@@ -6434,17 +6434,17 @@ Voice Answer accepted "in so" for *ensue* at any Word match. Two words sharing a
 - **IPA comes from a dictionary, not from a model.** The CMU Pronouncing Dictionary (BSD 2-Clause), in broad IPA with one character per sound and no stress, ships packed in `core/intelligence/speech/pronunciation/dictionary/` (0.76 MB, 2.3 MB in memory). It is unpacked at the first lookup (about 3 ms) and searched by halves; `python -m scripts.dev.pronunciations` packs it.
 - **A run of words is its words' sounds one after the other**, so "in so" is looked up as *in* and *so*. Of several pronunciations, the pair most alike counts.
 - **A pair with a word the dictionary does not list** is scored by Double Metaphone, half and half. A language other than English compares spelling only.
-- **Two rules about one word are still raised to the threshold:** a word form (when forms count) and a listed homophone. They say "the same word", not "a close one".
+- **Three rules about one word are still raised to the threshold:** a word form (when forms count), a listed homophone, and one word's British and American spellings (`matching/tokens/spellings.py`: patterns where they are safe, lists where a pattern would also join *timbre* / *timber*; checked over every word of the dictionary). They say "the same word", not "a close one".
 - The settings kit draws a `segmented` choice with `choice_help` as tabs, the picked one's line under them.
-- **The Acoustic check by sounds compares near vowels as near.** Its `SoundGate` counted any vowel change as a whole edit, a quarter of a four-sound word, so a British *ensue* /ɪ n s iː/ was refused before its 91% ratio was read. A vowel for a vowel now costs 0.4 to 0.9 of an edit by `PhoneFeatures`; a consonant still costs 1. When the gate refuses, the panel shows both sides' sounds instead of "0%", and the log keeps the ratio, the similarity and both strings.
+- **The Acoustic check by sounds compares near vowels as near.** Its `SoundGate` counted any vowel change as a whole edit, a quarter of a four-sound word, so a British *ensue* /ɪ n s iː/ was refused before its 91% ratio was read. A vowel for a vowel now costs 0.4 to 0.9 of an edit (`PhoneFeatures.swap`, which `PhonemeAligner` uses too); a consonant still costs 1, and one sound written two ways (ɾ / t, i / iː) nothing. When the gate refuses, the panel shows both sides' sounds instead of "0%", and the log keeps the ratio, the similarity and both strings.
 
 ### Consequences
 - (+) A stricter Word match is stricter for every pair, and the number shown can be worked out by hand.
 - (−) Words that sound alike but are spelled further apart now fail at 0.90 unless they are listed homophones or the Acoustic check accepts them.
 - (−) Double Metaphone has no vowels and one code for some voiced and unvoiced pairs: *bounce* for *pounce* scores 0.92 with it.
 - (−) The package grows by 0.76 MB, and the dictionary is American English.
-- (+) On 384 synthetic takes (24 minimal pairs, 8 voices, ratio 85%), the gate's change takes right answers refused from 178 to 147 and wrong ones accepted from 43 to 54; against 15 unrelated words per take, 10 wrong of 2880, from 9.
-- (−) Those 11 are minimal pairs whose sounds the model itself blurred (*the effect* for *defect*): the ratio, not the gate, has to tell them apart.
+- (+) On 384 synthetic takes (24 minimal pairs, 8 voices, ratio 85%), the gate's change takes right answers refused from 178 to 138 and wrong ones accepted from 43 to 59; against 15 unrelated words per take, 11 wrong of 2880, from 9.
+- (−) Those 16 are minimal pairs whose sounds the model itself blurred (*the effect* for *defect*, "ship" heard /ʃ i/ for *sheep*): the ratio, not the gate, has to tell them apart.
 - (−) A phrase's near miss (a try cut off, "sa" for "sat") is still told by spelling alone too, since a fragment has no sound to look up.
 
 ### Alternatives considered

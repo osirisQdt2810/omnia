@@ -23,3 +23,9 @@ def test_near_sounds_are_nearer():
     assert FEATURES.distance("θ", "t") < FEATURES.distance("θ", "m")  # thought/taught
     assert FEATURES.distance("s", "z") < FEATURES.distance("s", "k")  # voicing only
     assert 0 < FEATURES.distance("ɜː", "oʊ") < 1
+
+
+def test_a_swap_costs_less_than_an_edit_the_nearer_the_less():
+    assert FEATURES.swap("ɪ", "ɪ") == 0.0
+    assert 0.4 < FEATURES.swap("əʊ", "oʊ") < FEATURES.swap("iː", "ɑː") <= 0.9
+    assert 0.4 < FEATURES.swap("s", "z") < FEATURES.swap("s", "m") <= 0.9
