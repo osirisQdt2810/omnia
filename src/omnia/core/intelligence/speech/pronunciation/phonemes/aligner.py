@@ -27,9 +27,8 @@ from omnia.core.intelligence.speech.pronunciation.phonemes.inventory import Phon
 #: The longest list lined up on each side, in sounds (about a paragraph spoken).
 MAX_PHONES = 600
 #: Edit costs in whole numbers: a sound missing or extra costs 10; a swap 4 to 9 within one
-#: class, the nearer the cheaper; a swap across classes 21, more than a miss plus an extra.
+#: class (:meth:`~.features.PhoneFeatures.swap`); a swap across classes 21, more than a miss plus an extra.
 _INDEL = 10
-_SUB_NEAR, _SUB_SPREAD = 4, 5
 _ACROSS = 2 * _INDEL + 1
 
 
@@ -115,7 +114,5 @@ class PhonemeAligner:
             elif self._features.is_vowel(a) != self._features.is_vowel(b):
                 known[(a, b)] = _ACROSS
             else:
-                known[(a, b)] = _SUB_NEAR + round(
-                    self._features.distance(a, b) * _SUB_SPREAD
-                )
+                known[(a, b)] = round(_INDEL * self._features.swap(a, b))
         return known[(a, b)]

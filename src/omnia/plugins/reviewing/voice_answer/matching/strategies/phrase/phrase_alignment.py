@@ -56,6 +56,7 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     SpanScorer,
     TokenScorer,
+    levenshtein_ratio,
 )
 
 #: What a transcript word skipped inside the alignment costs (a pair earns up to 1.0).
@@ -216,8 +217,7 @@ class PhraseAlignment(TargetMatcher):
         if len(rest) > len(target) - opened:
             return False
         return all(
-            self._scorer.score(target[opened + i], word) >= NEAR_MISS
-            for i, word in enumerate(rest)
+            self._near_miss(target[opened + i], word) for i, word in enumerate(rest)
         )
 
     def _opens(
@@ -250,11 +250,21 @@ class PhraseAlignment(TargetMatcher):
             following = target[after.target]
             earlier = target[: after.target]
             for word in heard[before.heard_end : after.heard]:
-                if self._scorer.score(following, word) >= NEAR_MISS or any(
+                if self._near_miss(following, word) or any(
                     self._scorer.score(said, word) >= accept for said in earlier
                 ):
                     return True
         return False
+
+    def _near_miss(self, target: str, word: str) -> bool:
+        """Whether ``word`` is a try at ``target`` gone wrong: close by its score, or by its
+        spelling alone (a word cut off, "sa" for "sat", has no sound of its own to compare). A
+        pair scored 0 is another form of a word whose forms do not count: never a try.
+        """
+        score = self._scorer.score(target, word)
+        return score >= NEAR_MISS or (
+            score > 0 and levenshtein_ratio(target, word) >= NEAR_MISS
+        )
 
     @staticmethod
     def _cued(cues: tuple[int, ...], heard: tuple[str, ...], start: int) -> bool:

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
+import pytest
+
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.hearing import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import Transcript
@@ -166,6 +170,78 @@ class TestBySounds:
         )
 
         assert hearing.transcript.text == "So, so." and hearing.acceptance is None
+
+    #: "In so." for "ensue", as the phoneme model scored real takes of both.
+    ENSUE: ClassVar = {"In so.": ("ɪ", "n", "s", "oʊ"), "Ensue.": ("ɛ", "n", "s", "uː")}
+
+    def test_an_accents_vowels_do_not_cost_the_answer(self):
+        # A British "ensue", heard /ɪ n s iː/ and 91% as likely: two vowels off, still it.
+        hearing = self._hear(
+            {"In so.": -1.7033, "Ensue.": -1.798},
+            expected="ensue",
+            said="In so.",
+            heard=("ɪ", "n", "s", "iː"),
+            phonemes=self.ENSUE,
+        )
+
+        assert hearing.transcript.text == "Ensue."
+
+    def test_the_ratio_still_turns_the_other_word_down(self):
+        # "in so" said: near enough to be weighed, 19% as likely.
+        hearing = self._hear(
+            {"In so.": -0.84, "Ensue.": -2.5},
+            expected="ensue",
+            said="In so.",
+            heard=("ɪ", "n", "s", "oʊ"),
+            phonemes=self.ENSUE,
+        )
+
+        assert hearing.transcript.text == "In so."
+        assert "fit the answer only 19%" in hearing.note
+
+    def test_a_refusal_by_the_sounds_says_so_and_no_percentage(self, caplog):
+        with caplog.at_level("INFO"):
+            hearing = self._hear(
+                {"So, so.": -1.10, "Swipe.": -1.05},
+                expected="swipe",
+                said="So, so.",
+                heard=("s", "oʊ", "s", "oʊ"),
+                phonemes={"Swipe.": ("s", "w", "aɪ", "p")},
+            )
+
+        assert hearing.note == (
+            "Heard: “So, so.” → Acoustic check: kept “So, so.” Reason: your sounds "
+            "/s oʊ s oʊ/ are too far from the answer's /s w aɪ p/."
+        )
+        assert hearing.note.vi == (
+            "Nghe được: “So, so.” → Kiểm tra âm học: giữ “So, so.” Lý do: âm của bạn "
+            "/s oʊ s oʊ/ quá xa so với âm của đáp án /s w aɪ p/."
+        )
+        (line,) = [r.getMessage() for r in caplog.records if "by sounds" in r.msg]
+        assert "'So, so.' is kept over 'Swipe.': its sounds are too far" in line
+        assert "ratio 105% (85% needed), sounds 0.25 alike (0.60 needed)" in line
+        assert "heard /s oʊ s oʊ/, the answer /s w aɪ p/" in line
+
+    def test_a_refusal_by_the_ratio_is_logged_with_its_numbers(self, caplog):
+        with caplog.at_level("INFO"):
+            self._hear({"Pounds.": -0.28, "Pounce.": -1.08})
+
+        (line,) = [r.getMessage() for r in caplog.records if "by sounds" in r.msg]
+        assert "'Pounds.' is kept over 'Pounce.': too unlikely; ratio 45%" in line
+
+    @pytest.mark.parametrize(
+        ("heard", "phonemes"),
+        [((), {}), (("p", "aʊ", "n", "s"), {"Pounce.": ()})],
+        ids=["nothing heard", "the answer unread"],
+    )
+    def test_sounds_that_could_not_be_read_are_not_called_far(self, heard, phonemes):
+        sounds = {"Pounds.": ("p", "aʊ", "n", "d", "z"), **phonemes}
+        hearing = self._hear(
+            {"Pounds.": -2.02, "Pounce.": -0.81}, heard=heard, phonemes=sounds
+        )
+
+        assert hearing.transcript.text == "Pounds."
+        assert "could not read your sounds or the answer's" in hearing.note
 
     def test_a_slip_of_the_speech_model_is_still_corrected(self):
         # "pounce" said right, written "Pounds.": the sounds heard are the answer's.

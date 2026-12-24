@@ -48,7 +48,7 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., choice_unavailable=<callable>)`` -> ``{value: why}`` of the options that cannot be
   picked here now, read when the form is drawn and shown greyed with that line,
 * ``Field(..., segmented=True)`` on a choice of more than three -> one segmented control all the
-  same (an ordered scale), not a dropdown,
+  same (an ordered scale), not a dropdown; with ``choice_help``, tabs with the picked one's line,
 * ``Field(..., action_label=Text(...))`` -> a button under the control that asks the feature's
   ``field_action`` with the value on screen (a microphone's level check),
 * ``Field(..., shared_note=Text(...))`` -> what a row under a note type's own switch says on the

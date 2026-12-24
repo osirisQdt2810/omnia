@@ -21,6 +21,8 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
     OverlapLine,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import SoundRule
+from omnia.plugins.reviewing.voice_answer.matching.tokens import FuzzyPhoneticScorer
 
 
 def _rows(*, for_scope: bool = False, **values: object) -> dict[str, dict]:
@@ -171,6 +173,8 @@ class TestTheForm:
         assert of("Grading") == ["grade_from_coverage"]
         assert of("Answer match") == [
             "word_match",
+            "word_sound",
+            "word_sound_share",
             "match_strategy",
             "match_coverage",
             "max_attempts",
@@ -392,6 +396,7 @@ class TestTheForm:
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
             "voice_strictness": ("noise_handling", "robust"),
+            "word_sound_share": ("word_sound", "ipa"),
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
             "done_items": ("done_enabled", ""),
@@ -1307,14 +1312,62 @@ class TestTheMatchingSettings:
         assert keys.index("word_match") < keys.index("phrase_threshold")
         assert "Answer match and by each key phrase's line-up" in row["info"]
         assert "Used for: verdict and grade." in row["info"]
-        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.90" in row["info"]
+        assert "“pounds” for “pounce”" in row["info"] and "0.90" in row["info"]
 
-    def test_the_word_match_example_is_what_the_scorer_says(self):
-        from omnia.plugins.reviewing.voice_answer.matching.tokens import (
-            FuzzyPhoneticScorer,
+    def test_the_examples_are_what_the_scorer_says(self):
+        def score(expected: str, heard: str, **rule) -> str:
+            scorer = FuzzyPhoneticScorer("en", sound=SoundRule(**rule))
+            return f"{scorer.score(expected, heard):.2f}"
+
+        rows = _rows()
+        assert score("pounce", "pounds") == "0.72"
+        assert "spelling 0.67, sound 0.75, so 0.72" in rows["word_match"]["info"]
+        assert score("adopt", "adapt") == "0.80"
+        assert score("adopt", "adapt", algorithm="metaphone") == "0.90"
+        assert "0.80, so 0.80" in rows["word_sound"]["info"]
+        assert score("cereal", "serial") == "0.87"
+        assert score("cereal", "serial", ipa_share=0.5) == "0.83"
+        assert "0.4 × 0.67 = 0.87; at 50%: 0.83" in rows["word_sound_share"]["info"]
+
+    def test_sounds_are_compared_on_two_tabs_ipa_first(self):
+        rows = _rows()
+        row = rows["word_sound"]
+
+        assert (row["control"], row["tabs"], row["value"]) == ("segmented", True, "ipa")
+        assert row["choices"] == ["ipa", "metaphone"]
+        assert row["choiceLabels"] == ["IPA", "Double Metaphone"]
+        assert all(row["choiceHelp"])
+        # The threshold belongs to neither tab: it shows with both.
+        assert "requires" not in rows["word_match"]
+        i18n.set_language("vi")
+        assert _rows()["word_sound"]["choiceHelp"] != row["choiceHelp"]
+
+    def test_the_weight_of_sound_is_in_the_ipa_tab_only(self):
+        row = _rows()["word_sound_share"]
+
+        assert (row["requires"], row["requiresValue"]) == ("word_sound", "ipa")
+        assert (row["label"], row["value"], row["format"]) == (
+            "Weight of sound",
+            0.6,
+            "percent",
         )
 
-        assert round(FuzzyPhoneticScorer("en").score("hacksaw", "hackstar"), 2) == 0.75
+    def test_a_note_type_may_compare_sounds_its_own_way(self):
+        fields = VoiceAnswerSettings.__fields__
+
+        for key in ("word_match", "word_sound", "word_sound_share"):
+            assert fields[key].field_info.extra["per_note_type"] is True
+        settings = VoiceAnswerSettings(word_sound="metaphone", word_sound_share=0.3)
+        assert settings.sound_rule == SoundRule("metaphone", 0.3)
+
+    def test_a_way_from_a_newer_build_compares_as_ipa(self):
+        settings = VoiceAnswerSettings(word_sound="newer")
+
+        scorer = FuzzyPhoneticScorer("en", sound=settings.sound_rule)
+        assert scorer.score("adopt", "adapt") == pytest.approx(0.8)
+        # The form says so too: the IPA tab is picked, which shows its weight.
+        row = _rows(word_sound="newer")["word_sound"]
+        assert (row["value"], row["choices"]) == ("ipa", ["ipa", "metaphone"])
 
     def test_every_matching_setting_explains_itself_with_an_example(self):
         rows = _rows()
@@ -1324,6 +1377,8 @@ class TestTheMatchingSettings:
             "match_coverage",
             "extra_token_cap",
             "word_match",
+            "word_sound",
+            "word_sound_share",
             "self_correction_penalty",
             "penalty_per_try",
         )

@@ -47,6 +47,7 @@ from omnia.plugins.reviewing.voice_answer.listening.candidate_sources import (
     fold,
     put_in,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 from omnia.plugins.reviewing.voice_answer.matching.tokens import FuzzyPhoneticScorer
 
 #: Above this many words an answer (or a transcript) is long: its phrases are scored too.
@@ -79,6 +80,7 @@ class AcousticCandidates:
         answers: The accepted answers.
         key_phrases: The card's key phrases.
         language: The answer's language (how alike words sound is weighed in English only).
+        sound_rule: How the card compares two words' sounds.
     """
 
     def __init__(
@@ -88,13 +90,14 @@ class AcousticCandidates:
         key_phrases: Sequence[str] = (),
         *,
         language: str = "",
+        sound_rule: SoundRule = DEFAULT_RULE,
     ) -> None:
         self._take = HeardTake(heard)
         self.heard = self._take.text
         #: Whether the answer (or what was heard) is long: its phrases are scored too.
         self.long = self._long(answers)
         items = [Candidate(self.heard)]
-        for source in self._sources(answers, key_phrases, language):
+        for source in self._sources(answers, key_phrases, language, sound_rule):
             items += source.offer(self._take)
         self._items = items[:MAX_CANDIDATES]
 
@@ -149,7 +152,11 @@ class AcousticCandidates:
         )
 
     def _sources(
-        self, answers: Sequence[str], key_phrases: Sequence[str], language: str
+        self,
+        answers: Sequence[str],
+        key_phrases: Sequence[str],
+        language: str,
+        sound_rule: SoundRule,
     ) -> list[CandidateSource]:
         """The whole answers; on a long answer its key phrases, or, with none, its aligned
         stretches."""
@@ -160,7 +167,8 @@ class AcousticCandidates:
         if phrases:
             sources.append(KeyPhraseSource(phrases))
         else:
-            sources.append(AlignedStretchSource(answers, FuzzyPhoneticScorer(language)))
+            scorer = FuzzyPhoneticScorer(language, sound=sound_rule)
+            sources.append(AlignedStretchSource(answers, scorer))
         return sources
 
     def _phrase_verdict(

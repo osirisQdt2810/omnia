@@ -123,6 +123,8 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "verdict_when_correct",
             "voice_strictness",
             "word_match",
+            "word_sound",
+            "word_sound_share",
         }
     ),
 }

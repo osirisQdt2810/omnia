@@ -384,6 +384,10 @@ class ConfigField:
         segmented: For a choice of more than three: drawn as one segmented control anyway (an
             ordered scale read left to right, Voice Answer's Bias recognition), each option
             greyed with its reason when it cannot be picked. ``False``: a dropdown past three.
+            With :attr:`choice_help`, of any length: tabs rather than cards, the picked one's
+            line under them (Voice Answer's two ways of comparing sounds), and the rows only
+            one of them has name it in :attr:`requires`. A stored value that is none of them (a
+            newer build's) shows the default's tab: the feature must read it so too.
         action_label: A button drawn under the control (a ``Text`` pair, "Check level…"):
             pressing it asks the feature's :meth:`~omnia.core.plugin.Component.field_action`
             with the value on screen (Voice Answer's microphone check). ``""``: none.

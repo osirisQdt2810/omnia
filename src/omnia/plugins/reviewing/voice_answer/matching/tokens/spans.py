@@ -7,8 +7,7 @@ pairs with nothing. :class:`SpanScorer` scores a run of up to :data:`MAX_SPAN` c
 expected words against ONE heard word, or one expected word against a run of heard words, on
 the runs written together (spaces, hyphens and apostrophes count for nothing), with the same
 :class:`~.similarity.TokenScorer` as a single word. So a mishearing still counts across the
-join: "losterpot" for "lobster pot" scores 0.90, while "pom pon" for "pom-pom" (0.83) does
-not reach the default Word match.
+join: "losterpot" for "lobster pot" scores 0.88, while "pom pon" for "pom-pom" scores 0.73.
 
 A run is tried beside the single words, never instead of them: the alignments that use it
 (:mod:`..strategies`, :mod:`..judging.line_up`) keep the line-up that earns the most, and a
@@ -21,13 +20,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from omnia.plugins.reviewing.voice_answer.matching.tokens.similarity import (
-    MIN_SPELLING,
-    TokenScorer,
-)
+from omnia.plugins.reviewing.voice_answer.matching.tokens.similarity import TokenScorer
 
 #: The most words one side of a joined pair may hold ("ice cream cone" for "icecreamcone").
 MAX_SPAN = 3
+#: Under this share of the other side's letters, one side is not the other written together.
+MIN_LENGTH_SHARE = 0.4
 
 
 class SpanScorer:
@@ -55,7 +53,7 @@ class SpanScorer:
 
         * it holds a number: "2 5" is two numbers, never 25 (the cleaner already writes
           "twenty five" as "25");
-        * the lengths are too far apart for even the spelling to come close;
+        * its length is too far from the other side's (:data:`MIN_LENGTH_SHARE`);
         * one of its words alone is at least as close to the other side: "customer" said for
           "customer on" is that word with "on" left out, not the two written together.
         """
@@ -65,12 +63,12 @@ class SpanScorer:
             return 0.0
         joined, said = "".join(expected), "".join(heard)
         shorter, longer = sorted((len(joined), len(said)))
-        if not shorter or shorter < MIN_SPELLING * longer:
+        if not shorter or shorter < MIN_LENGTH_SHARE * longer:
             return 0.0
-        together = self._scorer.score(joined, said)
+        together = self._scorer.score_run(expected, heard)
         alone = (
-            [self._scorer.score(word, said) for word in expected]
+            [self._scorer.score_run((word,), heard) for word in expected]
             if len(heard) == 1
-            else [self._scorer.score(joined, word) for word in heard]
+            else [self._scorer.score_run(expected, (word,)) for word in heard]
         )
         return together if together > max(alone) else 0.0

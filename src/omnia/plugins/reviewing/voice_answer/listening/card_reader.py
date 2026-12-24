@@ -42,6 +42,7 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+from omnia.plugins.reviewing.voice_answer.matching.sounds import SoundRule
 
 if TYPE_CHECKING:
     from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -167,6 +168,10 @@ class CardReader:
         phoneme model)."""
         return str(self.settings(card).scoring_method)
 
+    def sound_rule(self, card: Any) -> SoundRule:
+        """How ``card`` compares two words' sounds (under Answer match)."""
+        return self.settings(card).sound_rule
+
     def speech_pin(self, card: Any) -> dict[str, str]:
         """The speech model ``card`` is heard with, as the provider hub's pin: its note type's
         or card's own (``{provider, model, mode}``), else ``{}`` (Voice Answer's own choice).
@@ -239,6 +244,7 @@ class CardReader:
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),
                 by_sounds=settings.by_sounds,
+                sound_rule=settings.sound_rule,
             )
             lead_ins = LeadInFields(settings.lead_in_fields).texts(
                 view.fields, sentence=read.sentence

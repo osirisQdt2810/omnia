@@ -36,6 +36,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import AcousticC
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.judging import CORRECT
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     DisfluencyCleaner,
     FuzzyPhoneticScorer,
@@ -76,6 +77,7 @@ class ItemMatch:
         language: The items' own language.
         stem: Whether another form of a word counts (the card's "Reduce words to their stem").
         word_match: The card's Word match, which the alike score is built for.
+        sound_rule: How the card compares two words' sounds.
         acoustic: The card's Acoustic check on one item (None: Bias recognition is not at
             Acoustic check).
     """
@@ -88,6 +90,7 @@ class ItemMatch:
         *,
         stem: bool = True,
         word_match: float = 0.9,
+        sound_rule: SoundRule = DEFAULT_RULE,
         acoustic: Callable[[str], Optional[AcousticCheck]] = lambda _item: None,
     ) -> None:
         self._items = tuple(items)
@@ -95,7 +98,9 @@ class ItemMatch:
         self._language = language
         self._stem = stem
         self._cleaner = DisfluencyCleaner(language)
-        self._scorer = FuzzyPhoneticScorer(language, forms=stem, accept=word_match)
+        self._scorer = FuzzyPhoneticScorer(
+            language, forms=stem, accept=word_match, sound=sound_rule
+        )
         self._acoustic = acoustic
 
     def candidate(self, text: str) -> Optional[ItemFit]:
@@ -129,12 +134,11 @@ class ItemMatch:
         return hearing.transcript
 
     def _fit(self, text: str, item: str) -> ItemFit:
-        alike = self._scorer.score(self._words(item), self._words(text))
+        alike = self._scorer.score_run(
+            self._cleaner.words(item), self._cleaner.words(text)
+        )
         answer = ModelAnswer(item, stem=self._stem)
         judgement = self._checker.judge(text, answer, self._language)
         return ItemFit(
             item, judgement.verdict == CORRECT, judgement.correctness or 0.0, alike
         )
-
-    def _words(self, text: str) -> str:
-        return " ".join(self._cleaner.words(text))

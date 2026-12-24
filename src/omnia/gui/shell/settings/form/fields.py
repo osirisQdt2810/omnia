@@ -84,6 +84,10 @@ def field_payload(
     """
     control = control_for(field)
     current = getattr(value, "value", value)
+    tabs = bool(field.segmented and field.choice_help)
+    if tabs and str(current) not in map(str, field.choices):
+        # A tab says how the feature acts, and one it does not know acts as the default does.
+        current = field.default
     payload: dict[str, Any] = {
         "key": field.key,
         "label": tr(field.label),
@@ -122,6 +126,8 @@ def field_payload(
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
         if field.choice_help:
             payload["choiceHelp"] = _choice_help(field, payload["choices"])
+            if tabs:
+                payload["tabs"] = True
         if field.choice_unavailable:
             why = field.choice_unavailable
             payload["choiceUnavailable"] = [

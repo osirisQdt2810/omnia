@@ -47,8 +47,8 @@ class TestDisfluencies:
             ),
             # Fillers and a stutter inside a sentence.
             ("Uh the the cat, um, sat on the mat", "The cat sat on the mat.", FLUENT),
-            # An ASR near-miss, by sound.
-            ("We recieve it", "We receive it", FLUENT),
+            # An ASR near-miss, by spelling and sound.
+            ("We acommodate it", "We accommodate it", FLUENT),
             # Over-long spraying.
             ("cat dog bird fish resilient", "resilient", AMBIGUOUS),
             ("Nothing to do with it", "resilient", FAIL),

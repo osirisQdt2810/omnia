@@ -6419,3 +6419,37 @@ The Assistant answered only from Omnia's guides, its code and the learner's coll
 - Letting the audit keep any uncited paragraph: rejected, since an invented Omnia setting would then pass.
 - Holding Auto Flip and Voice Answer through the services they publish: rejected, since each has another shape (Auto Flip's question hold has no release and is one flag shared with Memory Stages), and every new listener would need its own call.
 - A label over each own paragraph, as `[ANKI]` has: rejected, since it breaks on lists and tables.
+
+## ADR-147: Word match is a real score: spelling and sound weighed together, the sound by IPA or by Double Metaphone
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+Voice Answer accepted "in so" for *ensue* at any Word match. Two words sharing a Double Metaphone code had their score lifted to the learner's own threshold, and the better of spelling and sound was taken, so a sound-alike passed whatever the threshold.
+
+### Decision
+- **The sound is a likeness, 0 to 1, never lifted.** `matching/sounds/` holds the interface `SoundLikeness` and one subpackage per algorithm: `ipa` (the default), 1 − changed sounds ÷ the longer side's sounds; `metaphone`, the same on the two Double Metaphone codes.
+- **A pair's score is `share × sound + (1 − share) × spelling`**, below Word match 0. The share of sound is a setting for IPA (`word_sound_share`, 60%) and half for Double Metaphone. `SoundRule` carries both settings to every place that scores words.
+- **IPA comes from a dictionary, not from a model.** The CMU Pronouncing Dictionary (BSD 2-Clause), in broad IPA with one character per sound and no stress, ships packed in `core/intelligence/speech/pronunciation/dictionary/` (0.76 MB, 2.3 MB in memory). It is unpacked at the first lookup (about 3 ms) and searched by halves; `python -m scripts.dev.pronunciations` packs it.
+- **A run of words is its words' sounds one after the other**, so "in so" is looked up as *in* and *so*. Of several pronunciations, the pair most alike counts.
+- **A pair with a word the dictionary does not list** is scored by Double Metaphone, half and half. A language other than English compares spelling only.
+- **Three rules about one word are still raised to the threshold:** a word form (when forms count), a listed homophone, and one word's British and American spellings (`matching/tokens/spellings.py`: patterns where they are safe, lists where a pattern would also join *timbre* / *timber*; checked over every word of the dictionary). They say "the same word", not "a close one".
+- The settings kit draws a `segmented` choice with `choice_help` as tabs, the picked one's line under them.
+- **The Acoustic check by sounds compares near vowels as near.** Its `SoundGate` counted any vowel change as a whole edit, a quarter of a four-sound word, so a British *ensue* /ɪ n s iː/ was refused before its 91% ratio was read. A vowel for a vowel now costs 0.4 to 0.9 of an edit (`PhoneFeatures.swap`, which `PhonemeAligner` uses too); a consonant still costs 1, and one sound written two ways (ɾ / t, i / iː) nothing. When the gate refuses, the panel shows both sides' sounds instead of "0%", and the log keeps the ratio, the similarity and both strings.
+
+### Consequences
+- (+) A stricter Word match is stricter for every pair, and the number shown can be worked out by hand.
+- (−) Words that sound alike but are spelled further apart now fail at 0.90 unless they are listed homophones or the Acoustic check accepts them.
+- (−) Double Metaphone has no vowels and one code for some voiced and unvoiced pairs: *bounce* for *pounce* scores 0.92 with it.
+- (−) The package grows by 0.76 MB, and the dictionary is American English.
+- (+) On 384 synthetic takes (24 minimal pairs, 8 voices, ratio 85%), the gate's change takes right answers refused from 178 to 138 and wrong ones accepted from 43 to 59; against 15 unrelated words per take, 11 wrong of 2880, from 9.
+- (−) Those 16 are minimal pairs whose sounds the model itself blurred (*the effect* for *defect*, "ship" heard /ʃ i/ for *sheep*): the ratio, not the gate, has to tell them apart.
+- (−) A phrase's near miss (a try cut off, "sa" for "sat") is still told by spelling alone too, since a fragment has no sound to look up.
+
+### Alternatives considered
+- The better of the two scores: rejected, since one of them being high was the fault.
+- The phoneme model's sounds: rejected here, since Word match compares two texts; the model listens to the audio, which is the Acoustic check's job.
+- A weight for Double Metaphone too: rejected, since its codes are the weaker witness and one setting is enough.
+- Near costs for consonants too in the gate: rejected, since on the same takes unrelated words accepted went from 9 to 16, and voicing is often all that tells two answers apart.
+- A Python dict of the pronunciations: rejected, at ten times the memory and 200 ms to build.

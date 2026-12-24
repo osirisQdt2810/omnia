@@ -43,6 +43,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
     PROMPTED,
     HintStrength,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 
 logger = get_logger("voice_answer")
 
@@ -85,6 +86,8 @@ class HintCard:
         accept_ratio: Acoustic check: how likely the answer must be next to what was heard.
         by_sounds: Acoustic check: the Scoring method is By sounds (a phoneme model's scores,
             under the same :attr:`accept_ratio`).
+        sound_rule: Acoustic check: how a long answer's words are lined up with what was heard
+            by sound (the card's Word match setting).
     """
 
     expected: str = ""
@@ -95,6 +98,7 @@ class HintCard:
     neighbours: int = 3
     accept_ratio: float = 0.85
     by_sounds: bool = False
+    sound_rule: SoundRule = DEFAULT_RULE
 
     @property
     def answers(self) -> tuple[str, ...]:

@@ -3000,6 +3000,46 @@ function keyPhraseRows() {
 """
 
 
+class TestTheWayWordMatchComparesSounds:
+    """Two tabs that are the setting itself: the picked one's line under them, and the weight of
+    sound in the IPA tab only. The threshold is outside them."""
+
+    def test_a_tab_shows_its_line_and_its_rows_and_is_saved(
+        self, run_in_page, voice_payload
+    ):
+        probe = """
+const tabs = rowOf("word_sound").querySelectorAll(".omnia-seg-btn");
+function seen() {
+  return {
+    pressed: tabs.map(function (b) { return b.getAttribute("aria-pressed"); }),
+    line: rowOf("word_sound").querySelector(".omnia-seg-note").textContent,
+    cards: rowOf("word_sound").querySelectorAll(".omnia-choice").length,
+    weight: !rowOf("word_sound_share").hidden,
+    threshold: !rowOf("word_match").hidden,
+  };
+}
+out.push(seen());
+fire(tabs[1], "click"); out.push(seen());
+saveNow(); out.push(saves().pop());
+"""
+        ipa, metaphone, saved = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _KEY_PHRASE_ROWS,
+            _open(voice_payload),
+            probe,
+        )
+
+        assert ipa["pressed"] == ["true", "false"]
+        assert (ipa["weight"], ipa["threshold"], ipa["cards"]) == (True, True, 0)
+        assert "vowels included" in ipa["line"]
+        assert metaphone["pressed"] == ["false", "true"]
+        assert (metaphone["weight"], metaphone["threshold"]) == (False, True)
+        assert "half sound, half spelling" in metaphone["line"]
+        assert '"word_sound":"metaphone"' in saved
+
+
 class TestKeyPhraseRowsHideWithoutKeyPhrases:
     """TODO 49: a note type whose Key phrases field is None does not show what only acts on
     key phrases; the feature's own page shows those rows, saying where they act."""

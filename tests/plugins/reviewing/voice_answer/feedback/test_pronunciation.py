@@ -30,6 +30,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintCard,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
 )
@@ -173,6 +174,9 @@ class _Cards:
 
     def scoring_method(self, card):
         return self.method
+
+    def sound_rule(self, card):
+        return DEFAULT_RULE
 
 
 class _Env:

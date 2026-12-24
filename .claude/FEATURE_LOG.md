@@ -19,6 +19,15 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-25 — Voice Answer: Word match scores sound for real, by IPA or Double Metaphone
+
+- **What:** a pair's score is its spelling and its sound weighed together, never lifted to the threshold. Under Word match, two tabs choose how sounds are compared: IPA (default, from a shipped pronouncing dictionary, with a **Weight of sound**, 60%) or Double Metaphone (half and half).
+  The Acoustic check by sounds counts a near vowel as near, and says which sounds were too far apart when it refuses.
+- **Why:** "in so" passed for *ensue* at any threshold, and a British *ensue* was refused by its vowels.
+- **Files:** `voice_answer/matching/sounds/`, `matching/tokens/`, `cards/match_fields.py`, `core/intelligence/speech/pronunciation/dictionary/`, `scripts/dev/pronunciations.py`, `gui/shell/settings/web/03-controls.js`; ADR-147.
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/core/intelligence/speech tests/gui/shell/settings`; in the settings, Voice Answer → Grading → Answer match.
+- **Notes / rollback:** new keys `word_sound` and `word_sound_share`; an older build ignores them.
+
 ## 2026-12-25 — Ask the Assistant about the card on screen
 
 - **What:** a panel in the reviewer (💬 after Edit, `Ctrl+Shift+E`): quick asks, typed or spoken questions and the selection, about the card, answered in the interface language; an answer is remembered on the computer and can be saved into a field. The Assistant's scope now holds the language being studied, from the model's own knowledge. While the panel is open nothing moves the card (`ReadingPause`).

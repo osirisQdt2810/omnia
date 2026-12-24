@@ -70,7 +70,7 @@ class TestACompoundHeardJoinedOrApart:
         result = _attempt(target, said)
 
         assert result.verdict == FLUENT
-        assert round(result.score, 2) == 0.9
+        assert round(result.score, 2) == 0.88
 
     def test_the_words_it_was_heard_as_are_kept(self):
         assert _attempt("lobsterpot", "um lobster pot").kept == (0, 1)
@@ -79,7 +79,7 @@ class TestACompoundHeardJoinedOrApart:
 
 class TestNoFalsePairs:
     def test_a_join_too_far_off_stays_unpaired(self):
-        # "pompon" against "pompom" is 0.83: under the learner's 0.85.
+        # "pompon" against "pompom" is 0.83 by spelling, 0.67 by sound: under the 0.85.
         assert not _attempt("pom-pom", "pom pon").accepted
 
     def test_a_near_word_stays_unpaired(self):
@@ -120,4 +120,4 @@ class TestAKeyPhrase:
     def test_a_mishearing_across_the_join_earns_its_similarity(self):
         line_up = PhraseLineUp("en", word_match=WORD_MATCH)
 
-        assert round(line_up.score("lobster pot", "losterpot"), 2) == 0.9
+        assert round(line_up.score("lobster pot", "losterpot"), 2) == 0.88

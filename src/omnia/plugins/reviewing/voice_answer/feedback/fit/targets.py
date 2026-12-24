@@ -30,6 +30,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic import 
     AcousticCandidates,
     Candidate,
 )
+from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, SoundRule
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ class FitTargets:
         answers: The accepted answers, one per entry.
         key_phrases: The card's key phrases, in the note's order.
         language: The answer's language.
+        sound_rule: How the card compares two words' sounds.
     """
 
     def __init__(
@@ -72,9 +74,10 @@ class FitTargets:
         key_phrases: Sequence[str] = (),
         *,
         language: str = "",
+        sound_rule: SoundRule = DEFAULT_RULE,
     ) -> None:
         self._candidates = AcousticCandidates(
-            heard, answers, key_phrases, language=language
+            heard, answers, key_phrases, language=language, sound_rule=sound_rule
         )
         self._answers = [answer.strip() for answer in answers if answer.strip()]
         # Key phrases have meters of their own only on a long answer, as they are weighed.
