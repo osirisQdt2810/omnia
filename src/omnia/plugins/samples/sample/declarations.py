@@ -99,7 +99,17 @@ class FeatureDeclarations:
                 for name, (_decl, sample) in sources.items()
                 if sample.id in own
             },
+            home=self._home(feature),
         )
+
+    def _home(self, feature: type[SampleFeature]) -> str:
+        """The first bundle declaring ``feature`` with no defaults of its own, installed or
+        not (``""``: none)."""
+        for sample in self._catalog.samples(include_hidden=True):
+            declares = sample.is_bundle and _declaration(sample, feature.id) is not None
+            if declares and not self.own_defaults(feature, sample):
+                return sample.id
+        return ""
 
     def declared(self, feature: type[SampleFeature]) -> dict[str, SampleFeatureDecl]:
         """``{installed note type: its sample's declaration}`` for every sample declaring it.

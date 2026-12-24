@@ -742,22 +742,22 @@ class TestABundlesOwnSettings:
         import logging
         import types
 
-        from omnia.plugins.samples.sample.interview_prep.study_path import (
+        from omnia.plugins.samples.sample.scope import FeatureScope
+        from omnia.plugins.samples.sample.shared_features.study_path import (
             StudyPathService,
         )
-        from omnia.plugins.samples.sample.interview_prep.study_path.config import (
+        from omnia.plugins.samples.sample.shared_features.study_path.config import (
             StudyPathNoteType,
             StudyPathSettings,
         )
-        from omnia.plugins.samples.sample.interview_prep.study_path.report import (
+        from omnia.plugins.samples.sample.shared_features.study_path.report import (
             PathReport,
         )
-        from omnia.plugins.samples.sample.interview_prep.study_path.rules import (
+        from omnia.plugins.samples.sample.shared_features.study_path.rules import (
             DailyBudget,
             PathPlan,
             Role,
         )
-        from omnia.plugins.samples.sample.scope import FeatureScope
 
         repo = FakeRepo()
         panes = _panes(course, tmp_path, repo=repo)

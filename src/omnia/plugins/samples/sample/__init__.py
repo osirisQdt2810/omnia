@@ -11,14 +11,15 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.scope` — which note types a feature is on, and its entry for each (pure);
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
-* :mod:`.interview_speaking` — the Interview Speaking sample's: Conversation View, the first
-  sample feature, Step-through, and the merge of its notes made before 1.6.0;
-* :mod:`.interview_prep` — the Interview Prep bundle's: Study Path (ADR-107);
+* :mod:`.shared_features` — the features more than one sample declares: Study Path (ADR-107),
+  Conversation View (the first sample feature) and Step-through;
+* :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), and the exam markup.
 
-The modules here are shared by every sample; what one sample owns lives in its own subpackage
-(ADR-108). A sample with no Python of its own has none.
+The modules here are shared by every sample; what one sample owns lives in its own subpackage,
+a bundle's members with the bundle, and what two samples declare in
+``shared_features`` (ADR-108). A sample with no Python of its own has none.
 
 Importing this package registers every feature.
 
@@ -51,13 +52,13 @@ from omnia.plugins.samples.sample.scope import (
 
 # Registered features (each import runs its @register_sample_feature), in the order the library
 # lists them: a new one is appended.
-from omnia.plugins.samples.sample.interview_speaking.conversation_view import (  # isort: skip
+from omnia.plugins.samples.sample.shared_features.conversation_view import (  # isort: skip
     ConversationViewFeature,
 )
-from omnia.plugins.samples.sample.interview_prep.study_path import (  # isort: skip
+from omnia.plugins.samples.sample.shared_features.study_path import (  # isort: skip
     StudyPathFeature,
 )
-from omnia.plugins.samples.sample.interview_speaking.step_through import (  # isort: skip
+from omnia.plugins.samples.sample.shared_features.step_through import (  # isort: skip
     StepThroughFeature,
 )
 from omnia.plugins.samples.sample.ankivocabulary.wordweb_voice import (  # isort: skip

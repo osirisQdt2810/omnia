@@ -280,8 +280,9 @@ That is the shape to avoid. When you write or move code:
   subpackage per item `A/B/`, `A/C/` and only the `A/x.py` modules every item shares. The
   Samples section: `plugins/samples/library/` manages samples (catalog, install, publishing),
   `plugins/samples/sample/*.py` is what every sample feature shares, and
-  `plugins/samples/sample/<name>/` one sample's own features (`interview_prep/study_path`,
-  `interview_speaking/conversation_view`); `gui/samples/` mirrors it.
+  `plugins/samples/sample/<name>/` one sample's own features (`ielts/band_estimate`), and
+  `plugins/samples/sample/shared_features/` the features two or more samples declare (a sample never
+  imports another); `gui/samples/` mirrors it.
 - **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
   `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
   so — split before you add the 8th module.

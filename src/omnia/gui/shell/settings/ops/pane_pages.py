@@ -95,7 +95,7 @@ class PanePages:
         A bundle with Study Path settings of its own draws its own path's map (``path``, its
         id, ADR-128); any other, the default path's.
         """
-        from omnia.gui.samples.sample.interview_prep.study_path.page import (
+        from omnia.gui.samples.sample.shared_features.study_path.page import (
             StudyPathPage,
         )
 
