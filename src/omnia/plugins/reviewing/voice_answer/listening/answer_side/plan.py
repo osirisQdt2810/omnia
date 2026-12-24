@@ -8,10 +8,11 @@ judge of the first answer:
   moves to the next card as soon as the verdict and the card's own audio have played
   (:data:`MOVE_ON`);
 * **When the answer is wrong: say it again** (``say_again_when_wrong``, at most
-  ``say_again_tries`` tries, 0 = no limit): an *incorrect* answer, or none heard, is listened
-  for again, the answer said once more, until it is right or the tries run out
-  (:data:`SAY_AGAIN`). Said right, the card moves on, or keeps listening for practice with
-  ``say_again_practise``: the first switch has no say over a retry;
+  ``say_again_tries`` tries, 0 = no limit): an *incorrect* answer is listened for
+  again, the answer said once more, until it is right or the tries run out
+  (:data:`SAY_AGAIN`). Said right, the card moves on, or with ``say_again_practise`` ("Stay on
+  the card after saying it right") stays for the next line; out of tries, the next line.
+  Nothing heard is no wrong answer: nothing was said to say *again*;
 * otherwise, "Say a word to move on" (``done_enabled``) listens for "done", or any item of the
   note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
   too the card waits for a key or Auto Flip (:data:`WAIT`).
@@ -23,8 +24,8 @@ headphones the microphone cannot hear.
 
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing
-moves on by itself: a say-it-again loop that ran out of tries listens for "next" from then
-(:class:`~.again.SayAgain`). A card not answered by voice has no verdict: "done" only. A card Voice Answer does not run on (switched off) has
+moves on by itself: a say-it-again loop said right listens for it once it is over, and one that
+ran out of tries for "next" (:class:`~.again.SayAgain`). A card not answered by voice has no verdict: "done" only. A card Voice Answer does not run on (switched off) has
 no plan at all: the listener reads :class:`BackPlan` ``()`` for it.
 
 Pure: no ``aqt``/``anki`` imports.
@@ -38,7 +39,6 @@ from typing import Any, Optional
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
     INCORRECT,
-    NO_ANSWER,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import DoneSetup
 
@@ -48,8 +48,6 @@ MOVE_ON = "move_on"
 SAY_AGAIN = "say_again"
 DONE = "done"
 WAIT = "wait"
-#: The verdicts counted wrong: "Incorrect", and nothing heard (an empty answer).
-_WRONG = (INCORRECT, NO_ANSWER)
 #: The default of "at most [3] tries".
 TRIES = 3
 
@@ -62,8 +60,8 @@ class BackPlan:
         when_right: "When the answer is right: move on" (the first answer, by voice).
         say_again: "When the answer is wrong: say it again" (on a card answered by voice).
         tries: "At most [N] tries" of saying it again; 0 is no limit.
-        practise: "Keep practising after saying it right": a right try keeps it listening;
-            off, it moves on.
+        stay: "Stay on the card after saying it right": a right try goes on to "Say a word to
+            move on" (or the card waits); off, it moves the card on.
         done: How the back listens for "done", when it may.
         again_overlap: Saying it again listens while the back's audio plays.
         done_overlap: Listening for "done" (or an item) runs while the back's audio plays.
@@ -72,7 +70,7 @@ class BackPlan:
     when_right: bool = False
     say_again: bool = False
     tries: int = TRIES
-    practise: bool = False
+    stay: bool = False
     done: DoneSetup = field(default_factory=DoneSetup)
     again_overlap: bool = False
     done_overlap: bool = False
@@ -84,7 +82,7 @@ class BackPlan:
             when_right=settings.move_on_when_right is True,
             say_again=settings.say_again_when_wrong is True,
             tries=max(0, int(settings.say_again_tries)),
-            practise=settings.say_again_practise is True,
+            stay=settings.say_again_practise is True,
             done=DoneSetup.of(settings),
             again_overlap=settings.say_again_overlap is True,
             done_overlap=settings.done_overlap is True,
@@ -94,7 +92,7 @@ class BackPlan:
         """What the back does after the first answer's ``verdict`` (None: no spoken answer)."""
         if verdict == CORRECT and self.when_right:
             return MOVE_ON
-        if verdict in _WRONG and self.say_again:
+        if verdict == INCORRECT and self.say_again:
             return SAY_AGAIN
         return DONE if self.done.enabled else WAIT
 

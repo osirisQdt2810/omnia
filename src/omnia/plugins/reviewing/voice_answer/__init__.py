@@ -673,6 +673,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if hands_free_done:
             self._hooks += [
                 ("reviewer_will_play_answer_sounds", self._gate.answer_sounds),
+                ("av_player_did_end_playing", self._done.clip_ended),
                 # Before the next question plays its audio (``reviewer_did_show_question``
                 # comes after it): the back stops, a clip of its own with it.
                 ("reviewer_will_play_question_sounds", self._on_question_sounds),

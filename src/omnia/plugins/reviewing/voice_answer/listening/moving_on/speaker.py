@@ -8,6 +8,9 @@ after the item, not over it. Which clip plays when is the listener's
 (:class:`~.listener.BackListener`); this only makes and plays them, and knows whether one of
 them is playing.
 
+While one of them plays, the template's own HTML5 audio waits (the page's media watcher holds
+it), so a clip the template starts a moment later never talks over it.
+
 No ``aqt`` import: the reviewer is reached through the bridge.
 """
 
@@ -18,6 +21,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.reviewer.media_watch import MediaWatch
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
     INCORRECT,
@@ -32,6 +36,11 @@ from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import PRO
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 
 logger = get_logger("voice_answer")
+
+#: Who holds the template's plays while a clip of the back's own is said, and for at most how
+#: long (a clip whose end is never reported must not leave the card silent).
+PAGE_HOLDER = "voice_answer.back"
+PAGE_HOLD_S = 15.0
 
 
 class BackSpeaker:
@@ -55,6 +64,8 @@ class BackSpeaker:
         self._aloud = aloud
         # One of its own clips is playing (a press stops it before listening).
         self._speaking = False
+        # The template's plays wait for that clip.
+        self._page_held = False
         # The card Auto Flip is held on while an item is said (None: none).
         self._held: Optional[int] = None
 
@@ -107,13 +118,16 @@ class BackSpeaker:
 
     def play(self, path: str) -> bool:
         """Play one of the back's own clips (whether it is playing now)."""
+        # Before the clip starts: the player may say so at once.
+        self._speaking = self._page_held = True
+        self._bridge.eval(MediaWatch.hold_script(PAGE_HOLD_S, PAGE_HOLDER))
         try:
             self._bridge.play_file(path)
         # Boundary: a clip that cannot be played is no reason to stop moving on.
         except OSError as exc:
             logger.warning("voice_answer: could not play %s: %s", path, exc)
+            self.quiet()
             return False
-        self._speaking = True
         return True
 
     def stop(self) -> None:
@@ -121,10 +135,25 @@ class BackSpeaker:
         if self._speaking:
             self._speaking = False
             self._bridge.stop_audio()
+        self.free_page()
+
+    def leave(self) -> None:
+        """Stop the back's own clip as its card goes: what the page held is never played."""
+        if self._page_held:
+            self._page_held = False
+            self._bridge.eval(MediaWatch.cancel_script())
+        self.stop()
+
+    def free_page(self) -> None:
+        """The template's plays held for the back's own clip go."""
+        if self._page_held:
+            self._page_held = False
+            self._bridge.eval(MediaWatch.release_script(PAGE_HOLDER))
 
     def quiet(self) -> None:
         """No clip of its own plays any more (the side's audio ended, or the back reset)."""
         self._speaking = False
+        self.free_page()
 
     def hold(self, card: Any) -> None:
         """Keep Auto Flip from moving on while an item is said: the card goes after it."""

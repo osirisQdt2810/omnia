@@ -27,7 +27,7 @@ def _again(
     answer: str = "pounce",
     *,
     done=False,
-    practise=False,
+    stay=False,
     back=None,
 ) -> SayAgain:
     first = VoiceResult(7, "pounds", answer=ModelAnswer(answer), language="en")
@@ -39,22 +39,26 @@ def _again(
         _SETTINGS,
         tries,
         done=back or DoneSetup(enabled=done),
-        practise=practise,
+        stay=stay,
     )
 
 
 class TestWhenTheLoopIsOver:
-    """ "next" is the fallback once the tries run out; a match always ends it by itself."""
+    """What moves on is listened for next ("next" when the answer was never said right)."""
 
-    def test_a_match_moves_on_whether_or_not_done_is_on(self):
-        for done in (False, True):
-            outcome = _again(done=done).outcome("Pounce.", "Pounce.")
+    def test_a_match_with_done_off_moves_on(self):
+        outcome = _again(done=False).outcome("Pounce.", "Pounce.")
 
-            assert (outcome.move_on, outcome.then_done, outcome.stop) == (
-                True,
-                False,
-                False,
-            )
+        assert (outcome.move_on, outcome.then_done, outcome.stop) == (
+            True,
+            False,
+            False,
+        )
+
+    def test_a_match_moves_on_with_done_on_too(self):
+        outcome = _again(done=True).outcome("Pounce.", "Pounce.")
+
+        assert (outcome.move_on, outcome.then_done) == (True, False)
 
     def test_out_of_tries_with_done_off_the_card_waits(self):
         outcome = _again(tries=1, done=False).outcome("bounce", "bounce")
@@ -97,7 +101,7 @@ class TestWhatATakeComesTo:
 
         first, last = (again.outcome("bounce", "bounce") for _ in range(2))
 
-        assert (first.stop, last.stop, again.misses) == (False, True, 2)
+        assert (first.stop, last.stop, again.tried) == (False, True, 2)
 
     def test_zero_tries_never_stops(self):
         again = _again(tries=0)
@@ -111,7 +115,29 @@ class TestWhatATakeComesTo:
 
         outcome = again.outcome("", "")
 
-        assert outcome == type(outcome)() and again.misses == 0
+        assert outcome == type(outcome)() and again.tried == 0
+
+
+class TestWhatTheButtonSays:
+    """Which try it listens for, and nothing of the step after it."""
+
+    def test_the_title_counts_the_tries_with_words(self):
+        again = _again(back=_items_back(word_too=True))
+        titles = [again.prompt("R")]
+        for heard in ("bounce", "", "pounds"):
+            again.outcome(heard, heard)
+            titles.append(again.prompt("R"))
+
+        assert [title for _label, title in titles] == [
+            "Try 1 of 3",
+            "Try 2 of 3",
+            "Try 2 of 3",
+            "Try 3 of 3",
+        ]
+        assert {label for label, _title in titles} == {"Say it again…"}
+
+    def test_with_no_limit_there_is_no_total(self):
+        assert _again(tries=0).prompt("R")[1] == "Try 1"
 
 
 class TestHowItListens:
@@ -124,39 +150,42 @@ class TestHowItListens:
         assert again.settle_ms == _SETTLE_MS and again.idle_ms == 300_000
 
 
-class TestKeepPractising:
-    """A right try keeps it listening; "done" moves on from then."""
+class TestStayOnTheCard:
+    """Saying it right ends the loop either way: the setting only says whether the card moves on
+    or stays for what moves it on next."""
 
-    def test_a_right_try_says_correct_and_does_not_move_on(self):
-        outcome = _again(practise=True).outcome("Pounce.", "Pounce.")
+    def test_right_goes_to_say_a_word_at_once_and_asks_for_no_more_tries(self):
+        again = _again(stay=True, back=_items_back(word_too=True))
 
-        assert (outcome.move_on, outcome.then_done, outcome.stop, outcome.clip) == (
+        right = again.outcome("pounce", "pounce")
+
+        assert (right.move_on, right.then_done, right.then_word) == (
+            False,
+            True,
+            "done",
+        )
+        assert (right.clip, right.message) == (CORRECT, "")
+
+    def test_with_say_a_word_off_the_card_waits(self):
+        right = _again(stay=True).outcome("Pounce.", "Pounce.")
+
+        assert (right.move_on, right.then_done, right.stop, right.clip) == (
             False,
             False,
-            False,
+            True,
             CORRECT,
         )
-        assert "“done”" in outcome.message
 
-    def test_done_moves_on_only_once_it_was_right(self):
-        again = _again(practise=True)
+    def test_wrong_is_tried_again_whatever_it_says(self):
+        for stay in (False, True):
+            again = _again(tries=2, stay=stay, done=True)
+            first, last = (again.outcome("bounce", "bounce") for _ in range(2))
 
-        assert again.outcome("done", "done").move_on is False
-        again.outcome("pounce", "pounce")
-        assert again.outcome("Done.", "Done.").move_on is True
-
-    def test_a_miss_after_it_was_right_is_no_try(self):
-        again = _again(tries=1, practise=True, done=True)
-        again.outcome("pounce", "pounce")
-
-        outcome = again.outcome("bounce", "bounce")
-
-        assert (outcome.clip, outcome.then_done, outcome.stop) == (
-            INCORRECT,
-            False,
-            False,
-        )
-        assert again.misses == 0
+            assert (first.then_done, last.then_done, last.then_word) == (
+                False,
+                True,
+                "next",
+            )
 
 
 def _items_back(*, word_too: bool) -> DoneSetup:
@@ -166,69 +195,23 @@ def _items_back(*, word_too: bool) -> DoneSetup:
     )
 
 
-def _vietnamese_items_back() -> DoneSetup:
-    """The back with the Vietnamese item "nhảy" moving on, "done" off."""
-    return DoneSetup(enabled=True, word_too=False).with_items(
-        ("nhảy",), "vi", lambda text: "nhảy" if "nhảy" in text else None
-    )
-
-
 class TestWithItems:
-    """Once the loop is over, the words say what the back accepts: its items, "done" only
-    while it is accepted."""
+    """The items are the next step's: never listened for, or named, while the loop runs."""
 
-    def test_practising_names_the_items_and_not_done_when_it_is_off(self):
-        again = _again(practise=True, back=_items_back(word_too=False))
+    def test_an_item_or_done_said_in_the_loop_is_one_more_wrong_try(self):
+        again = _again(stay=True, back=_items_back(word_too=True))
 
-        outcome = again.outcome("Pounce.", "Pounce.")
+        for word in ("leap", "done"):
+            outcome = again.outcome(word, word)
+            assert (outcome.clip, outcome.move_on) == (INCORRECT, False)
 
-        assert (
-            outcome.message
-            == "Right. Say it again to practise. Say one of: leap, to move on."
-        )
-
-    def test_practising_names_done_too_while_it_is_on(self):
-        again = _again(practise=True, back=_items_back(word_too=True))
-
-        outcome = again.outcome("Pounce.", "Pounce.")
-
-        assert outcome.message == (
-            "Right. Say it again to practise. Say one of: leap, or “done”, to move on."
-        )
-
-    def test_out_of_tries_names_the_items_and_next(self):
+    def test_out_of_tries_leaves_the_items_to_the_next_step(self):
         again = _again(tries=1, back=_items_back(word_too=False))
 
         outcome = again.outcome("bounce", "bounce")
 
-        assert outcome.message == (
-            "Not quite — heard: “bounce”. Say one of: leap, or “next”, to move on."
-        )
-
-    def test_once_right_a_take_is_heard_in_either_language(self):
-        english = _again(practise=True, back=_items_back(word_too=False))
-        vietnamese = _again(practise=True, back=_vietnamese_items_back())
-
-        for again in (english, vietnamese):
-            assert again.language == "en"
-            again.outcome("pounce", "pounce")
-
-        assert (english.language, vietnamese.language) == ("en", "")
-
-    def test_practising_moves_on_by_an_item_not_by_done_when_it_is_off(self):
-        again = _again(practise=True, back=_items_back(word_too=False))
-
-        right = again.outcome("pounce", "pounce")
-
-        assert "done" not in right.message and "leap" in right.message
-        assert again.outcome("done", "done").move_on is False
-        assert again.outcome("leap", "leap").move_on is True
-
-    def test_practising_names_the_item_that_moved_on(self):
-        again = _again(practise=True, back=_items_back(word_too=False))
-        again.outcome("pounce", "pounce")
-
-        assert again.outcome("leap", "leap").item == "leap"
+        assert outcome.message == "Not quite — heard: “bounce”."
+        assert (outcome.then_done, outcome.then_word) == (True, "next")
 
     def test_the_answer_said_again_is_never_asked_for_aloud(self):
         assert _again(back=_items_back(word_too=False)).asking == ""
@@ -257,12 +240,4 @@ class TestEarlyAccept:
         assert not again.accepts("bounce")
         assert not again.accepts("")
         assert again.accepts("Pounce.")
-        assert again.misses == 0
-
-    def test_once_a_practice_try_was_right_what_moves_on_is_accepted(self):
-        again = _again(practise=True, done=True)
-        assert not again.accepts("done")
-
-        again.outcome("pounce", "pounce")
-
-        assert again.accepts("Done.")
+        assert again.tried == 0

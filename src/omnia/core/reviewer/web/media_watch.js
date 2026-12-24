@@ -32,12 +32,12 @@
  *     inherit a stale one.
  *   - The hold (MediaWatch.hold_script): while window.__omniaHoldMedia is set, a play() the
  *     template asks for is deferred, in order, until every holder has called release(who)
- *     (or its hold's own safety timeout), so something Anki's player says first (Voice Answer's spoken verdict and its
- *     pause) is not talked over by the card's own audio. An element that starts by itself
- *     (`autoplay`) is paused at once and queued the same way. A deferred play reaches the
- *     tracker only when it really starts, so busy/idle stay true to what is heard. cancel()
- *     (a new side is about to be drawn, or the reviewer closes) drops what is held without
- *     playing it.
+ *     (or its hold's own safety timeout), so something Anki's player says first (Voice
+ *     Answer's spoken verdict and its pause) is not talked over by the card's own audio. An
+ *     element that starts by itself (`autoplay`) is paused at once and queued the same way. A
+ *     deferred play counts as busy: the card still has it to play, so whoever waits for the
+ *     card's audio waits for it too, and never speaks as the hold ends. cancel() (a new side
+ *     is about to be drawn, or the reviewer closes) drops what is held without playing it.
  */
 (function (plugin) {
   "use strict";
@@ -77,9 +77,28 @@
       });
     }
 
+    // Something plays, or is held and will.
+    function sounding() {
+      return W.playing.length > 0 || W.deferred.length > 0;
+    }
+
+    function defer(held) {
+      W.deferred.push(held);
+      update();
+    }
+
+    // A held play starts: busy until it ends, or at once when it cannot play.
+    function begin(el, args) {
+      track(el);
+      var played = Promise.resolve(origPlay.apply(el, args));
+      addPlaying(el);
+      played.catch(update);
+      return played;
+    }
+
     function update() {
       prune();
-      if (W.playing.length > 0) {
+      if (sounding()) {
         if (W.idleTimer) {
           clearTimeout(W.idleTimer);
           W.idleTimer = null;
@@ -92,7 +111,7 @@
         W.idleTimer = setTimeout(function () {
           W.idleTimer = null;
           prune();
-          if (W.playing.length === 0 && W.busySent) {
+          if (!sounding() && W.busySent) {
             W.busySent = false;
             report("media_idle");
           }
@@ -141,10 +160,9 @@
         // Held: this play waits for release(), and keeps its place after the earlier ones;
         // dropped by cancel(), it fails as a play the page interrupted does.
         return new Promise(function (resolve, reject) {
-          W.deferred.push({
+          defer({
             start: function () {
-              track(el);
-              Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
+              begin(el, args).then(resolve, reject);
             },
             drop: function () {
               // As a browser's own interrupted play() fails: a DOMException named AbortError.
@@ -214,6 +232,7 @@
       unhold().forEach(function (held) {
         held.drop();
       });
+      update();
     };
 
     // Path 2: capture-phase document listener for in-DOM playback that bypasses JS play()
@@ -229,10 +248,9 @@
         }
         if (window.__omniaHoldMedia) {
           el.pause();
-          W.deferred.push({
+          defer({
             start: function () {
-              track(el);
-              Promise.resolve(origPlay.call(el)).catch(function () {});
+              begin(el, []);
             },
             drop: function () {},
           });
@@ -257,7 +275,7 @@
       }
       W.busySent = false;
       prune();
-      if (W.playing.length > 0) {
+      if (sounding()) {
         W.busySent = true;
         send(name, "media_busy");
       }

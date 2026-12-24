@@ -1628,7 +1628,8 @@ class TestSpeakingAloudWithTheItems:
     def test_its_own_clips_are_followed_even_in_manual(self, env):
         env.enable(**self._ON)
 
-        assert env.hooks.av_player_did_end_playing.count() == 1
+        # The gate's, and the one that lets the template's held audio go.
+        assert env.hooks.av_player_did_end_playing.count() == 2
         assert env.hooks.av_player_will_play.count() == 1
 
     def test_off_nothing_more_is_followed(self, env):

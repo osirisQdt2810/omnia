@@ -2,8 +2,10 @@
 
 Speech is what rises a margin above the room, so every listen first measures the room: the
 first frames (the calibration) give the floor as their lower quartile, so speech that begins
-inside them does not lift it. After that the floor follows the room on the frames that are not
-speech: it falls quickly to a quieter frame and rises slowly towards a louder one.
+inside them does not lift it; when they rise and fall as only speech does, speech fills them,
+and the quietest one is the nearest there is to the room. After that the floor follows the
+room on the frames that are not speech: it falls quickly to a quieter frame and rises slowly
+towards a louder one.
 
 Two ways to follow it, and the first is the default (the floor every listen has always had):
 
@@ -26,6 +28,8 @@ from omnia.core.intelligence.speech.listening.features import SILENCE_DB
 #: sound louder than any voice.
 FLOOR_MIN_DB = -75.0
 FLOOR_MAX_DB = -38.0
+#: A room holds one level: a calibration that varies by this much (dB) was talked over.
+TALKED_OVER_DB = 12.0
 #: How fast the floor follows the room, per frame, towards a quieter and a louder frame.
 _FALL = 0.3
 _RISE = 0.02
@@ -50,10 +54,12 @@ class NoiseFloorTracker:
             self._calibration.append(level_db)
 
     def settle(self) -> None:
-        """End the calibration: the floor is its lower quartile."""
+        """End the calibration: the floor is its lower quartile, or its quietest frame when it
+        was talked over."""
         if self._calibration:
             ordered = sorted(self._calibration)
-            self.floor_db = _clamp(ordered[len(ordered) // 4])
+            talked_over = ordered[-1] - ordered[0] >= TALKED_OVER_DB
+            self.floor_db = _clamp(ordered[0 if talked_over else len(ordered) // 4])
 
     def follow(self, level_db: float) -> None:
         """Let the floor follow a frame that is not speech (not one of digital silence)."""

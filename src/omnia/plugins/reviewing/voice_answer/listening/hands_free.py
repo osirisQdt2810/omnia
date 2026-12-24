@@ -41,16 +41,18 @@ as ever once it ends. A card its own page answers (a choice, an order) is never 
 **Listening while the question's audio plays** (TODO 79): with the card's "Listen while the
 card's audio plays" on (``question_overlap``) and this computer's sound going to headphones the
 microphone cannot hear (``private_output``, read as each question shows; never by filtering
-what was heard), the question listens as it shows, over its own audio, which is never stopped or
-cut; nothing of Omnia's is said meanwhile. The question still has ONE graded take: the first
-take with words in it is the answer. Taken while the audio plays, it is judged silently (the 🎤
+what was heard), the question listens as it shows, over its own audio (whenever that starts: a
+template plays a moment after its side shows), which is never stopped or cut; nothing of
+Omnia's is said meanwhile. The question still has ONE graded take: the first take with words in
+it is the answer. Taken while the audio plays, it is judged silently (the 🎤
 shows what was heard, marked ✓ or ✗, :meth:`HandsFreeController._hold`), listening stops, and
 it is delivered (the card turns over, graded as ever) only once the audio has ended; the audio
 playing again (R) meanwhile is the audio playing. A take with no words (a silence, a noise) is
-no answer: it listens on at once, never counted. A listen that heard nothing as the audio ends
-stands down, and the question goes on exactly as it does after its audio (Start listening
-after, then listening). Early accept still ends a short answer's take at a short pause. An
-answer begun over the audio has no latency (it began before listening would have).
+no answer: it listens on at once, never counted. The audio's end never closes a listen: a word
+begun just then would be lost. One that then hears nothing opens once more, so silence is only
+counted for a whole listen after the audio. Early accept still ends a short answer's take at a
+short pause. Latency runs from where listening would have started without this (the audio's end
+plus Start listening after); an answer begun sooner has none.
 
 The shortcut or the 🎤 stops a turn early (what was said is transcribed); Esc cancels it
 (:meth:`VoiceController.cancel`). Pressing a control of the card, typing into it, or showing
@@ -185,6 +187,10 @@ class HandsFreeController(VoiceController):
         self._over = False
         # The listen in progress opened while that audio played.
         self._opened_over = False
+        # Where in the listen's audio (ms) the answer's latency starts (None: its audio still
+        # plays), and how much audio the last listen took.
+        self._ready_ms: Optional[int] = 0
+        self._heard_ms = 0
         # The answer taken over the audio, delivered once the audio has ended (None: none).
         self._held: Optional[Callable[[], None]] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
@@ -215,8 +221,11 @@ class HandsFreeController(VoiceController):
         if not self.hands_free(card):
             return
         self._over = self._listens_over(card)
-        if self._over and not self._gate.quiet:
-            self._listen()  # at once, over the audio
+        if self._over:
+            # At once: its audio, playing or about to, cannot reach the microphone.
+            self._listen()
+            if not self._opened_over:
+                self._ready_ms = self.settle_ms
         else:
             self._await_audio(card)
 
@@ -309,24 +318,25 @@ class HandsFreeController(VoiceController):
 
     def _audio_quiet(self) -> None:
         """The card's own audio ended (the gate): an answer taken over it is delivered; a listen
-        opened over it that heard nothing yet stands down, and the question goes on as it does
-        after its audio (Start listening after, then listening)."""
+        opened over it goes on (its latency starts as it would after the audio)."""
         if self._held is not None:
             self._release()
         elif self._phase == WAITING:
             self._settle(self._take)
         elif self._phase == LISTENING and self._opened_over:
-            card = self._bridge.current_card()
-            self._drop_listen()
-            if card is None:
-                self._reset()
-            else:
-                self._await_audio(card)
+            self._ready_ms = self._listener.heard_ms + self.settle_ms
 
     def _audio_busy(self) -> None:
         """The card's own audio started again: a listen that heard nothing yet waits again,
-        unless the question may listen over its audio."""
-        if self._phase != LISTENING or self._over:
+        unless the question may listen over its audio: then it goes on, or starts now when it
+        was waiting to."""
+        if self._over:
+            if self._phase == LISTENING:
+                self._opened_over, self._ready_ms = True, None
+            elif self._phase == WAITING and self._held is None:
+                self._listen()
+            return
+        if self._phase != LISTENING:
             return
         self._drop_listen()
         self._take += 1
@@ -429,6 +439,7 @@ class HandsFreeController(VoiceController):
         self._hands_free = True
         self._fallback = False
         self._opened_over = self._over and not self._gate.quiet
+        self._ready_ms = None if self._opened_over else 0
         self._card_id = int(card.id)
         self._language = self._card.language(card)
         if not held and self._bridge.side() == "question":
@@ -448,9 +459,9 @@ class HandsFreeController(VoiceController):
     def _speech_started(self, event: TurnEvent) -> None:
         if self._phase == LISTENING:
             # The answer's latency: from listening (the card's audio over, plus Start
-            # listening after) to where its first sound began; none for one begun over the
-            # audio, before listening would have started.
-            self._latency_s = 0.0 if self._opened_over else event.at_ms / 1000
+            # listening after) to where its first sound began; none for one begun sooner.
+            ready = event.at_ms if self._ready_ms is None else self._ready_ms
+            self._latency_s = max(0, event.at_ms - ready) / 1000
             self._phase = RECORDING
             self._push(
                 RECORDING,
@@ -660,6 +671,12 @@ class HandsFreeController(VoiceController):
         if over and not self._gate.quiet:
             self._hold(card, text, confidence, language)
             return
+        if over and not text:
+            # Part of this listen was the audio's: once more, for a whole one after it.
+            ready = (self._ready_ms or 0) - self._heard_ms
+            self._listen()
+            self._ready_ms = ready
+            return
         if not text and self._hands_free and self._listen_again(card):
             return
         if text or not self._hands_free or not self._card.after(card).stays_when_silent:
@@ -757,4 +774,5 @@ class HandsFreeController(VoiceController):
         """Close the listen, and say in the log what it heard (format and levels, no audio)."""
         if self._listener.listening:
             logger.info("voice_answer: listen ended: %s", self._listener.summary())
+            self._heard_ms = self._listener.heard_ms
         self._turns.cancel()

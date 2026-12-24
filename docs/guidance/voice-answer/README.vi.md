@@ -351,10 +351,11 @@ Answer Grading đo thêm chính tả.
    Câu trả lời đầu tiên sau khi mở Anki luôn chờ đủ thời gian ngừng.
 5. **Trả lời trong lúc audio của câu hỏi đang phát.** Bật **Nghe trong lúc audio của thẻ đang
    phát** (dưới *Tự động*, mặc định tắt)<!-- setting: voice_answer.question_overlap --> thì nó
-   nghe ngay khi câu hỏi hiện ra, trong lúc audio còn đang phát; audio không bao giờ bị dừng. Câu
+   nghe ngay khi câu hỏi hiện ra, từ trước khi audio bắt đầu và suốt lúc nó phát; audio không
+   bao giờ bị dừng, và bạn nói lúc nào cũng được. Câu
    trả lời đầu tiên có lời là câu trả lời của bạn: nút 🎤 hiện ✓ hoặc ✗ và những gì nghe được, và
    thẻ lật (được chấm như mọi khi) khi audio phát xong; R phát lại audio và nó cũng chờ phần đó.
-   Im lặng hay tiếng ồn không được tính, và không nói gì thì nó nghe sau audio, như trước.
+   Im lặng hay tiếng ồn không được tính: nó vẫn nghe tiếp sau khi audio phát xong.
 
 ### Chọn micro và cách xử lý tiếng ồn
 
@@ -610,7 +611,7 @@ màn hình.
 
 1. **Bật nó lên.** Trên trang của note type, ở tab **Qua thẻ bằng giọng nói**, dưới **“done” cũng
    qua thẻ**, bật **Đọc thành tiếng cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
-   - **Hỏi một mục thành tiếng**: nửa giây sau audio của thẻ, một giọng đọc
+   - **Hỏi một mục thành tiếng**: khoảng một giây sau audio của thẻ, một giọng đọc
      hỏi *“Say a synonym, or an antonym, or done, to move on”*, dựa trên tên các field mà note có
      mục, và chỉ nói *or done* khi “done” còn qua thẻ. Rồi nó chờ (**rồi chờ** trên cùng dòng,
      mặc định 0,3 giây)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> và bắt đầu nghe. Nó chỉ hỏi một lần ở mỗi mặt sau
@@ -702,13 +703,14 @@ làm theo công tắc của nó:
    - **Khi trả lời đúng: qua thẻ**: câu trả lời đầu tiên đúng thì qua thẻ ngay, khi câu đọc kết
      quả và audio của thẻ đã phát xong. Khi tắt, thẻ ở lại: **Qua thẻ bằng giọng nói** (hoặc một
      phím) sẽ qua thẻ.
-   - **Khi trả lời sai: nói lại**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
-     án. Nói sai thì nghe *Not quite* và nó nghe tiếp. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries -->
-     dừng nó sau ngần ấy lần sai; khi tắt thì không giới hạn. Nói đúng thì nghe *Correct*, rồi
-     **Tiếp tục luyện sau khi nói lại đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
-     quyết định: tắt thì thẻ tự qua; bật thì thẻ ở lại và tiếp tục nghe, để bạn nói lại đáp án
-     luyện phát âm, rồi nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
-     thử tối đa**. Quy tắc đầu (đúng: qua thẻ) không ảnh hưởng ở đây. Khi tắt, câu trả lời sai giữ
+   - **Khi trả lời sai: nói lại**: sau câu trả lời sai, nó nghe lại đáp án (nếu bạn không nói gì
+     thì không có gì để nói lại: nó sang bước sau). Nút 🎤 ghi *Hãy nói lại…*; di chuột lên nó để
+     xem đang ở lần thử nào, *Lần thử 2/3*. Nói sai thì nghe *Not quite* và nó nghe tiếp. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries -->
+     dừng nó sau ngần ấy lần thử; khi tắt thì không giới hạn. Nói đúng thì nghe *Correct* và
+     bước nói lại đã xong: đã nói đúng thì không bao giờ bị hỏi lại.
+     **Ở lại thẻ sau khi nói lại đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
+     quyết định điều tiếp theo: tắt thì sang thẻ sau; bật thì thẻ ở lại và **Nói một từ để qua
+     thẻ** bắt đầu nghe (khi mục đó tắt, thẻ chờ một phím). Quy tắc đầu (đúng: qua thẻ) không ảnh hưởng ở đây. Khi tắt, câu trả lời sai giữ
      thẻ lại: **Qua thẻ bằng giọng nói** (hoặc một phím) sẽ qua thẻ.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
@@ -718,17 +720,19 @@ làm theo công tắc của nó:
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
 3. **Đúng:** thẻ tiếp theo đến (khi tắt **Khi trả lời đúng: qua thẻ**, thẻ ở lại cho tới khi bạn
-   qua thẻ bằng giọng nói hoặc một phím). **Sai:** nói lại đáp án cho tới khi nghe *Correct*: rồi
-   thẻ tiếp theo đến (khi bật **Tiếp tục luyện sau khi nói lại đúng**, thẻ ở lại cho tới khi bạn
-   nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng).
+   qua thẻ bằng giọng nói hoặc một phím). **Sai:** nói lại đáp án cho tới khi nghe *Correct*,
+   rồi thẻ tiếp theo đến. Khi bật **Ở lại thẻ sau khi nói lại đúng**, hoặc khi hết số lần thử,
+   nút 🎤 đổi thành *Hãy nói một mục…* (hoặc *Hãy nói “done”…*), và bạn nói một từ của note, hoặc
+   *“done”*, để sang thẻ tiếp theo.
 
-Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
-*pounce*: *Correct*, rồi thẻ tiếp theo.
+Ví dụ, khi bật **Ở lại thẻ sau khi nói lại đúng**: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
+*pounce*: *Correct*. Nút 🎤 mời nói một mục; bạn nói *leap*: thẻ tiếp theo.
 
 - **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
-- **Một từ là phương án dự phòng:** khi bật **Nói một từ để qua thẻ**, “done” (hoặc một mục) dùng được mỗi khi không
-  có gì tự qua thẻ: câu đúng khi tắt **Khi trả lời đúng: qua thẻ**, câu sai khi tắt **Khi trả lời
-  sai: nói lại**, khi đã nói đúng trong lúc luyện, và khi hết số lần thử. Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
+- **Xong bước này mới tới bước sau:** khi bật **Nói một từ để qua thẻ**, “done” (hoặc một mục) được
+  nghe sau câu đúng khi tắt **Khi trả lời đúng: qua thẻ**, sau khi không trả lời, và sau câu sai
+  khi **Khi trả lời sai: nói lại** đã xong (nghe ngay nếu nó tắt), không bao giờ trong lúc nói lại.
+  Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
   tính): bạn chưa nói đúng,
   nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.

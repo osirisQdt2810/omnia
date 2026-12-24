@@ -29,6 +29,10 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
+    AFTER_CLIP_MS,
+    ASK_AFTER_MS,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     STOP_WATCHDOG_MS,
     BackListener,
@@ -257,7 +261,7 @@ class TestAskAndWhileTheAudioPlays:
         rig = _Rig(**_ASK, done_answer_by=way)
         rig.show_answer()  # the template's audio has not started yet
         rig.bridge.timers.pop(0)[1]()  # no wait: the pause before the prompt starts
-        assert rig.bridge.timers[0][0] == 500
+        assert rig.bridge.timers[0][0] == ASK_AFTER_MS
 
         # The template plays its word a moment after the side shows, during that pause; a gap
         # before its definition reads as quiet, and the definition starts in the next pause.
@@ -265,7 +269,7 @@ class TestAskAndWhileTheAudioPlays:
         rig.bridge.timers.pop(0)[1]()
         rig.gate.audio_ends()
         rig.bridge.timers.pop(0)[1]()
-        assert rig.bridge.timers[0][0] == 500
+        assert rig.bridge.timers[0][0] == ASK_AFTER_MS
         rig.gate.audio_starts()
         rig.bridge.timers.pop(0)[1]()
         assert rig.bridge.played == []
@@ -273,7 +277,7 @@ class TestAskAndWhileTheAudioPlays:
 
         rig.gate.audio_ends()
 
-        assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
+        assert rig.run()[:2] == [("wait", ASK_AFTER_MS), ("play", "prompt.mp3")]
 
     def test_ask_on_tick_on_the_phase_may_overlap(self):
         rig = _Rig(**_ASK, done_overlap=True, done_answer_by="keyboard")
@@ -287,12 +291,12 @@ class TestAskAndWhileTheAudioPlays:
 
 
 class TestAskForAnItemAloud:
-    def test_half_a_second_the_prompt_the_rows_wait_then_it_listens(self):
+    def test_a_pause_the_prompt_the_rows_wait_then_it_listens(self):
         rig = _Rig(**_ASK)
         rig.show_answer()
 
         assert rig.run() == [
-            ("wait", 500),
+            ("wait", ASK_AFTER_MS),
             ("play", "prompt.mp3"),
             ("wait", 300),
             ("listen",),
@@ -321,7 +325,7 @@ class TestAskForAnItemAloud:
         assert rig.aloud.asked == [_ASKED] and rig.bridge.timers == []
         rig.gate.audio_ends()
 
-        assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
+        assert rig.run()[:2] == [("wait", ASK_AFTER_MS), ("play", "prompt.mp3")]
 
     def test_it_is_asked_once_a_word_it_heard_is_listened_past_at_once(self):
         rig = _Rig(**_ASK)
@@ -357,7 +361,7 @@ class TestAskForAnItemAloud:
         rig.bridge.timers.clear()  # the dropped listen's own clock
         rig.gate.audio_ends()
 
-        assert rig.run() == [("wait", 500), ("listen",)]
+        assert rig.run() == [("wait", AFTER_CLIP_MS), ("listen",)]
         assert rig.bridge.played == ["prompt.mp3"]
 
     def test_after_the_idle_pause_a_press_listens_at_once_unasked(self):
@@ -381,7 +385,7 @@ class TestAskForAnItemAloud:
 
         rig.show_answer()
 
-        assert rig.run()[:2] == [("wait", 500), ("play", "prompt.mp3")]
+        assert rig.run()[:2] == [("wait", ASK_AFTER_MS), ("play", "prompt.mp3")]
 
     def test_out_of_tries_the_items_are_asked_for_once(self):
         rig = _Rig(
@@ -397,7 +401,7 @@ class TestAskForAnItemAloud:
         rig.say("bold")  # the last try missed: the items move on from now on
         assert _verdict(rig.run()) == INCORRECT
         assert rig.timeline[1:] == [
-            ("wait", 500),
+            ("wait", ASK_AFTER_MS),
             ("play", "prompt.mp3"),
             ("wait", 300),
             ("listen",),
@@ -422,7 +426,7 @@ class TestAskForAnItemAloud:
         rig.aloud.no_prompt = True
         rig.show_answer()
 
-        assert rig.run() == [("wait", 500), ("wait", 300), ("listen",)]
+        assert rig.run() == [("wait", ASK_AFTER_MS), ("wait", 300), ("listen",)]
 
     def test_a_note_without_items_is_not_asked(self):
         rig = _Rig(**_ASK)
@@ -447,7 +451,7 @@ class TestAskForAnItemAloud:
         rig.done.toggle()
 
         assert rig.run() == [
-            ("wait", 500),
+            ("wait", ASK_AFTER_MS),
             ("play", "prompt.mp3"),
             ("wait", 300),
             ("listen",),
@@ -457,7 +461,7 @@ class TestAskForAnItemAloud:
         rig = _Rig(**_ASK)
         rig.show_answer()
         rig.bridge.timers.pop(0)[1]()  # the settle
-        rig.bridge.timers.pop(0)[1]()  # half a second: the prompt plays
+        rig.bridge.timers.pop(0)[1]()  # the pause: the prompt plays
         assert rig.bridge.playing and rig.done.phase == WAITING
 
         rig.done.toggle()
@@ -479,7 +483,7 @@ class TestAskForAnItemAloud:
 
         # The pause before it runs again from the audio's end.
         assert rig.run() == [
-            ("wait", 500),
+            ("wait", ASK_AFTER_MS),
             ("play", "prompt.mp3"),
             ("wait", 300),
             ("listen",),
@@ -563,7 +567,7 @@ class TestSayTheResultAndTheItem:
 
         # "Incorrect", then the fixed half second (so the listen never hears its end).
         assert _verdict(timeline) == INCORRECT
-        assert timeline[1:] == [("wait", 500), ("listen",)]
+        assert timeline[1:] == [("wait", AFTER_CLIP_MS), ("listen",)]
         assert rig.bridge.played.count("prompt.mp3") == 1
 
     def test_right_the_button_shows_the_item_heard_while_the_result_is_said(self):
@@ -767,7 +771,7 @@ class TestNothingOfTheBackOutlivesIt:
     ):
         rig = _Rig(**_ASK)
         rig.show_answer()
-        rig.bridge.fire_all_timers()  # the settle: half a second before the prompt is set
+        rig.bridge.fire_all_timers()  # the settle: the pause before the prompt is set
 
         self._answered(rig, meanwhile=rig.bridge.fire_all_timers)
         self._later(rig)
@@ -779,7 +783,7 @@ class TestNothingOfTheBackOutlivesIt:
         rig = _Rig(**_ASK)
         rig.show_answer()
         rig.bridge.fire_all_timers()  # the settle
-        rig.bridge.fire_all_timers()  # half a second: the prompt plays
+        rig.bridge.fire_all_timers()  # the pause: the prompt plays
         assert rig.bridge.playing and rig.bridge.played == ["prompt.mp3"]
 
         rig.bridge.side_value = "transition"
@@ -831,7 +835,7 @@ class TestNothingOfTheBackOutlivesIt:
         rig = _Rig(**_ASK)
         rig.show_answer()
         rig.bridge.fire_all_timers()  # the settle
-        rig.bridge.fire_all_timers()  # half a second: the prompt plays
+        rig.bridge.fire_all_timers()  # the pause: the prompt plays
 
         self._next_question(rig)
         self._later(rig)

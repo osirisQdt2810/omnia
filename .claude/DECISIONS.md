@@ -6192,3 +6192,36 @@ One threshold and one line-up mean the verdict and the grade can never contradic
 ### Alternatives considered
 - Forcing exact matching for items only: rejected by the maintainer in favour of the shared pipeline.
 - Separate verdict and grade thresholds: rejected, since that is the source of the disagreement.
+
+## ADR-139: Speech may begin before the room is measured; a held play is a busy page; the back asks for one thing at a time (amends ADR-122, ADR-134, ADR-136)
+
+**Date:** 2026-12-24
+**Status:** Accepted
+
+### Context
+Four faults showed up while studying with headphones and "Listen while the card's audio plays" on.
+(a) On the question, the first answer was often missed and only a second one was caught. Every listen measures the room on its first 300 ms; a learner who speaks as the microphone opens became the room, so the voice never rose above it.
+(b) A listen over the audio was dropped when the audio ended, or in a gap between two clips of the template, taking the word begun just then with it; and it opened late, because a template starts its audio a moment after the side shows.
+(c) On the back, the prompt asking for an item talked over the card. A template play held back by the media watcher (behind the spoken verdict) was not reported, so the page read as quiet; and nothing held the page while a clip of Omnia's played.
+(d) After saying the answer again, "Keep practising" asked for it once more although it had been right, and the 🎤's hover named the items and "done" while only the answer was listened for.
+
+### Decision
+- **(a) The calibration is heard too.** `TurnDetector` keeps the calibration's frames and, when any of them reaches the start level once the floor is known, goes through them again, so the turn starts where the word did. A calibration that varies by `TALKED_OVER_DB` (12 dB) or more was talked over: its floor is its quietest frame, not its lower quartile. An activity states its own lateness (`VoiceActivity.lag_ms`): loud frames that long before its first voiced one belong to the same sound. Robust's minimum speech is 100 ms (was 120).
+- **(b) A listen over the audio is never closed by the audio.** With the switch on and usable, the question listens as it shows and goes on past the audio's end. Silence is counted only for one whole listen after the audio. Latency runs from where listening would have started without the switch.
+- **(c) A held play is a busy page.** `media_watch.js` reports deferred plays as busy until they have played or are cancelled. `BackSpeaker` holds the page's media while a clip of its own plays (its own holder, 15 s at most). The prompt waits 900 ms after the audio, which with the watcher's 350 ms outlasts a template's one-second gaps.
+- **(d) One step at a time.** Only a wrong answer is asked for again; nothing said goes to the next step. While it runs, the 🎤 says "Say it again…" and its hover only "Try 2 of 3". Said right, the answer is never asked for again: `say_again_practise`, now "Stay on the card after saying it right" (same key), decides only whether the card moves on or stays for "Say a word to move on". Out of tries, that step follows too.
+
+### Rationale
+Each fix is in the seam that had the wrong idea of the world (the room, the page, the step), so every listener and every prompt gets it. Replaying the calibration costs 15 frames once per listen and changes nothing when the room is quiet.
+
+### Consequences
+- (+) The first word is caught in both noise modes, wherever it falls; prompts and the card's audio no longer overlap.
+- (+) Whoever waits for the card's audio waits for a held play too.
+- (−) The prompt comes about 0.4 s later than before.
+- (−) A steady loud room that varies by 12 dB within 300 ms gets a lower floor for its first moments, until the floor rises to it.
+- (−) A 100 ms word is now heard, but a speech model may still write it down wrongly; that is judged as said.
+
+### Alternatives considered
+- A pre-roll before the listen opens: rejected, since the microphone would have to be open while the card is not asking.
+- A fixed or remembered room level instead of measuring each time: rejected, since the microphone, its gain and the room change between listens.
+- Removing the "stay" switch and always moving on: rejected, since then "Say a word to move on" could never follow a retry.

@@ -679,26 +679,22 @@ class TestSayItAgainWhenItWasWrong:
 
         assert rig.done.phase == LISTENING and rig.listener.starts == 13
 
-    def test_no_answer_counts_as_wrong(self):
-        rig = _Rig(AGAIN_THEN_ON, first="", said="pounce")
+    def test_nothing_said_goes_straight_to_the_word_that_moves_on(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+        rig = _Rig(settings, first="")
         rig.show_answer()
         rig.settle()
 
-        assert rig.done.phase == LISTENING
-        rig.say()
-        rig.clip_plays()
-        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.done.action == "done" and rig.done.phase == LISTENING
+        rig.say("Done.")
         assert rig.bridge.default_answers == 1
 
     @pytest.mark.parametrize("move_on_when_right", [False, True])
-    @pytest.mark.parametrize("done_enabled", [False, True])
     def test_a_match_moves_on_whatever_move_on_when_right_says(
-        self, move_on_when_right, done_enabled
+        self, move_on_when_right
     ):
         settings = VoiceAnswerSettings(
-            say_again_when_wrong=True,
-            move_on_when_right=move_on_when_right,
-            done_enabled=done_enabled,
+            say_again_when_wrong=True, move_on_when_right=move_on_when_right
         )
         rig = _Rig(settings, first="pounds", said="pounce")
         rig.show_answer()
@@ -712,12 +708,13 @@ class TestSayItAgainWhenItWasWrong:
         assert rig.bridge.default_answers == 1
 
     @pytest.mark.parametrize("move_on_when_right", [False, True])
-    def test_keep_practising_stays_whatever_move_on_when_right_says(
+    def test_said_right_it_stays_whatever_move_on_when_right_says(
         self, move_on_when_right
     ):
         settings = VoiceAnswerSettings(
             say_again_when_wrong=True,
             say_again_practise=True,
+            say_again_tries=2,
             move_on_when_right=move_on_when_right,
             done_enabled=True,
         )
@@ -730,6 +727,7 @@ class TestSayItAgainWhenItWasWrong:
         rig.clip_plays()
         rig.settle()
         assert rig.bridge.default_answers == 0 and rig.done.phase == LISTENING
+        assert rig.done.action == "done"  # said right once is enough: no more tries
 
         rig.say("Done.")
         assert rig.bridge.default_answers == 1
@@ -744,9 +742,7 @@ class TestSayItAgainWhenItWasWrong:
 
         rig.say()
 
-        assert rig.bridge.tooltips[-1] == (
-            "Not quite — heard: “bounce”. Say “next” to move on."
-        )
+        assert rig.bridge.tooltips[-1] == "Not quite — heard: “bounce”."
         rig.clip_plays()
         rig.settle()
         assert rig.done.phase == LISTENING
@@ -1051,6 +1047,32 @@ class TestItems:
         assert rig.button.states[-1].title.startswith(
             "Say one of: courageous, fearless, cowardly, or “done”"
         )
+
+    @pytest.mark.parametrize("said", ["pounce", "bounce"])
+    def test_the_items_come_only_once_saying_it_again_is_over(self, said):
+        rig = _items_rig(
+            first="pounds",
+            said=said,
+            say_again_when_wrong=True,
+            say_again_practise=True,
+            say_again_tries=1,
+        )
+        rig.show_answer()
+        rig.settle()
+        listening = rig.button.states[-1]
+        assert (listening.text, listening.title) == ("Say it again…", "Try 1 of 1")
+
+        rig.say()
+        rig.clip_plays()
+        assert not any(s.text == "Say an item…" for s in rig.button.states)
+        assert not any("courageous" in tip for tip in rig.bridge.tooltips)
+        rig.settle()
+
+        listening = rig.button.states[-1]
+        assert listening.text == "Say an item…"
+        assert listening.title.startswith("Say one of: courageous")
+        rig.say("courageous")
+        assert rig.bridge.default_answers == 1
 
     def test_out_of_tries_keeps_the_items_and_listens_for_next(self):
         rig = _items_rig(

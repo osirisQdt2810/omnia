@@ -18,8 +18,8 @@ one item (:meth:`DoneSetup.hear`), and the Answer match's verdict decides
 (:class:`~omnia.plugins.reviewing.voice_answer.listening.moving_on.item_match.ItemMatch`, TODO
 88). A take is heard in that language, unless the
 word "done" (English) is accepted beside items in another: then the provider detects it.
-Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
-title, and Say it again's words once its loop is over).
+The line that tells the learner how to move on (the 🎤's title) is
+:meth:`DoneSetup.move_on_line`.
 
 Typed instead of said (TODO 78), what was typed is judged the same way; :meth:`DoneSetup.closest`
 picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
@@ -230,13 +230,6 @@ class DoneSetup:
         if not self.accepts_word or _base(self.item_language) == DONE_LANGUAGE:
             return self.item_language
         return ""
-
-    def language_beside(self, language: str) -> str:
-        """What a take is heard in when an answer in ``language`` is listened for beside what
-        this accepts (Say it again's practice): ``language`` when this is heard in it too,
-        else ``""``, so the provider detects which of the two was said."""
-        own = self.language
-        return language if own and _base(own) == _base(language) else ""
 
     def hear(self, stt: STTProvider, audio: bytes) -> Transcript:
         """A spoken take written down with :attr:`hint`, then, unless it says the word,

@@ -353,11 +353,11 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
    The first answer after Anki starts always waits the full pause.
 5. **Answer while the question's audio plays.** Turn on **Listen while the card's audio
    plays** (under *Auto*, off by default)<!-- setting: voice_answer.question_overlap --> and it
-   listens as soon as the question shows, while its audio still plays; the audio is never
-   stopped. Your first answer with words in it is your answer: the 🎤 shows ✓ or ✗ and what was
+   listens as soon as the question shows, before its audio starts and all through it; the audio
+   is never stopped, and you can speak at any moment. Your first answer with words in it is your answer: the 🎤 shows ✓ or ✗ and what was
    heard, and the card turns over (graded as always) once the audio ends; R replays the audio
-   and it waits for that too. A silence or a noise does not count, and saying nothing just
-   means it listens after the audio, as before.
+   and it waits for that too. A silence or a noise does not count: it goes on listening past
+   the end of the audio.
 
 ### Pick the microphone and the noise handling
 
@@ -620,7 +620,7 @@ at the screen.
 
 1. **Switch it on.** On the note type's page, on the **Move on by voice** tab, under **“done”
    moves on too**, turn on **Speak aloud with the items**. Two switches appear under it; turn on one or both:
-   - **Ask for an item aloud**: half a second after the card's audio, a voice asks
+   - **Ask for an item aloud**: about a second after the card's audio, a voice asks
      *“Say a synonym, or an antonym, or done, to move on”*, built from the names of the fields
      the note has items in, and says *or done* only while “done” moves on. Then it waits (**then
      wait** on the same row, 0.3 s by default)<!-- setting: voice_answer.done_aloud_ask_pause_seconds --> and listens. It asks only once on each card's back:
@@ -714,14 +714,15 @@ switch says:
    - **When the answer is right: move on**: a right first answer moves on at once, once the
      verdict and the card's own audio have played. Off, the card stays: **Move on by voice** (or
      a key) moves it on.
-   - **When the answer is wrong: say it again**: after a wrong answer, or none, it listens for the
-     answer again. A miss says *Not quite* and listens again. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries -->
-     stops it after that many misses; switched off, there is no limit. A match says *Correct*,
-     then **Keep practising after saying it right** (off by default)<!-- setting: voice_answer.say_again_practise -->
-     decides: off, the card moves on by itself; on, the card stays and keeps listening, so you
-     can say the answer again to practise its pronunciation, then *“done”* to move on. Misses
-     after that match are not counted in **Tries at most**. The first rule (right: move on) has
-     no say here. Off, a wrong answer keeps the card: **Move on by voice** (or a key) moves it on.
+   - **When the answer is wrong: say it again**: after a wrong answer, it listens for the
+     answer again (say nothing at all and there is nothing to say again: it goes to the next
+     step). The 🎤 reads *Say it again…*; hover over it to see which try this is, *Try 2 of 3*. A miss says *Not quite* and listens again. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries -->
+     stops it after that many tries; switched off, there is no limit. A match says *Correct*,
+     and saying it again is over: a right answer is never asked for twice.
+     **Stay on the card after saying it right** (off by default)<!-- setting: voice_answer.say_again_practise -->
+     decides what follows: off, the next card comes; on, the card stays, and **Say a word to
+     move on** listens (with that off, the card waits for a key). The first rule (right: move
+     on) has no say here. Off, a wrong answer keeps the card: **Move on by voice** (or a key) moves it on.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
@@ -730,17 +731,19 @@ switch says:
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
 3. **Right:** the next card comes (with **When the answer is right: move on** off, the card stays
-   until you move on by voice or a key). **Wrong:** say the answer again until you hear *Correct*:
-   then the next card comes (with **Keep practising after saying it right** on, the card stays
-   until you say *“done”*, or one of the note's words when its note type lists them).
+   until you move on by voice or a key). **Wrong:** say the answer again until you hear *Correct*,
+   and the next card comes. With **Stay on the card after saying it right** on, or once the tries
+   run out, the 🎤 changes to *Say an item…* (or *Say “done”…*) instead, and you say one of the
+   note's words, or *“done”*, for the next card.
 
-Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
-audio. You say *pounce*: *Correct*, and the next card.
+Example, with **Stay on the card after saying it right** on: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
+audio. You say *pounce*: *Correct*. The 🎤 asks for an item; you say *leap*: the next card.
 
 - **The grade is your first answer's:** moving on is Enter; saying it again is practice.
-- **A word is the fallback:** with **Say a word to move on** on, “done” (or an item) works whenever nothing moves
-  on by itself: a right answer with **When the answer is right: move on** off, a wrong one with
-  **When the answer is wrong: say it again** off, a match while practising, and out of tries. Out of tries, the word is *“next”* instead of *“done”*
+- **One step, then the next:** with **Say a word to move on** on, “done” (or an item) is listened
+  for after a right answer with **When the answer is right: move on** off, after no answer, and
+  after a wrong one once **When the answer is wrong: say it again** is over (at once with it
+  off), never during it. Out of tries, the word is *“next”* instead of *“done”*
   (an item still counts): the answer was not got, so you skip on. Otherwise the card waits for
   a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudSetup, Step
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
+    AFTER_CLIP_MS,
     AROUND_ITEM_MS,
     ASK_AFTER_MS,
     ITEM,
@@ -55,25 +56,30 @@ class TestTheSettings:
         assert setup.asks and not setup.makes_sounds
 
     def test_the_fixed_timings_are_not_settings(self):
-        assert (ASK_AFTER_MS, AROUND_ITEM_MS, PROMPT_SPEED) == (500, 200, 1.1)
+        assert (ASK_AFTER_MS, AFTER_CLIP_MS, AROUND_ITEM_MS, PROMPT_SPEED) == (
+            900,
+            500,
+            200,
+            1.1,
+        )
 
 
 class TestTheSteps:
-    def test_before_a_listen_half_a_second_the_prompt_then_the_rows_wait(self):
+    def test_before_a_listen_a_pause_the_prompt_then_the_rows_wait(self):
         values = {**_ALL_ON, "done_aloud_ask_pause_seconds": 0.7}
         setup = AloudSetup.of(VoiceAnswerSettings(**values))
 
         assert setup.before_listening("Say a synonym to move on") == (
-            Step(PAUSE, 500),
+            Step(PAUSE, ASK_AFTER_MS),
             Step(PROMPT, text="Say a synonym to move on"),
             Step(PAUSE, 700),
         )
 
-    def test_once_asked_on_the_back_only_the_half_second_is_left(self):
+    def test_once_asked_on_the_back_only_a_short_pause_is_left(self):
         setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON))
 
         assert setup.before_listening("Say a synonym to move on", asked=True) == (
-            Step(PAUSE, 500),
+            Step(PAUSE, AFTER_CLIP_MS),
         )
 
     def test_no_words_or_no_asking_is_no_step(self):
