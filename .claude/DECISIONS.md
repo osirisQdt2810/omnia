@@ -6399,6 +6399,7 @@ The Assistant answered only from Omnia's guides, its code and the learner's coll
 - **With a card on the screen, any question about it is in scope.** Only an empty, too long or injected question, or small talk, is stopped. `CardQuestion` keeps `asked` (what the guard reads) apart from `text` (what the model reads, with the fields filled in). The card is source `S1`, sent because the learner asked about it, whether or not they share their collection. Nothing hides a card's answer.
 - **Own knowledge alone is one light call:** no guide, code, facts, setup, query rewrite or agent, and a longer answer. If the model says the question is about Omnia or Anki after all (`NO_ANSWER`), it is asked again the grounded way before anything is shown.
 - **Beside sources it is marked `[OWN]`,** and the audit drops an uncited paragraph without that mark. It is said once per reply ("Parts without a source number are the AI's own knowledge and can be wrong."), never per paragraph: a label breaks lists and tables. It is never cited.
+- **While the learner reads over the card, nothing on it moves by itself.** `ReadingPause` (`core/reviewer/reading_pause.py`, one per `PluginManager`, `PluginContext.reading`) holds one card per owner. Auto Flip stops the side on screen and times it again whole; Voice Answer drops a take not yet heard and listens again, pauses the back, and asks a lent answer again. Each keeps its own other holds (Memory Stages' question, an Enter cancel, the Pronunciation check). A running IELTS Speaking test is not paused.
 - **A citation still means something.** In an own-knowledge answer, a marker its source does not support is taken off, and a count the source does not hold is still dropped.
 
 ### Consequences
@@ -6410,4 +6411,5 @@ The Assistant answered only from Omnia's guides, its code and the learner's coll
 ### Alternatives considered
 - Asking a model to classify the question: rejected, since it costs a call and a wait for every question, the refused ones too.
 - Letting the audit keep any uncited paragraph: rejected, since an invented Omnia setting would then pass.
+- Holding Auto Flip and Voice Answer through the services they publish: rejected, since each has another shape (Auto Flip's question hold has no release and is one flag shared with Memory Stages), and every new listener would need its own call.
 - A label over each own paragraph, as `[ANKI]` has: rejected, since it breaks on lists and tables.

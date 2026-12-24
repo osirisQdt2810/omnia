@@ -22,6 +22,9 @@ answer_grading / overdue_guard). On top of the plain delay this feature adds:
   question for you; once you flip it yourself, the answer side moves on after the usual answer
   delay. "Semi-auto: flip only" (``"semi_auto_flip"``) flips the question on its timer and
   leaves the answer to you (a key, or Voice Answer moving on by voice).
+* **Nothing moves while something is read over the card** (``ctx.reading``): both sides wait
+  while a panel is open over the card, and the side on screen is timed from the start again once it
+  is closed.
 * **Two-stage Enter cancel**: the first Enter while a timer is pending cancels it (the
   countdown ring turns "cancelled") without flipping/grading; a second Enter performs the
   real action.
@@ -54,6 +57,7 @@ from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
+from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
@@ -184,6 +188,9 @@ class AutoFlipPlugin(FeaturePlugin):
         # it is released or answered.
         self._held_question: Optional[int] = None
         self._held_answer: Optional[int] = None
+        # What is being read over a card (``ctx.reading``), and what ends following it.
+        self._reading = ReadingPause()
+        self._unfollow_reading: Callable[[], None] = lambda: None
 
     def status_summary(
         self,
@@ -268,6 +275,8 @@ class AutoFlipPlugin(FeaturePlugin):
             self._subscribe("reviewer_did_show_question", self._on_question)
             self._subscribe("reviewer_did_show_answer", self._on_answer)
         self._controls.install(self._on_toggle, active=self._active)
+        self._reading = ctx.reading
+        self._unfollow_reading = ctx.reading.subscribe(self._on_reading)
         services.provide(
             RUNTIME_SERVICE,
             AutoFlipRuntime(
@@ -283,6 +292,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)
+        self._unfollow_reading()
         ctx.ease.remove_describer(self.id)
         self._timer.cancel()
         web = getattr(ctx, "web", None)
@@ -354,10 +364,22 @@ class AutoFlipPlugin(FeaturePlugin):
             return
         if anki_compat.reviewer_side() != "answer" or self._timer.enter_cancelled:
             return
-        if self._wait_for_audio and self._audio.playing():
-            self._timer.pending_side = "answer"
-            return
-        self._arm_answer(card)
+        self._arm_side_on_screen(card)
+
+    def _on_reading(self, _held: bool) -> None:
+        """Something was opened to read over the card, or closed: the side on screen stops, or
+        is timed again, its whole delay from now (unless Enter had cancelled it; another hold
+        on it still stands)."""
+        card = anki_compat.current_card()
+        if self._read_over(card):
+            self._timer.hold()
+        elif card is not None and not (
+            self._timer.enter_cancelled or self._timer.armed
+        ):
+            self._arm_side_on_screen(card)
+
+    def _read_over(self, card: Any) -> bool:
+        return self._reading.held(getattr(card, "id", None))
 
     def _answer_held(self, card: Any) -> bool:
         return (
@@ -379,8 +401,9 @@ class AutoFlipPlugin(FeaturePlugin):
             # Template-JS audio is playing; media_idle re-arms this side when it ends.
             self._timer.pending_side = "question"
             return
-        if self._is_held(card):
-            # A question on the card awaits the learner (hold_question): no timer flips it.
+        if self._is_held(card) or self._read_over(card):
+            # A question on the card awaits the learner (hold_question), or something is read
+            # over it: no timer flips it.
             self._timer.hold()
             self._timer.pending_side = "question"
             return
@@ -400,7 +423,7 @@ class AutoFlipPlugin(FeaturePlugin):
         if self._audio.media_busy:
             self._timer.pending_side = "answer"
             return
-        if self._answer_held(card):
+        if self._answer_held(card) or self._read_over(card):
             # Something on the answer is being read (hold_answer): no timer grades it.
             self._timer.hold()
             self._timer.pending_side = "answer"
@@ -495,8 +518,11 @@ class AutoFlipPlugin(FeaturePlugin):
             return
         # Re-arm the current side immediately (the reference resumes the live card).
         card = anki_compat.current_card()
-        if card is None:
-            return
+        if card is not None:
+            self._arm_side_on_screen(card)
+
+    def _arm_side_on_screen(self, card: Any) -> None:
+        """Time ``card``'s side on screen, its whole delay from now."""
         side = anki_compat.reviewer_side()
         # Respect wait_for_audio: if a clip is still playing (av_player queue or template-JS
         # HTML5 media), don't arm now — record the side and let the audio wait arm it once

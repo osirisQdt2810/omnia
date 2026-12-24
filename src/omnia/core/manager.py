@@ -30,6 +30,7 @@ from omnia.core.registry import get_registered
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
+from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 
@@ -61,6 +62,8 @@ class PluginManager:
         self._bar = bar or BottomBar(self._web)
         self._voice = voice or VoiceInput(self._web)
         self._answers = answers or AnswerEvents(self._web)
+        # What the learner reads over the card, one for every component.
+        self._reading = ReadingPause()
         self._components: dict[str, Component] = {}
         self._contexts: dict[str, PluginContext] = {}
         self._active: set[str] = set()
@@ -180,6 +183,7 @@ class PluginManager:
                 bar=self._bar,
                 voice=self._voice,
                 answers=self._answers,
+                reading=self._reading,
                 # The plugin's own view of the one hub: its unpinned calls follow its AI preset
                 # (ADR-034), and every view shares the hub's built providers.
                 providers=self._providers.for_plugin(plugin_id),

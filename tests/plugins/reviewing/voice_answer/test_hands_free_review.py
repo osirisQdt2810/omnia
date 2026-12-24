@@ -23,6 +23,7 @@ from omnia.core.intelligence.speech.listening.turn import (
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
@@ -143,9 +144,11 @@ def review(request, monkeypatch, gui_hooks, tmp_path):
     stt = FakeSTT(text="It will pay off.")
 
     web = WebInjector()
+    reading = ReadingPause()
     auto_flip = AutoFlipPlugin()
     auto_flip.id = "auto_flip"
     flip_ctx = types.SimpleNamespace(
+        reading=reading,
         ease=ease,
         web=web,
         settings=AutoFlipSettings(
@@ -168,6 +171,7 @@ def review(request, monkeypatch, gui_hooks, tmp_path):
         bar=BottomBar(web),
         voice=VoiceInput(web),
         answers=AnswerEvents(web),
+        reading=reading,
         providers=types.SimpleNamespace(
             stt=lambda **_k: stt, embedder=lambda: None, llm=lambda: None
         ),
@@ -176,7 +180,9 @@ def review(request, monkeypatch, gui_hooks, tmp_path):
     auto_flip.on_enable(flip_ctx)
     voice.on_enable(voice_ctx)
     auto_flip._on_toggle(True)  # Ctrl+J: Auto Flip runs
-    yield types.SimpleNamespace(rev=rev, listener=listener, stt=stt, voice=voice)
+    yield types.SimpleNamespace(
+        rev=rev, listener=listener, stt=stt, voice=voice, reading=reading
+    )
     voice.on_disable(voice_ctx)
     auto_flip.on_disable(flip_ctx)
 
@@ -244,6 +250,29 @@ class TestHandsFreeReview:
         assert rev.graded == [(1, 3)]
 
 
+class TestReadingOverTheCard:
+    def test_neither_moves_the_card_until_it_is_closed(self, review):
+        rev, listener = review.rev, review.listener
+        rev.next()
+        rev.fire(SETTLE_MS)
+
+        review.reading.hold("panel", 1)
+        assert _phase(review) == "idle" and not rev.live(3000)
+
+        review.reading.release("panel")
+        assert _phase(review) == "waiting"
+        rev.fire(SETTLE_MS)
+        listener.emit(SPEECH_STARTED, 400)
+        listener.emit(TURN_ENDED, 2600)
+        assert rev.state == "answer"
+
+        review.reading.hold("panel", 1)
+        assert not rev.live(ANSWER_DELAY_MS)
+        review.reading.release("panel")
+        rev.fire(ANSWER_DELAY_MS)
+        assert rev.graded == [(1, 2)] and _phase(review) == "waiting"
+
+
 #: Voice Answer listening for "done" on the back too (its own "Start listening after").
 _DONE = {"done_enabled": True}
 
@@ -282,6 +311,19 @@ class TestSayingDone:
         # Nothing measured on the question, and the "done" take is no answer: Good stands.
         assert rev.graded == [(1, 3)]
         assert review.voice._controller.result_for(FakeCard(1)) is None
+
+    def test_the_back_listens_again_once_what_was_read_is_closed(self, review):
+        rev = review.rev
+        rev.next()
+        review.voice._controller.cancel()
+
+        review.reading.hold("panel", 1)
+        rev._showAnswer()  # turned over with the panel open: nothing listens yet
+        assert review.voice._done.phase == "idle"
+
+        review.reading.release("panel")
+        rev.fire(SETTLE_MS)
+        assert review.voice._done.phase == "listening"
 
     def test_auto_flip_answering_first_cancels_listening(self, review):
         rev = review.rev

@@ -24,6 +24,7 @@ from omnia.core.reviewer.ease_pipeline import (
     HelpPenalty,
     MeasuredEase,
 )
+from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -135,6 +136,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
             bar=BottomBar(web),
             voice=VoiceInput(web),
             answers=AnswerEvents(web),
+            reading=ReadingPause(),
             providers=_Providers(stt),
             # The section as stored: the settings, and any scope's own (``section``).
             config=types.SimpleNamespace(

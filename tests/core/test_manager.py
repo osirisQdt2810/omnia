@@ -65,6 +65,27 @@ class TestPluginManager:
         finally:
             mgr.teardown()
 
+    def test_what_one_component_opens_to_read_every_other_is_told(self, make_manager):
+        seen = []
+
+        class _Reader(FeaturePlugin):
+            def on_enable(self, ctx):
+                seen.append(ctx.reading)
+
+            def on_disable(self, ctx):
+                pass
+
+        for name in ("one", "two"):
+            registry.register(name)(type(name, (_Reader,), {}))
+        mgr, repo = make_manager()
+        repo.set_enabled("one", True)
+        repo.set_enabled("two", True)
+        try:
+            mgr.setup()
+            assert len(seen) == 2 and seen[0] is seen[1]
+        finally:
+            mgr.teardown()
+
     def test_each_plugin_gets_its_own_view_of_the_one_hub(self, make_manager):
         # Its unpinned AI calls follow ITS choice under Settings → Per feature (ADR-034).
         seen = {}

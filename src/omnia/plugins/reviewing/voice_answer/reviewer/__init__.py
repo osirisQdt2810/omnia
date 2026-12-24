@@ -11,6 +11,8 @@ Modules:
   one Bluetooth headset (:class:`~.headset.HeadsetSession`).
 - ``microphone``: The microphone Voice Answer listens with on this computer, the notice when it
   sends no sound, and its level check (:class:`~.microphone.MicrophoneChoice`).
+- ``reading``: Nothing is listened for while the learner reads something over the card, or the
+  Pronunciation check on the back (:class:`~.reading.ReadingRest`, pure).
 - ``typed_ops``: The ``pycmd`` ops of the items typed on the back, and of the switch between
   saying and typing them (:class:`~.typed_ops.TypedOps`, pure).
 """

@@ -158,6 +158,7 @@ from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
 from omnia.plugins.reviewing.voice_answer.reviewer.headset import HeadsetSession
 from omnia.plugins.reviewing.voice_answer.reviewer.microphone import MicrophoneChoice
+from omnia.plugins.reviewing.voice_answer.reviewer.reading import ReadingRest
 from omnia.plugins.reviewing.voice_answer.reviewer.typed_ops import TypedOps
 
 logger = get_logger("voice_answer")
@@ -338,6 +339,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._practice: Optional[SpokenPractice] = None
         # One answer at a time lent to a feature that asks a card itself (ADR-124).
         self._lent: Optional[LentAnswers] = None
+        # Nothing listens while the learner reads something over the card.
+        self._rest: Optional[ReadingRest] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._scoped = NoteTypeSettings(VoiceAnswerSettings, {})
@@ -445,6 +448,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._askers = ctx.answers.askers
         self._keys = ReviewerKeys(self.name)
         self._gate = QuestionAudioGate()
+        self._rest = rest = ReadingRest(ctx.reading, self._bridge.current_card)
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
         check_button = CheckBarButton(ctx.bar, self.id, settings.check_shortcut)
@@ -487,7 +491,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             open_keys=lambda: self._open_keys(ctx),
             open_guide=self._open_models_guide,
-            on_panel=self._on_check_panel,
+            on_panel=rest.check_panel,
             # The card's own settings (its level, hints, speech and Scoring models).
             cards=lambda: self._controller.card if self._controller else None,
             key_phrases=self._key_phrases,
@@ -531,6 +535,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             scoped=self._scoped,
             accepted=ctx.answers.accepted,
             hint_aids=hint_aids,
+            resting=rest.held,
         )
         # The verdict's clips: said as the answer shows, between tries of saying it again, and
         # after an item said (TODO 58).
@@ -599,8 +604,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             checker=checker,
             clips=clips,
             before=self._drop_own_takes,
+            resting=rest.held,
         )
         self._lent.publish()
+        rest.start(question=controller, back=self._done, lent=self._lent)
         # Any note type or card that listens hands-free (its own mode, or the global one) on
         # the question, and any whose back may move on by itself.
         hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
@@ -686,6 +693,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             anki_compat.subscribe_hook(hook, callback)
 
     def on_disable(self, ctx: PluginContext) -> None:
+        if self._rest is not None:
+            self._rest.stop()
+        self._rest = None
         if self._item_marks is not None:
             self._item_marks.close()
         self._item_marks = None
@@ -761,15 +771,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """The card was answered (a key, Auto Flip, or a "done"): its "done" take is over."""
         if self._done is not None:
             self._done.cancel()
-
-    def _on_check_panel(self, is_open: bool) -> None:
-        """The Pronunciation check's panel opened or closed: "done" pauses, or listens again."""
-        if self._done is None:
-            return
-        if is_open:
-            self._done.pause()
-        else:
-            self._done.resume()
 
     def _on_undo(self, _changes: Any) -> None:
         """Anki undid a step: the answered card may come back, and its check with it."""
