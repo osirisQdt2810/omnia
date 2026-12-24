@@ -1,5 +1,3 @@
-# Omnia — All-in-One Toolkit
-
 **Speak your answers. Let AI fill your notes. Study with note types made for the job.**
 
 One add-on, many features. Switch on the ones you want; the rest cost you nothing. English and Tiếng Việt.
@@ -77,29 +75,27 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 
 ## Everything inside
 
-| Feature | What it does |
-|---|---|
-| **Sample Library** | Installs and updates the ready-made note types, each with its guide. |
-| **Voice Answer** | Answers any card by voice, checks it, grades it and moves on. |
-| **Smart Notes** | Fills note fields with text, pictures and audio, in the order you draw. |
-| **Memory Stages** | Asks each card as a choice, a hint or typed, by how well you know it. |
-| **Answer Grading** | Turns a typed, picked or spoken answer into a grade. |
-| **Overdue Guard** | Keeps a late card close until you prove you remember it. |
-| **Grading Status** | Shows the grade a card is about to get, and the reason. |
-| **Display Interval** | Shows when the card comes back, on the answer side. |
-| **Study Path** | Opens practice and mock cards once their topic is learned, on a map. |
-| **Step-through** | Asks a long answer one part at a time, and scores each part. |
-| **Conversation View** | Shows a whole interview around a card, and lets you practise it aloud. |
-| **Band Estimate** | Estimates your IELTS Writing or Speaking band and what to fix first. |
-| **Wordweb by voice** | Asks a word's synonym, opposite and family aloud, one after another. |
-| **Phrase Check** | Corrects a sentence, mistake by mistake, with the reasons. |
-| **Word Lookup** | Tells the clippers whether a word is already in your collection. |
-| **Word Sound** | Plays any word on a card with a tap, and makes the sound if it is missing. |
-| **Typed Answers** | Submits what you type with Enter, Tab or Ctrl/⌘ + Enter. |
-| **Auto Flip** | Turns cards and answers for you after a delay, once the audio ends. |
-| **Audio Speed** | Plays audio faster or slower, set apart for front and back. |
-| **Note Maintenance** | Cleans up fields in bulk, and shows every change before it is made. |
-| **Cultivation** | Shows your English level (A1–C2), from what you can recall today. |
+- **Sample Library**: Installs and updates the ready-made note types, each with its guide.
+- **Voice Answer**: Answers any card by voice, checks it, grades it and moves on.
+- **Smart Notes**: Fills note fields with text, pictures and audio, in the order you draw.
+- **Memory Stages**: Asks each card as a choice, a hint or typed, by how well you know it.
+- **Answer Grading**: Turns a typed, picked or spoken answer into a grade.
+- **Overdue Guard**: Keeps a late card close until you prove you remember it.
+- **Grading Status**: Shows the grade a card is about to get, and the reason.
+- **Display Interval**: Shows when the card comes back, on the answer side.
+- **Study Path**: Opens practice and mock cards once their topic is learned, on a map.
+- **Step-through**: Asks a long answer one part at a time, and scores each part.
+- **Conversation View**: Shows a whole interview around a card, and lets you practise it aloud.
+- **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
+- **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
+- **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
+- **Word Lookup**: Tells the clippers whether a word is already in your collection.
+- **Word Sound**: Plays any word on a card with a tap, and makes the sound if it is missing.
+- **Typed Answers**: Submits what you type with Enter, Tab or Ctrl/⌘ + Enter.
+- **Auto Flip**: Turns cards and answers for you after a delay, once the audio ends.
+- **Audio Speed**: Plays audio faster or slower, set apart for front and back.
+- **Note Maintenance**: Cleans up fields in bulk, and shows every change before it is made.
+- **Cultivation**: Shows your English level (A1–C2), from what you can recall today.
 
 ## Good to know
 
