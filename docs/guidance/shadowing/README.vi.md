@@ -34,7 +34,7 @@ Nằm ở *Tools → Omnia* → **Tính năng** → **Shadowing**:
 | Bạn thấy | Cách xử lý |
 |---|---|
 | *Hãy bật Voice Answer để được kiểm tra câu bạn nói* | Bật nó trong **Ôn tập**, rồi mở lại thẻ. |
-| Không có nút **Nói câu này** | Bật **Kiểm tra câu tôi nói khi Shadowing** cho note type. Trên điện thoại không có micro. |
+| Không có nút **Nói câu này** | Bật **Kiểm tra câu tôi nói khi Shadowing** cho note type. Trên AnkiDroid và AnkiMobile không có micro. |
 | *Không nghe thấy gì* | Kiểm tra **Micro** của Voice Answer, và bắt đầu nói khi nút hiện **Xong**. |
 
 ## Ở đâu

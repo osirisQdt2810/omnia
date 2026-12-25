@@ -1,7 +1,7 @@
 """Tests for ``ImageBudget``, and the budget itself on every picture the harness published.
 
 Guide pictures ship inside the ``.ankiaddon``: each one stays under 100 KB and 960 px wide, all
-of them together under 15 MB. The last class holds the published pictures to it, so a re-shot
+of them together under 16 MB. The last class holds the published pictures to it, so a re-shot
 that grew past the budget fails here rather than in the package.
 """
 

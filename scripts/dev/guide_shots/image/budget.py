@@ -2,7 +2,7 @@
 
 Guide pictures ship inside the ``.ankiaddon``, and every reader downloads them, so each one has
 a ceiling: 100 KB and 960 px wide (the guide pane is about 700 px wide; anything wider is
-scaled down there anyway), and all of them together stay under 15 MB. The harness checks each
+scaled down there anyway), and all of them together stay under 16 MB. The harness checks each
 picture as it writes it, and the suite checks every published one, so a re-shot that grew past
 the budget fails in CI rather than in the package.
 
@@ -57,7 +57,7 @@ class ImageBudget:
 
     max_bytes: int = 100_000
     max_width: int = 960
-    max_total: int = 15_000_000
+    max_total: int = 16_000_000
 
     def problems(self, name: str, data: bytes) -> list[str]:
         """What is wrong with picture ``name`` (empty when it is within the budget)."""

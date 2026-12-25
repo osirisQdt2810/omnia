@@ -2,9 +2,10 @@
 
 ## How to use
 
-Turn a video you have into a [deck](../glossary/README.md#deck) of scenes to study. Only the video is needed:
+Turn a video you have into a deck of scenes to study. Only the video is needed:
 a subtitle is optional. Every clip's sound is checked before anything is added. It comes with the **Movie
-Listening** sample.
+Listening** sample, and each scene is a [note](../glossary/README.md#note) of its
+[note type](../glossary/README.md#note-type).
 
 1. **Install the sample once.** *Tools → Omnia* → **Samples** → **Movie Listening** → **Install**.
 2. **Choose the models**, on the same pane, under **Add a Film**: the **Model that hears the film** and the
@@ -51,7 +52,7 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
 ## Watch out
 
 - **Size.** A whole film is about 70 to 180 MB as a small video, 20 to 30 MB as sound only. All of it syncs to
-  AnkiWeb and your phone.
+  AnkiWeb and your other devices.
 - **A model can mishear.** Correct a line in Anki's editor: the **Lines** field has one row a line.
 - **Music can hide a made-up line.** The check hears loudness, not meaning. Trust your ears.
 - **A cloud model is sent the film's sound.** A model on your own computer keeps it there.

@@ -2,9 +2,10 @@
 
 ## Cách dùng
 
-Biến một video bạn có thành một [deck](../glossary/README.md#deck) gồm nhiều cảnh để học. Chỉ cần có video: phụ
+Biến một video bạn có thành một deck gồm nhiều cảnh để học. Chỉ cần có video: phụ
 đề là tùy chọn. Âm thanh của từng đoạn được kiểm tra trước khi thêm bất cứ thứ gì. Tính năng này đi kèm mẫu
-**Movie Listening**.
+**Movie Listening**, và mỗi cảnh là một [note](../glossary/README.md#note) thuộc
+[note type](../glossary/README.md#note-type) của mẫu.
 
 1. **Cài mẫu một lần.** *Tools → Omnia* → **Samples** → **Movie Listening** → **Cài**.
 2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**. Nếu
@@ -51,7 +52,7 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
 ## Lưu ý
 
 - **Dung lượng.** Cả một bộ phim chiếm khoảng 70 đến 180 MB ở dạng video nhỏ, 20 đến 30 MB nếu chỉ có âm
-  thanh. Tất cả đều được đồng bộ lên AnkiWeb và về điện thoại.
+  thanh. Tất cả đều được đồng bộ lên AnkiWeb và về các máy khác của bạn.
 - **Model có thể nghe nhầm.** Hãy sửa câu trong trình soạn thảo của Anki: field **Lines** có mỗi câu một dòng.
 - **Nhạc có thể che một câu bịa.** Phần kiểm tra chỉ nghe độ to, không nghe nghĩa. Hãy tin tai bạn.
 - **Model trên đám mây sẽ nhận âm thanh của phim.** Model trên máy bạn thì giữ nó lại.

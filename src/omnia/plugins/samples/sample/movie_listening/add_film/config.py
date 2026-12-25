@@ -124,8 +124,8 @@ class AddFilmSettings(PersistedModel):
                 "thanh 0,3 MB.",
             ),
             why=Text(
-                "Every clip syncs to AnkiWeb and to your phone.",
-                "Mọi đoạn phim đều được đồng bộ lên AnkiWeb và về điện thoại.",
+                "Every clip syncs to AnkiWeb and to your other devices.",
+                "Mọi đoạn phim đều được đồng bộ lên AnkiWeb và về các máy khác của bạn.",
             ),
         ),
     )
