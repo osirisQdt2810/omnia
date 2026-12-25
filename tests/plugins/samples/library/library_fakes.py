@@ -35,6 +35,10 @@ class FakeModels:
         #: ``{note type id: [note id, ...]}`` — what ``nids`` answers.
         self.note_ids: dict[int, list[int]] = {}
 
+    def all(self) -> list[dict[str, Any]]:
+        """Every note type, as Anki lists them."""
+        return list(self._by_name.values())
+
     def add_existing(
         self, name: str, fields: list[str], templates: list[str], css: str = ""
     ) -> dict[str, Any]:
