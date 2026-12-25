@@ -104,7 +104,7 @@ class DictationPipeline(ListenPipeline):
     Args:
         recorder: ``start()``, ``stop(on_done(bytes, error))`` and ``recording`` (Anki's own).
         listener: Endpoints a turn (:class:`~...runtime.TurnListener`): ``start(
-            endpointing, on_event, on_error)``, ``stop()``, ``heard_ms``.
+            endpointing, on_event, on_error)``, ``stop()``, ``received_ms``.
         transcriber: Builds the speech-to-text provider, per turn, so a settings change applies
             to the next one.
         background: ``(op, on_done, on_failed, label)``: runs ``op`` off the main thread and

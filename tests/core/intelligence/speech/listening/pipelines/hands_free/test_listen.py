@@ -34,7 +34,7 @@ BACKSTOP_MS = 6000 + 60_000 + LISTEN_GRACE_MS
 
 class _Listener:
     def __init__(self) -> None:
-        self.heard_ms = 0
+        self.received_ms = 0
         self.stops = 0
         self.fail: Exception | None = None
         self.on_event: Any = None
@@ -67,7 +67,7 @@ class _Rig:
         self.pipeline.listen(Endpointing(), self.hooks, **listen)
 
     def emit(self, kind: str, at_ms: int = 0) -> None:
-        self.listener.heard_ms = max(self.listener.heard_ms, at_ms or 20)
+        self.listener.received_ms = max(self.listener.received_ms, at_ms or 20)
         self.listener.on_event(TurnEvent(kind, at_ms))
 
     def fire(self, ms: int) -> None:
@@ -149,7 +149,7 @@ class TestTheClocks:
 
     def test_undecided_with_audio_is_nothing_said(self):
         rig = _Rig()
-        rig.listener.heard_ms = 5000
+        rig.listener.received_ms = 5000
 
         rig.fire(WATCHDOG_MS)
 

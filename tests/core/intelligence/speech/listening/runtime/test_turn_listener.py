@@ -470,6 +470,42 @@ class TestTheAiMode:
         assert [e.kind for e in rig.events][:2] == [READY, SPEECH_STARTED]
         assert detector.tracks[0].closed
 
+    def test_audio_waiting_for_a_loading_model_is_received_though_not_yet_judged(self):
+        class _Loading(FakeDetector):
+            def listen(self, sample_rate):
+                track = super().listen(sample_rate)
+                track.ready = False
+                return track
+
+        rig = _Rig()
+        rig.listener = TurnListener(
+            rig.mic,
+            post=rig.posted.append,
+            spawn=rig.works.append,
+            speech=_Source(_Loading()),
+        )
+        clocks: list[tuple[int, int]] = []
+        rig.listener.start(
+            Endpointing(noise=NoiseHandling(mode=NEURAL, vad_model="m")),
+            rig.events.append,
+            rig.errors.append,
+            on_audio=lambda *_a: clocks.append(
+                (rig.listener.received_ms, rig.listener.heard_ms)
+            ),
+        )
+        rig.say([noise(500, ROOM), tone(900, VOICE)])
+
+        works = threading.Thread(target=rig.run_worker, daemon=True)
+        works.start()
+        while len(clocks) < 2 and works.is_alive():
+            works.join(0.01)
+        rig.listener.stop()
+        works.join(5)
+
+        # The microphone works, so the clock must not take it for a deaf one.
+        assert clocks == [(0, 0), (500, 0)]
+        assert rig.listener.received_ms == 0
+
     def test_a_broken_model_costs_no_word_and_is_told_once(self):
         class _Broken(FakeDetector):
             def listen(self, sample_rate):

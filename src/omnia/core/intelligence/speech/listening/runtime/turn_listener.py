@@ -119,6 +119,7 @@ class _Session:
         self.format = ""
         self.chunks = 0
         self.silent_ms = 0
+        self.received_ms = 0
         self.alive = False
         self.ready = False
         self.told = False
@@ -126,6 +127,7 @@ class _Session:
 
     def check(self, level_db: float, frame_ms: int) -> bool:
         """Take one frame's level; False once the stream proves dead (digital silence)."""
+        self.received_ms += frame_ms
         self.peak_db = max(self.peak_db, level_db)
         if self.alive:
             return True
@@ -186,6 +188,13 @@ class TurnListener:
     def heard_ms(self) -> int:
         """Milliseconds of audio the open listen has measured (0 when none is open)."""
         return self._session.detector.heard_ms if self._session is not None else 0
+
+    @property
+    def received_ms(self) -> int:
+        """Milliseconds of audio the open listen was sent (0 when none is open): ahead of
+        :attr:`heard_ms` while a voice-activity model loads and the audio waits for it.
+        """
+        return self._session.received_ms if self._session is not None else 0
 
     def start(
         self,

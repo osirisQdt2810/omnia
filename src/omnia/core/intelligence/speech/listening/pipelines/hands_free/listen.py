@@ -94,7 +94,7 @@ class HandsFreePipeline(ListenPipeline):
 
     Args:
         listener: Endpoints a turn (:class:`~...runtime.TurnListener`): ``start(endpointing,
-            on_event, on_error)``, ``stop()``, ``heard_ms``.
+            on_event, on_error)``, ``stop()``, ``received_ms``.
         timer: ``(milliseconds, callback)``: runs ``callback`` once on the main thread later.
     """
 
@@ -218,16 +218,16 @@ class HandsFreePipeline(ListenPipeline):
             self._hooks.on_lost(exc)
 
     def _input_check(self, take: int) -> None:
-        """Early, by the clock: a listen that measured no audio cannot tell a turn."""
+        """Early, by the clock: a listen that was sent no audio cannot tell a turn."""
         live = take == self._take and self._phase == LISTENING
-        if live and self._hooks is not None and self._listener.heard_ms == 0:
+        if live and self._hooks is not None and self._listener.received_ms == 0:
             self._hooks.on_lost("no audio arrived")
 
     def _undecided(self, take: int) -> None:
         """Past the start timeout by the clock and still undecided: nothing said, or no sound."""
         if take != self._take or self._phase != LISTENING or self._hooks is None:
             return
-        if self._deaf_is_lost and self._listener.heard_ms == 0:
+        if self._deaf_is_lost and self._listener.received_ms == 0:
             self._hooks.on_lost("no audio by the start timeout")
             return
         self._hooks.on_nothing()
