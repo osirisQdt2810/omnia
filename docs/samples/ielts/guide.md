@@ -134,6 +134,11 @@ and their Echo cards open.
 - **The Exam plays at the test's speed, once:** Audio Speed and R do nothing there.
 - **The AI voice chip** marks audio Smart Notes made; a card without audio says so.
 
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Where the trap is**, **How it
+sounds at speed**, **Phrases to keep** or **Quiz me on a trap**; each card offers those that fit
+it. Use them on the back: an answer gives the card away. They need a text model; edit them in
+the [Assistant](../../guidance/assistant/README.md) under **Quick asks**.
+
 ### When something looks wrong
 
 | You see | What to do |
@@ -244,6 +249,10 @@ its Judge.
 - **An Exam comes back on its due days:** read it again and beat the time its back shows.
 - **Memory Stages says *“Heading” is empty in N of M notes*:** nothing is wrong, exam notes
   have no heading.
+
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Why this heading**, **How it is
+paraphrased**, **Why not the other answers** or **Quiz me on this paragraph**; each card offers
+those that fit it.
 
 ### When something looks wrong
 
@@ -379,6 +388,10 @@ each reaches 10 days.
 - **Memory Stages says *“Twin” is empty in N % of the notes checked*:** nothing is wrong, frame
   and exam notes have no twin.
 
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Other ways to write it**, **Why
+these changes**, **More ideas for this task** or **Give me one to fix**; each card offers those
+that fit it.
+
 ### When something looks wrong
 
 | You see | What to do |
@@ -511,6 +524,9 @@ section's Ask cards have lasted 7 days.
   Omnia* → **Features** → **Band Estimate**. The estimate reads words, not sound: Pronunciation
   is not judged, and Fluency is its least certain band. Ask for it before you grade the card:
   your answers are gone once you leave it.
+
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Other ways to say it**, **How to
+say more**, **Stress and rhythm** or **Be the examiner**; each card offers those that fit it.
 
 ### When something looks wrong
 

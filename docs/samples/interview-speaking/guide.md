@@ -145,6 +145,10 @@ Guard comes last (Grading Status' **Grading order**):
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install and update (with Learning Quiz).
 - **Interview Speaking**'s own pane (search for it in Samples): Conversation View, Step-through.
-- *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**.
-- *Tools → Omnia* → **Auto Flip**: **How cards are flipped**; **Voice Answer**: **Grade spoken answers**.
+- *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**;
+  **Auto Flip**: **How cards are flipped**; **Voice Answer**: **Grade spoken answers**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.
+- **💬** in Anki's bottom bar while reviewing: **What the interviewer wants**, **Say it in 30
+  seconds**, **Make it sound spoken** or **Ask me a follow-up**, asked about the card. Use them on
+  the back: an answer gives the card away. They need a text model; edit them in the
+  [Assistant](../../guidance/assistant/README.md) under **Quick asks**.

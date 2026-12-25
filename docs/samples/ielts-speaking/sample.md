@@ -11,8 +11,70 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "quick_asks": [
+    {
+      "id": "say_it_better",
+      "name": {
+        "en": "Other ways to say it",
+        "vi": "Cách nói khác"
+      },
+      "text": "The IELTS Speaking question is “{{Prompt}}”. A model answer: {{Answer}}. Useful phrases in it: {{KeyPhrases}}. Pick the three most useful. For each, give a bullet with two other ways a native speaker says it, when they would choose each, and one short example on another topic. Prefer what people really say to rare words. Keep it short.",
+      "cards": [
+        "Ask",
+        "Talk",
+        "Shadow"
+      ]
+    },
+    {
+      "id": "say_more",
+      "name": {
+        "en": "How to say more",
+        "vi": "Nói dài hơn thế nào"
+      },
+      "text": "I answer this IELTS Speaking question too briefly: “{{Prompt}}” (Part {{Part}}). The points to cover: {{Bullets}}. An idea I can use: {{Idea}}. Show me how to make the answer longer without padding: three bullets, each one way to go further (a reason, an example from life, a contrast with the past) with one example sentence I could say here. End with a phrase that gives me a moment to think. Do not write a whole answer.",
+      "cards": [
+        "Ask",
+        "Talk"
+      ]
+    },
+    {
+      "id": "stress",
+      "name": {
+        "en": "Stress and rhythm",
+        "vi": "Trọng âm và nhịp"
+      },
+      "text": "I am repeating this answer aloud for IELTS Speaking: {{Answer}}. Take its two sentences that are hardest to say well. For each, write it with the stressed words in bold and a slash where a speaker pauses, then say which words a native speaker joins or makes weak. End with the one sound in this answer to be most careful with. Keep it short.",
+      "cards": [
+        "Shadow"
+      ]
+    },
+    {
+      "id": "examiner",
+      "name": {
+        "en": "Be the examiner",
+        "vi": "Đóng vai giám khảo"
+      },
+      "text": "I am practising IELTS Speaking; ask me questions the way an examiner does. The question was “{{Prompt}}” (topic: {{Topic}}). Follow-up questions you can start from: {{FollowUps}}. Ask me one new follow-up question and nothing else. When I reply, say in two or three short bullets what was good, what one change would help most, and how a native speaker would say that part; then ask the next question.",
+      "cards": [
+        "Ask",
+        "Talk"
+      ],
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing for other ways to say it, ways to say more, the stress and rhythm of an answer, or an examiner who asks you follow-up questions.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để xem cách nói khác, cách nói dài hơn, trọng âm và nhịp của câu trả lời, hoặc để Trợ lý đóng vai giám khảo hỏi thêm bạn.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [

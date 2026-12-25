@@ -11,8 +11,68 @@
   "summaries": {
     "vi": "IELTS Academic Reading trong một note type. Một note đoạn văn tạo ba thẻ lần lượt mở ra: Gist (tiêu đề nào hợp với đoạn văn), Spot (chạm vào những từ nói cùng ý với một câu) và Judge (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.1",
+  "version": "1.1.0",
+  "quick_asks": [
+    {
+      "id": "why_heading",
+      "name": {
+        "en": "Why this heading",
+        "vi": "Vì sao là tiêu đề này"
+      },
+      "text": "This is an IELTS Reading paragraph: {{Text}}. Its heading is “{{Heading}}”. In short bullets, tell me: the paragraph's main idea in one sentence of at most ten words; which sentence carries it and why; which words in the paragraph could pull a reader towards a wrong heading; and how to tell a main idea from a detail here. Keep it short: a list, not an essay.",
+      "cards": [
+        "Gist"
+      ]
+    },
+    {
+      "id": "how_paraphrased",
+      "name": {
+        "en": "How it is paraphrased",
+        "vi": "Diễn đạt lại thế nào"
+      },
+      "text": "The IELTS Reading paragraph says: {{Text}}. The paraphrase says: {{Paraphrase}}. For each matching pair of phrases, give a bullet with the two phrases, what changed (a synonym, another word form, active to passive, a general word for a precise one), and one more way to say the same thing. End with the change that is hardest to spot. Keep it short.",
+      "cards": [
+        "Spot"
+      ]
+    },
+    {
+      "id": "why_answer",
+      "name": {
+        "en": "Why not the other answers",
+        "vi": "Vì sao không phải đáp án khác"
+      },
+      "text": "In IELTS Reading, the statement is “{{Statement}}” and the answer is {{Answer}}. The paragraph: {{Text}}. The evidence: {{Evidence}}. In short bullets, tell me which words of the statement to check against the paragraph, why the answer is right, in one sentence, and why each of the other two answers is wrong. Then change the statement as little as possible to make each of those other answers right.",
+      "cards": [
+        "Judge"
+      ]
+    },
+    {
+      "id": "quiz_me",
+      "name": {
+        "en": "Quiz me on this paragraph",
+        "vi": "Đố tôi về đoạn này"
+      },
+      "text": "Quiz me on this IELTS Reading paragraph: {{Text}}. Write one new statement about it for me to judge TRUE, FALSE or NOT GIVEN, in other words than the paragraph's, and mix the three answers from one question to the next. Do not reuse this statement: {{Statement}}. Ask only that one question and do not give its solution. When I reply, tell me in one sentence whether I am right, and which words of the paragraph show it, then give the next one, a little harder.",
+      "cards": [
+        "Gist",
+        "Spot",
+        "Judge"
+      ],
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing to see why a heading fits, how a phrase is paraphrased, why the other answers are wrong, or to be quizzed on the paragraph.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để xem vì sao tiêu đề đó hợp, một cụm được diễn đạt lại thế nào, vì sao các đáp án khác sai, hoặc để Trợ lý đố bạn về đoạn văn.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.0.1",
       "en": [

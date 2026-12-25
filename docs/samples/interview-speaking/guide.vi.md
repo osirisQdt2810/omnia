@@ -146,6 +146,10 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
 - Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View, Step-through.
-- *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
-- *Tools → Omnia* → **Auto Flip**: **Cách lật thẻ**; **Voice Answer**: **Chấm câu trả lời nói**.
+- *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này;
+  **Auto Flip**: **Cách lật thẻ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.
+- **💬** ở thanh dưới của Anki khi đang ôn: **Người phỏng vấn muốn gì**, **Nói gọn trong 30 giây**,
+  **Nói cho tự nhiên hơn** hoặc **Hỏi thêm tôi**, hỏi về thẻ đó. Hãy dùng ở mặt sau, vì câu trả
+  lời làm lộ đáp án. Cần một model văn bản; sửa các câu này trong [Trợ
+  lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.

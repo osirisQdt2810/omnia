@@ -1241,6 +1241,33 @@ class TestTheShippedQuickAsks:
         # Kept, the quiz would be the same question for ever.
         assert [ask.remember for ask in asks] == [True, True, True, False]
 
+    @pytest.mark.parametrize(
+        ("sample_id", "varies"),
+        [
+            ("ielts-listening", "quiz_me"),
+            ("ielts-reading", "quiz_me"),
+            ("ielts-writing", "sentence_to_fix"),
+            ("ielts-speaking", "examiner"),
+            ("interview-speaking", "follow_up"),
+            ("learning-quiz", "quiz_me"),
+        ],
+    )
+    def test_the_study_samples_ship_four_and_keep_all_but_the_quiz(
+        self, catalog, sample_id, varies
+    ):
+        asks = catalog.get(sample_id).manifest.quick_asks
+
+        assert len(asks) == 4
+        assert [ask.id for ask in asks if not ask.remember] == [varies]
+
+    @pytest.mark.parametrize("sample_id", ["ielts-listening", "ielts-reading"])
+    def test_every_card_has_a_question_but_the_whole_exam(self, catalog, sample_id):
+        sample = catalog.get(sample_id)
+        asked = {s.card for ask in sample.manifest.quick_asks for s in ask.where}
+
+        # A whole part or passage is far over what a question holds of a field.
+        assert {t.name for t in sample.note_type.templates} - asked == {"Exam"}
+
     @pytest.mark.parametrize("sample_id", _SHIPPED_IDS)
     def test_each_is_answered_from_the_models_own_knowledge(self, catalog, sample_id):
         guard = shipped_guard()

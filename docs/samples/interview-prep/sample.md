@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.4.1",
+  "version": "1.5.0",
   "changes": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "Quick asks for both note types, in the Assistant's panel: press 💬 while reviewing for a simpler explanation, what the interviewer wants, a 30-second version, or more questions.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Câu hỏi nhanh cho cả hai note type, trong bảng của Trợ lý: nhấn 💬 khi đang ôn để nghe giải thích dễ hơn, xem người phỏng vấn muốn gì, lấy bản nói gọn 30 giây, hoặc được hỏi thêm.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.4.1",
       "en": [
