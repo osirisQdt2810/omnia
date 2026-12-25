@@ -9,7 +9,8 @@ An item goes through the same steps as the card's own answer, one item at a time
    judgement (:meth:`~...matching.checker.AnswerChecker.judge`: the answer said word for word,
    the card's Answer match, an item too long for it taken whole), and the item it fits best is
    the one judged. No phoneme model is involved: "Bang" picks "ban" among "ban, prohibit,
-   forbid";
+   forbid". Another form of an item is near it whatever "Reduce words to their stem" says:
+   "disturbed" picks "disturb", and the setting decides only whether it is Correct;
 3. **the single-answer check on that one item**: with Bias recognition at Acoustic check, the
    take's audio is weighed against that item exactly as the front's answer is
    (:meth:`~..recognition.acoustic.AcousticCheck.recheck`, the card's Scoring model and its
@@ -99,7 +100,7 @@ class ItemMatch:
         self._stem = stem
         self._cleaner = DisfluencyCleaner(language)
         self._scorer = FuzzyPhoneticScorer(
-            language, forms=stem, accept=word_match, sound=sound_rule
+            language, forms=True, accept=word_match, sound=sound_rule
         )
         self._acoustic = acoustic
 
