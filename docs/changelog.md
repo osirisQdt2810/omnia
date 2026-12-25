@@ -1,5 +1,15 @@
 # What's new in Omnia
 
+## New in 0.8.0
+
+- **Learn from films: the Movie Listening sample.** Each card is one scene, with its lines in English
+  and Vietnamese under it and the word being said marked. Five tabs work on the scene: *Subtitles*,
+  *Shadowing*, *Dictation*, *Fill in* and *Listen first*. It works on a phone too.
+- **Add a Film.** Choose a video you have and Omnia makes one deck of scenes from it. A subtitle is
+  optional: a speech model can write the lines and a text model the Vietnamese. Every clip's sound is
+  checked first, and a scene that fails is shown to you, not added.
+- **Shadowing.** Say a film's line after the actor and see which words Voice Answer heard.
+
 ## New in 0.7.0
 
 - **Ask the Assistant about the card you are reviewing.** Press 💬 in Anki's bottom bar, or

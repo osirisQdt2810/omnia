@@ -24,7 +24,39 @@
         "Add a Film làm một deck từ một video: dùng file phụ đề của phim, hoặc để một model giọng nói viết lời thoại."
       ]
     }
-  ]
+  ],
+  "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
+  "features": {
+    "add_film": {
+      "default_on": true,
+      "note_type": {}
+    },
+    "shadowing": {
+      "default_on": true,
+      "note_type": {}
+    }
+  },
+  "settings": {
+    "voice_answer": {
+      "off": [
+        ""
+      ]
+    },
+    "auto_flip": {
+      "off": [
+        ""
+      ]
+    },
+    "audio_speed": {
+      "off": [
+        ""
+      ]
+    }
+  }
 }
 ```
 
@@ -87,6 +119,7 @@
 /* The Movie Listening card. It works without Omnia: everything here runs in the card alone.
    Omnia adds one thing, the microphone check of Shadowing, through DOM events only:
    out  "movie:line" {on, id, index, text}  the line to say (on: false, none);
+   out  "movie:turn"                        the line has played: say it now;
    in   "movie:hello"                       say the line again (the feature has just started);
    in   "movie:pause"                       the microphone opens: stop the film;
    in   "movie:language" {lang}             the buttons' language.
@@ -412,12 +445,13 @@
 
   /* ----- Shadowing: hear a line, say it in the pause ----- */
   var auto = false;
-  function announce() {
+  function send(name, detail) {
     if (typeof window.CustomEvent !== "function" || !document.dispatchEvent) return;
+    document.dispatchEvent(new window.CustomEvent(name, {detail: detail || {}}));
+  }
+  function announce() {
     var on = state.tab === "shadow" && !!lines[state.line];
-    document.dispatchEvent(new window.CustomEvent("movie:line", {detail: {
-      on: on, id: note.id, index: state.line, text: on ? lines[state.line].en : ""
-    }}));
+    send("movie:line", {on: on, id: note.id, index: state.line, text: on ? lines[state.line].en : ""});
   }
   function shadow(goOn) {
     auto = goOn;
@@ -426,6 +460,7 @@
     playLine(state.line, function () {
       var line = lines[state.line], wait = Math.max(CFG.REPEAT_LEAST_MS, (line.end - line.start) * CFG.REPEAT_SHARE * 1000);
       turn(true, wait);
+      send("movie:turn");
       if (!auto) return;
       timer = setTimeout(function () {
         if (!live || !auto) return;
@@ -486,8 +521,8 @@
     if (words.length < 2) return [];
     var free = [];
     words.forEach(function (w, n) {
-      var bare = w.toLowerCase().replace(/[^a-z'\u00c0-\u024f]/g, "");
-      if (bare.length >= 4 && SKIP.indexOf(" " + bare + " ") < 0) free.push({n: n, key: chance(note.id + i + ":" + n + bare)});
+      var bare = w.toLowerCase().replace(/\u2019/g, "'").replace(/[^a-z'\u00c0-\u024f]/g, "");
+      if (bare.length >= 4 && bare.indexOf("'") < 0 && SKIP.indexOf(" " + bare + " ") < 0) free.push({n: n, key: chance(note.id + i + ":" + n + bare)});
     });
     free.sort(function (a, b) { return a.key - b.key; });
     var most = Math.min(CFG.BLANKS_MOST, Math.max(1, Math.round(words.length / CFG.WORDS_PER_BLANK)));
@@ -727,7 +762,7 @@
   font-family: "Avenir Next", "Nunito Sans", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 19px; line-height: 1.4; color: var(--mv-ink); background: var(--mv-bg); margin: 0; padding: 0; text-align: left;
 }
-html, body { background: #070b10; }
+html, body, body.card, .card.nightMode, .card.night_mode { background: #070b10; }
 body.card, .card #qa { margin: 0; padding: 0; }
 .mv { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; height: 100vh; min-height: 560px; box-sizing: border-box; background: var(--mv-bg); }
 .mv-hide, .mv-data { display: none !important; }
@@ -779,7 +814,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-voice:empty { display: none; }
 
 /* the transcript */
-.mv-list { flex: 1 1 auto; min-height: 160px; overflow-y: auto; padding: 6px 0 30vh; position: relative; scrollbar-width: thin; scrollbar-color: var(--mv-line) transparent; }
+.mv-list { flex: 1 1 0; min-height: 200px; box-sizing: border-box; overflow-y: auto; padding: 6px 0 20vh; position: relative; scrollbar-width: thin; scrollbar-color: var(--mv-line) transparent; }
 .mv-line { display: flex; gap: 18px; padding: 9px 14px; border: 1px solid transparent; border-left: 0; border-right: 0; cursor: pointer; }
 .mv-line.mv-on { background: #0f1e27; border-color: #2a4a50; }
 .mv-time { flex: 0 0 auto; align-self: flex-start; width: 54px; padding: 2px 0 0; border: 0; background: none; color: var(--mv-ink-3) !important; font-size: 16px !important; letter-spacing: .04em; text-align: left; font-variant-numeric: tabular-nums; }
@@ -802,7 +837,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-answer { color: var(--mv-ok); margin-left: 6px; }
 
 /* the back */
-.mv-after { max-width: 860px; margin: 0 auto; padding: 12px 14px; box-sizing: border-box; font-size: 16px; }
+.mv-after { max-width: 860px; margin: 0 auto; padding: 12px 14px; box-sizing: border-box; font-size: 16px; background: var(--mv-bg); }
 .mv-result { color: var(--mv-teal); margin: 2px 0; }
 .mv-notes { background: var(--mv-soft); border: 1px solid var(--mv-line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
 .mv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mv-ink-3); }

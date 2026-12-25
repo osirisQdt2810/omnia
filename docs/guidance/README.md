@@ -23,6 +23,7 @@ How to use each Omnia feature, one worked example at a time.
 
 | Guide | What it does |
 |---|---|
+| [Add a Film](add-film/README.md) | Makes a deck of scenes from a video, and checks each clip's sound |
 | [Audio Speed](audio-speed/README.md) | Plays card audio faster or slower with a key |
 | [Auto Flip](auto-flip/README.md) | Turns the card over and presses Good for you, on a timer |
 | [Band Estimate](band-estimate/README.md) | An AI estimate of your IELTS band, beside your own rating |
@@ -35,6 +36,7 @@ How to use each Omnia feature, one worked example at a time.
 | [Overdue Guard](overdue-guard/README.md) | Lowers Good or Easy to Hard on a card you left too long |
 | [Phrase Check](phrase-check/README.md) | Fixes a sentence you select on any page, and says why |
 | [Sample Library](sample-library/README.md) | Installs a ready-made [note type](glossary/README.md#note-type) with its study guide |
+| [Shadowing](shadowing/README.md) | Hears you repeat a film's line and shows which words came through |
 | [Smart Notes](smart-notes/README.md) | Type the word; Omnia writes the rest of the note |
 | [Answer Grading](answer-grading/README.md) | Grades a typed answer by how much of it was right, and a click or a quiz by the share right |
 | [Study Path](study-path/README.md) | Opens practice, then the Mock card, once their topics are learned |

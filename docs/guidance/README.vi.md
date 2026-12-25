@@ -23,6 +23,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 
 | Hướng dẫn | Tác dụng |
 |---|---|
+| [Add a Film](add-film/README.md) | Làm một deck gồm nhiều cảnh từ một video, và kiểm tra âm thanh từng đoạn |
 | [Audio Speed](audio-speed/README.md) | Phát audio của thẻ nhanh hơn hoặc chậm hơn bằng một phím |
 | [Auto Flip](auto-flip/README.md) | Tự lật thẻ và bấm Good giúp bạn sau một khoảng chờ |
 | [Band Estimate](band-estimate/README.md) | AI ước lượng band IELTS, đặt cạnh band bạn tự chấm |
@@ -35,6 +36,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Overdue Guard](overdue-guard/README.md) | Hạ Good hoặc Easy xuống Hard ở thẻ bạn để [quá hạn](glossary/README.vi.md#đến-hạn-và-quá-hạn) lâu |
 | [Phrase Check](phrase-check/README.md) | Sửa câu bạn chọn trên bất kỳ trang nào, kèm lý do |
 | [Sample Library](sample-library/README.md) | Cài một [note type](glossary/README.vi.md#note-type) làm sẵn, kèm hướng dẫn học |
+| [Shadowing](shadowing/README.md) | Nghe bạn nhại lại một câu trong phim và cho biết từ nào nghe được |
 | [Smart Notes](smart-notes/README.md) | Bạn gõ từ; Omnia viết phần còn lại của note |
 | [Answer Grading](answer-grading/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng, và cú bấm hay bài kiểm tra theo tỉ lệ đúng |
 | [Study Path](study-path/README.md) | Mở phần luyện tập, rồi thẻ Mock, khi các chủ đề của chúng đã học xong |

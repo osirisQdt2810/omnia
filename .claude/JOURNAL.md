@@ -24,6 +24,17 @@ Format for each entry:
 
 ---
 
+## 2026-12-26 (Saturday)
+
+### Done today
+- `feat/movie-listening`: the Movie Listening sample (one card per film scene, five tabs, works without Omnia), Add a Film (a video becomes a deck, a subtitle is optional, every clip's sound is checked) and Shadowing (the tab hears the learner through Voice Answer).
+
+### Decisions made
+- ADR-149.
+
+### Next up
+- Try a video clip on AnkiMobile and AnkiDroid; a whole film with a real omnia-infer speech model.
+
 ## 2026-12-25 (Friday)
 
 ### Done today
