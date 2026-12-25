@@ -972,6 +972,20 @@ class TestTheShippedPanel:
         assert drawn["disabled"] == [False, True, *[False] * 5]
         assert "Acoustic check: No scoring model available" in drawn["notes"]
 
+    def test_so_many_options_stand_under_the_words_not_beside_them(
+        self, run_in_page, voice_payload
+    ):
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "out.push(['hint_strength', 'noise_handling'].map(function (key) {"
+            " return fields.querySelector('[data-key=\"' + key + '\"]')"
+            ".getAttribute('data-variant'); }));",
+        )
+
+        assert drawn == ["long", None]
+
     @pytest.mark.parametrize(
         ("level", "hidden"), [("acoustic", False), ("word_list", False), ("off", True)]
     )
