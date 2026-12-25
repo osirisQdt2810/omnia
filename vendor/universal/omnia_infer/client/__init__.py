@@ -12,7 +12,8 @@ the stdlib and itself; the gateway imports it for the shared schemas, never the 
     transport.py   Transport (Protocol), UrllibTransport, JsonExchange
     inference.py   InferClient: the ``/v1`` surface
     admin.py       AdminClient: the ``/admin`` surface
-    streaming/     WebSocket, TranscriptStream: a live transcription (1.5)
+    streaming/     WebSocket; TranscriptStream: a live transcription (1.5); ActivityStream: where
+                   a live recording is speech (1.7)
     schemas/       every request/response shape, by area
 """
 

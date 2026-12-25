@@ -17,6 +17,8 @@ class Kind(str, enum.Enum):
     IMAGE = "image"
     #: Text read off a page image (1.6, D51).
     OCR = "ocr"
+    #: Whether a sound is speech, followed live (1.7, D52).
+    VAD = "vad"
 
 
 class Mode(str, enum.Enum):

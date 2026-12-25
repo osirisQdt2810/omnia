@@ -14,6 +14,7 @@ from omnia_infer.client.schemas.openai.images import ImageList, ImageRequest, Oc
 from omnia_infer.client.schemas.openai.models import ModelList, ModelObject
 from omnia_infer.client.schemas.openai.speech import SpeechRequest, VoiceList
 from omnia_infer.client.schemas.openai.transcription import (
+    ActivityStart,
     SoundAlikes,
     StreamStart,
     Transcription,
@@ -21,7 +22,7 @@ from omnia_infer.client.schemas.openai.transcription import (
     VerboseTranscription,
 )
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
-from omnia_infer.client.streaming import TranscriptStream
+from omnia_infer.client.streaming import ActivityStream, TranscriptStream
 from omnia_infer.client.transport import JsonExchange, Transport, UrllibTransport
 
 
@@ -94,9 +95,23 @@ class InferClient:
             ~omnia_infer.client.errors.InferError: the server refused it.
             OSError: the server could not be reached.
         """
-        headers = {k: v for k, v in self._http.headers().items() if k != "Content-Type"}
-        return TranscriptStream.open(self._http.base_url + ApiPaths.AUDIO_STREAM, headers,
-                                     start, timeout)
+        return TranscriptStream.open(self._http.base_url + ApiPaths.AUDIO_STREAM,
+                                     self._socket_headers(), start, timeout)
+
+    def stream_activity(self, start: ActivityStart, timeout: float = 30.0) -> ActivityStream:
+        """``WebSocket /v1/audio/activity`` (1.7): where a live recording is speech, opened and
+        started, on a socket of its own like :meth:`stream_transcription`.
+
+        Raises:
+            ~omnia_infer.client.errors.InferError: the server refused it.
+            OSError: the server could not be reached.
+        """
+        return ActivityStream.open(self._http.base_url + ApiPaths.AUDIO_ACTIVITY,
+                                   self._socket_headers(), start, timeout)
+
+    def _socket_headers(self) -> dict[str, str]:
+        """The token and the mode header, for a WebSocket's handshake."""
+        return {k: v for k, v in self._http.headers().items() if k != "Content-Type"}
 
     def neighbours(self, word: str, limit: int = 3, language: str = "en") -> SoundAlikes:
         """``GET /v1/audio/neighbours`` (1.3): at most ``limit`` words that sound like
