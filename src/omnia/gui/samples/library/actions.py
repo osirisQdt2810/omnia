@@ -27,7 +27,7 @@ from aqt.qt import QMessageBox, QWidget
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.core.system import anki_compat
-from omnia.gui.samples.library.pane import SamplePanes
+from omnia.gui.samples.library.pane import FEATURE_OP, SamplePanes
 from omnia.plugins.samples.library.catalog import Sample
 from omnia.plugins.samples.library.install.installer import (
     InstallError,
@@ -72,8 +72,11 @@ class SampleActions:
         self._on_tools_written = on_tools_written
 
     def run(self, op: str, sample: Sample) -> None:
-        """Run the button ``op`` (``install``, ``update``, ``tools`` or ``mark``) for ``sample``."""
-        if sample.is_bundle:
+        """Run the button ``op`` (``install``, ``update``, ``tools``, ``mark``, or
+        ``feature:<id>`` for one a feature brings) for ``sample``."""
+        if op.startswith(FEATURE_OP):
+            self._press_feature(op[len(FEATURE_OP) :])
+        elif sample.is_bundle:
             self._run_bundle(op, sample)
         elif op == "install":
             self._install(sample, update=False)
@@ -83,6 +86,18 @@ class SampleActions:
             self._install_tools(sample)
         elif op == "mark":
             self._mark_installed(sample)
+
+    def _press_feature(self, feature_id: str) -> None:
+        feature = self._panes.feature(feature_id)
+        if feature is None or feature.press(self._parent):
+            return
+        anki_compat.show_tooltip(
+            t(
+                "Switch {name} on for a note type first.",
+                "Hãy bật {name} cho một note type trước.",
+                name=feature.name,
+            )
+        )
 
     # --- the flows -----------------------------------------------------------------------
     def _install(self, sample: Sample, *, update: bool) -> None:

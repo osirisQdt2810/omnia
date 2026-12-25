@@ -799,3 +799,18 @@ class TestABundlesOwnSettings:
         )
 
         assert repo.sections["study_path"] == {"daily_mock_unlocks": 3}
+
+
+class TestTheButtonOfAFeature:
+    """A feature may bring one button to its sample's pane (Add a Film's)."""
+
+    def test_it_is_there_once_the_sample_is_installed(self, catalog, tmp_path):
+        sample = catalog.get("movie-listening")
+        reader = _Reader((sample.note_type.name,))
+        before = _panes(catalog, tmp_path).payload(sample)
+        after = _panes(catalog, tmp_path, repo=_installed(sample), reader=reader)
+
+        assert _ops(before) == [("install", True, True)]
+        (button,) = after.payload(sample)["actions"]
+        assert (button["op"], button["label"]) == ("feature:add_film", "Add a film…")
+        assert button["tip"] and not button["primary"]

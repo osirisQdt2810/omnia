@@ -1,0 +1,10 @@
+/* Shadowing: the microphone under the Shadowing tab of a Movie Listening card. The card is
+   always dark, so are these. */
+.omnia-shadow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #22303b; background: #0b1218; font-size: 16px; color: #8d9aa5; }
+.omnia-shadow-mic { margin: 0; padding: 7px 18px; border-radius: 999px; border: 1px solid #a3633a; background: #2c1a10; color: #ffb27a; font: inherit; font-weight: 700; cursor: pointer; }
+.omnia-shadow-open .omnia-shadow-mic { background: #ffb27a; color: #1a0f08; }
+.omnia-shadow-words { flex: 1 1 100%; font-size: 20px; line-height: 1.5; }
+.omnia-shadow-ok { color: #5fd694; }
+.omnia-shadow-miss { color: #ff8c8c; text-decoration: underline; }
+.omnia-shadow-score { font-weight: 700; color: #57d3c4; }
+.omnia-shadow-text { flex: 1 1 100%; }

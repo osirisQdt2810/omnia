@@ -40,6 +40,8 @@ class SampleFeature(ABC):
         legacy_plugin_id: The plugin id it used to be, whose stored ``[plugins.<id>] enabled``
             is still read as the default of the sample's own note types (ADR-010). ``""`` for
             a feature that never was a plugin.
+        button: The label of the one button the feature adds to its sample's pane once the
+            sample is installed (a ``Text`` pair), which calls :meth:`press`; ``""`` for none.
     """
 
     id: ClassVar[str] = ""
@@ -50,6 +52,7 @@ class SampleFeature(ABC):
     config_model: ClassVar[type[PersistedModel]]
     note_type_model: ClassVar[type[PersistedModel]]
     legacy_plugin_id: ClassVar[str] = ""
+    button: ClassVar[str] = ""
 
     @abstractmethod
     def attach(self, ctx: PluginContext, scope: FeatureScope) -> None:
@@ -63,6 +66,15 @@ class SampleFeature(ABC):
         changed. It must not undo what the feature left in the collection (Study Path's locks):
         that is :meth:`idle`'s to decide.
         """
+
+    @classmethod
+    def press(cls, parent: object) -> bool:
+        """The learner pressed the feature's :attr:`button`, in the window ``parent``.
+
+        Returns:
+            Whether it did something; False while it is on for no note type.
+        """
+        return False
 
     @classmethod
     def refusal(cls, note_type: str) -> str:

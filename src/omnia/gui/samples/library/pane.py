@@ -75,6 +75,9 @@ TONES: dict[SampleStatus, str] = {
 #: The ops of a sample's buttons (``sample-action``), in the order they are drawn.
 ACTIONS = ("tools", "mark", "install", "update")
 
+#: The op of a button a feature brings: this, then the feature's id.
+FEATURE_OP = "feature:"
+
 #: The sample features whose pane draws a page of its own under the sample's body.
 FRAMED_FEATURES = frozenset({"study_path"})
 
@@ -485,6 +488,23 @@ class SamplePanes:
             for op in ACTIONS
             for label, tip, shown, enabled in (buttons[op],)
             if shown
+        ] + self._feature_buttons(sample, status)
+
+    @staticmethod
+    def _feature_buttons(sample: Sample, status: SampleStatus) -> list[dict[str, Any]]:
+        """The buttons of the features ``sample`` brings, once it is installed."""
+        if status not in (SampleStatus.INSTALLED, SampleStatus.OUTDATED):
+            return []
+        return [
+            {
+                "op": FEATURE_OP + feature.id,
+                "label": tr(feature.button),
+                "tip": tr(feature.usage),
+                "enabled": True,
+                "primary": False,
+            }
+            for feature, _decl in FeatureDeclarations.offered(sample)
+            if feature.button
         ]
 
     def _features(

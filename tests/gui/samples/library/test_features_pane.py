@@ -143,6 +143,8 @@ class TestItsTabs:
             ("step_through", "Step-through"),
             ("wordweb_voice", "Wordweb by voice"),
             ("band_estimate", "Band Estimate"),
+            ("add_film", "Add a Film"),
+            ("shadowing", "Shadowing"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 
