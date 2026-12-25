@@ -456,6 +456,8 @@ Each level shows its own rows just under it:
      By sounds, the answer must also be close to the sounds heard: a vowel moved by your accent
      costs little, another consonant costs a lot. When it is not, what was heard stays and the line
      says so: *Reason: your sounds /s oʊ s oʊ/ are too far from the answer's /s w aɪ p/.*
+     A breath or a chair the speech model wrote as *Thank you.* counts as nothing said, not as a
+     wrong try, when the phoneme model heard none of its sounds.
   2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
      A long answer without key phrases has each misheard stretch (up to four words) weighed
@@ -1029,6 +1031,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |
+| It checks an answer when you said nothing, or says it heard *Thank you* | A breath or a touch of the microphone was loud enough to start it. Set **How loud you must speak** (on the question) and **How loud “done” or an item must be** (on the answer) to *Low*, and speak at your usual level. |
 | A level of **Bias recognition** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
 | Every answer takes several seconds to be checked | Your answers go over a slow connection to the server. Pick a **Speech model** on this computer, and a **Scoring model** on the same server as the **Speech model**. |
 | The **Scoring model** list is empty | By words: install a Whisper model (omnia-infer 1.3 or newer); by sounds: the sound recogniser (1.4 or newer), on omnia-infer's card in **🔑 Keys**. |

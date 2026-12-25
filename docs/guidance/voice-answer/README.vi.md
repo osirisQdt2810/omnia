@@ -451,6 +451,8 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
      Theo âm, đáp án còn phải gần với các âm nghe được: một nguyên âm lệch do giọng của bạn chỉ bị
      trừ ít, còn khác phụ âm thì bị trừ nhiều. Nếu không đủ gần, những gì nghe được được giữ lại và
      dòng đó nói rõ: *Lý do: âm của bạn /s oʊ s oʊ/ quá xa so với âm của đáp án /s w aɪ p/.*
+     Tiếng thở hay tiếng ghế mà model giọng nói viết thành *Thank you.* được coi là chưa nói gì,
+     không phải một lần sai, khi model nghe âm không nghe thấy âm nào của nó.
   2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
      tính mà không cần cả câu.
      Đáp án dài không có cụm từ khóa thì từng đoạn bị nghe sai (tối đa bốn từ) được so như vậy,
@@ -1015,6 +1017,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |
+| Nó kiểm tra dù bạn chưa nói gì, hoặc báo nghe thấy *Thank you* | Một hơi thở hay cú chạm vào micro đã đủ to để bắt đầu. Đặt **Độ to cần khi trả lời** (ở mặt câu hỏi) và **Độ to cần để nghe “done” hoặc một mục** (ở mặt đáp án) thành *Thấp*, và nói to như bình thường. |
 | Một mức của **Nghiêng nhận dạng** bị làm mờ | Đọc dòng bên dưới nó: chọn một model Whisper làm model giọng nói, hoặc thêm [omnia-infer](../glossary/README.vi.md#omnia-infer) trong **🔑 Key**. |
 | Mỗi câu trả lời mất vài giây mới được kiểm tra | Câu trả lời của bạn đi qua một đường truyền chậm tới server. Hãy chọn **Model giọng nói** trên máy này, và **Model chấm điểm** trên cùng server với **Model giọng nói**. |
 | Danh sách **Model chấm điểm** trống | Theo từ: cài một model Whisper (omnia-infer 1.3 trở lên); theo âm: bộ nhận dạng âm (1.4 trở lên), trên thẻ của omnia-infer trong **🔑 Key**. |

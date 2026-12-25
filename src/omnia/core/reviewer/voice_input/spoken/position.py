@@ -122,6 +122,12 @@ def words_of(text: str) -> list[str]:
     return _WORD.findall(unicodedata.normalize("NFC", text).casefold())
 
 
+def is_sign_off(text: str) -> bool:
+    """Whether ``text`` is only a closing sign-off ("Thank you."), which a speech model also
+    writes for a take of silence or noise."""
+    return tuple(words_of(text)) in _SIGN_OFFS
+
+
 class SpokenPosition:
     """Reads a 1-based position from a word (or two) said about a list.
 

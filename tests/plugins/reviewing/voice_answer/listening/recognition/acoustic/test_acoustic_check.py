@@ -229,15 +229,10 @@ class TestBySounds:
         (line,) = [r.getMessage() for r in caplog.records if "by sounds" in r.msg]
         assert "'Pounds.' is kept over 'Pounce.': too unlikely; ratio 45%" in line
 
-    @pytest.mark.parametrize(
-        ("heard", "phonemes"),
-        [((), {}), (("p", "aʊ", "n", "s"), {"Pounce.": ()})],
-        ids=["nothing heard", "the answer unread"],
-    )
-    def test_sounds_that_could_not_be_read_are_not_called_far(self, heard, phonemes):
-        sounds = {"Pounds.": ("p", "aʊ", "n", "d", "z"), **phonemes}
+    def test_an_answer_that_could_not_be_read_is_not_called_far(self):
         hearing = self._hear(
-            {"Pounds.": -2.02, "Pounce.": -0.81}, heard=heard, phonemes=sounds
+            {"Pounds.": -2.02, "Pounce.": -0.81},
+            phonemes={"Pounds.": ("p", "aʊ", "n", "d", "z"), "Pounce.": ()},
         )
 
         assert hearing.transcript.text == "Pounds."
@@ -291,6 +286,43 @@ class TestBySounds:
         scores = {"Pounds.": -0.9, "Pounce.": -1.0}
         assert self._hear(scores, ratio=0.85).transcript.text == "Pounce."
         assert self._hear(scores, ratio=0.95).transcript.text == "Pounds."
+
+    @pytest.mark.parametrize("said", ["Thank you.", "Mm-hmm.", "Pounds."])
+    def test_words_written_for_a_take_without_a_sound_are_no_answer(self, said):
+        """Whisper writes "Thank you." for a breath: a wrong answer nobody gave."""
+        own = {said: ("θ", "æ", "ŋ")}
+        hearing = self._hear({said: -1.0}, said=said, heard=(), phonemes=own)
+
+        assert hearing.transcript.text == "" and hearing.note is None
+        assert hearing.acceptance is None
+
+    @pytest.mark.parametrize(
+        ("said", "heard", "kept"),
+        [
+            # A noise the phoneme model read as a few sounds, none of them the sign-off's.
+            ("Thank you.", ("f", "i", "l"), ""),
+            # Really said: it stays what was heard.
+            ("Thank you.", ("θ", "æ", "ŋ", "k", "j", "uː"), "Thank you."),
+            # Any other words stay, however far the sounds: that is a wrong answer.
+            ("Pounds.", ("f", "i", "l"), "Pounds."),
+        ],
+    )
+    def test_a_sign_off_nobody_said_is_no_answer(self, said, heard, kept):
+        own = {"Thank you.": ("θ", "æ", "ŋ", "k", "j", "uː"), "Pounds.": ("p", "aʊ")}
+
+        hearing = self._hear({said: -1.0}, said=said, heard=heard, phonemes=own)
+
+        assert hearing.transcript.text == kept
+
+    def test_the_answer_heard_as_a_sign_off_is_still_accepted(self):
+        hearing = self._hear(
+            {"Thank you.": -1.0, "Pounce.": -0.9},
+            said="Thank you.",
+            heard=("p", "aʊ", "n", "s"),
+            phonemes={"Thank you.": ("θ", "æ", "ŋ", "k", "j", "uː")},
+        )
+
+        assert hearing.transcript.text == "Pounce."
 
     def test_a_transcript_that_says_the_answer_asks_the_phoneme_model_nothing(self):
         calls = []
