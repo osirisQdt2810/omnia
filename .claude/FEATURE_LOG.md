@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Movie Listening: films as decks of scenes
+
+- **What:** a new sample, `movie-listening`: one card per scene (Subtitles, Shadowing, Dictation, Fill in, Listen first). Add a Film (Tools, and the sample's pane) turns one video into one deck: lines from a subtitle or a speech model, Vietnamese from a subtitle or a text model, clips cut with PyAV, a sound check, a review, one undo step. Shadowing says which words of a repeated line were heard.
+- **Why:** learning to listen from films the learner likes, without preparing cards by hand.
+- **Files:** `docs/samples/movie-listening/`, `plugins/samples/sample/movie_listening/{add_film,shadowing}/`, `gui/samples/sample/movie_listening/`, `core/system/native_runtimes/audio_codec/film/`, `SampleFeature.button`; ADR-151.
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/core/system/native_runtimes`; with `av` installed, `pytest -m integration tests/core/system/native_runtimes/audio_codec/film`; then Samples → Movie Listening → Install → Add a film….
+- **Notes / rollback:** new sections `[add_film]` and `[shadowing]`; an older build ignores them, and the cards work without Omnia.
+
 ## 2026-12-26 — Voice Answer: Bias recognition Word list
 
 - **What:** a seventh level: a one-word English answer sent among three everyday words, then the Acoustic check; silence never comes back as the answer. On the back the items' list is sent as before, with the same guard and check.

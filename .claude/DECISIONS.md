@@ -6536,3 +6536,38 @@ ADR-113 made the levels exclusive: one strategy per listen, so each result can b
 - **A check box "then the Acoustic check" on every prompted level**: rejected; only this pair was measured, and each result would need two settings to explain.
 - **The deck's own words**: rejected, above.
 - **Refusing every told answer whose sounds are not close** (a sound veto): rejected; it lost right answers (23 of 27).
+
+## ADR-151: A film becomes a deck: clips Anki's engine plays, the audio codec cuts them, a model may write the lines, and each clip is checked before it is added
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+The Movie Listening sample needs clips in cards, on every platform and on phones, from a video the learner has, with or without a subtitle. Measured in a scratch Anki 25.09.2 (PyQt6-WebEngine 6.8.2, Chromium 122): a card's `<video>` plays neither H.264 nor AAC; VP9 or VP8 with Opus or Vorbis, MP3 and Opus play and seek. A `<video src>` in a field is a media reference to Check Media and queues nothing. Subtitles often match in every word and are wrong by the same seconds everywhere. A speech model asked to write down music or silence invents lines.
+
+### Decision
+- **Clips are WebM (VP9, Opus), or MP3 for the sound alone.** 480 px wide at CRF 40 by default: 1.1 to 2.0 MB a minute on three films; MP3 at 40 kbps: 0.3.
+- **The `audio` native runtime cuts them** (`audio_codec/film/`): PyAV's wheels carry FFmpeg with libvpx, libopus and LAME on the three platforms. `FilmTool` runs one script with a JSON job through `run_tool`, so it streams progress and stops on Cancel. No second runtime, no `ffmpeg` looked for on the machine.
+- **The card is whole without Omnia.** The note holds the clip and its lines as text the learner edits (`Lines`), the words' times apart (`Words`, keyed by the line's start, dropped by the card when the word count changed) and what to look at (`Check`). The template does everything but hear the learner; Omnia talks to it through DOM events (`movie:line`, `movie:turn`, `movie:hello`, `movie:pause`, `movie:language`), a template contract like `window.omniaReplay`: append-only.
+- **A subtitle is optional.** The film's sound is cut at pauses and heard through `ctx.providers.stt` (`transcribe_detailed`). A model with no word times has the sound cut again into pieces as short as a line, whose times are the line's. The Vietnamese comes from a subtitle or `ctx.providers.llm`, answered by line number (ADR-017).
+- **The sound check runs on the finished clip.** No sound, or silence under most lines, fails. A subtitle is compared with what a speech model hears: under 40% of its words fails, a time off by 0.8 s fails, and the words heard give the subtitle its word times. Before cutting, four stretches tell whether the subtitle is shifted or at another speed, and it is put right. A model's own lines are never compared with themselves: stock phrases said by nobody, repeats, impossible speed and low confidence are flagged. A failed scene is shown, unticked.
+- **Nothing is written before the learner says so**; then one collection operation, one undo step. A scene's ID is its film and its second, so adding again adds only what is new.
+- **Two sample features** (ADR-040): `add_film` and `shadowing`. Shadowing hears through Voice Answer's published practice (ADR-019) and compares with core's `WordAligner`; it records nothing itself and never grades.
+- **A sample feature may bring one button to its sample's pane** (`SampleFeature.button`, `press`), drawn once the sample is installed.
+
+### Consequences
+- (+) A video alone becomes a deck; no binary is bundled or searched for; phones play the deck without Omnia (video on iPhone is not tried on a device; sound only is the sure choice).
+- (−) Everything is encoded again: 5 to 9 s a minute of film on a 10-core Mac.
+- (−) A film is 70 to 180 MB of media as small video.
+- (−) The check hears level, not speech: a line invented over loud music is caught only by the other rules.
+- (−) A comparison needs a speech model; without one only the sound is checked, and the learner is told.
+
+### Alternatives considered
+- Copying the film's own H.264: rejected, Anki on a computer cannot play it.
+- VP9 in MP4: plays in Anki too; WebM kept as the form its engine is built for.
+- One note per line: rejected, since the tabs work on a scene, and a film would be over a thousand notes.
+- Whole-film transcription in one request: rejected, services cap an upload and a model drifts over silence.
+- Removing doubtful lines: rejected, "Thank you." is also said.
+- A recorder and scorer of its own for Shadowing: rejected, Voice Answer lends both.
+
+The pictures of the guides show *Tears of Steel*, (CC) Blender Foundation | mango.blender.org, CC BY 3.0. No film, frame or line of any other film is in the repository.

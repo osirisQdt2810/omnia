@@ -98,6 +98,26 @@ class TestTheButtons:
         assert (library.calls, done, said) == ([], [], [])
 
 
+class TestAFeaturesButton:
+    @pytest.mark.parametrize("runs", [True, False])
+    def test_it_presses_the_feature_and_says_when_it_is_off(self, monkeypatch, runs):
+        from omnia.core.system import anki_compat
+
+        pressed, shown = [], []
+        feature = types.SimpleNamespace(
+            name="Add a Film", press=lambda parent: pressed.append(parent) or runs
+        )
+        monkeypatch.setattr(anki_compat, "show_tooltip", shown.append)
+        actions = _actions(_Library(), [], [])
+        actions._panes.feature = {"add_film": feature}.get
+
+        actions.run("feature:add_film", _SAMPLE)
+        actions.run("feature:gone", _SAMPLE)
+
+        assert pressed == [None]
+        assert bool(shown) is not runs
+
+
 class _Plan:
     confirm_by_default = False
     needs_backup = False

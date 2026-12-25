@@ -72,6 +72,8 @@ class TestRegistration:
             "step_through",
             "wordweb_voice",
             "band_estimate",
+            "add_film",
+            "shadowing",
         )
 
 

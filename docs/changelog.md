@@ -2,6 +2,13 @@
 
 ## New in 0.8.0
 
+- **Learn from films: the Movie Listening sample.** Each card is one scene, with its lines in English
+  and Vietnamese under it and the word being said marked. Five tabs work on the scene: *Subtitles*,
+  *Shadowing*, *Dictation*, *Fill in* and *Listen first*. The cards work without Omnia.
+- **Add a Film.** Choose a video you have and Omnia makes one deck of scenes from it. A subtitle is
+  optional: a speech model can write the lines and a text model the Vietnamese. Every clip's sound is
+  checked first, and a scene that fails is shown to you, not added.
+- **Shadowing.** Say a film's line after the actor and see which words Voice Answer heard.
 - **Voice Answer: AI tells speech from noise.** **How noise is handled** now has three tabs: *Standard*,
   *Robust* and *AI*. With *AI*, a small model on your omnia-infer decides what is speech, so a breath, a
   chair or chewing no longer starts an answer, and a word said a moment before **Listening…** is

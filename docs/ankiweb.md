@@ -91,6 +91,8 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
+- **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.
+- **Shadowing**: Hears you repeat a film's line and shows which words came through.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.

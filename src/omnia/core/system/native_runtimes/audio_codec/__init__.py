@@ -3,7 +3,8 @@
 - ``transcoder``: :class:`AudioCodecRuntime` and its ``SPEC``, decoding and encoding through PyAV in
   the managed venv;
 - ``cli``: the transcoder script the venv's own python runs, by file path, so it stays beside
-  ``transcoder``.
+  ``transcoder``;
+- ``film``: the same codec on films: what one holds, its sound, clips cut from it.
 
 On the user-tool surface (ADR-078): a tool imports the codec from this package.
 """
