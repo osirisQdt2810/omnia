@@ -1,4 +1,4 @@
-"""Film reader and cutter executed INSIDE the add-on-managed ``av`` venv (ADR-005, ADR-149).
+"""Film reader and cutter executed INSIDE the add-on-managed ``av`` venv (ADR-005, ADR-151).
 
 Never imported by Anki's interpreter: it imports :mod:`av` (PyAV), a compiled wheel. Run by
 :class:`~omnia.core.system.native_runtimes.audio_codec.film.tool.FilmTool` with one JSON job::

@@ -16,7 +16,7 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), and the exam markup;
-* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film and Shadowing (ADR-149).
+* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film and Shadowing (ADR-151).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
 a bundle's members with the bundle, and what two samples declare in

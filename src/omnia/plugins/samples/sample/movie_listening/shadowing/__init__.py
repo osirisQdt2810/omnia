@@ -1,4 +1,4 @@
-"""Shadowing: the Shadowing tab of a Movie Listening card hears the learner (ADR-149).
+"""Shadowing: the Shadowing tab of a Movie Listening card hears the learner (ADR-151).
 
 The tab works without it: the line plays, a pause leaves time to repeat it. With it on, a
 microphone in the tab says which words of the line were heard, through Voice Answer's spoken

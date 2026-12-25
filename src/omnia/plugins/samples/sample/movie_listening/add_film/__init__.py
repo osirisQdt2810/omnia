@@ -1,4 +1,4 @@
-"""Add a Film: one video becomes one deck of scenes, with a sound check (ADR-149).
+"""Add a Film: one video becomes one deck of scenes, with a sound check (ADR-151).
 
 Only the video is needed. Its English lines come from a subtitle beside it or inside it, or from a
 speech model that listens; the Vietnamese ones from a subtitle or a text model. The film is cut

@@ -6479,7 +6479,7 @@ omnia-infer 1.6 reads the text off a picture or a PDF page (`POST /v1/ocr`, mode
 - Reading with Vision inside the add-on: rejected, since Omnia runs no model itself (ADR-071).
 - A sixth tab with its own default: rejected until a feature needs a default.
 
-## ADR-149: A film becomes a deck: clips Anki's engine plays, the audio codec cuts them, a model may write the lines, and each clip is checked before it is added
+## ADR-151: A film becomes a deck: clips Anki's engine plays, the audio codec cuts them, a model may write the lines, and each clip is checked before it is added
 
 **Date:** 2026-12-26
 **Status:** Accepted

@@ -53,7 +53,7 @@ if TYPE_CHECKING:
         AddFilmService,
     )
 
-#: MB a minute of film kept, at most, for each picture (ADR-149).
+#: MB a minute of film kept, at most, for each picture (ADR-151).
 _WEIGHTS = {SMALL: 2.0, CLEAR: 3.0, SOUND: 0.3}
 #: How much of a film is kept, at most: the rest has no dialogue.
 _KEPT = 0.75

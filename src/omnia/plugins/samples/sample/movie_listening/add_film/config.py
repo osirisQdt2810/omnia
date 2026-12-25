@@ -11,7 +11,7 @@ from omnia.core.language.i18n import Help, Text
 from omnia.core.system.native_runtimes.audio_codec.film import Picture
 
 SMALL, CLEAR, SOUND = "small", "clear", "sound"
-#: How each choice writes a clip; measured in ADR-149.
+#: How each choice writes a clip; measured in ADR-151.
 _PICTURES = {SMALL: Picture(480, 40), CLEAR: Picture(640, 38), SOUND: None}
 
 
