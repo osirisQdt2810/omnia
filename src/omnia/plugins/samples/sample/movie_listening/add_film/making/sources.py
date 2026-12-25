@@ -88,7 +88,8 @@ class SourceFinder:
     def _files(self, film: Path) -> list[FoundSubtitle]:
         title = set(_WORDS.findall(self.title(film).lower()))
         try:
-            beside = sorted(film.parent.iterdir())
+            # By name whatever its capitals: the same order on every platform.
+            beside = sorted(film.parent.iterdir(), key=lambda path: path.name.lower())
         except OSError:
             return []
         found = []

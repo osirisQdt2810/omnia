@@ -44,8 +44,8 @@ class TestFind:
         found = SourceFinder().find(FilmInfo(film, 100, tracks=tracks))
 
         assert [(one.language, one.name) for one in found] == [
-            ("en", "Tears.of.Steel.2012.720p.srt"),
             ("vi", "tears of steel.vi.srt"),
+            ("en", "Tears.of.Steel.2012.720p.srt"),
             ("vi", "vie"),
             ("", "fre Forced"),
         ]
