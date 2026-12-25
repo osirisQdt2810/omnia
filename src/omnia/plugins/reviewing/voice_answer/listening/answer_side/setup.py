@@ -100,6 +100,9 @@ class DoneSetup:
         endpointing: Each take's timings and sensitivity.
         idle_ms: No speech for this long: listening pauses until a press.
         biased: The speech model is told to expect "done" (the scope's Bias recognition prompts).
+        own_hint: The card's Bias recognition's own way to hear the words and the items
+            (:meth:`RecognitionHint.for_items`); None, or one that gives none: their list as
+            the prompt.
         word: The word listened for: "done", or "next" once Say it again ran out of tries.
         word_too: The word moves on even when the card has items ("“done” moves on too").
         items: The answers of the note's items that move on (``()``: only the word).
@@ -123,6 +126,9 @@ class DoneSetup:
     endpointing: Endpointing = _TAKE
     idle_ms: int = 300_000
     biased: bool = True
+    own_hint: Optional[Callable[[HintCard], Optional[RecognitionHint]]] = field(
+        default=None, compare=False, repr=False
+    )
     word: str = DONE
     word_too: bool = True
     items: tuple[str, ...] = ()
@@ -241,10 +247,14 @@ class DoneSetup:
     @property
     def hint(self) -> RecognitionHint:
         """What the speech model is told: the word it accepts, then the items, while
-        :attr:`biased`, else nothing (the word first: a long list is cut at its end)."""
+        :attr:`biased`, else nothing (the word first: a long list is cut at its end), heard
+        the card's level's own way when it has one (:attr:`own_hint`)."""
         expected = (self.word, *self.items) if self.accepts_word else self.items
         card = HintCard(expected="\n".join(expected), language=self.language)
-        return AnswerHint(card) if self.biased else NoHint(card)
+        if not self.biased:
+            return NoHint(card)
+        own = self.own_hint(card) if self.own_hint is not None else None
+        return own or AnswerHint(card)
 
     @property
     def language(self) -> str:

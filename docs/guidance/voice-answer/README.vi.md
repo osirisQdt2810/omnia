@@ -451,6 +451,7 @@ về đáp án, kể cả khi bạn nói sai. Mỗi câu trả lời một mức
 | **Nhẹ** | Ngữ cảnh của thẻ, với đáp án và các dạng của nó được che đi. | *To jump forward suddenly to attack someone, after waiting. The cat … on the mouse.* |
 | **Câu dẫn** | Một câu ví dụ của thẻ, cắt ngay trước đáp án. | *The cat was hiding in the bushes, ready to* |
 | **Từ nghe giống** | Đáp án đặt giữa các từ nghe giống nó. | *bounce, pounds, pounce, pounced.* |
+| **Danh sách từ** | Đáp án giấu giữa vài từ thông dụng; sau đó **Kiểm tra âm học** chạy trên những gì nghe được. | *done, pounce, engine, lemon, rabbit.* |
 | **Đầy đủ** (mặc định) | Chính đáp án. | *pounce.* |
 
 **Cách chấm điểm: theo từ hay theo âm** (dưới **Nghiêng nhận dạng**) chọn cách Kiểm tra âm học và **Khớp với đáp án** so âm
@@ -502,13 +503,26 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
   Chúng lấy từ omnia-infer (1.3 trở lên), chỉ có từ tiếng Anh, cho đáp án một từ.
 
   ![Nghiêng nhận dạng ở Từ nghe giống: hàng Số từ nghe giống trộn vào, thụt vào bên dưới](images/10-hint-sound-alikes.vi.png)
+- **Danh sách từ**: cho đáp án là một từ tiếng Anh. Nó hiện các hàng của Kiểm tra âm học, vì bước đó
+  chạy ngay sau.
+  - Được gì: nó nghe đúng nhiều đáp án nhất. Trên 27 bản ghi từ đơn mà riêng **Kiểm tra âm học** đúng
+    20, nó đúng 24.
+  - Mất gì: nó để lọt nhiều từ sai hơn khi từ đó nghe gần giống đáp án. Trong 72 từ như vậy nó chấp
+    nhận 9, còn **Kiểm tra âm học** 5. Nếu bạn đang luyện phân biệt các từ gần giống (*bend*, *band*),
+    hãy ở lại **Kiểm tra âm học**.
+  - Im lặng không phải là câu trả lời: khi model chép lại danh sách, hoặc ghi đáp án cho một hơi thở
+    hay tiếng ghế, Omnia nghe lại bản ghi không có gợi ý và coi như bạn chưa nói gì. Hãy chọn **Theo
+    âm** ở **Cách chấm điểm**: nó chắc hơn ở việc này, và nhanh hơn **Theo từ**, vốn phải nghe mỗi
+    câu đúng hai lần.
+  - Đáp án nhiều từ, hoặc bằng ngôn ngữ khác, được nghe như **Kiểm tra âm học**, và kết quả ghi rõ.
+  - Ở mặt sau, từ để qua thẻ và các mục chính là danh sách.
 - **Đầy đủ**: nếu kết quả có gợi ý trống hoặc chắc chắn dưới 15%, câu trả lời được nghe lại không
   có gợi ý và kết quả tốt hơn được giữ.
 
 Mức mà thẻ không dùng được thì được nghe như **Tắt**, và kết quả nói lý do: Nhẹ ở thẻ không có
-ngữ cảnh, Từ nghe giống ở đáp án nhiều từ. Mức mà model của bạn không dùng được bị làm mờ kèm lý
-do: Nhẹ, Câu dẫn, Từ nghe giống và Đầy đủ cần model giọng nói đọc được lời gợi ý, còn Kiểm tra
-âm học cần một model chấm điểm được ([Những model nào gợi ý và chấm điểm được](#những-model-nào-gợi-ý-và-chấm-điểm-được)).
+ngữ cảnh, Từ nghe giống ở đáp án nhiều từ (Danh sách từ khi đó được nghe như Kiểm tra âm học). Mức mà model của bạn không dùng được bị làm mờ kèm lý
+do: Nhẹ, Câu dẫn, Từ nghe giống, Danh sách từ và Đầy đủ cần model giọng nói đọc được lời gợi ý, còn
+Kiểm tra âm học và Danh sách từ cần một model chấm điểm được ([Những model nào gợi ý và chấm điểm được](#những-model-nào-gợi-ý-và-chấm-điểm-được)).
 Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có mức riêng (**Note type /
 thẻ**).
 
@@ -517,7 +531,7 @@ thẻ**).
 Lời gợi ý và việc chấm điểm chỉ chạy với một số model. ⓘ của **Nghiêng nhận dạng** và **Khớp với đáp án**
 trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
 
-| Model giọng nói | Đọc lời gợi ý (Nhẹ, Câu dẫn, Từ nghe giống, Đầy đủ) | Chấm điểm được (Kiểm tra âm học, Khớp với đáp án) |
+| Model giọng nói | Đọc lời gợi ý (Nhẹ, Câu dẫn, Từ nghe giống, Danh sách từ, Đầy đủ) | Chấm điểm được (Kiểm tra âm học, Danh sách từ, Khớp với đáp án) |
 |---|---|---|
 | Whisper trên [omnia-infer](../glossary/README.vi.md#omnia-infer), mọi cỡ (*tiny* tới *large-v3*, và các bản *.en*) | Có | Theo từ (omnia-infer 1.3 trở lên) |
 | Distil-Whisper *small.en* trên omnia-infer | Có | Có |
@@ -647,7 +661,7 @@ là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ ti�
 “fearless”* và thẻ tiếp theo.
 
 Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Những gì bạn nói được đối chiếu
-với từng mục bằng **Khớp đáp án**; mục gần nhất rồi được đo bằng **Kiểm tra âm học** khi nó bật
+với từng mục bằng **Khớp đáp án**; mục gần nhất rồi được đo bằng **Kiểm tra âm học** khi nó bật (cả **Danh sách từ**)
 (*ban* chép thành *Bang* qua thẻ khi âm của bạn khớp *ban*; *bang* giữ là *Bang*), và **Khớp đáp
 án** quyết định: từ ghép liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
 Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Khi trả lời sai: nói lại** hết
@@ -836,7 +850,7 @@ Cách một câu trả lời nói thành *Correct* hay *Not quite*, và một đ
 đổi nó.
 
 Những gì được nghe đến từ model giọng nói, nghiêng về đáp án tới mức **Nghiêng nhận dạng** cho
-phép; ở mức **Kiểm tra âm học**, **Model chấm điểm** có thể đặt đáp án vào chỗ đó (**Chấp nhận khi
+phép; ở mức **Kiểm tra âm học** và **Danh sách từ**, **Model chấm điểm** có thể đặt đáp án vào chỗ đó (**Chấp nhận khi
 đáp án có khả năng ít nhất**). **Đưa về từ gốc** cho phép câu trả lời đúng từng từ dùng dạng
 khác của từ (*pounced* thay cho *pounce*). **Khớp đáp án ›** tìm một đáp án ngắn (**Cách so đáp án ngắn**,
 **Khớp từ (chữ viết + âm)**, **So âm theo**, **Phần câu cần nói**, **Lần thử tối đa cho mỗi từ**, **Số từ thừa
@@ -846,7 +860,7 @@ nói** đổi điểm số thành một mức. Toàn bộ logic:
 
 ```text
 heard = what the speech model writes down          # chữ model giọng nói chép: Nghiêng nhận dạng
-if Bias recognition is Acoustic check and the answer is likely enough:
+if Bias recognition is Acoustic check or Word list, and the answer is likely enough:
     heard = the answer                             # Chấp nhận khi đáp án có khả năng ít nhất
 if heard is empty:
     verdict = No answer, grade = Again, stop       # không nghe được gì
@@ -882,7 +896,7 @@ GRADE (only with Grade spoken answers):            # chỉ khi bật Chấm câu
 
 ITEMS ON THE BACK (Fields whose items move on), nothing graded:   # các mục ở mặt sau
     item = the item heard fits best, by Answer match
-    if Acoustic check and the take was said, not typed: check heard against that item alone
+    if Acoustic check or Word list, and the take was said, not typed: check heard against that item alone
     judge heard against that item as above; Correct: move on      # Correct thì qua thẻ
 ```
 
@@ -996,8 +1010,8 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
   Tự động dưới **Cách bắt đầu ghi âm**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
 - **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ bạn trả lời** của thẻ là gì, và chỉ báo cho
-  model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
-  **Đầy đủ**. Các hàng của nó (**Ở đáp án** → **Lượt 1**) tách riêng khỏi các hàng của câu hỏi.
+  model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống**, **Danh sách
+  từ** hoặc **Đầy đủ**. Các hàng của nó (**Ở đáp án** → **Lượt 1**) tách riêng khỏi các hàng của câu hỏi.
 - **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
   nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
   Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
@@ -1038,7 +1052,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc ngôn ngữ của nó viết không có dấu cách. Mở **Note type / thẻ**, thêm note type của nó và xem **Ngôn ngữ bạn trả lời**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
-| Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |
+| Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Nghiêng nhận dạng** (Kiểm tra âm học, Câu dẫn, Từ nghe giống, Danh sách từ hoặc Đầy đủ). |
 | Nó kiểm tra dù bạn chưa nói gì, hoặc báo nghe thấy *Thank you* | Một hơi thở hay cú chạm vào micro đã đủ to để bắt đầu. Đặt **Độ to cần khi trả lời** (ở mặt câu hỏi) và **Độ to cần để nghe “done” hoặc một mục** (ở mặt đáp án) thành *Thấp*, và nói to như bình thường. |
 | Một mức của **Nghiêng nhận dạng** bị làm mờ | Đọc dòng bên dưới nó: chọn một model Whisper làm model giọng nói, hoặc thêm [omnia-infer](../glossary/README.vi.md#omnia-infer) trong **🔑 Key**. |
 | Mỗi câu trả lời mất vài giây mới được kiểm tra | Câu trả lời của bạn đi qua một đường truyền chậm tới server. Hãy chọn **Model giọng nói** trên máy này, và **Model chấm điểm** trên cùng server với **Model giọng nói**. |
@@ -1046,8 +1060,9 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | Một note type được nghe bằng model sai | Mở **Note type / thẻ**, chọn nó: **Model giọng nói** của nó ghi *Như mọi note type* hoặc model nó dùng. |
 | Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |
 | *"… nên nó được nghe không có gợi ý"* | Thẻ không dùng được mức của nó (không có ngữ cảnh cho Nhẹ, nhiều từ cho Từ nghe giống). Chọn **Field ngữ cảnh, theo thứ tự** của nó, hoặc một mức khác cho note type của nó. |
+| *"… được nghe như Kiểm tra âm học"* | Thẻ không dùng được Danh sách từ: đáp án có nhiều từ, hoặc không phải tiếng Anh. Không cần làm gì, hoặc chọn mức khác cho note type của nó. |
 | *"… nên nó được nghe ở mức Nhẹ"* | Không **Field câu dẫn, theo thứ tự** nào của thẻ có câu với chữ đứng trước đáp án. Chọn **Field câu dẫn, theo thứ tự** của nó, hoặc thêm một câu ví dụ vào note. |
-| Một câu trả lời sai lại *được chấp nhận nhờ kiểm tra âm học* | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
+| Một câu trả lời sai lại *được chấp nhận nhờ kiểm tra âm học* | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, chuyển từ *Danh sách từ* về *Kiểm tra âm học*, hoặc đặt **Nghiêng nhận dạng** về *Tắt*. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |

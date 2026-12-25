@@ -56,7 +56,7 @@ class TestTheSettings:
 
 
 class TestTheHint:
-    @pytest.mark.parametrize("strength", ["light", "sound_alikes", "full"])
+    @pytest.mark.parametrize("strength", ["light", "sound_alikes", "word_list", "full"])
     def test_done_is_named_while_hint_strength_prompts(self, strength):
         setup = DoneSetup.of(VoiceAnswerSettings(hint_strength=strength))
 

@@ -149,6 +149,14 @@ class TestHearing:
             "Could not hear the take at Full: server down"
         )
 
+    def test_word_list_is_weighed_like_the_acoustic_check_and_has_no_chips(self):
+        levels = _levels(_Cards("word_list", scorer=lambda a, c, lang: [0.0]))
+        cards = _Cards("word_list", scorer=lambda a, c, lang: [0.0])
+        levels.hear(lambda: cards.hint(None), _Stt, lambda: None)
+
+        assert levels.weighs and levels.text() == "Pounce."
+        assert levels.payload("pounce")["words"] == []
+
     def test_an_accepted_answer_is_weighed_as_it_was_heard(self):
         class _Accepting:
             strength = "acoustic"

@@ -680,9 +680,9 @@
     seen[key] = true;
     const value = rows[field.requires].read();
     const wanted = field.requiresValue;
-    // `requiresNot`: freed by any value but `wanted`.
+    // Several values are "a|b". `requiresNot`: freed by any value but `wanted`.
     const on = wanted === undefined ? !!value
-      : (String(value) === wanted) !== !!field.requiresNot;
+      : (wanted.split("|").indexOf(String(value)) >= 0) !== !!field.requiresNot;
     return on ? blockerOf(field.requires, byKey, rows, seen) : field.requires;
   }
 

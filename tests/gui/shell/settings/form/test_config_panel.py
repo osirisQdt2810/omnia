@@ -771,6 +771,15 @@ class TestRequiresAChoice:
             "Rảnh tay",
         )
 
+    def test_it_may_act_under_several_values(self):
+        rows = self._rows(self._MODE, _field(key="wait", requires="mode=auto|manual"))
+
+        assert rows["wait"]["requiresValue"] == "auto|manual"
+        assert rows["wait"]["requiresChoice"].startswith("Hands-free / ")
+
+        one_unknown = _field(key="wait", requires="mode=auto|robot")
+        assert "requires" not in self._rows(self._MODE, one_unknown)["wait"]
+
     def test_a_value_the_choice_does_not_offer_is_ignored(self):
         rows = self._rows(self._MODE, _field(key="wait", requires="mode=robot"))
 

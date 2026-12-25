@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Voice Answer: Bias recognition Word list
+
+- **What:** a seventh level: a one-word English answer sent among three everyday words, then the Acoustic check; silence never comes back as the answer. On the back the items' list is sent as before, with the same guard and check.
+- **Why:** 25 of 27 measured takes right against 20 with the Acoustic check alone; more near misses pass (9 of 72 against 5).
+- **Files:** `plugins/reviewing/voice_answer/listening/recognition/{among_words/,echo.py,hint.py,strength.py}`, `listening/{answer_side/setup.py,moving_on/reader.py}`, `feedback/fit/levels.py`, `requires="key=a|b"` in `core/components/config/fields.py` and `gui/shell/settings/form/`; ADR-150.
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/gui/shell/settings`; then Bias recognition → Word list.
+- **Notes / rollback:** stored id `word_list`; an older build reads it as Full.
+
 ## 2026-12-25 — Voice Answer: AI tells speech from noise (Silero VAD over omnia-infer)
 
 - **What:** How noise is handled as tabs (Standard, Robust, AI). AI follows each listen with a voice-activity model over omnia-infer 1.7's `WebSocket /v1/audio/activity`; Robust takes over whenever it cannot be asked. The `vad` model kind on an endpoint's card and in Local models.

@@ -943,15 +943,15 @@ class TestTheShippedPanel:
             assert drawn[keys.index("hint_strength")]["child"] is False
             assert drawn[keys.index("acoustic_ratio")]["child"] is True
 
-    def test_hint_strength_is_six_segments_a_greyed_one_saying_why(
+    def test_hint_strength_is_seven_segments_a_greyed_one_saying_why(
         self, run_in_page, voice_payload
     ):
         row = next(f for f in voice_payload["fields"] if f["key"] == "hint_strength")
-        row["choiceUnavailable"] = ["", "No scoring model available", "", "", "", ""]
+        row["choiceUnavailable"] = ["", "No scoring model available", *[""] * 5]
         probe = (
             "const seg = [].concat(fields.querySelectorAll('.omnia-seg'))"
             ".map(function (g) { return g.querySelectorAll('.omnia-seg-btn'); })"
-            ".filter(function (b) { return b.length === 6; })[0];\n"
+            ".filter(function (b) { return b.length === 7; })[0];\n"
             "out.push({labels: seg.map(function (b) { return b.textContent; }),"
             " disabled: seg.map(function (b) { return !!b.disabled; }),"
             " notes: fields.querySelectorAll('.omnia-seg-note')"
@@ -966,10 +966,28 @@ class TestTheShippedPanel:
             "Light",
             "Lead-in",
             "Sound-alikes",
+            "Word list",
             "Full",
         ]
-        assert drawn["disabled"] == [False, True, False, False, False, False]
+        assert drawn["disabled"] == [False, True, *[False] * 5]
         assert "Acoustic check: No scoring model available" in drawn["notes"]
+
+    @pytest.mark.parametrize(
+        ("level", "hidden"), [("acoustic", False), ("word_list", False), ("off", True)]
+    )
+    def test_the_acoustic_checks_rows_show_at_every_level_that_ends_with_it(
+        self, run_in_page, voice_payload, level, hidden
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        row = voice_payload["fields"][keys.index("hint_strength")]
+        row["value"] = level
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(voice_payload), "out.push(rows());"
+        )
+
+        assert drawn[keys.index("acoustic_ratio")]["hidden"] is hidden
+        assert drawn[keys.index("neighbours")]["hidden"] is True
 
     def test_the_child_style_is_drawn_from_the_child_mark(self):
         sheet = read_asset(settings_html.__file__, "web", "page.css")

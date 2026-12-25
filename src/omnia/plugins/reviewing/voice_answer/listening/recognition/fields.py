@@ -4,7 +4,7 @@ Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
 them in the settings' own order while their words live beside the hints they configure
 (:mod:`.hint` and its levels). Bias recognition's own rows sit under it, each shown only with its
-level: Acoustic check's acceptance, Light's Context fields, Lead-in's Lead-in fields,
+level: Acoustic check's acceptance (Word list's too), Light's Context fields, Lead-in's Lead-in fields,
 Sound-alikes' Neighbours. **Scoring method** (By words | By sounds) is always shown, and under it
 the Scoring model of that method (a speech model that scores, or a phoneme model): the Acoustic
 check and the Pronunciation check's Fit to the answer weigh the take with it. The rest may differ
@@ -33,6 +33,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
     LIGHT,
     SOUND_ALIKES,
     STRENGTHS,
+    WORD_LIST,
 )
 
 TIDY = Field(
@@ -64,7 +65,8 @@ TIDY = Field(
 WHICH_MODELS_ANCHOR = "which-models-can-hint-and-score"
 #: The link to it, at the foot of Bias recognition's ⓘ and in the Pronunciation check.
 WHICH_MODELS = Text("Which models? →", "Những model nào? →")
-_ACOUSTIC = f"hint_strength={ACOUSTIC}"
+#: The levels that weigh the take once it is heard: they share the check's rows.
+_ACOUSTIC = f"hint_strength={ACOUSTIC}|{WORD_LIST}"
 #: How the Scoring model weighs a take: by words (a speech model that scores, Whisper) or by
 #: sounds (a phoneme model, omnia-infer 1.4). Stored ids (ADR-010).
 BY_WORDS = "words"
@@ -146,6 +148,16 @@ HINT_STRENGTH = Field(
                 "cho cụm từ hay câu.",
             ),
             Text(
+                "Word list: a one-word English answer hidden among a few everyday words "
+                "(“done, pounce, engine, lemon, rabbit.”), then the Acoustic check. On our "
+                "test takes it heard the most answers right. A take nobody spoke in is no "
+                "answer.",
+                "Danh sách từ: một đáp án tiếng Anh một từ giấu giữa vài từ thông dụng "
+                "(“done, pounce, engine, lemon, rabbit.”), rồi Kiểm tra âm học. Trên các "
+                "bản ghi thử, nó nghe đúng nhiều đáp án nhất. Bản ghi không ai nói gì thì "
+                "không tính là câu trả lời.",
+            ),
+            Text(
                 "Full: the expected answer itself. A result that comes back empty or "
                 "under 15% sure is heard again without it, and the better one kept.",
                 "Đầy đủ: chính đáp án. Kết quả trống hoặc chắc chắn dưới 15% được "
@@ -160,30 +172,36 @@ HINT_STRENGTH = Field(
                 "bạn nói sai.",
             ),
             Text(
-                "Light, Lead-in, Sound-alikes and Full need a speech model that reads "
+                "Word list accepts more words that sound close to the answer than the "
+                "Acoustic check does: about 1 near miss in 8 on our test takes, against 1 in 14.",
+                "Danh sách từ chấp nhận nhiều từ nghe gần giống đáp án hơn Kiểm tra âm học: "
+                "khoảng 1 trong 8 từ gần giống trên các bản ghi thử, so với 1 trong 14.",
+            ),
+            Text(
+                "Light, Lead-in, Sound-alikes, Word list and Full need a speech model that reads "
                 "a prompt: every Whisper model and Distil-Whisper small.en; Parakeet, "
                 "Moonshine and the larger Distil-Whisper models read none.",
-                "Nhẹ, Câu dẫn, Từ nghe giống và Đầy đủ cần model giọng nói đọc được "
+                "Nhẹ, Câu dẫn, Từ nghe giống, Danh sách từ và Đầy đủ cần model giọng nói đọc được "
                 "lời gợi ý: mọi model Whisper và Distil-Whisper small.en; Parakeet, "
                 "Moonshine và các model Distil-Whisper lớn hơn thì không.",
             ),
             Text(
-                "The Acoustic check needs a Whisper model (omnia-infer 1.3 or newer) "
+                "The Acoustic check (and Word list) needs a Whisper model (omnia-infer 1.3 or newer) "
                 "or the phoneme model (1.4 or newer) on omnia-infer, by the Scoring "
                 "method; no cloud model can score, and it may differ from the speech "
                 "model.",
-                "Kiểm tra âm học cần một model Whisper (omnia-infer 1.3 trở lên) hoặc "
+                "Kiểm tra âm học (và Danh sách từ) cần một model Whisper (omnia-infer 1.3 trở lên) hoặc "
                 "model nghe âm (1.4 trở lên) trên omnia-infer, theo Cách chấm điểm; "
                 "không model trên mây nào chấm điểm được, và nó có thể khác model "
                 "giọng nói.",
             ),
             Text(
                 "A level a card cannot use (no context, an answer of several words, "
-                "no sentence holding the answer for Lead-in) is heard as Off or "
-                "Light, and the result says why.",
+                "no sentence holding the answer for Lead-in) is heard as Off, "
+                "Light or, for Word list, the Acoustic check, and the result says why.",
                 "Mức mà một thẻ không dùng được (không có ngữ cảnh, đáp án nhiều từ, "
-                "không câu nào chứa đáp án cho Câu dẫn) được nghe như Tắt hoặc Nhẹ, "
-                "và kết quả nói lý do.",
+                "không câu nào chứa đáp án cho Câu dẫn) được nghe như Tắt, Nhẹ "
+                "hoặc, với Danh sách từ, Kiểm tra âm học, và kết quả nói lý do.",
             ),
         ),
     ),

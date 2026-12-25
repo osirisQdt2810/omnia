@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
@@ -157,12 +157,15 @@ class Hearing:
         note: A line for the panel: why the level did not run as itself on this card, or what
             a check accepted. None: nothing to say.
         acceptance: What a check after hearing accepted, when it did.
+        told: The transcript was written with the prompt (False: no prompt was sent, or the
+            take was heard again without it and that one kept).
     """
 
     transcript: Transcript
     prompt: str = ""
     note: Optional[Text] = None
     acceptance: Optional[Acceptance] = None
+    told: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -237,7 +240,7 @@ class RecognitionHint(ABC):
         prompted = stt.with_prompt(built.text).transcribe(
             audio, mime="audio/wav", language=language
         )
-        if PromptEcho(built.text, self.card.answers).repeats(prompted.text):
+        if self.echo(built.text).repeats(prompted.text):
             logger.info(
                 "voice_answer: the prompted transcript repeated its prompt; heard again "
                 "without it"
@@ -245,7 +248,7 @@ class RecognitionHint(ABC):
             plain = stt.transcribe(audio, mime="audio/wav", language=language)
             return Hearing(plain, built.text, built.note)
         if _score(prompted) >= (True, CONFIDENCE_FLOOR):
-            return Hearing(prompted, built.text, built.note)
+            return Hearing(prompted, built.text, built.note, told=True)
         plain = stt.transcribe(audio, mime="audio/wav", language=language)
         kept_plain = _score(plain) > _score(prompted)
         logger.info(
@@ -254,7 +257,22 @@ class RecognitionHint(ABC):
             "plain" if kept_plain else "prompted",
             _strength(plain),
         )
-        return Hearing(plain if kept_plain else prompted, built.text, built.note)
+        return Hearing(
+            plain if kept_plain else prompted,
+            built.text,
+            built.note,
+            told=not kept_plain,
+        )
+
+    def echo(self, prompt: str) -> PromptEcho:
+        """What tells a transcript that repeats ``prompt`` from an answer."""
+        return PromptEcho(prompt, self.card.answers)
+
+    def for_items(self, card: HintCard) -> Optional[RecognitionHint]:
+        """This level's own way to hear a take on the back, where ``card`` expects the word
+        that moves on and the note's items; None: the back's (their list as the prompt).
+        """
+        return None
 
     @property
     def check_prompt(self) -> str:

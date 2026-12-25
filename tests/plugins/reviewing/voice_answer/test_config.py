@@ -430,8 +430,8 @@ class TestTheForm:
             "done_end_silence_seconds": ("done_enabled", ""),
             "done_sensitivity": ("done_enabled", ""),
             "done_idle_minutes": ("done_enabled", ""),
-            "acoustic_ratio": ("hint_strength", "acoustic"),
-            "scoring_method": ("hint_strength", "acoustic"),
+            "acoustic_ratio": ("hint_strength", "acoustic|word_list"),
+            "scoring_method": ("hint_strength", "acoustic|word_list"),
             "context_fields": ("hint_strength", "light"),
             "lead_in_fields": ("hint_strength", "lead_in"),
             "neighbours": ("hint_strength", "sound_alikes"),
@@ -1484,10 +1484,10 @@ class TestTheCheckWindowsOwnPicks:
 
 
 class TestHintStrength:
-    """Bias recognition replaces the bias switch: six levels by increasing hint, one segmented
+    """Bias recognition replaces the bias switch: seven levels by increasing hint, one segmented
     row, the levels the chosen models cannot use greyed with why."""
 
-    def test_it_is_one_segmented_row_of_six_levels(self):
+    def test_it_is_one_segmented_row_of_seven_levels(self):
         row = _rows()["hint_strength"]
         assert row["control"] == "segmented"
         assert row["choices"] == [
@@ -1496,6 +1496,7 @@ class TestHintStrength:
             "light",
             "lead_in",
             "sound_alikes",
+            "word_list",
             "full",
         ]
 
@@ -1542,6 +1543,7 @@ class TestHintStrength:
             "light",
             "lead_in",
             "sound_alikes",
+            "word_list",
             "full",
         }
         assert "moonshine-base" in field.choice_unavailable["full"]
@@ -1577,6 +1579,7 @@ class TestHintStrength:
             "light",
             "lead_in",
             "sound_alikes",
+            "word_list",
             "full",
         }
 
