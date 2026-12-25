@@ -17,6 +17,11 @@ the graders then grade the result as usual ("Heard: “Pounds.” → Acoustic c
 a candidate whose phonemes are close to the ones the model recognised in the take can be
 accepted (:mod:`.sound_gate`).
 
+A speech model writes words for a take nobody spoke in ("Thank you." for a breath or a chair).
+By sounds that shows: when the phoneme model recognised no sound at all, or the transcript is only
+such a sign-off and its sounds are not the ones recognised, the take comes back with no words, an
+answer that was not given rather than a wrong one.
+
 No Scoring model, or one that fails, leaves what was heard, with a line saying why.
 
 Pure: no ``aqt``/``anki`` imports.
@@ -32,6 +37,7 @@ from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.language.i18n import Text
+from omnia.core.reviewer.voice_input.spoken.position import is_sign_off
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candidates import (
     AcousticCandidates,
     AcousticVerdict,
@@ -222,6 +228,13 @@ class AcousticCheck(RecognitionHint):
         scores = gate.screen(scored.scores, scored.phonemes, scored.heard)
         verdict = candidates.judge(scores, self.card.accept_ratio)
         said = heard.text.strip()
+        if verdict is None and self._nobody_spoke(gate, scored, said):
+            logger.info(
+                "voice_answer: by sounds, nobody said %r (heard /%s/): no words",
+                said,
+                " ".join(scored.heard),
+            )
+            return Hearing(replace(heard, text=""))
         if verdict is None:
             note = self._kept_by_sounds(gate, scored, candidates, heard)
             return Hearing(heard, note=note)
@@ -237,6 +250,13 @@ class AcousticCheck(RecognitionHint):
             note=note,
             acceptance=Acceptance(said, verdict.ratio, verdict.phrases, by=SOUNDS),
         )
+
+    @staticmethod
+    def _nobody_spoke(gate: SoundGate, scored: ScoreSheet, said: str) -> bool:
+        """Whether ``said`` was written for a take without speech (see the module docstring)."""
+        if not scored.heard:
+            return True
+        return is_sign_off(said) and not gate.fits(scored.phonemes[0], scored.heard)
 
     def _kept_by_sounds(
         self,
