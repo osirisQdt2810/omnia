@@ -1,5 +1,13 @@
 # What's new in Omnia
 
+## New in 0.8.0
+
+- **Voice Answer: AI tells speech from noise.** **How noise is handled** now has three tabs: *Standard*,
+  *Robust* and *AI*. With *AI*, a small model on your omnia-infer decides what is speech, so a breath, a
+  chair or chewing no longer starts an answer, and a word said a moment before **Listening…** is
+  heard. It needs omnia-infer 1.7 and the model Silero VAD (2 MB). When it cannot be asked, Omnia
+  listens as *Robust* and tells you why.
+
 ## New in 0.7.0
 
 - **Ask the Assistant about the card you are reviewing.** Press 💬 in Anki's bottom bar, or

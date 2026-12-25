@@ -56,7 +56,7 @@ def _every_row(**kwargs) -> list[dict]:
     """Every row of every kind: the page shows one kind at a time."""
     return [
         row
-        for kind in ("text", "image", "stt", "tts", "embeddings", "ocr")
+        for kind in ("text", "image", "stt", "tts", "embeddings", "ocr", "vad")
         for row in _rows(_running(filter=LibraryFilter(kind=kind), **kwargs).payload())
     ]
 
@@ -154,6 +154,7 @@ class TestPageStates:
             "Voices",
             "Sentence embedding",
             "Text in pictures",
+            "Voice activity",
         ]
 
     def test_the_tabs_in_vietnamese(self):
@@ -168,6 +169,7 @@ class TestPageStates:
             "Giọng đọc",
             "Nhúng câu (sentence embedding)",
             "Chữ trong ảnh",
+            "Nhận biết giọng nói",
         ]
 
     def test_a_model_with_no_build_here_is_hidden(self):
@@ -348,6 +350,9 @@ class TestWhoReadsPictures:
         note = self._note("ocr", os=system)
 
         assert "macOS" not in note and "English only" in note
+
+    def test_a_voice_activity_model_says_where_it_is_used(self):
+        assert "Voice Answer" in self._note("vad")
 
     def test_no_other_kind_has_a_note(self):
         assert self._note("text") == ""

@@ -473,10 +473,27 @@ FIELD_INFO: dict[str, Text] = {
             "model này đọc, chỉ tiếng Anh.",
         ),
     ),
+    "vad_model": Help(
+        what=Text(
+            "Tells speech from any other sound while you talk.",
+            "Phân biệt lời nói với mọi âm thanh khác trong lúc bạn nói.",
+        ),
+        why=Text(
+            "Voice Answer listens with it when How noise is handled is on AI.",
+            "Voice Answer nghe bằng nó khi Cách xử lý tiếng ồn đặt ở AI.",
+        ),
+        details=Text(
+            "Silero VAD is 2 MB and runs on the CPU. Use the omnia-infer on this computer: a "
+            "server elsewhere adds its delay to every sound.",
+            "Silero VAD chỉ 2 MB và chạy trên CPU. Hãy dùng omnia-infer trên máy tính này: "
+            "server ở nơi khác sẽ cộng thêm độ trễ vào từng âm thanh.",
+        ),
+    ),
 }
 
 
 _VECTORS = Text("Sentence embedding model", "Model nhúng câu (sentence embedding)")
+_ACTIVITY = Text("Voice-activity model", "Model nhận biết giọng nói")
 _PICTURES = Text("Text-in-pictures model", "Model đọc chữ trong ảnh")
 
 
@@ -536,6 +553,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                     ),
                     ("embedding_model", _VECTORS, "model", ""),
                     ("ocr_model", _PICTURES, "model", ""),
+                    ("vad_model", _ACTIVITY, "model", ""),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,

@@ -27,4 +27,3 @@ class TestTheGate:
 
     def test_it_reads_the_level_only(self):
         assert not EnergyGate.needs_spectrum and not EnergyGate.needs_samples
-        assert EnergyGate.unavailable() == ""

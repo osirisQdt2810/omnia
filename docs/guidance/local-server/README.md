@@ -18,7 +18,7 @@ You connect to a server someone gave you an address and a key for.
 2. **Fill in its card.** **Base URL** is the address, ending in `/v1` (such as
    `http://<server>:8000/v1`). **[API key](../glossary/README.md#api-key)** is the key. Press **Save**.
    - **Text model**, **Image model**, **Speech model**, **Sound model**, **Sentence
-     embedding model** and **Text-in-pictures model** then list the models the server has.
+     embedding model**, **Text-in-pictures model** and **Voice-activity model** then list the models the server has.
    - On an omnia-infer, each list holds the models [installed](../glossary/README.md#installed-model) on it for one mode, with
      **CPU | GPU** beside it and each model's size. If the server lets your key download models,
      it also lists the models you can install there, each with its **⬇ Download** and its size.

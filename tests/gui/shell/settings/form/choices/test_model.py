@@ -276,6 +276,21 @@ class TestASentenceEmbeddingField:
         }
         assert choices.served[("custom:gpu", "embeddings")] == ("minilm",)
 
+    def test_the_voice_activity_default_is_the_cards_model(self, config_dir):
+        from omnia.core.components.config.repository import ConfigRepository
+        from omnia.core.components.config.storage import ConfigLoader
+
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.add_custom_provider("llm", "box")
+        repo.set_provider_fields(
+            "llm", "custom:box", [("vad_model", "text", "silero-vad")]
+        )
+
+        choices = ModelChoices.read(repo)
+
+        assert choices.defaults["vad"]["model"] == "silero-vad"
+        assert choices.served[("custom:box", "vad")] == ("silero-vad",)
+
     def test_a_fresh_profile_has_no_default_to_name(self):
         assert ModelChoices.read(_repo()).defaults["embeddings"] == {
             "provider": "",

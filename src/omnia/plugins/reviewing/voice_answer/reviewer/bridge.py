@@ -95,6 +95,30 @@ class ReviewerBridge:
             uses_collection=False,
         )
 
+    def open_ai_settings(self, repo: Any, tab: str) -> None:
+        """AI settings on ``tab`` (``keys``: where a sounds model is downloaded). Deferred by a
+        0 ms timer: a webview dialog opened inside a bridge callback never composites.
+        """
+        from omnia.gui.intelligence.settings.dialog import open_ai_settings
+
+        self.single_shot(
+            0, lambda: open_ai_settings(repo, anki_compat.main_window(), tab=tab)
+        )
+
+    def open_guide(self, guide: str, anchor: str) -> None:
+        """The section ``anchor`` of the guide in folder ``guide``, in a guide window; deferred
+        as :meth:`open_ai_settings` is."""
+        from omnia.gui.shell.guides.dialog import open_guide_link
+
+        def show() -> None:
+            open_guide_link(
+                f"{guide}/README.md",
+                f"README.md#{anchor}",
+                anki_compat.main_window(),
+            )
+
+        self.single_shot(0, show)
+
     def single_shot(self, milliseconds: int, callback: Callable[[], None]) -> None:
         """Run ``callback`` once on the main thread after ``milliseconds``."""
         anki_compat.single_shot(milliseconds, callback)

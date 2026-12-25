@@ -12,7 +12,7 @@ Assistant:
   level :data:`HYSTERESIS_DB` lower to continue, so a word that trails off is not cut.
 * **A minimum speech length**, owned by each :class:`~.activity.VoiceActivity` (its
   ``min_speech_ms``, not a single number here): a click, a cough or a chair is shorter, and is
-  not taken for the start of an answer. Robust and Neural already tell a voice from noise by its
+  not taken for the start of an answer. Robust and AI already tell a voice from noise by its
   colour, steadiness or a model, so they can trust a shorter burst (ADR-122); Standard, loudness
   alone, keeps a longer one to stay sure a click is not a word.
 * **A silence duration** (the learner's *end-of-speech silence*, default 1.0 s): only a pause
@@ -24,7 +24,8 @@ Assistant:
 
 How noise is told from a voice is the learner's choice too (:class:`NoiseHandling`): Standard,
 the default, is the energy detector above; Robust adds the sound's colour and steadiness and
-keeps learning the room during the answer; Neural asks a voice-activity model.
+keeps learning the room during the answer; AI (stored as ``neural``) asks a voice-activity model,
+and listens as Robust whenever it cannot (ADR-149).
 
 Prefix padding (keeping the audio just before speech was detected) needs no number here: the
 recording runs from the first moment of listening, so nothing before the detected start is lost.
@@ -33,7 +34,10 @@ recording runs from the first moment of listening, so nothing before the detecte
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any, Optional
+
+if TYPE_CHECKING:
+    from omnia.core.intelligence.providers.stt.voice_activity import SpeechDetector
 
 #: How long each listen measures the room before it listens for speech.
 CALIBRATION_MS = 300
@@ -106,7 +110,7 @@ ROBUST = "robust"
 NEURAL = "neural"
 #: In the order the setting offers them.
 NOISE_MODES = (STANDARD, ROBUST, NEURAL)
-#: A neural model's speech probability at or above which a frame is voice, unless set.
+#: A voice-activity model's speech probability at or above which a frame is voice, unless set.
 SPEECH_THRESHOLD = 0.5
 
 
@@ -118,10 +122,12 @@ class NoiseHandling:
         mode: :data:`STANDARD` (the energy detector), :data:`ROBUST` or :data:`NEURAL`; an
             unknown one reads as standard.
         strictness: Robust's voice strictness (``low`` / ``medium`` / ``high``).
-        vad_provider: Neural: the endpoint serving the voice-activity model.
-        vad_model: Neural: that model.
-        vad_mode: Neural: where the endpoint runs it (``cpu`` / ``gpu`` / ``""``).
-        speech_threshold: Neural: the speech probability a frame needs to be voice.
+        vad_provider: AI: the endpoint serving the voice-activity model.
+        vad_model: AI: that model.
+        vad_mode: AI: where the endpoint runs it (``cpu`` / ``gpu`` / ``""``).
+        speech_threshold: AI: the speech probability a frame needs to be voice.
+        detector: AI: that model, ready to listen; the listener fills it in as a listen
+            starts (:class:`~.activity.neural.SpeechSource`). None: listened as Robust.
     """
 
     mode: str = STANDARD
@@ -130,6 +136,7 @@ class NoiseHandling:
     vad_model: str = ""
     vad_mode: str = ""
     speech_threshold: float = SPEECH_THRESHOLD
+    detector: Optional[SpeechDetector] = field(default=None, compare=False)
 
     @classmethod
     def from_settings(cls, settings: Any) -> NoiseHandling:

@@ -380,6 +380,18 @@ class TestTheForm:
 
         assert "spoken verdict" in info
 
+    def test_how_noise_is_handled_is_three_tabs_none_greyed(self):
+        row = _rows()["noise_handling"]
+
+        assert (row["control"], row["tabs"]) == ("segmented", True)
+        assert row["choices"] == ["standard", "robust", "neural"]
+        assert row["choiceLabels"] == ["Standard", "Robust", "AI"]
+        assert not any(row.get("choiceUnavailable", []))
+        assert "omnia-infer" in row["choiceHelp"][2] and "delay" in row["choiceHelp"][2]
+
+    def test_the_ai_tab_offers_its_models_download(self):
+        assert _rows()["vad_model"]["action"] == "Download a model…"
+
     def test_each_dependent_field_names_its_switch(self):
         rows = _rows()
 

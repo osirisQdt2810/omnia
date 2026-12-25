@@ -70,3 +70,13 @@ class TestWake:
             assert waker.woken == 3
         finally:
             unregister_runtime_waker("omnia_infer")
+
+
+def test_a_socket_of_its_own_names_only_a_mode_the_server_knows():
+    config = {"base_url": "http://box.example/v1", "api_key": "k"}
+
+    def headers(mode):
+        return InferClientFactory().address({**config, "mode": mode})[1]
+
+    assert headers("cpu") == {"Authorization": "Bearer k", "X-Omnia-Mode": "cpu"}
+    assert headers("quantum") == headers("") == {"Authorization": "Bearer k"}

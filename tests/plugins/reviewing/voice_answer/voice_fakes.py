@@ -378,6 +378,10 @@ class FakeListener:
         self._on_meter = on_meter
         self.on_audio = on_audio
 
+    @property
+    def received_ms(self) -> int:
+        return self.heard_ms
+
     def stop(self) -> None:
         if self.listening:
             self.stops += 1

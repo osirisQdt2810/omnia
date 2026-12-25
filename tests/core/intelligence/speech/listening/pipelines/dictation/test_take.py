@@ -56,7 +56,7 @@ class _Listener:
         self.fail = fail
         self.on_event: Optional[Callable[[TurnEvent], None]] = None
         self.on_error: Optional[Callable[[Exception], None]] = None
-        self.heard_ms = 100
+        self.received_ms = 100
         self.stops = 0
 
     def start(self, _endpointing: Any, on_event: Any, on_error: Any) -> None:
@@ -188,7 +188,7 @@ class TestAHandsFreeTurn:
     def test_a_microphone_that_sends_nothing_becomes_press_to_talk(self):
         rig = _Rig()
         rig.press()
-        rig.listener.heard_ms = 0
+        rig.listener.received_ms = 0
 
         rig.fire_timers()
 
@@ -199,7 +199,7 @@ class TestAHandsFreeTurn:
         minutes = Endpointing(start_timeout_ms=180_000)
         rig = _Rig(check_input=True, endpointing=minutes)
         rig.press()
-        rig.listener.heard_ms = 0
+        rig.listener.received_ms = 0
 
         [early] = [fn for ms, fn in rig.timers if ms == NO_AUDIO_MS]
         early()

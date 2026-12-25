@@ -47,6 +47,9 @@ if TYPE_CHECKING:
         InferSoundAlikes,
     )
     from omnia.core.intelligence.providers.infer.ocr import InferPageReader
+    from omnia.core.intelligence.providers.infer.voice_activity import (
+        InferSpeechDetector,
+    )
     from omnia.core.system.network.transport import HttpClient
 
 _logger = get_logger("providers")
@@ -488,6 +491,21 @@ class ProviderHub:
         from omnia.core.intelligence.providers.infer.ocr import InferPageReader
 
         return InferPageReader(self._configs.ocr_config(), http=self._http)
+
+    def speech_detector(
+        self, provider: str = "", model: str = "", mode: str = ""
+    ) -> InferSpeechDetector:
+        """Whether a live recording is speech, by a voice-activity ``model`` of endpoint
+        ``provider`` over its ``WebSocket /v1/audio/activity`` (omnia-infer 1.7, ADR-149);
+        blank: the card's own, this computer's omnia-infer first
+        (:meth:`ProviderConfigs.vad_default`). Built per listen; raises nothing here: what
+        cannot be reached is the track's ``failure``."""
+        from omnia.core.intelligence.providers.infer.voice_activity import (
+            InferSpeechDetector,
+        )
+
+        config = self._configs.vad_config(AIChoice(provider, model, mode))
+        return InferSpeechDetector(config, http=self._http)
 
     def transcript_scorer(
         self, provider: str, model: str, mode: str = ""

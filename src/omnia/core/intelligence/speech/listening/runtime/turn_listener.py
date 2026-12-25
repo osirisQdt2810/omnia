@@ -27,6 +27,9 @@ From then on a :class:`~.meter.MeterReading` is posted every
 for the audio itself (live speech-to-text, ADR-120) gets each chunk with its format, on the
 worker thread, before it is measured.
 
+A listen in the AI mode asks its owner's :class:`~..activity.neural.SpeechSource` for the
+voice-activity model as it starts, and tells it, once, when it had to do without (ADR-149).
+
 Each :meth:`TurnListener.start` is a session with its own queue: a worker still finishing an
 earlier session never sees the next one's audio, and an event it posts late carries the
 callback of the session it belongs to (which the controller checks against its take).
@@ -37,13 +40,16 @@ from __future__ import annotations
 import queue
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
+from omnia.core.intelligence.speech.listening.activity import SpeechSource
 from omnia.core.intelligence.speech.listening.endpointing import (
     DEAD_INPUT_MS,
+    NEURAL,
     Endpointing,
 )
 from omnia.core.intelligence.speech.listening.features import SILENCE_DB, FrameReader
@@ -113,12 +119,15 @@ class _Session:
         self.format = ""
         self.chunks = 0
         self.silent_ms = 0
+        self.received_ms = 0
         self.alive = False
         self.ready = False
+        self.told = False
         self.peak_db = SILENCE_DB
 
     def check(self, level_db: float, frame_ms: int) -> bool:
         """Take one frame's level; False once the stream proves dead (digital silence)."""
+        self.received_ms += frame_ms
         self.peak_db = max(self.peak_db, level_db)
         if self.alive:
             return True
@@ -135,6 +144,13 @@ class _Session:
         self.ready = True
         return True
 
+    def fell_back(self) -> str:
+        """Why the listen just gave its voice-activity model up (once a listen; else ``""``)."""
+        if self.told or not (why := self.detector.activity.fell_back):
+            return ""
+        self.told = True
+        return why
+
 
 class TurnListener:
     """Listens for one turn at a time and reports its events on the main thread.
@@ -143,6 +159,8 @@ class TurnListener:
         mic: The live input: ``start(on_chunk) -> PcmFormat`` and ``stop()``, main thread.
         post: Runs a callback on the main thread (from the worker).
         spawn: Starts the worker; a daemon thread by default (tests run it inline).
+        speech: Gives a listen in the AI mode its voice-activity model, and hears when it did
+            without; None: such a listen judges as Robust, silently.
     """
 
     def __init__(
@@ -151,7 +169,9 @@ class TurnListener:
         *,
         post: Callable[[Callable[[], None]], None],
         spawn: Callable[[Callable[[], None]], None] = _spawn_daemon,
+        speech: Optional[SpeechSource] = None,
     ) -> None:
+        self._speech = speech
         self._mic = mic
         self._post = post
         self._spawn = spawn
@@ -168,6 +188,13 @@ class TurnListener:
     def heard_ms(self) -> int:
         """Milliseconds of audio the open listen has measured (0 when none is open)."""
         return self._session.detector.heard_ms if self._session is not None else 0
+
+    @property
+    def received_ms(self) -> int:
+        """Milliseconds of audio the open listen was sent (0 when none is open): ahead of
+        :attr:`heard_ms` while a voice-activity model loads and the audio waits for it.
+        """
+        return self._session.received_ms if self._session is not None else 0
 
     def start(
         self,
@@ -192,6 +219,10 @@ class TurnListener:
             Exception: Whatever opening the microphone raises; nothing is left open then.
         """
         self.stop()
+        noise = endpointing.noise
+        if noise.mode == NEURAL and self._speech is not None:
+            noise = replace(noise, detector=self._speech.detector(noise))
+            endpointing = replace(endpointing, noise=noise)
         session = _Session(endpointing, on_event, on_error, on_meter, on_audio)
         pcm = self._mic.start(session.queue.put, partial(self._mic_stopped, session))
         session.pcm = pcm
@@ -252,7 +283,7 @@ class TurnListener:
                         lost = SilentInput(session.device)
                         self._post(partial(session.on_error, lost))
                         return
-                    event = session.detector.feed_frame(frame)
+                    events = session.detector.hear(frame)
                     if session.became_ready():
                         ready = TurnEvent(READY, session.detector.heard_ms)
                         self._post(partial(session.on_event, ready))
@@ -262,11 +293,21 @@ class TurnListener:
                     metered = session.ready and session.on_meter is not None
                     if reading is not None and metered:
                         self._post(partial(session.on_meter, reading))
-                    if event is not None:
+                    for event in events:
                         self._post(partial(session.on_event, event))
+                    if why := session.fell_back():
+                        self._fell_back(why)
                     if session.detector.done:
                         return
         # Boundary: a worker thread has no caller to raise to; the controller says so instead.
         except Exception as exc:
             logger.exception("speech_input: hands-free listening failed")
             self._post(partial(session.on_error, exc))
+        finally:
+            session.detector.activity.close()
+
+    def _fell_back(self, why: str) -> None:
+        """The AI mode listens as Robust from here (worker): said once a listen."""
+        logger.warning("speech_input: AI listening as Robust: %s", why)
+        if self._speech is not None:
+            self._post(partial(self._speech.fell_back, why))

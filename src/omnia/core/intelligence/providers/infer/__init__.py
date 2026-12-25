@@ -18,6 +18,8 @@ remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer
   ``WebSocket /v1/audio/stream``, ADR-120).
 - ``ocr``: :class:`InferPageReader`, the text on a picture or a PDF page (omnia-infer 1.6's
   ``/v1/ocr``, ADR-148).
+- ``voice_activity``: :class:`InferSpeechDetector`, whether a live recording is speech
+  (omnia-infer 1.7's ``WebSocket /v1/audio/activity``, ADR-149).
 - ``client``: the vendored client's classes, imported from one place (the client's package
   is named nowhere else, so a move of it is one edit).
 - ``legacy_choices``: :class:`LegacyChoiceTranslator`, a stored choice naming a deleted 0.5
@@ -45,6 +47,7 @@ from omnia.core.intelligence.providers.infer.ocr import InferPageReader
 from omnia.core.intelligence.providers.infer.streaming import InferStreamingSTT
 from omnia.core.intelligence.providers.infer.transport import OmniaHttpTransport
 from omnia.core.intelligence.providers.infer.tts import InferTTSProvider
+from omnia.core.intelligence.providers.infer.voice_activity import InferSpeechDetector
 from omnia.core.intelligence.providers.infer.voices import InferVoiceCatalog
 
 __all__ = [
@@ -55,6 +58,7 @@ __all__ = [
     "InferRefusedError",
     "InferScorer",
     "InferSoundAlikes",
+    "InferSpeechDetector",
     "InferStreamingSTT",
     "InferTTSProvider",
     "InferVoiceCatalog",

@@ -10,7 +10,7 @@ A listen is a pipeline of stages, each a sibling package here (capture is
 1. :mod:`.features` — each 20 ms frame's level, and its spectrum when asked;
 2. :mod:`.noise` — the room's noise floor, measured then followed;
 3. :mod:`.activity` — is this frame a voice? One contract, one subpackage per implementation:
-   Standard (the energy detector, the default), Robust, Neural;
+   Standard (the energy detector, the default), Robust, AI;
 4. :mod:`.turn` — the turn detector: speech started, turn ended, or nothing said;
 5. :mod:`.pipelines` — how a surface takes a turn: hands-free, or dictation;
 6. :mod:`.runtime` — the live glue: the microphone measured off the main thread.

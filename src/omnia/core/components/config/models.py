@@ -166,6 +166,11 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: ADR-148).
     ocr_model: str = ""
     ocr_mode: str = ""
+    #: The model that tells speech from noise at ``/v1/audio/activity`` (omnia-infer 1.7's
+    #: ``silero-vad``) and where it runs, ``""`` when none is chosen. Additive (ADR-010,
+    #: ADR-149).
+    vad_model: str = ""
+    vad_mode: str = ""
     #: Legacy, read only: an older build's separate admin key (no longer written; the card
     #: has ONE key, and the server says what it may do). Kept so a synced value still loads.
     admin_token: str = ""
@@ -348,6 +353,7 @@ class LLMSettings(PersistedModel):
         "tts": "tts_model",
         "embeddings": "embedding_model",
         "ocr": "ocr_model",
+        "vad": "vad_model",
     }
 
     def endpoint_models(self, provider: str, kind: str) -> list[str]:

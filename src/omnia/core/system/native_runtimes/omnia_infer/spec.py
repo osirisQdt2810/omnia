@@ -124,9 +124,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.6.0** reads the text off a page (``POST /v1/ocr``, the ``ocr`` model kind, served by
 #: ``pp-ocrv6-small``; Apple's Vision on a Mac); the client gains ``ocr`` and ``OcrPage``
 #: (``OcrBlock``, ``OcrLine``, ``OcrWord``) and ``ApiPaths.OCR``.
-VERSION = "1.6.0"
+#: **1.7.0** follows where a live recording is speech (``WebSocket /v1/audio/activity``, the
+#: ``vad`` model kind, served by ``silero-vad`` on a CPU); the client gains ``stream_activity``,
+#: ``ActivityStream`` and ``ApiPaths.AUDIO_ACTIVITY``.
+VERSION = "1.7.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "7604e684bfd9ef02a6ab8b0da2386edc14cae074432e424490a0825f97c2cd63"
+_SHA256 = "10d446700e524cc4954c574f5ef74680d19eb3f066d4183f373867f5154f7100"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

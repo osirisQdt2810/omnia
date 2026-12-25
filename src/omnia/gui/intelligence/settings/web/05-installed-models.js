@@ -3,7 +3,7 @@
    * 04-model-library; 03-keys draws the card). THE place models are installed and removed.
    *
    * An omnia-infer 0.8 server says what it can run (GET /admin/models with its machine): per
-   * kind (text, image, speech, sound, sentence embedding, text in pictures) and per mode, every
+   * kind (text, image, speech, sound, sentence embedding, text in pictures, voice activity) and per mode, every
    * model it supports,
    * each "Installed · 2.5 GB" or, for one not installed yet, "⬇ Download · 1.6 GB" (its runtime,
    * when missing, and its weights as one size; an ⓘ gives the parts), and whether it is loaded
@@ -58,7 +58,8 @@
   const MODES = ["cpu", "gpu"];
   // A row's model field → the card field its mode is saved in.
   const MODE_FIELDS = {text_model: "text_mode", image_model: "image_mode", stt_model: "stt_mode",
-    tts_model: "tts_mode", embedding_model: "embedding_mode", ocr_model: "ocr_mode"};
+    tts_model: "tts_mode", embedding_model: "embedding_mode", ocr_model: "ocr_mode",
+    vad_model: "vad_mode"};
 
   /**
    * The block under an endpoint card's model rows: what a download or a removal said, and

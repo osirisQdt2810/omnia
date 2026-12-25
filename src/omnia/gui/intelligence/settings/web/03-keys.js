@@ -695,7 +695,7 @@
 
   // A model field's key → the kind of model its list holds.
   const MODEL_KINDS = {text_model: "text", image_model: "image", stt_model: "stt",
-    tts_model: "tts", embedding_model: "embeddings", ocr_model: "ocr"};
+    tts_model: "tts", embedding_model: "embeddings", ocr_model: "ocr", vad_model: "vad"};
 
   /**
    * A model field of an endpoint card: a list of what the endpoint serves for its kind (never a

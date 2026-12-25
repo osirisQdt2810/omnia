@@ -119,6 +119,7 @@ class VoiceController:
         hint_aids: What a hint may ask beyond the speech model: sound-alikes, the Scoring
             model.
         speed: How fast each speech model transcribes; every take here is timed into it.
+        listen_note: What the panel says of how the take was listened to (``""``: nothing).
     """
 
     def __init__(
@@ -137,6 +138,7 @@ class VoiceController:
         accepted: Optional[AcceptedAnswers] = None,
         hint_aids: Optional[HintAids] = None,
         speed: Optional[TranscriptionSpeed] = None,
+        listen_note: Callable[[], str] = str,
     ) -> None:
         self._settings = settings
         self._speed = speed or TranscriptionSpeed()
@@ -168,6 +170,7 @@ class VoiceController:
         self._recording = b""
         self._prompt = ""
         self._note: Any = None
+        self._listen_note = listen_note
         self._acceptance: Optional[Acceptance] = None
         # When the take's answer began, in seconds from listening (hands-free only).
         self._latency_s: Optional[float] = None
@@ -585,9 +588,9 @@ class VoiceController:
             self._bridge.show_answer()
 
     def _hinted(self) -> dict[str, Any]:
-        """What the take's hint said of it, for its result (and then forgotten): the panel's
-        line, and what a check after hearing accepted."""
-        notes = [self._note] if self._note else []
+        """What the take's hint and its listening said of it, for its result (and then
+        forgotten): the panel's lines, and what a check after hearing accepted."""
+        notes = [note for note in (self._note, self._listen_note()) if note]
         hinted = {"notes": notes, "acceptance": self._acceptance}
         self._note, self._acceptance = None, None
         return hinted
@@ -626,6 +629,7 @@ class VoiceController:
         self._recording = b""
         self._prompt = ""
         self._note, self._acceptance = None, None
+        self._listen_note()  # a dropped take's line is not the next one's
 
     def _fail(self, message: str) -> None:
         # The take is not kept for the Pronunciation check: there is nothing to diagnose.

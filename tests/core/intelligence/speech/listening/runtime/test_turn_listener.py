@@ -7,7 +7,12 @@ import threading
 
 import pytest
 
-from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.intelligence.speech.listening.endpointing import (
+    NEURAL,
+    ROBUST,
+    Endpointing,
+    NoiseHandling,
+)
 from omnia.core.intelligence.speech.listening.runtime.turn_listener import (
     InputLost,
     SilentInput,
@@ -19,6 +24,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from tests.core.intelligence.speech.listening.activity.neural.fakes import FakeDetector
 from tests.core.intelligence.speech.listening.synthetic import (
     STEREO_48K_FLOAT,
     noise,
@@ -421,3 +427,98 @@ class TestTheAudio:
 
         assert len(chunks) == len(TURN)
         assert chunks[0][1] == rig.mic.pcm and chunks[0][0] == len(TURN[0])
+
+
+class _Source:
+    """An owner's :class:`SpeechSource`, with the model a test gives it."""
+
+    def __init__(self, detector) -> None:
+        self._detector = detector
+        self.asked: list = []
+        self.why: list[str] = []
+
+    def detector(self, noise_handling):
+        self.asked.append(noise_handling.vad_model)
+        return self._detector
+
+    def fell_back(self, reason: str) -> None:
+        self.why.append(reason)
+
+
+class TestTheAiMode:
+    def _listen(self, detector, mode=NEURAL) -> tuple[_Rig, _Source]:
+        rig, source = _Rig(), _Source(detector)
+        rig.listener = TurnListener(
+            rig.mic, post=rig.posted.append, spawn=rig.works.append, speech=source
+        )
+        rig.listener.start(
+            Endpointing(noise=NoiseHandling(mode=mode, vad_model="m")),
+            rig.events.append,
+            rig.errors.append,
+        )
+        rig.say(TURN)
+        rig.run_worker()
+        rig.run_posted()
+        return rig, source
+
+    def test_the_model_of_the_listens_settings_judges_it_and_is_let_go(self):
+        detector = FakeDetector()
+
+        rig, source = self._listen(detector)
+
+        assert source.asked == ["m"] and source.why == []
+        assert [e.kind for e in rig.events][:2] == [READY, SPEECH_STARTED]
+        assert detector.tracks[0].closed
+
+    def test_audio_waiting_for_a_loading_model_is_received_though_not_yet_judged(self):
+        class _Loading(FakeDetector):
+            def listen(self, sample_rate):
+                track = super().listen(sample_rate)
+                track.ready = False
+                return track
+
+        rig = _Rig()
+        rig.listener = TurnListener(
+            rig.mic,
+            post=rig.posted.append,
+            spawn=rig.works.append,
+            speech=_Source(_Loading()),
+        )
+        clocks: list[tuple[int, int]] = []
+        rig.listener.start(
+            Endpointing(noise=NoiseHandling(mode=NEURAL, vad_model="m")),
+            rig.events.append,
+            rig.errors.append,
+            on_audio=lambda *_a: clocks.append(
+                (rig.listener.received_ms, rig.listener.heard_ms)
+            ),
+        )
+        rig.say([noise(500, ROOM), tone(900, VOICE)])
+
+        works = threading.Thread(target=rig.run_worker, daemon=True)
+        works.start()
+        while len(clocks) < 2 and works.is_alive():
+            works.join(0.01)
+        rig.listener.stop()
+        works.join(5)
+
+        # The microphone works, so the clock must not take it for a deaf one.
+        assert clocks == [(0, 0), (500, 0)]
+        assert rig.listener.received_ms == 0
+
+    def test_a_broken_model_costs_no_word_and_is_told_once(self):
+        class _Broken(FakeDetector):
+            def listen(self, sample_rate):
+                track = super().listen(sample_rate)
+                track.broken = "it is off"
+                return track
+
+        rig, source = self._listen(_Broken())
+
+        assert source.why == ["it is off"]
+        assert [e.kind for e in rig.events] == [READY, SPEECH_STARTED, TURN_ENDED]
+
+    def test_another_mode_asks_for_no_model(self):
+        _, source = self._listen(FakeDetector(), mode=ROBUST)
+
+        assert source.asked == []

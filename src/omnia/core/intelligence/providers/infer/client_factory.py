@@ -140,6 +140,20 @@ class InferClientFactory:
     def _transport_for(self) -> Transport:
         return self._transport or OmniaHttpTransport(self._http)
 
+    def address(self, config: Mapping[str, Any]) -> tuple[str, dict[str, str]]:
+        """The server's root and the headers a socket of its own opens with (a WebSocket goes
+        through no ``Transport``): the key and, when the choice names one, the mode.
+
+        Raises:
+            ProviderError: ``config`` names no endpoint.
+        """
+        from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
+
+        base_url, api_key = self._address(config)
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        headers.update(ModeHeader.of(str(config.get("mode", "") or "")))
+        return base_url, headers
+
     @staticmethod
     def _address(config: Mapping[str, Any]) -> tuple[str, str]:
         """``(server root, api key)``: strips the OpenAI-family ``/v1`` suffix an endpoint's
