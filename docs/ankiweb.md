@@ -20,7 +20,7 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 ![Voice Answer listening, the key phrases found in an answer, and the pronunciation check](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/voice-answer.png)
 
 - **Hands-free.** It listens when the card opens, tells you *Correct* or *Not quite*, and moves on.
-- **Works on any card.** Short answers are matched word by word, long ones by the key phrases you covered.
+- **Works on any card.** Short answers are matched word by word, by spelling and by sound; long ones by the key phrases you covered.
 - **Keeps you talking.** Before the next card, say a synonym, then an antonym, while the fields stay hidden.
 - **Pronunciation check.** See which words were heard and which were not.
 

@@ -9,7 +9,18 @@
   each a shortcut or a note type. An answer you already had shows at once.
 - **The Assistant knows the language you are studying.** Ask about a word, a nuance or a sentence;
   what it says about Omnia, Anki and your decks still names its source.
-- **AnkiVocabulary 1.15** adds four: compare synonyms, compare antonyms, when natives use it, quiz me.
+- **The samples come with quick asks.** AnkiVocabulary 1.15 adds four: compare synonyms, compare
+  antonyms, when natives use it, quiz me. IELTS 1.2 and Interview Prep 1.5 bring their own for each
+  skill, such as *Where the trap is*, *Be the examiner* and *Ask me a follow-up*.
+- **Voice Answer: Word match listens to the sound too.** A word counts by its spelling and its sound
+  weighed together, so *in so* no longer passes for *ensue*. Compare sounds by **IPA**, the default,
+  with a **Weight of sound** you set, or by **Double Metaphone**, which accepts more.
+- **Voice Answer checks the item you meant.** On a card with several answers, another form of a word
+  (*disturbed* for *disturb*) is checked against that word, not against one that looks like it.
+  **Reduce words to their stem** still decides whether the form counts as correct.
+- **Text in pictures.** An omnia-infer endpoint can now have a model that reads the text in a
+  picture. On a Mac it is built in, with nothing to download; elsewhere, download one in the AI
+  settings and try it on a picture. No feature uses it yet.
 
 ## New in 0.6.0
 
