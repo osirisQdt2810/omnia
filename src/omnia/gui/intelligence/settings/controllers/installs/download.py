@@ -3,7 +3,7 @@
 An omnia-infer endpoint lists every model it supports (offered, and its runtime prepared), each
 installed for a mode or not (``/admin/models``), and whether the card's key may install and
 remove them (``can_manage``). Each model row of the card (Text, Image, Speech, Sound, Sentence
-embedding) is a model list beside a CPU | GPU control, drawn from it, for this computer's
+embedding, Text in pictures) is a model list beside a CPU | GPU control, drawn from it, for this computer's
 omnia-infer and a remote one alike. The unit installed is a model in a mode:
 
 * ``endpoint_capabilities`` reads it and pushes it to ``window.__snEndpointCapabilities``: the
@@ -78,6 +78,7 @@ _KIND_FIELDS = {
     "stt": "stt_model",
     "tts": "tts_model",
     "embeddings": "embedding_model",
+    "ocr": "ocr_model",
     # A sounds model is downloaded from the Speech row, but never written onto the card.
     "phonemes": "",
 }
@@ -88,6 +89,7 @@ _MODE_FIELDS = {
     "stt": "stt_mode",
     "tts": "tts_mode",
     "embeddings": "embedding_mode",
+    "ocr": "ocr_mode",
 }
 _ENDED = ("done", "failed", "cancelled")
 

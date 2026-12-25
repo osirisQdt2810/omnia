@@ -345,17 +345,43 @@ class ScopeSeed(Protocol):
         ...
 
 
-def _collection_note_type_id(name: str) -> Optional[int]:
-    """The id of the open collection's note type ``name`` (None when it has none, or when no
-    collection is open)."""
-    from omnia.core.system import anki_compat
+class NoteTypeLookup:
+    """The note types of one collection, as the links look them up.
 
-    try:
-        return anki_compat.note_type_id(name)
-    # Boundary: no collection open (a profile closing), or one that cannot be read.
-    except Exception:
-        logger.exception("sample_library: could not read note type %r", name)
-        return None
+    Args:
+        col: The collection (None: the one open in Anki when it is asked).
+    """
+
+    def __init__(self, col: Any = None) -> None:
+        self._col = col
+
+    def id_of(self, name: str) -> Optional[int]:
+        """The id of the note type ``name`` (None when there is none, or no collection open)."""
+        from omnia.core.system import anki_compat
+
+        try:
+            return anki_compat.note_type_id(name, self._col)
+        # Boundary: no collection open (a profile closing), or one that cannot be read.
+        except Exception:
+            logger.exception("sample_library: could not read note type %r", name)
+            return None
+
+    def has(self, note_type_id: str) -> bool:
+        """Whether it has the note type (True when it cannot be read: nothing is then taken
+        for gone)."""
+        from omnia.core.system import anki_compat
+
+        try:
+            ids = {str(i) for i, _name in anki_compat.note_type_id_names(self._col)}
+        # Boundary: no collection open (a profile closing), or one that cannot be read.
+        except Exception:
+            logger.exception("sample_library: could not read the note types")
+            return True
+        return note_type_id in ids
+
+
+#: The note types of the collection open in Anki.
+_OPEN_COLLECTION = NoteTypeLookup()
 
 
 def _registered_model(section: str) -> Optional[type[BaseModel]]:
@@ -368,34 +394,20 @@ def _registered_model(section: str) -> Optional[type[BaseModel]]:
     return model if isinstance(model, type) and issubclass(model, BaseModel) else None
 
 
-def _collection_has_note_type(note_type_id: str) -> bool:
-    """Whether the open collection has the note type (True when it cannot be read: nothing is
-    then taken for gone)."""
-    from omnia.core.system import anki_compat
-
-    try:
-        ids = {str(found) for found, _name in anki_compat.note_type_id_names()}
-    # Boundary: no collection open (a profile closing), or one that cannot be read.
-    except Exception:
-        logger.exception("sample_library: could not read the note types")
-        return True
-    return note_type_id in ids
-
-
 class QuickAskLink:
     """Adds the quick asks a sample ships to the learner's, each once (ADR-146).
 
     Args:
         repo: The config seam.
-        note_type_id: The id of a note type by name (the collection's, by default).
+        note_type_id: The id of a note type by name (the open collection's, by default).
         exists: Whether the collection has a note type with an id (as text).
     """
 
     def __init__(
         self,
         repo: ConfigSections,
-        note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
-        exists: Callable[[str], bool] = _collection_has_note_type,
+        note_type_id: Callable[[str], Optional[int]] = _OPEN_COLLECTION.id_of,
+        exists: Callable[[str], bool] = _OPEN_COLLECTION.has,
     ) -> None:
         self._book = QuickAskBook(repo)
         self._note_type_id = note_type_id
@@ -420,7 +432,7 @@ class NoteTypeScopeLink:
     Args:
         repo: The config seam.
         section: The feature's section name.
-        note_type_id: The id of a note type by name (the collection's, by default): the map is
+        note_type_id: The id of a note type by name (the open collection's, by default): the map is
             keyed by id, so a rename keeps its settings.
         model: The feature's settings model by section (the registered component's, by
             default): what each scope's preset must parse with before anything is written.
@@ -430,7 +442,7 @@ class NoteTypeScopeLink:
         self,
         repo: ConfigSections,
         section: str,
-        note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
+        note_type_id: Callable[[str], Optional[int]] = _OPEN_COLLECTION.id_of,
         model: Callable[[str], Optional[type[BaseModel]]] = _registered_model,
     ) -> None:
         self._repo = repo

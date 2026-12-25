@@ -146,3 +146,7 @@ chấm theo câu trả lời của bạn.
   điểm khi chậm**.
 - *Tools → Omnia* → **Overdue Guard** → **Câu trả lời đáng tin**: **Lựa chọn và bài kiểm tra**.
 - Danh sách deck → bánh răng của một deck → **Omnia: Auto-Flip…**: tắt Auto Flip cho deck đó.
+- **💬** ở thanh dưới của Anki khi đang ôn: **Giải thích dễ hiểu**, **Vì sao không chọn đáp án
+  khác**, **Dùng thật khi nào** hoặc **Đố tôi thêm**, hỏi về thẻ đó. Hãy dùng ở mặt sau, vì câu
+  trả lời làm lộ đáp án. Cần một model văn bản; sửa các câu này trong [Trợ
+  lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.

@@ -6453,3 +6453,28 @@ Voice Answer accepted "in so" for *ensue* at any Word match. Two words sharing a
 - A weight for Double Metaphone too: rejected, since its codes are the weaker witness and one setting is enough.
 - Near costs for consonants too in the gate: rejected, since on the same takes unrelated words accepted went from 9 to 16, and voicing is often all that tells two answers apart.
 - A Python dict of the pronunciations: rejected, at ten times the memory and 200 ms to build.
+
+## ADR-148: Text in pictures is a model kind of the endpoint card, with no feature on it yet
+
+**Date:** 2026-12-25
+**Status:** Accepted
+
+### Context
+omnia-infer 1.6 reads the text off a picture or a PDF page (`POST /v1/ocr`, model kind `ocr`). Omnia had no client for it, and its Models screen dropped the kind.
+
+### Decision
+- **A kind like Sentence embedding.** `ocr` joins the kinds of the endpoint card (`ocr_model`, `ocr_mode`), of Local models and of the pickers, so Download, Remove, the mode and "what uses this model" are the code every kind shares.
+- **`ProviderHub.page_reader()` returns `InferPageReader`** (`providers/infer/ocr/`): blocking, the refusals in Omnia's words, the page as the vendored client's typed `OcrPage`. It asks this computer's omnia-infer first, else the first endpoint whose card names a model.
+- **No `[ocr]` default and no AI need.** Nothing consumes it, so there is nothing to choose for; a feature that does will declare its need (ADR-034) then.
+- **The test sits on the card's row** ("Try it on a picture…"), since the kind has no default and so no tab with a playground. The result is shown and kept nowhere.
+- **What reads is said where the model is installed.** On a Mac macOS's Vision reads (English, Vietnamese), elsewhere PP-OCRv6 (English). The server still requires the one model installed on a Mac, as its fallback, so Omnia does not say "no download".
+
+### Consequences
+- (+) A feature needs one call, off the Qt thread: `ctx.providers.page_reader().read(data, language=…)`.
+- (−) A learner can install a model no feature uses; its ⓘ and the guide say so.
+- (−) The server's 400 has one code for every refused form, so a refused language is told by the start of its sentence.
+
+### Alternatives considered
+- An LLM that takes pictures: rejected here, since it is a paid or a large model and gives no word boxes.
+- Reading with Vision inside the add-on: rejected, since Omnia runs no model itself (ADR-071).
+- A sixth tab with its own default: rejected until a feature needs a default.

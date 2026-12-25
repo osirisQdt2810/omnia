@@ -455,10 +455,29 @@ FIELD_INFO: dict[str, Text] = {
             "Kiểm tra ý nghĩa của Voice Answer và tìm kiếm của Assistant dùng nó.",
         ),
     ),
+    "ocr_model": Help(
+        what=Text(
+            "Reads the text in a picture or a PDF page.",
+            "Đọc chữ trong một ảnh hoặc một trang PDF.",
+        ),
+        why=Text(
+            "No feature of Omnia uses it yet: try it with the button under this row.",
+            "Chưa tính năng nào của Omnia dùng nó: hãy thử bằng nút bên dưới dòng này.",
+        ),
+        details=Text(
+            "On a Mac, macOS's own text recognition does the reading (English and "
+            "Vietnamese), and the model downloaded here is its fallback. On Windows and "
+            "Linux the model itself reads, English only.",
+            "Trên máy Mac, phần nhận dạng chữ có sẵn của macOS sẽ đọc (tiếng Anh và tiếng "
+            "Việt), còn model tải ở đây là phương án dự phòng. Trên Windows và Linux, chính "
+            "model này đọc, chỉ tiếng Anh.",
+        ),
+    ),
 }
 
 
 _VECTORS = Text("Sentence embedding model", "Model nhúng câu (sentence embedding)")
+_PICTURES = Text("Text-in-pictures model", "Model đọc chữ trong ảnh")
 
 
 def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
@@ -516,6 +535,7 @@ def _custom_key_card_specs(llm: LLMSettings) -> list[Row]:
                         "",
                     ),
                     ("embedding_model", _VECTORS, "model", ""),
+                    ("ocr_model", _PICTURES, "model", ""),
                 ],
                 # Marks it removable: a shipped provider cannot be deleted, one you added can.
                 "custom": True,

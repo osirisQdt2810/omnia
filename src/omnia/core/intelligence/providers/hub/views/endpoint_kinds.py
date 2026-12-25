@@ -5,7 +5,7 @@ endpoint's own label: is it THIS computer's own omnia-infer (ADR-068), an omnia-
 server elsewhere, or any other OpenAI-compatible endpoint? Composes
 :class:`~omnia.core.system.native_runtimes.omnia_infer.served_endpoints.ServedEndpoints` (the address check) with
 the endpoint's own card (whether it has ever reported per-model modes — D6/ADR-067's
-``text_mode``/``stt_mode``/``tts_mode``/``image_mode``, which only an omnia-infer answers with),
+``text_mode``/``stt_mode``/``tts_mode``/``image_mode``/``ocr_mode``, which only an omnia-infer answers with),
 so neither needs a repo of their own at the labelling layer.
 """
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from omnia.core.components.config.repository import ConfigRepository
 
 #: The card fields only an omnia-infer endpoint ever answers with (ADR-067).
-_MODE_FIELDS = ("text_mode", "image_mode", "stt_mode", "tts_mode")
+_MODE_FIELDS = ("text_mode", "image_mode", "stt_mode", "tts_mode", "ocr_mode")
 
 
 @dataclass(frozen=True)

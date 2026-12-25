@@ -89,11 +89,13 @@ json_output = false
 # image_model = ""                        # only if it serves /images/generations
 # stt_model = ""                          # its speech-recognition model, if it serves one
 # tts_model = ""                          # its sound (TTS) model, if it serves one
+# ocr_model = ""                          # its model that reads text in pictures (omnia-infer 1.6)
 # text_mode = ""                          # omnia-infer: where it runs text_model, "cpu" | "gpu"
 # image_mode = ""                         #   ... image_model
 # stt_mode = ""                           #   ... stt_model (each set by the card's CPU | GPU)
 # tts_mode = ""                           #   ... tts_model
 # embedding_mode = ""                     # ... the sentence-vectors model chosen in [embeddings]
+# ocr_mode = ""                           #   ... ocr_model
 #
 # The single [llm.openai_compatible] slot this file used to carry is retired: one with an
 # address in it becomes the endpoint "Self-hosted" the first time this version starts.

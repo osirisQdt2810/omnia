@@ -2,8 +2,8 @@
 
 ## How to use
 
-Runs AI models on this computer — text, speech recognition, voices, sentence embedding — with no
-cloud account and no paid key.
+Runs AI models on this computer — text, speech recognition, voices, sentence embedding, text in
+pictures — with no cloud account and no paid key.
 
 You install it, add it in **🔑 Keys** as an [endpoint](../glossary/README.md#endpoint), download the models you will use on that card,
 and use it like any other [provider](../glossary/README.md#provider). **Local models** is the catalog of what this computer can run;
@@ -18,8 +18,8 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
    ![Local models: the Run AI models on this computer card, with Install omnia-infer](images/o01-install.png)
 
 2. **Read the catalog.** Once it runs, **Models** lists every model this computer can run,
-   one kind at a time: pick a tab, **Text**, **Image**, **Speech**, **Voices** or
-   **Sentence embedding** (only kinds this computer can run have a tab). It opens on **Text**.
+   one kind at a time: pick a tab, **Text**, **Image**, **Speech**, **Voices**,
+   **Sentence embedding** or **Text in pictures** (only kinds this computer can run have a tab). It opens on **Text**.
    - The first lines say what this computer is (its cores, memory and GPU) and the disk used by
      runtimes and model [weights](../glossary/README.md#weights).
    - Each model shows its size, its licence and language, a badge per mode (**CPU ✓**, **GPU ✓**,
@@ -48,8 +48,8 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
    - The card then says **This is this computer's omnia-infer**.
    - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
 5. **Download its models.** On that card, each model row (**Text model**, **Image model**,
-   **Speech model**, **Sound model**, **Sentence embedding model**) is a model list with
-   **CPU | GPU** beside it. Open a list: it holds every model the endpoint can run in that mode,
+   **Speech model**, **Sound model**, **Sentence embedding model**, **Text-in-pictures model**) is a model
+   list with    **CPU | GPU** beside it. Open a list: it holds every model the endpoint can run in that mode,
    a model's sizes together under its family's name, smallest first. Each has ONE button.
    - An installed model says **Installed · 2.5 GB** (and **Loaded now** while it is in memory),
      with **🗑 Remove**. Pick it, then **Save**: the row uses it.
@@ -80,6 +80,21 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
    **Model** row. Every picker lists only the models installed on the endpoint.
 7. **Try it.** Press **Run test**. The first answer after a while takes longer: the model loads
    first.
+
+### Read the text in a picture
+
+A model can read the words in a photo, a screenshot or a scanned page. No feature of Omnia uses
+it yet: you install it and try it here.
+
+1. **Download it.** On the card in **🔑 Keys**, open **Text-in-pictures model** and press
+   **⬇ Download** on **PP-OCRv6**.
+2. **Try it.** Under the row, pick the language of the text, press **Try it on a picture…** and
+   choose a PNG or JPEG picture, or a PDF (its first page is read). The text appears below.
+
+| omnia-infer runs on | What reads | Languages |
+|---|---|---|
+| A Mac | macOS's own text recognition. You still install the model once; its files are the fallback | English, Vietnamese |
+| Windows or Linux | The model itself, on the CPU | English |
 
 ### Run a model on the GPU
 
@@ -168,6 +183,9 @@ cannot be removed on its own: the card says which models use them.
 | **🗑 Remove** says it cannot be removed on its own | Its files and its runtime are both still used by the models it names: remove it from the other mode first, or keep it. |
 | A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then download one on its card's model row, pick it and **Save**. |
 | "This endpoint has not installed …" | That model was removed, or never installed: install it on the endpoint's card, or pick another model. |
+| "This server does not read this language in pictures" | Only an omnia-infer on a Mac reads Vietnamese: pick **English**, or use one on a Mac. |
+| "This server cannot read text in pictures" | It is older than 1.6: press **Update** on **Local models**, or ask whoever runs that server. |
+| The words read from a picture are wrong | Use a sharper, straight picture (a scan at 300 dots per inch); crop a page of several columns to one column. |
 | "The model is still loading" | Its first use after a while: it keeps loading. Try again in a moment. |
 | The card says "omnia-infer is not running yet" | Press **Try again**. If you pressed **Stop**, press **Restart** first. |
 | A download fails or stops | The line under its row says why. Nothing changed: press **⬇ Download** again. |

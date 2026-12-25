@@ -3,8 +3,7 @@
 ## Cách dùng
 
 Chạy model AI ngay trên máy tính này — văn bản, nhận dạng giọng nói, giọng đọc, nhúng câu (sentence
-embedding) — không
-cần tài khoản trên mạng hay key trả phí.
+embedding), đọc chữ trong ảnh — không cần tài khoản trên mạng hay key trả phí.
 
 Bạn cài nó, thêm nó làm [endpoint](../glossary/README.vi.md#endpoint) trong **🔑 Key**, tải các model sẽ dùng về trên thẻ đó, rồi dùng
 như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **Model trên máy** là danh mục những gì máy này chạy được;
@@ -18,8 +17,8 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
    ![Model trên máy: thẻ Chạy model AI ngay trên máy tính này, có nút Cài omnia-infer](images/o01-install.vi.png)
 
 2. **Đọc danh mục.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
-   một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc** hoặc **Nhúng
-   câu (sentence embedding)** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
+   một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng
+   câu (sentence embedding)** hoặc **Chữ trong ảnh** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
    - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và [trọng số](../glossary/README.vi.md#trọng-số)
      model đang dùng.
    - Mỗi model ghi dung lượng, giấy phép và ngôn ngữ, một nhãn cho mỗi chế độ (**CPU ✓**,
@@ -48,8 +47,8 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
    - Thẻ khi đó ghi **Đây là omnia-infer trên máy tính này**.
    - Thêm endpoint thì như nhau với mọi server: xem [Model tự host](../local-server/README.md).
 5. **Tải các model về.** Trên thẻ đó, mỗi dòng model (**Model văn bản**, **Model ảnh**,
-   **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**) là một danh
-   sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
+   **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**, **Model đọc chữ trong
+   ảnh**) là một danh sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
    được ở chế độ đó, các cỡ của một model nằm chung dưới tên họ của nó, nhỏ trước. Mỗi model có
    MỘT nút.
    - Model đã cài ghi **Đã cài · 2.5 GB** (và **Đã nạp** khi nó đang ở trong bộ nhớ), kèm
@@ -80,6 +79,21 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
    **Model** của tính năng đó. Mọi ô chọn model chỉ liệt kê các model đã cài trên endpoint.
 7. **Chạy thử.** Bấm **Chạy thử**. Câu trả lời đầu tiên sau một lúc không dùng sẽ lâu hơn: model
    được nạp trước.
+
+### Đọc chữ trong ảnh
+
+Một model có thể đọc chữ trong ảnh chụp, ảnh màn hình hoặc trang scan. Chưa tính năng nào của Omnia
+dùng nó: bạn cài và chạy thử ngay ở đây.
+
+1. **Tải về.** Trên thẻ trong **🔑 Key**, mở **Model đọc chữ trong ảnh** và bấm **⬇ Tải về** ở
+   **PP-OCRv6**.
+2. **Chạy thử.** Bên dưới dòng đó, chọn ngôn ngữ của chữ, bấm **Thử với một ảnh…** rồi chọn một ảnh
+   PNG, JPEG hoặc một tệp PDF (trang đầu được đọc). Chữ đọc được hiện bên dưới.
+
+| omnia-infer chạy trên | Cái gì đọc | Ngôn ngữ |
+|---|---|---|
+| Máy Mac | Phần nhận dạng chữ có sẵn của macOS. Bạn vẫn cài model một lần; tệp của nó để dự phòng | Tiếng Anh, tiếng Việt |
+| Windows hoặc Linux | Chính model đó, trên CPU | Tiếng Anh |
 
 ### Chạy một model trên GPU
 
@@ -166,6 +180,9 @@ Khi model rời chế độ cuối cùng, câu hỏi còn liệt kê mọi chỗ
 | **🗑 Gỡ** báo không gỡ riêng được | Cả tệp lẫn runtime của nó vẫn được các model nó nêu dùng: gỡ nó khỏi chế độ kia trước, hoặc giữ nó. |
 | Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi tải một model về ở dòng model trên thẻ của nó, chọn nó và **Lưu**. |
 | "Endpoint này chưa cài …" | Model đó đã bị gỡ, hoặc chưa từng được cài: cài nó trên thẻ của endpoint, hoặc chọn model khác. |
+| "Server này không đọc được ngôn ngữ này trong ảnh" | Chỉ omnia-infer trên máy Mac đọc được tiếng Việt: chọn **Tiếng Anh**, hoặc dùng một omnia-infer trên máy Mac. |
+| "Server này không đọc được chữ trong ảnh" | Server cũ hơn 1.6: bấm **Cập nhật** ở **Model trên máy**, hoặc nhờ người quản trị server đó. |
+| Chữ đọc từ ảnh bị sai | Dùng ảnh rõ và thẳng hơn (scan ở 300 dpi); trang nhiều cột thì cắt lấy một cột. |
 | "Model vẫn đang nạp" | Lần dùng đầu sau một lúc không dùng: nó vẫn đang được nạp. Hãy thử lại sau giây lát. |
 | Thẻ báo omnia-infer chưa chạy | Bấm **Thử lại**. Nếu bạn đã bấm **Dừng**, bấm **Khởi động lại** trước. |
 | Tải về lỗi hoặc dừng | Dòng dưới dòng của nó nêu lý do. Chưa có gì thay đổi: bấm **⬇ Tải về** lại. |

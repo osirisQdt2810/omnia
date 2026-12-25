@@ -14,15 +14,9 @@ from omnia.core.intelligence.assistant.answering.quick_asks import (
     AskScope,
     QuickAskBook,
 )
-from omnia.plugins.samples.library.catalog import PRESET_KEYS, SampleCatalog
+from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
 from omnia.plugins.samples.library.install.installer import InstallMode
-from omnia.plugins.samples.library.install.ledger import (
-    InstallLedger,
-    NoteTypeEntryLink,
-    NoteTypeScopeLink,
-    QuickAskLink,
-)
 from omnia.plugins.samples.library.install.tools import UserToolFolder
 from tests.plugins.samples.library.library_fakes import (
     FakeCollection,
@@ -69,19 +63,12 @@ def library(repo, col, tmp_path):
         manifest={"settings": SETTINGS, "quick_asks": QUICK_ASKS},
     )
 
-    def note_type_id(name):
-        model = col.models.by_name(name)
-        return model["id"] if model else None
-
-    return SampleLibrary(
+    # The collection is the one given: no window is open here, as in a headless update.
+    return SampleLibrary.build(
+        repo,
         SampleCatalog(tmp_path / "samples"),
-        InstallLedger(repo),
-        NoteTypeEntryLink(repo, "memory_stage"),
-        {s: NoteTypeScopeLink(repo, s, note_type_id) for s in PRESET_KEYS},
         UserToolFolder(tmp_path / "tools"),
-        QuickAskLink(
-            repo, note_type_id, lambda found: found == str(note_type_id("Vocab"))
-        ),
+        col,
     )
 
 

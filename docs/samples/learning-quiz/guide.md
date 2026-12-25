@@ -146,3 +146,7 @@ grades from your answer.
   deduction**.
 - *Tools → Omnia* → **Overdue Guard** → **Trusted answers**: **Choices and quizzes keep their grade**.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: Auto Flip off for that deck.
+- **💬** in Anki's bottom bar while reviewing: **Explain it simply**, **Why not the other
+  options**, **When it matters in practice** or **Quiz me further**, asked about the card. Use
+  them on the back: an answer gives the card away. They need a text model; edit them in the
+  [Assistant](../../guidance/assistant/README.md) under **Quick asks**.

@@ -11,8 +11,67 @@
   "summaries": {
     "vi": "IELTS Academic Writing trong một note type. Một note khung câu tạo hai thẻ lần lượt mở ra: Frame (viết một câu theo một khung có chỗ trống) và Fix (viết lại một câu band 5 thành câu band 7). Một note bài mẫu tạo Plan (xếp các đoạn của một bài mẫu theo đúng thứ tự) rồi Draft (viết cả bài có tính giờ và đếm từ, rồi đặt cạnh bài mẫu). Một note bài thi tạo một thẻ Exam: một đề như khi thi trên máy tính, sau đó bạn tự chấm bài của mình theo thang điểm, từng tiêu chí một. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "quick_asks": [
+    {
+      "id": "other_frames",
+      "name": {
+        "en": "Other ways to write it",
+        "vi": "Cách viết khác"
+      },
+      "text": "For IELTS Writing Task {{Task}}, I practise this sentence frame: “{{Frame}}”. A model sentence: {{Model}}. Give me three other frames that do the same job in a report or an essay. For each, a bullet with the frame, how it differs (tone, emphasis, grammar), and the model sentence rewritten with it. Say which one is the safest when I am unsure. Keep it short.",
+      "cards": [
+        "Frame"
+      ]
+    },
+    {
+      "id": "why_fixed",
+      "name": {
+        "en": "Why these changes",
+        "vi": "Vì sao sửa như vậy"
+      },
+      "text": "For IELTS Writing, the weak version is: {{Weak}}. The better one is: {{Fixed}}. The changes: {{Fixes}}. For each change, give a bullet with what was wrong, the rule or habit behind it in one plain sentence, and one more pair, wrong then right, on another topic. End with the one change that would raise my own writing most.",
+      "cards": [
+        "Fix"
+      ]
+    },
+    {
+      "id": "more_ideas",
+      "name": {
+        "en": "More ideas for this task",
+        "vi": "Thêm ý cho đề này"
+      },
+      "text": "The IELTS Writing Task {{Task}} question is: {{Prompt}}. Points I already have: {{Points}}. Give me three more, each a bullet with the point in one sentence, a concrete example or figure that supports it, and which paragraph it belongs in. For Task 1, give trends or contrasts worth comparing, only ones the figure really shows. Do not write the essay. Keep it short.",
+      "cards": [
+        "Plan",
+        "Draft"
+      ]
+    },
+    {
+      "id": "sentence_to_fix",
+      "name": {
+        "en": "Give me one to fix",
+        "vi": "Cho tôi một câu để sửa"
+      },
+      "text": "Quiz me on mistakes like the ones in this IELTS Writing correction. Weak: {{Weak}}. Fixed: {{Fixed}}. Write one new sentence on another topic with the same kind of mistake and ask me to rewrite it. Ask only that and do not give the solution. When I reply, tell me whether my version is right and what else could be better, in 2 sentences, then give the next one, a little harder.",
+      "cards": [
+        "Fix"
+      ],
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing for other sentence frames, the reason behind each correction, more ideas for a task, or a sentence to fix yourself.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để xem các khung câu khác, lý do của từng chỗ sửa, thêm ý cho đề bài, hoặc để nhận một câu cho bạn tự sửa.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [

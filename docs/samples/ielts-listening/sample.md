@@ -11,8 +11,67 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note đoạn nghe tạo hai thẻ lần lượt mở ra: Catch (nghe một đoạn hội thoại ngắn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Echo (nghe một câu và nói lại, đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, các câu hỏi trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.0.2",
+  "version": "1.1.0",
+  "quick_asks": [
+    {
+      "id": "explain_trap",
+      "name": {
+        "en": "Where the trap is",
+        "vi": "Bẫy nằm ở đâu"
+      },
+      "text": "This is an IELTS Listening gap: “{{Gap}}”. The answer is “{{Answer}}”. The recording says: {{Script}}. The note on the trap: {{Trap}}. In short bullets, tell me: which words in the recording give the answer, and how a native speaker says them; which words lead a listener to a wrong one, and what that wrong answer would be; and what to listen for in other recordings. If there is no real trap, say so and tell me which sounds are easy to miss instead. Keep it short: a list, not an essay.",
+      "cards": [
+        "Catch"
+      ]
+    },
+    {
+      "id": "fast_speech",
+      "name": {
+        "en": "How it sounds at speed",
+        "vi": "Nói nhanh nghe thế nào"
+      },
+      "text": "How does a native speaker really say this sentence at normal speed: “{{Echo}}”? In short bullets: which words carry the stress; which small words become weak, with how they sound; where two words join or a sound disappears; and the one part a learner is most likely to mishear, with what they would hear instead. End with the sentence written once with the stressed words in bold.",
+      "cards": [
+        "Echo"
+      ]
+    },
+    {
+      "id": "useful_phrases",
+      "name": {
+        "en": "Phrases to keep",
+        "vi": "Cụm từ nên giữ"
+      },
+      "text": "From this recording, pick the three or four everyday phrases most worth learning: {{Script}}. For each, give a bullet with what it means here, how formal it is, and one new, natural example sentence. Leave out names, numbers and words any beginner knows. Keep it short.",
+      "cards": [
+        "Catch",
+        "Echo"
+      ]
+    },
+    {
+      "id": "quiz_me",
+      "name": {
+        "en": "Quiz me on a trap",
+        "vi": "Đố tôi một bẫy tương tự"
+      },
+      "text": "Quiz me on traps like the one in this IELTS Listening recording: {{Script}} (the trap: {{Trap}}). Write one new exchange of two or three lines, on another topic, with the same kind of trap, then one gap for me to fill with at most two words or a number. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why, in 2 sentences, then give the next one, a little harder.",
+      "cards": [
+        "Catch"
+      ],
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing to see where the trap is, how a sentence sounds at speed, which phrases to keep, or to be quizzed on a similar trap.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để xem bẫy nằm ở đâu, một câu nói nhanh nghe thế nào, cụm từ nào nên giữ, hoặc để Trợ lý đố bạn một bẫy tương tự.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.0.2",
       "en": [

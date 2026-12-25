@@ -563,8 +563,8 @@
       if (select._catalog) {
         return;  // kept for when the row goes back to its plain list
       }
-      // Only an empty text or image field starts on the first one listed: a speech, sound or
-      // sentence-vectors model is never picked for the learner.
+      // Only an empty text or image field starts on the first one listed: a model of any other
+      // kind is never picked for the learner.
       if (!select._current && ids.length && ["text", "image"].indexOf(select.dataset.kind) >= 0) {
         select._current = ids[0];
       } else if (select._current && ids.length && ids.indexOf(select._current) < 0) {
@@ -695,7 +695,7 @@
 
   // A model field's key → the kind of model its list holds.
   const MODEL_KINDS = {text_model: "text", image_model: "image", stt_model: "stt",
-    tts_model: "tts", embedding_model: "embeddings"};
+    tts_model: "tts", embedding_model: "embeddings", ocr_model: "ocr"};
 
   /**
    * A model field of an endpoint card: a list of what the endpoint serves for its kind (never a
