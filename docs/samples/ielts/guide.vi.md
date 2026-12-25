@@ -131,6 +131,11 @@ thẻ Echo của chúng mở ra.
 - **Exam phát đúng tốc độ bài thi, một lần:** Audio Speed và R không có tác dụng ở đó.
 - **Nhãn AI voice** đánh dấu audio do Smart Notes tạo; thẻ chưa có audio sẽ báo như vậy.
 
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Bẫy nằm ở đâu**, **Nói nhanh nghe thế
+nào**, **Cụm từ nên giữ** hoặc **Đố tôi một bẫy tương tự**; mỗi thẻ chỉ hiện những câu hợp với
+nó. Hãy dùng ở mặt sau, vì câu trả lời làm lộ đáp án. Cần một model văn bản; sửa các câu này
+trong [Trợ lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.
+
 ### Khi có gì đó không đúng
 
 | Bạn thấy | Cách xử lý |
@@ -238,6 +243,10 @@ thẻ đã bền 7 ngày: thẻ Exam mở ra. Ít lâu sau, Spot của mỗi đo
 - **Thẻ Exam quay lại theo ngày đến hạn:** đọc lại và vượt thời gian mặt sau ghi.
 - **Memory Stages báo *“Heading” trống ở N/M note*:** không có gì sai, note bài thi không có
   tiêu đề.
+
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Vì sao là tiêu đề này**, **Diễn đạt lại
+thế nào**, **Vì sao không phải đáp án khác** hoặc **Đố tôi về đoạn này**; mỗi thẻ chỉ hiện những
+câu hợp với nó.
 
 ### Khi có gì đó không đúng
 
@@ -372,6 +381,10 @@ mỗi thẻ đạt 10 ngày.
 - **Memory Stages báo *“Twin” trống ở N % số note đã kiểm tra*:** không có gì sai, note khung câu
   và note bài thi không có đề song sinh.
 
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Cách viết khác**, **Vì sao sửa như
+vậy**, **Thêm ý cho đề này** hoặc **Cho tôi một câu để sửa**; mỗi thẻ chỉ hiện những câu hợp với
+nó.
+
 ### Khi có gì đó không đúng
 
 | Bạn thấy | Cách xử lý |
@@ -504,6 +517,9 @@ mọi phần Speaking đã bền 7 ngày.
   **Tính năng** → **Band Estimate**. Ước lượng đọc chữ, không nghe âm thanh: Pronunciation không
   được chấm, và Fluency là band kém chắc chắn nhất. Hãy ước lượng trước khi chấm thẻ: câu trả lời
   mất khi bạn rời thẻ.
+
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Cách nói khác**, **Nói dài hơn thế
+nào**, **Trọng âm và nhịp** hoặc **Đóng vai giám khảo**; mỗi thẻ chỉ hiện những câu hợp với nó.
 
 ### Khi có gì đó không đúng
 

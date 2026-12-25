@@ -91,14 +91,15 @@ class TestTheNoteType:
         # note type; configuring roles would also draw its answer overlay under the card.
         assert sample.manifest.memory_stage.is_empty
 
-    def test_version_1_4_0_offers_installed_copies_the_update(self, sample):
+    def test_version_1_5_0_offers_installed_copies_the_update(self, sample):
         # 1.1.0 added the What to do box; 1.1.1 corrects who it says grades the card; 1.2.0
         # answers each widget aloud (Voice Answer); 1.2.1 reads a typed Fraction(a, b); 1.2.2
         # reads the card through window.omniaCard; 1.3.0 reports to core's answer events
         # (Answer Grading grades them); 1.3.1 gathers the Quiz card's flip delays in a
-        # Settings block; 1.4.0 shows the hiring bar chip: an installed 1.3.1 is offered Update.
-        assert sample.manifest.version == "1.4.0"
-        assert sample.manifest.is_newer_than("1.3.1")
+        # Settings block; 1.4.0 shows the hiring bar chip; 1.5.0 ships quick asks: an
+        # installed 1.4.0 is offered Update.
+        assert sample.manifest.version == "1.5.0"
+        assert sample.manifest.is_newer_than("1.4.0")
 
     def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
         self, sample

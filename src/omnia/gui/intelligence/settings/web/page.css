@@ -343,6 +343,11 @@ select:disabled { opacity: 0.7; }
 /* A Download's bar, under its model row on an endpoint card. */
 .sn-key-row-progress { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .sn-key-row-progress[hidden] { display: none; }
+.sn-key-picture { flex-basis: 100%; margin: 6px 0 0 160px; }
+.sn-key-picture[hidden] { display: none; }
+.sn-key-picture-bar { display: flex; gap: 6px; }
+.sn-key-picture-result { margin-top: 6px; max-height: 180px; overflow-y: auto; white-space: pre-wrap; font-size: 12px; }
+.sn-key-picture-result[hidden] { display: none; }
 .sn-mlib { margin-bottom: 8px; }
 .sn-mlib-head { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; }
 .sn-mlib-list { display: flex; flex-direction: column; gap: 8px; }

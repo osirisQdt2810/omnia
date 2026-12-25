@@ -52,7 +52,7 @@ You add your first key, try it, and give one feature a model of its own.
 
 6. **Run models on this computer (optional).** On **Local models**, press **Install omnia-infer**.
    - Its **Models** catalog then shows every model this computer can run, a tab per kind (**Text**,
-     **Image**, **Speech**, **Voices**, **Sentence embedding**), each with its sizes, licence,
+     **Image**, **Speech**, **Voices**, **Sentence embedding**, **Text in pictures**), each with its sizes, licence,
      language, a **CPU** / **GPU** badge per mode (a greyed one says why that mode cannot run here)
      and whether it is installed. It has no buttons.
    - Then add omnia-infer in **🔑 Keys** with its address and key, and download its models on that

@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-25 — Text in pictures: omnia-infer's OCR in Omnia
+
+- **What:** the `ocr` model kind on an endpoint's card (Text-in-pictures model: Download, Remove, "Try it on a picture…") and in Local models, and `ProviderHub.page_reader()`, a typed client of `POST /v1/ocr`. No feature uses it yet.
+- **Why:** omnia-infer 1.6 serves it; Omnia could neither install the model nor call it.
+- **Files:** `core/intelligence/providers/infer/ocr/`, `providers/hub/{builder,provider_configs}.py`, `native_runtimes/omnia_infer/report/`, `gui/intelligence/settings/controllers/picture_test.py`, `web/05-picture-test.js`; ADR-148.
+- **How to verify:** `pytest tests/core/intelligence/providers tests/gui/intelligence/settings tests/core/system/native_runtimes`; then 🔑 Keys → the omnia-infer card → Text-in-pictures model.
+- **Notes / rollback:** new endpoint keys `ocr_model`, `ocr_mode`; an older build ignores them.
+
 ## 2026-12-25 — Voice Answer: Word match scores sound for real, by IPA or Double Metaphone
 
 - **What:** a pair's score is its spelling and its sound weighed together, never lifted to the threshold. Under Word match, two tabs choose how sounds are compared: IPA (default, from a shipped pronouncing dictionary, with a **Weight of sound**, 60%) or Double Metaphone (half and half).

@@ -11,8 +11,74 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.14.1",
+  "version": "1.15.0",
+  "quick_asks": [
+    {
+      "id": "interviewer_wants",
+      "name": {
+        "en": "What the interviewer wants",
+        "vi": "Người phỏng vấn muốn gì"
+      },
+      "text": "An interviewer asks: “{{Prompt}}” (section: {{Section}}). The model answer: {{Answer}}. Notes on it: {{Back}}. In short bullets, tell me: in one sentence, what the interviewer is really checking with this question; which part of the model answer shows it best; what is missing or could worry them; and one mistake candidates often make here. Judge only what is written; do not invent experience for me. Keep it short.",
+      "cards": [
+        "Ask",
+        "Run",
+        "Mock"
+      ]
+    },
+    {
+      "id": "thirty_seconds",
+      "name": {
+        "en": "Say it in 30 seconds",
+        "vi": "Nói gọn trong 30 giây"
+      },
+      "text": "The interview question is “{{Prompt}}”. The full answer: {{Answer}}. If that is empty, use this: {{Back}}. Give me a version I can say in about 30 seconds, 70 words at most, that keeps the point, the result and any number, in short spoken sentences. Use only facts from the full answer. Then say in one sentence what I left for a follow-up question.",
+      "cards": [
+        "Ask",
+        "Run",
+        "Shadow"
+      ]
+    },
+    {
+      "id": "more_natural",
+      "name": {
+        "en": "Make it sound spoken",
+        "vi": "Nói cho tự nhiên hơn"
+      },
+      "text": "I say this answer aloud in an interview: {{Answer}}. If that is empty, use this: {{Back}}. Find the three places that sound written or stiff rather than spoken. For each, a bullet with the words as they are, what a native speaker would say instead in a professional talk, and why. Keep these key phrases as they are: {{KeyPhrases}}. End with one linking phrase that would help the answer flow.",
+      "cards": [
+        "Ask",
+        "Run",
+        "Shadow"
+      ]
+    },
+    {
+      "id": "follow_up",
+      "name": {
+        "en": "Ask me a follow-up",
+        "vi": "Hỏi thêm tôi"
+      },
+      "text": "I am practising for an interview; ask me questions the way an interviewer does. The question was “{{Prompt}}” and I gave this answer: {{Answer}}. Follow-up questions you can start from: {{FollowUps}}. Ask me one follow-up question that digs into a claim or a decision, and nothing else. When I reply, say in one sentence each what convinced you, what was vague, and how to make it stronger without inventing facts; then ask the next one, a little harder.",
+      "cards": [
+        "Ask",
+        "Run",
+        "Mock"
+      ],
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.15.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing to see what the interviewer wants, get a 30-second version, make an answer sound spoken, or be asked follow-up questions.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để xem người phỏng vấn muốn gì, lấy bản nói gọn 30 giây, sửa câu trả lời cho giống lời nói hơn, hoặc để Trợ lý hỏi thêm bạn.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.14.1",
       "en": [

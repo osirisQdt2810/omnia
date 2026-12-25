@@ -46,6 +46,7 @@ if TYPE_CHECKING:
         InferScorer,
         InferSoundAlikes,
     )
+    from omnia.core.intelligence.providers.infer.ocr import InferPageReader
     from omnia.core.system.network.transport import HttpClient
 
 _logger = get_logger("providers")
@@ -478,6 +479,15 @@ class ProviderHub:
         """
         config = self._configs.embeddings_config(self.preset_choice("embeddings"))
         return str(config.get("model", "") or "")
+
+    def page_reader(self) -> InferPageReader:
+        """The text on a picture or a PDF page, read over an endpoint's ``/v1/ocr`` (ADR-148):
+        the model picked on its card's Text-in-pictures row, this computer's omnia-infer first
+        (:meth:`ProviderConfigs.ocr_config`). Built per call; raises nothing here: with no
+        model picked, the first ``read`` says so."""
+        from omnia.core.intelligence.providers.infer.ocr import InferPageReader
+
+        return InferPageReader(self._configs.ocr_config(), http=self._http)
 
     def transcript_scorer(
         self, provider: str, model: str, mode: str = ""

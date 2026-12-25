@@ -60,7 +60,7 @@ _EMPTY = Text("", "")  # i18n: keep (empty)
 #: The two modes, CPU first: CPU always works.
 MODES = ("cpu", "gpu")
 #: The kinds of model the Keys card offers, in its order.
-KINDS = ("text", "image", "stt", "tts", "embeddings")
+KINDS = ("text", "image", "stt", "tts", "embeddings", "ocr")
 #: A runtime the server is preparing now (a Download under way).
 _PREPARING = frozenset({"queued", "preparing"})
 #: A runtime a Download prepares first.

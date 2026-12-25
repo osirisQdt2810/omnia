@@ -95,6 +95,16 @@ class TestTheCandidate:
 
         assert best.item == "coward" and best.right
 
+    @pytest.mark.parametrize("strategy", ["exact", "tolerant"])
+    def test_another_form_picks_its_item_while_words_are_not_stemmed(self, strategy):
+        items = ("upset", "perturb", "disturb", "rattle")
+        match = _match(items, stem=False, match_strategy=strategy, word_match=0.9)
+
+        best = match.candidate("disturbed")
+
+        assert best.item == "disturb" and not best.right
+        assert match.said("disturbed") is None
+
     def test_nothing_said_or_no_items_have_none(self):
         assert _match().candidate("") is None
         assert _match(()).candidate("ban") is None
@@ -208,6 +218,15 @@ class TestTheAcousticCheck:
         assert match.recheck(_heard("Forbes."), b"wav", "en").text == "Forbid."
         assert acoustic.items == ["forbid"]
         assert acoustic.asked == [["Forbes.", "Forbid."]]
+
+    def test_another_form_is_weighed_against_its_own_item(self):
+        acoustic = _Acoustic({"Disturbed.": -1.0, "Disturb.": -1.05})
+        match = _match(("perturb", "disturb"), acoustic=acoustic, stem=False)
+
+        text = match.recheck(_heard("Disturbed."), b"wav", "en").text
+
+        assert acoustic.items == ["disturb"]
+        assert match.said(text) == "disturb"
 
     def test_no_scoring_model_installed_keeps_what_was_heard(self):
         match = _match(acoustic=_Acoustic(scorer=False))

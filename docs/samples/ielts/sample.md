@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Quick asks for the four skills, in the Assistant's panel: press 💬 while reviewing to see where a trap is, why an answer is wrong, how to say or write it another way, or to be quizzed.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Câu hỏi nhanh cho cả bốn kỹ năng, trong bảng của Trợ lý: nhấn 💬 khi đang ôn để xem bẫy nằm ở đâu, vì sao một đáp án sai, cách nói hoặc viết khác, hoặc để Trợ lý đố bạn.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [

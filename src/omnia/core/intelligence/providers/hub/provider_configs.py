@@ -369,6 +369,37 @@ class ProviderConfigs:
             mode_key="embedding_mode",
         )
 
+    def ocr_config(self) -> dict[str, Any]:
+        """The endpoint that reads text in pictures as an ``infer`` config, or ``{}`` for none.
+
+        This computer's omnia-infer when its card names a model of the kind, else the first
+        endpoint whose card does (its Text-in-pictures row in 🔑 Keys, ADR-148).
+        """
+        settings = self.llm_settings
+        if settings is None:
+            return {}
+        configs = [
+            self._endpoint_config(
+                name, protocol="infer", model_key="ocr_model", mode_key="ocr_mode"
+            )
+            for name in settings.custom_providers()
+        ]
+        chosen = [config for config in configs if config.get("model")]
+        return min(chosen, key=lambda config: not self._served_here(config), default={})
+
+    @staticmethod
+    def _served_here(config: dict[str, Any]) -> bool:
+        """Whether a runtime Omnia manages on this computer serves a flattened endpoint."""
+        from omnia.core.system.native_runtimes.wakers import endpoint_waker
+
+        return (
+            endpoint_waker(
+                str(config.get("runtime", "") or ""),
+                str(config.get("base_url", "") or ""),
+            )
+            is not None
+        )
+
     def stt_config(self, provider: str = "") -> dict[str, Any]:
         """Flatten the active (or named ``provider``) ``[stt.<provider>]`` subsection.
 

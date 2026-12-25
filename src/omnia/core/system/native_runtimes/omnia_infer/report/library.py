@@ -5,7 +5,7 @@ CPU / GPU badges and whether it is installed. Models are downloaded and removed 
 
 :class:`ModelLibraryView` turns what the local server answered — ``/admin/machine`` and
 ``/admin/models`` — and the runtime's own state into the page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
-a model of (Text, Image, Speech, Voices, Sentence embedding), and the models of the
+a model of (Text, Image, Speech, Voices, Sentence embedding, Text in pictures), and the models of the
 kind shown, one card per
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_family.ModelFamily` (its
 sizes, each a
@@ -55,6 +55,7 @@ GROUPS: tuple[tuple[str, Text], ...] = (
     ("stt", Text("Speech", "Giọng nói")),
     ("tts", Text("Voices", "Giọng đọc")),
     ("embeddings", Text("Sentence embedding", "Nhúng câu (sentence embedding)")),
+    ("ocr", Text("Text in pictures", "Chữ trong ảnh")),
 )
 
 #: What the page says above the list, per page state.
@@ -82,6 +83,18 @@ _HEADLINES: dict[str, Text] = {
         "omnia-infer không đọc được máy tính này.",
     ),
 }
+
+#: Who reads the text in pictures on this computer: a line above that tab's models.
+_PICTURES_MAC = Text(
+    "On this Mac, macOS's own text recognition does the reading, in English and Vietnamese. "
+    "Install the model below once to turn it on; its own files are only the fallback.",
+    "Trên máy Mac này, phần nhận dạng chữ có sẵn của macOS sẽ đọc, cả tiếng Anh lẫn tiếng "
+    "Việt. Hãy cài model bên dưới một lần để bật; tệp riêng của nó chỉ để dự phòng.",
+)
+_PICTURES_ELSEWHERE = Text(
+    "On this computer the model below does the reading, on the CPU, in English only.",
+    "Trên máy tính này, model bên dưới sẽ đọc, chạy trên CPU, chỉ tiếng Anh.",
+)
 
 #: The install card's three reasons, and what it costs.
 _BULLETS = (
@@ -207,9 +220,17 @@ class ModelLibraryView:
             {
                 "kind": kind,
                 "title": tr(dict(GROUPS)[kind]),
+                "note": self._note(kind),
                 "families": [family.payload() for family in families],
             }
         ]
+
+    def _note(self, kind: str) -> str:
+        """A line above a kind's models ("" for none): who reads the text in pictures here."""
+        if kind != "ocr" or self.machine is None:
+            return ""
+        mac = self.machine.os == "macos"
+        return tr(_PICTURES_MAC if mac else _PICTURES_ELSEWHERE)
 
     def _filters(self, rows: list[LibraryRow]) -> dict[str, Any]:
         """The kind tabs (only kinds this computer lists a model of) and the one shown."""

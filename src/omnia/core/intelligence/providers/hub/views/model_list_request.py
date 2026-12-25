@@ -36,7 +36,7 @@ _logger = get_logger("providers")
 
 #: The kinds a picker may ask for (``phonemes``: an endpoint's sounds models, ADR-101; ``vad``:
 #: its voice-activity models, ADR-109; ``score``: its models that score transcripts, 1.3).
-KINDS = ("text", "image", "stt", "tts", "embeddings", "phonemes", "vad", "score")
+KINDS = ("text", "image", "stt", "tts", "embeddings", "ocr", "phonemes", "vad", "score")
 
 _CANNOT_ASK = Text(
     "Omnia cannot ask for this list (no endpoint or kind of model was named).",

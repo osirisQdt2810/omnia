@@ -161,6 +161,11 @@ class CustomEndpointLLMSettings(OpenAICompatibleLLMSettings):
     #: Where omnia-infer runs the sentence-vectors model chosen for this endpoint in
     #: ``[embeddings]`` (``""``: not said). Additive (ADR-010, ADR-071).
     embedding_mode: str = ""
+    #: The model that reads the text in pictures at ``/v1/ocr`` (omnia-infer 1.6's
+    #: ``pp-ocrv6-small``) and where it runs, ``""`` when none is chosen. Additive (ADR-010,
+    #: ADR-148).
+    ocr_model: str = ""
+    ocr_mode: str = ""
     #: Legacy, read only: an older build's separate admin key (no longer written; the card
     #: has ONE key, and the server says what it may do). Kept so a synced value still loads.
     admin_token: str = ""
@@ -342,6 +347,7 @@ class LLMSettings(PersistedModel):
         "stt": "stt_model",
         "tts": "tts_model",
         "embeddings": "embedding_model",
+        "ocr": "ocr_model",
     }
 
     def endpoint_models(self, provider: str, kind: str) -> list[str]:

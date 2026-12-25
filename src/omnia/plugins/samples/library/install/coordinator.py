@@ -45,6 +45,7 @@ from omnia.plugins.samples.library.install.ledger import (
     InstalledRecord,
     InstallLedger,
     NoteTypeEntryLink,
+    NoteTypeLookup,
     NoteTypeScopeLink,
     QuickAskLink,
     SampleStatus,
@@ -211,16 +212,28 @@ class SampleLibrary:
 
     @classmethod
     def build(
-        cls, repo: ConfigSections, catalog: SampleCatalog, tools: UserToolFolder
+        cls,
+        repo: ConfigSections,
+        catalog: SampleCatalog,
+        tools: UserToolFolder,
+        col: Any = None,
     ) -> SampleLibrary:
-        """The library over ``repo`` (the config seam) — what the glue constructs."""
+        """The library over ``repo`` (the config seam) — what the glue constructs.
+
+        ``col``: the collection it installs into, for a run without Anki's window (None: the
+        one open in Anki).
+        """
+        note_types = NoteTypeLookup(col)
         return cls(
             catalog,
             InstallLedger(repo),
             NoteTypeEntryLink(repo, MEMORY_STAGE_SECTION),
-            {section: NoteTypeScopeLink(repo, section) for section in PRESET_KEYS},
+            {
+                section: NoteTypeScopeLink(repo, section, note_types.id_of)
+                for section in PRESET_KEYS
+            },
             tools,
-            QuickAskLink(repo),
+            QuickAskLink(repo, note_types.id_of, note_types.has),
         )
 
     def samples(self, *, include_hidden: bool = False) -> list[Sample]:

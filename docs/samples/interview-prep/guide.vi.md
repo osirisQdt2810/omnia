@@ -101,3 +101,5 @@ khung này, rồi bấm **Hướng dẫn**.
 - *Tools → Omnia* → **Samples** → **Interview Prep**: cài, cập nhật, bản đồ và Study Path.
 - Khung của từng mẫu thành viên, mở từ các note type ở đầu khung này: hướng dẫn riêng và tính năng
   note type của nó.
+- **💬** ở thanh dưới của Anki khi đang ôn: các câu hỏi về thẻ cho Trợ lý, bốn câu cho mỗi note
+  type; hướng dẫn của từng note type nêu tên chúng.

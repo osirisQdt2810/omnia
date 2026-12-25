@@ -17,8 +17,8 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 
 2. **Điền thẻ của nó.** **Base URL** là địa chỉ, kết thúc bằng `/v1` (chẳng hạn
    `http://<server>:8000/v1`). **[API key](../glossary/README.vi.md#api-key)** là key. Bấm **Lưu**.
-   - **Model văn bản**, **Model ảnh**, **Model giọng nói**, **Model âm thanh** và **Model nhúng
-     câu (sentence embedding)** sẽ liệt kê các model server có.
+   - **Model văn bản**, **Model ảnh**, **Model giọng nói**, **Model âm thanh**, **Model nhúng
+     câu (sentence embedding)** và **Model đọc chữ trong ảnh** sẽ liệt kê các model server có.
    - Với omnia-infer, mỗi danh sách có các model [đã cài](../glossary/README.vi.md#đã-cài-model) trên đó cho một chế độ, có
      **CPU | GPU** bên cạnh và dung lượng từng model. Nếu server cho key của bạn tải model về thì
      danh sách còn có các model bạn cài được ở đó, mỗi cái có nút **⬇ Tải về** và dung lượng.

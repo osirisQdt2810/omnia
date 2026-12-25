@@ -11,8 +11,57 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Answer Grading biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
+  "quick_asks": [
+    {
+      "id": "explain_simply",
+      "name": {
+        "en": "Explain it simply",
+        "vi": "Giải thích dễ hiểu"
+      },
+      "text": "Explain this to me as if the idea were new to me ({{Track}}, {{Module}}). The question: {{Prompt}}. What the back explains: {{Explanation}}. Start with the idea in one plain sentence, then one everyday comparison, then how it works in at most four short steps, and end with where the comparison stops being true. Explain every technical word you use. Keep it short."
+    },
+    {
+      "id": "why_not_others",
+      "name": {
+        "en": "Why not the other options",
+        "vi": "Vì sao không chọn đáp án khác"
+      },
+      "text": "The question is: {{Prompt}}. {{Code}} The options: {{Options}}. The right answer: {{AnswerKey}}. The reasons given: {{OptionWhy}}. For each wrong option, give a bullet with the belief that makes someone pick it, why it is wrong here in one sentence, and in what situation it would be right, if there is one. End with the one difference that decides this question. Name the options by their words, not only their letters.",
+      "cards": [
+        "Quiz"
+      ]
+    },
+    {
+      "id": "in_practice",
+      "name": {
+        "en": "When it matters in practice",
+        "vi": "Dùng thật khi nào"
+      },
+      "text": "The topic is {{Track}}, {{Module}}. The question: {{Prompt}}. What the back explains: {{Explanation}}. In short bullets, tell me: in one sentence, a real situation where knowing this changes a decision; what goes wrong when someone gets it wrong, and what they would see; one common misunderstanding; and what I should learn next because it builds on this. Say plainly what depends on the version or the setup. Keep it short: a list, not an essay."
+    },
+    {
+      "id": "quiz_me",
+      "name": {
+        "en": "Quiz me further",
+        "vi": "Đố tôi thêm"
+      },
+      "text": "Quiz me on the idea behind this question, not on its wording: {{Prompt}}. What it explains: {{Explanation}}. Ask one short question that applies the idea to a new situation. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why, in 2 sentences, then ask the next one, a little harder.",
+      "remember": false
+    }
+  ],
   "changes": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "Four quick asks for the Assistant's panel: press 💬 while reviewing for a simple explanation, why the other options are wrong, when it matters in practice, or more questions on the same idea.",
+        "They are yours to edit or delete in the Assistant, under Quick asks; an update never brings one back."
+      ],
+      "vi": [
+        "Bốn câu hỏi nhanh cho bảng của Trợ lý: nhấn 💬 khi đang ôn để nghe giải thích dễ hiểu, xem vì sao các đáp án khác sai, kiến thức này dùng thật khi nào, hoặc để Trợ lý đố thêm về cùng ý đó.",
+        "Bạn sửa hay xóa chúng tùy ý trong Trợ lý, mục Câu hỏi nhanh; bản cập nhật không thêm lại câu đã xóa."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [

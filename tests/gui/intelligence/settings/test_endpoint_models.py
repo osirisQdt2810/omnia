@@ -154,6 +154,7 @@ class TestTheKeysCardOp:
                 "stt": ["whisper-small.en"],
                 "tts": [],
                 "embeddings": [],
+                "ocr": [],
             },
         )
 
@@ -178,6 +179,7 @@ class TestTheKeysCardOp:
             "stt": ["whisper-1"],
             "tts": ["tts-1"],
             "embeddings": [],
+            "ocr": [],
         }
 
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
@@ -270,6 +272,7 @@ class TestTheKeysCardOp:
             "stt": [],
             "tts": [],
             "embeddings": [],
+            "ocr": [],
             "base_url": "https://h/v1",
         }
 
