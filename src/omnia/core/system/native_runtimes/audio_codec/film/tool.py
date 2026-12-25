@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import tempfile
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
@@ -99,7 +99,8 @@ class FilmClip:
 @dataclass(frozen=True)
 class SoundRequest:
     """One file whose sound is wanted as a 16 kHz mono WAV at ``wav`` (``track`` -1: its first;
-    ``end`` None: to the end)."""
+    ``end`` None: to the end). The film's own sound frames are kept whole, so each edge may
+    stand a frame (about 20 ms) outside."""
 
     film: Path
     wav: Path
@@ -120,7 +121,7 @@ class SoundLevels:
 
     step: float = 0.02
     whole: tuple[int, ...] = ()
-    speech: tuple[int, ...] = field(default=())
+    speech: tuple[int, ...] = ()
 
     def between(self, start: float, end: float) -> tuple[int, ...]:
         """The speech band's levels from ``start`` to ``end`` seconds."""

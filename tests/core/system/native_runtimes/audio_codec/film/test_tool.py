@@ -43,6 +43,20 @@ def _tool(script, **more):
     return FilmTool(runtime, **more), runtime
 
 
+class TestSubtitle:
+    def test_a_tracks_rows_are_read_as_times_and_words(self):
+        def script(job):
+            Path(job["out"]).write_text(json.dumps([[1, 2.5, "Hello."], [3, 4, 7]]))
+
+        tool, runtime = _tool(script)
+        rows = tool.subtitle(Path("phim.mkv"), 2)
+
+        assert rows == [(1.0, 2.5, "Hello."), (3.0, 4.0, "7")]
+        assert [type(value) for value in rows[0]] == [float, float, str]
+        job = runtime.jobs[0]
+        assert (job["do"], job["film"], job["track"]) == ("subtitle", "phim.mkv", 2)
+
+
 class TestProbe:
     def test_what_the_script_answers_is_read(self):
         def script(job):

@@ -103,7 +103,7 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
 - **Light only**: the guides publish light pictures (dark ones for every guide would not fit
   the budget), so `--themes` defaults to `light`. The in-app guide draws a picture's `.dark`
   sibling in Anki's dark theme when one is published (`GuideCatalog.dark_variant`).
-- **Budget**: 100 KB and 960 px wide per picture, 16 MB in total, enforced by
+- **Budget**: 100 KB and 960 px wide per picture, 15 MB in total, enforced by
   `tests/scripts/dev/guide_shots/image/test_budget.py` on every harness-named picture in
   `docs/`. Over it: crop (`"crop": "card"`, `"bar"`, or `{"selector": "...", "pad": 16}`).
 - **Deterministic**: fixed window sizes (settings 920×680, main window 960×720, Add 900×640,

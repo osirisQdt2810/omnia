@@ -237,6 +237,14 @@ class TestASubtitle:
         assert "wrong subtitle" in draft.scenes[0].reasons[0]
         draft.discard()
 
+    def test_a_model_that_tells_no_times_still_makes_the_deck(self, tmp_path):
+        ear = ScriptedEar(lambda _n, _l: untimed("Something is said here now."))
+
+        draft = FilmJob(_request(tmp_path, _file(tmp_path)), _Tool(), stt=ear).run()
+
+        assert len(draft.scenes) == 2
+        draft.discard()
+
     def test_the_translation_failing_is_said_and_not_fatal(self, tmp_path):
         draft = FilmJob(
             _request(tmp_path, _file(tmp_path), MODEL), _Tool(), llm=_Llm(fails=True)

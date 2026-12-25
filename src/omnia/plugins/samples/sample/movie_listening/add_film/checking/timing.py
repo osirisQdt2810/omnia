@@ -105,7 +105,7 @@ class SubtitleTiming:
             point = self._point(lines, words)
             if point is not None:
                 points.append(point)
-        if len(points) < min(2, len(heard)):
+        if not points or len(points) < min(2, len(heard)):
             return TimeFit()
         gaps = [gap for _at, gap in points]
         if max(gaps) - min(gaps) <= _ONE_SHIFT:
@@ -159,6 +159,8 @@ class SubtitleTiming:
         mean_at = sum(at for at, _ in points) / len(points)
         mean_gap = sum(gap for _, gap in points) / len(points)
         spread = sum((at - mean_at) ** 2 for at, _ in points)
+        if not spread:
+            return TimeFit()
         slope = sum((at - mean_at) * (gap - mean_gap) for at, gap in points) / spread
         offset = mean_gap - slope * mean_at
         worst = max(abs(gap - (slope * at + offset)) for at, gap in points)

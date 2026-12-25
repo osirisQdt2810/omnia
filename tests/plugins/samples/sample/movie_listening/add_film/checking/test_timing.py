@@ -87,6 +87,9 @@ class TestFit:
     def test_nothing_heard_says_nothing(self):
         assert not SubtitleTiming().fit(_film(), [[], []]).sure
 
+    def test_no_stretch_at_all_says_nothing(self):
+        assert SubtitleTiming().fit(_film(), []) == TimeFit()
+
 
 class TestStretches:
     def test_they_are_spread_over_the_film_and_inside_it(self):
