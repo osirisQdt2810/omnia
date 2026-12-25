@@ -67,6 +67,7 @@ _KIND_WORDS = {
     "stt": Text("speech-recognition", "nhận dạng giọng nói"),
     "tts": Text("voice", "giọng đọc"),
     "embeddings": Text("sentence-embedding", "nhúng câu"),
+    "ocr": Text("text-in-pictures", "đọc chữ trong ảnh"),
     "phonemes": Text("sounds", "nghe âm"),
     "vad": Text("voice-activity", "nhận biết giọng nói"),
     "score": Text("scoring (Whisper)", "chấm điểm (Whisper)"),
@@ -86,6 +87,8 @@ _GUESSES = {
         r"dall-?e|sdxl|stable[-_]?diffusion|\bflux\b|imagen|\bsd[-_]?(xl|3|1\.5)|txt2img"
     ),
     "embeddings": re.compile(r"embed|minilm|\bbge\b|\be5[-_]|\bgte[-_]"),
+    # Only this family: other "ocr" models a stock server lists are chat models that take pictures.
+    "ocr": re.compile(r"pp-?ocr"),
     "vad": re.compile(r"\bvad\b|silero|voice[-_]?activity"),
 }
 

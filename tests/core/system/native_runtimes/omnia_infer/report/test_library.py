@@ -56,7 +56,7 @@ def _every_row(**kwargs) -> list[dict]:
     """Every row of every kind: the page shows one kind at a time."""
     return [
         row
-        for kind in ("text", "image", "stt", "tts", "embeddings")
+        for kind in ("text", "image", "stt", "tts", "embeddings", "ocr")
         for row in _rows(_running(filter=LibraryFilter(kind=kind), **kwargs).payload())
     ]
 
@@ -153,6 +153,7 @@ class TestPageStates:
             "Speech",
             "Voices",
             "Sentence embedding",
+            "Text in pictures",
         ]
 
     def test_the_tabs_in_vietnamese(self):
@@ -166,6 +167,7 @@ class TestPageStates:
             "Giọng nói",
             "Giọng đọc",
             "Nhúng câu (sentence embedding)",
+            "Chữ trong ảnh",
         ]
 
     def test_a_model_with_no_build_here_is_hidden(self):
@@ -267,7 +269,7 @@ class TestFilters:
         payload = _running().payload()
 
         assert set(payload["filters"]) == {"kinds", "kind"}
-        assert set(payload["groups"][0]) == {"kind", "title", "families"}
+        assert set(payload["groups"][0]) == {"kind", "title", "note", "families"}
 
     def test_a_family_card_opens_on_its_loaded_size(self):
         (group,) = _running().payload()["groups"]
@@ -320,6 +322,35 @@ class TestFilters:
         labels = [k["label"] for k in _running().payload()["filters"]["kinds"]]
 
         assert labels[0] == "Văn bản" and "Giọng đọc" in labels
+
+
+class TestWhoReadsPictures:
+    """The Text-in-pictures tab says what reads here: macOS itself on a Mac, else the model."""
+
+    @staticmethod
+    def _note(kind: str, **machine) -> str:
+        view = ModelLibraryView(
+            page="running",
+            machine=samples.machine(**machine),
+            listing=samples.listing(),
+            filter=LibraryFilter(kind=kind),
+        )
+        (group,) = view.payload()["groups"]
+        return group["note"]
+
+    def test_a_mac_reads_with_macos_and_still_needs_the_model(self):
+        note = self._note("ocr")
+
+        assert "macOS" in note and "Vietnamese" in note and "Install the model" in note
+
+    @pytest.mark.parametrize("system", ["windows", "linux"])
+    def test_any_other_computer_reads_with_the_model(self, system):
+        note = self._note("ocr", os=system)
+
+        assert "macOS" not in note and "English only" in note
+
+    def test_no_other_kind_has_a_note(self):
+        assert self._note("text") == ""
 
 
 class TestNoEngineNames:

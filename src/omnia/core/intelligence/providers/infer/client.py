@@ -27,6 +27,7 @@ from omnia_infer.client.schemas.admin.machine import MachineReport
 from omnia_infer.client.schemas.admin.settings import IdlePolicy, ServerSettings
 from omnia_infer.client.schemas.admin.status import StopRequest
 from omnia_infer.client.schemas.openai.embeddings import EmbeddingRequest
+from omnia_infer.client.schemas.openai.images import OcrPage
 from omnia_infer.client.schemas.openai.speech import SpeechRequest
 from omnia_infer.client.schemas.openai.transcription import (
     StreamEvent,
@@ -52,6 +53,7 @@ __all__ = [
     "LibraryModel",
     "MachineReport",
     "ModelModeState",
+    "OcrPage",
     "ServerSettings",
     "SpeechRequest",
     "StopRequest",

@@ -162,7 +162,7 @@ shown: Omnia says which model the server answered with instead of the one picked
 
 An omnia-infer endpoint runs a model on the CPU or the GPU. Omnia sends the mode picked with the
 model as the header `X-Omnia-Mode: cpu` or `X-Omnia-Mode: gpu` on every inference request (text,
-image, speech recognition, sound, sentence embedding); the body's `model` stays the model's own id.
+image, speech recognition, sound, sentence embedding, text in pictures); the body's `model` stays the model's own id.
 A request without the header runs where the server chooses. A plain OpenAI-compatible server
 ignores the header.
 

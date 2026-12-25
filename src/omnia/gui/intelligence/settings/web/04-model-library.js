@@ -270,6 +270,7 @@
         head.textContent = group.title || "";
         box.appendChild(head);
       }
+      if (group.note) { box.appendChild(mlibLine(group.note, "sn-mlib-note")); }
       (group.families || []).forEach(function (family) {
         box.appendChild(mlibCard(family, frozen));
       });

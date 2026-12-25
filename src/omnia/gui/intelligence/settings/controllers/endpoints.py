@@ -389,7 +389,7 @@ class EndpointController:
         else:
             payload = {
                 kind: EndpointModelLister.of_kind(kind, models or [])
-                for kind in ("text", "image", "stt", "tts", "embeddings")
+                for kind in ("text", "image", "stt", "tts", "embeddings", "ocr")
             }
             if base_url:
                 payload["base_url"] = base_url

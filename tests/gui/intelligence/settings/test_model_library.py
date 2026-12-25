@@ -246,6 +246,7 @@ class TestReadingThePage:
             "stt",
             "tts",
             "embeddings",
+            "ocr",
         ]
         assert set(library.keys) == {f"Bearer {_KEY}"}
         assert {c[1].split("?")[0] for c in library.server.calls} == {
@@ -517,10 +518,11 @@ class TestThePage:
             "Speech",
             "Voices",
             "Sentence embedding",
+            "Text in pictures",
         ]
         assert role == "tablist"
-        assert selected == ["true", "false", "false", "false", "false"]
-        assert focusable == [0, -1, -1, -1, -1]
+        assert selected == ["true"] + ["false"] * 5
+        assert focusable == [0] + [-1] * 5
 
     def test_arrow_keys_move_along_the_tabs_without_reading_the_list(
         self, run_in_page, script
@@ -536,7 +538,7 @@ class TestThePage:
             "out.push(asked('model_library').length - before);",
         )
 
-        assert focusable == [-1, -1, -1, -1, 0] and asks == 0
+        assert focusable == [-1] * 5 + [0] and asks == 0
 
     def test_a_family_is_one_card_opened_on_its_prepared_size_with_no_size_marked(
         self, run_in_page, script

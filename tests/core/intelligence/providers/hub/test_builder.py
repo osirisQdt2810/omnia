@@ -919,6 +919,40 @@ class TestASentenceEmbeddingChoice:
         assert headers["X-Omnia-Mode"] == "gpu"
 
 
+class TestThePageReader:
+    """The model that reads the text in pictures: an endpoint card's own row (ADR-148)."""
+
+    def test_the_first_endpoint_whose_card_names_one_reads(self, config_repo):
+        _named_endpoint(config_repo, "plain")
+        _named_endpoint(config_repo, "box", ocr_model="pp-ocrv6-small", ocr_mode="cpu")
+
+        reader = ProviderHub(config=config_repo).page_reader()
+
+        assert reader.model == "pp-ocrv6-small"
+        assert (reader._config["base_url"], reader._config["mode"]) == (
+            "http://box.example/v1",
+            "cpu",
+        )
+
+    def test_this_computers_omnia_infer_comes_first(self, config_repo, monkeypatch):
+        from omnia.core.system.native_runtimes import wakers
+
+        monkeypatch.setitem(wakers.RUNTIME_WAKERS, "omnia_infer", object())
+        _named_endpoint(config_repo, "box", ocr_model="other")
+        _named_endpoint(
+            config_repo, "here", ocr_model="pp-ocrv6-small", runtime="omnia_infer"
+        )
+
+        assert ProviderHub(config=config_repo).page_reader().model == "pp-ocrv6-small"
+
+    def test_with_none_chosen_the_first_read_says_where_to_pick_one(self, config_repo):
+        _named_endpoint(config_repo, "plain")
+        reader = ProviderHub(config=config_repo).page_reader()
+
+        with pytest.raises(ProviderError, match="Text-in-pictures model"):
+            reader.read(b"x")
+
+
 class TestHearingAids:
     """What a listener may ask an endpoint beyond a transcript (omnia-infer 1.3): the Scoring
     model's scores, and sound-alikes from the learner's endpoints, the speech one first.

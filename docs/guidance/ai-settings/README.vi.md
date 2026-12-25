@@ -53,7 +53,7 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
 
 6. **Chạy model trên máy này (không bắt buộc).** Ở **Model trên máy**, bấm **Cài omnia-infer**.
    - Danh mục **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
-     bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
+     bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**, **Chữ trong ảnh**),
      mỗi model có các cỡ, giấy phép, ngôn ngữ, một nhãn **CPU** / **GPU** cho mỗi chế độ (nhãn bị mờ
      cho biết vì sao chế độ đó không chạy được ở đây) và đã cài hay chưa. Danh mục không có nút nào.
    - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, và tải model về trên thẻ đó:

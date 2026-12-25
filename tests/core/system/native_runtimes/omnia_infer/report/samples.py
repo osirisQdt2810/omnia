@@ -179,6 +179,14 @@ MODELS: list[dict[str, Any]] = [
         {"cpu": mode(env_mib=40, weights_mib=90)},
     ),
     model(
+        "pp-ocrv6-small",
+        "ocr",
+        "PP-OCRv6",
+        31,
+        {"cpu": mode(env_mib=110, weights_mib=31)},
+        language="en",
+    ),
+    model(
         "vision-only-cuda",
         "image",
         "Not built here",
