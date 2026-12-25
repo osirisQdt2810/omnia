@@ -629,6 +629,7 @@ class VoiceController:
         self._recording = b""
         self._prompt = ""
         self._note, self._acceptance = None, None
+        self._listen_note()  # a dropped take's line is not the next one's
 
     def _fail(self, message: str) -> None:
         # The take is not kept for the Pronunciation check: there is nothing to diagnose.

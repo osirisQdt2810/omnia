@@ -8,9 +8,13 @@ import threading
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.infer.client import ErrorCode, InferError
+from omnia.core.intelligence.providers.infer.client import (
+    ActivityEvent,
+    ErrorCode,
+    InferError,
+)
 from omnia.core.intelligence.providers.infer.voice_activity import LiveTrack
-from omnia.core.language.i18n import set_language
+from omnia.core.language.i18n import Text, set_language
 
 _WAIT = 5.0
 
@@ -78,14 +82,36 @@ class TestATrack:
         assert track.window_ms == 0
         track.begin()
 
-        socket.push({"type": "ready", "window_ms": 32})
-        socket.push({"type": "activity", "first": 0, "probabilities": [0.1, 0.9]})
-        socket.push({"type": "activity", "first": 2, "probabilities": [0.8]})
+        socket.push(ActivityEvent("ready", window_ms=32))
+        socket.push(ActivityEvent("activity", probabilities=(0.1, 0.9)))
+        socket.push(ActivityEvent("activity", first=2, probabilities=(0.8,)))
         _until(lambda: len(track.probabilities) == 3)
 
         assert track.window_ms == 32 and list(track.probabilities) == [0.1, 0.9, 0.8]
         assert track.failure == ""
         track.close()
+
+    def test_windows_that_come_again_are_kept_once(self):
+        socket = _Socket()
+        track = LiveTrack(lambda: socket)
+        track.begin()
+
+        socket.push(ActivityEvent("activity", probabilities=(0.1, 0.9)))
+        socket.push(ActivityEvent("activity", first=1, probabilities=(0.9, 0.8)))
+        _until(lambda: len(track.probabilities) == 3)
+
+        assert list(track.probabilities) == [0.1, 0.9, 0.8] and track.failure == ""
+        track.close()
+
+    def test_skipped_windows_end_it_rather_than_move_the_later_ones(self):
+        socket = _Socket()
+        track = LiveTrack(lambda: socket)
+        track.begin()
+
+        socket.push(ActivityEvent("activity", first=3, probabilities=(0.9,)))
+
+        _until(lambda: track.failure)
+        assert "skipped" in track.failure and list(track.probabilities) == []
 
     def test_nothing_is_a_failure_after_its_owner_closed_it(self):
         socket = _Socket()
@@ -135,6 +161,20 @@ class TestReadable:
         set_language("en")
 
         assert says in LiveTrack.readable(exc)
+
+    @pytest.mark.parametrize(
+        ("exc", "says"),
+        [
+            (ProviderError(Text("set it up", "hãy cài đặt")), "hãy cài đặt"),
+            (InferError(503, ErrorCode.BUSY, "raw words"), "đang bận"),
+        ],
+    )
+    def test_it_speaks_the_learners_language(self, exc, says):
+        set_language("vi")
+        try:
+            assert says in LiveTrack.readable(exc).lower()
+        finally:
+            set_language("en")
 
     def test_any_other_refusal_is_omnias_words(self):
         said = LiveTrack.readable(InferError(503, ErrorCode.BUSY, "raw words"))

@@ -7,17 +7,17 @@ Built by ``ProviderHub.speech_detector`` from the endpoint's flattened config; e
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
-from omnia.core.intelligence.providers.infer.voice_activity.activity_socket import (
-    ActivitySocket,
-)
 from omnia.core.intelligence.providers.infer.voice_activity.track import LiveTrack
 from omnia.core.intelligence.providers.stt.voice_activity import SpeechDetector
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
+
+if TYPE_CHECKING:
+    from omnia.core.intelligence.providers.infer.client import ActivityStream
 
 #: No server of the learner's own could run the model.
 NO_ENDPOINT = Text(
@@ -26,6 +26,26 @@ NO_ENDPOINT = Text(
 )
 #: Seconds to connect and shake hands.
 _TIMEOUT = 5.0
+
+
+def _open_stream(
+    base_url: str, headers: Mapping[str, str], *, model: str, sample_rate: int
+) -> ActivityStream:
+    """The route's stream on the server at ``base_url``, its start sent.
+
+    Raises:
+        InferError: The server refused it (a wrong key, a server without the route).
+        OSError: It could not be reached.
+    """
+    from omnia.core.intelligence.providers.infer.client import (
+        ActivityStart,
+        ActivityStream,
+        ApiPaths,
+    )
+
+    start = ActivityStart(model=model, sample_rate=sample_rate)
+    url = base_url + ApiPaths.AUDIO_ACTIVITY
+    return ActivityStream.open(url, headers, start, _TIMEOUT)
 
 
 class InferSpeechDetector(SpeechDetector):
@@ -37,7 +57,7 @@ class InferSpeechDetector(SpeechDetector):
             the learner has no server.
         factory: Reads the address and wakes a local runtime (DIP; tests inject a fake).
         http: An HTTP client for the default factory (ignored when ``factory`` is given).
-        connect: Opens a socket (:meth:`ActivitySocket.open`); injected by tests.
+        connect: Opens a stream (:func:`_open_stream`'s shape); injected by tests.
     """
 
     def __init__(
@@ -45,7 +65,7 @@ class InferSpeechDetector(SpeechDetector):
         config: Mapping[str, Any],
         factory: Optional[InferClientFactory] = None,
         http: Optional[HttpClient] = None,
-        connect: Callable[..., ActivitySocket] = ActivitySocket.open,
+        connect: Callable[..., ActivityStream] = _open_stream,
     ) -> None:
         self._config = dict(config)
         self._factory = factory or InferClientFactory(http)
@@ -61,7 +81,7 @@ class InferSpeechDetector(SpeechDetector):
         track.begin()
         return track
 
-    def _open(self, sample_rate: int) -> ActivitySocket:
+    def _open(self, sample_rate: int) -> ActivityStream:
         """Wake the runtime if it is this computer's, and connect (blocking).
 
         Raises:
@@ -74,9 +94,5 @@ class InferSpeechDetector(SpeechDetector):
         self._factory.wake(self._config)
         base_url, headers = self._factory.address(self._config)
         return self._connect(
-            base_url,
-            headers,
-            model=self.model,
-            sample_rate=sample_rate,
-            timeout=_TIMEOUT,
+            base_url, headers, model=self.model, sample_rate=sample_rate
         )

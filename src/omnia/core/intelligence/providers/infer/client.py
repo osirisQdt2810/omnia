@@ -16,6 +16,7 @@ so the real server never sees this copy (nor this copy the server).
 from __future__ import annotations
 
 from omnia_infer.client import AdminClient, ErrorCode, InferClient, InferError
+from omnia_infer.client.api_paths import ApiPaths
 from omnia_infer.client.codec import Codec
 from omnia_infer.client.schemas.admin.jobs import Job
 from omnia_infer.client.schemas.admin.library import (
@@ -30,17 +31,29 @@ from omnia_infer.client.schemas.openai.embeddings import EmbeddingRequest
 from omnia_infer.client.schemas.openai.images import OcrPage
 from omnia_infer.client.schemas.openai.speech import SpeechRequest
 from omnia_infer.client.schemas.openai.transcription import (
+    ActivityEvent,
+    ActivityEventType,
+    ActivityStart,
     StreamEvent,
     StreamEventType,
     StreamStart,
 )
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
-from omnia_infer.client.streaming import TranscriptStream, WebSocket
+from omnia_infer.client.streaming import (
+    ActivityStream,
+    TranscriptStream,
+    WebSocket,
+)
 from omnia_infer.client.transport import StreamResponse, Transport, TransportResponse
 
 __all__ = [
     "MODE_HEADER",
+    "ActivityEvent",
+    "ActivityEventType",
+    "ActivityStart",
+    "ActivityStream",
     "AdminClient",
+    "ApiPaths",
     "Codec",
     "EmbeddingRequest",
     "ErrorCode",

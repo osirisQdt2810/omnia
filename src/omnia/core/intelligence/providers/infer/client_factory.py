@@ -147,12 +147,11 @@ class InferClientFactory:
         Raises:
             ProviderError: ``config`` names no endpoint.
         """
-        from omnia.core.intelligence.providers.infer.client import MODE_HEADER
+        from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
 
         base_url, api_key = self._address(config)
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        if mode := str(config.get("mode", "") or ""):
-            headers[MODE_HEADER] = mode
+        headers.update(ModeHeader.of(str(config.get("mode", "") or "")))
         return base_url, headers
 
     @staticmethod

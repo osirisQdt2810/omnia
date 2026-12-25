@@ -12,17 +12,18 @@ from __future__ import annotations
 import queue
 import threading
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.infer.voice_activity.activity_socket import (
-    ACTIVITY,
-    READY,
-    ActivitySocket,
-)
 from omnia.core.intelligence.providers.stt.voice_activity import SpeechTrack
 from omnia.core.language.i18n import Text, tr
+
+if TYPE_CHECKING:
+    from omnia.core.intelligence.providers.infer.client import (
+        ActivityEvent,
+        ActivityStream,
+    )
 
 logger = get_logger("providers")
 
@@ -44,6 +45,7 @@ TOO_OLD = Text(
     "omnia-infer này quá cũ: hãy cập nhật lên 1.7 trở lên",
 )
 STOPPED = Text("the model stopped in the middle", "model dừng giữa chừng")
+SKIPPED = Text("the model skipped part of the audio", "model bỏ qua một đoạn âm thanh")
 
 
 def _spawn_daemon(work: Callable[[], None], name: str) -> None:
@@ -61,7 +63,7 @@ class LiveTrack(SpeechTrack):
 
     def __init__(
         self,
-        connect: Callable[[], ActivitySocket],
+        connect: Callable[[], ActivityStream],
         model: str = "",
         spawn: Callable[[Callable[[], None], str], None] = _spawn_daemon,
     ) -> None:
@@ -70,7 +72,6 @@ class LiveTrack(SpeechTrack):
         self._spawn = spawn
         self._queue: queue.SimpleQueue[Any] = queue.SimpleQueue()
         self._lock = threading.Lock()
-        self._socket: Optional[ActivitySocket] = None
         self._over = False
         self._window_ms = 0.0
         self._probabilities: list[float] = []
@@ -107,7 +108,7 @@ class LiveTrack(SpeechTrack):
 
     # --- the threads -----------------------------------------------------------------------
     def _send(self) -> None:
-        socket: Optional[ActivitySocket] = None
+        socket: Optional[ActivityStream] = None
         try:
             socket = self._connect()
             self._spawn(lambda: self._read(socket), "omnia-voice-activity-read")
@@ -120,18 +121,30 @@ class LiveTrack(SpeechTrack):
             if socket is not None:
                 socket.close()
 
-    def _read(self, socket: ActivitySocket) -> None:
+    def _read(self, socket: ActivityStream) -> None:
+        from omnia.core.intelligence.providers.infer.client import ActivityEventType
+
         try:
             for event in socket.events():
-                if event.get("type") == READY:
-                    self._window_ms = float(event.get("window_ms", 0) or 0)
-                elif event.get("type") == ACTIVITY:
-                    self._probabilities.extend(
-                        float(value) for value in event.get("probabilities") or ()
-                    )
+                if event.type == ActivityEventType.READY:
+                    self._window_ms = event.window_ms
+                elif event.type == ActivityEventType.ACTIVITY:
+                    self._keep(event)
             self._fail(ProviderError(STOPPED))
         except Exception as exc:  # the server's refusal, or the socket failing
             self._fail(exc)
+
+    def _keep(self, event: ActivityEvent) -> None:
+        """Add the event's windows at their own places.
+
+        Raises:
+            ProviderError: Windows before them were never judged: every later verdict would be
+                taken for another moment's.
+        """
+        known = len(self._probabilities) - event.first
+        if known < 0:
+            raise ProviderError(SKIPPED)
+        self._probabilities.extend(event.probabilities[known:])
 
     def _fail(self, exc: Exception) -> None:
         with self._lock:
@@ -152,7 +165,7 @@ class LiveTrack(SpeechTrack):
         from omnia.core.intelligence.providers.infer.client import ErrorCode, InferError
 
         if isinstance(exc, ProviderError):
-            return str(exc)
+            return tr(exc.args[0] if exc.args else "")
         if not isinstance(exc, InferError):
             return tr(UNREACHABLE)
         if exc.code in (
@@ -168,4 +181,4 @@ class LiveTrack(SpeechTrack):
             return tr(TOO_OLD)
         from omnia.core.system.native_runtimes.omnia_infer.report import refusal_text
 
-        return str(refusal_text(exc.code))
+        return tr(refusal_text(exc.code))

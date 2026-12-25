@@ -453,6 +453,18 @@ class TestSlowTiers:
             "Heard as Robust: it is off."
         ]
 
+    def test_a_dropped_takes_line_is_not_the_next_ones(self):
+        waiting = ["Heard as Robust: it is off."]
+        controller, bridge, *_ = _build(
+            listen_note=lambda: waiting.pop() if waiting else ""
+        )
+        controller.toggle()
+        controller.cancel()
+
+        _speak(controller)
+
+        assert controller.result_for(bridge.card).notes == []
+
 
 class TestFailures:
     def test_a_provider_error_is_a_tooltip_and_back_to_idle(self):
