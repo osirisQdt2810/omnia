@@ -18,7 +18,7 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
 
 2. **Đọc danh mục.** Khi nó chạy, **Model** liệt kê mọi model máy này chạy được, từng loại
    một: chọn một tab, **Văn bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng
-   câu (sentence embedding)** hoặc **Chữ trong ảnh** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
+   câu (sentence embedding)**, **Chữ trong ảnh** hoặc **Nhận biết giọng nói** (chỉ loại máy này chạy được mới có tab). Trang mở ở **Văn bản**.
    - Các dòng đầu cho biết máy này là gì (số nhân, bộ nhớ, GPU) và dung lượng đĩa runtime và [trọng số](../glossary/README.vi.md#trọng-số)
      model đang dùng.
    - Mỗi model ghi dung lượng, giấy phép và ngôn ngữ, một nhãn cho mỗi chế độ (**CPU ✓**,
@@ -48,7 +48,7 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
    - Thêm endpoint thì như nhau với mọi server: xem [Model tự host](../local-server/README.md).
 5. **Tải các model về.** Trên thẻ đó, mỗi dòng model (**Model văn bản**, **Model ảnh**,
    **Model giọng nói**, **Model âm thanh**, **Model nhúng câu (sentence embedding)**, **Model đọc chữ trong
-   ảnh**) là một danh sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
+   ảnh**, **Model nhận biết giọng nói**) là một danh sách model, có **CPU | GPU** bên cạnh. Mở một danh sách: trong đó có mọi model endpoint chạy
    được ở chế độ đó, các cỡ của một model nằm chung dưới tên họ của nó, nhỏ trước. Mỗi model có
    MỘT nút.
    - Model đã cài ghi **Đã cài · 2.5 GB** (và **Đã nạp** khi nó đang ở trong bộ nhớ), kèm
@@ -94,6 +94,16 @@ dùng nó: bạn cài và chạy thử ngay ở đây.
 |---|---|---|
 | Máy Mac | Phần nhận dạng chữ có sẵn của macOS. Bạn vẫn cài model một lần; tệp của nó để dự phòng | Tiếng Anh, tiếng Việt |
 | Windows hoặc Linux | Chính model đó, trên CPU | Tiếng Anh |
+
+### Phân biệt lời nói với tiếng ồn
+
+**Silero VAD** (2 MB, chạy trên CPU) phân biệt lời nói với mọi âm thanh khác. Voice Answer nghe bằng nó
+khi **Cách xử lý tiếng ồn** đặt ở **AI**.
+
+1. **Tải về.** Trên thẻ trong **🔑 Key**, mở **Model nhận biết giọng nói**, bấm **⬇ Tải về** ở
+   **Silero VAD**, chọn nó rồi **Lưu**. Cần omnia-infer 1.7 trở lên.
+2. **Bật** trong Voice Answer: xem
+   [Phân biệt lời nói với tiếng ồn bằng AI](../voice-answer/README.vi.md#phân-biệt-lời-nói-với-tiếng-ồn-bằng-ai).
 
 ### Chạy một model trên GPU
 

@@ -20,6 +20,8 @@ class ApiPaths:
     AUDIO_NEIGHBOURS = "/v1/audio/neighbours"
     #: A WebSocket (1.5): live transcription.
     AUDIO_STREAM = "/v1/audio/stream"
+    #: A WebSocket (1.7): whether each moment of a live recording is speech.
+    AUDIO_ACTIVITY = "/v1/audio/activity"
     IMAGES_GENERATIONS = "/v1/images/generations"
     #: Text read off a page image (1.6): a multipart form, like a transcription.
     OCR = "/v1/ocr"

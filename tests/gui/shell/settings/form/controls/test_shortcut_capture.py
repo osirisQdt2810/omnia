@@ -10,6 +10,7 @@ driven by the smoke harness (``tests/smoke/run_smoke.py``), under Anki's own Qt.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -238,8 +239,8 @@ class _Acting:
     def __init__(self) -> None:
         self.acted: list = []
 
-    def field_action(self, key, value, parent=None) -> None:
-        self.acted.append((key, value, parent))
+    def field_action(self, key, value, parent=None, repo=None) -> None:
+        self.acted.append((key, value, parent, repo))
 
 
 class TestTheFieldActionOp:
@@ -252,6 +253,7 @@ class TestTheFieldActionOp:
         feature = _Acting()
         dialog = _Dialog()
         dialog._pane = "voice_answer"
+        dialog._manager = SimpleNamespace(config="repo")
         dialog._plugin = lambda plugin_id: (
             feature if plugin_id == "voice_answer" else None
         )
@@ -261,7 +263,7 @@ class TestTheFieldActionOp:
 
         dialog._on_field_action({"key": "microphone", "value": "USB Mic"})
 
-        assert feature.acted == [("microphone", "USB Mic", dialog)]
+        assert feature.acted == [("microphone", "USB Mic", dialog, "repo")]
 
     def test_nothing_without_a_key_or_a_feature(self):
         feature = _Acting()

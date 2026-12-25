@@ -403,7 +403,7 @@ Cả ba nằm trong **Nghe**, ngay trên **Cách bắt đầu ghi âm**.
   - *Giữ micro mở*: micro mở từ thẻ đầu tiên cho tới khi bạn rời màn hình ôn, nên tai nghe không
     chuyển qua lại giữa các câu trả lời, và mọi âm thanh nghe như cuộc gọi trong lúc đó. Hãy chọn
     khi một âm thanh ổn định quan trọng với bạn hơn chất lượng đầy đủ.
-- **Cách xử lý tiếng ồn**: **Tiêu chuẩn | Chống ồn | Mô hình AI**, mặc định là *Tiêu chuẩn*. Mục này
+- **Cách xử lý tiếng ồn**: ba tab, **Tiêu chuẩn | Chống ồn | AI**, mặc định là *Tiêu chuẩn*. Mục này
   được đồng bộ như các cài đặt khác, và một note type hay một thẻ có thể có lựa chọn riêng (ví
   dụ *Chống ồn* cho deck bạn ôn trên xe buýt).
   - *Tiêu chuẩn* chỉ dựa vào độ to; **Độ to cần khi trả lời** quyết định to tới mức nào.
@@ -413,9 +413,29 @@ Cả ba nằm trong **Nghe**, ngay trên **Cách bắt đầu ghi âm**.
     cho giọng nhỏ trong phòng yên tĩnh, *Cao* khi ngồi cạnh quạt kêu to. Nó đánh giá giọng bạn
     so với tiếng của căn phòng: giọng to hơn tiếng quạt một chút vẫn được tính, còn riêng tiếng
     quạt thì không. Khi ngồi xa micro, hãy chọn *Vừa* hoặc *Thấp*.
-  - *Mô hình AI* để một model nhận biết giọng nói trên [endpoint](../glossary/README.vi.md#endpoint)
-    của bạn quyết định, với **Model nhận biết giọng nói** và **Ngưỡng nhận là giọng nói**. Mục này bị làm
-    mờ cho tới khi [omnia-infer](../glossary/README.vi.md#omnia-infer) có model như vậy.
+  - *AI* hỏi một model nhỏ biết lời nói nghe như thế nào, nên hơi thở, tiếng ghế, tiếng gõ hay tiếng
+    nhai không làm bắt đầu một câu trả lời, dù to tới đâu. Xem phần tiếp theo.
+
+### Phân biệt lời nói với tiếng ồn bằng AI
+
+Chọn cách này khi micro bắt đầu một câu trả lời dù bạn chưa nói gì.
+
+1. **Có omnia-infer trên máy tính này**, bản 1.7 trở lên:
+   [cài một lần](../ai-settings/omnia-infer.vi.md) và để nó chạy trong lúc bạn ôn.
+2. **Chọn tab *AI*** của **Cách xử lý tiếng ồn**, ở trang của Voice Answer hoặc của một note type.
+3. **Tải model.** Bấm **Tải model…** dưới **Model nhận biết giọng nói**. Trên thẻ omnia-infer của bạn,
+   mở **Model nhận biết giọng nói**, bấm **⬇ Tải về** ở **Silero VAD** (2 MB), chọn nó rồi **Lưu**.
+4. **Ôn như bình thường.** Không có gì khác: nói câu trả lời sau khi thấy **Đang nghe…**, hoặc sớm
+   hơn một chút cũng được.
+
+- **Ngưỡng nhận là giọng nói** là 50%. Tăng lên khi tiếng ồn vẫn làm bắt đầu câu trả lời; giảm xuống
+  khi từ nói nhỏ bị bỏ sót. **Độ to cần khi trả lời** vẫn có tác dụng.
+- **Nếu không hỏi được model** (omnia-infer đang tắt, model chưa cài, hoặc quá chậm), riêng lượt nghe
+  đó tiếp tục như *Chống ồn* và không mất lời nào của bạn. Khung câu trả lời cho biết lý do.
+- **Câu trả lời đầu tiên sau một lúc nghỉ** có thể hiện **Đang chờ…** lâu hơn khoảng 2 giây, vì model
+  đang được nạp. Những gì bạn nói trong lúc đó vẫn được nghe.
+- **Với server ở nơi khác**, mỗi âm thanh phải đi và về trước, nên Omnia nhận ra lúc bạn bắt đầu và
+  ngừng nói chậm hơn. omnia-infer trên máy tính này trả lời trong khoảng 1/25 giây.
 
 ### Nghiêng nhận dạng
 
@@ -934,7 +954,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
   sau **Đang nghe…** cho thấy nó có nghe thấy bạn không.
 - **Một tiếng ồn đều đều có thể giữ cho việc nghe mãi mở:** với *Tiêu chuẩn*, quạt hay tiếng rè to
   ngang giọng bạn nghe như bạn vẫn đang nói, nên câu trả lời chỉ kết thúc ở **Câu trả lời dài
-  nhất được ghi**. Hãy đặt **Cách xử lý tiếng ồn** thành *Chống ồn*.
+  nhất được ghi**. Hãy đặt **Cách xử lý tiếng ồn** thành *Chống ồn* hoặc *AI*.
 - **Micro chọn trên máy khác** không được mang sang: **Micro** được đặt trên từng máy, và micro
   chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
@@ -1008,6 +1028,8 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím tắt để ghi âm câu trả lời** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Cách bắt đầu ghi âm** sang *Tự động (rảnh tay)*. |
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Xem các chấm sau **Đang nghe…**: ít chấm, đặt **Độ to cần khi trả lời** thành *Cao* hoặc lại gần hơn; đầy chấm kèm *chưa giống giọng nói*, hạ **Độ khắt khe với giọng nói**. Hoặc tăng **Chờ bạn bắt đầu nói**. |
+| Câu trả lời bắt đầu dù bạn chưa nói gì | Hơi thở, tiếng ghế hay tiếng nhai to ngang lời nói. Đặt **Cách xử lý tiếng ồn** thành *AI*. |
+| "Lần này AI không phân biệt được lời nói với tiếng ồn" | Câu đó đã được nghe như *Chống ồn*. Dòng đó cho biết lý do: hãy bật omnia-infer, cập nhật nó, hoặc tải **Silero VAD** trên thẻ của nó trong **🔑 Key**. |
 | Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Cách xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
 | Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
 | Với tai nghe Bluetooth, phần đầu của kết quả hoặc audio của thẻ bị mất sau khi bạn trả lời | Tai nghe đang chuyển lại từ chế độ gọi. Kiểm tra **Tai nghe Bluetooth** đang ở *Chờ chuyển xong* và dòng bên dưới có tên tai nghe của bạn. Nếu vẫn bị mất, chọn *Giữ micro mở*. |

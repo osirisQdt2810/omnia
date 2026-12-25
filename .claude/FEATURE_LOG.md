@@ -26,6 +26,13 @@ Format for each entry:
 - **Files:** `docs/samples/movie-listening/`, `plugins/samples/sample/movie_listening/{add_film,shadowing}/`, `gui/samples/sample/movie_listening/`, `core/system/native_runtimes/audio_codec/film/`, `SampleFeature.button`; ADR-151.
 - **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/core/system/native_runtimes`; with `av` installed, `pytest -m integration tests/core/system/native_runtimes/audio_codec/film`; then Samples → Movie Listening → Install → Add a film….
 - **Notes / rollback:** new sections `[add_film]` and `[shadowing]`; an older build ignores them, and the cards work without Omnia.
+## 2026-12-25 — Voice Answer: AI tells speech from noise (Silero VAD over omnia-infer)
+
+- **What:** How noise is handled as tabs (Standard, Robust, AI). AI follows each listen with a voice-activity model over omnia-infer 1.7's `WebSocket /v1/audio/activity`; Robust takes over whenever it cannot be asked. The `vad` model kind on an endpoint's card and in Local models.
+- **Why:** a breath, a chair or chewing started an answer: of 60 kept wordless takes Robust starts 48, AI 2.
+- **Files:** `core/intelligence/providers/{stt/voice_activity.py,infer/voice_activity/}`, `core/intelligence/speech/listening/{activity/neural/,turn/detector.py,runtime/turn_listener.py}`, `providers/hub/`, `plugins/reviewing/voice_answer/{listening/input_fields.py,reviewer/listening_model.py}`; ADR-149.
+- **How to verify:** `pytest tests/core/intelligence/speech tests/core/intelligence/providers tests/plugins/reviewing/voice_answer`; then the AI tab, with omnia-infer 1.7 and Silero VAD.
+- **Notes / rollback:** the stored value stays `neural`; new endpoint keys `vad_model`, `vad_mode`. Omnia's omnia-infer pin must become the release that has the route; before that the mode listens as Robust.
 
 ## 2026-12-25 — Text in pictures: omnia-infer's OCR in Omnia
 

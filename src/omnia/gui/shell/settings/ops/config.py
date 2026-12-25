@@ -144,7 +144,10 @@ class ConfigOps:
         value = data.get("value")
         from aqt.qt import QTimer
 
-        QTimer.singleShot(0, lambda: plugin.field_action(key, value, self._window))
+        repo = self._window._manager.config
+        QTimer.singleShot(
+            0, lambda: plugin.field_action(key, value, self._window, repo)
+        )
 
     def on_capture_shortcut(self, data: dict[str, Any]) -> None:
         """Record a new key combination for one shortcut field of the open panel.

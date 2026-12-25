@@ -9,6 +9,8 @@ Modules:
   reviewer on screen (:class:`~.check_ops.CheckOps`, pure).
 - ``headset``: What is done, over one review session, when the microphone and the speakers are
   one Bluetooth headset (:class:`~.headset.HeadsetSession`).
+- ``listening_model``: The model a listen tells speech from noise with, and the panel's line
+  when it did without (:class:`~.listening_model.ListeningModel`).
 - ``microphone``: The microphone Voice Answer listens with on this computer, the notice when it
   sends no sound, and its level check (:class:`~.microphone.MicrophoneChoice`).
 - ``reading``: Nothing is listened for while the learner reads something over the card, or the

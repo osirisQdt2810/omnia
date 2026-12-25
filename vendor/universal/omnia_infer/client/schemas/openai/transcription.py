@@ -6,7 +6,9 @@ Holds ``TranscriptionForm``, ``TranscriptionWord``, ``TranscriptionSegment``,
 and two Omnia extensions that serve a transcription (1.3): ``TranscriptScore`` and
 ``TranscriptScores`` (``POST /v1/audio/score``), ``SoundAlikes`` (``GET /v1/audio/neighbours``);
 and a live transcription's messages (1.5, D50): ``StreamStart`` and ``StreamEvent`` (with
-``StreamEventType``), ``WebSocket /v1/audio/stream``.
+``StreamEventType``), ``WebSocket /v1/audio/stream``; and a voice-activity stream's (1.7, D52):
+``ActivityStart`` and ``ActivityEvent`` (with ``ActivityEventType``), ``WebSocket
+/v1/audio/activity``.
 
 ``POST /v1/audio/score`` (capability ``score``: a Whisper model, or a phoneme model, 1.4) takes
 the same form's ``file``, ``model`` and ``language`` with one ``candidates`` field per candidate
@@ -35,6 +37,12 @@ after the speaker stops (a pause of ``endpoint_ms`` after words), and after ``fi
 ``final_model``), then it closes. A refusal is one ``error`` event (its ``error`` the body every
 route answers with), then the close; a language the model cannot stream is
 ``language_unsupported``.
+
+``WebSocket /v1/audio/activity`` (a model of kind ``vad``, 1.7, D52) says where a live recording
+is speech: the same socket, its first frame an :class:`ActivityStart`, its audio the same. The
+server answers one ``ready``, then an ``activity`` for the audio it has judged: the next windows'
+speech probabilities, in order and without a gap. ``{"type": "cancel"}``, or closing the socket,
+ends it.
 """
 
 from __future__ import annotations
@@ -215,5 +223,42 @@ class StreamEvent:
     #: ``final``: the model that decoded it (the streaming model's own id for a full-context
     #: pass).
     final_model: str = ""
+    #: ``error``: the error body's ``error`` object (``message``, ``code``, ...).
+    error: Optional[dict] = None
+
+
+class ActivityEventType:
+    """What an :class:`ActivityEvent` says (its ``type``)."""
+
+    READY = "ready"
+    ACTIVITY = "activity"
+    ERROR = "error"
+
+
+@dataclasses.dataclass(frozen=True)
+class ActivityStart:
+    """A voice-activity stream's first text frame: what listens, and to what."""
+
+    #: A model of kind ``vad`` ("": the first installed one).
+    model: str = ""
+    #: The binary frames' rate, in Hz; resampled to the model's own.
+    sample_rate: int = 16000
+    type: str = "start"
+
+
+@dataclasses.dataclass(frozen=True)
+class ActivityEvent:
+    """One server text frame of a voice-activity stream."""
+
+    #: An :class:`ActivityEventType` value.
+    type: str
+    model: str = ""
+    #: ``ready``: the audio one probability covers, in milliseconds. Window ``n`` is the audio
+    #: from ``n * window_ms`` after the first sample sent.
+    window_ms: float = 0.0
+    #: ``activity``: the first window's number, counted from 0 at the first sample sent.
+    first: int = 0
+    #: ``activity``: how likely each window is speech (0 to 1).
+    probabilities: tuple[float, ...] = ()
     #: ``error``: the error body's ``error`` object (``message``, ``code``, ...).
     error: Optional[dict] = None

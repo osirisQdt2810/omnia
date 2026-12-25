@@ -38,7 +38,7 @@ class _Listener:
         self.on_event: Optional[Callable[[TurnEvent], None]] = None
         self.on_error: Optional[Callable[[Exception], None]] = None
         self.on_audio: Optional[Callable[[bytes, PcmFormat], None]] = None
-        self.heard_ms = 100
+        self.received_ms = 100
         self.stops = 0
 
     def start(

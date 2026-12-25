@@ -47,6 +47,7 @@ _KIND_WORDS: dict[str, Text] = {
     "tts": Text("Sound", "Âm thanh"),
     "embeddings": Text("Sentence embedding", "Nhúng câu (sentence embedding)"),
     "ocr": Text("Text in pictures", "Chữ trong ảnh"),
+    "vad": Text("Voice activity", "Nhận biết giọng nói"),
 }
 #: The card field each kind's model (and its mode) is kept in.
 _CARD_FIELDS = {
@@ -56,6 +57,7 @@ _CARD_FIELDS = {
     "tts": ("tts_model", "tts_mode"),
     "embeddings": ("embedding_model", "embedding_mode"),
     "ocr": ("ocr_model", "ocr_mode"),
+    "vad": ("vad_model", "vad_mode"),
 }
 _CARD = Text("🔑 Keys · {endpoint} · {kind}", "🔑 Key · {endpoint} · {kind}")
 _DEFAULT = Text("Omnia’s default · {kind}", "Mặc định của Omnia · {kind}")

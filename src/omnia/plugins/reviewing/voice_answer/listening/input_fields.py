@@ -17,9 +17,9 @@ them in that order while their words live beside the listening they configure.
   any other stored value (an earlier ``off``) reads as it. This computer's too, like the
   microphone. Its muted line (:class:`HeadsetLine`) says whether the
   two are one headset now, read each time the form is drawn.
-* **Noise handling**: how a voice is told from noise (``[ Standard | Robust | Neural ]``,
+* **Noise handling**: how a voice is told from noise (tabs ``[ Standard | Robust | AI ]``,
   :data:`~omnia.core.intelligence.speech.listening.NOISE_MODES`), with the rows of its tab below
-  it: Robust's Voice strictness; Neural's voice-activity model and Speech threshold. Synced like
+  it: Robust's Voice strictness; the AI's voice-activity model and Speech threshold. Synced like
   any setting. The mode, the strictness and the threshold may differ per note type and per card
   (a quiet vocabulary deck, a noisy commute deck); the voice-activity model is one choice for
   every note type, as a model is (ADR-090). A value an earlier build kept per machine is moved
@@ -209,7 +209,29 @@ NOISE_HANDLING = Field(
     title=Text("How noise is handled", "Cách xử lý tiếng ồn"),
     choices=NOISE_MODES,
     choice_labels={mode: ACTIVITIES[mode].label for mode in NOISE_MODES},
-    choice_unavailable=ACTIVITIES.unavailable,
+    # Tabs, with a line saying what the picked one does.
+    segmented=True,
+    choice_help={
+        STANDARD: Text(
+            "By loudness alone, set by Sensitivity.",
+            "Chỉ dựa vào độ to, chỉnh bằng Độ nhạy.",
+        ),
+        ROBUST: Text(
+            "Also checks that the sound is voice-like and changing, so a fan or a hiss does "
+            "not count.",
+            "Kiểm tra thêm âm thanh có giống giọng nói và có thay đổi không, nên tiếng quạt hay "
+            "tiếng rè không được tính.",
+        ),
+        NEURAL: Text(
+            "A small AI model tells speech from any other sound: a breath, a chair, chewing. "
+            "Needs omnia-infer running with the model Silero VAD (2 MB), best on this "
+            "computer: a server elsewhere adds delay. Without it, Omnia listens as Robust.",
+            "Một model AI nhỏ phân biệt lời nói với mọi âm thanh khác: hơi thở, tiếng ghế, "
+            "tiếng nhai. Cần omnia-infer đang chạy và có model Silero VAD (2 MB), tốt nhất là "
+            "trên máy tính này: server ở nơi khác làm tăng độ trễ. Khi không có, Omnia nghe "
+            "như Chống ồn.",
+        ),
+    },
     section=LISTENING,
     description=Help(
         what=Text(
@@ -240,10 +262,10 @@ NOISE_HANDLING = Field(
                 "không, nên một tiếng ồn đều đều không giữ cho việc nghe mãi mở.",
             ),
             Text(
-                "Neural: a voice-activity model on your endpoint decides (greyed "
-                "until omnia-infer offers one).",
-                "Mô hình AI: một model nhận biết giọng nói trên endpoint của bạn "
-                "quyết định (bị làm mờ cho tới khi omnia-infer có model đó).",
+                "AI: a model that knows what speech sounds like decides. If it cannot be "
+                "asked, that listen goes on as Robust, and your answer's panel says why.",
+                "AI: một model biết lời nói nghe như thế nào sẽ quyết định. Nếu không hỏi được "
+                "nó, lượt nghe đó tiếp tục như Chống ồn, và khung câu trả lời cho biết lý do.",
             ),
         ),
     ),
@@ -288,14 +310,16 @@ VAD_MODEL = Field(
     model_kind="vad",
     provider_key="vad_provider",
     mode_key="vad_mode",
+    offers_default=True,
+    action_label=Text("Download a model…", "Tải model…"),
     section=LISTENING,
     requires=_NEURAL,
     description=Help(
         what=Text(
-            "The model that tells speech from noise, with Neural: one of your "
-            "endpoints and one of its voice-activity models.",
-            "Model phân biệt giọng nói với tiếng ồn, khi dùng Mô hình AI: một "
-            "endpoint của bạn và một model nhận biết giọng nói của nó.",
+            "The model that tells speech from noise, with AI: one of your endpoints and "
+            "one of its voice-activity models, for every note type.",
+            "Model phân biệt giọng nói với tiếng ồn, khi dùng AI: một endpoint của bạn và "
+            "một model nhận biết giọng nói của nó, cho mọi note type.",
         ),
         why=Text(
             "A trained model tells a voice from noise better than loudness can.",
@@ -306,9 +330,25 @@ VAD_MODEL = Field(
             "omnia-infer on this computer, then its voice-activity model.",
             "omnia-infer trên máy tính này, rồi model nhận biết giọng nói của nó.",
         ),
-        details=Text(
-            "Picked like the speech model.",
-            "Chọn giống như model giọng nói.",
+        details=(
+            Text(
+                "Omnia's default: the one on your endpoint's card, the omnia-infer on this "
+                "computer first.",
+                "Mặc định của Omnia: model trên thẻ endpoint của bạn, ưu tiên omnia-infer "
+                "trên máy tính này.",
+            ),
+            Text(
+                "Download a model…: opens AI settings → 🔑 Keys; on your omnia-infer's card, "
+                "open Voice-activity model and download Silero VAD.",
+                "Tải model…: mở Cài đặt AI → 🔑 Key; trên thẻ omnia-infer của bạn, mở Model "
+                "nhận biết giọng nói rồi tải Silero VAD.",
+            ),
+        ),
+        watch_out=Text(
+            "On a server elsewhere, every sound travels there and back before it counts: "
+            "the start and the end of your answer are noticed later.",
+            "Với server ở nơi khác, mỗi âm thanh phải đi và về trước khi được tính: Omnia nhận "
+            "ra lúc bạn bắt đầu và ngừng nói chậm hơn.",
         ),
     ),
 )

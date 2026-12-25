@@ -5,12 +5,12 @@ from __future__ import annotations
 from omnia.core.intelligence.speech.listening.activity import (
     EnergyGate,
     ModelGate,
-    VadClient,
 )
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
     MEDIUM,
+    NEURAL,
     ROBUST,
     ZERO_GAP_MS,
     Endpointing,
@@ -34,6 +34,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     TurnDetector,
     TurnEvent,
 )
+from tests.core.intelligence.speech.listening.activity.neural.fakes import FakeDetector
 from tests.core.intelligence.speech.listening.synthetic import (
     MONO_16K,
     STEREO_48K_FLOAT,
@@ -472,31 +473,57 @@ class TestAFarVoiceOverAFan:
         assert 2000 <= events[0].at_ms <= 2200
 
 
-def _always_speech() -> ModelGate:
-    """A Neural activity whose model always hears speech, for a build with none served."""
-
-    def transport(_endpoint, _model, _mode, windows):
-        return [0.9] * len(windows)
-
-    client = VadClient("custom:box", "silero-vad", transport=transport)
-    return ModelGate(EnergyGate.build(Endpointing()), client, threshold=0.5)
-
-
-def _run_with_activity(audio: bytes, activity) -> list[TurnEvent]:
-    """The events real PCM gives a detector built around a given activity directly, bypassing
-    :data:`~...activity.ACTIVITIES` (Neural is unavailable in a build with no model served).
-    """
-    detector = TurnDetector(Endpointing(), activity=activity)
-    reader = FrameReader(
-        MONO_16K, spectrum=activity.needs_spectrum, samples=activity.needs_samples
+def _run_with_model(audio: bytes, says=lambda _n: 0.9, behind: int = 3):
+    """The events real PCM gives the AI mode while its model says ``says(window)``."""
+    noise_handling = NoiseHandling(
+        mode=NEURAL, detector=FakeDetector(says, behind=behind)
     )
-    events = []
-    for at in range(0, len(audio), 4000):
-        for frame in reader.feed(audio[at : at + 4000]):
-            event = detector.feed_frame(frame)
-            if event is not None:
-                events.append(event)
-    return events
+    detector = TurnDetector(Endpointing(noise=noise_handling))
+    assert isinstance(detector.activity, ModelGate)
+    reader = FrameReader(MONO_16K, spectrum=True, samples=True)
+    return [
+        event
+        for at in range(0, len(audio), 4000)
+        for frame in reader.feed(audio[at : at + 4000])
+        for event in detector.hear(frame)
+    ]
+
+
+class TestTheModelsWord:
+    """The AI mode (ADR-149): the model decides, its late answers laid over the audio."""
+
+    ROOM_THEN_LOUD = noise(500, ROOM) + noise(1000, VOICE) + noise(8000, ROOM)
+
+    def test_the_start_is_where_the_sound_began_however_late_the_answer(self):
+        word = noise(500, ROOM) + voice(300, VOICE) + noise(2000, ROOM)
+
+        for behind in (1, 10):
+            events = _run_with_model(word, behind=behind)
+            assert events[0].kind == SPEECH_STARTED
+            assert 480 <= events[0].at_ms <= 520
+
+    def test_a_loud_sound_the_model_calls_no_speech_is_no_answer(self):
+        events = _run_with_model(self.ROOM_THEN_LOUD, says=lambda _n: 0.05)
+
+        # Not rescued as loud either: the model heard it, and it was not speech.
+        assert [event.kind for event in events] == [NO_SPEECH]
+
+    def test_a_word_while_the_room_is_measured_starts_the_turn_at_its_first_sound(self):
+        word = voice(400, VOICE) + noise(3000, ROOM)
+
+        events = _run_with_model(word, says=lambda n: 0.9 if n < 13 else 0.02)
+
+        assert [event.kind for event in events] == [SPEECH_STARTED, TURN_ENDED]
+        assert events[0].at_ms <= 20
+
+    def test_a_blip_as_the_microphone_opens_is_not_and_the_room_is_still_measured(self):
+        audio = voice(120, VOICE) + noise(1000, ROOM) + voice(600, VOICE)
+        audio += noise(2000, ROOM)
+
+        events = _run_with_model(audio, says=lambda n: 0.9 if n < 4 or n > 33 else 0.02)
+
+        assert events[0].kind == SPEECH_STARTED
+        assert 1100 <= events[0].at_ms <= 1140
 
 
 class TestShortWordOnset:
@@ -515,8 +542,8 @@ class TestShortWordOnset:
 
         assert events[0].kind == SPEECH_STARTED
 
-    def test_the_word_starts_under_neural(self):
-        events = _run_with_activity(self.WORD, _always_speech())
+    def test_the_word_starts_under_ai(self):
+        events = _run_with_model(self.WORD)
 
         assert events[0].kind == SPEECH_STARTED
 

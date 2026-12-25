@@ -42,9 +42,10 @@ class TestCreate:
     def test_an_unknown_mode_listens_as_standard(self):
         assert isinstance(_create("quantum"), EnergyGate)
 
-    def test_neural_is_unavailable_and_listens_as_standard(self):
-        assert set(ACTIVITIES.unavailable()) == {NEURAL}
-        assert isinstance(_create(NEURAL), EnergyGate)
+    def test_ai_is_built_with_or_without_a_model(self):
+        activity = _create(NEURAL)
+
+        assert isinstance(activity, ModelGate) and activity.fell_back
 
 
 class TestRegister:
