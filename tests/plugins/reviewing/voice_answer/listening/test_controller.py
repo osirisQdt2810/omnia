@@ -44,6 +44,7 @@ def _build(
     llm=None,
     embedding_model="",
     section=None,
+    listen_note=str,
 ):
     settings = settings or VoiceAnswerSettings()
     bridge = bridge or FakeBridge()
@@ -63,6 +64,7 @@ def _build(
         ),
         on_change=lambda: changes.append(1),
         scoped=scoped(section) if section is not None else None,
+        listen_note=listen_note,
     )
     return controller, bridge, recorder, stt, changes
 
@@ -439,6 +441,17 @@ class TestSlowTiers:
             "The meaning check is unavailable: Speech recognition isn't installed"
         ]
         assert result.report.summary() == "1/2 key phrases (50%)"
+
+    def test_how_the_take_was_listened_to_is_a_line_of_its_panel(self):
+        controller, bridge, *_ = _build(
+            listen_note=lambda: "Heard as Robust: it is off."
+        )
+
+        _speak(controller)
+
+        assert controller.result_for(bridge.card).notes == [
+            "Heard as Robust: it is off."
+        ]
 
 
 class TestFailures:

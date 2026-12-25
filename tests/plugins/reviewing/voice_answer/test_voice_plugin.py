@@ -32,6 +32,7 @@ from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.matching.score.options import ScoreOptions
+from omnia.plugins.reviewing.voice_answer.reviewer.listening_model import ListeningModel
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     CARD_1,
     FakeBridge,
@@ -1709,6 +1710,18 @@ class TestAMicrophoneThatSendsNoSound:
         plugin.field_action("language", "en", "settings")
 
         assert opened == [("USB Mic", "settings"), "open"]
+
+    def test_the_ai_modes_button_opens_the_model_downloads(self, env, monkeypatch):
+        opened: list = []
+        monkeypatch.setattr(
+            ListeningModel,
+            "open_downloads",
+            staticmethod(lambda *args: opened.append(args)),
+        )
+
+        env.enable().field_action("vad_model", None, "settings", "repo")
+
+        assert opened == [("repo", "settings")]
 
 
 class TestTheBluetoothHeadsetWiring:

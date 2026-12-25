@@ -157,6 +157,7 @@ from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.check_ops import CheckOps
 from omnia.plugins.reviewing.voice_answer.reviewer.headset import HeadsetSession
+from omnia.plugins.reviewing.voice_answer.reviewer.listening_model import ListeningModel
 from omnia.plugins.reviewing.voice_answer.reviewer.microphone import MicrophoneChoice
 from omnia.plugins.reviewing.voice_answer.reviewer.reading import ReadingRest
 from omnia.plugins.reviewing.voice_answer.reviewer.typed_ops import TypedOps
@@ -489,8 +490,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             remember_options=lambda o: ctx.config.update_section(
                 self.id, StoredCheckOptions.values(o)
             ),
-            open_keys=lambda: self._open_keys(ctx),
-            open_guide=self._open_models_guide,
+            open_keys=lambda: self._bridge.open_ai_settings(ctx.config, "keys"),
+            open_guide=lambda: self._bridge.open_guide(self.guide, WHICH_MODELS_ANCHOR),
             on_panel=rest.check_panel,
             # The card's own settings (its level, hints, speech and Scoring models).
             cards=lambda: self._controller.card if self._controller else None,
@@ -501,6 +502,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         listener = TurnListener(
             LiveMicInput(device=lambda: self._microphone.name, on_close=closed),
             post=self._bridge.run_on_main,
+            speech=(listening_model := ListeningModel(lambda: ctx.providers)),
         )
         # Hidden (``show_button`` off), the card's hidden button only carries the take's state.
         button = (
@@ -535,6 +537,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             scoped=self._scoped,
             accepted=ctx.answers.accepted,
             hint_aids=hint_aids,
+            listen_note=listening_model.take_note,
             resting=rest.held,
         )
         # The verdict's clips: said as the answer shows, between tries of saying it again, and
@@ -890,35 +893,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._controller.take_over()
         return {"ok": True}
 
-    def _open_keys(self, ctx: PluginContext) -> None:
-        """AI settings on 🔑 Keys, where a sounds model is downloaded. Deferred by a 0 ms
-        timer: a webview dialog opened from inside a bridge callback never composites.
-        """
-        from omnia.gui.intelligence.settings.dialog import open_ai_settings
-
-        self._bridge.single_shot(
-            0,
-            lambda: open_ai_settings(ctx.config, anki_compat.main_window(), tab="keys"),
-        )
-
-    def _open_models_guide(self) -> None:
-        """The guide's list of the models that read a prompt and score, in a guide window.
-        Deferred by a 0 ms timer, as :meth:`_open_keys` is."""
-        from omnia.gui.shell.guides.dialog import open_guide_link
-
-        def show() -> None:
-            open_guide_link(
-                f"{self.guide}/README.md",
-                f"README.md#{WHICH_MODELS_ANCHOR}",
-                anki_compat.main_window(),
-            )
-
-        self._bridge.single_shot(0, show)
-
-    def field_action(self, key: str, value: Any, parent: Any = None) -> None:
-        """The button under Microphone: its level check, on the microphone on screen."""
+    def field_action(
+        self, key: str, value: Any, parent: Any = None, repo: Any = None
+    ) -> None:
+        """Microphone's level check, or the voice-activity model's download."""
         if key == "microphone":
             self._microphone.check_level(value, parent)
+        elif key == "vad_model":
+            ListeningModel.open_downloads(repo, parent)
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:

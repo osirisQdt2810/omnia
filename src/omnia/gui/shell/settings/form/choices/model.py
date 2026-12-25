@@ -23,6 +23,7 @@ from omnia.core.intelligence.providers.presets import AI_KINDS, AUTO_VOICES, AIC
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config import ConfigRepository
+    from omnia.core.intelligence.providers.hub import ProviderConfigs
 
 logger = get_logger()
 
@@ -37,7 +38,7 @@ class ModelChoices:
     Attributes:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``,
-            ``embeddings``) as ``{provider, model}``, said beside the "Omnia's default" choice.
+            ``embeddings``, ``vad``) as ``{provider, model}``, said beside the "Omnia's default" choice.
         served: Each endpoint's model per kind (its card's), listed under it.
         offer: Which shipped providers can be used here (``ProviderOffer``); None offers all.
     """
@@ -65,6 +66,7 @@ class ModelChoices:
         Never raises: a form that cannot list them still opens, its model fields offering the
         shipped providers, and Save still works.
         """
+        from omnia.core.intelligence.providers.hub import ProviderConfigs
         from omnia.core.intelligence.providers.hub.auto_voice import AutoVoiceMap
         from omnia.core.intelligence.providers.hub.views import endpoint_kinds_reader
         from omnia.core.intelligence.providers.hub.views.accounts import default_models
@@ -80,12 +82,15 @@ class ModelChoices:
             logger.exception("settings: could not read the providers for model fields")
             return cls()
         defaults = {kind: found.get(key, {}) for kind, key in _DEFAULT_KEYS.items()}
-        defaults["embeddings"] = _embeddings_default(repo)
+        defaults["embeddings"] = _configured_default(
+            repo, ProviderConfigs.embeddings_default
+        )
+        defaults["vad"] = _configured_default(repo, ProviderConfigs.vad_default)
         endpoints = tuple(llm.custom_providers())
         served = {
             (endpoint, kind): tuple(llm.endpoint_models(endpoint, kind))
             for endpoint in endpoints
-            for kind in AI_KINDS
+            for kind in (*AI_KINDS, "vad")
         }
         return cls(
             endpoints=endpoints,
@@ -179,16 +184,19 @@ class ModelChoices:
         return provider in _registry(kind) or provider in self.endpoints
 
 
-def _embeddings_default(repo: Any) -> dict[str, str]:
-    """Omnia's default sentence-embedding model as ``{provider, model, mode?}``; blank when it
-    cannot be read, which costs the words beside "Omnia's default", never the form."""
+def _configured_default(
+    repo: Any, default: Callable[[ProviderConfigs], AIChoice]
+) -> dict[str, str]:
+    """A default only the configured endpoints can give (sentence embedding, voice activity) as
+    ``{provider, model, mode?}``; blank when it cannot be read, which costs the words beside
+    "Omnia's default", never the form."""
     from omnia.core.intelligence.providers.hub import ProviderConfigs
 
     try:
-        return ProviderConfigs(repo).embeddings_default().to_raw()
+        return default(ProviderConfigs(repo)).to_raw()
     # Boundary: the form still opens, its other model fields as they are.
     except Exception:
-        logger.exception("settings: could not read the sentence-embedding default")
+        logger.exception("settings: could not read a default model")
         return {}
 
 

@@ -19,7 +19,7 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
 
 2. **Read the catalog.** Once it runs, **Models** lists every model this computer can run,
    one kind at a time: pick a tab, **Text**, **Image**, **Speech**, **Voices**,
-   **Sentence embedding** or **Text in pictures** (only kinds this computer can run have a tab). It opens on **Text**.
+   **Sentence embedding**, **Text in pictures** or **Voice activity** (only kinds this computer can run have a tab). It opens on **Text**.
    - The first lines say what this computer is (its cores, memory and GPU) and the disk used by
      runtimes and model [weights](../glossary/README.md#weights).
    - Each model shows its size, its licence and language, a badge per mode (**CPU ✓**, **GPU ✓**,
@@ -48,7 +48,7 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
    - The card then says **This is this computer's omnia-infer**.
    - Adding endpoints is the same for any server: see [Self-hosted models](../local-server/README.md).
 5. **Download its models.** On that card, each model row (**Text model**, **Image model**,
-   **Speech model**, **Sound model**, **Sentence embedding model**, **Text-in-pictures model**) is a model
+   **Speech model**, **Sound model**, **Sentence embedding model**, **Text-in-pictures model**, **Voice-activity model**) is a model
    list with    **CPU | GPU** beside it. Open a list: it holds every model the endpoint can run in that mode,
    a model's sizes together under its family's name, smallest first. Each has ONE button.
    - An installed model says **Installed · 2.5 GB** (and **Loaded now** while it is in memory),
@@ -95,6 +95,16 @@ it yet: you install it and try it here.
 |---|---|---|
 | A Mac | macOS's own text recognition. You still install the model once; its files are the fallback | English, Vietnamese |
 | Windows or Linux | The model itself, on the CPU | English |
+
+### Tell speech from noise
+
+**Silero VAD** (2 MB, on the CPU) knows speech from any other sound. Voice Answer listens with it when
+**How noise is handled** is on **AI**.
+
+1. **Download it.** On the card in **🔑 Keys**, open **Voice-activity model**, press **⬇ Download** on
+   **Silero VAD**, pick it and **Save**. It needs omnia-infer 1.7 or newer.
+2. **Turn it on** in Voice Answer: see
+   [Tell speech from noise with AI](../voice-answer/README.md#tell-speech-from-noise-with-ai).
 
 ### Run a model on the GPU
 

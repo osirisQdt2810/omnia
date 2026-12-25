@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger("ai_settings")
+#: The kinds a card has a model row for.
+_LISTED = ("text", "image", "stt", "tts", "embeddings", "ocr", "vad")
 
 #: The longest idle timeout omnia-infer takes (a day), in minutes.
 _MAX_IDLE_MINUTES = 1440
@@ -389,7 +391,7 @@ class EndpointController:
         else:
             payload = {
                 kind: EndpointModelLister.of_kind(kind, models or [])
-                for kind in ("text", "image", "stt", "tts", "embeddings", "ocr")
+                for kind in _LISTED
             }
             if base_url:
                 payload["base_url"] = base_url

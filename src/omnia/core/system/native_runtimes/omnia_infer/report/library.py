@@ -56,6 +56,7 @@ GROUPS: tuple[tuple[str, Text], ...] = (
     ("tts", Text("Voices", "Giọng đọc")),
     ("embeddings", Text("Sentence embedding", "Nhúng câu (sentence embedding)")),
     ("ocr", Text("Text in pictures", "Chữ trong ảnh")),
+    ("vad", Text("Voice activity", "Nhận biết giọng nói")),
 )
 
 #: What the page says above the list, per page state.
@@ -94,6 +95,14 @@ _PICTURES_MAC = Text(
 _PICTURES_ELSEWHERE = Text(
     "On this computer the model below does the reading, on the CPU, in English only.",
     "Trên máy tính này, model bên dưới sẽ đọc, chạy trên CPU, chỉ tiếng Anh.",
+)
+
+#: What the voice-activity models are for: a line above that tab's models.
+_ACTIVITY = Text(
+    "Tells speech from any other sound while you talk. Voice Answer uses it when How noise is "
+    "handled is on AI.",
+    "Phân biệt lời nói với mọi âm thanh khác trong lúc bạn nói. Voice Answer dùng nó khi Cách "
+    "xử lý tiếng ồn đặt ở AI.",
 )
 
 #: The install card's three reasons, and what it costs.
@@ -226,7 +235,10 @@ class ModelLibraryView:
         ]
 
     def _note(self, kind: str) -> str:
-        """A line above a kind's models ("" for none): who reads the text in pictures here."""
+        """A line above a kind's models ("" for none): who reads the text in pictures here, what
+        a voice-activity model is for."""
+        if kind == "vad":
+            return tr(_ACTIVITY)
         if kind != "ocr" or self.machine is None:
             return ""
         mac = self.machine.os == "macos"

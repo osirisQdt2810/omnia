@@ -370,22 +370,61 @@ class ProviderConfigs:
         )
 
     def ocr_config(self) -> dict[str, Any]:
-        """The endpoint that reads text in pictures as an ``infer`` config, or ``{}`` for none.
+        """The endpoint that reads text in pictures as an ``infer`` config, or ``{}`` for none
+        (its Text-in-pictures row in 🔑 Keys, ADR-148)."""
+        chosen = [c for _, c in self._endpoints_of("ocr") if c.get("model")]
+        return chosen[0] if chosen else {}
 
-        This computer's omnia-infer when its card names a model of the kind, else the first
-        endpoint whose card does (its Text-in-pictures row in 🔑 Keys, ADR-148).
+    def vad_default(self) -> AIChoice:
+        """The voice-activity model a feature listens with by default (ADR-149): the first
+        endpoint, this computer's omnia-infer before any other, whose card names one (its
+        Voice-activity row in 🔑 Keys); else this computer's omnia-infer with no model named,
+        for its first installed one. The blank choice when there is neither."""
+        found = self._endpoints_of("vad")
+        for name, config in found:
+            if config.get("model"):
+                return AIChoice(name, str(config["model"]), str(config.get("mode", "")))
+        here = [name for name, config in found if self._served_here(config)]
+        return AIChoice(here[0]) if here else AIChoice()
+
+    def vad_config(self, choice: Optional[AIChoice] = None) -> dict[str, Any]:
+        """A voice-activity ``choice`` (blank: :meth:`vad_default`) as an ``infer`` config, or
+        ``{}`` with no endpoint to ask. ``served_here`` says whether it is this computer's.
         """
+        if choice is None or not choice.provider:
+            choice = self.vad_default()
+        if not choice.provider:
+            return {}
+        config = self._endpoint_config(
+            choice.provider,
+            protocol="infer",
+            model_key="vad_model",
+            mode_key="vad_mode",
+        )
+        if choice.model:
+            config.update(model=choice.model, mode=choice.mode)
+        config["served_here"] = self._served_here(config)
+        return config
+
+    def _endpoints_of(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
+        """Every endpoint as ``(id, infer config)`` with its card's model of ``kind`` (``ocr``,
+        ``vad``), this computer's omnia-infer first."""
         settings = self.llm_settings
         if settings is None:
-            return {}
-        configs = [
-            self._endpoint_config(
-                name, protocol="infer", model_key="ocr_model", mode_key="ocr_mode"
+            return []
+        found = [
+            (
+                name,
+                self._endpoint_config(
+                    name,
+                    protocol="infer",
+                    model_key=f"{kind}_model",
+                    mode_key=f"{kind}_mode",
+                ),
             )
             for name in settings.custom_providers()
         ]
-        chosen = [config for config in configs if config.get("model")]
-        return min(chosen, key=lambda config: not self._served_here(config), default={})
+        return sorted(found, key=lambda item: not self._served_here(item[1]))
 
     @staticmethod
     def _served_here(config: dict[str, Any]) -> bool:

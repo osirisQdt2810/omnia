@@ -155,6 +155,7 @@ class TestTheKeysCardOp:
                 "tts": [],
                 "embeddings": [],
                 "ocr": [],
+                "vad": [],
             },
         )
 
@@ -180,6 +181,7 @@ class TestTheKeysCardOp:
             "tts": ["tts-1"],
             "embeddings": [],
             "ocr": [],
+            "vad": [],
         }
 
     def test_what_is_typed_is_used_before_it_is_saved(self, config_dir, monkeypatch):
@@ -273,6 +275,7 @@ class TestTheKeysCardOp:
             "tts": [],
             "embeddings": [],
             "ocr": [],
+            "vad": [],
             "base_url": "https://h/v1",
         }
 

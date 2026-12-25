@@ -953,6 +953,57 @@ class TestThePageReader:
             reader.read(b"x")
 
 
+class TestSpeechDetector:
+    """Which endpoint tells speech from noise (ADR-149): a choice's own, else the card's, this
+    computer's omnia-infer first."""
+
+    @pytest.fixture
+    def here(self, config_repo, monkeypatch):
+        from omnia.core.system.native_runtimes import wakers
+
+        monkeypatch.setitem(wakers.RUNTIME_WAKERS, "omnia_infer", object())
+
+        def add(**card):
+            return _named_endpoint(config_repo, "here", runtime="omnia_infer", **card)
+
+        return add
+
+    def test_the_choice_is_asked_in_its_mode(self, config_repo):
+        box = _named_endpoint(config_repo, "box", vad_model="card-model")
+
+        detector = ProviderHub(config=config_repo).speech_detector(box, "own", "cpu")
+
+        assert detector.model == "own"
+        assert detector._config["mode"] == "cpu"
+        assert detector._config["served_here"] is False
+
+    def test_by_default_this_computers_card_comes_first(self, config_repo, here):
+        _named_endpoint(config_repo, "box", vad_model="far")
+        here(vad_model="near", vad_mode="cpu")
+
+        detector = ProviderHub(config=config_repo).speech_detector()
+
+        assert detector.model == "near" and detector._config["served_here"] is True
+
+    def test_this_computers_first_installed_model_when_no_card_names_one(
+        self, config_repo, here
+    ):
+        _named_endpoint(config_repo, "box")
+        here()
+
+        detector = ProviderHub(config=config_repo).speech_detector()
+
+        assert detector.model == ""
+        assert detector._config["base_url"] == "http://here.example/v1"
+
+    def test_a_server_elsewhere_with_no_model_named_is_not_guessed_at(
+        self, config_repo
+    ):
+        _named_endpoint(config_repo, "box")
+
+        assert ProviderHub(config=config_repo).speech_detector()._config == {}
+
+
 class TestHearingAids:
     """What a listener may ask an endpoint beyond a transcript (omnia-infer 1.3): the Scoring
     model's scores, and sound-alikes from the learner's endpoints, the speech one first.

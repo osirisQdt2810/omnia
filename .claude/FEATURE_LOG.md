@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-25 — Voice Answer: AI tells speech from noise (Silero VAD over omnia-infer)
+
+- **What:** How noise is handled as tabs (Standard, Robust, AI). AI follows each listen with a voice-activity model over omnia-infer 1.7's `WebSocket /v1/audio/activity`; Robust takes over whenever it cannot be asked. The `vad` model kind on an endpoint's card and in Local models.
+- **Why:** a breath, a chair or chewing started an answer: of 60 kept wordless takes Robust starts 48, AI 2.
+- **Files:** `core/intelligence/providers/{stt/voice_activity.py,infer/voice_activity/}`, `core/intelligence/speech/listening/{activity/neural/,turn/detector.py,runtime/turn_listener.py}`, `providers/hub/`, `plugins/reviewing/voice_answer/{listening/input_fields.py,reviewer/listening_model.py}`; ADR-149.
+- **How to verify:** `pytest tests/core/intelligence/speech tests/core/intelligence/providers tests/plugins/reviewing/voice_answer`; then the AI tab, with omnia-infer 1.7 and Silero VAD.
+- **Notes / rollback:** the stored value stays `neural`; new endpoint keys `vad_model`, `vad_mode`. Omnia's omnia-infer pin must become the release that has the route; before that the mode listens as Robust.
+
 ## 2026-12-25 — Text in pictures: omnia-infer's OCR in Omnia
 
 - **What:** the `ocr` model kind on an endpoint's card (Text-in-pictures model: Download, Remove, "Try it on a picture…") and in Local models, and `ProviderHub.page_reader()`, a typed client of `POST /v1/ocr`. No feature uses it yet.

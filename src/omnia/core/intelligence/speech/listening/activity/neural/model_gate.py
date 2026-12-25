@@ -1,42 +1,56 @@
-"""Neural noise handling: a voice-activity model says which sound is speech.
+"""AI noise handling: a voice-activity model says which sound is speech, else Robust does.
 
-:class:`ModelGate` keeps Standard's energy gate (a frame quieter than the Sensitivity allows is
-never voice) and adds the model's verdict: the listen's samples are cut into model windows
-(:class:`~.windowing.VadWindows`), sent :data:`BATCH_WINDOWS` at a time to the chosen model
-(:class:`~.client.VadClient`), and a loud frame is voice while the latest batch's highest
-speech probability reaches the learner's "Speech threshold". Until the first batch answers, and
-for the rest of the listen if the model fails, the energy gate alone decides.
+Each frame's audio goes to the model as it arrives, and the frame waits here until the model has
+judged it (:meth:`ModelGate.judged`), usually two or three frames later; the detector then reads it as if
+it had just come, so nothing said is lost while the model is asked, or while it loads: the frames
+that waited are read at once when it answers.
 
-Unavailable while no model is served (:meth:`~.client.VadClient.unavailable`).
+A frame is voice when the model hears speech in it, at least as sure as the learner's "How sure
+speech must be" (:data:`RELEASE` less to carry speech on, as the model's authors use it: it dips
+between syllables), and it is as loud as the Sensitivity asks, as in every other mode. A word said
+while the room is still being measured counts too: the model needs no room to know speech.
+
+**It never costs a listen.** With no model, one that does not answer within
+:data:`START_PATIENCE_MS` of audio, one that falls :data:`PATIENCE_MS` behind, or a stream that
+breaks, the rest of the listen, the frames that waited first, is judged as Robust, which has
+followed every frame meanwhile; :attr:`ModelGate.fell_back` says why.
 """
 
 from __future__ import annotations
 
+from array import array
+from collections import deque
+from collections.abc import Iterator
 from typing import Optional
 
-from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
-from omnia.core.intelligence.speech.listening.activity.neural.client import VadClient
-from omnia.core.intelligence.speech.listening.activity.neural.windowing import (
-    VadWindows,
+from omnia.core.intelligence.providers.stt.voice_activity import (
+    SpeechDetector,
+    SpeechTrack,
 )
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 from omnia.core.intelligence.speech.listening.activity.registry import (
     register_activity,
 )
+from omnia.core.intelligence.speech.listening.activity.robust import VoiceScore
 from omnia.core.intelligence.speech.listening.activity.standard import EnergyGate
 from omnia.core.intelligence.speech.listening.endpointing import NEURAL, Endpointing
-from omnia.core.intelligence.speech.listening.features import FrameFeatures
-from omnia.core.language.i18n import Text
+from omnia.core.intelligence.speech.listening.features import FRAME_MS, FrameFeatures
+from omnia.core.intelligence.speech.listening.noise.floor import FLOOR_MIN_DB
+from omnia.core.language.i18n import Text, tr
 
-logger = get_logger("speech_input")
+#: Speech shorter than this, in total, is not the start of an answer: Robust's own (ADR-122).
+MIN_SPEECH_MS = VoiceScore.min_speech_ms
+#: How much less sure the model may be for speech to go on than to start.
+RELEASE = 0.15
+#: How much audio may wait for the model's first answer: it may have to be loaded, and this
+#: computer's omnia-infer started (about two seconds). Nothing is lost meanwhile.
+START_PATIENCE_MS = 3000
+#: How far behind the audio the model may fall after that before it is given up.
+PATIENCE_MS = 600
+_FULL = 32767
 
-#: Windows sent per request (about a quarter of a second of audio).
-BATCH_WINDOWS = 8
-#: Neural also asks a voice-activity model, so it can trust a shorter burst than Standard's
-#: loudness-only gate: a short one-syllable word's ~150-250 ms of loud voiced sound still clears
-#: it (ADR-122).
-MIN_SPEECH_MS = 120
+NO_MODEL = Text("no model is set up for it", "chưa có model nào cho việc này")
+TOO_SLOW = Text("the model does not answer in time", "model không trả lời kịp")
 
 
 @register_activity
@@ -45,55 +59,137 @@ class ModelGate(VoiceActivity):
 
     Args:
         gate: The energy gate (the Sensitivity's levels).
-        client: The voice-activity model.
-        threshold: The speech probability that makes a loud frame voice.
+        robust: Judges when the model cannot.
+        detector: The voice-activity model; None: there is none.
+        threshold: How sure the model must be that a frame is speech (0 to 1).
+        frame_ms: How long each frame is.
     """
 
     id = NEURAL
-    label = Text("Neural", "Mô hình AI")
+    label = Text("AI", "AI")
     min_speech_ms = MIN_SPEECH_MS
     needs_samples = True
+    needs_spectrum = VoiceScore.needs_spectrum
+    learns_floor_during_speech = VoiceScore.learns_floor_during_speech
 
-    def __init__(self, gate: EnergyGate, client: VadClient, threshold: float) -> None:
+    def __init__(
+        self,
+        gate: EnergyGate,
+        robust: VoiceScore,
+        detector: Optional[SpeechDetector],
+        threshold: float,
+        frame_ms: int = FRAME_MS,
+    ) -> None:
         self._gate = gate
-        self._client = client
+        self._robust = robust
+        self._detector = detector
         self._threshold = threshold
-        self._windows = VadWindows()
-        self._batch: list[bytes] = []
-        self._speech: Optional[bool] = None
-        self._failed = False
+        self._frame_ms = frame_ms
+        self._track: Optional[SpeechTrack] = None
+        self._waiting: deque[FrameFeatures] = deque()
+        #: Frames handed to the detector so far: where the next one stands in the audio.
+        self._read = 0
+        #: The model's word on the frame being read; None: Robust's word counts.
+        self._speech: Optional[float] = None
+        self._fell_back = tr(NO_MODEL) if detector is None else ""
 
     @classmethod
     def build(cls, endpointing: Endpointing) -> ModelGate:
         noise = endpointing.noise
-        client = VadClient(noise.vad_provider, noise.vad_model, noise.vad_mode)
-        return cls(EnergyGate.build(endpointing), client, noise.speech_threshold)
+        return cls(
+            EnergyGate.build(endpointing),
+            VoiceScore.build(endpointing),
+            noise.detector,
+            noise.speech_threshold,
+        )
 
-    @classmethod
-    def unavailable(cls) -> str:
-        return VadClient.unavailable()
+    @property
+    def fell_back(self) -> str:
+        return self._fell_back
+
+    @property
+    def trusts_loudness(self) -> bool:
+        return bool(self._fell_back)
 
     def start_db(self, floor_db: float) -> float:
         return self._gate.start_db(floor_db)
 
-    def voiced(self, frame: FrameFeatures, floor_db: float, *, holding: bool) -> bool:
-        self._listen(frame)
-        if not self._gate.voiced(frame, floor_db, holding=holding):
-            return False
-        return self._speech is not False
+    def judged(self, frame: FrameFeatures) -> Iterator[FrameFeatures]:
+        self._waiting.append(frame)
+        if not self._fell_back:
+            self._send(frame)
+        while self._waiting:
+            if self._fell_back:
+                self._speech = None
+            elif (speech := self._verdict()) is not None:
+                self._speech = speech
+            elif self._gives_up():
+                continue
+            else:
+                return
+            self._read += 1
+            yield self._waiting.popleft()
 
-    def _listen(self, frame: FrameFeatures) -> None:
-        """Send the frame's samples on once a batch of windows is complete."""
-        if self._failed or not frame.samples:
+    def voiced(self, frame: FrameFeatures, floor_db: float, *, holding: bool) -> bool:
+        # Robust follows every frame, so it can take over at any one.
+        robust = self._robust.voiced(frame, floor_db, holding=holding)
+        if self._speech is None:
+            return robust
+        limit = self._threshold - (RELEASE if holding else 0.0)
+        return self._speech >= limit and self._gate.voiced(
+            frame, floor_db, holding=holding
+        )
+
+    def knows_speech(self, frame: FrameFeatures) -> bool:
+        # The room is not measured yet: as loud as the Sensitivity asks in a silent one.
+        return (
+            self._speech is not None
+            and self._speech >= self._threshold
+            and frame.level_db >= self._gate.start_db(FLOOR_MIN_DB)
+        )
+
+    def room(self, frame: FrameFeatures) -> None:
+        self._robust.room(frame)
+
+    def close(self) -> None:
+        if self._track is not None:
+            self._track.close()
+
+    # --- the model -------------------------------------------------------------------------
+    def _send(self, frame: FrameFeatures) -> None:
+        if not frame.samples or self._detector is None:
             return
-        self._batch.extend(self._windows.feed(frame.samples, frame.sample_rate))
-        if len(self._batch) < BATCH_WINDOWS:
-            return
-        batch, self._batch = self._batch, []
-        try:
-            heard = self._client.probabilities(batch)
-        except ProviderError as exc:
-            logger.warning("speech_input: the voice-activity model failed: %s", exc)
-            self._failed, self._speech = True, None
-            return
-        self._speech = bool(heard) and max(heard) >= self._threshold
+        if self._track is None:
+            self._track = self._detector.listen(frame.sample_rate)
+        self._track.feed(
+            array(
+                "h",
+                (int(max(-1.0, min(1.0, value)) * _FULL) for value in frame.samples),
+            ).tobytes()
+        )
+
+    def _verdict(self) -> Optional[float]:
+        """How likely the next waiting frame is speech, the most of the windows it touches;
+        None while one of them is not judged."""
+        track = self._track
+        if track is None or not (window := track.window_ms):
+            return None
+        starts = self._read * self._frame_ms
+        first = int(starts // window)
+        last = int((starts + self._frame_ms - 1) // window)
+        heard = track.probabilities
+        return max(heard[first : last + 1]) if last < len(heard) else None
+
+    def _gives_up(self) -> bool:
+        """Whether the model is given up now: it failed, or too much audio waits for it."""
+        track = self._track
+        if track is not None and track.failure:
+            self._fell_back = track.failure
+            return True
+        started = track is not None and bool(track.probabilities)
+        patience = PATIENCE_MS if started else START_PATIENCE_MS
+        if len(self._waiting) * self._frame_ms <= patience:
+            return False
+        self._fell_back = tr(TOO_SLOW)
+        self.close()
+        return True

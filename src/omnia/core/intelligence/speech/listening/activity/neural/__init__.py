@@ -1,34 +1,20 @@
-"""Neural noise handling: a voice-activity model on the learner's endpoint (pure until it sends).
+"""AI noise handling: a voice-activity model on the learner's omnia-infer (ADR-149).
 
-:class:`ModelGate` asks a voice-activity model (:class:`VadClient`) whether the loud frames are
-speech, in model windows (:class:`VadWindows`). Unavailable while omnia-infer serves no such
-model: the setting greys Neural with the reason, and a listen asking for it listens as Standard.
+:class:`ModelGate` asks a voice-activity model whether each frame is speech, and judges as Robust
+whenever the model cannot be asked. The model itself is a
+:class:`~omnia.core.intelligence.providers.stt.voice_activity.SpeechDetector`, handed over by the
+listen's :class:`~.speech_source.SpeechSource`, so nothing here knows of servers.
 
 Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.activity.neural.client import (
-    NOT_SERVED,
-    VadClient,
-)
 from omnia.core.intelligence.speech.listening.activity.neural.model_gate import (
-    BATCH_WINDOWS,
     ModelGate,
 )
-from omnia.core.intelligence.speech.listening.activity.neural.windowing import (
-    MODEL_RATE,
-    WINDOW_SAMPLES,
-    VadWindows,
+from omnia.core.intelligence.speech.listening.activity.neural.speech_source import (
+    SpeechSource,
 )
 
-__all__ = [
-    "BATCH_WINDOWS",
-    "MODEL_RATE",
-    "NOT_SERVED",
-    "WINDOW_SAMPLES",
-    "ModelGate",
-    "VadClient",
-    "VadWindows",
-]
+__all__ = ["ModelGate", "SpeechSource"]

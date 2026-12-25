@@ -7,8 +7,8 @@ registered by the id the "Noise handling" setting stores (:data:`ACTIVITIES`):
 * :mod:`.standard` — :class:`EnergyGate`, loud enough over the room (the default, as always);
 * :mod:`.robust` — :class:`VoiceScore`, loud, voice-coloured and moving, over a floor that keeps
   learning the room (Voice strictness Low / Medium / High);
-* :mod:`.neural` — :class:`ModelGate`, a voice-activity model on the learner's endpoint
-  (unavailable until omnia-infer serves one).
+* :mod:`.neural` — :class:`ModelGate`, a voice-activity model on the learner's omnia-infer
+  (as Robust whenever it cannot be asked, ADR-149).
 
 **Adding one**: a subpackage here with a :class:`VoiceActivity` subclass (a unique ``id``,
 stored in settings: never rename it) decorated with ``@register_activity``, imported below.
@@ -24,7 +24,7 @@ from omnia.core.intelligence.speech.listening.activity.activity import VoiceActi
 # in ``endpointing.NOISE_MODES``' order, whatever the order they register in.
 from omnia.core.intelligence.speech.listening.activity.neural import (
     ModelGate,
-    VadClient,
+    SpeechSource,
 )
 from omnia.core.intelligence.speech.listening.activity.registry import (
     ACTIVITIES,
@@ -45,8 +45,8 @@ __all__ = [
     "STRICTNESS_LABELS",
     "EnergyGate",
     "ModelGate",
+    "SpeechSource",
     "Strictness",
-    "VadClient",
     "VoiceActivities",
     "VoiceActivity",
     "VoiceScore",

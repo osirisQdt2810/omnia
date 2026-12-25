@@ -79,6 +79,7 @@ _KIND_FIELDS = {
     "tts": "tts_model",
     "embeddings": "embedding_model",
     "ocr": "ocr_model",
+    "vad": "vad_model",
     # A sounds model is downloaded from the Speech row, but never written onto the card.
     "phonemes": "",
 }
@@ -90,6 +91,7 @@ _MODE_FIELDS = {
     "tts": "tts_mode",
     "embeddings": "embedding_mode",
     "ocr": "ocr_mode",
+    "vad": "vad_mode",
 }
 _ENDED = ("done", "failed", "cancelled")
 

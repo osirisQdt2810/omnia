@@ -187,6 +187,13 @@ MODELS: list[dict[str, Any]] = [
         language="en",
     ),
     model(
+        "silero-vad",
+        "vad",
+        "Silero VAD",
+        2,
+        {"cpu": mode(env_mib=90, weights_mib=2)},
+    ),
+    model(
         "vision-only-cuda",
         "image",
         "Not built here",

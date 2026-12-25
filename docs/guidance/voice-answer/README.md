@@ -408,7 +408,7 @@ All three are under **Listening**, just above **How recording starts**.
   - *Keep the mic open*: the microphone stays open from the first card until you leave the review,
     so the headset never switches between answers, and everything sounds like a phone call
     meanwhile. Pick it when one steady sound matters more to you than full quality.
-- **How noise is handled**: **Standard | Robust | Neural**, *Standard* by default. It travels with
+- **How noise is handled**: three tabs, **Standard | Robust | AI**, *Standard* by default. It travels with
   your settings like the others, and a note type or a card may have its own (Robust on a deck
   you review on the bus, say).
   - *Standard* listens for loudness alone; **How loud you must speak** sets how loud.
@@ -418,9 +418,29 @@ All three are under **Listening**, just above **How recording starts**.
     room, *High* next to a loud fan. It judges your voice against the room it hears: a voice a
     little louder than a fan still counts, the fan alone does not. Far from the microphone, pick
     *Medium* or *Low*.
-  - *Neural* lets a voice-activity model on your [endpoint](../glossary/README.md#endpoint)
-    decide, with its **Model that detects speech** and **How sure speech must be**. It is greyed until
-    [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
+  - *AI* asks a small model that knows what speech sounds like, so a breath, a chair, a knock or
+    chewing does not start an answer, however loud. See the next section.
+
+### Tell speech from noise with AI
+
+Pick this when the microphone starts an answer although you said nothing.
+
+1. **Have omnia-infer on this computer**, version 1.7 or newer:
+   [set it up](../ai-settings/omnia-infer.md) once, and keep it running while you review.
+2. **Pick the *AI* tab** of **How noise is handled**, on Voice Answer's page or on one note type's.
+3. **Download the model.** Press **Download a model…** under **Model that detects speech**. On your
+   omnia-infer's card, open **Voice-activity model**, press **⬇ Download** on **Silero VAD** (2 MB),
+   pick it and **Save**.
+4. **Review as usual.** Nothing else changes: say your answer after **Listening…**, or a moment before.
+
+- **How sure speech must be** is 50%. Raise it when a noise still starts an answer; lower it when a
+  quiet word is missed. **How loud you must speak** still counts too.
+- **If the model cannot be asked** (omnia-infer is off, the model is not installed, it is too slow),
+  that one listen goes on as *Robust* and nothing you said is lost. Your answer's panel says why.
+- **The first answer after a break** may show **Waiting…** about 2 seconds longer, while the model
+  loads. What you say meanwhile is heard.
+- **On a server elsewhere** every sound has to travel there and back first, so Omnia notices the start
+  and the end of your answer later. This computer's omnia-infer answers in about 1/25 of a second.
 
 ### Bias recognition
 
@@ -950,7 +970,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
   **Listening…** show whether it hears you.
 - **A constant noise can keep a listen open:** with *Standard*, a fan or hiss as loud as your
   voice sounds like you are still speaking, so the answer only ends at **Longest answer it records**. Set
-  **How noise is handled** to *Robust*.
+  **How noise is handled** to *Robust*, or to *AI*.
 - **A microphone picked on another computer** is not carried over: **Microphone** is set on each
   computer, and one that is not connected now is replaced by the system default.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
@@ -1022,6 +1042,8 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Shortcut to record an answer**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **How recording starts** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Watch the dots after **Listening…**: few dots, set **How loud you must speak** to *High* or move closer; full dots with *not voice-like*, lower **How strict the voice check is**. Or raise **Wait for you to speak**. |
+| An answer starts although you said nothing | A breath, a chair or chewing is as loud as speech. Set **How noise is handled** to *AI*. |
+| "The AI could not tell speech from noise this time" | That answer was listened to as *Robust*. The line says why: start omnia-infer, update it, or download **Silero VAD** on its card in **🔑 Keys**. |
 | The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **How noise is handled** to *Robust*, and raise **How strict the voice check is** if it still waits. |
 | Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
 | With a Bluetooth headset, the start of the verdict or of the card's audio is cut after you answer | The headset is switching back from call mode. Check that **Bluetooth headset** is on *Wait for the switch* and that the line under it names your headset. If it still is cut, pick *Keep the mic open*. |

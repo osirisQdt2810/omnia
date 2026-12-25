@@ -1,58 +1,159 @@
-"""Neural: a loud frame is voice while the model hears speech; unavailable until served."""
+"""AI: a loud frame is voice while the model hears speech; Robust whenever it cannot be asked."""
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.activity import ModelGate, VadClient
-from omnia.core.intelligence.speech.listening.activity.neural import (
-    BATCH_WINDOWS,
-    WINDOW_SAMPLES,
+from omnia.core.intelligence.speech.listening.activity import ModelGate, VoiceScore
+from omnia.core.intelligence.speech.listening.activity.neural.model_gate import (
+    PATIENCE_MS,
+    START_PATIENCE_MS,
 )
-from omnia.core.intelligence.speech.listening.activity.standard import EnergyGate
-from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.intelligence.speech.listening.endpointing import (
+    NEURAL,
+    Endpointing,
+    NoiseHandling,
+)
 from omnia.core.intelligence.speech.listening.features import FrameFeatures
+from tests.core.intelligence.speech.listening.activity.neural.fakes import FakeDetector
 
 ROOM = -60.0
-#: Enough 20 ms frames at 16 kHz to fill one batch of model windows.
-_FRAMES_PER_BATCH = BATCH_WINDOWS * WINDOW_SAMPLES // 320 + 1
+LOUD = -22.0
 
 
-def _frame(level: float = -22.0) -> FrameFeatures:
+def _frame(level: float = LOUD) -> FrameFeatures:
     return FrameFeatures(level, samples=(0.1, -0.1) * 160, sample_rate=16000)
 
 
-def _gate(probability: float, *, fail: bool = False) -> ModelGate:
-    def transport(_endpoint, _model, _mode, windows):
-        if fail:
-            from omnia.core.intelligence.providers.errors import ProviderError
-
-            raise ProviderError("down")
-        return [probability] * len(windows)
-
-    client = VadClient("custom:box", "silero-vad", transport=transport)
-    return ModelGate(EnergyGate.build(Endpointing()), client, threshold=0.5)
+def _gate(detector: FakeDetector | None) -> ModelGate:
+    return ModelGate.build(
+        Endpointing(noise=NoiseHandling(mode=NEURAL, detector=detector))
+    )
 
 
-def _feed(gate: ModelGate, count: int) -> list[bool]:
-    return [gate.voiced(_frame(), ROOM, holding=True) for _ in range(count)]
+def _judge(gate: ModelGate, count: int, *, holding=True, level=LOUD) -> list[bool]:
+    """What the gate says of each frame, in the order it hands them out."""
+    return [
+        gate.voiced(frame, ROOM, holding=holding)
+        for _ in range(count)
+        for frame in gate.judged(_frame(level))
+    ]
 
 
 class TestTheModel:
-    def test_speech_heard_by_the_model_is_voice(self):
-        assert all(_feed(_gate(0.9), _FRAMES_PER_BATCH + 5))
+    def test_a_frame_waits_until_the_model_has_judged_its_windows(self):
+        gate = _gate(FakeDetector())
 
-    def test_a_loud_sound_the_model_calls_not_speech_is_not_voice(self):
-        heard = _feed(_gate(0.1), _FRAMES_PER_BATCH + 5)
+        handed = [len(list(gate.judged(_frame()))) for _ in range(7)]
 
-        assert heard[0] is True and heard[-1] is False
+        # 20 ms frames, 32 ms windows: none is judged before the first window is whole.
+        assert handed[0] == 0
+        assert sum(handed) == 6
 
-    def test_a_failing_model_leaves_the_energy_gate_alone(self):
-        assert all(_feed(_gate(0.1, fail=True), _FRAMES_PER_BATCH + 5))
+    def test_speech_is_voice_and_a_loud_sound_that_is_not_is_none(self):
+        assert all(_judge(_gate(FakeDetector(lambda _n: 0.9)), 30))
+        assert not any(_judge(_gate(FakeDetector(lambda _n: 0.1)), 30))
 
     def test_a_quiet_frame_is_never_voice(self):
-        assert not _gate(0.9).voiced(_frame(-58.0), ROOM, holding=True)
+        assert not any(_judge(_gate(FakeDetector()), 30, level=-58.0))
+
+    def test_speech_goes_on_a_little_less_sure_than_it_starts(self):
+        def said(holding):
+            return _judge(_gate(FakeDetector(lambda _n: 0.4)), 30, holding=holding)
+
+        assert all(said(True)) and not any(said(False))
+
+    def test_each_verdict_is_laid_over_its_own_audio(self):
+        # Speech in window 10 (320 to 352 ms) alone, answered 5 windows late.
+        said = _judge(_gate(FakeDetector(lambda n: 0.9 * (n == 10), behind=5)), 60)
+
+        assert [i for i, voiced in enumerate(said) if voiced] == [16, 17]
+
+    def test_a_loud_word_is_speech_before_the_room_is_measured(self):
+        def knows(says, level=LOUD):
+            gate = _gate(FakeDetector(lambda _n: says))
+            return [
+                gate.knows_speech(f)
+                for _ in range(9)
+                for f in gate.judged(_frame(level))
+            ]
+
+        assert all(knows(0.9)) and not any(knows(0.3)) and not any(knows(0.9, -70.0))
+
+    def test_loudness_the_model_heard_is_not_trusted_on_its_own(self):
+        assert _gate(FakeDetector()).trusts_loudness is False
 
 
-class TestAvailability:
-    def test_unavailable_until_a_model_is_served(self):
-        assert ModelGate.unavailable() == VadClient.unavailable() != ""
-        assert ModelGate.needs_samples
+class TestWithoutTheModel:
+    def _is_robust(self, gate: ModelGate, frames: int) -> None:
+        robust = VoiceScore.build(Endpointing())
+        assert [gate.voiced(f, ROOM, holding=True) for f in gate.judged(_frame())] == [
+            robust.voiced(_frame(), ROOM, holding=True) for _ in range(frames)
+        ]
+
+    def test_no_model_listens_as_robust_at_once(self):
+        gate = _gate(None)
+
+        self._is_robust(gate, 1)
+        assert gate.fell_back and gate.trusts_loudness
+
+    def test_one_that_never_answers_is_given_up_and_no_frame_is_lost(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        waits = START_PATIENCE_MS // 20
+        for at in range(waits):
+            if at == 0:
+                handed = list(gate.judged(_frame()))
+                detector.tracks[0].ready = False
+            else:
+                handed = list(gate.judged(_frame()))
+            assert handed == []
+        assert gate.fell_back == ""
+
+        self._is_robust(gate, waits + 1)
+        assert "in time" in gate.fell_back
+        assert detector.tracks[0].closed
+
+    def test_a_cold_model_catches_up_with_all_that_waited(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        list(gate.judged(_frame()))
+        detector.tracks[0].ready = False
+        for _ in range(99):
+            assert list(gate.judged(_frame())) == []
+
+        detector.tracks[0].ready = True
+
+        assert len(list(gate.judged(_frame()))) >= 99
+        assert gate.fell_back == ""
+
+    def test_a_stream_that_breaks_leaves_the_rest_to_robust(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        read = len(_judge(gate, 30))
+
+        detector.tracks[0].broken = "it stopped"
+
+        self._is_robust(gate, 31 - read)
+        assert gate.fell_back == "it stopped"
+
+    def test_one_that_falls_behind_is_given_up(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        _judge(gate, 30)
+        detector.tracks[0]._behind = 10**6
+        detector.tracks[0].__class__ = type(
+            "Stuck", (type(detector.tracks[0]),), {"probabilities": [0.9] * 5}
+        )
+
+        _judge(gate, PATIENCE_MS // 20 + 2)
+
+        assert "in time" in gate.fell_back
+
+    def test_closing_it_closes_the_model(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        gate.close()
+        list(gate.judged(_frame()))
+
+        gate.close()
+
+        assert detector.tracks[0].closed == 1

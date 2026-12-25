@@ -35,7 +35,7 @@ from omnia_infer.client.schemas.openai.transcription import (
     StreamStart,
 )
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
-from omnia_infer.client.streaming import TranscriptStream
+from omnia_infer.client.streaming import TranscriptStream, WebSocket
 from omnia_infer.client.transport import StreamResponse, Transport, TransportResponse
 
 __all__ = [
@@ -64,4 +64,5 @@ __all__ = [
     "TranscriptStream",
     "Transport",
     "TransportResponse",
+    "WebSocket",
 ]
