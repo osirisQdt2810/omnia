@@ -147,8 +147,15 @@ class AcousticCheck(RecognitionHint):
     def transcribe(
         self, stt: STTProvider, audio: bytes, *, language: str = ""
     ) -> Hearing:
-        heard = stt.transcribe(audio, mime="audio/wav", language=language)
-        return self.recheck(heard, audio, language=language)
+        hearing = super().transcribe(stt, audio, language=language)
+        return self.weighed(hearing, stt, audio, language=language)
+
+    def weighed(
+        self, hearing: Hearing, stt: STTProvider, audio: bytes, *, language: str = ""
+    ) -> Hearing:
+        """``hearing``, the take of ``audio`` as ``stt`` wrote it, once weighed. Blocking: off
+        the Qt thread."""
+        return self.recheck(hearing.transcript, audio, language=language)
 
     def recheck(
         self, heard: Transcript, audio: bytes, *, language: str = ""

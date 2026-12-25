@@ -11,6 +11,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.echo import (
     ECHO_RUN,
+    ListEcho,
     PromptEcho,
 )
 from tests.plugins.reviewing.voice_answer.voice_fakes import PromptedStt
@@ -70,6 +71,25 @@ class TestWhatIsAnEcho:
         answer = "Training pays off in the long run because skills compound over time."
 
         assert not PromptEcho(answer, (answer,)).repeats(answer)
+
+
+class TestAWordListWrittenBack:
+    PROMPT = "done, pounce, market, orange, needle."
+
+    def test_the_whole_list_or_any_other_word_of_it_is_an_echo(self):
+        echo = ListEcho(self.PROMPT, ("pounce",))
+
+        for text in (self.PROMPT, "Done.", "Done, pounce.", "Pounce, market."):
+            assert echo.repeats(text), text
+
+    def test_the_answer_alone_or_another_word_is_not(self):
+        echo = ListEcho(self.PROMPT, ("pounce",))
+
+        for text in ("Pounce.", "pounce, pounce", "Pounds.", "Marketing.", ""):
+            assert not echo.repeats(text), text
+
+    def test_the_general_rule_never_judges_so_short_a_list(self):
+        assert not PromptEcho(self.PROMPT, ("pounce",)).repeats(self.PROMPT)
 
 
 class TestLevelsThatNameTheAnswer:

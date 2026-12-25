@@ -456,6 +456,7 @@ the answer, even when you said it wrong. One level per answer, from the least hi
 | **Light** | The card's context, with the answer and its word forms hidden. | *To jump forward suddenly to attack someone, after waiting. The cat … on the mouse.* |
 | **Lead-in** | An example sentence of the card, cut right before the answer. | *The cat was hiding in the bushes, ready to* |
 | **Sound-alikes** | The answer among words that sound like it. | *bounce, pounds, pounce, pounced.* |
+| **Word list** | The answer hidden among a few everyday words; then the **Acoustic check** runs on what was heard. | *done, pounce, engine, lemon, rabbit.* |
 | **Full** (the default) | The answer itself. | *pounce.* |
 
 **Scoring method: words or sounds** (under **Bias recognition**) picks how the Acoustic check and **Fit to the
@@ -507,13 +508,27 @@ Each level shows its own rows just under it:
   from omnia-infer (1.3 or newer), English words only, for an answer of one word.
 
   ![Bias recognition on Sound-alikes: its Sound-alikes to mix in row, indented under it](images/10-hint-sound-alikes.png)
+- **Word list**: for an answer of one English word. It shows the Acoustic check's rows, since that
+  check follows.
+  - What you gain: it hears the most answers right. On 27 recordings of single words where the
+    **Acoustic check** alone got 20, it got 24.
+  - What it costs: it lets more wrong words through when they sound close to the answer. Of 72 such
+    words it accepted 9, the **Acoustic check** 5. If telling close words apart (*bend*, *band*) is
+    what you practise, stay on **Acoustic check**.
+  - Silence is not an answer: when the model writes the list back, or writes the answer over a
+    breath or a chair, Omnia listens to the recording again without the hint and counts it as
+    nothing said. Choose **By sounds** as the **Scoring method**: it is surer of this, and quicker,
+    than **By words**, which has to hear every right answer twice.
+  - An answer of several words, or in another language, is heard as the **Acoustic check**, and the
+    result says so.
+  - On the back, the word and the items that move the card on are the list.
 - **Full**: if the hinted result comes back empty or under 15% sure, your answer is heard again
   without the hint and the better one is kept.
 
 A level the card cannot use is heard as **Off**, and the result says why: Light on a card with no
-context, Sound-alikes on an answer of several words. A level your models cannot use is greyed
-with the reason: Light, Lead-in, Sound-alikes and Full need a speech model that reads a hint, and
-the Acoustic check a model that can score ([Which models can hint and score](#which-models-can-hint-and-score)).
+context, Sound-alikes on an answer of several words (Word list is then heard as the Acoustic check). A level your models cannot use is greyed
+with the reason: Light, Lead-in, Sound-alikes, Word list and Full need a speech model that reads a
+hint, and the Acoustic check and Word list a model that can score ([Which models can hint and score](#which-models-can-hint-and-score)).
 Like every Voice Answer setting, a note type or a card can have its own level (**Note types /
 cards**).
 
@@ -522,7 +537,7 @@ cards**).
 Hints and scoring work only with some models. **Bias recognition**'s ⓘ and **Fit to the
 answer** in the Pronunciation check link here (**Which models? →**).
 
-| Speech model | Reads a hint (Light, Lead-in, Sound-alikes, Full) | Can score (Acoustic check, Fit to the answer) |
+| Speech model | Reads a hint (Light, Lead-in, Sound-alikes, Word list, Full) | Can score (Acoustic check, Word list, Fit to the answer) |
 |---|---|---|
 | Whisper on [omnia-infer](../glossary/README.md#omnia-infer), any size (*tiny* to *large-v3*, and the *.en* ones) | Yes | By words (omnia-infer 1.3 or newer) |
 | Distil-Whisper *small.en* on omnia-infer | Yes | Yes |
@@ -660,7 +675,7 @@ say *happy*: *Not one of them — heard: “happy”*, and it listens again; aft
 words, *The answer is “fearless”* and the next card.
 
 Saying any item of any listed field moves on. What you said is matched against every item by
-**Answer match**; the closest item is then weighed by the **Acoustic check** when it is on
+**Answer match**; the closest item is then weighed by the **Acoustic check** when it is on (**Word list** too)
 (*ban* written *Bang* moves on when your sounds fit *ban*; *bang* stays *Bang*), and **Answer
 match** decides: a compound joined or apart (*well known*, *well-known*) and a small slip count. A
 note whose fields are blank has no items: it listens for “done”. After **When the answer is
@@ -852,7 +867,7 @@ sound goes to speakers: then it listens after the audio, as before.
 How a spoken answer becomes *Correct* or *Not quite*, and a score. The settings in bold change it.
 
 What was heard comes from the speech model, leaning toward the answer as much as **Bias
-recognition** says; at **Acoustic check**, the **Scoring model** may put the answer in its place
+recognition** says; at **Acoustic check** and **Word list**, the **Scoring model** may put the answer in its place
 (**Accept when the answer is at least**). **Reduce words to their stem** lets a word for word
 answer use another form of a word (*pounced* for *pounce*). **Answer match ›** looks for a short answer
 (**How a short answer is matched**, **Word match (spelling + sound)**, **Compare sounds by**, **Share of a sentence to
@@ -862,7 +877,7 @@ answers** on, **Grade bands for spoken answers** turn the score into a grade. Th
 
 ```text
 heard = what the speech model writes down          # leaning toward the answer: Bias recognition
-if Bias recognition is Acoustic check and the answer is likely enough:
+if Bias recognition is Acoustic check or Word list, and the answer is likely enough:
     heard = the answer                             # Accept when the answer is at least
 if heard is empty:
     verdict = No answer, grade = Again, stop
@@ -898,7 +913,7 @@ GRADE (only with Grade spoken answers):
 
 ITEMS ON THE BACK (Fields whose items move on), nothing graded:
     item = the item heard fits best, by Answer match
-    if Acoustic check and the take was said, not typed: check heard against that item alone
+    if Acoustic check or Word list, and the take was said, not typed: check heard against that item alone
     judge heard against that item as above; Correct: move on
 ```
 
@@ -1012,7 +1027,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
-  **Sound-alikes** or **Full**. Its rows (**On the answer** → **Round 1**) are separate from the question's.
+  **Sound-alikes**, **Word list** or **Full**. Its rows (**On the answer** → **Round 1**) are separate from the question's.
 - **Items on the back are heard in their own language** (English or Vietnamese, told from the
   items; otherwise the card's **Language you answer in**): English synonyms move on even on a
   card you answer in Vietnamese. Only on a card Voice Answer is switched on for.
@@ -1052,7 +1067,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | A card is never graded | **Grade spoken answers** is off for it, or its language is written without spaces. Open **Note types / cards**, add its note type and check its **Language you answer in**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
-| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |
+| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes, Word list or Full). |
 | It checks an answer when you said nothing, or says it heard *Thank you* | A breath or a touch of the microphone was loud enough to start it. Set **How loud you must speak** (on the question) and **How loud “done” or an item must be** (on the answer) to *Low*, and speak at your usual level. |
 | A level of **Bias recognition** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
 | Every answer takes several seconds to be checked | Your answers go over a slow connection to the server. Pick a **Speech model** on this computer, and a **Scoring model** on the same server as the **Speech model**. |
@@ -1060,8 +1075,9 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields, in order**, or another level for its note type. |
+| *"… so it was heard as the Acoustic check"* | The card cannot use Word list: its answer has several words, or is not English. Nothing to do, or pick another level for its note type. |
 | *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields, in order**, or add an example sentence to the note. |
-| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
+| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, go from *Word list* to *Acoustic check*, or set **Bias recognition** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |

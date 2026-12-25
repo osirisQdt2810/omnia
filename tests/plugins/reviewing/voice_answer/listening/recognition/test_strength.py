@@ -18,6 +18,8 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
     PROMPTED,
     SOUND_ALIKES,
     STRENGTHS,
+    WEIGHED,
+    WORD_LIST,
     HintAvailability,
     HintStrength,
 )
@@ -25,8 +27,17 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
 
 class TestTheLevels:
     def test_they_run_by_increasing_hint(self):
-        assert STRENGTHS == (OFF, ACOUSTIC, LIGHT, LEAD_IN, SOUND_ALIKES, FULL)
-        assert {LIGHT, LEAD_IN, SOUND_ALIKES, FULL} == PROMPTED
+        assert STRENGTHS == (
+            OFF,
+            ACOUSTIC,
+            LIGHT,
+            LEAD_IN,
+            SOUND_ALIKES,
+            WORD_LIST,
+            FULL,
+        )
+        assert {LIGHT, LEAD_IN, SOUND_ALIKES, WORD_LIST, FULL} == PROMPTED
+        assert {ACOUSTIC, WORD_LIST} == WEIGHED
 
     @pytest.mark.parametrize("stored", ["", "loud", None])
     def test_a_level_this_build_does_not_know_reads_as_full(self, stored):
@@ -90,10 +101,13 @@ class TestAvailability:
         reasons = HintAvailability("parakeet-tdt-0.6b-v2", endpoints=True).reasons()
         assert set(reasons) == PROMPTED
         assert "parakeet-tdt-0.6b-v2" in reasons[LIGHT]
+        assert reasons[WORD_LIST].startswith("parakeet-tdt-0.6b-v2 reads no prompt")
+        assert "heard as the Acoustic check" in reasons[WORD_LIST]
 
-    def test_no_endpoint_greys_the_acoustic_check_and_sound_alikes(self):
+    def test_no_endpoint_greys_the_levels_that_ask_one(self):
         reasons = HintAvailability("whisper-1", endpoints=False).reasons()
-        assert set(reasons) == {ACOUSTIC, SOUND_ALIKES}
+        assert set(reasons) == {ACOUSTIC, SOUND_ALIKES, WORD_LIST}
+        assert reasons[ACOUSTIC] == reasons[WORD_LIST]
         assert reasons[ACOUSTIC].startswith("No scoring model available")
 
 

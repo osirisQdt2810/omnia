@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from omnia.core.intelligence.providers.infer.hearing import ScoreSheet
 from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
@@ -35,7 +36,9 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     MEDIA_GRACE_MS,
     BackListener,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HintAids,
+)
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -1016,6 +1019,37 @@ class TestItems:
 
         assert rig.bridge.default_answers == 1
         assert scored == [["Fearful.", "Fearless."]]
+
+    def test_word_list_checks_a_take_against_its_closest_item_too(self):
+        def score(audio, candidates, language):
+            fits = {"Fearful.": -1.0, "Fearless.": -1.05}
+            return [fits.get(candidate, -9.0) for candidate in candidates]
+
+        rig = _items_rig(aids=HintAids(scorer=score), hint_strength="word_list")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Fearful.")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_word_list_moves_nothing_on_over_a_take_nobody_spoke_in(self):
+        def silent(audio, candidates, language):
+            count = len(candidates)
+            return ScoreSheet((-1.0,) * count, (("k",),) * count, (), "espeak-ipa")
+
+        rig = _items_rig(
+            aids=HintAids(sheet=silent),
+            hint_strength="word_list",
+            scoring_method="sounds",
+        )
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Cowardly.")
+        rig.say("Done.")
+
+        assert rig.bridge.default_answers == 0
 
     def test_without_the_acoustic_check_a_take_off_an_item_is_no_item(self):
         rig = _items_rig()

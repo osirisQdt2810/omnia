@@ -7,6 +7,10 @@
   chair or chewing no longer starts an answer, and a word said a moment before **Listening…** is
   heard. It needs omnia-infer 1.7 and the model Silero VAD (2 MB). When it cannot be asked, Omnia
   listens as *Robust* and tells you why.
+- **Voice Answer: Word list, a new Bias recognition level.** The speech model hears your answer knowing
+  it is one of a few words, and the Acoustic check then weighs what it heard. It hears more single
+  words right than any other level, and also accepts a few more words that only sound close. For
+  one-word English answers, with a Whisper model; silence is still no answer.
 
 ## New in 0.7.0
 

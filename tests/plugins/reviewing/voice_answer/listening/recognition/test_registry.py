@@ -15,6 +15,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     LeadInHint,
     NoHint,
     SoundAlikeHint,
+    WordListHint,
 )
 
 
@@ -26,6 +27,7 @@ def test_every_level_is_registered_once_by_its_id():
         "light": ContextHint,
         "lead_in": LeadInHint,
         "sound_alikes": SoundAlikeHint,
+        "word_list": WordListHint,
         "full": AnswerHint,
     }
 

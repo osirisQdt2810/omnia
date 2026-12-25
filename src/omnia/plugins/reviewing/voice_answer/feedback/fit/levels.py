@@ -1,15 +1,16 @@
 """Fit to the answer's levels: the same take heard at each Bias recognition (no ``aqt`` import).
 
 The take's card in the Pronunciation check has a level picker over its fit, [Off · Acoustic check
-· Light · Lead-in · Sound-alikes · Full], starting on the card's own level. A level hears the
-take as grading would at it (its prompt and retry, the Acoustic check's scoring), from the card's
+· Light · Lead-in · Sound-alikes · Word list · Full], starting on the card's own level. A level
+hears the take as grading would at it (its prompt and retry, the Acoustic check's scoring), from the card's
 settings as they read now: its Context fields, Lead-in fields, Neighbours, acceptance, speech
 and Scoring models. The panel has no settings of its own. Each level is heard once per take, off the Qt thread, and
 its transcript is what the picker shows. A level the card cannot use names what it lacks
 (:meth:`RecognitionHint.missing`) in one red line under the picker, and is not heard.
 
 Each level shows only its own result (TODO 41): the Acoustic check what it heard and Fit to the
-answer's meters (it is the level that weighs the take); Off the plain transcript; a level that
+answer's meters (it is the level that weighs the take, as Word list does after its prompt); Off
+the plain transcript; a level that
 prompts (Light, Lead-in, Sound-alikes, Full) what it heard and its words as chips, the answer's
 own words marked, and no meter; while a level is heard, a spinner and nothing older.
 """
@@ -33,9 +34,9 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
     WHICH_MODELS,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
-    ACOUSTIC,
     LABELS,
     PROMPTED,
+    WEIGHED,
 )
 from omnia.plugins.reviewing.voice_answer.matching.sounds import SoundRule
 
@@ -146,9 +147,10 @@ class FitLevels:
 
     @property
     def weighs(self) -> bool:
-        """Whether the selected level is the one Fit to the answer weighs (the Acoustic check):
-        every other level shows what it heard, and no meter."""
-        return self.selected == ACOUSTIC
+        """Whether the selected level is one Fit to the answer weighs (the Acoustic check, and
+        Word list, which ends with it): every other level shows what it heard, and no meter.
+        """
+        return self.selected in WEIGHED
 
     @property
     def lacking(self) -> Optional[Text]:
@@ -218,7 +220,8 @@ class FitLevels:
         ``{label, help, levels: [{id, label, missing}], selected, missing, warning, link,
         heard, words, note, status, error}``: ``missing`` is the selected level's red line (and
         then nothing else is said), ``heard`` what it heard (``""``: nothing yet), ``words`` a
-        prompting level's words as chips (``{text, match}``, ``match``: a word of ``expected``),
+        prompting level's words as chips, unless it has meters (``{text, match}``,
+        ``match``: a word of ``expected``),
         ``note`` what it said of the take, ``status`` the line beside the spinner while it is
         heard.
         """
@@ -245,7 +248,9 @@ class FitLevels:
             "warning": tr(WARNING),
             "link": tr(WHICH_MODELS),
             "heard": self._heard_line(level, hearing),
-            "words": self._chips(expected) if level in PROMPTED else [],
+            "words": (
+                self._chips(expected) if level in PROMPTED and not self.weighs else []
+            ),
             "note": tr(hearing.note) if hearing is not None and hearing.note else "",
             "status": (
                 t(
