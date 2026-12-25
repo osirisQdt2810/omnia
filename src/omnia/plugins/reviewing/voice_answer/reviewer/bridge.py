@@ -110,14 +110,14 @@ class ReviewerBridge:
         as :meth:`open_ai_settings` is."""
         from omnia.gui.shell.guides.dialog import open_guide_link
 
-        self.single_shot(
-            0,
-            lambda: open_guide_link(
+        def show() -> None:
+            open_guide_link(
                 f"{guide}/README.md",
                 f"README.md#{anchor}",
                 anki_compat.main_window(),
-            ),
-        )
+            )
+
+        self.single_shot(0, show)
 
     def single_shot(self, milliseconds: int, callback: Callable[[], None]) -> None:
         """Run ``callback`` once on the main thread after ``milliseconds``."""

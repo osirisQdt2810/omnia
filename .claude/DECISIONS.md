@@ -6491,13 +6491,13 @@ Standard and Robust judge a sound by its level, colour and movement. A breath, a
 - **One mode, the same stored id** (`neural`), shown as **AI**. How noise is handled becomes tabs with a line under them; each tab shows its own rows, Sensitivity is shared.
 - **The contract is a stream.** `SpeechDetector.listen(rate)` returns a `SpeechTrack`: fed the audio, it says each 32 ms window's probability, or why it gave up. `providers/infer/voice_activity` implements it with a sender and a reader thread per listen, on the vendored client's `WebSocket`, so no newer client has to be vendored. `ProviderHub.speech_detector` picks the endpoint: the setting's, else a card's `vad_model`, this computer's omnia-infer first.
 - **A frame waits for its verdict.** `VoiceActivity.judged(frame)` hands the detector the frames whose verdict is known, in order and each once, so the detector's time stays the audio's and a late answer moves nothing. A frame is voice when the model is sure enough and it is as loud as the Sensitivity asks.
-- **Robust takes over for the rest of the listen**, the waiting frames first, when there is no model, it fails, its first answer is over 3 s of audio away (a cold start takes about 2 s) or it falls 600 ms behind. Robust follows every frame meanwhile. The panel and the log say why, once a listen.
+- **Robust takes over for the rest of the listen**, the waiting frames first, when there is no model, it fails, its first answer is over 3 s of audio away (a cold start takes about 2 s) or, once it has caught up, it falls 600 ms behind. Robust follows every frame meanwhile. The panel and the log say why, once a listen.
 - **A word before the room is measured starts the turn** (`VoiceActivity.knows_speech`), with twice the usual minimum: ADR-141 keeps the measuring time deaf because level and colour cannot tell a knock from a word, and a model can.
 - **Loud sound at the timeout is not rescued** (`LOUD_AT_TIMEOUT`) when a model heard it and called it no speech.
 - `VoiceActivity.unavailable` is gone: every mode always listens.
 
 ### Consequences
-- (+) Replayed in real time through the client and a server on the same computer: 2 of the 60 wordless takes started (Robust 48), and every take whose words are real started, its first sound kept.
+- (+) Replayed in real time through the client and a server on the same computer: 2 of the 60 wordless takes started (Robust 48). Of 41 takes with a transcript 37 started; of the other four, one was spoken after the wait for speech was over, and three hold only quiet sounds the model rates 0.66 at most (written down as "Thank you." and "Okay.").
 - (+) A frame is judged 40 ms after it was captured (median; 160 ms at worst, twelve listens at once).
 - (−) It needs omnia-infer 1.7: until the runtime is that version, the mode listens as Robust and says so.
 - (−) The first listen after the model was unloaded shows Waiting… for about 2 s.

@@ -11,7 +11,7 @@ between syllables), and it is as loud as the Sensitivity asks, as in every other
 while the room is still being measured counts too: the model needs no room to know speech.
 
 **It never costs a listen.** With no model, one that does not answer within
-:data:`START_PATIENCE_MS` of audio, one that falls :data:`PATIENCE_MS` behind, or a stream that
+:data:`START_PATIENCE_MS` of audio, one that then falls :data:`PATIENCE_MS` behind, or a stream that
 breaks, the rest of the listen, the frames that waited first, is judged as Robust, which has
 followed every frame meanwhile; :attr:`ModelGate.fell_back` says why.
 """
@@ -42,8 +42,9 @@ from omnia.core.language.i18n import Text, tr
 MIN_SPEECH_MS = VoiceScore.min_speech_ms
 #: How much less sure the model may be for speech to go on than to start.
 RELEASE = 0.15
-#: How much audio may wait for the model's first answer: it may have to be loaded, and this
-#: computer's omnia-infer started (about two seconds). Nothing is lost meanwhile.
+#: How much audio may wait until the model has caught up with the microphone: it may have to be
+#: loaded, and this computer's omnia-infer started (about two seconds), and then it judges all
+#: that waited. Nothing is lost meanwhile.
 START_PATIENCE_MS = 3000
 #: How far behind the audio the model may fall after that before it is given up.
 PATIENCE_MS = 600
@@ -89,6 +90,8 @@ class ModelGate(VoiceActivity):
         self._waiting: deque[FrameFeatures] = deque()
         #: Frames handed to the detector so far: where the next one stands in the audio.
         self._read = 0
+        #: The model keeps up with the microphone (it may have had to load first).
+        self._caught_up = False
         #: The model's word on the frame being read; None: Robust's word counts.
         self._speech: Optional[float] = None
         self._fell_back = tr(NO_MODEL) if detector is None else ""
@@ -186,9 +189,10 @@ class ModelGate(VoiceActivity):
         if track is not None and track.failure:
             self._fell_back = track.failure
             return True
-        started = track is not None and bool(track.probabilities)
-        patience = PATIENCE_MS if started else START_PATIENCE_MS
-        if len(self._waiting) * self._frame_ms <= patience:
+        behind = len(self._waiting) * self._frame_ms
+        if track is not None and track.probabilities and behind <= PATIENCE_MS:
+            self._caught_up = True
+        if behind <= (PATIENCE_MS if self._caught_up else START_PATIENCE_MS):
             return False
         self._fell_back = tr(TOO_SLOW)
         self.close()

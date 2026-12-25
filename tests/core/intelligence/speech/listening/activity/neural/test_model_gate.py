@@ -125,6 +125,24 @@ class TestWithoutTheModel:
         assert len(list(gate.judged(_frame()))) >= 99
         assert gate.fell_back == ""
 
+    def test_a_cold_model_working_through_its_backlog_is_not_given_up(self):
+        detector = FakeDetector()
+        gate = _gate(detector)
+        list(gate.judged(_frame()))
+        track = detector.tracks[0]
+        track.ready = False
+        for _ in range(99):
+            list(gate.judged(_frame()))
+        # It answers, first about the oldest audio only: still 2 s behind.
+        track.ready, track._behind = True, 60
+
+        handed = []
+        for _ in range(20):
+            track._behind = max(0, track._behind - 5)
+            handed += gate.judged(_frame())
+
+        assert gate.fell_back == "" and len(handed) >= 118
+
     def test_a_stream_that_breaks_leaves_the_rest_to_robust(self):
         detector = FakeDetector()
         gate = _gate(detector)
