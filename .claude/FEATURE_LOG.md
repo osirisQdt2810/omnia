@@ -26,6 +26,7 @@ Format for each entry:
 - **Files:** `docs/samples/movie-listening/`, `plugins/samples/sample/movie_listening/{add_film,shadowing}/`, `gui/samples/sample/movie_listening/`, `core/system/native_runtimes/audio_codec/film/`, `SampleFeature.button`; ADR-151.
 - **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/core/system/native_runtimes`; with `av` installed, `pytest -m integration tests/core/system/native_runtimes/audio_codec/film`; then Samples → Movie Listening → Install → Add a film….
 - **Notes / rollback:** new sections `[add_film]` and `[shadowing]`; an older build ignores them, and the cards work without Omnia.
+
 ## 2026-12-25 — Voice Answer: AI tells speech from noise (Silero VAD over omnia-infer)
 
 - **What:** How noise is handled as tabs (Standard, Robust, AI). AI follows each listen with a voice-activity model over omnia-infer 1.7's `WebSocket /v1/audio/activity`; Robust takes over whenever it cannot be asked. The `vad` model kind on an endpoint's card and in Local models.
