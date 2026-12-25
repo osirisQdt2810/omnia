@@ -11,6 +11,10 @@ A transcript echoes its prompt when it holds :data:`ECHO_RUN` of the prompt's wo
 prompt that names the answer (Full, Sound-alikes) is said back by a learner who answers right,
 which is no echo. A prompt of fewer than :data:`ECHO_RUN` other words is never judged.
 
+Word list's prompt has only four other words, chosen to be unlike the answer, so nobody who
+answers says one: there a single one in the transcript is the list written back
+(:class:`ListEcho`).
+
 Pure: no ``aqt``/``anki`` imports.
 """
 
@@ -46,6 +50,14 @@ class PromptEcho:
         heard = _words(transcript)
         run, in_order = _overlaps(prompt, heard)
         return run >= ECHO_RUN or in_order >= ECHO_SHARE * len(prompt)
+
+
+class ListEcho(PromptEcho):
+    """Tells whether a transcript repeats a word list: it holds any word of the list that is
+    not the answer's own (see the module docstring)."""
+
+    def repeats(self, transcript: str) -> bool:
+        return not set(self._words).isdisjoint(_words(transcript))
 
 
 def _words(text: str) -> list[str]:

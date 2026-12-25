@@ -41,11 +41,11 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    điểm**; các dải chỉ để tham khảo.
 
    **Thử một nghiêng nhận dạng khác.** Dưới **Khớp với đáp án**, **Nghiêng nhận dạng** bắt đầu ở mức của note
-   type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
-   **Đầy đủ**. Chọn mức khác để nghe lại chính bản ghi đó ở mức ấy, như khi chấm điểm, với cài
+   type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Câu dẫn**, **Từ nghe giống**,
+   **Danh sách từ** hoặc **Đầy đủ**. Chọn mức khác để nghe lại chính bản ghi đó ở mức ấy, như khi chấm điểm, với cài
    đặt hiện tại của note type (Field ngữ cảnh, Field câu dẫn, Số từ nghe giống trộn vào, mức chấp
    nhận và các model): không có gì được đặt trong bảng. *Nghe ở mức Nhẹ: "…"* cho biết mức đó
-   nghe được gì. Chỉ **Kiểm tra âm học** có thanh; một mức có gợi ý hiện thêm các từ, từ của đáp án
+   nghe được gì. Chỉ **Kiểm tra âm học** và **Danh sách từ** có thanh; mức khác có gợi ý hiện thêm các từ, từ của đáp án
    màu xanh; mức đang nghe hiện vòng xoay.
    - Mức không chạy được ở thẻ này có một chấm đỏ, và khi chọn nó, một dòng đỏ ngay dưới bộ chọn
      nói thiếu gì: *Thiếu: Model chấm điểm…*, *Thiếu: Field ngữ cảnh…*, *Thiếu: Field câu

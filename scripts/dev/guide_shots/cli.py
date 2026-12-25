@@ -145,7 +145,7 @@ class GuideShotsCli:
         )
         parser.add_argument("--langs", nargs="+", choices=LANGS, default=list(LANGS))
         # Light by default: the guides publish light pictures only (dark ones, for every guide,
-        # would not fit the 16 MB budget); the in-app guide draws a ``.dark`` sibling where one
+        # would not fit the 15 MB budget); the in-app guide draws a ``.dark`` sibling where one
         # is published.
         parser.add_argument("--themes", nargs="+", choices=THEMES, default=[THEMES[0]])
         parser.add_argument("--out", default=str(DEFAULT_OUT), help="output folder")

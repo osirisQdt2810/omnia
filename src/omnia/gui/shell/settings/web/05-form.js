@@ -257,6 +257,9 @@
     scope_note: scopeNoteControl,
   };
 
+  /** The most options a segmented control has beside its row's words; more go under them. */
+  const MOST_BESIDE = 5;
+
   /**
    * Build one field row.
    * @param {!Object} field The field payload.
@@ -271,6 +274,9 @@
     // Choice cards need the row's width, as a slider does.
     if (!field.tabs && (field.choiceHelp || []).some(function (line) { return !!line; })) {
       row.setAttribute("data-variant", "cards");
+    } else if (field.control === "segmented" && (field.choices || []).length > MOST_BESIDE) {
+      // Too many options to stand beside the words: they would squeeze them to a sliver.
+      row.setAttribute("data-variant", "long");
     }
     // So a search result can point at its row.
     row.setAttribute("data-key", field.key);
@@ -680,9 +686,9 @@
     seen[key] = true;
     const value = rows[field.requires].read();
     const wanted = field.requiresValue;
-    // `requiresNot`: freed by any value but `wanted`.
+    // Several values are "a|b". `requiresNot`: freed by any value but `wanted`.
     const on = wanted === undefined ? !!value
-      : (String(value) === wanted) !== !!field.requiresNot;
+      : (wanted.split("|").indexOf(String(value)) >= 0) !== !!field.requiresNot;
     return on ? blockerOf(field.requires, byKey, rows, seen) : field.requires;
   }
 

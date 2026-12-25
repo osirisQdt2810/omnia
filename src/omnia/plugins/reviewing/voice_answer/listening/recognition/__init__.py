@@ -2,7 +2,7 @@
 
 Modules:
 
-- ``strength``: the six levels, by increasing hint (:data:`STRENGTHS`), reading a stored one and
+- ``strength``: the seven levels, by increasing hint (:data:`STRENGTHS`), reading a stored one and
   the switch it replaced (:class:`HintStrength`), and which the chosen models cannot use
   (:class:`HintAvailability`).
 - ``hint``: :class:`RecognitionHint`, the interface every level implements: one take heard with
@@ -18,9 +18,9 @@ Modules:
 
 One subpackage per level: ``off`` (no prompt), ``acoustic`` (no prompt, the take scored against
 the answer after), ``light`` (the card's context, the answer masked), ``lead_in`` (an example
-sentence cut right before the answer), ``sound_alikes`` (a one-word answer among words that
-sound like it) and ``full`` (the expected answer). Importing
-this package registers every one.
+sentence cut right before the answer) and ``full`` (the expected answer); ``among_words`` holds
+the two that hide a one-word answer among others: Sound-alikes, and Word list, which ends with
+the Acoustic check. Importing this package registers every one.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -33,6 +33,11 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic import 
 from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import (
     HintAids,
     TranscriptScoring,
+)
+from omnia.plugins.reviewing.voice_answer.listening.recognition.among_words import (
+    ItemsHint,
+    SoundAlikeHint,
+    WordListHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.catalogs import (
     SpeechCatalogs,
@@ -59,9 +64,6 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.registry import 
     HintRegistry,
     register_hint,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition.sound_alikes import (
-    SoundAlikeHint,
-)
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
     PROMPTED,
     STRENGTHS,
@@ -85,6 +87,7 @@ __all__ = [
     "HintPrompt",
     "HintRegistry",
     "HintStrength",
+    "ItemsHint",
     "LeadInFields",
     "LeadInHint",
     "NoHint",
@@ -92,5 +95,6 @@ __all__ = [
     "SoundAlikeHint",
     "SpeechCatalogs",
     "TranscriptScoring",
+    "WordListHint",
     "register_hint",
 ]

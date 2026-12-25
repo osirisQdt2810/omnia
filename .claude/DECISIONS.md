@@ -5533,7 +5533,7 @@ ADR-094 let a feature declare one number, a help penalty, for the card on screen
 
 ## ADR-113: Voice Answer's Hint strength: five levels, one per listen; the Acoustic check scores on omnia-infer; the Scoring model is one synced choice (supersedes `bias_recognition`; amends ADR-090's model-choice note)
 **Date:** 2026-12-18
-**Status:** Accepted; amended by ADR-115 (the Scoring model may be a note type's own)
+**Status:** Accepted; amended by ADR-115 (the Scoring model may be a note type's own) and ADR-150 (Word list is a prompt followed by the check)
 
 ### Context
 Voice Answer had one switch, "Bias recognition toward the expected answer", which sent Whisper the frame `{Language} vocabulary practice. Expected answer: {answer}.`. A word said alone has no context, so the unhinted model guesses a commoner word (a TTS "pounce" came back "Pounds." from whisper-base), while the full hint leans toward the answer even when it was said wrong. Between nothing and everything there was no level, and the frame read oddly for sentences and for note types that are not vocabulary.
@@ -6508,6 +6508,34 @@ Standard and Robust judge a sound by its level, colour and movement. A breath, a
 - A fourth mode beside Neural: rejected; two modes would do the same thing.
 - ONNX Runtime in the add-on: rejected; it is a compiled wheel (CLAUDE.md), and Omnia runs no model itself (ADR-071).
 - Robust and the model both having to agree: rejected; Robust then still loses the words it loses today.
+
+## ADR-150: Bias recognition gains Word list: a prompt that hides the answer, then the Acoustic check (amends ADR-113's "never combined")
+
+**Date:** 2026-12-26
+**Status:** Accepted (amends ADR-113, ADR-117)
+
+### Context
+ADR-113 made the levels exclusive: one strategy per listen, so each result can be explained. Measured on 27 real takes of single words with whisper-large-v3, the Acoustic check alone got 20 right, the prompt `done, <answer>, <word>, <word>, <word>.` alone 24, and the two together 25. Near-miss words accepted: 5, 8 and 9 of 72. The gain comes from the answer being in the list (a list without it gained nothing), and so does the danger: over silence the model can write the answer back.
+
+### Decision
+- **A seventh level, `word_list`**, between Sound-alikes and Full; the other ids and the default stay. The learner still picks one level: this one is a prompt followed by the check, by inheritance (`WordListHint` ← `GuardedCheck` ← `AcousticCheck`, whose `transcribe` is now "hear, then `weighed`"). `strength.WEIGHED` names the levels that end with the check, for the greyed reasons and Fit to the answer.
+- **The other words are a small list in the package** (`among_words/distractors.py`, 40 everyday nouns), not the deck's: a deck's words may be the answer's synonyms, forms or another accepted answer, and need the collection on every take. Words scoring 0.5 or more against an accepted answer by Word match's own scorer are left out; the draw is seeded by the answers, so a card is always heard alike. The answer stands second, as measured.
+- **What it cannot list is the plain Acoustic check**, with a line: an answer of several words, another language, a list over `MAX_PROMPT_CHARS`. A model that reads no prompt behaves so too, and the setting is greyed with that reason.
+- **Silence is never an answer.** (1) `ListEcho`: any word of the list besides the answer's in the transcript is the list written back; the take is heard again untold (ADR-117's rule never judges fewer than six words). (2) `SpokenProof`: a transcript that names an answer is kept only if the phoneme model recognised sounds, close to it, or else if the take heard untold holds words that are no sign-off. Otherwise the take has no words.
+- **The back** keeps its list (the word and the items). `RecognitionHint.for_items` lets a level hear it its own way: `ItemsHint` adds the proof, also to a take so far, and `ItemMatch` the check.
+- **`requires="key=a|b"`**: a row may act under several values of a choice, for the check's rows.
+- `sound_alikes/` became `among_words/`, holding both levels that hide the answer among others (a package has at most six subpackages).
+
+### Consequences
+- (+) Replayed over the same cached transcripts and scores, the code loses none of the measured one-word takes (24 of 24; the 25th is a two-word answer, now heard as the Acoustic check). None of 48 simulated echoes over the wordless takes is right by sounds.
+- (−) More near misses pass: 9 of 72 against 5.
+- (−) By words there is no phoneme model, so every right answer is heard twice, and a noise the model writes a word for even untold can still pass (2 of the same 48).
+- (−) The replay used the measured prompts' words, not this list's: no server was asked again.
+
+### Alternatives considered
+- **A check box "then the Acoustic check" on every prompted level**: rejected; only this pair was measured, and each result would need two settings to explain.
+- **The deck's own words**: rejected, above.
+- **Refusing every told answer whose sounds are not close** (a sound veto): rejected; it lost right answers (23 of 27).
 
 ## ADR-151: A film becomes a deck: clips Anki's engine plays, the audio codec cuts them, a model may write the lines, and each clip is checked before it is added
 

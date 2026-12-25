@@ -534,9 +534,12 @@ def _requires_payload(
         "requiresLabel": tr(switch.label),
     }
     if wanted:
-        # A choice: the page frees the field while this value is chosen, and names it.
+        # A choice: the page frees the field while this value (or one of these, "a|b") is
+        # chosen, and names it.
         payload["requiresValue"] = wanted
-        payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
+        payload["requiresChoice"] = " / ".join(
+            _choice_labels(switch, wanted.split("|"))
+        )
         if "!=" in field.requires:
             # Freed by every value BUT this one.
             payload["requiresNot"] = True
@@ -727,8 +730,8 @@ def _required_switch(
 
     ``None`` when it names none the page draws. The page hides ``field`` while that switch is
     off, so the switch has to be a ``bool`` row of the SAME form (or a number, off at 0), or (``"<key>=<value>"``) a
-    ``choice`` row of it offering that value, or a field picker offering it as a fixed entry
-    (``"<key>!=<value>"``: any other value): a key
+    ``choice`` row of it offering that value (every one of ``"a|b"``), or a field picker
+    offering it as a fixed entry (``"<key>!=<value>"``: any other value): a key
     spelt wrong, a value the choice does not
     offer, a field the plugin hides, one a track owns, or the field itself would leave the page
     looking for a control that is not there. Not resolving costs the hiding, never the field.
@@ -740,6 +743,7 @@ def _required_switch(
     if wanted:
         # A choice offers it, or a field picker as one of its fixed entries ("None").
         offered = (*switch.choices, *(switch.choice_labels or {}))
-        return (switch, wanted) if wanted in offered else None
+        known = all(value in offered for value in wanted.split("|"))
+        return (switch, wanted) if known else None
     # A number is a switch too: 0 is off (a penalty of 0% has nothing to pay per try).
     return (switch, "") if switch.kind in ("bool", "int", "float") else None

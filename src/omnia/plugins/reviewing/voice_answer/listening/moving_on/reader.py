@@ -200,6 +200,8 @@ class BackReader:
         cannot be read."""
         if not done.enabled:
             return done
+        # Read here, on the Qt thread: a take is heard with it off it.
+        done = replace(done, own_hint=self._card.hint(card, expected="").for_items)
         settings = self._card.settings(card)
         sources = ItemSource.all_of(listed)
         if not sources:
@@ -243,7 +245,7 @@ class BackReader:
         self, card: Any, language: str
     ) -> Callable[[str], Optional[AcousticCheck]]:
         """``card``'s Acoustic check on one item alone, in the items' ``language`` (None: its
-        Bias recognition is another level). Read here, on the Qt thread: the check itself runs
+        Bias recognition is a level without one). Read here, on the Qt thread: the check itself runs
         with the take, off it, and reads nothing of the note."""
         hint = self._card.hint(card, expected="")
         if not isinstance(hint, AcousticCheck):

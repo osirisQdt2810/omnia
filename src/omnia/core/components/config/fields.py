@@ -280,7 +280,7 @@ class ConfigField:
         requires: The key of a ``bool`` field (or a number, off at 0) in the same form that
             this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
-            (``"mode=auto"``), or ``"<key>!=<value>"`` for every value but that one. While that
+            (``"mode=auto"``; several: ``"mode=auto|manual"``), or ``"<key>!=<value>"`` for every value but that one. While that
             switch is off (or another value is chosen), this
             field is hidden, never greyed: a toggle's child rows disappear (TODO 52), and the
             page indents each one a level deeper than the row it depends on. Its value is kept
