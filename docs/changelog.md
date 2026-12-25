@@ -18,9 +18,11 @@
 - **Voice Answer checks the item you meant.** On a card with several answers, another form of a word
   (*disturbed* for *disturb*) is checked against that word, not against one that looks like it.
   **Reduce words to their stem** still decides whether the form counts as correct.
+- **Voice Answer: silence is not an answer.** A breath or a knock that the speech model writes as
+  *Thank you* no longer uses up a try, with the Acoustic check by sounds.
 - **Text in pictures.** An omnia-infer endpoint can now have a model that reads the text in a
-  picture. On a Mac it is built in, with nothing to download; elsewhere, download one in the AI
-  settings and try it on a picture. No feature uses it yet.
+  picture: download it in the AI settings and try it on a picture. It reads English, and Vietnamese
+  too on a Mac. No feature uses it yet.
 
 ## New in 0.6.0
 
