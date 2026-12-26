@@ -58,7 +58,7 @@ window.ListeningLesson = (function () {
     problems.forEach(function (text) {
       C.el(root.querySelector(".lc-problems"), "p", "", text);
     });
-    A.aiVoice(document.getElementById("ie-ai"), sound.opening.concat.apply(sound.says, parts));
+    A.aiVoice(document.getElementById("ie-ai"), [].concat.apply(sound.opening.concat(sound.says), parts));
     if (!ideas.length) return null;
 
     /* --- what is played, in order: [{clip, idea, intro}] ------------------------------------- */
@@ -129,7 +129,6 @@ window.ListeningLesson = (function () {
       follows(line);
     }
     function light(what) {
-      root.classList.toggle("lc-told", !!what);
       ["scene", "task"].forEach(function (one) { root.classList.toggle("lc-told-" + one, what === one); });
     }
     /* The line being said, marked in the whole conversation. */
@@ -167,7 +166,7 @@ window.ListeningLesson = (function () {
           var one = items[at];
           now = {item: one, at: at, of: items.length, span: span, all: all, skip: function () {
             introduced = true;
-            play(items.slice(items.findIndex(function (next) { return !next.intro; })), done, all);
+            play(items.filter(function (next) { return !next.intro; }), done, all);
           }};
           if (!one.intro) introduced = true;
           if (one.says) written[one.idea] = true;
