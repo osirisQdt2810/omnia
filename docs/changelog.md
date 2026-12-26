@@ -20,6 +20,8 @@
 - **The back of a card no longer listens to a quiet room.** It now tells a voice from noise as the
   question does (*How noise is handled*, AI included), so a breath or a click opens no recording,
   and a speech model repeating itself (*chop chop chop*) is not taken for your answer.
+- **Transcribing no longer hangs for ten seconds.** A speech model unsure of a sound gives its best guess once
+  instead of trying up to six times.
 - **Faster and surer transcripts when you think before you speak.** The wait before your first word is no
   longer sent to the speech model, which could stall on it for ten seconds.
 - **AI noise handling hears soft words.** A word a little above the microphone's own hiss counts once

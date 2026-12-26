@@ -99,6 +99,10 @@ _WORD_TIMESTAMPS = {
 #: An upload of two minutes of audio on a slow link, plus the server's own transcription time.
 UPLOAD_TIMEOUT_SECONDS = 180
 _logger = get_logger("providers")
+#: The ``temperature`` sent: the model's best guess, once. Left out, a Whisper stuck on a sound
+#: with no clear word tries again up to five times, each warmer: 8 to 10 s for words that are
+#: made up (measured on short takes; the first guess took 1 to 2.5 s and was right more often).
+_ONE_TRY = "0"
 #: A take with nothing in it: no bytes, or a WAV header with no frames.
 _NO_AUDIO = Text(
     "There is no recorded audio to transcribe.",
@@ -270,7 +274,11 @@ class OpenAICompatibleSTT(STTProvider):
         """
         if TakeUpload.empty(audio, mime):
             raise ProviderError(_NO_AUDIO)
-        form = {"model": self._model, "response_format": "json"}
+        form = {
+            "model": self._model,
+            "response_format": "json",
+            "temperature": _ONE_TRY,
+        }
         if language:
             form["language"] = language
         if self._prompt and self._reads_prompt():
