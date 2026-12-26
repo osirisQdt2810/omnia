@@ -1260,11 +1260,12 @@ window.LessonCard = (function () {
       }
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
-        press();
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
         return true;
       }
       if (/^[1-9]$/.test(key)) {
-        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
         return true;
       }
@@ -2938,11 +2939,12 @@ window.LessonCard = (function () {
       }
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
-        press();
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
         return true;
       }
       if (/^[1-9]$/.test(key)) {
-        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
         return true;
       }

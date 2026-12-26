@@ -1408,10 +1408,16 @@ class TestEveryBundlesOwnDefaultsParse:
 #: card Memory Stages has not opened yet never holds an Exam back; the Exam is the mock. The
 #: cards a note type no longer makes (:data:`_KEPT_CARDS`) keep their role on installed copies.
 _IELTS_ROLES = {
-    "ielts-listening": {"Dictation": "none", "Echo": "none", "Exam": "mock"},
+    "ielts-listening": {
+        "Dictation": "none",
+        "Catch": "none",
+        "Echo": "none",
+        "Exam": "mock",
+    },
     "ielts-reading": {
         "Find the sentence": "none",
         "True or False": "none",
+        "Gist": "none",
         "Spot": "none",
         "Judge": "none",
         "Exam": "mock",
@@ -1420,7 +1426,7 @@ _IELTS_ROLES = {
     "ielts-speaking": {"Shadow": "none", "Talk": "none", "Exam": "mock"},
 }
 #: Cards of earlier versions, which an update never deletes.
-_KEPT_CARDS = {"Echo", "Spot", "Judge"}
+_KEPT_CARDS = {"Catch", "Echo", "Gist", "Spot", "Judge"}
 
 
 class TestTheIeltsBundle:

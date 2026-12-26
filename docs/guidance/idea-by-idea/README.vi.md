@@ -43,7 +43,7 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Trên thẻ không có công tắc **Voice** hay **Auto** | Bật **Chạy theo từng ý** cho note type đó, hoặc cập nhật mẫu |
+| Trên thẻ không có công tắc **Voice** | Bật **Chạy theo từng ý** cho note type đó, hoặc cập nhật mẫu |
 | “Voice Answer đang tắt” hoặc “Auto Flip đang tắt” khi bạn nhấn công tắc | Bật tính năng đó trong *Tools → Omnia* → **Ôn tập** |
 | **Auto** lại tắt sau khi mở lại Anki | Auto Flip luôn bắt đầu ở trạng thái tạm dừng: nhấn **Auto**, hoặc `Ctrl+J` |
 | Hết giờ trước khi bạn kịp nói | Tăng khoảng chờ câu hỏi của Auto Flip cho thẻ này trong **Note type / thẻ** |

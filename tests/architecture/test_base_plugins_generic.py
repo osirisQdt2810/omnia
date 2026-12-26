@@ -131,7 +131,7 @@ def test_the_samples_are_read(sample_names):
 def test_no_base_module_names_a_sample(sample_names):
     new, gone = [], []
     for path in _modules():
-        module = str(path.relative_to(_OMNIA))
+        module = path.relative_to(_OMNIA).as_posix()
         known = KNOWN.get(module, {})
         found = {
             what: line

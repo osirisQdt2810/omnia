@@ -184,6 +184,8 @@ window.ReadingLesson = (function () {
           if (here && n === marked) shown = part;
           if (o.exercise !== "find" || !open) return;
           part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
           part.addEventListener("click", function () { lesson.pick(p.places[n]); });
         });
         if (here && !shown) shown = text;
@@ -273,7 +275,8 @@ window.ReadingLesson = (function () {
         return {label: String(q + 1), answer: key(p),
           options: options, context: exercise.question(p)};
       }),
-      tabs: "", unit: "question",
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
       draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
     });
   };

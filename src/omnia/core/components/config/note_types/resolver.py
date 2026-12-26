@@ -273,7 +273,10 @@ class NoteTypeSettings(Generic[M]):
         from omnia.core.system import anki_compat
 
         note_type_id = anki_compat.card_note_type_id(card)
-        template = anki_compat.card_template_name(card)
+        try:
+            template = anki_compat.card_template_name(card)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError):
+            return None
         if note_type_id is None or not template:
             return None
         overrides = self._overrides

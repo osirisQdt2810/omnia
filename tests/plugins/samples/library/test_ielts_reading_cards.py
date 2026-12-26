@@ -590,6 +590,23 @@ class TestFindTheSentence:
         )
         assert state["left"] == 0
 
+    def test_a_number_picks_nothing_and_a_focused_sentence_takes_enter(self):
+        # No number is shown beside a sentence: a stray digit would lock a wrong answer.
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Find the sentence", _LESSON),
+            """
+            key("1");
+            var stray = all(".lc-result").length;
+            var part = document.querySelectorAll(".lc-choose")[0];
+            var reached = [part.getAttribute("tabindex"), part.getAttribute("role")];
+            key("Enter", part);
+            out.push({stray: stray, reached: reached, picked: all(".lc-result").length});
+            """,
+        )
+
+        assert state == {"stray": 0, "reached": ["0", "button"], "picked": 2}
+
     def test_a_missed_sentence_is_underlined_beside_the_right_one(self):
         (state,) = run_page(
             LESSON_PAGE,

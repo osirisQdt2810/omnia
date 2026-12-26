@@ -159,6 +159,7 @@
           "role": "learn",
           "card_roles": {
             "Dictation": "none",
+            "Catch": "none",
             "Echo": "none",
             "Exam": "mock"
           }
@@ -168,6 +169,7 @@
           "card_roles": {
             "Find the sentence": "none",
             "True or False": "none",
+            "Gist": "none",
             "Spot": "none",
             "Judge": "none",
             "Exam": "mock"

@@ -47,7 +47,7 @@ again and what moves on by itself are set there too.
 
 | You see | What to do |
 |---|---|
-| No **Voice** or **Auto** switch on the card | Turn on **Work idea by idea** for its note type, or update the sample |
+| No **Voice** switch on the card | Turn on **Work idea by idea** for its note type, or update the sample |
 | “Voice Answer is off” or “Auto Flip is off” when you press a switch | Turn that feature on in *Tools → Omnia* → **Reviewing** |
 | **Auto** is off again after you restart Anki | Auto Flip starts paused each time: press **Auto**, or `Ctrl+J` |
 | The time ends before you have spoken | Lengthen Auto Flip's question delay for this card in **Note types / cards** |

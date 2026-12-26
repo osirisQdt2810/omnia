@@ -1006,11 +1006,12 @@ window.LessonCard = (function () {
       }
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
-        press();
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
         return true;
       }
       if (/^[1-9]$/.test(key)) {
-        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
         return true;
       }
@@ -1570,6 +1571,8 @@ window.ReadingLesson = (function () {
           if (here && n === marked) shown = part;
           if (o.exercise !== "find" || !open) return;
           part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
           part.addEventListener("click", function () { lesson.pick(p.places[n]); });
         });
         if (here && !shown) shown = text;
@@ -1659,7 +1662,8 @@ window.ReadingLesson = (function () {
         return {label: String(q + 1), answer: key(p),
           options: options, context: exercise.question(p)};
       }),
-      tabs: "", unit: "question",
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
       draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
     });
   };
@@ -2407,11 +2411,12 @@ window.LessonCard = (function () {
       }
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
-        press();
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
         return true;
       }
       if (/^[1-9]$/.test(key)) {
-        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
         return true;
       }
@@ -2971,6 +2976,8 @@ window.ReadingLesson = (function () {
           if (here && n === marked) shown = part;
           if (o.exercise !== "find" || !open) return;
           part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
           part.addEventListener("click", function () { lesson.pick(p.places[n]); });
         });
         if (here && !shown) shown = text;
@@ -3060,7 +3067,8 @@ window.ReadingLesson = (function () {
         return {label: String(q + 1), answer: key(p),
           options: options, context: exercise.question(p)};
       }),
-      tabs: "", unit: "question",
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
       draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
     });
   };
@@ -3808,11 +3816,12 @@ window.LessonCard = (function () {
       }
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
-        press();
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
         return true;
       }
       if (/^[1-9]$/.test(key)) {
-        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
         return true;
       }
@@ -4372,6 +4381,8 @@ window.ReadingLesson = (function () {
           if (here && n === marked) shown = part;
           if (o.exercise !== "find" || !open) return;
           part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
           part.addEventListener("click", function () { lesson.pick(p.places[n]); });
         });
         if (here && !shown) shown = text;
@@ -4461,7 +4472,8 @@ window.ReadingLesson = (function () {
         return {label: String(q + 1), answer: key(p),
           options: options, context: exercise.question(p)};
       }),
-      tabs: "", unit: "question",
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
       draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
     });
   };
