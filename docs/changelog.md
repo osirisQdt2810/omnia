@@ -10,6 +10,7 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
+- **Items stay hidden for 4 seconds** (was 3) while you recall them, unless you chose another time.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short

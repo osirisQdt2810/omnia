@@ -282,7 +282,7 @@ HIDE_ITEMS = Field(
 )
 #: How long they stay folded, on the same row beside the tick.
 HIDE_SECONDS = Field(
-    3,
+    4,
     per_note_type=True,
     scoped_only=True,
     ge=1,
