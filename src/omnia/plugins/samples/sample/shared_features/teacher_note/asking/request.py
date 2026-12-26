@@ -42,7 +42,7 @@ _FACTS_REPLY = """Reply with this JSON only:
 - "good": one short sentence on what THIS answer gets right.
 - "fix": the ONE thing that matters most: a mistake in it, or a fact it leaves out, in one or two short sentences.
 - "better": the learner's own answer, corrected and completed, in at most three sentences. Keep as many of their words as you can. Put ** around what you changed or added.
-Use simple words. Say only what the question, the facts and the answer support. Never give a mark or a score."""
+Use simple words. Take every fact you add from the facts above and the full answer, and nothing else. Never give a mark or a score."""
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,7 @@ class NoteRequest:
         context: The situation of the lesson.
         spoken: It was said, not typed.
         facts: The checks are facts of a subject, not things good English does.
+        full: An answer that states them all, so nothing has to be made up to complete one.
     """
 
     question: str
@@ -66,6 +67,7 @@ class NoteRequest:
     context: str = ""
     spoken: bool = False
     facts: bool = False
+    full: str = ""
 
     @classmethod
     def of(cls, asked: Mapping[str, Any]) -> NoteRequest:
@@ -78,6 +80,7 @@ class NoteRequest:
             context=str(asked.get("context") or ""),
             spoken=asked.get("spoken") is True,
             facts=asked.get("facts") is True,
+            full=str(asked.get("full") or ""),
         )
 
     def system(self) -> str:
@@ -92,6 +95,8 @@ class NoteRequest:
             ("QUESTION", self.question),
         )
         lines = [f"{name}: {words}" for name, words in told if words]
+        if self.full:
+            lines += [f"A FULL ANSWER (yours to know, never to quote): {self.full}"]
         lines += [f"LENGTH: {len(self.text.split())} words", ""]
         if self.spoken:
             lines += [_TRANSCRIPT, ""]

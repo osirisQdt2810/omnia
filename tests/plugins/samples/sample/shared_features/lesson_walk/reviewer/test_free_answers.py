@@ -191,6 +191,7 @@ class TestATeachersNote:
             "role": "Part 1",
             "checks": _CHECKS,
             "facts": False,
+            "full": "",
             "text": "I like jazz.",
             "spoken": False,
         }

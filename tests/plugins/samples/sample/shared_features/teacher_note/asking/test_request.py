@@ -75,3 +75,9 @@ class TestAnAnswerOfAnotherSubject:
     def test_only_a_plain_true_makes_them_facts(self):
         assert not _request(facts="yes").facts
         assert "CHECKS:" in _request().prompt()
+
+    def test_a_full_answer_is_there_to_take_facts_from(self):
+        prompt = _request(facts=True, full="It stores a finished page.").prompt()
+
+        assert "A FULL ANSWER (yours to know, never to quote): It stores" in prompt
+        assert "yours to know" not in _request(facts=True).prompt()

@@ -23,7 +23,8 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
 
 An idea of ``begin`` has a key (``answer``, ``accepts``, ``options``), or is said again word for word
 (``words``), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
-idea and the ``checks`` a good answer meets (:mod:`.answers`), which are ``facts`` it must state. Its
+idea and the ``checks`` a good answer meets (:mod:`.answers`), which are ``facts`` it must state, all of
+them in its ``full`` answer. Its
 ``kind`` may be ``number`` (one value, ``near`` how far from it still counts) or ``order`` (its
 ``options`` are lines, its ``answer`` their right places: "3 1 2").
 

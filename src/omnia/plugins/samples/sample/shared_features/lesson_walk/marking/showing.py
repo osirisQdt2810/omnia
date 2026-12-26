@@ -134,6 +134,9 @@ class LessonWalk:
             lines.append(
                 f"{index + 1}. {idea.label}{here}: {self._came_to(index, idea)}"
             )
+            if here and idea.question:
+                # With its code, its steps and what its picture shows.
+                lines.append(f"   It asks: {idea.question}")
         return "\n".join(lines)
 
     def _came_to(self, index: int, idea: Idea) -> str:

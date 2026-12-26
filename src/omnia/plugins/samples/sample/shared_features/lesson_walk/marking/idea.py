@@ -48,6 +48,7 @@ class Idea:
         role: What this idea is in its exercise ("Part 1"), for the same.
         checks: What a good answer does, each true or not of the one given.
         facts: The checks are facts it must state, of a subject other than the language.
+        full: A full answer, for whoever judges a free one: it is never a key to match.
         kind: ``"number"``: one value; ``"order"``: every line of :attr:`options`, whose right
             order :attr:`answer` gives by their places ("3 1 2"); ``""``: anything else.
         near: How far from its value a number still counts.
@@ -65,6 +66,7 @@ class Idea:
     role: str = ""
     checks: tuple[str, ...] = ()
     facts: bool = False
+    full: str = ""
     kind: str = ""
     near: float = 0.0
 
@@ -170,6 +172,7 @@ class Idea:
             role=str(data.get("role") or "").strip()[:MAX_LABEL],
             checks=checks,
             facts=data.get("facts") is True,
+            full=str(data.get("full") or "").strip()[:MAX_CONTEXT],
             kind=kind,
             near=max(0.0, float(near)),
         )
