@@ -1,15 +1,15 @@
-"""The Features pane: every sample feature in one place, one tab each (ADR-040).
+"""The Features pane: the sample features no single sample owns, one tab each (ADR-040).
 
-A sample's pane lists the features on its note type. This pane lists them the other way round:
-each sample feature (Conversation View today) as a tab with the settings it shares on every note
-type, and the note types it is added to, each with its own settings. **Add a note type…** there
-offers only the note types of the samples installed in this collection, since a sample feature
-is made for a sample's note type.
+A feature one sample owns is drawn on that sample's page alone; the ones samples share
+(Conversation View, for one) are drawn here, and those samples' pages point here
+(:class:`~omnia.gui.samples.library.places.FeaturePlaces`). Each is a tab with the
+settings it shares on every note type, and the note types it is added to, each with its own
+settings. **Add a note type…** there offers only the note types of the samples installed in this
+collection, since a sample feature is made for a sample's note type.
 
-Nothing is stored here that a sample's pane does not read: a feature added to a note type is an
-entry of the feature's ``note_types`` table (:class:`FeatureSettings`), the very entry a sample's
-pane draws, so an edit in either place is the same stored value and the sample installed as that
-note type lists the feature from then on (``FeatureDeclarations.features_on``).
+A feature added to a note type is an entry of the feature's ``note_types`` table
+(:class:`FeatureSettings`), and the page of the sample installed as that note type lists the
+feature from then on (``FeatureDeclarations.features_on``).
 
 No ``aqt`` import: the collection is read through the panes' reader, which tests replace.
 """
@@ -22,16 +22,14 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import Text, t, tr
 from omnia.gui.samples.library.feature_settings import FeatureSettings
+from omnia.gui.samples.library.places import FeaturePlaces
 from omnia.gui.shell.settings.categories import FeatureStyle
 from omnia.gui.shell.settings.form import ShortcutDescriber
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
-from omnia.plugins.samples.sample import (
-    FeatureDeclarations,
-    registered_sample_features,
-)
+from omnia.plugins.samples.sample import FeatureDeclarations
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config.repository import ConfigRepository
@@ -46,7 +44,7 @@ NOTHING_INSTALLED = Text(
     "Ở đây chỉ thêm được note type của các mẫu đã cài. Hãy cài một mẫu trước, trong mục Mẫu.",
 )
 
-#: How every sample feature's tab is drawn: the pane's own glyph, in the samples' hue.
+#: How a sample feature's tab is drawn: the pane's own glyph, in the samples' hue.
 TAB_STYLE = FeatureStyle(
     icon=SAMPLE_FEATURES_PANE.look.icon, hue=SAMPLE_FEATURES_PANE.look.hue
 )
@@ -69,6 +67,7 @@ class FeaturesPane:
         catalog: The samples.
         reader: How the collection's note types are read.
         library: The library, which knows what is installed.
+        places: Which features are drawn here.
     """
 
     def __init__(
@@ -78,15 +77,17 @@ class FeaturesPane:
         catalog: SampleCatalog,
         reader: NoteTypeReader,
         library: SampleLibrary,
+        places: FeaturePlaces,
     ) -> None:
         self._repo = repo
         self._guides = guides
         self._catalog = catalog
         self._reader = reader
         self._library = library
+        self._places = places
 
     def tabs(self) -> list[SectionTab]:
-        """One tab per registered sample feature, in registration order."""
+        """One tab per sample feature that samples share, in registration order."""
         return [
             SectionTab(
                 id=feature.id,
@@ -95,7 +96,7 @@ class FeaturesPane:
                 style=TAB_STYLE,
                 has_guide=bool(feature.guide) and self._guides.has(feature.guide),
             )
-            for feature in registered_sample_features().values()
+            for feature in self._places.shared()
         ]
 
     def payload(
@@ -125,7 +126,7 @@ class FeaturesPane:
                     describe_shortcut=describe_shortcut,
                     models=models,
                 )
-                for feature in registered_sample_features().values()
+                for feature in self._places.shared()
             ]
         except Exception:
             logger.exception("sample_library: could not read the sample features")

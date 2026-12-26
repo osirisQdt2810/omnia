@@ -114,31 +114,15 @@
     {
       "id": "02-models",
       "surface": "settings",
-      "pane": "samples:features",
+      "pane": "sample:ielts-speaking",
       "langs": [
         "en",
         "vi"
       ],
       "steps": [
         {
-          "do": "wait",
-          "ms": 800
-        },
-        {
           "do": "wait_for",
-          "js": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
-        },
-        {
-          "do": "js",
-          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); tabs.filter(function (x) { return x.textContent.indexOf('Teacher') >= 0; })[0].click();"
-        },
-        {
-          "do": "wait",
-          "ms": 900
-        },
-        {
-          "do": "js",
-          "code": "var box = Array.from(document.querySelectorAll('.omnia-ctl--card_map .omnia-map-add-input')).filter(function (n) { return n.offsetParent; })[0]; box.focus(); box.value = 'Talk 2'; box.dispatchEvent(new Event('input', {bubbles: true})); box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));"
+          "js": "!!document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"] .omnia-map-form')"
         },
         {
           "do": "wait",
@@ -146,16 +130,25 @@
         },
         {
           "do": "js",
-          "code": "Array.from(document.querySelectorAll('.omnia-map .omnia-field[data-control=\\\"model_source\\\"]')).filter(function (n) { return n.offsetParent; })[0].scrollIntoView({block: 'start'});"
+          "code": "var box = document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"] [data-control=\"card_map\"] .omnia-map-add-input'); box.focus(); box.value = 'Talk 2'; box.dispatchEvent(new Event('input', {bubbles: true})); box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); document.activeElement.blur();"
         },
         {
           "do": "wait",
-          "ms": 400
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"]').scrollIntoView({block: 'start'}); var t = document.getElementById('omnia-toast'); if (t) { t.hidden = true; }"
+        },
+        {
+          "do": "wait",
+          "ms": 500
         }
       ],
       "crop": {
-        "region": "pane",
-        "height": 440
+        "selector": ".omnia-sample-feature[data-feature=\"teacher_note\"]",
+        "pad": 10,
+        "height": 470
       }
     }
   ],

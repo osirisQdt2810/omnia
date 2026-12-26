@@ -215,25 +215,23 @@ class TestItsFeatures:
     def test_a_switch_the_feature_refuses_is_not_saved_and_the_pane_redrawn(
         self, dialog, monkeypatch
     ):
-        from omnia.plugins.samples.sample import WordwebVoiceFeature
+        from omnia.plugins.samples.sample import ConversationViewFeature
 
         monkeypatch.setattr(
-            WordwebVoiceFeature, "refusal", classmethod(lambda cls, _nt: "Not now.")
+            ConversationViewFeature, "refusal", classmethod(lambda cls, _nt: "Not now.")
         )
         dialog._on_open_pane({"id": "samples:features"})
 
         answer = dialog._on_save_sample_feature(
             {
-                "feature": "wordweb_voice",
+                "feature": "thread_view",
                 "values": {"note_types": {"entries": {"X": {"enabled": True}}}},
             }
         )
 
         assert answer["error"] == "Not now."
         (form,) = [
-            f
-            for f in answer["sampleFeatures"]["features"]
-            if f["id"] == "wordweb_voice"
+            f for f in answer["sampleFeatures"]["features"] if f["id"] == "thread_view"
         ]
         (types,) = [f for f in form["fields"] if f["key"] == "note_types"]
         # Drawn again as stored: no note type is switched on in it, X neither.
@@ -279,19 +277,14 @@ class TestTheSamplesCategorysPanes:
         assert dialog.titles == ["Omnia — Samples"]
         assert profile["omnia.settings.pane"] == "samples:library"
 
-    def test_the_features_pane_sends_every_features_form(self, dialog, profile):
+    def test_the_features_pane_sends_each_shared_features_form(self, dialog, profile):
         answer = dialog._on_open_pane({"id": "samples:features"})
 
         forms = answer["sampleFeatures"]["features"]
         assert [form["id"] for form in forms] == [
             "thread_view",
-            "study_path",
             "step_through",
-            "wordweb_voice",
-            "band_estimate",
-            "add_film",
             "lesson_walk",
-            "teacher_note",
         ]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]

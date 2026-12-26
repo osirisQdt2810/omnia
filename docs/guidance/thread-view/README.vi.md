@@ -101,4 +101,4 @@ Chúng nằm ở **Tính năng → Conversation View**, mỗi cài đặt có m�
 ## Ở đâu
 
 - Tools → Omnia → **Tính năng** (bên phải **Mẫu & cách học**) → **Conversation View**.
-- Cùng các cài đặt đó: Tools → Omnia → **Mẫu** → **Interview Speaking** → **Note type features**.
+  Trang của mỗi mẫu dùng nó có một nút mở thẳng tới đây.

@@ -43,7 +43,7 @@ Lời thoại chỉ được so sánh khi đã chọn model giọng nói.
 
 ### Cài đặt
 
-Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** → **Add a Film**:
+Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Add a Film**:
 
 - **Model nghe phim** (model giọng nói mặc định của Omnia). Các model Whisper và Parakeet cho mốc giờ từng từ.
 - **Model dịch** (model văn bản mặc định của Omnia).
@@ -52,7 +52,7 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
   Phim đã thêm trước đó vẫn ở deck hiện tại của nó, và các cảnh mới cũng vào đó.
 - **So phụ đề với âm thanh** (bật).
 - **Đặt tên cho từng cảnh** (bật): một tên và một câu về chuyện đang diễn ra, ở đầu thẻ của cảnh.
-- Với từng note type: **Thêm phim vào note type này**.
+- **Thêm phim vào note type này** (bật).
 
 ## Lưu ý
 
@@ -78,7 +78,7 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
 ## Ở đâu
 
 - *Tools* → **Thêm phim…**
-- *Tools → Omnia* → **Samples** → **Movie Listening** → **Thêm phim…**
-- *Tools → Omnia* → **Tính năng** → **Add a Film**.
+- *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Thêm phim…**, các cài đặt của **Add a Film**
+  nằm ngay bên dưới.
 
 Hình: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

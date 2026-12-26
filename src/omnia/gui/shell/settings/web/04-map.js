@@ -146,9 +146,10 @@
    * whose form was opened (every other stored one is left as stored) and the ones taken off the
    * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
-   *     fields}], the stored ones first; `fixed`: the one note type it is about, so its entry is
-   *     drawn alone, with no list, nothing to add and nothing to remove; `words`: what it says
-   *     when it is not about note types (`none`, `add`, `gone`).
+   *     fields}], the stored ones first; `fixed`: exactly the note types it is about, so there is
+   *     nothing to add and nothing to remove; `lone`: it is about one note type, whose entry is drawn
+   *     as rows of the form, with no list and no name; `words`: what it says when it is not about
+   *     note types (`none`, `add`, `gone`).
    * @return {{node: !Element, read: function(): *}}
    */
   function noteTypeMapControl(field) {
@@ -183,11 +184,13 @@
       const pane = el("div", "omnia-map-entry");
       const head = el("div", "omnia-map-entry-head");
       head.appendChild(el("h4", "omnia-map-entry-name", entry.name));
-      const drop = el("button", "omnia-btn omnia-map-remove", t("Remove", "Gỡ"));
-      drop.type = "button";
-      drop.addEventListener("click", function () { removeEntry(entry.name); });
-      head.appendChild(drop);
       if (!field.fixed) {
+        const drop = el("button", "omnia-btn omnia-map-remove", t("Remove", "Gỡ"));
+        drop.type = "button";
+        drop.addEventListener("click", function () { removeEntry(entry.name); });
+        head.appendChild(drop);
+      }
+      if (!field.lone) {
         pane.appendChild(head);
       }
       if (!entry.inCollection) {
@@ -261,7 +264,7 @@
           if (by !== undefined && listed[index + by]) {
             ev.preventDefault();
             select(listed[index + by].name, true);
-          } else if (ev.key === "Delete") {
+          } else if (ev.key === "Delete" && !field.fixed) {
             ev.preventDefault();
             removeEntry(entry.name);
           }
@@ -281,8 +284,10 @@
 
     side.appendChild(list);
     side.appendChild(empty);
-    side.appendChild(adder.node);
-    if (field.fixed) {
+    if (!field.fixed) {
+      side.appendChild(adder.node);
+    }
+    if (field.lone) {
       root.setAttribute("data-fixed", "true");
     } else {
       root.appendChild(side);

@@ -9,7 +9,7 @@ last on. A category's settings are a pane too: Grading's settings sections, one 
 through ``embed`` (``gui/shell/kit/embedded``). Each sample is a pane as well (``sample:<id>``), drawn
 and answered by :class:`~omnia.gui.samples.library.pane.SamplePanes`; its buttons ask their
 questions in Qt dialogs (:class:`~omnia.gui.samples.library.actions.SampleActions`). So are the
-Samples category's own two: the list of samples, and the Features pane, every sample feature
+Samples category's own two: the list of samples, and the Features pane, the features samples share,
 one tab each (:class:`~omnia.gui.samples.library.features_pane.FeaturesPane`). Only loaded
 inside Anki.
 """

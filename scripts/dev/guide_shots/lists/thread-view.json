@@ -117,6 +117,10 @@
           "js": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
         },
         {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"thread_view\"] .omnia-map-item[data-name=\"Interview Speaking\"]"
+        },
+        {
           "do": "js",
           "code": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map').scrollIntoView({block:'start'})"
         },

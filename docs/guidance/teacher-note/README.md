@@ -32,8 +32,8 @@ You tick the answer yourself, beside the strong one. The rest of the card works 
 
 ### Settings
 
-They are on *Tools → Omnia* → **Features** → **Teacher's Note**, for each
-[note type](../glossary/README.md#note-type):
+They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELTS (Academic)** →
+**IELTS Speaking** → **Teacher's Note**. Each [note type](../glossary/README.md#note-type) has its own:
 
 - **A teacher's note on free answers**: on or off.
 - **Model that writes the note** (Omnia's default text model): a quick one is pleasant to work with; one on
@@ -67,4 +67,4 @@ They are on *Tools → Omnia* → **Features** → **Teacher's Note**, for each
 ## Where
 
 - Under each answer on a lesson card that asks for your own words, and on its back.
-- *Tools → Omnia* → **Features** → **Teacher's Note**.
+- *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **IELTS Speaking** → **Teacher's Note**.

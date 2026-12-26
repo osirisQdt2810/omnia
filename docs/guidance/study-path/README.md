@@ -86,14 +86,16 @@ practice note waits. A few days later the three lessons are secure: the note at 
 | Practice notes never open | Their topic's lessons are not secure yet. Pick the topic under **Topics**: it says how many cards are still needed |
 | A practice note opened at once | Its topic has no lessons (check the tag spelling), or you had started it |
 | The map says the path starts here | Install or update **Interview Prep**, and turn on its two note types under **Study Path** (**Learning: Learning Quiz**, **Interview practice: Interview Speaking**) |
-| *Nothing on the path yet* | Give your note types a role, and tag your notes `topic::…` |
+| *Nothing on the path yet* | Turn on Study Path for the course's note types, on its page, and tag your notes `topic::…` |
 | Cards are suspended and you do not know why | In Browse, search `has-cd:omsp is:suspended`: those wait for Study Path. Unsuspending one opens it |
 | **Organise decks** left some cards | A card in a [filtered deck](../glossary/README.md#filtered-deck) waits until you study that deck; a card with no track needs a track deck, or a topic whose words that deck's name spells; a topic two decks of one name match is skipped |
 | *Your decks changed since the preview* | Press **Organise decks…** again and check the new list |
 
 ## Where
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: the map, and Study Path's settings under
-  **Note type features**.
-- *Tools → Omnia* → **Features** (right of **Samples & study**) → **Study Path**: add it to
-  another note type, with the role of its cards.
+- *Tools → Omnia* → **Samples** → **Interview Prep** or **IELTS (Academic)**: the course's map, and
+  its Study Path settings under **Note type features**.
+- Search for *Study Path* in *Tools → Omnia* finds it on each course's page.
+- **Note types with settings of their own**, at the end of **Interview Prep**'s Study Path settings: a
+  [note type](../glossary/README.md#note-type) you added to Study Path or gave a role before. Switch it
+  off or change its role there.

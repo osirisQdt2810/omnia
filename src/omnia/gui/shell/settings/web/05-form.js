@@ -283,7 +283,7 @@
       // Too many options to stand beside the words: they would squeeze them to a sliver.
       row.setAttribute("data-variant", "long");
     }
-    if (field.fixed) {
+    if (field.lone) {
       // One note type's own entry: its settings are rows of this form like any other.
       row.setAttribute("data-variant", "entry");
     }
@@ -974,7 +974,7 @@
   function buildForm(container, fields, nested) {
     // `views`: each view switch by its row's key (`linkViews`), to read and put back the view
     // on screen when the form is drawn again.
-    const form = {readers: {}, shortcuts: {}, views: {}};
+    const form = {readers: {}, shortcuts: {}, views: {}, container: container};
     const rows = {};
     // The numbers drawn on another row's line that a switch hides (`inline` with `requires`),
     // and the tick boxes drawn on a switch's row (`companion`).
@@ -1014,6 +1014,8 @@
     // that row has gone.
     linkSubtabs(fields, rows);
     if (!nested) {
+      // The form drawn here before, if any, went with its rows (one feature drawn again).
+      forms = forms.filter(function (other) { return other.container !== container; });
       forms.push(form);
     }
     return form;

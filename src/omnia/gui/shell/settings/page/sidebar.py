@@ -182,11 +182,23 @@ class Sidebar:
     def _samples_html(self, category: CategoryModel) -> str:
         """Samples, and under it, nested, the sample open: every one drawn, all but it hidden.
 
+        A bundle's members follow it, each inside it (``data-inside``): the page shows the
+        bundle with the member open.
         Samples matches a search for any sample (``data-family``): its children are hidden
         while the sidebar is narrowed, so the item that leads to them stays.
         """
         name = html.escape(tr(SAMPLES_PANE.label))
-        children = "".join(self._child_html(sample) for sample in category.samples)
+        panes = {sample.pane_id for sample in category.samples}
+        ordered = [
+            each
+            for sample in category.samples
+            if sample.bundle_pane not in panes
+            for each in (
+                sample,
+                *(s for s in category.samples if s.bundle_pane == sample.pane_id),
+            )
+        ]
+        children = "".join(self._child_html(sample) for sample in ordered)
         return (
             f'<button type="button" class="omnia-nav" '
             f'data-pane="{html.escape(SAMPLES_PANE.id)}" '
@@ -203,8 +215,13 @@ class Sidebar:
         """A sample's nested item: shown while it is the sample open (or last opened)."""
         pane = html.escape(sample.pane_id)
         shown = sample.pane_id == self._open_sample
+        inside = (
+            f' data-inside="{html.escape(sample.bundle_pane)}"'
+            if sample.bundle_pane
+            else ""
+        )
         return (
-            f'<button type="button" class="omnia-nav omnia-nav-child" data-pane="{pane}" '
+            f'<button type="button" class="omnia-nav omnia-nav-child" data-pane="{pane}"{inside} '
             f'data-hue="{html.escape(SAMPLE_LOOK.hue)}"{self._current_attr(sample.pane_id)}'
             f'{"" if shown else " hidden"}>'
             f'<span class="omnia-nav-name">{html.escape(sample.title)}</span>'

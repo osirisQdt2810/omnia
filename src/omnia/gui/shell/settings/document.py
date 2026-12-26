@@ -127,7 +127,7 @@ def build_settings_html(
         fields: Each feature's and settings section's declared settings by plugin id, for
             search.
         samples: The samples, each with a pane of its own, listed by the Samples pane.
-        sample_features: The sample features, one tab each of the Features pane.
+        sample_features: The features samples share, one tab each of the Features pane.
         open_sample: The sample nested under Samples in the sidebar (its pane id) when
             ``view`` is not a sample: the one last opened before the page was drawn again.
         place: Where the reader was in ``view`` when the language was switched, as the page

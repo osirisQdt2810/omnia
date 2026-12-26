@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from omnia.core.components.config.fields import Band, Bands, ConfigField
 from omnia.core.language.i18n import Text
 from omnia.gui.shell.settings.page import SampleModel, SearchIndex, category_models
@@ -98,6 +100,22 @@ class TestTheIndex:
             )
             in entries
         )
+
+    def test_a_samples_own_feature_is_found_on_its_page(self):
+        own = replace(sample("ielts"), features=(("band_estimate", "Band Estimate"),))
+        categories = category_models([], order=("Samples & study",), samples=[own])
+
+        entries = SearchIndex.build(categories, {}).payload()
+
+        assert [e for e in entries if e["label"] == "Band Estimate"] == [
+            {
+                "label": "Band Estimate",
+                "where": own.title,
+                "pane": "sample:ielts",
+                "key": "",
+                "tab": "band_estimate",
+            }
+        ]
 
     def test_only_samples_being_prepared_list_no_samples_pane(self):
         categories = category_models(

@@ -29,7 +29,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
    câu trả lời nói** của Voice Answer.
 
-   ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
+   ![Trang Interview Speaking: đã cài, kèm đường tới Conversation View và Step-through](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
    Thẻ Ask mới, hoặc dưới **Choice khi khả năng nhớ dưới** (mặc định 70%), hiện bốn câu trả lời: của
    bạn và ba câu sai lấy từ **Options** (nếu thiếu, lấy câu trả lời của note khác cùng **Section**,
@@ -145,7 +145,8 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
-- Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View, Step-through.
+- *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**): **Conversation View** và
+  **Step-through**. Khung riêng của **Interview Speaking** (tìm nó trong Mẫu) dẫn tới đó.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này;
   **Auto Flip**: **Cách lật thẻ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

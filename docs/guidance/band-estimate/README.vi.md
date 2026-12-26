@@ -28,12 +28,12 @@ là *the figures were higher*.
 
 ### Cài đặt
 
-Nằm ở *Tools → Omnia* → **Tính năng** → **Band Estimate**:
+Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **Band Estimate**:
 
 - **Model ước lượng** (model văn bản mặc định của Omnia): model nhận bài làm của bạn. Model chạy trên máy bạn
   thì bài làm ở lại máy.
 - **Khi nào ước lượng** (*Khi tôi bấm nút*): hoặc *Khi mặt sau hiện ra*, tức là bài nào cũng tự gửi đi.
-- Với từng note type: **Ước lượng band ở thẻ Exam**, và **Kỹ năng được thi** (*Writing* hoặc *Speaking*).
+- Với IELTS Writing và IELTS Speaking, mỗi note type có: **Ước lượng band ở thẻ Exam**, và **Kỹ năng được thi** (*Writing* hoặc *Speaking*).
 
 ## Lưu ý
 
@@ -59,4 +59,4 @@ Nằm ở *Tools → Omnia* → **Tính năng** → **Band Estimate**:
 ## Ở đâu
 
 - Mặt sau của thẻ **Exam** trong IELTS Writing và IELTS Speaking.
-- *Tools → Omnia* → **Tính năng** → **Band Estimate**.
+- *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **Band Estimate**.

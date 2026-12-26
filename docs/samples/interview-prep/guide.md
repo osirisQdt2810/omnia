@@ -99,7 +99,7 @@ at the top of this pane, then **Guide**.
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install, update, the map and Study Path.
-- Each member's pane, from the note types at the top of this pane: its own guide and its note
-  type features.
+- Each member's pane, from the note types at the top of this pane: its own guide, and the
+  way to the settings of the features it uses.
 - **💬** in Anki's bottom bar while reviewing: questions about the card for the Assistant, four for
   each note type; each member's guide names them.

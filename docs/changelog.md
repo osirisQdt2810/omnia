@@ -17,7 +17,6 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
-- **Items stay hidden for 4 seconds** (was 3) while you recall them, unless you chose another time.
 - **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
   word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.
@@ -29,6 +28,8 @@
 - **A voice for each note type.** On a note type's or a card's page, Voice Answer's **Sound model** (**On
   the answer**, **Sounds**) now has a menu of its own: provider, model, then voice. Every Sound menu
   also lists more English voices of Edge TTS, by country: American, British, Australian and others.
+- **Voice Answer says when the microphone is too quiet.** After a question where nothing was heard, it
+  tells how loud the microphone was when that is far below a voice: a loose plug or a mute switch.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short
@@ -54,8 +55,11 @@
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
-- **A sample's features are about that sample alone.** On a sample's page each feature shows the
-  settings of its own note type as one list: no *For every note type* part and no other note types.
+- **Each sample feature has its settings in one place.** A feature of one sample is on that sample's page:
+  *Wordweb by voice* on AnkiVocabulary, *Add a Film* on Movie Listening, *Band Estimate* on IELTS (Academic).
+  Each course has its own *Study Path* on its page. **Features** keeps those several samples use with the same
+  settings: *Conversation View*, *Step-through* and *Idea by Idea*. A page that uses one of them has a button that opens it, and search opens each where it is. All you
+  have set stays as it is.
 - **The Assistant knows the lesson on your screen.** Asked about a card with several parts, it reads
   the whole lesson, which part you are on, what you answered and what you missed: ask it how to
   study this kind of exercise, or why an answer was wrong.

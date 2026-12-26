@@ -27,6 +27,14 @@ Format for each entry:
 - **How to verify:** `pytest tests/plugins/samples tests/gui/shell/settings`; `python -m scripts.dev.sample_blocks --check`; then an Ask 1 card with Voice on, with and without a text model.
 - **Notes / rollback:** ADR-159. 13 fields and 9 templates are added, so the next sync is a full one; old templates stay in installed collections and make nothing for lesson notes. Voice Answer does not yet call `CardSteps.speaking()`/`checking()`.
 
+## 2026-12-26 — Each sample feature is drawn in one place
+
+- **What:** the Features pane keeps only the features samples share (Conversation View, Step-through, Idea by Idea). Each course's Study Path is on that course's page. Wordweb by voice is on AnkiVocabulary's page, Add a Film on Movie Listening's, Band Estimate on IELTS's (a list of its two note types, nothing to add or remove). A page that uses a feature drawn elsewhere has a row that opens it, and search opens a feature on the page that draws it. A bundle's members are drawn inside it: set in on its page, under it in the sidebar, its name in their breadcrumb.
+- **Why:** the packages already said who owns a feature; the interface showed every feature twice, on the Features pane and on each sample's page.
+- **Files:** `gui/samples/library/{places,feature_settings,features_pane,pane}.py`, `gui/shell/settings/page/{entries,search,sidebar,panes}.py`, `web/{01-page,04-map,06-samples,06-search}.js`; CONVENTIONS "One structure for the feature, its code and its interface".
+- **How to verify:** `pytest tests/gui/samples tests/gui/shell/settings`; then Tools → Omnia → Features, and the pages of AnkiVocabulary, IELTS and Movie Listening.
+- **Notes / rollback:** ADR-158 (amends ADR-054, ADR-128). Nothing stored changes, so reverting the commits brings the former pages back with every value. Interview Prep's page edits the `[study_path]` section as before, and lists the note types of no course that have an entry there.
+
 ## 2026-12-26 — A voice for each note type and card
 
 - **What:** Voice Answer's Sound model can be a note type's or card's own, with its voice picked in the same menu (`own_sound_*`). A settings field for a sound model keeps a voice (`voice_key`). Pickers offer Edge's English voices by country.

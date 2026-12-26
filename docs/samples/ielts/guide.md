@@ -437,9 +437,9 @@ each reaches 10 days.
   Exam card's back template (*Tools → Manage Note Types → Cards*); a sample Update replaces it.
 - **The AI band is an estimate, not an official score,** and never grades the card. Two models
   may differ by half a band or more: keep to one. The AI does not see a Task 1 figure: it reads
-  the note's **Model**, and without one leaves Task Achievement out. *Tools → Omnia* →
-  **Features** → **Band Estimate** has its **Model that estimates**, **When to estimate** (at
-  your press, or as the back shows) and the note types it works on.
+  the note's **Model**, and without one leaves Task Achievement out. **Band Estimate**, on
+  the **IELTS (Academic)** pane, has its **Model that estimates**, **When to estimate** (at your
+  press, or as the back shows) and its switch for Writing and for Speaking.
 - **Nothing here is slow:** writing takes the time it takes. Voice Answer and Auto Flip are off
   for this note type.
 - **Memory Stages says *“Twin” is empty in N % of the notes checked*:** nothing is wrong, frame
@@ -457,7 +457,7 @@ that fit it.
 | Draft's back shows another task's model | That is the twin: the model answers the original prompt. |
 | *This card needs an Outline of two lines or more* | Split **Outline** with \|\|, one line a paragraph. |
 | The Exam was not graded | Rate all four criteria. |
-| No **Estimate my band** on the Exam's back | Update the sample, then turn on **Estimate my band on the Exam card** for IELTS Writing in **Features** → **Band Estimate**. |
+| No **Estimate my band** on the Exam's back | Update the sample, then turn on **Estimate my band on the Exam card** for IELTS Writing in **Band Estimate**, on the **IELTS (Academic)** pane. |
 | *Too short to estimate* | Write at least half the task's word count. |
 | *No estimate:* and a reason | Check your connection and the model in **Band Estimate**, then press the button again. |
 | An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Frame and Plan cards are still to secure. |
@@ -646,8 +646,8 @@ Speaking section's Ask cards have lasted 7 days.
   TARGET_BAND at the top of its back template.
 - **The microphone opens during the Exam** when Voice Answer is on: its speech model, which may
   be an online one, writes down every answer, even if you never press **Estimate my band**. To
-  stop that, turn off **Estimate my band on the Exam card** for IELTS Speaking in *Tools →
-  Omnia* → **Features** → **Band Estimate**. The estimate reads words, not sound: Pronunciation
+  stop that, turn off **Estimate my band on the Exam card** for IELTS Speaking in **Band
+  Estimate**, on the **IELTS (Academic)** pane. The estimate reads words, not sound: Pronunciation
   is not judged, and Fluency is its least certain band. Ask for it before you grade the card:
   your answers are gone once you leave it.
 

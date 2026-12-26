@@ -845,6 +845,18 @@ class TestWhenNothingIsHeard:
         assert rig.bridge.answers_shown == 0
         assert rig.controller.result_for(rig.bridge.card) is None
         assert rig.bridge.tooltips[-1].startswith("Nothing was heard. Press")
+        assert "microphone" not in rig.bridge.tooltips[-1]
+
+    def test_a_microphone_that_sends_very_little_is_said(self):
+        rig = _Rig(_when_nothing_heard("stay"))
+        rig.listen()
+        rig.listener.peak_db = -52.1
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        said = rig.bridge.tooltips[-1]
+        assert said.startswith("Nothing was heard. Press")
+        assert "the microphone sends very little (-52 dB at its loudest)" in said
 
     def test_after_staying_a_press_listens_again(self):
         rig = _Rig(_when_nothing_heard("stay"))

@@ -32,8 +32,8 @@ Bạn tự đánh dấu câu trả lời, bên cạnh câu mẫu. Mọi phần k
 
 ### Cài đặt
 
-Ở *Tools → Omnia* → **Tính năng** → **Teacher's Note**, cho từng
-[note type](../glossary/README.vi.md#note-type):
+Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **IELTS Speaking** →
+**Teacher's Note**. Mỗi [note type](../glossary/README.vi.md#note-type) có cài đặt riêng:
 
 - **Nhận xét của giáo viên cho câu trả lời tự do**: bật hoặc tắt.
 - **Model viết nhận xét** (model văn bản mặc định của Omnia): model nhanh dùng dễ chịu hơn; model trên máy
@@ -65,4 +65,4 @@ Bạn tự đánh dấu câu trả lời, bên cạnh câu mẫu. Mọi phần k
 ## Ở đâu
 
 - Dưới mỗi câu trả lời trên thẻ bài học cần lời của bạn, và ở mặt sau của thẻ.
-- *Tools → Omnia* → **Tính năng** → **Teacher's Note**.
+- *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **IELTS Speaking** → **Teacher's Note**.

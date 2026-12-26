@@ -28,13 +28,13 @@ higher*; better: *the figures were higher*.
 
 ### Settings
 
-They are on *Tools → Omnia* → **Features** → **Band Estimate**:
+They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **Band Estimate**:
 
 - **Model that estimates** (Omnia's default text model): the model your answer is sent to. One on your own
   computer keeps the answer there.
 - **When to estimate** (*When I press the button*): or *When the back shows*, which sends each answer by
   itself.
-- For each note type: **Estimate my band on the Exam card**, and **Skill it examines** (*Writing* or
+- For IELTS Writing and IELTS Speaking each: **Estimate my band on the Exam card**, and **Skill it examines** (*Writing* or
   *Speaking*).
 
 ## Watch out
@@ -61,4 +61,4 @@ They are on *Tools → Omnia* → **Features** → **Band Estimate**:
 ## Where
 
 - The back of the **Exam** card of IELTS Writing and IELTS Speaking.
-- *Tools → Omnia* → **Features** → **Band Estimate**.
+- *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **Band Estimate**.
