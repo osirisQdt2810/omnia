@@ -1,0 +1,9 @@
+/* A figure or code that opens large over a lesson card. Written in
+   docs/samples/shared/lesson/figure/figure.css: edit it there; the skill's own sheet lies after it. */
+.lc-figure { overflow-x: auto; cursor: zoom-in; }
+.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
+.lc-large .lc-figure { overflow: visible; cursor: auto; }
+.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
+.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: var(--lc-a); }
+.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lc-large .lc-code { margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }

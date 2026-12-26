@@ -25,6 +25,7 @@ def samples(tmp_path: Path) -> Path:
         "study",
         "speaking",
         "quiz",
+        "figure",
         "writing",
     ):
         (shared / folder).mkdir(parents=True)

@@ -53,7 +53,11 @@
 .lc-worked li::before { content: counter(lc-w); position: absolute; left: 4px; font-weight: 700; color: var(--lc-a); }
 .lc-worked b { margin-right: 8px; font-weight: 650; }
 .lc-worked .lc-gap { text-align: center; }
-.lc-figure :is(img, svg) { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
+.lc-quiz .lc-figure :is(img, svg) { border-radius: 10px; }
+.lc-quiz .lc-code { color: var(--lc-ink); }
+.lc-quiz .lc-large .lc-how-words:has(.lc-code) { padding: 0; background: var(--lc-code); }
+.lc-quiz .lc-large .lc-code { border: 0; font-size: 16px; white-space: pre-wrap; }
+.lc-instead { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .lc-quiz table { border-collapse: collapse; font-size: 15px; }
 .lc-quiz :is(td, th) { padding: 4px 10px; border: 1px solid var(--lc-line); }
 
@@ -89,4 +93,5 @@
   .lc-quiz .lc-code { font-size: 14px; }
   .lc-quiz .lc-question { font-size: 20px; }
   .lc-quiz .lc-long-q { font-size: 17px; }
+  .lc-unsure kbd { display: none; }
 }

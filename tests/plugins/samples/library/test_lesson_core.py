@@ -787,7 +787,7 @@ class TestTheSharedBlocks:
         "lesson-scenes": 36_000,
         "lesson-desk": 5_500,
         "lesson-free": 14_500,
-        "lesson-quiz": 25_500,
+        "lesson-quiz": 27_500,
         "lesson-study": 3_000,
         "lesson-speaking": 21_000,
         "lesson-figure": 2_500,
@@ -798,6 +798,7 @@ class TestTheSharedBlocks:
         "lesson-desk-css": 7_500,
         "lesson-speaking-css": 6_000,
         "lesson-writing-css": 8_000,
+        "lesson-figure-css": 1_000,
         "lesson-places": 12_000,
         "lesson-quiz-css": 7_500,
     }

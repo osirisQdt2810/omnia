@@ -3,9 +3,9 @@
 ## How to use
 
 Learn a technical subject lesson by lesson. A [note](../../guidance/glossary/README.md#note) is one **round**: up to six
-questions of a lesson, each built on the last. It makes one [card](../../guidance/glossary/README.md#card), **Lesson**, which
+questions of a lesson, asked in order. It makes one [card](../../guidance/glossary/README.md#card), **Lesson**, which
 shows the title and the situation, has a teacher open the round, and then asks question by question.
-One wrong answer brings the whole round back, because its questions explain each other.
+One wrong answer brings the whole round back.
 
 You study the first lesson of a Python subject:
 
@@ -36,8 +36,8 @@ You study the first lesson of a Python subject:
 
    ![The card as it opens: title, situation, what you will know, and the teacher's words](images/02-opening.png)
 3. **Pick.** Answer in your head, then click an option, press its number or say it; **0** is *I don't
-   know*. Every option then says why it is right
-   or wrong, and the line to keep stays at the left. Enter goes on.
+   know*. Every option then says why it is right or wrong, and the line to keep stays at the left.
+   Enter goes on. **Larger** shows a picture or long code large; Esc closes it.
 
    ![A wrong pick: both options marked, a reason under each](images/03-pick.png)
 4. **Type one value.** Work it out, line by line if it is code, then type it: 0.25,
@@ -48,8 +48,8 @@ You study the first lesson of a Python subject:
    your answer.
 
    ![Four lines, two of them tapped](images/05-order.png)
-6. **Answer in your own words.** The note ticks the facts you stated, says the one thing to fix and
-   shows your answer completed. Click a tick to change it: your ticks count.
+6. **Answer in your own words,** typed or with Voice on; or press **I said it aloud** and tick it
+   yourself. The note ticks the facts you stated, says what to fix and shows your answer completed. Click a tick to change it: your ticks count.
 
    ![An answer in the learner's words: three facts, two ticked, and the teacher's note](images/06-own-words.png)
 7. **Read the result.** The card turns over: the grade, then every question with your answer beside the
@@ -64,12 +64,12 @@ Fill **Track** (the subject), **Module** (`03 Dictionaries`), **Round** (`1/2`),
 situation, one sentence), **Opening** (what the teacher says, sentences split by `||`) and **Ideas**:
 
 ```text
-    ## Straight to it | You look up one name among 100,000. What does a dictionary do?
-    * Works out where the name is kept, and looks only there
+    ## Looking up | You look up one name among 100,000. What does a dictionary do?
+    * Works out the name's place and looks there
     because: The place comes from the name itself.
-    - Reads the names one by one
+    - Reads the names one by one until the right one turns up
     why: The work does not grow with the number of names.
-    ## One key, one value | What does this print?
+    ## Writing twice | What does this print?
     ```
     ages = {"Ana": 31}
     print(len(ages))
@@ -91,7 +91,7 @@ situation, one sentence), **Opening** (what the teacher says, sentences split by
 | `why:` and `recap:` | why the answer is right, and the one line to keep |
 | lines between two of three backticks, and `step: name \| text` | code, and a worked step (`?` for its text leaves it out) |
 | `figure: 1`, `after: 2` | pictures of the **Figures** field, by their place: with the question, with the answer |
-| `before:` | above the first `##`: what an earlier round taught, shown at the left |
+| `before:` and `linked: yes` | above the first `##`: what an earlier round taught, and that each question uses the one before it (the card then says so) |
 
 ## Watch out
 

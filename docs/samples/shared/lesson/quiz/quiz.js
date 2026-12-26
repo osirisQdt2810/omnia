@@ -1,10 +1,11 @@
-/* A quiz lesson on the code board: a round of questions of one lesson, each built on the last.
+/* A quiz lesson on the code board: a round of questions of one lesson, asked in order.
    Written in docs/samples/shared/lesson/quiz/quiz.js: edit it there. It uses the player
-   (IELTSAudio), LessonCard, LessonDesk, LessonFree and LessonStudy, which come before it.
+   (IELTSAudio), LessonCard, LessonDesk, LessonFree, LessonStudy and LessonFigure, which come before it.
    The teacher opens the round, a short silence follows, then the first question. What each
    answered question taught stays on the left. Fields (elements lq-d-<name>): Opening: sentences,
    a || b, with one clip each in Opening audio; Figures: pictures, named by their place; Ideas:
      before: what an earlier round taught (above the first question, any number)
+     linked: yes, there too, when each question uses the one before it: the card then says so
      ## label | question          then code between two lines of ```, and
      step: label | text           a worked step, any number; "?" for its text: left out
      figure: 1    after: 2        pictures of the question, of the answer ("1, 2": both)
@@ -16,8 +17,8 @@
      say: a full answer    check: a fact it states (one a line, at most 8)      an open question
    A line may hold <b>, <i>, <sub>, <sup>, `code` and \( maths \); \u21b5 is a new line in code. */
 window.QuizLesson = (function () {
-  var C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree, A = window.IELTSAudio, Q = {};
-  var LINE = /^(before|step|figure|after|why|recap|because|answer|value|near|also|say|check):\s*(.*)$/;
+  var C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree, L = window.LessonFigure, A = window.IELTSAudio, Q = {};
+  var LINE = /^(before|linked|step|figure|after|why|recap|because|answer|value|near|also|say|check):\s*(.*)$/;
   var MANY = /^(before|step|check)$/, NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 
   function node(name) { return document.getElementById("lq-d-" + name); }
@@ -65,11 +66,14 @@ window.QuizLesson = (function () {
   function places(text) {
     return (String(text || "").match(/\d+/g) || []).map(Number);
   }
-  /* A value as it is written: {n, percent}, or null. Units and thousands are read over. */
+  /* A value as it is written: {n, percent}, or null. Units and thousands are read over; a comma is
+     a decimal point (0,25), or parts thousands (1,000); a fraction is 1/4 or Fraction(1, 4). */
   function value(text) {
-    var s = C.clean(text).toLowerCase().replace(/\u2212/g, "-").replace(/^[\u2248~=$\u20ac\u00a3 ]+/, "").replace(/,(?=\d{3}(\D|$))/g, "");
-    var two = /^(?:fraction\()?([-+]?[\d.]+)\s*[\/,]\s*([\d.]+)\)?$/.exec(s);
+    var s = C.clean(text).toLowerCase().replace(/\u2212/g, "-").replace(/^[\u2248~=$\u20ac\u00a3 ]+/, "");
+    var two = /^([-+]?[\d.]+)\s*\/\s*([\d.]+)$/.exec(s) || /^fraction\(\s*([-+]?\d+)\s*,\s*(\d+)\s*\)$/.exec(s);
     if (two) return Number(two[2]) ? {n: two[1] / two[2]} : null;
+    s = s.replace(/^([-+]?[1-9]\d{0,2})((?:,\d{3})+)(?!\d)/, function (_, first, rest) { return first + rest.replace(/,/g, ""); })
+      .replace(/^([-+]?\d*),(?=\d)/, "$1.");
     var one = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(%?)\D*$/.exec(s);
     return one ? {n: parseFloat(one[1]), percent: !!one[2]} : null;
   }
@@ -77,7 +81,7 @@ window.QuizLesson = (function () {
 
   /* The round as the note holds it: {questions, before, problems}. */
   Q.read = function () {
-    var now = null, before = [], problems = [], questions = [];
+    var now = null, before = [], linked = false, problems = [], questions = [];
     rows(node("ideas")).forEach(function (row) {
       var head = row.text && /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row.html), pair = row.text && LINE.exec(row.html);
       var option = row.text && /^([*-])\s+(.*)$/.exec(row.html), line = row.text && /^\d+[.)]\s+(.*)$/.exec(row.html);
@@ -85,6 +89,7 @@ window.QuizLesson = (function () {
         now = {label: plain(head[1]), html: head[2] || head[1], code: [], options: [], lines: [], step: [], check: []};
         questions.push(now);
       } else if (pair && pair[1] === "before") before.push(pair[2]);
+      else if (pair && pair[1] === "linked") linked = /^yes/i.test(pair[2]);
       else if (!now) problems.push("Ideas: \u201c" + (row.text || "code").slice(0, 40) + "\u201d stands before the first ##");
       else if (row.code !== undefined) now.code.push(row.code);
       else if (pair && pair[1] === "because") (now.options[now.options.length - 1] || {}).because = pair[2];
@@ -123,7 +128,7 @@ window.QuizLesson = (function () {
     [["title", "Title", "what this lesson is"], ["context", "Context", "the situation"], ["opening", "Opening", "what the teacher says first"]].forEach(function (one) {
       if (!raw(one[0])) problems.push("The " + one[1] + " field is empty: " + one[2]);
     });
-    return {questions: questions.filter(function (q) { return q.kind; }).slice(0, 20), before: before, problems: problems};
+    return {questions: questions.filter(function (q) { return q.kind; }).slice(0, 20), before: before, linked: linked, problems: problems};
   };
 
   /* A number of its own for text, to shuffle by. */
@@ -134,7 +139,7 @@ window.QuizLesson = (function () {
   /* o: card (its name) and its settings, cfg. */
   Q.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !C || !D || !F || !A) return null;
+    if (!root || !C || !D || !F || !L || !A) return null;
     var cfg = o.cfg, round = Q.read(), questions = round.questions, problems = round.problems;
     var card = window.omniaCard && window.omniaCard.card_id ? window.omniaCard : null;
     var whose = card ? "card:" + card.card_id : "note:" + raw("id");
@@ -154,7 +159,7 @@ window.QuizLesson = (function () {
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     if (!questions.length) return null;
     heading();
-    var lesson = null, turn = null, left = null, taps = {};
+    var lesson = null, turn = null, left = null, large = {root: root, lesson: function () { return lesson; }};
     var path = C.el(root.querySelector(".lc-hero"), "ol", "lc-path");
     path.setAttribute("aria-label", "Your way through the round");
 
@@ -166,10 +171,19 @@ window.QuizLesson = (function () {
       var n = questions.length, long = questions.reduce(function (sum, q) {
         return sum + ({choice: 35, text: 45, number: 60, order: 50, open: 90})[q.kind] + (q.code.length ? 20 : 0);
       }, 20), minutes = Math.max(1, Math.round(long / 60));
-      document.getElementById("lc-task").textContent = (NUMBERS[n] || n) + (n > 1 ? " questions, each built on the last." : " question.") +
+      document.getElementById("lc-task").textContent = (NUMBERS[n] || n) + (n > 1 ? " questions" : " question") +
+        (n > 1 && round.linked ? ", each built on the last." : number && number[2] ? " about " + number[2] + "." : ".") +
         " About " + minutes + (minutes > 1 ? " minutes." : " minute.");
     }
-    function asked(q) { return q.question + (q.code.length ? "\n" + q.code.map(function (code) { return C.clean(plain(code)); }).join("\n") : ""); }
+    /* All that the learner sees of a question, in words: its code, its steps, what its pictures show. */
+    function asked(q) {
+      return [q.question].concat(q.code.map(function (code) { return plain(code.replace(/\n/g, " \u21b5 ")); }),
+        q.step.map(function (step, k) { return "Step " + (k + 1) + ": " + plain(step.replace(/\s*\|\s*/, ": ")); }),
+        places(q.figure).map(function (n) {
+          return "Picture: " + ((drawings()[n - 1] || {getAttribute: function () { return ""; }}).getAttribute("alt") || "not described");
+        })).join("\n");
+    }
+    function drawings() { return node("figures") ? node("figures").querySelectorAll("img, svg") : []; }
     var ideas = questions.map(function (q) {
       var idea = {label: q.label, question: asked(q), context: raw("title") + ". " + q.question, role: "Learning Quiz: " + raw("track")};
       if (q.kind === "choice") {
@@ -182,6 +196,7 @@ window.QuizLesson = (function () {
       } else if (q.kind === "open") {
         idea.free = idea.facts = true;
         idea.checks = q.check.map(plain).slice(0, 8);
+        idea.full = plain(q.say || "");
       } else {
         idea.answer = q.kind === "number" ? String(q.key) : plain(q.answer);
         idea.accepts = C.parts(plain(q.also || "")).concat(q.kind === "number" ? [plain(q.answer)] : []);
@@ -244,15 +259,18 @@ window.QuizLesson = (function () {
 
     /* --- the question ---------------------------------------------------------------------- */
     function pictures(parent, which) {
-      var all = node("figures") ? node("figures").querySelectorAll("img, svg") : [];
       places(which).forEach(function (n) {
-        var one = all[n - 1], box = C.el(parent, "div", "lc-figure");
-        if (one && one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
-        else if (one) {
+        var one = drawings()[n - 1], box = C.el(parent, "div", "lc-figure");
+        if (!one) {
+          F.small(box, "Figure " + n + " is not in the Figures field.");
+          return;
+        }
+        if (one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
+        else {
           var img = C.el(box, "img");
-          img.src = one.getAttribute("src");
-          img.alt = one.getAttribute("alt") || "";
-        } else F.small(box, "Figure " + n + " is not in the Figures field.");
+          ["src", "alt"].forEach(function (name) { img.setAttribute(name, one.getAttribute(name) || ""); });
+        }
+        L.of(box, large);
       });
     }
     function prompt(side, i, q) {
@@ -262,7 +280,11 @@ window.QuizLesson = (function () {
     }
     /* What the question is asked about: its code, its worked steps, its pictures. */
     function given(side, q) {
-      q.code.forEach(function (code) { C.el(side, "pre", "lc-code").innerHTML = code; });
+      q.code.forEach(function (code) {
+        var pre = C.el(side, "pre", "lc-code");
+        pre.innerHTML = code;
+        L.code(pre, large);
+      });
       if (q.step.length) {
         var list = C.el(side, "ol", "lc-worked");
         q.step.forEach(function (step) {
@@ -289,6 +311,20 @@ window.QuizLesson = (function () {
       });
       if (!m) unsure(box);
     }
+    /* What the learner did beside a wrong pick, for the whole lesson: why it is not right. */
+    function reason(parent, q, m) {
+      var one = q.kind === "choice" && !m.right ? q.shown[m.option] : null;
+      if (one && one.because) rich(F.small(parent, ""), one.because);
+    }
+    /* The lines tapped so far, kept with the attempt: the card may be drawn again at any moment. */
+    function tapped(i, now) {
+      var taps = lesson.kept.taps = lesson.kept.taps || {};
+      if (now) {
+        taps[i] = now;
+        lesson.keep();
+      }
+      return taps[i] || [];
+    }
     /* A guess teaches nothing: not knowing is an answer too. */
     function unsure(box) {
       var b = C.button(box, "lc-unsure", "", function () { lesson.pick(null); });
@@ -297,25 +333,26 @@ window.QuizLesson = (function () {
     }
     /* Lines tapped in the order they go; the last one is the answer. */
     function lines(side, i, q) {
-      var box = C.el(side, "div", "lc-options"), tapped = taps[i] = taps[i] || [];
+      var box = C.el(side, "div", "lc-options"), sofar = tapped(i);
       q.shown.forEach(function (k, at) {
-        var place = tapped.indexOf(at), b = C.button(box, "lc-option" + (place < 0 ? "" : " lc-tapped"), "", function () { tap(i, q, at); });
+        var place = sofar.indexOf(at), b = C.button(box, "lc-option" + (place < 0 ? "" : " lc-tapped"), "", function () { tap(i, q, at); });
         C.el(b, "kbd", "", String(at + 1));
         rich(C.el(b, "span"), q.lines[k]);
         if (place >= 0) C.el(b, "b", "lc-nth", String(place + 1));
       });
-      if (tapped.length) {
+      if (sofar.length) {
         C.button(box, "lc-unsure", "Start over", function () {
-          taps[i] = [];
+          tapped(i, []);
           lesson.redraw();
         });
       } else unsure(box);
     }
     function tap(i, q, at) {
-      if (taps[i].indexOf(at) >= 0 || at >= q.shown.length) return;
-      taps[i].push(at);
-      if (taps[i].length < q.shown.length) lesson.redraw();
-      else lesson.give(taps[i].map(function (one) { return one + 1; }).join(" "));
+      var sofar = tapped(i);
+      if (sofar.indexOf(at) >= 0 || at >= q.shown.length) return;
+      sofar = tapped(i, sofar.concat(at));
+      if (sofar.length < q.shown.length) lesson.redraw();
+      else lesson.give(sofar.map(function (one) { return one + 1; }).join(" "));
     }
     function ask(side, i, q) {
       prompt(side, i, q);
@@ -324,10 +361,19 @@ window.QuizLesson = (function () {
         F.small(side, "Tap the lines in the order they go, or press their numbers.");
         lines(side, i, q);
       } else if (q.kind === "open") {
-        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS});
-        turn = show;
+        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS, hint: "Type your answer"}), row = C.el(side, "div", "lc-instead");
+        var aloud = C.button(row, "lc-unsure", "I said it aloud", lesson.aloud);
+        unsure(row);
+        turn = function (state) {
+          /* With Voice on it is heard: nobody has to say so. */
+          aloud.classList.toggle("lc-hide", state.voice);
+          show(state);
+        };
         return;
-      } else lesson.box(side, q.kind === "number" ? "Type one value" : "Type your answer");
+      } else {
+        lesson.box(side, q.kind === "number" ? "Type one value" : "Type your answer");
+        unsure(side);
+      }
       lesson.status(side);
     }
 
@@ -342,7 +388,7 @@ window.QuizLesson = (function () {
     /* What the learner answered beside it: words, or the lines in their order. */
     function mine(parent, q, m) {
       if (q.kind !== "order" || !m.text) {
-        F.mine(parent, m);
+        F.mine(parent, m, !m.said && q.kind !== "choice");
         return;
       }
       var list = C.el(parent, "ol", "lc-ordered lc-mine");
@@ -356,10 +402,10 @@ window.QuizLesson = (function () {
       var m = lesson.mark(i) || {free: q.kind === "open", ticks: [], text: ""};
       prompt(side, i, q);
       if (q.kind === "choice") options(side, i, q, m);
-      F.verdict(side, m, q.kind === "open" ? {g: "You said what matters", h: "Nearly there", a: "Not yet"} :
+      F.verdict(side, m, q.kind === "open" ? {g: "All that matters is there", h: "Nearly there", a: "Not yet", pending: m.said ? "Heard" : "Handed in"} :
         {g: "Right", h: "Right, but slow", a: {choice: "Not this one", order: "Not this order"}[q.kind] || "Not this value"});
       if (q.kind === "open") {
-        F.mine(side, m);
+        F.mine(side, m, !m.said);
         F.checks(side, i, lesson);
         F.note(side, m, lesson, {attempt: "Say one thing you are sure of first, then add to it."});
         var model = C.el(side, "div", "lc-model");
@@ -418,6 +464,7 @@ window.QuizLesson = (function () {
           if (!m) return;
           if (m.text || m.own) mine(at, q, m);
           else F.small(at, "No answer");
+          reason(at, q, m);
           F.under(at, i, lesson, hints);
         }, function (at) {
           if (!lesson.done(i)) {
@@ -439,7 +486,7 @@ window.QuizLesson = (function () {
       };
     }
     lesson = C.start({
-      root: root, id: whose + ":" + o.card, look: cfg.LOOK, inOrder: true, unit: "question",
+      root: root, id: whose + ":" + o.card, look: cfg.LOOK, inOrder: true, boxed: true, unit: "question",
       readSeconds: desk.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, judge: judge, given: F.given, tabs: "",
       draw: {opening: taken(first), stage: taken(stage), whole: taken(whole), soon: desk.soon,
@@ -447,7 +494,7 @@ window.QuizLesson = (function () {
         aside: function () { board("What you know so far"); },
         key: function (key) {
           var i = lesson.index(), q = questions[i];
-          if (key === "0" && /^(choice|order)$/.test(q.kind)) lesson.pick(null);
+          if (key === "0") lesson.pick(null);
           else if (q.kind === "order" && /^[1-9]$/.test(key) && key <= q.shown.length) tap(i, q, key - 1);
           else return false;
           return true;

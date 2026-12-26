@@ -6822,10 +6822,11 @@ Learning Quiz asked one question a note, in 13 formats. A question arrived with 
 - **A note is a round of at most six questions of one lesson,** on one card, *Lesson*. A longer lesson is several notes; `Round` says which, and `before:` lines bring what the earlier rounds taught. One wrong answer brings the whole round back: the lowest question grades the card, as in every lesson.
 - **One field, `Ideas`, holds every kind of question.** The kind is read from what stands under the question: options, `answer:`, numbered lines, or `say:` with `check:`. Code stands between two lines of three backticks, pictures in a field of their own (`Figures`), so Anki still sees that they are used.
 - **`lesson_walk` ideas have a `kind`.** `number` (with `near`) and `order` are read from speech by core's own readers (`voice_input.Expectation`) and are right or wrong, however close, through `AnswerMarks.choice`. Typed letters close to a key earn part of a grade elsewhere; 0.83 for 0.84 must not.
-- **Checks may be `facts`.** The page says so for each idea, and Teacher's Note then asks another prompt: judge what is meant, never the English. The rule that a tick needs a quote stays.
+- **Checks may be `facts`.** The page says so for each idea, and Teacher's Note then asks another prompt: judge what is meant, never the English, and take what it adds from the note's full answer. The rule that a tick needs a quote stays.
+- **The card says only what is so.** "Each built on the last" needs a `linked: yes` in the note. An empty box is no answer: "I don't know" and "I said it aloud" are buttons of their own (`boxed`, `lesson.aloud()`).
 - **Voice and Auto are set up and off** until their switch on the card is pressed: a quiz is read and thought about.
 - **The note type ships only what the new card reads.** An update removes nothing, so installed copies keep the old fields and the Quiz and Self cards; their styling stays in the sample for them.
-- **The IELTS audio player becomes a source under `shared/lesson/playing/`,** the name of its block unchanged, so a sample outside IELTS carries the same copy.
+- **The IELTS audio player becomes a source under `shared/lesson/playing/`,** the name of its block unchanged, so a sample outside IELTS carries the same copy. What opens large over a card (`shared/lesson/figure/`) leaves Writing's folder the same way, and opens code too.
 
 ### Consequences
 - (+) Interview Speaking can use `facts` and the open question as they are.

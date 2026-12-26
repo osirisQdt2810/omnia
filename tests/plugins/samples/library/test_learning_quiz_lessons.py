@@ -89,15 +89,13 @@ class TestTheFirstLook:
         assert seen["kind"] == "Learning Quiz · Python · Lesson 3 · Round 1 of 2"
         assert seen["title"].startswith("How a dictionary finds a key")
         assert seen["where"].startswith("A contact list holds 100,000 names")
-        assert (
-            seen["task"] == "Five questions, each built on the last. About 5 minutes."
-        )
+        assert seen["task"] == "Five questions about Dictionaries. About 5 minutes."
         assert seen["said"].endswith("what it asks of your keys.")
         assert seen["todo"] == 3 and seen["problems"] == ""
         assert seen["ahead"] == [
-            "Straight to it",
-            "One key, one value",
-            "The way to a value",
+            "Looking up",
+            "Writing twice",
+            "Reading a value",
             "A missing key",
             "What can be a key",
         ]
@@ -234,7 +232,18 @@ class TestAPick:
 
 class TestAValue:
     @pytest.mark.parametrize(
-        "typed", ["0.25", ".25", "1/4", "25%", "0.251", "One quarter", "≈ 0.25 of it"]
+        "typed",
+        [
+            "0.25",
+            ".25",
+            "0,25",
+            ",25",
+            "1/4",
+            "Fraction(1, 4)",
+            "25%",
+            "One quarter",
+            "≈ 0.25 of it",
+        ],
     )
     def test_it_counts_however_it_is_written(self, typed):
         (verdict,) = _run(
@@ -243,7 +252,7 @@ class TestAValue:
 
         assert verdict.startswith("✓ Right")
 
-    @pytest.mark.parametrize("typed", ["0.26", "25", "a lot", "-0.25"])
+    @pytest.mark.parametrize("typed", ["0.26", "25", "a lot", "-0.25", "1,4", "2,500"])
     def test_another_does_not_and_the_answer_is_said(self, typed):
         verdict, mine, answer = _run(
             f"""open(); choose("Works out"); next(); type({typed!r}); out.push(words(".lc-outcome"));
@@ -251,7 +260,34 @@ class TestAValue:
         )
 
         assert verdict.startswith("✗ Not this value")
-        assert mine == f"“{typed}”" and answer == "0.25 of a dictionary"
+        assert mine == typed and answer == "0.25 of a dictionary"
+
+    @pytest.mark.parametrize(
+        ("typed", "right"),
+        [
+            ("1,500", True),
+            ("1500", True),
+            ("1,5", False),
+            ("1.500", False),
+            ("1,500,000", False),
+        ],
+    )
+    def test_a_comma_parts_thousands_only_where_three_figures_follow(
+        self, typed, right
+    ):
+        (verdict,) = _run(
+            f"""open(); type({typed!r}); out.push(words(".lc-outcome"));""",
+            Ideas="## A | How many?<br>answer: 1500",
+        )
+
+        assert verdict.startswith("✓ Right") is right
+
+    def test_not_knowing_is_a_button_here_too(self):
+        (verdict,) = _run(
+            """open(); choose("Works out"); next(); click(".lc-unsure"); pass(10); out.push(words(".lc-outcome"));"""
+        )
+
+        assert verdict.startswith("✗ No answer")
 
     def test_its_code_keeps_its_lines_and_its_colours(self):
         (code,) = _run(
@@ -325,6 +361,27 @@ class TestAnOrder:
 
 
 class TestAnOpenQuestion:
+    def test_not_knowing_and_saying_it_aloud_are_two_answers(self):
+        """An empty box claims neither."""
+        empty, unknown = _run(
+            """untilOpen(); pass(400); click(".lc-go"); pass(10); out.push(words(".lc-outcome"));
+            click(".lc-instead .lc-unsure", 1); pass(10); out.push(words(".lc-outcome"));"""
+        )
+        (aloud,) = _run(
+            """untilOpen(); click(".lc-instead .lc-unsure", 0); pass(10); out.push(words(".lc-outcome"));"""
+        )
+
+        assert empty == "" and unknown.startswith("✗ No answer")
+        assert aloud.startswith("○ Compare, then tick what yours does")
+
+    def test_with_voice_on_nobody_has_to_say_that_they_spoke(self):
+        (hidden,) = _run(
+            """untilOpen(); out.push(document.querySelectorAll(".lc-instead .lc-unsure")[0].classList.contains("lc-hide"));""",
+            _OMNIA.replace("voice: false", "voice: true"),
+        )
+
+        assert hidden is True
+
     def test_by_hand_the_learner_ticks_the_facts(self):
         before, full, checks, after = _run(
             """untilOpen(); type("Because it can change."); out.push(words(".lc-outcome"));
@@ -341,6 +398,7 @@ class TestAnOpenQuestion:
 
         assert idea["free"] and idea["facts"] and len(idea["checks"]) == 3
         assert idea["role"] == "Learning Quiz: Python"
+        assert idea["full"].startswith("A key's place comes from its hash.")
 
     def test_the_teachers_note_ticks_it(self):
         waiting, noted, better = _run(
@@ -352,6 +410,8 @@ class TestAnOpenQuestion:
             _OMNIA,
         )
 
+        # It was typed: nobody heard it.
+        assert waiting.startswith("✓ Handed in") or waiting.startswith("○ Handed in")
         assert "Your teacher is reading it" in waiting
         assert noted.startswith("✗ Not yet") and "1 of 3" in noted
         assert better == "It can change, so its hash would too."
@@ -366,8 +426,20 @@ class TestTheRound:
             out.push(words(".lc-score"));"""
         )
 
-        assert score.startswith("Again:1 not yet (Straight to it) · 4 good")
+        assert score.startswith("Again:1 not yet (Looking up) · 4 good")
         assert score.endswith("Press Again")
+
+    def test_a_wrong_pick_keeps_its_reason_on_the_back(self):
+        (row,) = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            _side(),
+            'open(); choose("one by one");',
+            _side(back=True),
+            """out.push(all(".lc-pairs")[1]);""",
+        )
+
+        assert "That is what a list does." in row
 
     def test_the_whole_lesson_has_each_answer_beside_the_right_one(self):
         rows, code, last = _run(
@@ -379,7 +451,7 @@ class TestTheRound:
         # The code the question is about stands with it, and the answer has its name.
         assert "print(len(ages) / 4)" in code
         assert "The answer0.25 of a dictionary" in code
-        assert "“It can change.”" in last and "Python gives lists no hash" in last
+        assert "It can change." in last and "Python gives lists no hash" in last
 
     def test_looked_at_half_way_what_is_open_stays_hidden(self):
         (whole,) = _run(
@@ -387,7 +459,7 @@ class TestTheRound:
         )
 
         assert "What you have not answered yet stays hidden." in whole
-        assert "Question 2: One key, one value" in whole
+        assert "Question 2: Writing twice" in whole
         assert "0.25" not in whole and "What does this print" not in whole
 
     def test_an_answered_question_is_looked_at_and_never_answered_again(self):
@@ -409,10 +481,75 @@ class TestTheRound:
             """out.push(words(".lc-score")); out.push(all(".lc-pairs .lc-row").length);""",
         )
 
-        assert "1 not yet (Straight to it)" in score and titles == 5
+        assert "1 not yet (Looking up)" in score and titles == 5
+
+
+class TestDrawnAgain:
+    """A note is added or edited, or the learner looks at the deck list: nothing done is lost."""
+
+    def test_the_lines_tapped_so_far_and_the_words_in_the_box(self):
+        facts = "window.omniaCard = {card_id: 77, reps: 0};"
+        tapped, asked, box = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            facts,
+            _side(),
+            'open(); choose("Works out"); next(); type("0.25"); next(); choose(RIGHT[0]); choose(RIGHT[1]);',
+            _side(),
+            """out.push(all(".lc-nth").sort()); out.push(words(".lc-question"));
+            choose(RIGHT[2]); choose(RIGHT[3]); next(); choose("KeyError"); next();
+            var f = document.querySelector(".lc-field"); f.value = "A list can"; fire(f, "input");""",
+            _side(),
+            'out.push(document.querySelector(".lc-field").value);',
+        )
+
+        assert tapped == ["1", "2"] and asked.startswith("What happens when you read")
+        assert box == "A list can"
+
+
+class TestWhatOmniaIsToldOfAQuestion:
+    def test_its_steps_and_what_its_picture_shows(self):
+        (idea,) = _run("out.push(sent[0][1].ideas[0]);", _OMNIA, note=SECOND)
+
+        assert "Step 2: Then: ?" in idea["question"]
+        assert "Picture: Eight slots, six taken" in idea["question"]
+        assert "Sixteen" not in idea["question"]  # the answer's picture gives it away
+
+
+class TestLarger:
+    def test_a_picture_opens_over_the_card_and_escape_closes_only_that(self):
+        shown, closed, asked = _run(
+            """open(); fire(document.querySelector(".lc-figure"), "click"); pass(10);
+            out.push(document.querySelector(".lc-large").innerHTML.indexOf("slots.png") > 0);
+            key("Escape"); pass(10); out.push(document.querySelectorAll(".lc-large").length);
+            out.push(words(".lc-question").indexOf("A lookup is") === 0);""",
+            note=SECOND,
+        )
+
+        assert shown is True and closed == 0 and asked is True
+
+    def test_code_cut_at_its_edge_has_the_button_and_code_that_fits_has_none(self):
+        script = """
+        Object.defineProperty(Node.prototype, "clientWidth", {get: function () { return 100; }});
+        Object.defineProperty(Node.prototype, "scrollWidth", {get: function () { return %d; }});
+        """
+        look = """open(); choose("Works out"); next(); pass(10);
+        out.push(document.querySelector(".lc-larger").classList.contains("lc-hide"));"""
+
+        assert _run(look, script % 300) == [False]
+        assert _run(look, script % 100) == [True]
 
 
 class TestTheRoundAfterIt:
+    def test_each_built_on_the_last_is_said_only_when_the_note_says_so(self):
+        (plain,) = _run('out.push(words(".lc-task"));', note=SECOND)
+        (linked,) = _run(
+            'out.push(words(".lc-task"));', Ideas="linked: yes<br>" + SECOND["Ideas"]
+        )
+
+        assert plain.startswith("Two questions about Dictionaries.")
+        assert linked.startswith("Two questions, each built on the last.")
+
     def test_what_the_earlier_one_taught_stands_at_the_top_left(self):
         taught, kind = _run(
             'out.push(all(".lc-before li")); out.push(words(".lc-kind"));', note=SECOND
@@ -424,15 +561,15 @@ class TestTheRoundAfterIt:
     def test_steps_and_pictures(self):
         steps, asked, after = _run(
             """open(); out.push(all(".lc-worked li"));
-            function pictures() { return document.querySelectorAll(".lc-figure img").map(function (i) { return [i.src, i.alt]; }); }
+            function pictures() { return document.querySelectorAll(".lc-figure img").map(function (i) { return [i.getAttribute("src"), i.getAttribute("alt")]; }); }
             out.push(pictures()); choose("larger table"); out.push(pictures());""",
             note=SECOND,
         )
 
         assert steps == [
-            "Full two thirds of the slots are taken",
-            "Grow ?",
-            "Move every key is put in its new slot",
+            "Before two thirds of the slots are taken",
+            "Then ?",
+            "Last every key is put in its new slot",
         ]
         assert asked == [["slots.png", "Eight slots, six taken"]]
         assert after == [*asked, ["grown.png", "Sixteen slots, six taken"]]

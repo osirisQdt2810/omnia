@@ -20,9 +20,9 @@
         "Round": "1/2",
         "Title": "How a dictionary finds a key",
         "Context": "A contact list holds 100,000 names, and your program looks one of them up again and again.",
-        "Opening": "Picture a contact list with a hundred thousand names. || A list is read name by name until the right one turns up; a dictionary goes straight to it. || Five questions show how, and what it asks of your keys.",
+        "Opening": "Picture a contact list with a hundred thousand names. || Your program needs one of them, hundreds of times a second. || Five questions show how a dictionary copes, and what it asks of your keys.",
         "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Ideas": "## Straight to it | You look up one name among 100,000. What does a dictionary do?<br>* Works out where the name is kept, and looks only there<br>because: The place comes from the name itself.<br>- Reads the names one by one<br>because: That is what a list does.<br>- Sorts the names first, then searches<br>because: Nothing is sorted; no order is needed.<br>- Copies the names, then searches the copy<br>because: A copy would have to be read as well.<br>why: The work does not grow with the number of names.<br>recap: A dictionary goes to the key's place instead of searching for it.<br>## One key, one value | What does this print?<br>```python<br>ages = {<span class=\"s2\">\"Ana\"</span>: 31}<br>ages[\"Ana\"] = 32<br>print(len(ages))<br>```<br>answer: 1<br>why: Writing to a key that is there replaces its value.<br>recap: A key is there once; writing to it again replaces its value.<br>## The way to a value | What happens when you read `ages[&quot;Ana&quot;]`?<br>1. The hash of the key is worked out<br>2. The hash points to a slot<br>3. The key in that slot is compared<br>4. Its value is handed back<br>why: The comparison is needed because two keys can point to one slot.<br>recap: Hash, slot, compare, value.<br>## A missing key | What does `ages[&quot;Ben&quot;]` do when Ben is not there?<br>- Returns `None`<br>because: That is what `ages.get(&quot;Ben&quot;)` does.<br>* Raises `KeyError`<br>because: Square brackets promise a value, so a missing one is an error.<br>why: Use `get` where a missing key is normal.<br>recap: Square brackets raise, `get` returns None.<br>## What can be a key | Why can a list not be a key?<br>say: A key's place comes from its hash. A list can change, so its hash would change too, and the dictionary would look in the wrong place.<br>check: The place comes from the hash<br>check: A list can change<br>check: A changed key would be looked for in the wrong place<br>why: That is why Python gives lists no hash at all.<br>recap: A key must never change, so its hash never does.",
+        "Ideas": "## Looking up | You look up one name among 100,000. What does a dictionary do?<br>* Works out the name's place and looks there<br>because: The place comes from the name itself.<br>- Reads the names one by one until the right one turns up<br>because: That is what a list does.<br>- Sorts the names first, then searches the sorted list<br>because: Nothing is sorted; no order is needed.<br>- Copies the names, then searches the copy instead<br>because: A copy would have to be read as well.<br>why: The work does not grow with the number of names.<br>recap: A dictionary goes to the key's place instead of searching for it.<br>## Writing twice | What does this print?<br>```python<br>ages = {<span class=\"s2\">\"Ana\"</span>: 31}<br>ages[\"Ana\"] = 32<br>print(len(ages))<br>```<br>answer: 1<br>why: Writing to a key that is there replaces its value.<br>recap: A key is there once; writing to it again replaces its value.<br>## Reading a value | What happens when you read `ages[&quot;Ana&quot;]`?<br>1. The hash of the key is worked out<br>2. The hash points to a slot<br>3. The key in that slot is compared<br>4. Its value is handed back<br>why: The comparison is needed because two keys can point to one slot.<br>recap: Hash, slot, compare, value.<br>## A missing key | What does `ages[&quot;Ben&quot;]` do when Ben is not there?<br>- Returns `None` and carries on<br>because: That is what `ages.get(&quot;Ben&quot;)` does.<br>- Adds Ben, with `None` for a value<br>because: Only writing adds a key.<br>* Raises `KeyError`<br>because: Square brackets promise a value, so a missing one is an error.<br>why: Use `get` where a missing key is normal.<br>recap: Square brackets raise, `get` returns None.<br>## What can be a key | Why can a list not be a key?<br>say: A key's place comes from its hash. A list can change, so its hash would change too, and the dictionary would look in the wrong place.<br>check: The place comes from the hash<br>check: A list can change<br>check: A changed key would be looked for in the wrong place<br>why: That is why Python gives lists no hash at all.<br>recap: A key must never change, so its hash never does.",
         "Source": "original",
         "Verified": "yes"
       }
@@ -75,6 +75,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {
@@ -132,6 +136,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {
@@ -197,6 +205,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {
@@ -295,6 +307,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {
@@ -454,6 +470,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {
@@ -628,6 +648,10 @@
         {
           "do": "wait",
           "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
         }
       ],
       "crop": {

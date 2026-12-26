@@ -209,7 +209,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };

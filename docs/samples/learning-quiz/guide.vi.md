@@ -3,9 +3,8 @@
 ## Cách dùng
 
 Học một môn kỹ thuật theo từng bài. Một [note](../../guidance/glossary/README.vi.md#note) là một **vòng**: tối đa sáu câu hỏi của
-một bài, câu sau dựa trên câu trước. Nó tạo một [thẻ](../../guidance/glossary/README.vi.md#thẻ), **Lesson**: thẻ ghi tên bài và
-tình huống, giáo viên mở bài, rồi hỏi lần lượt từng câu. Sai một câu thì cả vòng quay lại, vì các câu giải
-thích cho nhau.
+một bài, hỏi lần lượt. Nó tạo một [thẻ](../../guidance/glossary/README.vi.md#thẻ), **Lesson**: thẻ ghi tên bài và
+tình huống, giáo viên mở bài, rồi hỏi lần lượt từng câu. Sai một câu thì cả vòng quay lại.
 
 Bạn học bài đầu tiên của một môn Python:
 
@@ -36,8 +35,8 @@ Bạn học bài đầu tiên của một môn Python:
 
    ![Thẻ lúc mở ra: tên bài, tình huống, điều bạn sẽ biết, và lời của giáo viên](images/02-opening.png)
 3. **Chọn.** Trả lời trong đầu, rồi bấm một phương án, nhấn số của nó hoặc nói nó ra; **0** là *I don't
-   know* (không biết). Sau đó phương án nào cũng nói vì sao nó đúng
-   hay sai, và dòng cần nhớ nằm lại bên trái. Nhấn Enter để đi tiếp.
+   know* (không biết). Sau đó phương án nào cũng nói vì sao nó đúng hay sai, và dòng cần nhớ
+   nằm lại bên trái. Enter để đi tiếp. **Larger** cho xem hình hoặc mã dài thật lớn; Esc đóng lại.
 
    ![Một lần chọn sai: cả hai phương án được đánh dấu, dưới mỗi phương án có lý do](images/03-pick.png)
 4. **Gõ một giá trị.** Tính ra nó, đi từng dòng nếu là mã, rồi gõ: 0.25, .25, 1/4
@@ -48,7 +47,8 @@ Bạn học bài đầu tiên của một môn Python:
    trả lời của bạn.
 
    ![Bốn dòng, hai dòng đã được chạm](images/05-order.png)
-6. **Trả lời bằng lời của bạn.** Nhận xét đánh dấu những ý bạn đã nêu, nói một điều cần sửa, và cho xem câu
+6. **Trả lời bằng lời của bạn,** gõ hoặc nói khi bật Voice; hay nhấn **I said it aloud** (đã nói thành tiếng)
+   rồi tự đánh dấu. Nhận xét đánh dấu những ý bạn đã nêu, nói một điều cần sửa, và cho xem câu
    của bạn khi đã đủ ý. Bấm vào một dấu để đổi: dấu của bạn mới được tính.
 
    ![Câu trả lời bằng lời của người học: ba ý, hai ý được đánh dấu, và nhận xét của giáo viên](images/06-own-words.png)
@@ -64,12 +64,12 @@ Bạn học bài đầu tiên của một môn Python:
 (tình huống, một câu), **Opening** (lời giáo viên, các câu ngăn bằng `||`) và **Ideas**:
 
 ```text
-    ## Straight to it | You look up one name among 100,000. What does a dictionary do?
-    * Works out where the name is kept, and looks only there
+    ## Looking up | You look up one name among 100,000. What does a dictionary do?
+    * Works out the name's place and looks there
     because: The place comes from the name itself.
-    - Reads the names one by one
+    - Reads the names one by one until the right one turns up
     why: The work does not grow with the number of names.
-    ## One key, one value | What does this print?
+    ## Writing twice | What does this print?
     ```
     ages = {"Ana": 31}
     print(len(ages))
@@ -91,7 +91,7 @@ Bạn học bài đầu tiên của một môn Python:
 | `why:` và `recap:` | vì sao câu trả lời đúng, và một dòng cần nhớ |
 | các dòng nằm giữa hai dòng ba dấu backtick, và `step: tên \| nội dung` | mã, và một bước giải (nội dung là `?` thì bước đó để trống) |
 | `figure: 1`, `after: 2` | hình trong field **Figures**, theo thứ tự: đi cùng câu hỏi, đi cùng câu trả lời |
-| `before:` | ở trên `##` đầu tiên: điều một vòng trước đã dạy, hiện ở bên trái |
+| `before:` và `linked: yes` | ở trên `##` đầu tiên: điều một vòng trước đã dạy, và việc câu sau có dùng câu trước (khi đó thẻ mới nói vậy) |
 
 ## Lưu ý
 

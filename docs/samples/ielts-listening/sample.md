@@ -1070,6 +1070,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -1408,8 +1409,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -1423,7 +1425,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -1499,7 +1502,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -1696,6 +1699,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -3644,6 +3649,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -3982,8 +3988,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -3997,7 +4004,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -4073,7 +4081,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -4270,6 +4278,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;

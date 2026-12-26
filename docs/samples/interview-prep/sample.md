@@ -16,12 +16,12 @@
     {
       "version": "1.6.0",
       "en": [
-        "Learning Quiz 2.0.0: a note is a round of a lesson, up to six questions on one card, each built on the last. One wrong answer brings the round back.",
+        "Learning Quiz 2.0.0: a note is a round of a lesson, up to six questions on one card. One wrong answer brings the round back.",
         "An open question is answered in your own words: with a text model set up, Teacher's Note ticks the key facts you stated, and you can change every tick.",
         "Your old Quiz and Self cards stay. The next sync is a full one: choose Upload on the computer you updated."
       ],
       "vi": [
-        "Learning Quiz 2.0.0: một note là một vòng của bài học, tối đa sáu câu hỏi trên một thẻ, câu sau dựa trên câu trước. Sai một câu thì cả vòng quay lại.",
+        "Learning Quiz 2.0.0: một note là một vòng của bài học, tối đa sáu câu hỏi trên một thẻ. Sai một câu thì cả vòng quay lại.",
         "Câu hỏi mở được trả lời bằng lời của bạn: khi đã có model văn bản, Teacher's Note đánh dấu những ý chính bạn đã nêu, và bạn đổi được từng dấu.",
         "Các thẻ Quiz và Self cũ của bạn giữ nguyên. Lần đồng bộ tới là đồng bộ toàn phần: hãy chọn Upload trên máy bạn vừa cập nhật."
       ]

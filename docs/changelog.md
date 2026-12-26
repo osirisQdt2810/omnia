@@ -16,7 +16,7 @@
   sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
   The card itself points out words copied from the question and figures in an overview. The Exam stays whole, and
   your old cards stay as they are.
-- **Learning Quiz: a card is a round of a lesson.** Up to six questions, each built on the last: pick an option,
+- **Learning Quiz: a card is a round of a lesson.** Up to six questions, asked in order: pick an option,
   type a value, put lines in order, or answer in your own words. A teacher opens the round, every option says
   why it is right or wrong, and what you learned stays beside the next question. One wrong answer brings the
   whole round back. Your old Quiz and Self cards stay as they are.

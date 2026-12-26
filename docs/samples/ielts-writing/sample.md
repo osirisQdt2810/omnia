@@ -1241,6 +1241,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -1579,8 +1580,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -1594,7 +1596,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -1670,7 +1673,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -1867,6 +1870,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -2678,7 +2683,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -2758,9 +2763,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -2768,18 +2774,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -2793,6 +2800,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -3975,6 +3993,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -4313,8 +4332,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -4328,7 +4348,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -4404,7 +4425,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -4601,6 +4622,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -5412,7 +5435,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -5492,9 +5515,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -5502,18 +5526,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -5527,6 +5552,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -6709,6 +6745,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -7047,8 +7084,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -7062,7 +7100,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -7138,7 +7177,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -7335,6 +7374,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -8146,7 +8187,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -8226,9 +8267,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -8236,18 +8278,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -8261,6 +8304,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -9443,6 +9497,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -9781,8 +9836,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -9796,7 +9852,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -9872,7 +9929,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -10069,6 +10126,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -10880,7 +10939,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -10960,9 +11019,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -10970,18 +11030,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -10995,6 +11056,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -12177,6 +12249,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -12515,8 +12588,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -12530,7 +12604,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -12606,7 +12681,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -12803,6 +12878,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -13614,7 +13691,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -13694,9 +13771,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -13704,18 +13782,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -13729,6 +13808,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -14911,6 +15001,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -15249,8 +15340,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -15264,7 +15356,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -15340,7 +15433,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -15537,6 +15630,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -16348,7 +16443,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -16428,9 +16523,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -16438,18 +16534,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -16463,6 +16560,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -17645,6 +17753,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -17983,8 +18092,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -17998,7 +18108,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -18074,7 +18185,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -18271,6 +18382,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -19082,7 +19195,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -19162,9 +19275,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -19172,18 +19286,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -19197,6 +19312,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -20379,6 +20505,7 @@ window.LessonAttempt = (function () {
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -20717,8 +20844,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -20732,7 +20860,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -20808,7 +20937,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -21005,6 +21134,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
@@ -21816,7 +21947,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (o.hint || lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };
@@ -21896,9 +22027,10 @@ window.LessonStudy = (function () {
 </script>
 <script>
 /* lesson-figure:begin */
-/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
-   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
-   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+/* A figure, or code, on a lesson card: as wide as its place, and large over the card when it is
+   pressed (Esc closes only that). Written in docs/samples/shared/lesson/figure/figure.js: edit it
+   there; it comes after LessonStudy, which opens things over the card, and before the skill's own
+   drawing. o: root, lesson(). */
 window.LessonFigure = (function () {
   var C = window.LessonCard;
   /* Its own size, in its own units: small letters need the room the figure was drawn in. */
@@ -21906,18 +22038,19 @@ window.LessonFigure = (function () {
     var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
     return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
   }
-  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
-     what does not fit is scrolled to. */
+  /* Large: all of it at once where it can be read so, else scrolled to. A drawing is never smaller
+     than a quarter over its own size; a picture file is made for a sharp screen, so two thirds of
+     its own is enough. */
   function large(box) {
     box.querySelectorAll("svg, img").forEach(function (picture) {
       var size = drawn(picture);
       if (!size[0] || !size[1]) return;
       var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
-      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+      picture.style.width = Math.round(size[0] * Math.max(picture.tagName.toLowerCase() === "svg" ? 1.25 : 0.65, Math.min(fits, 2))) + "px";
     });
   }
   return {
-    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
       var figure = node.innerHTML;
@@ -21931,6 +22064,17 @@ window.LessonFigure = (function () {
       node.addEventListener("click", open);
       C.button(node, "lc-larger", "Larger", open);
       return node;
+    },
+    /* pre (code already on the card): with lines longer than its place, a button under it opens
+       all of it, its long lines wrapped. */
+    code: function (pre, o) {
+      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+        window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
+          C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
+        });
+      });
+      setTimeout(function () { button.classList.toggle("lc-hide", !(pre.scrollWidth > pre.clientWidth + 2)); }, 0);
+      return button;
     }
   };
 })();
@@ -24206,6 +24350,17 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 }
 /* lesson-desk-css:end */
 
+/* lesson-figure-css:begin */
+/* A figure or code that opens large over a lesson card. Written in
+   docs/samples/shared/lesson/figure/figure.css: edit it there; the skill's own sheet lies after it. */
+.lc-figure { overflow-x: auto; cursor: zoom-in; }
+.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
+.lc-large .lc-figure { overflow: visible; cursor: auto; }
+.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
+.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: var(--lc-a); }
+.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lc-large .lc-code { margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* lesson-figure-css:end */
 /* lesson-writing-css:begin */
 /* A writing lesson: white paper and a red pen; CFG.LOOK "auto" has the evening while Anki is dark.
    The desk itself is desk.css, before this one. Written in
@@ -24233,12 +24388,7 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 .lc-sheet-of-task p + p { margin-top: 5px; }
 .lc-sheet-asks { font-weight: 650; }
 .lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
-.lc-figure { overflow-x: auto; cursor: zoom-in; }
-.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
-.lc-large .lc-figure { overflow: visible; cursor: auto; }
-.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
-.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #4a2aa0; }
-.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lc-writing .lc-larger { color: #4a2aa0; }
 .lc-figure table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .lc-figure :is(td, th) { padding: 3px 6px; border: 1px solid #cfc9dc; text-align: left; }
 .lc-parts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px; }
