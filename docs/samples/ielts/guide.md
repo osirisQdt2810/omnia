@@ -37,15 +37,32 @@ transcript):
 
 ### In Anki
 
-**IELTS Listening** is the note type. A clip note (one or two lines of a conversation with one
-gap) makes two cards, **Catch** then **Echo**; an exam note (one whole part of the test) makes
-one **Exam** card. The sample brings no notes: add your own.
+**IELTS Listening** is the note type. A lesson note (one conversation, usually five answers) makes
+two cards, **Fill in** then **Dictation**; an exam note (one whole part of the test) makes one
+**Exam** card. The sample brings no notes: add your own.
 
 | Card | When it comes | What you do |
 |---|---|---|
-| **Catch** | new from each clip note, then on its due days | hear the clip, type the missing words |
-| **Echo** | once its Catch card is [secure](../../guidance/memory-stages/terms.md#secure) | hear one sentence, say it back word for word |
+| **Fill in** | new from each lesson note, then on its due days | hear each part, write the missing words |
+| **Dictation** | once its Fill in card is [secure](../../guidance/memory-stages/terms.md#secure) | hear one sentence of each part, write it word for word |
 | **Exam** | once Study Path opens it | take one whole part: the questions, the recording once, marked for you |
+
+Fill **Title**, **Context** (the situation), **Task**, **Speakers** (`A = Staff || B = Visitor`),
+**Topic** (its picture: booking, travel, home, campus, health, city, nature, science, history,
+arts, work or technology) and **Ideas**, one block for each answer:
+
+```text
+  ## Name | Name: Helen ___
+  answer: Marlowe
+  A(f): Could I take your name, please?
+  B(m): It's for my wife, Helen [[Marlowe]]. [[M, A, R, L, O, W, E]].
+  trap: The final E is easy to miss when he spells it.
+  say: It's for my wife, Helen Marlowe.
+  vi: Tên vợ tôi là Helen Marlowe.
+```
+
+The words that say the answer stand in `[[ ]]`. A line starting with `~` links two parts and is
+never asked. `also:` holds other forms the test accepts.
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **IELTS (Academic)** and press
    **Install**: it brings the four note types (IELTS Listening, Reading, Writing and Speaking)
@@ -53,14 +70,16 @@ one **Exam** card. The sample brings no notes: add your own.
    **Auto Flip** and **Overdue Guard**, and set **Grading Status** to show its label. Install
    has already given each card its grading, voice and flip options and its order in Memory
    Stages, and turned on Study Path for the four skills. Then, once, in Anki:
-   - **Decks:** `IELTS::1 Listening::1 Learning` with `01 Part 1` to `04 Part 4` inside, and
-     `IELTS::1 Listening::2 Exam`; the same two stage decks for `IELTS::2 Reading`,
+   - **Decks:** `IELTS::1 Listening::1 Learning` with a deck for each exercise inside, `1 Fill in`
+     and `2 Dictation`, and `IELTS::1 Listening::2 Exam`; the same two stage decks for
+     `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
      `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) and `IELTS::4 Speaking` (`01 Part 1` to
-     `03 Part 3`). Study Path reads these names: lesson cards in `1 Learning`, Exam cards in
+     `03 Part 3`). Set each card type's deck in *Browse → Cards… → Options → Deck Override…*.
+     Study Path reads these names: lesson cards in `1 Learning`, Exam cards in
      `2 Exam`.
    - **Deck options:** a preset *IELTS · Learning* for every `1 Learning` deck: FSRS on, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 days, new cards in ascending
-     position, reviews first; new cards a day on each deck (*This deck*): Listening 8, Reading 7,
+     position, reviews first; new cards a day on each deck (*This deck*): Listening 3, Reading 2,
      Writing 4, Speaking 10. A preset *IELTS · Exam* for every `2 Exam` deck: retention 0.85,
      step 10m, maximum interval 21 days, 999 new cards (Study Path opens them).
    - **Tags:** each note gets the section it practises, `topic::listening::p1` to `p4`; an Exam
@@ -71,70 +90,67 @@ one **Exam** card. The sample brings no notes: add your own.
      three accents), Echo audio and Exam audio.
 
    ![The IELTS (Academic) pane: the four skills installed](images/01-install.png)
-2. **Catch**: hear a short exchange and write the missing words, spelt as the test wants. The
-   context shows first, the gap line two seconds later, then the clip; R plays it again. Memory
-   Stages asks it as a pick among the traps while it is new, then with the first and last
-   letters, then typed; once you type it, the clip sometimes comes in another accent.
-   - Front: *A caller asks about a pottery course at a community centre.* · *Cost for the term:
-     £___* · ONE WORD AND/OR A NUMBER. You hear *It's eighteen… sorry, eighty pounds* and type
-     `80`.
-   - Back: ✓ 80, the gap filled in with *80* in green, the script, *Trap: he starts to say
-     eighteen, then corrects it to eighty*, a ▶ for each accent (the one you heard outlined),
-     then **VI** and **Source**.
+2. **Fill in**: the card opens on the title, the situation and the task; three seconds later the
+   first part plays. Type the missing words and press Enter to check, Enter again for the next
+   part. The tabs move between the parts; hover one (long press on a phone) to see its lines: the
+   answer stays blurred until you have given it. R plays a part again.
+   - Front: *Booking a kayak tour*. You hear *Friday's full, I'm afraid. There's space on
+     Saturday*, and write `Friday` in *Day: ___ morning*. ✗ Saturday · You wrote Friday, and the
+     trap: *Friday comes first, but it is already full.* That part is now locked.
+   - Back: *3 of 5 · Missed: Day, Bring*, then the whole conversation with every answer marked.
 
-   ![Catch, back: the answer filled in green, the script and the trap](images/02-catch-back.png)
-3. **Echo**: the sentence plays with its text blurred; say it back, word for word. Voice Answer
-   listens on this card only: it says the verdict, asks again when you were wrong (3 tries) and
-   moves on when you were right.
-   - Front: ▶ plays *Sorry, eighty pounds, and that includes the clay.* · *Say it back, word for
-     word.*
-   - Back: the sentence, ▶ Again, and the sentence in its conversation. Again if you could not
-     say it, Good word for word, Easy at its speed too.
+   ![Fill in: a missed part, the right word beside what was written](images/02-fill-in.png)
+3. **Dictation**: one sentence of each part plays; write it. Each word is checked: the ones you
+   missed are red. Capitals and punctuation do not count.
+   - Front: *Write sentence 2*. You write *Friday's full. There's space on Saturday*: ✗ 6 of 8
+     words, Hard, *I'm afraid* in red. About nine words in ten right is Good.
+   - Back: *4 of 5 · Missed: sentence 2*, then the whole conversation.
 
-   ![Echo, front: the blurred sentence](images/03-echo-front.png)
+   ![Dictation: a sentence checked word by word](images/03-dictation.png)
 4. **Exam**: one part, as on the computer-delivered test: 30 seconds to read the questions, the
    recording once (**Play now** starts it early), 30 seconds to check, then it is handed in, or
-   press **I'm done**. Type in the boxes; keys 1–4 pick a letter, ← → move, a tap on a number
-   flags it.
+   press **Finish**. Type in the boxes; keys 1–4 pick a letter, ← → move, **Flag** marks a question
+   to come back to.
    - Front: Part 1 · POTTERY COURSE BOOKING: *Name: Daniel (1)*, *Day: (2) evenings*, *Cost for
      the term: £(3)*. You write Okafor, Wednesday, 18.
-   - Back: 2 / 3 right, Hard (Good from 80 %, Hard from 65 %); what a whole test at this rate
-     scores and what band 7.5 needs; each question with its key and ▶ for the line that gives
-     it (question 3: 18 → 80); **Script** with the answers in green.
+   - Back: 2 of 3 · Check 3, Hard (Good from 80 %, Hard from 65 %); what a whole test at this
+     rate scores and what band 7.5 needs. Click a question to light the line that answers it; ▶
+     plays that line.
 
-   ![Exam, back: each question with its key and its line](images/04-listening-exam-back.png)
+   ![Exam, back: the script beside each question and its key](images/04-listening-exam-back.png)
+
+**Voice and Auto, at the top of a lesson card,** switch [Voice Answer](../../guidance/voice-answer/README.md)
+and [Auto Flip](../../guidance/auto-flip/README.md) on for that kind of card. They do for each part what
+they do for a card: with **Voice** on the microphone opens when a part's audio ends; with **Auto**
+on the answer shows when the time is up, then the next part comes. With both on, whichever is done
+first goes on. [Idea by Idea](../../guidance/idea-by-idea/README.md) has the details.
 
 ### How cards open
 
-**Inside a note, Memory Stages.** Echo stays locked (suspended) until its Catch card is secure:
-it has lasted **10 days** and you still recall it at **85 %**; at most 10 notes open a day.
-Catch itself is asked as a pick among the traps while new or under 70 % recall, then with the
-first and last letters, then typed from 7 days and 85 %.
+**Inside a note, Memory Stages.** Dictation stays locked (suspended) until its Fill in card is
+secure: it has lasted **10 days** and you still recall it at **85 %**; at most 10 notes open a day.
 
-**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Catch cards of
+**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Fill in cards of
 its section (its `topic::` tag) have lasted **7 days** at **85 %**; then up to **2** Exam cards
 open a day, across the four skills. The **IELTS (Academic)** pane's map says how far each
 section is.
 
-Example: on day 1 you add 40 Part 1 clip notes and two Part 1 Exam notes, all tagged
-`topic::listening::p1`. Eight Catch cards come a day, as picks; in week 2 the first ones ask
-with the first and last letters. Around day 15, 32 of the 40 have lasted 7 days: the first
-Part 1 Exam opens, the second the next day. About then the strongest Catch cards reach 10 days
-and their Echo cards open.
+Example: on day 1 you add ten Part 1 lessons and two Part 1 Exam notes, all tagged
+`topic::listening::p1`. Two or three Fill in cards come a day. Around day 18, eight of the ten
+have lasted 7 days: the first Part 1 Exam opens, the second the next day. About then the strongest
+Fill in cards reach 10 days and their Dictation cards open.
 
 ### Watch out
 
-- **Catch is marked as the test marks it:** letter case does not count (*thursday* for
-  *Thursday* is right), one wrong letter is Again, and a right answer typed from the first and
-  last letters is Hard. Forms the test also accepts are shown on the back, not graded.
-- **Echo is graded by Voice Answer** only with its **Grade spoken answers** on; otherwise your
-  button decides.
-- **Auto Flip** is *Semi-auto: move on only* on Catch and Echo, and off on the Exam: its
-  results need their reading time.
+- **The card gets its lowest part's grade.** One missed answer of five makes the lesson Again, and
+  it comes back from the first part.
+- **Fill in is marked as the test marks it:** letter case does not count (*saturday* for
+  *Saturday* is right), one wrong letter is Again. Saying an answer does not check its spelling.
+- **An answered part is locked** until the card comes again: look at it and replay it.
 - **The Exam plays at the test's speed, once:** Audio Speed and R do nothing there.
 - **The AI voice chip** marks audio Smart Notes made; a card without audio says so.
 
-**💬 in Anki's bottom bar asks the Assistant about the card:** **Where the trap is**, **How it
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Where the traps are**, **How it
 sounds at speed**, **Phrases to keep** or **Quiz me on a trap**; each card offers those that fit
 it. Use them on the back: an answer gives the card away. They need a text model; edit them in
 the [Assistant](../../guidance/assistant/README.md) under **Quick asks**.
@@ -144,15 +160,16 @@ the [Assistant](../../guidance/assistant/README.md) under **Quick asks**.
 | You see | What to do |
 |---|---|
 | *No audio yet* on a card | Generate the note's audio with Smart Notes (step 1). |
-| Echo cards never come | They wait for their Catch card to be secure (10 days, 85 %). |
-| An Exam card never comes | Study Path holds it: the map in the **IELTS (Academic)** pane says how many Catch cards are still to secure. Check the note's `topic::` tag. |
-| A right Catch answer got Hard | You typed it with the first and last letters shown. |
+| *Audio: It holds … clips for …* | Lines were added or removed after the audio was made: generate it again. |
+| *This line needs its speaker* | Open that line of **Ideas** with `A(f):` or `B(m):` (its speaker, f or m), or with `~`. |
+| Dictation or Exam cards never come | Dictation waits for its Fill in card (10 days, 85 %), an Exam for its section: see the map in the **IELTS (Academic)** pane, and the note's `topic::` tag. |
 | The Exam's recording did not start | Press **Play now**. |
 | Memory Stages says *“Audio 2” is empty in N %* | Nothing is wrong: exam notes have no Audio 2. |
 
 ## Reading
 
-IELTS Reading works one paragraph at a time, then on whole passages against the clock.
+IELTS Reading works through a passage three times, each time for something else, then on whole
+passages against the clock.
 
 ### How to learn reading
 
@@ -178,91 +195,108 @@ meaning outside Anki: articles on science, history and society.
 
 ### In Anki
 
-**IELTS Reading** is the note type. A paragraph note (one paragraph of a passage, with its
-heading, a paraphrase and a statement) makes **Gist**, then **Spot**, then **Judge**; an exam
-note (a whole passage and its questions) makes one **Exam** card. Give the paragraphs of a
-passage the same **Passage**, so Gist offers that passage's other headings.
+**IELTS Reading** is the note type. A lesson note (a whole passage) makes **Main idea**, then
+**Find the sentence**, then **True or False**; an exam note (a passage and its questions) makes one
+**Exam** card.
 
 | Card | When it comes | What you do |
 |---|---|---|
-| **Gist** | new from each paragraph note, then on its due days | pick the heading that fits the paragraph |
-| **Spot** | once its Gist card is secure | tap where the paragraph says each underlined part |
-| **Judge** | once its Spot card is secure | TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN) |
+| **Main idea** | new from each lesson note, then on its due days | pick the heading that fits each paragraph |
+| **Find the sentence** | once its Main idea card is secure | click the sentence that says the same in other words |
+| **True or False** | once its Find the sentence card is secure | TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN) |
 | **Exam** | once Study Path opens it | a whole passage on a 20-minute clock, marked for you |
 
-1. **Gist**: the paragraph and *Which heading fits paragraph B?* Say its main idea in a few
-   words, then pick: Memory Stages offers its heading among the other headings of the passage,
-   always as a choice. A soft clock counts 45 seconds.
-   - Front: paragraph B of *Cooling cities with trees*: *For decades, the usual answer was to
-     paint roofs white. Recent studies, however, suggest that street trees do more…* Four
-     headings; you pick *Trees outperform older solutions*.
-   - Back: the heading, the paragraph with its key sentence marked, then **VI**.
+Fill **Title**, **Intro** (one sentence on the passage), **Topic** (its picture, as in Listening)
+and **Ideas**, one block for each paragraph, one sentence a line:
 
-   ![Gist, front: the paragraph and four headings](images/05-gist-front.png)
-2. **Spot**: tap the words of the paragraph that say each underlined part. A tap on other words
-   uses one of 2 spare taps; **0 · I can't find it** gives up. Found of all is the score.
-   - Front: *Tree-lined roads can be as much as five degrees less hot around noon*, two parts
-     underlined. You tap *lined*: *streets lined with trees* turns green, 1 of 2 found.
-   - Back: *Tree-lined roads ⇄ streets lined with trees*, *as much as five degrees less hot ⇄ up
-     to five degrees cooler*, each ✓ or ✗.
+```text
+  ## A | Rain with nowhere to go
+  When heavy rain falls on a city, most of it has nowhere to go.
+  * Roofs, roads and car parks do not let water through, so it races into the drains.
+  key: Roofs, roads and car parks do not let water through
+  find: Hard surfaces send water quickly into the pipes.
+  pairs: hard surfaces = roofs, roads and car parks
+  judge: Hard surfaces cause rain to reach the drains quickly.
+  answer: TRUE
+  evidence: races into the drains
+  why: It goes in very fast.
+  word: overflow = to fill until the water spills over
+```
 
-   ![Spot, front: one pair found](images/06-spot-front.png)
-3. **Judge**: does the paragraph say it? Tap, or press 1–3.
-   - Front: *The cooling effect of street trees was measured in only one country.* You pick NOT
-     GIVEN.
-   - Back: ✗ FALSE (you: NOT GIVEN), *Researchers in several countries* marked, why, and what
-     each answer means.
+`*` marks the sentence `find:` says in other words. In `pairs:` use `=` for the same meaning and
+`!=` for the opposite. For NOT GIVEN, `evidence:` holds the closest words. Extra headings go above
+the first paragraph, each as `spare: …`.
 
-   ![Judge, back: FALSE, with the words that decide it](images/07-judge-back.png)
+1. **Main idea**: the whole passage on the left, a question for each paragraph on the right, which
+   is also how you move. Pick a heading by click or keys 1–9; the spare headings fit nothing.
+   - Front: *Why cities are planting rain gardens*, paragraph A. You pick *More than a pretty bed*.
+   - Back: ✗ *Rain with nowhere to go* · You chose More than a pretty bed; the sentence that
+     carries the main idea is marked in the passage.
+
+   ![Main idea: the headings beside the passage](images/05-main-idea.png)
+2. **Find the sentence**: each question says one sentence of the passage in other words, in mixed
+   order. Read for it, then click it. Nothing tells you which paragraph to look in.
+   - Front: *Experts tend to combine the two systems.* You click sentence 3 of paragraph D.
+   - Back: ✓ Sentence D3, and the matching words: *combine the two systems = use them alongside
+     ordinary drains*.
+
+   ![Find the sentence: the sentence found, and the words that match](images/06-find-the-sentence.png)
+3. **True or False**: does the passage say it? Click, or press 1–3. The words that decide it are
+   marked, with one line on why. Hover a dotted word for its meaning, or an answered paragraph's
+   letter for its Vietnamese.
+   - Front: *A rain garden is usually full of water.* You pick TRUE.
+   - Back: ✗ FALSE · You chose TRUE; *usually full of water*, but the text says *dry most of the
+     time*.
+
+   ![True or False: FALSE, with the sentence that decides it](images/07-true-or-false.png)
 4. **Exam**: a whole passage as on the computer: the passage left, the questions right (tabs on
-   a phone), the clock from the note (20 minutes). Select text to highlight it, tap a number to
-   flag it; keys 1–4 pick, ← → move. **Finish** marks it and turns the card over.
-   - Front: *Cooling cities with trees*, three paragraphs; questions 1–2 match headings,
-     question 3 is TRUE / FALSE / NOT GIVEN. You answer ii, i and NOT GIVEN.
-   - Back: 2 / 3 right, Hard, your time beside your last; each question ✓ or ✗ with its key,
-     why, and ⤷ to the words in the passage.
+   a phone), the clock from the note (20 minutes). Select text to highlight it, press
+   **Flag** to come back to a question; keys 1–4 pick, ← → move. **Finish** marks it and turns the
+   card over.
+   - Front: *Why cities are planting rain gardens*, four paragraphs; questions 1–3 match headings,
+     4–6 are TRUE / FALSE / NOT GIVEN, 7–8 one word from the passage.
+   - Back: *5 of 8 · Check 3, 5, 8*, Again, and your time beside your last. Click a question to see
+     where the passage answers it.
 
    ![Exam, front: the passage beside its questions](images/08-reading-exam-front.png)
 
 ### How cards open
 
-**Inside a note, Memory Stages.** Spot opens once Gist is secure (**10 days**, **85 %**), Judge
-once Spot is; at most 10 notes open a day. Gist is always a choice: its wrong headings are the
-same passage's.
+**Inside a note, Memory Stages.** Find the sentence opens once Main idea is secure (**10 days**,
+**85 %**), True or False once Find the sentence is; at most 10 notes open a day.
 
-**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Gist cards of
+**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Main idea cards of
 its section (`topic::reading::headings`, `tfng` or `ynng`) have lasted **7 days** at
 **85 %**; up to **2** Exam cards open a day, across the four skills.
 
-Example: in week 1 you add two passages, 14 paragraph notes tagged `topic::reading::tfng`, and
-a TRUE / FALSE / NOT GIVEN Exam with the same tag. Seven Gist cards come a day. Around day 16,
-12 of the 14 have lasted 7 days: the Exam opens. Soon after, each paragraph's Spot opens, then
-its Judge.
+Example: in week 1 you add five passages tagged `topic::reading::tfng`, and a TRUE / FALSE / NOT
+GIVEN Exam with the same tag. One or two Main idea cards come a day. Around day 16, four of the
+five have lasted 7 days: the Exam opens. Soon after, each passage's Find the sentence opens, then
+its True or False.
 
 ### Watch out
 
-- **Answer by tap or key:** Voice Answer and Auto Flip are off for this note type, and the quiz
-  cards turn over by themselves.
-- **Slow answers lose a grade:** slower than 45 seconds (Gist), 30 seconds a pair (Spot) or 60
-  seconds (Judge), a right answer is Hard. The Exam is never slow.
+- **The card gets its lowest question's grade,** and always starts again from question 1.
+- **Slow answers lose a grade:** slower than 90 seconds on a question, a right answer is Hard. The
+  Exam is never slow.
+- **Voice Answer is off for this note type.** Auto Flip waits for the **Auto** switch on the card: 45
+  seconds a question, 8 to read its answer.
 - **The Exam is graded by the share right:** Good from 80 %, Hard from 65 %.
 - **An Exam comes back on its due days:** read it again and beat the time its back shows.
-- **Memory Stages says *“Heading” is empty in N of M notes*:** nothing is wrong, exam notes
-  have no heading.
 
-**💬 in Anki's bottom bar asks the Assistant about the card:** **Why this heading**, **How it is
-paraphrased**, **Why not the other answers** or **Quiz me on this paragraph**; each card offers
-those that fit it.
+**💬 in Anki's bottom bar asks the Assistant about the card:** **Why this heading**, **Say it another
+way**, **What it says, and does not** or **Quiz me on this passage**; each card offers those that
+fit it. The first three ask about the words you select, so select a paragraph or a sentence first.
 
 ### When something looks wrong
 
 | You see | What to do |
 |---|---|
-| Gist shows no headings to pick | Turn on Memory Stages, and give the passage's paragraphs the same **Passage**. |
-| *This card needs Pairs whose text words are in the paragraph* | The words after = in **Pairs** must be the paragraph's own words. |
-| *This card needs an Answer of …* | **Answer** holds TRUE, FALSE or NOT GIVEN (YES or NO with the ynng scale). |
+| *No paragraph of Ideas has … for this card* | **Ideas** lacks what the card asks: a heading, a `find:` line with its `*` sentence, or a `judge:` line. |
+| *answer: should be …* | `answer:` holds TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN). |
+| A sentence is not marked after an answer | The words of `key:` or `evidence:` must be the passage's own. |
 | The Exam shows a line and a message instead of questions | **Questions** has a mistake on that line: fix it; meanwhile grade by hand. |
-| An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Gist cards are still to secure. |
+| An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Main idea cards are still to secure. |
 
 ## Writing
 

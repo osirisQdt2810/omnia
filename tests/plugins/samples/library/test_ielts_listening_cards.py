@@ -850,6 +850,47 @@ class TestTheAudioForms:
 
         assert self._heard(fields, reps)["heard"][0] == [f"{first}0.mp3"]
 
+    def test_a_file_that_cannot_be_played_does_not_hold_the_idea_back(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            "omnia();",
+            _front("Fill in", _LESSON),
+            """
+            pass(3000);
+            var media = document.getElementById("dynPlayer");
+            media.onended();              // the silence that wakes the headphones
+            media.error = {code: 4};
+            fire(media, "error");
+            var before = ops();
+            pass(1500);
+            out.push({before: before, after: ops(), says: text(".lc-problems")});
+            """,
+        )
+
+        assert state["before"] == ["begin"] and state["after"] == ["begin", "ask"]
+        assert state["says"] == "This audio cannot be played: ielts-a0.mp3"
+
+    def test_a_sound_blocked_until_a_tap_starts_with_it_and_plays_on(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            """
+            pass(3000);
+            function icon() { return document.querySelector(".lc-disc").classList.contains("lc-on"); }
+            var waiting = icon(), media = document.getElementById("dynPlayer");
+            media.onended();
+            fire(media, "playing");       // the tap let it sound
+            var sounds = icon();
+            click(".lc-disc");            // the same tap reaches the button
+            var still = icon();
+            pass(1000);
+            click(".lc-disc");
+            out.push([waiting, sounds, still, icon()]);
+            """,
+        )
+
+        assert state == [False, True, True, False]
+
     def test_an_accent_not_made_yet_leaves_the_first(self):
         assert self._heard({}, reps=4)["heard"][0] == ["ielts-a0.mp3", "ielts-a1.mp3"]
 

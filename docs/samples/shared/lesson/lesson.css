@@ -19,7 +19,8 @@
 .card:has(.lc) { background: #0a0a0b; padding: 14px 10px; }
 .lc, .lc * { box-sizing: border-box; min-width: 0; }
 .lc button, .lc input, .lc textarea { font: inherit; color: inherit; margin: 0; text-align: left; }
-.lc button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* Anki draws every button of a card as its own: what it adds is taken off. */
+.lc button { cursor: pointer; box-shadow: none; background-image: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .lc p { margin: 0; }
 .lc :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
 .lc .lc-hide { display: none !important; }
@@ -174,7 +175,6 @@
 .lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
 .lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
 .lc-foot .lc-id { margin-left: auto; }
-.lc-data { display: none; }
 
 /* a phone: one column, a lower scene, the questions docked under the passage */
 @media (max-width: 720px) {
@@ -193,6 +193,7 @@
   .lc-text { font-size: 17px; padding-bottom: 18px; }
   .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
   .lc-item:not(.lc-now) { padding: 10px 0; }
+  .lc .lc-evidence, .lc-paragraph p { scroll-margin-bottom: 52vh; }
   .lc-three, .lc-options, .lc-more, .lc-item .lc-say { margin-left: 0; }
   .lc .lc-three .lc-option { padding-inline: 4px; font-size: 15px; }
   .lc-option kbd { display: none; }

@@ -270,10 +270,10 @@ window.ReadingLesson = (function () {
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: asked.map(function (i, q) {
         var p = paragraphs[i];
-        return {label: String(q + 1), name: "question " + (q + 1), answer: key(p),
+        return {label: String(q + 1), answer: key(p),
           options: options, context: exercise.question(p)};
       }),
-      tabs: "",
+      tabs: "", unit: "question",
       draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
     });
   };

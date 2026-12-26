@@ -136,6 +136,18 @@ window.ListeningLesson = (function () {
 
     var media = document.getElementById("dynPlayer"), now = null;
     if (media) {
+      media.addEventListener("playing", function () { if (now) lesson.sounding(); });
+      /* A file that cannot be played: the idea is asked all the same. The player tries a second
+         address first, so a failure counts once nothing plays a while later. */
+      media.addEventListener("error", function () {
+        var failed = now;
+        setTimeout(function () {
+          if (!failed || now !== failed || !media.error) return;
+          C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " +
+            failed.clip.file);
+          failed.skip();
+        }, 1500);
+      });
       media.addEventListener("timeupdate", function () {
         if (!now || !lesson) return;
         var clip = now.clip, from = clip.start || 0;
@@ -148,10 +160,14 @@ window.ListeningLesson = (function () {
       play: function (i, done) {
         var clips = sound.clips[i] || [], idea = ideas[i];
         var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
+        function over() {
+          player.stop();
+          done();
+        }
         playing = A.play(clips, {
           started: function (at, clip) {
-            now = {clip: clip, at: at, of: clips.length, who: lines[at] ? lines[at].who :
-              "Playing"};
+            now = {clip: clip, at: at, of: clips.length, skip: over,
+              who: lines[at] ? lines[at].who : "Playing"};
             lesson.progress(at / clips.length, now.who);
           },
           done: function () {
@@ -317,11 +333,11 @@ window.ListeningLesson = (function () {
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas.map(function (idea, i) {
         return dictation ?
-          {label: String(i + 1), name: "sentence " + (i + 1), answer: idea.say, loose: true} :
-          {label: idea.label, name: idea.label, answer: idea.answer, accepts: idea.also,
+          {label: String(i + 1), answer: idea.say, loose: true} :
+          {label: idea.label, answer: idea.answer, accepts: idea.also,
             context: idea.gap};
       }),
-      tabs: dictation ? "" : "Full conversation",
+      tabs: dictation ? "" : "Full conversation", unit: dictation ? "sentence" : "",
       judge: dictation ? function (idea, text) {
         var c = C.compare(idea.answer, text);
         return c.got >= c.of * cfg.RIGHT_SHARE;

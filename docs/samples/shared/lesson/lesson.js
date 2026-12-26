@@ -6,11 +6,13 @@
    start(o) runs the card and returns the lesson its drawing uses. o:
      root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
-     ideas (at most 20): [{label (short: a tab, a grade's reason), name, answer, accepts, options, loose, context}];
+     ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null.
+     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
+     it is heard.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -229,7 +231,7 @@ window.LessonCard = (function () {
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
-    var playing = -1, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
@@ -307,6 +309,7 @@ window.LessonCard = (function () {
         return;
       }
       playing = i;
+      sounds = 0;
       state.heard[i] = true;
       sound();
       player.play(i, function () {
@@ -385,7 +388,13 @@ window.LessonCard = (function () {
         elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
-        if (root.isConnected && !full && index === i) grade();
+        /* A sentence is as right as its grade: letters are measured there, whole words here. */
+        var was = marks[i].right;
+        if (idea.loose && r.mark.ease) marks[i].right = r.mark.ease > 2;
+        store(state);
+        if (!root.isConnected || full || index !== i) return;
+        if (was === marks[i].right) grade();
+        else paint();
       });
       heard();
     }
@@ -526,7 +535,7 @@ window.LessonCard = (function () {
     }
     /* The play line and the microphone as they stand. */
     function sound() {
-      var on = playing >= 0;
+      var on = playing >= 0 && sounds > 0;
       if (line) {
         line.disc.classList.toggle("lc-on", on && !paused);
         line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
@@ -548,8 +557,9 @@ window.LessonCard = (function () {
     function score(parent) {
       var good = marks.filter(function (m) { return m && m.right; }).length;
       function names(want) {
-        return ideas.filter(function (_, i) { return want(marks[i]); })
-          .map(function (idea) { return idea.name; }).join(", ");
+        var some = ideas.filter(function (_, i) { return want(marks[i]); });
+        return (o.unit && some.length ? o.unit + (some.length > 1 ? "s " : " ") : "") +
+          some.map(function (idea) { return idea.label; }).join(", ");
       }
       var missed = names(function (m) { return m && !m.right; });
       var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
@@ -578,6 +588,12 @@ window.LessonCard = (function () {
     };
     lesson.replay = function () { lesson.play(index); };
     lesson.playing = function (i) { return playing === i; };
+    /* The player: the audio really sounds now. An app may block it until a tap. */
+    lesson.sounding = function () {
+      if (playing < 0 || sounds) return;
+      sounds = Date.now();
+      sound();
+    };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
       if (!line) return;
@@ -588,10 +604,11 @@ window.LessonCard = (function () {
     lesson.playRow = function (parent) {
       var row = C.el(parent, "div", "lc-play");
       var disc = C.button(row, "lc-disc", "", function () {
-        if (playing < 0) {
+        if (playing < 0 || !sounds) {
           lesson.replay();
           return;
         }
+        if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();

@@ -449,6 +449,28 @@ class TestWithOmnia:
 
         assert state == "✓ greenGood · 100%"
 
+    def test_a_sentence_is_as_right_as_its_grade(self):
+        # A letter wrong in a long sentence: a word lost here, next to nothing where it is graded.
+        fields = {
+            **_LESSON,
+            "Ideas": _LESSON["Ideas"] + "<br>say: I would give ten pounds.",
+        }
+        (state,) = run_page(
+            LESSON_PAGE,
+            """omnia({answer: function (d) {
+              return {ok: true, mark: {index: d.index, right: d.right, heard: d.text,
+                      option: null, ease: 3, grade: "Good", percent: 97}};
+            }});""",
+            _SAMPLE.side("Dictation", False, fields),
+            """
+            write("I would give ten pound");
+            out.push({verdict: text(".lc-verdict"), lost: all(".lc-lost")});
+            """,
+        )
+
+        assert state["verdict"].startswith("✓ 4 of 5 wordsGood · 97%")
+        assert state["lost"] == ["pounds."]
+
     def test_time_up_submits_the_box_and_next_goes_on_only_for_the_idea_shown(self):
         (state,) = run_page(
             LESSON_PAGE,
