@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — IELTS Listening 2.1.0: it opens and sounds like the test
+
+- **What:** a narrator reads the situation and the task, 2.5 s of silence follow, and the conversation plays from its first line to its last, idea by idea. A call rings and has the sound of the line, a lecture its hall. Dictation hears each part, then its sentence. *Full conversation* plays the whole recording and marks the line said. Our own exams run as the test does.
+- **Why:** lessons opened in the middle of a talk with half of its lines silent.
+- **Files:** `docs/samples/shared/lesson/{recording,sound,listening,lesson}.js`, `docs/samples/ielts-listening/` (templates, `dialogue-audio`), the shared `ielts-audio` block; ADR-154.
+- **How to verify:** `pytest tests/plugins/samples`; `python -m scripts.dev.sample_blocks --check`; then a Fill in card with Voice on: nothing listens before the first part has been heard.
+- **Notes / rollback:** no new field, no full sync. Older audio still plays; clear a note's audio fields and generate again for the narrator. IELTS Reading 2.0.1 and Speaking 1.2.2 carry the same shared blocks.
+
 ## 2026-12-26 — IELTS Listening and Reading 2.0.0: one note is a lesson
 
 - **What:** five new cards ask a whole lesson idea by idea; both Exam cards are redesigned; the script, style and scenes the cards share have one source.
