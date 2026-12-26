@@ -461,8 +461,10 @@ FIELD_INFO: dict[str, Text] = {
             "Đọc chữ trong một ảnh hoặc một trang PDF.",
         ),
         why=Text(
-            "No feature of Omnia uses it yet: try it with the button under this row.",
-            "Chưa tính năng nào của Omnia dùng nó: hãy thử bằng nút bên dưới dòng này.",
+            "Smart Notes fills a field with the words on a picture. Try it with the button "
+            "under this row.",
+            "Smart Notes dùng nó để điền chữ trên ảnh vào một field. Hãy thử bằng nút bên "
+            "dưới dòng này.",
         ),
         details=Text(
             "On a Mac, macOS's own text recognition does the reading (English and "
