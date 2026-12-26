@@ -158,6 +158,12 @@ class TestAModelOfItsOwn:
             "own_scoring_mode",
         ]
 
+    def test_every_model_of_voice_answer_can_be_the_note_types_own(self):
+        rows = [f for f in schema_from_model(VoiceAnswerSettings) if f.model_kind]
+        own = {f.stands_in_for for f in rows if f.per_note_type}
+
+        assert {f.key for f in rows if not f.per_note_type} <= own
+
     def test_a_full_copy_keeps_all_three_and_blank_follows_the_shared(self):
         full = self._voice().full({})
         assert {k: full[k] for k in full if k.startswith("own_s")} == {

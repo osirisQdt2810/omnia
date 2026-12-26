@@ -133,10 +133,6 @@ class TestAskingAStep:
         for _ in range(MAX_SILENT_RETRIES):
             asked.space.listener.emit(NO_SPEECH, 6000)
             assert asked.steps.turns == []
-            # 3 s: the wait before it listens again, and Auto Flip's own question delay.
-            due = [t for t in asked.rev.timers if t.ms == 3000 and not t.stopped]
-            due[-1].stopped = True
-            due[-1].callback()
         asked.space.listener.emit(NO_SPEECH, 6000)
 
         (spoken,) = asked.steps.turns

@@ -91,7 +91,7 @@ hỏi. `also:` chứa các cách viết khác mà bài thi chấp nhận.
    ![Khung IELTS (Academic): bốn kỹ năng đã cài](images/01-install.vi.png)
 2. **Fill in**: thẻ mở ra với tên bài, tình huống và yêu cầu; ba giây sau ý đầu tiên phát lên. Gõ
    những từ còn thiếu rồi nhấn Enter để kiểm tra, Enter lần nữa để sang ý kế. Các tab chuyển giữa
-   các ý; rê chuột vào một tab (trên điện thoại: chạm giữ) để xem lời thoại của nó: đáp án bị làm
+   các ý; rê chuột vào một tab (màn hình cảm ứng: chạm giữ) để xem lời thoại của nó: đáp án bị làm
    mờ cho đến khi bạn trả lời. R phát lại một ý.
    - Mặt trước: *Booking a kayak tour*. Bạn nghe *Friday's full, I'm afraid. There's space on
      Saturday* và viết `Friday` vào *Day: ___ morning*. ✗ Saturday · You wrote Friday, kèm cái

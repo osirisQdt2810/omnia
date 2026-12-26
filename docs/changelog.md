@@ -9,9 +9,20 @@
 - **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
   already have: they go on to the next part, and turn the card after the last. **Voice** and
   **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.
+- **Voice Answer: more words to say, judged more loosely.** When you say one more item in Round 1 or
+  Round 2, another form of the word counts (*disturbed* for *disturb*), whatever **Reduce words to
+  their stem** says. The card's own answer stays as strict as you set it.
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
+- **Nothing heard: it listens again at once.** The wait in between (3 s) is gone;
+  **When nothing is heard, listen again** is now a switch.
+- **Listening over the audio works with a wired headset on a USB adapter.** Omnia could not tell
+  such an adapter from speakers, so it always waited for the audio to end.
+- **Voice Answer: each note type and card can have its own model that detects speech**, as it could
+  for its Speech model and Scoring model.
+- **An endpoint's card only picks its models.** The *Try it on a picture…* row under the
+  Text-in-pictures model is gone.
 - **Add a Film: choose the deck films go under.** Pick it as **Deck new films go under**, in the
   feature's settings; without one, films still go under *Movie Listening*. A film you added before
   keeps its deck, even one you moved, and its new scenes join it there.

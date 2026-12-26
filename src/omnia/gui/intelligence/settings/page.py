@@ -3,7 +3,7 @@
 What used to be the AI settings window's whole body: it builds the shared
 :class:`~omnia.gui.intelligence.settings.context.AiSettingsContext` and the controllers (provider
 defaults and keys, native runtimes, the omnia-infer runtime row, ADR-049, its model list, an
-endpoint card's model rows and their modes, the text-in-pictures test, and the speech-recognition playground), draws the
+endpoint card's model rows and their modes, and the speech-recognition playground), draws the
 page, and names the ops it answers. A feature's own model is chosen in its own pane, not here. Everything that
 decides anything lives in the controllers and in ``html.py``. Drawn in the AI category's
 settings pane of the settings window (``gui/shell/kit/embedded``), and by
@@ -32,7 +32,6 @@ from omnia.gui.intelligence.settings.controllers import (
     ModelRemovalController,
     NativeRuntimeController,
     OmniaInferController,
-    PictureTestController,
     SpeechTestController,
 )
 from omnia.gui.intelligence.settings.document import build_ai_settings_html
@@ -81,12 +80,11 @@ class AiSettingsPage(EmbeddedPage):
         self._model_library = ModelLibraryController(self._ctx)
         self._downloads = ModelDownloadController(self._ctx)
         self._removals = ModelRemovalController(self._ctx, components)
-        self._pictures = PictureTestController(self._ctx)
         self._speech = SpeechTestController(self._ctx)
         self._tab = tab
 
     def ops(self) -> Mapping[str, PageOp]:
-        """The ops of the ten controllers."""
+        """The ops of the nine controllers."""
         return {
             **self._account.ops(),
             **self._defaults.ops(),
@@ -96,7 +94,6 @@ class AiSettingsPage(EmbeddedPage):
             **self._model_library.ops(),
             **self._downloads.ops(),
             **self._removals.ops(),
-            **self._pictures.ops(),
             **self._speech.ops(),
         }
 

@@ -76,7 +76,8 @@ class ItemMatch:
         items: The items, in the note's order.
         checker: The answer check, with the settings the card reads.
         language: The items' own language.
-        stem: Whether another form of a word counts (the card's "Reduce words to their stem").
+        stem: Whether another form of a word counts (the round's "Other forms of a word
+            count", never the card's "Reduce words to their stem").
         word_match: The card's Word match, which the alike score is built for.
         sound_rule: How the card compares two words' sounds.
         acoustic: The card's Acoustic check on one item (None: Bias recognition is not at

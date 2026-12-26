@@ -373,6 +373,30 @@ TRIES = Field(
         ),
     ),
 )
+WORD_FORMS = Field(
+    True,
+    per_note_type=True,
+    title=Text("Other forms of a word count", "Dạng khác của từ cũng tính"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "Saying “disturbed” counts for the item “disturb”.",
+            "Nói “disturbed” cũng được tính cho mục “disturb”.",
+        ),
+        why=Text(
+            "Naming one more word is practice: it can be judged more loosely than the "
+            "card's own answer.",
+            "Nói thêm một từ là để luyện: có thể chấm thoáng hơn đáp án của thẻ.",
+        ),
+        details=Text(
+            "Only for the items. The card's answer follows Reduce words to their stem.",
+            "Chỉ áp dụng cho các mục. Đáp án của thẻ theo cài đặt Đưa về từ gốc.",
+        ),
+    ),
+)
 WORD_TOO = Field(
     True,
     per_note_type=True,

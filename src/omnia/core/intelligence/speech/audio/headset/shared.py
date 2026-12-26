@@ -43,6 +43,12 @@ _BLUETOOTH_IDS = (
         rf"^bluez_(?:input|output|source|sink)\.(?P<address>{_ADDRESS})(?:\.|$)"
     ),
 )
+#: The ids of a USB sound unit's two ends, the unit's own part named: macOS's CoreAudio UID ends
+#: with the stream's number, Linux's ALSA name with its profile.
+_USB_IDS = (
+    re.compile(r"^(?P<unit>AppleUSBAudioEngine:.+):\d+$"),
+    re.compile(r"^alsa_(?:input|output)\.(?P<unit>usb-.+)\.[^.]+$"),
+)
 #: "Role (Name)", as Windows names an endpoint: the name inside the brackets.
 _ROLE = re.compile(r"^[^(]*\((?P<inner>.+)\)\s*$")
 #: Windows' "2- " in front of a second device of the same name.
@@ -95,6 +101,16 @@ class AudioEndpoint:
             found = pattern.match(self.uid)
             if found:
                 return re.sub(r"[-_:]", "", found.group("address")).upper()
+        return ""
+
+    @property
+    def usb_unit(self) -> str:
+        """The USB sound unit its id names, the same for the unit's microphone and output
+        (``""``: none)."""
+        for pattern in _USB_IDS:
+            found = pattern.match(self.uid)
+            if found:
+                return found.group("unit")
         return ""
 
 

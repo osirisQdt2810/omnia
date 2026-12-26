@@ -85,10 +85,7 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
 Một model có thể đọc chữ trong ảnh chụp, ảnh màn hình hoặc trang scan. [Smart Notes](../smart-notes/README.vi.md#đọc-chữ-trong-ảnh)
 dùng nó để điền chữ trên ảnh vào một field.
 
-1. **Tải về.** Trên thẻ trong **🔑 Key**, mở **Model đọc chữ trong ảnh** và bấm **⬇ Tải về** ở
-   **PP-OCRv6**.
-2. **Chạy thử.** Bên dưới dòng đó, chọn ngôn ngữ của chữ, bấm **Thử với một ảnh…** rồi chọn một ảnh
-   PNG, JPEG hoặc một tệp PDF (trang đầu được đọc). Chữ đọc được hiện bên dưới.
+Trên thẻ trong **🔑 Key**, mở **Model đọc chữ trong ảnh**, bấm **⬇ Tải về** ở **PP-OCRv6** rồi chọn nó.
 
 | omnia-infer chạy trên | Cái gì đọc | Ngôn ngữ |
 |---|---|---|

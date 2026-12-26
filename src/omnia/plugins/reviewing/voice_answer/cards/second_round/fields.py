@@ -171,4 +171,5 @@ HIDE_ITEMS.description = Help(
 )
 HIDE_SECONDS = _again(round_one.HIDE_SECONDS, requires="done2_hide_items")
 TRIES = _again(round_one.TRIES, requires=_ON)
+WORD_FORMS = _again(round_one.WORD_FORMS, requires=_ON)
 WORD_TOO = _again(round_one.WORD_TOO, requires=_ON)

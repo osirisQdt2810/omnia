@@ -90,7 +90,7 @@ class HeadsetProbe:
         output = next((end for end in outputs if end.default), None)
         if output is None:
             return None
-        kind = Headphones.kind(output, self._source())
+        kind = Headphones.kind(output, self._source(), inputs)
         shared = SharedHeadset.among(inputs, outputs, microphone)
         return Headphones.blocker(kind, shared, kept_open)
 

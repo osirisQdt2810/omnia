@@ -141,14 +141,16 @@ class NoiseHandling:
     @classmethod
     def from_settings(cls, settings: Any) -> NoiseHandling:
         """What a settings object asks for (Voice Answer's ``noise_handling``,
-        ``voice_strictness``, ``vad_*`` and ``speech_threshold``); a missing one is its
-        default, so a caller without them listens as it always did."""
+        ``voice_strictness``, ``vad_choice()`` and ``speech_threshold``); a missing one is
+        its default, so a caller without them listens as it always did."""
+        choose = getattr(settings, "vad_choice", None)
+        choice = choose() if choose is not None else None
         return cls(
             mode=str(getattr(settings, "noise_handling", STANDARD)),
             strictness=str(getattr(settings, "voice_strictness", MEDIUM)),
-            vad_provider=str(getattr(settings, "vad_provider", "") or ""),
-            vad_model=str(getattr(settings, "vad_model", "") or ""),
-            vad_mode=str(getattr(settings, "vad_mode", "") or ""),
+            vad_provider=choice.provider if choice else "",
+            vad_model=choice.model if choice else "",
+            vad_mode=choice.mode if choice else "",
             speech_threshold=float(
                 getattr(settings, "speech_threshold", SPEECH_THRESHOLD)
             ),
