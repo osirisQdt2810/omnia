@@ -1402,7 +1402,7 @@
         },
         {
           "do": "js",
-          "code": "window.omniaLesson.take({type: 'listening', index: 0});"
+          "code": "window.omniaLesson.take({type: 'listening', index: 0}); window.omniaLesson.take({type: 'speaking', index: 0});"
         },
         {
           "do": "wait",
@@ -1460,7 +1460,7 @@
         },
         {
           "do": "js",
-          "code": "window.omniaLesson.take({type: 'listening', index: 0});"
+          "code": "window.omniaLesson.take({type: 'listening', index: 0}); window.omniaLesson.take({type: 'speaking', index: 0});"
         },
         {
           "do": "wait",

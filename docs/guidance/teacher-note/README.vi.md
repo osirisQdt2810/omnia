@@ -28,7 +28,9 @@ question first*, nhưng không đánh dấu *Adds a reason or a detail*. **Fix**
 
 ### Khi chưa có model
 
-Bạn tự đánh dấu câu trả lời, bên cạnh câu mẫu. Mọi phần khác của thẻ vẫn như vậy.
+Bạn tự đánh dấu câu trả lời, bên cạnh câu mẫu, ngay lúc đó hoặc ở mặt sau. Mọi phần khác của thẻ vẫn như
+vậy. Khi còn một câu chưa được đánh dấu mà mọi câu khác đều Good, thẻ chưa có điểm: nút bạn nhấn được giữ
+nguyên, và Auto Flip chờ bạn.
 
 ### Cài đặt
 
@@ -57,9 +59,10 @@ Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **IELTS (Academ
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| *You tick it yourself here* | Chưa có model, hoặc nhận xét đang tắt cho thẻ này: xem **Cài đặt** ở trên |
-| *The model ticked something your answer does not say, so the ticks are yours to set.* | Bạn tự đánh dấu; nếu hay gặp, hãy chọn model mạnh hơn |
-| Không có nhận xét, kèm lý do | Kiểm tra kết nối và model trong [Cài đặt AI](../ai-settings/README.vi.md) |
+| *Tick each thing your answer does. A teacher's note does it for you once Omnia has an AI model* | Chưa có model, hoặc nhận xét đang tắt cho thẻ này: xem **Cài đặt** ở trên |
+| *Nobody heard it, so tick it yourself* | Bật **Voice**, hoặc gõ câu trả lời |
+| *The ticks are yours this time* | Model đã đánh dấu điều câu trả lời của bạn không nói. Bạn tự đánh dấu; nếu hay gặp, hãy chọn model mạnh hơn |
+| *No note this time. Tick it yourself.* | Kiểm tra kết nối và model trong [Cài đặt AI](../ai-settings/README.vi.md) |
 | Nhận xét đến chậm | Chọn model nhanh hơn cho note type hoặc cho thẻ này |
 
 ## Ở đâu

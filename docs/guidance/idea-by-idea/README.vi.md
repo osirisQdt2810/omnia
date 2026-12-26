@@ -61,3 +61,4 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 - Công tắc **Voice** và **Auto** ở đầu thẻ bài học hoặc cảnh phim.
 - *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Idea by Idea**: **Chạy
   theo từng ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).
+  Trang của mỗi mẫu dùng nó có một nút mở thẳng tới đây.

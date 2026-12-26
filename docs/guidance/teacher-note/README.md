@@ -28,7 +28,9 @@ flat, **right above a bakery**.*
 
 ### Without a model
 
-You tick the answer yourself, beside the strong one. The rest of the card works the same.
+You tick the answer yourself, beside the strong one, there or on the back. The rest of the card works the
+same. While an answer has no ticks and all the others are Good, the card has no grade: the button you press
+stands, and Auto Flip waits for you.
 
 ### Settings
 
@@ -59,9 +61,10 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELT
 
 | You see | What to do |
 |---|---|
-| *You tick it yourself here* | No model is set up, or the note is off for this card: see **Settings** above |
-| *The model ticked something your answer does not say, so the ticks are yours to set.* | Set the ticks yourself; if it happens often, choose a stronger model |
-| No note, and a reason | Check your connection and the model in [AI settings](../ai-settings/README.md) |
+| *Tick each thing your answer does. A teacher's note does it for you once Omnia has an AI model* | No model is set up, or the note is off for this card: see **Settings** above |
+| *Nobody heard it, so tick it yourself* | Switch **Voice** on, or type your answer |
+| *The ticks are yours this time* | The model ticked something your answer does not say. Set them yourself; if it happens often, choose a stronger model |
+| *No note this time. Tick it yourself.* | Check your connection and the model in [AI settings](../ai-settings/README.md) |
 | The note takes long | Choose a faster model for this note type or this card |
 
 ## Where

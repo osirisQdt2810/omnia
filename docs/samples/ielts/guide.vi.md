@@ -539,6 +539,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
   2 và 3); rồi nói *done* để đi tiếp, hoặc nhấn Enter.
 - Tắt **Voice**: gõ câu trả lời, hoặc tự nói rồi nhấn **Check**.
 - Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây, rồi bài tự đi tiếp.
+  Khi tắt Voice thì không ai nghe bạn, nên lúc hết giờ bạn tự đánh dấu câu của mình.
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu những gì câu trả lời đã làm được và
   nói cần sửa gì. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu.
 
@@ -546,7 +547,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    còn các cụm từ là để bạn dùng thử.
    - Mặt trước: *What kind of music do you listen to?* Bạn nói *I like calm music, because I listen to it when
      I cook…* ✓ Good · 3 of 3, kèm một điều cần sửa, câu của bạn nói hay hơn, và một câu mẫu để nghe.
-   - Mặt sau: *2 of 3 · Hard: question 2*, rồi từng câu hỏi với câu của bạn và câu mẫu.
+   - Mặt sau: *Hard: 1 nearly there (question 2) · 2 good*, rồi từng câu hỏi với câu của bạn và câu mẫu.
 
    ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/14-ask-1.png)
 2. **Shadow 1**: nghe một câu trả lời hay, chữ bị che; chữ hiện khi đến lượt bạn. Nói lại với cùng trọng âm và
@@ -559,7 +560,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
 3. **Talk 1**: các câu hỏi nối tiếp nhau như trong bài thi. Bạn chỉ nghe câu hỏi, và không có nhận xét nào xen
    vào giữa.
    - Mặt trước: *Your turn to answer*, và độ dài câu trả lời của bạn: 10 đến 25 giây là tốt.
-   - Mặt sau: ba câu trả lời với các dấu và nhận xét. Bấm vào một câu để mở.
+   - Mặt sau: dưới mỗi câu của bạn là các dấu, một điều cần sửa và cách nói hay hơn; câu mẫu ở bên cạnh.
 
    ![Talk 1: câu hỏi chỉ được nghe, không viết ra](images/16-talk-1.png)
 4. **Ask 2**: thẻ đề nằm trên bàn. Bạn dựng bài nói, mỗi lần một ý, có ghi chú và cụm từ gợi ý.
@@ -577,7 +578,8 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    xanh lá từ 1:45. Thẻ tự mở và đóng micro nên bạn cứ ngừng nghỉ thoải mái. Ở đây không có Auto.
    - Mặt trước: *Describe something you repaired yourself*, ghi chú của bạn *lamp, green glass · cat, sat in the
      dark…*. Nhấn **Done**, hoặc nói đến khi giám khảo dừng bạn.
-   - Mặt sau: *3 of 4 points covered · 1:36 of 2:00*, điều cần sửa, và bài nói mẫu.
+   - Mặt sau: *Hard: 3 of 4 points covered · 1:36 of 2:00*, điều cần sửa, và bài nói mẫu. Dưới một phút là quá
+     ngắn: cao nhất là Hard.
 
    ![Talk 2: đồng hồ, thẻ đề và ghi chú của bạn](images/19-talk-2.png)
 7. **Ask 3**: phần thảo luận sau bài nói. Nêu quan điểm, nói vì sao, thêm một ví dụ.
@@ -593,7 +595,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    ![Shadow 3: một quan điểm hay được nói lại](images/21-shadow-3.png)
 9. **Talk 3**: cả phần thảo luận, chỉ nghe chứ không có chữ, mọi nhận xét để đến cuối.
    - Mặt trước: *Your turn to answer*: mỗi câu 20 đến 40 giây là tốt.
-   - Mặt sau: *1 of 2 · Hard: question 1*, rồi các câu trả lời với nhận xét.
+   - Mặt sau: *Hard: 1 nearly there (question 1) · 1 good*, rồi các câu trả lời với nhận xét.
 
    ![Talk 3, mặt sau: mỗi câu trả lời với các dấu của nó](images/22-talk-3.png)
 10. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
@@ -606,7 +608,8 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    - Mặt sau: bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 7, 6, 7: trung bình 6.75, Again), và
      các câu bạn đã được hỏi. **Ước lượng band** hoạt động như ở Writing, từ những gì bạn nói:
      khi bật **Voice Answer**, mặt trước hiện *Đang nghe để ước lượng* trong lúc nghe từng câu
-     trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu.
+     trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu. Note này không có câu trả
+     lời mẫu nên bên dưới không có mục **Model answers**.
 
    ![Exam, mặt sau: bốn tiêu chí đã chấm](images/23-speaking-exam-back.png)
 
@@ -627,6 +630,8 @@ phần Speaking đã bền 7 ngày.
 ### Lưu ý
 
 - **Thẻ nhận điểm của câu thấp nhất,** và lần sau bắt đầu lại từ câu đầu tiên.
+- **Câu chưa được đánh dấu thì chưa có điểm.** Khi mọi câu còn lại đều Good, thẻ nhờ bạn đánh dấu câu đó,
+  hoặc tự nhấn một nút; Auto sẽ chờ.
 - **Trên điện thoại, hoặc khi không có gì nghe,** bạn trả lời thành tiếng rồi tự đánh dấu. Cuối bài, thẻ cho
   biết nên nhấn nút nào.
 - **Các thẻ Ask, Shadow và Talk cũ của bạn giữ nguyên.** Note mới không tạo chúng: trong một bài học, để
@@ -648,7 +653,7 @@ hỏi bạn đang làm và những gì bạn đã trả lời.
 
 | Bạn thấy | Cách xử lý |
 |---|---|
-| *You tick it yourself here* | Thiết lập một model văn bản, và bật [Teacher's Note](../../guidance/teacher-note/README.vi.md) cho IELTS Speaking. |
+| *Tick each thing your answer does* | Bạn tự đánh dấu, hoặc để giáo viên làm: thiết lập một model văn bản, và bật [Teacher's Note](../../guidance/teacher-note/README.vi.md) cho IELTS Speaking. |
 | Một dấu bị sai | Bấm vào nó: dấu của bạn mới được tính. |
 | *No audio yet* trên thẻ | Tạo audio cho note bằng Smart Notes. Chưa có audio thì bạn tự đọc lời mở đầu và câu hỏi. |
 | *The Opening field has no “## Ask 1”* | Thêm tiêu đề đó cùng các câu của nó vào **Opening**, rồi tạo lại Opening audio. |

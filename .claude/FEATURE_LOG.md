@@ -25,7 +25,7 @@ Format for each entry:
 - **Why:** single questions with key phrases to tick off taught reciting; learners need a situation, a reaction to what they said, and the test's own order.
 - **Files:** `docs/samples/shared/lesson/{text.js,free/,study/,speaking/,places/}`, `docs/samples/ielts-speaking/`; `shared_features/lesson_walk/{marking/words.py,reviewer/{judge,answers,held}.py}`, `shared_features/teacher_note/`; `core/intelligence/providers/llm/judging.py`, `core/reviewer/ease_pipeline/marks.py` (`share`), `core/reviewer/side.py`; `gui/shell/settings/form/controls/note_type_map.py`.
 - **How to verify:** `pytest tests/plugins/samples tests/gui/shell/settings`; `python -m scripts.dev.sample_blocks --check`; then an Ask 1 card with Voice on, with and without a text model.
-- **Notes / rollback:** ADR-159. 13 fields and 9 templates are added, so the next sync is a full one; old templates stay in installed collections and make nothing for lesson notes. Voice Answer does not yet call `CardSteps.speaking()`/`checking()`.
+- **Notes / rollback:** ADR-159. 13 fields and 9 templates are added, so the next sync is a full one; old templates stay in installed collections and make nothing for lesson notes.
 
 ## 2026-12-26 — Each sample feature is drawn in one place
 

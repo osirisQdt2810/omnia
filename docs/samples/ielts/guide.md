@@ -549,6 +549,7 @@ or counts.
   Parts 2 and 3); then say *done* to go on, or press Enter.
 - **Voice** off: type your answer, or say it to yourself and press **Check**.
 - **Auto** on: the question waits 90 seconds and the answer 20, then the lesson goes on by itself.
+  With Voice off nobody hears you, so when the time is up you tick what your answer did.
 - **[Teacher's Note](../../guidance/teacher-note/README.md)** ticks what your answer does and says what to
   fix. It needs a text model set up in Omnia; without one you tick your answers yourself.
 
@@ -556,7 +557,7 @@ or counts.
    shape of a good answer, and the phrases are there to try.
    - Front: *What kind of music do you listen to?* You say *I like calm music, because I listen to it when I
      cook…* ✓ Good · 3 of 3, with one thing to fix, your answer said better, and a strong one to hear.
-   - Back: *2 of 3 · Hard: question 2*, then each question with your answer and the strong one.
+   - Back: *Hard: 1 nearly there (question 2) · 2 good*, then each question with your answer and the strong one.
 
    ![Ask 1: an answer with its ticks and the teacher's note](images/14-ask-1.png)
 2. **Shadow 1**: hear a strong answer, its text hidden; the text comes when it is your turn. Say it with the
@@ -569,7 +570,8 @@ or counts.
 3. **Talk 1**: the questions follow one another as in the test. You only hear them, and no note comes
    between them.
    - Front: *Your turn to answer*, and the length of your answer: 10 to 25 seconds is good.
-   - Back: your three answers with their ticks and notes. Press one to open it.
+   - Back: under each of your answers its ticks, one thing to fix and a better version; the strong answer
+     beside it.
 
    ![Talk 1: the question is heard, never written](images/16-talk-1.png)
 4. **Ask 2**: the cue card lies on the table. You build the talk one point at a time, with notes and phrases.
@@ -588,7 +590,8 @@ or counts.
    Auto here.
    - Front: *Describe something you repaired yourself*, your notes *lamp, green glass · cat, sat in the
      dark…*. Press **Done**, or go on until the examiner stops you.
-   - Back: *3 of 4 points covered · 1:36 of 2:00*, what to fix, and the strong talk.
+   - Back: *Hard: 3 of 4 points covered · 1:36 of 2:00*, what to fix, and the strong talk. Under a minute is too
+     short: Hard at most.
 
    ![Talk 2: the clock, the cue card and your notes](images/19-talk-2.png)
 7. **Ask 3**: the discussion after the talk. Give your view, say why, add an example.
@@ -604,7 +607,7 @@ or counts.
    ![Shadow 3: a strong view said again](images/21-shadow-3.png)
 9. **Talk 3**: the whole discussion, heard and never written, all the notes at the end.
    - Front: *Your turn to answer*: 20 to 40 seconds a question is good.
-   - Back: *1 of 2 · Hard: question 1*, then your answers with their notes.
+   - Back: *Hard: 1 nearly there (question 1) · 1 good*, then your answers with their notes.
 
    ![Talk 3, back: every answer with its ticks](images/22-talk-3.png)
 10. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
@@ -617,7 +620,8 @@ or counts.
    - Back: the four criteria to rate 6, 7 or 8 (you pick 7, 7, 6, 7: mean 6.75, Again), and the
      questions you were asked. **Estimate my band** works as in Writing, from what you said:
      with **Voice Answer** on, the front shows *Listening for your estimate* while each answer
-     is heard. Pauses are fine; press **Next** when you finish one.
+     is heard. Pauses are fine; press **Next** when you finish one. This note has no model answers,
+     so no **Model answers** line follows.
 
    ![Exam, back: the four criteria rated](images/23-speaking-exam-back.png)
 
@@ -638,6 +642,8 @@ Speaking section's Ask cards have lasted 7 days.
 ### Watch out
 
 - **The card gets its lowest question's grade,** and comes back from the first question.
+- **An answer with no ticks has no grade.** When every other one is Good, the card asks you to tick it, or to
+  press a button yourself; Auto waits.
 - **On a phone, or with nothing listening,** you answer aloud and tick the answer yourself. The card says
   which button to press at the end.
 - **Your older Ask, Shadow and Talk cards stay as they were.** New notes do not make them: leave **Prompt**,
@@ -659,7 +665,7 @@ question you are on and what you answered.
 
 | You see | What to do |
 |---|---|
-| *You tick it yourself here* | Set up a text model, and turn on [Teacher's Note](../../guidance/teacher-note/README.md) for IELTS Speaking. |
+| *Tick each thing your answer does* | Do it, or have a teacher do it: set up a text model, and turn on [Teacher's Note](../../guidance/teacher-note/README.md) for IELTS Speaking. |
 | A tick is wrong | Click it: yours is the one that counts. |
 | *No audio yet* on a card | Generate the note's audio with Smart Notes. Until then, read the opening and the question yourself. |
 | *The Opening field has no “## Ask 1”* | Add that heading and its sentences to **Opening**, then generate Opening audio again. |
