@@ -14,6 +14,9 @@ from dataclasses import replace
 
 from omnia.plugins.samples.sample.movie_listening.add_film.lines.spoken import FilmLine
 
+#: Marks that say which way text runs, or nothing: they are not seen, and would hide a leading dash
+#: and make two equal words differ.
+_UNSEEN = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
 _TAGS = re.compile(r"<[^>]*>|\{[^}]*\}")
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]+\*")
 _SONG = re.compile(r"[♪♫#]")
@@ -52,7 +55,7 @@ class LineCleaner:
 
     def words_of(self, text: str) -> str:
         """The spoken words of ``text`` on one row, or ``""``."""
-        plain = _TAGS.sub("", text)
+        plain = _TAGS.sub("", _UNSEEN.sub("", text))
         if _CREDIT.search(plain):
             return ""
         rows = []

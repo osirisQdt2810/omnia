@@ -12,11 +12,11 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
 * :mod:`.shared_features` — the features more than one sample declares: Study Path (ADR-107),
-  Conversation View (the first sample feature) and Step-through;
+  Conversation View (the first sample feature), Step-through and Idea by Idea;
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
-* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Idea by Idea, and the exam markup;
-* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film and Shadowing (ADR-151).
+* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145) and the exam markup;
+* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
 a bundle's members with the bundle, and what two samples declare in
@@ -71,10 +71,7 @@ from omnia.plugins.samples.sample.ielts.band_estimate import (  # isort: skip
 from omnia.plugins.samples.sample.movie_listening.add_film import (  # isort: skip
     AddFilmFeature,
 )
-from omnia.plugins.samples.sample.movie_listening.shadowing import (  # isort: skip
-    ShadowingFeature,
-)
-from omnia.plugins.samples.sample.ielts.lesson_walk import (  # isort: skip
+from omnia.plugins.samples.sample.shared_features.lesson_walk import (  # isort: skip
     LessonWalkFeature,
 )
 
@@ -89,7 +86,6 @@ __all__ = [
     "LessonWalkFeature",
     "SampleFeature",
     "SampleFeatureHost",
-    "ShadowingFeature",
     "StepThroughFeature",
     "StudyPathFeature",
     "WordwebVoiceFeature",

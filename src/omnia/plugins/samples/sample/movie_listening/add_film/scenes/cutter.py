@@ -20,11 +20,17 @@ _LEAST_WORDS = 4
 
 @dataclass(frozen=True)
 class Scene:
-    """One clip's worth of film: from ``start`` to ``end`` seconds, with its lines."""
+    """One clip's worth of film: from ``start`` to ``end`` seconds, with its lines.
+
+    ``title`` and ``about`` (who, where, what is going on) say where the learner is; ``""``:
+    nobody named it.
+    """
 
     start: float
     end: float
     lines: tuple[FilmLine, ...]
+    title: str = ""
+    about: str = ""
 
     @property
     def length(self) -> float:

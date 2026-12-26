@@ -1,0 +1,197 @@
+"""The idea on screen as the reviewing plugins see it: :class:`IdeaSteps`.
+
+The core seam (:class:`~omnia.core.reviewer.side.CardSteps`): Auto Flip and Voice Answer time, hear
+and move on from the idea's side as from a card's, and going on is this. An idea's question turns
+to its answer with what was said, or, when its time is up, with whatever the page has in the box
+(it is asked to submit it); its answer turns to the next idea.
+
+Imports Anki only through ``anki_compat``.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Optional
+
+from omnia.core.reviewer.ease_pipeline import AnswerMarks
+from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps, SpokenStep
+from omnia.core.reviewer.voice_input import Expectation
+from omnia.core.system import anki_compat
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
+    Idea,
+    IdeaMark,
+    LessonWalk,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.page import (
+    LessonPage,
+)
+
+if TYPE_CHECKING:
+    from omnia.core.plugin import PluginContext
+
+
+class IdeaSteps(CardSteps):
+    """Asks and shows one idea at a time on the card on screen.
+
+    Args:
+        owner: The feature's id.
+        ctx: The feature's context: where a card's answers and options are declared.
+        asked: Whether a card is a lesson this feature asks.
+        walk_of: The walk of a card's showing on screen.
+        on_mark: Called once an idea was answered, whoever answered it.
+        clock: Seconds, monotonic: how long a pick said aloud took.
+    """
+
+    def __init__(
+        self,
+        owner: str,
+        ctx: PluginContext,
+        *,
+        asked: Callable[[Any], bool],
+        walk_of: Callable[[Any], Optional[LessonWalk]],
+        on_mark: Callable[[], None],
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.owner = owner
+        self._ctx = ctx
+        self._asked = asked
+        self._walk_of = walk_of
+        self._on_mark = on_mark
+        self._clock = clock
+        self._side: Optional[str] = None
+        self._index = 0
+        self._asked_at = 0.0
+        # The idea last answered aloud: a voice goes on from what it heard of that one alone.
+        self._said: Optional[Idea] = None
+
+    # --- what the reviewing plugins read ---------------------------------------------------
+    def asks(self, card: Any) -> bool:
+        return self._asked(card) and anki_compat.reviewer_side() == QUESTION
+
+    @property
+    def side(self) -> Optional[str]:
+        return self._side
+
+    @property
+    def context(self) -> str:
+        idea = self._idea()
+        return idea.context if idea is not None else ""
+
+    @property
+    def aloud(self) -> bool:
+        # The very idea: another exercise may have one just like it.
+        said = self._said is not None and self._said is self._idea()
+        return self._side == QUESTION or said
+
+    def right_throughout(self, card: Any) -> Optional[bool]:
+        if not self._asked(card) or anki_compat.reviewer_side() != ANSWER:
+            return None
+        walk = self._walk_of(card)
+        if walk is None:
+            return None
+        if walk.self_graded:
+            return False  # the learner's to grade, however well the ideas went
+        if not walk.ideas:
+            return None
+        return walk.finished and all(m.right and m.spoken for m in walk.marks)
+
+    # --- what they do ----------------------------------------------------------------------
+    def go_on(self, spoken: Optional[SpokenStep] = None) -> None:
+        index = self._index
+        if self._side == ANSWER:
+            self.rest()
+            anki_compat.reviewer_eval(LessonPage.next(index))
+        elif self._side == QUESTION and spoken is None:
+            self.rest()
+            anki_compat.reviewer_eval(LessonPage.expire(index))
+        elif self._side == QUESTION and spoken is not None:
+            self._answered_aloud(index, spoken)
+
+    def _answered_aloud(self, index: int, spoken: SpokenStep) -> None:
+        card = anki_compat.current_card()
+        walk, idea = self._walk_of(card), self._idea()
+        if walk is None or idea is None:
+            return
+        right, graded = bool(spoken.right), spoken.graded
+        if idea.options:
+            right = idea.is_answer(spoken.picked)
+            marks = AnswerMarks.lookup()
+            took = round((self._clock() - self._asked_at) * 1000)
+            graded = marks.choice(card, right, took) if marks is not None else None
+        mark = IdeaMark(index, right, spoken.heard, spoken.picked, graded, spoken=True)
+        if not walk.record(mark):
+            return
+        self._said = idea
+        self.rest()
+        anki_compat.reviewer_eval(LessonPage.mark(mark))
+        self._on_mark()
+
+    def ask_now(self) -> None:
+        walk = self._walk_of(anki_compat.current_card())
+        if walk is None:
+            return
+        # The one on screen, when it waits: the learner may have gone to it out of turn.
+        index = self._index if walk.waits(self._index) else walk.next_waiting()
+        if index is not None:
+            self.ask(index)
+
+    def listening(self, *, again: bool = False) -> None:
+        anki_compat.reviewer_eval(LessonPage.listening(self._index, again=again))
+
+    def deaf(self) -> None:
+        anki_compat.reviewer_eval(LessonPage.deaf(self._index))
+
+    def counting(self, seconds: int) -> None:
+        anki_compat.reviewer_eval(LessonPage.tick(seconds))
+
+    # --- what the page reports --------------------------------------------------------------
+    def ask(self, index: int) -> None:
+        """Idea ``index`` is asked: its audio has ended."""
+        self._index = index
+        self._asked_at = self._clock()
+        self._declare()
+        self._turn(QUESTION)
+
+    def show(self, index: int) -> None:
+        """Idea ``index``'s answer is on screen."""
+        self._index = index
+        self._turn(ANSWER)
+
+    def rest(self, index: Optional[int] = None) -> None:
+        """Nothing is timed or heard now: the idea turned, or something else is looked at.
+        ``index``: the idea that comes on screen meanwhile, its audio still to play."""
+        if self._side is not None:
+            self._turn(None)
+        if index is not None:
+            self._index = index
+
+    def forget(self) -> None:
+        """Another showing: no idea is on screen, and none was answered aloud."""
+        self._said = None
+        self._index = 0
+        self.rest()
+
+    def _turn(self, side: Optional[str]) -> None:
+        self._side = side
+        self.changed(anki_compat.current_card())
+
+    def _declare(self) -> None:
+        """Declare what answers the idea, where a card's question declares it."""
+        card = anki_compat.current_card()
+        idea = self._idea()
+        if card is None or idea is None:
+            return
+        card_id = int(card.id)
+        # An idea that is picked is hinted with every option, never with the right one.
+        self._ctx.answers.accepted.declare(card_id, idea.options or idea.answers)
+        if len(idea.options) > 1:
+            self._ctx.voice.expect(card_id, Expectation("choice", idea.options))
+        else:
+            self._ctx.voice.forget(card_id)
+
+    def _idea(self) -> Optional[Idea]:
+        walk = self._walk_of(anki_compat.current_card())
+        if walk is None or not self._index < len(walk.ideas):
+            return None
+        return walk.ideas[self._index]

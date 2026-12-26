@@ -3,72 +3,79 @@
 ## How to use
 
 Learn English from a film you have. Each [card](../../guidance/glossary/README.md#card) is one scene of 30
-to 90 seconds: the film on top, what is said under it. Five tabs work on the same scene:
-
-| Tab | What you do |
-|---|---|
-| **Subtitles** | watch and read: each line has its time, its English and its Vietnamese; the word being said is marked |
-| **Shadowing** | hear one line, then say it in the pause |
-| **Dictation** | hear one line, write it, see which words you got |
-| **Fill in** | write the missing words of each line |
-| **Listen first** | only listen: the lines are hidden until you tap one |
+to 90 seconds. Its title and what is going on are at the top, then the film, then its lines, which run with the
+sound: the line being said is lit, the word being said is underlined.
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **Movie Listening** and press **Install**.
 2. **Add a film.** On the same pane press **Add a film…**, choose a video and press **Make the scenes**. A
-   subtitle file is optional. Details: [Add a Film](../../guidance/add-film/README.md). The film becomes the
-   deck *Movie Listening::(its name)*. To keep films elsewhere, set **Deck new films go under** first.
-3. **Subtitles: watch the scene.** It plays by itself. Tap a line to go there. **1×** changes the speed,
-   **VI** hides the Vietnamese, ↻ plays the line again.
+   subtitle file is optional. Details: [Add a Film](../../guidance/add-film/README.md). The film becomes a
+   deck of its own.
+3. **Study a scene.** Pick one of the five modes under the film. A new scene opens on **Listen first**.
 
-   ![The Subtitles tab: the film, the five tabs, and the line being said](images/01-subtitles.png)
-4. **Shadowing: say each line.** A line plays and stops: *Your turn*. **Line by line** goes on by itself
-   and leaves you time to speak. With [Shadowing](../../guidance/shadowing/README.md) on, **Say it** also
-   checks your words.
+   ![A scene in Subtitles: its title, the film, the five modes, and the line being said](images/01-subtitles.png)
 
-   ![The Shadowing tab: your turn to say the line](images/02-shadowing.png)
-5. **Dictation: write what you hear.** Press Enter to check. Missed words are red. **Hint** gives one more
-   letter; a word you took a hint for does not count. *I'm* and *I am*, *20* and *twenty* are the same.
+| Mode | What you do |
+|---|---|
+| **Listen first** | only listen: click a line to see it |
+| **Subtitles** | watch and read along, in English and Vietnamese |
+| **Shadowing** | hear a line, then say it in the pause |
+| **Dictation** | hear a line, write it inside its row |
+| **Fill in** | hear a line, write its missing word |
 
-   ![The Dictation tab: a checked line, the missed word in red](images/03-dictation.png)
-6. **Fill in: write the missing words.** Tap a blank to hear its line, type, press Enter. The same words are
-   missing each time you see the card.
+4. **Go from line to line.** Click a line, press ⏮ or ⏭, or use the arrow keys. **R** plays the line again;
+   hold it to repeat the line over and over. **1×** changes the speed, **VI** hides the Vietnamese.
+5. **Answer a line** in Dictation or Fill in: type, press Enter, read the result, press Enter for the next line.
+   *I'm* and *I am*, *20* and *twenty* are the same. The Vietnamese comes with the answer.
 
-   ![The Fill in tab: a right word, a wrong one, and blanks](images/04-fill-in.png)
-7. **Turn the card over and grade yourself.** The back has the whole scene again, and your Dictation and
-   Fill in results. Good means you followed the scene without reading.
+   ![Dictation: a checked line with the missed word in red, and the next lines still hidden](images/02-dictation.png)
+6. **Let Omnia help**, with the two switches at the top:
+   - **Voice** is [Voice Answer](../../guidance/voice-answer/README.md) for this card: when a line ends, it
+     listens. In Shadowing you see which of your words were heard.
+   - **Auto** is [Auto Flip](../../guidance/auto-flip/README.md) for this card: when the time is up, the answer
+     shows, then the next line plays. The seconds left stand in the switch.
+   - Both on: whichever is done first goes on.
 
-   ![The back: the scene, and the results under it](images/05-back.png)
+   ![Shadowing with Voice on: the words heard in green, the missed ones in red](images/03-voice.png)
+7. **Grade the card.** After the last line the card turns over. The back shows how much you got right and
+   suggests a button; you press the one you think is fair.
+
+   ![The back: the share right, the suggested button, and the scene](images/04-back.png)
 
 ### Every card over the weeks
 
 | When | A good way through the card |
 |---|---|
 | New | **Listen first**, then **Subtitles**, then **Shadowing** |
-| The next days | **Dictation** or **Fill in** |
+| The next days | **Fill in**, then **Dictation** |
 | Later | **Listen first** alone: if you follow it, press Good |
 
 Start with 1 or 2 new scenes a day.
 
 ## Watch out
 
-- **You grade the card.** Dictation and Fill in only show your result.
-- **A pale mark on a word** is an estimate: nobody timed that line's words.
+- **An answered line is locked** until the card comes back. You can look at it and play it again.
+- **You grade the card.** The suggestion is Good from 90% right, Hard from 70%, else Again; it follows your
+  weaker exercise. Auto does not press a button on the back either.
+- **A dotted line under a word** is an estimate: nobody timed that line's words.
 - **⚠ Check this line** is what the sound check found when the film was added. Listen, correct the line, then
   empty the **Check** field.
 - **Correct a line in the editor** (E): the **Lines** field has one row a line, *start - end | English |
   Vietnamese*. Keep the bars and the times.
-- **On a phone** everything works but the microphone. Video needs AnkiDroid or a recent iPhone; add the film
-  as **Sound only** when yours does not play it.
+- **Name a scene yourself** in the **Scene** field: *3 / 24 | On the bridge | Two friends say goodbye.*
+- **On a phone** everything works but Voice. Auto runs there too, with 15 seconds to answer and 5 to read. Video
+  needs AnkiDroid or a recent iPhone; add the film as **Sound only** when yours does not play it.
 - **Your films are yours alone.** Do not share a deck made from a film you have no right to share.
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
+| No **Voice** switch | Turn on **Work idea by idea** for this note type: [Idea by Idea](../../guidance/idea-by-idea/README.md). |
+| *Voice Answer is off* or *Auto Flip is off* | Turn it on in *Tools → Omnia* → **Reviewing**. |
 | *This app cannot play the clip* | Add the film again as **Sound only**, under another name. |
 | *This line cannot be read* | A row of **Lines** lost its bars or its times: put them back. |
 | The lines run ahead of the voice | Add the film again, with a speech model set, so the subtitle's times are put right. |
-| No sound | Press the film once: some apps wait for a tap. |
+| Nothing plays | Press ▶ once: some apps wait for a tap. |
 
 ## Where
 

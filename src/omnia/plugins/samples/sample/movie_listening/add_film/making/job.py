@@ -63,6 +63,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.scenes import (
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.translating import (
     LineTranslator,
+    SceneNamer,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.translating.translator import (
     TextGenerator,
@@ -74,6 +75,7 @@ READING = Text("Reading the film's sound", "Đang đọc âm thanh của phim")
 HEARING = Text("The speech model is listening", "Model giọng nói đang nghe")
 TIMING = Text("Checking the subtitle's times", "Đang kiểm tra mốc giờ của phụ đề")
 TRANSLATING = Text("Writing the Vietnamese lines", "Đang viết các câu tiếng Việt")
+NAMING = Text("Naming the scenes", "Đang đặt tên cho các cảnh")
 CUTTING = Text("Cutting the clips", "Đang cắt các đoạn phim")
 CHECKING = Text("Checking each clip's sound", "Đang kiểm tra âm thanh từng đoạn")
 
@@ -115,6 +117,10 @@ SOME_NOT_TRANSLATED = Text(
     "{count} lines have no Vietnamese.",
     "{count} câu chưa có tiếng Việt.",
 )
+NOT_NAMED = Text(
+    "The scenes have no title ({error}): their cards only show their number.",
+    "Các cảnh chưa có tên ({error}): thẻ chỉ hiện số thứ tự của cảnh.",
+)
 FROM_FILE = "Subtitle: {name}"
 FROM_TRACK = "Subtitle inside the film"
 FROM_MODEL = "Lines written by {name}"
@@ -139,7 +145,7 @@ class FilmJob:
         request: What to make.
         tool: Reads and cuts the film.
         stt: The speech model, or None: none is set up.
-        llm: The text model that translates, or None.
+        llm: The text model that translates and names the scenes, or None.
         progress: Told where the work is, on the calling thread.
         cancelled: Polled all along; True stops the work.
     """
@@ -189,6 +195,7 @@ class FilmJob:
             raise ProviderError(NO_LINES)
         lines = self._vietnamese(lines, draft.remarks)
         scenes = SceneCutter().cut(lines, self._request.until)
+        scenes = self._named(scenes, draft.remarks)
         clips = self._cut(scenes, draft.folder)
         draft.scenes = self._checked(scenes, clips, draft)
         # Only the clips are kept: the film's sound is 2 MB a minute.
@@ -338,6 +345,21 @@ class FilmJob:
         if missing:
             remarks.append(SOME_NOT_TRANSLATED.format(count=missing))
         return lines
+
+    def _named(self, scenes: list[Scene], remarks: list[Text]) -> list[Scene]:
+        """The scenes with their titles, when a text model is to write them."""
+        if not self._request.named or self._llm is None:
+            return scenes
+        self._progress(NAMING, 0, len(scenes))
+        try:
+            return SceneNamer(self._llm, self._request.name, check=self._check).name(
+                scenes, lambda done, total: self._progress(NAMING, done, total)
+            )
+        # A number is still a name: said, not fatal.
+        except ProviderError as exc:
+            logger.warning("add_film: the scenes could not be named: %s", exc)
+            remarks.append(NOT_NAMED.format(error=text_of(exc)))
+            return scenes
 
     # --- the clips and their check --------------------------------------------------------
     def _cut(self, scenes: Sequence[Scene], folder: Path) -> list[Path]:

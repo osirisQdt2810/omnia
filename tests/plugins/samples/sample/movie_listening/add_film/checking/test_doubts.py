@@ -11,8 +11,8 @@ def _doubted(*lines):
 class TestCheck:
     def test_ordinary_talk_is_not_doubted(self):
         assert not _doubted(
-            line(0, 2, "Where are you going?", sure=0.9),
-            line(3, 4, "Back to the shop.", sure=0.8),
+            line(0, 2, "When is lunch served?", sure=0.9),
+            line(3, 4, "Past the old mill.", sure=0.8),
         )
 
     def test_a_stock_phrase_alone_is_but_not_in_a_talk(self):

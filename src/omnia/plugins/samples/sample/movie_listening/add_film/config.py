@@ -171,6 +171,26 @@ class AddFilmSettings(PersistedModel):
             ),
         ),
     )
+    name_scenes: bool = Field(
+        True,
+        title=Text("Name each scene", "Đặt tên cho từng cảnh"),
+        description=Help(
+            what=Text(
+                "The text model above gives each scene a title and one sentence: who is there "
+                "and what is going on.",
+                "Model văn bản ở trên đặt cho mỗi cảnh một tên và một câu: ai đang ở đó và "
+                "chuyện gì đang diễn ra.",
+            ),
+            why=Text(
+                "You know where you are before the scene starts.",
+                "Bạn biết mình đang ở đâu trước khi cảnh bắt đầu.",
+            ),
+            watch_out=Text(
+                "The model is sent the film's lines, also when you have both subtitles.",
+                "Model sẽ nhận lời thoại của phim, kể cả khi bạn có đủ hai phụ đề.",
+            ),
+        ),
+    )
     # ``Any`` values (ADR-010): an entry that is not a table must not fail the whole section.
     note_types: dict[str, Any] = Field(
         default_factory=dict,

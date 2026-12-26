@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Movie Listening 1.1.0: the running lines, answered line by line
+
+- **What:** the scene card is rebuilt (title and situation, film, five modes, running lines, the answer inside the current line). A line is a step: `lesson_walk` serves it too, now in `shared_features/`. The `shadowing` feature is gone: Voice on the card does its work. Add a Film names each scene (`Scene` = `3 / 24 | title | situation`; the fields are unchanged).
+- **Why:** one tab per task and a separate microphone were hard to follow; a card has to say at once where the learner is.
+- **Files:** `docs/samples/movie-listening/`, `plugins/samples/sample/shared_features/lesson_walk/` (exercises of one card, `grade: "learner"`), `movie_listening/add_film/translating/namer.py`; `tests/plugins/samples/library/test_movie_listening_card.py`.
+- **How to verify:** `pytest tests/plugins/samples`; then a film scene with Voice and Auto on.
+- **Notes / rollback:** notes made before need no change. A stored `[shadowing]` section stays unread.
+
 ## 2026-12-26 — IELTS Listening and Reading 2.0.0: one note is a lesson
 
 - **What:** five new cards ask a whole lesson idea by idea; both Exam cards are redesigned; the script, style and scenes the cards share have one source.

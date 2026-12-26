@@ -23,6 +23,8 @@ class TestWordsOf:
             ("www.example.com", ""),
             ("...", ""),
             ("One | two", "One two"),
+            # Direction marks some subtitles carry on every line.
+            ("\u200e- Ready\u200e?\n\u200e- Always\u200e.", "Ready? Always."),
             # Speech that only looks like a label.
             ("Remember: never look back.", "Remember: never look back."),
             ("I love music.", "I love music."),

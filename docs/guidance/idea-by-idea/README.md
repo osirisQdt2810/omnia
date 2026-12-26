@@ -4,7 +4,8 @@
 
 A lesson card holds a whole lesson: five gaps of one conversation, say, or the seven paragraphs of
 one text. You answer one idea at a time. Idea by Idea makes Omnia's reviewing features work on each
-idea the way they work on a whole card. It comes with the **IELTS (Academic)** sample.
+idea the way they work on a whole card. It comes with the **IELTS (Academic)** and
+**Movie Listening** samples; on a film scene, an idea is a line.
 
 1. **Review a lesson card.** The first idea is asked and its audio plays. Type or pick your answer
    and press Enter. You see whether it was right, and Enter goes on to the next idea.
@@ -19,6 +20,9 @@ idea the way they work on a whole card. It comes with the **IELTS (Academic)** s
 4. **The card gets its lowest idea's grade.** Each idea is graded as a card is: a typed or picked
    answer by [Answer Grading](../answer-grading/README.md), a spoken one by Voice Answer when **Grade
    spoken answers** is on.
+
+On a film scene you grade the card yourself: with dozens of lines, the lowest one would nearly always
+say Again. Its back suggests a button instead.
 
 Example: a booking form with *Name*, *Day* and *Time*. You type *Harlow* ✓, say *Saturday* ✓, and
 run out of time on the last one ✗. The top of the back reads `Name Good · Day Good · Time Again →
@@ -55,6 +59,6 @@ again and what moves on by itself are set there too.
 
 ## Where
 
-- The **Voice** and **Auto** switches at the top of a lesson card.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)**, or **Features** → **Idea by Idea**: **Work idea
+- The **Voice** and **Auto** switches at the top of a lesson card or a film scene.
+- *Tools → Omnia* → **Samples** → **IELTS (Academic)** or **Movie Listening**, or **Features** → **Idea by Idea**: **Work idea
   by idea**, on or off for each [note type](../glossary/README.md#note-type).

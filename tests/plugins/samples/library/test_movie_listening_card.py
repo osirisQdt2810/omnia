@@ -1,6 +1,7 @@
-"""The Movie Listening card, run in node on the fake page: its lines, its clock, its five tabs.
+"""The Movie Listening card, run in node on the fake page: its lines, its film, its five modes.
 
-The film is a fake element whose time the test sets; nothing here needs Omnia (no ``pycmd``).
+The film is a fake element whose time the test sets. Without :func:`omnia` there is no ``pycmd``:
+the page runs by itself, as on a phone.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import (
     FIELDS,
     FilmNotes,
 )
-from tests.plugins.samples.library.ielts_page import SHIPPED, run_page
+from tests.plugins.samples.library.ielts_page import LESSON_PAGE, SHIPPED, run_page
 from tests.plugins.samples.library.learning_quiz_page import CardTemplate, PageScript
 
 _NOTE_TYPE = SampleDocument.read(SHIPPED / "movie-listening" / DOCUMENT_FILE).note_type
@@ -30,8 +31,12 @@ _CARD = _NOTE_TYPE["templates"][0]
 #: Written by the code that writes a film's notes, so the two always agree.
 _LINES = NoteLines.of_scene(
     [
-        FilmLine(1, 3, "Where are you going?", "Cậu đi đâu vậy?", (1, 1.5, 2, 2.4)),
-        FilmLine(4, 6, "Back to my life at the shop.", "Trở về cửa hàng."),
+        FilmLine(
+            1, 3, "When is lunch served?", "Mấy giờ dọn bữa trưa?", (1, 1.5, 2, 2.4)
+        ),
+        FilmLine(
+            4, 6, "The boat leaves at noon on Sundays.", "Thuyền đi vào trưa Chủ nhật."
+        ),
         FilmLine(7, 8, "I'm 20 & <b>free</b>."),
     ],
     0,
@@ -50,32 +55,48 @@ _FIELDS = {
     "Notes": "",
 }
 
-_PAGE = r"""
-Object.defineProperty(Node.prototype, "lastChild", {
-  get: function () { return this.childNodes[this.childNodes.length - 1] || null; },
-});
+_PAGE = LESSON_PAGE + r"""
 Node.prototype.value = "";
-Node.prototype.disabled = false;
-var timers = [];
-setTimeout = function (fn) { timers.push(fn); return timers.length; };
-clearTimeout = function (n) { if (n) { timers[n - 1] = null; } };
-function due() { var all = timers; timers = []; all.forEach(function (fn) { if (fn) fn(); }); }
-Node.prototype.play = function () { this.paused = false; fire(this, "play"); };
-Node.prototype.pause = function () { this.paused = true; };
-function fire(node, type, more) {
-  node.dispatchEvent(Object.assign({type: type, stopPropagation: function () {},
-    preventDefault: function () {}}, more));
-}
-function film() { return document.querySelector("video"); }
+Node.prototype.play = function () { this.paused = false; this.ended = false; fire(this, "play"); };
+Node.prototype.pause = function () { if (this.paused === false) { this.paused = true; fire(this, "pause"); } };
+clock = 100000;
+function film() { return document.querySelector("video, audio"); }
+/* The film plays on to second t. */
 function at(t) { film().currentTime = t; fire(film(), "timeupdate"); }
-function click(selector, n) { document.querySelectorAll(selector)[n || 0].dispatchEvent({type: "click", stopPropagation: function () { this.stopped = true; }}); }
-function tab(name) { click('[data-tab="' + name + '"]'); }
-function enter(selector, value, n) {
-  var box = document.querySelectorAll(selector)[n || 0];
-  box.value = value;
-  fire(box, "keydown", {key: "Enter"});
+function mode(name) { pass(500); click('[data-mode="' + name + '"]'); }
+function line(n) { click(".mv-line", n); }
+function lit() { return all(".mv-on .mv-time")[0]; }
+/* A key on the page, or in the answer box when it is there and ``box``; whether the card took it. */
+function key(name, box, more) {
+  var taken = false, target = box ? document.querySelector(".mv-field") : document.body;
+  fire(target, "keydown", Object.assign({key: name, preventDefault: function () { taken = true; }}, more));
+  return taken;
 }
+function type(words) {
+  var box = document.querySelector(".mv-field");
+  box.value = words;
+  fire(box, "input");
+}
+function enter(words) {
+  if (words !== undefined) type(words);
+  pass(500);
+  key("Enter", !!document.querySelector(".mv-field"));
+}
+/* The current line plays to its end. */
+function heard() { at(film().currentTime + 90); }
+function told(op) { return sent.filter(function (s) { return s[0] === op; }).map(function (s) { return s[1]; }); }
+function last(op) { var all = told(op); return all[all.length - 1]; }
 """
+#: Omnia's reply to ``begin`` and ``ask`` with the two switches as given.
+_BOTH = """omnia({
+  begin: function () { return {ok: true, voice: VOICE, auto: AUTO, marks: []}; },
+  ask: function () { return {ok: true, by: VOICE ? "voice" : AUTO ? "timer" : ""}; },
+  switch: function (d) { return {ok: true, voice: d.what === "voice" && d.on, auto: d.what === "auto" && d.on}; },
+});"""
+
+
+def _omnia(voice=False, auto=False):
+    return _BOTH.replace("VOICE", str(voice).lower()).replace("AUTO", str(auto).lower())
 
 
 def _side(back=False, **fields):
@@ -88,24 +109,41 @@ def _side(back=False, **fields):
     )
 
 
-def _run(*chunks, **fields):
-    return run_page(_PAGE, _side(**fields), *chunks)
+def _run(*chunks, before="", **fields):
+    return run_page(_PAGE, before, _side(**fields), *chunks)
 
 
 class TestTheNote:
     def test_the_note_type_holds_what_a_film_writes(self):
         assert set(FIELDS) <= set(_NOTE_TYPE["fields"])
 
+    def test_the_scene_and_the_film_are_on_top(self):
+        assert _run('out.push(text("#mv-scene"), text(".mv-title span"));') == [
+            "Scene 1 of 2",
+            "Film",
+        ]
+
+    def test_a_named_scene_says_where_we_are_and_what_to_do(self):
+        assert _run(
+            'mode("dict"); out.push(text("#mv-scene"), text("#mv-film"), text("#mv-about"), text("#mv-task"));',
+            Scene="1 / 2 | On the bridge | Two friends say goodbye.",
+        ) == [
+            "On the bridge",
+            "Film, scene 1 of 2",
+            "Two friends say goodbye.",
+            "Write each line you hear.",
+        ]
+
     def test_each_line_is_drawn_with_its_time_and_its_vietnamese(self):
         times, english, vietnamese = _run(
-            'out.push(all(".mv-time"), all(".mv-en"), all(".mv-vi"));'
+            'mode("subs"); out.push(all(".mv-time"), all(".mv-en"), all(".mv-vi"));'
         )
 
         assert times == ["00:01", "00:04", "00:07"]
-        assert english[0] == "Where are you going?"
+        assert english[0] == "When is lunch served?"
         # Film text is text: a tag in it is shown, not run.
         assert english[2] == "I'm 20 & <b>free</b>."
-        assert vietnamese == ["Cậu đi đâu vậy?", "Trở về cửa hàng."]
+        assert vietnamese == ["Mấy giờ dọn bữa trưa?", "Thuyền đi vào trưa Chủ nhật."]
 
     def test_a_row_the_learner_broke_is_shown_and_the_others_still_work(self):
         bad, count = _run(
@@ -116,30 +154,70 @@ class TestTheNote:
         assert "0:09 no bars" in bad and count == 3
 
     def test_what_the_sound_check_found_is_on_its_line(self):
-        assert _run('out.push(all(".mv-check"));')[0] == [
+        assert _run('mode("subs"); out.push(all(".mv-check"));')[0] == [
             "⚠ Check this line: listen again"
         ]
 
     def test_an_empty_note_says_how_a_line_is_written(self):
-        assert (
-            "English | Vietnamese"
-            in _run('out.push(text(".mv-badline"));', Lines="")[0]
+        said = _run('mode("dict"); out.push(text(".mv-badline"));', Lines="")[0]
+
+        assert "English | Vietnamese" in said
+
+
+class TestOpening:
+    _MODE = "out.push(text('.mv-mode[aria-pressed=\"true\"]'));"
+
+    def test_the_modes_in_their_order_and_a_new_scene_is_listened_to_first(self):
+        modes, picked, playing = _run(
+            'out.push(all(".mv-mode"));' + self._MODE + "out.push(!film().paused);"
         )
+
+        assert modes == [
+            "Listen first",
+            "Subtitles",
+            "Shadowing",
+            "Dictation",
+            "Fill in",
+        ]
+        assert (picked, playing) == ("Listen first", True)
+
+    def test_a_scene_met_before_opens_on_the_mode_used_last(self):
+        (picked,) = run_page(_PAGE, _side(), 'mode("dict");', _side(), self._MODE)
+
+        assert picked == "Dictation"
+
+    def test_another_new_scene_is_still_listened_to_first(self):
+        (picked,) = run_page(
+            _PAGE, _side(), 'mode("dict");', _side(ID="film-00002"), self._MODE
+        )
+
+        assert picked == "Listen first"
+
+    def test_everything_on_it_is_in_english(self):
+        assert "TEXT[" not in _CARD["front"] and "tiếng" not in _CARD["front"]
 
 
 class TestFollowingTheFilm:
     def test_the_line_and_the_word_being_said_are_marked(self):
-        shown = _run("""[1.1, 2.1, 3.5, 5.9].forEach(function (t) {
+        shown = _run("""mode("subs"); [1.1, 2.1, 3.5, 5.9].forEach(function (t) {
                  at(t);
-                 out.push([all(".mv-on .mv-time")[0], all(".mv-now")]);
+                 out.push([lit(), all(".mv-now")]);
                });""")
 
         assert shown == [
-            ["00:01", ["Where"]],
-            ["00:01", ["you"]],
+            ["00:01", ["When"]],
+            ["00:01", ["lunch"]],
             ["00:01", []],
-            ["00:04", ["shop."]],
+            ["00:04", ["Sundays."]],
         ]
+
+    def test_the_current_line_is_kept_in_the_middle(self):
+        (top,) = _run("""mode("subs"); pass(3000);
+               var list = document.getElementById("mv-list"), row = document.querySelectorAll(".mv-line")[1];
+               list.clientHeight = 200; row.offsetTop = 500; row._height = 40;
+               at(4.5); out.push(list.scrollTop);""")
+
+        assert top == 420
 
     def test_a_line_nobody_timed_is_marked_as_a_guess(self):
         (guesses,) = _run(
@@ -150,7 +228,7 @@ class TestFollowingTheFilm:
         assert guesses == [False, True, True]
 
     def test_a_line_whose_words_were_edited_falls_back_to_a_guess(self):
-        edited = _FIELDS["Lines"].replace("Where are you", "Where on earth are you")
+        edited = _FIELDS["Lines"].replace("When is lunch", "When is the lunch")
 
         (guess,) = _run(
             'out.push(document.querySelectorAll(".mv-guess").length);', Lines=edited
@@ -158,166 +236,464 @@ class TestFollowingTheFilm:
 
         assert guess == 3
 
-    def test_tapping_a_line_goes_there_and_plays_on(self):
-        time, paused, after = _run(
-            """click(".mv-line", 1); out.push(film().currentTime, film().paused);
-               at(6.5); out.push(film().paused);"""
+    def test_a_line_is_gone_to_by_a_click_the_buttons_and_the_arrows(self):
+        assert (
+            _run("""mode("subs");
+               line(1); out.push(film().currentTime, film().paused);
+               click(".mv-ctl", 2); out.push(film().currentTime, text(".mv-count"));
+               click(".mv-ctl", 0); out.push(film().currentTime);
+               key("ArrowDown"); out.push(film().currentTime);
+               key("ArrowLeft"); out.push(film().currentTime);
+               at(6.5); out.push(film().paused);""")
+            == [
+                *(4, False),
+                *(7, "Line 3 of 3"),
+                *(4, 7, 4),
+                False,
+            ]
         )
 
-        assert (time, paused, after) == (4, False, False)
+    def test_the_vietnamese_can_be_put_away(self):
+        shown, hidden = _run(
+            'mode("subs"); out.push(all(".mv-vi").length); click(".mv-word", 1);'
+            ' out.push(all(".mv-vi").length);'
+        )
+
+        assert (shown, hidden) == (2, 0)
+
+    def test_ankis_replay_plays_the_line_again(self):
+        (time,) = _run(
+            'mode("subs"); at(5); window.omniaReplay(); out.push(film().currentTime);'
+        )
+
+        assert time == 4
+
+    def test_r_held_down_repeats_the_line_until_it_is_let_go(self):
+        assert _run("""document.hasFocus = function () { return true; };
+               mode("subs"); at(5); key("r"); at(6.3); out.push(film().currentTime);
+               key("r", false, {repeat: true}); at(6.3); out.push(film().currentTime);
+               fire(document.body, "keyup", {key: "r"}); at(6.3);
+               out.push(film().currentTime);""") == [4, 4, 6.3]
+
+    def test_a_sound_only_clip_works_the_same(self):
+        sound, time = _run(
+            """mode("subs"); line(1);
+               out.push(document.getElementById("mv").classList.contains("mv-sound"), film().currentTime);""",
+            Clip='<audio src="a.mp3" preload="metadata"></audio>',
+        )
+
+        assert sound and time == 4
+
+
+class TestListenFirst:
+    def test_a_click_shows_one_line_and_goes_there(self):
+        before, after, time = _run("""out.push(all(".mv-en")[1]); line(1);
+               out.push(all(".mv-en"), film().currentTime);""")
+
+        assert "boat" not in before
+        assert "boat" in after[1] and "When" not in after[0]
+        assert time == 4
+
+    def test_nothing_is_asked_and_enter_is_ankis(self):
+        asked, taken = _run('heard(); out.push(all(".mv-field").length, key("Enter"));')
+
+        assert asked == 0 and taken is False
+
+
+class TestDictation:
+    def _write(self, typed, line=0):
+        return _run(f"""mode("dict"); line({line}); heard(); enter({json.dumps(typed)});
+                out.push(document.querySelectorAll(".mv-line")[{line}]
+                  .querySelectorAll(".mv-right").map(function (n) {{ return n.textContent; }}),
+                  text(".mv-say"), text(".mv-given"));""")
+
+    def test_the_lines_are_hidden_and_the_box_is_in_the_current_one(self):
+        lines, boxes, vietnamese = _run(
+            """mode("dict"); line(1); out.push(all(".mv-line"),
+                 document.querySelectorAll(".mv-on .mv-field").length, all(".mv-vi"));"""
+        )
+
+        assert not any("When" in shown or "boat" in shown for shown in lines)
+        assert boxes == 1 and vietnamese == []
+
+    def test_the_film_stops_for_the_answer_at_the_end_of_the_line(self):
+        assert _run(
+            'mode("dict"); at(3); out.push(film().paused); at(3.2);'
+            " out.push(film().paused);"
+        ) == [False, True]
+
+    def test_missed_words_are_told_from_right_ones(self):
+        right, said, given = self._write("when is served")
+
+        assert right == ["When", "is", "served?"]
+        assert said == "✗ Not quite" and given == "You wrote: when is served"
+
+    @pytest.mark.parametrize("typed", ["i am twenty & <b>free</b>", "I'm 20 b free b"])
+    def test_a_short_form_and_a_number_count_either_way(self, typed):
+        right, _said, _given = self._write(typed, line=2)
+
+        assert right[:2] == ["I'm", "20"]
+
+    def test_the_vietnamese_comes_with_the_answer(self):
+        assert _run(
+            'mode("dict"); enter("when is lunch served");' ' out.push(all(".mv-vi"));'
+        ) == [["Mấy giờ dọn bữa trưa?"]]
+
+    def test_an_answered_line_is_locked_and_can_be_heard_again(self):
+        boxes, time, said = _run(
+            """mode("dict"); enter("when is lunch"); enter(); line(0);
+               out.push(document.querySelectorAll(".mv-on .mv-field").length, film().currentTime);
+               heard(); out.push(text(".mv-say"));"""
+        )
+
+        assert (boxes, time, said) == (0, 1, "✗ Not quite")
+
+    def test_enter_checks_then_goes_on_to_the_next_line(self):
+        first, second = _run(
+            """mode("dict"); enter("when is lunch served"); out.push(lit());
+               enter(); out.push(lit());"""
+        )
+
+        assert (first, second) == ("00:01 ✓", "00:04")
+
+    def test_an_empty_box_asks_once_more_before_it_is_missed(self):
+        button, said = _run("""mode("dict"); enter(); out.push(text(".mv-go")); enter();
+               out.push(text(".mv-given"));""")
+
+        assert (button, said) == ("Skip", "No answer")
+
+    def test_what_is_typed_stays_when_the_line_is_heard_again(self):
+        assert _run(
+            'mode("dict"); type("when"); line(0);'
+            ' out.push(document.querySelector(".mv-field").value);'
+        ) == ["when"]
+
+    def test_from_the_box_up_and_down_change_the_line_and_letters_do_not(self):
+        assert (
+            _run(
+                """mode("dict"); type("we"); out.push(key("r", true), key("ArrowLeft", true));
+               key("ArrowDown", true); out.push(lit());"""
+            )
+            == [False, False, "00:04"]
+        )
+
+    def test_the_lines_left_out_come_after_the_last_one(self):
+        (after,) = _run(
+            """mode("dict"); line(2); enter("no"); enter(); out.push(lit());"""
+        )
+
+        assert after == "00:01"
+
+
+class TestFillIn:
+    _GAPS = 'mode("fill"); out.push(all(".mv-en"));'
+
+    def test_the_same_word_is_missing_each_time(self):
+        assert _run(self._GAPS) == _run(self._GAPS)
+
+    def test_one_word_a_line_and_the_box_in_the_current_one(self):
+        gaps, boxes = _run(
+            'mode("fill"); out.push(all(".mv-slot").length, all(".mv-field").length);'
+        )
+
+        assert (gaps, boxes) == (3, 1)
+
+    def test_a_right_word_and_a_wrong_one(self):
+        first, wrong, second = _run("""mode("fill"); enter("nonsense");
+               out.push(text(".mv-wrong"), text(".mv-given")); enter();
+               out.push(all(".mv-vi"));""")
+
+        assert first and wrong == "You wrote: nonsense"
+        assert second == [
+            "Mấy giờ dọn bữa trưa?"
+        ]  # not the next line's before its answer
+
+    def test_a_line_too_short_to_miss_a_word_plays_through(self):
+        lit, asked = _run(
+            """mode("fill"); enter("x"); enter(); out.push(lit()); heard();
+               out.push(lit());""",
+            Lines="0:01.0 - 0:02.0 | Look over there | <br>0:03.0 - 0:04.0 | I do | "
+            "<br>0:05.0 - 0:06.0 | Whatever happens |",
+        )
+
+        assert (lit, asked) == ("00:03", "00:05")
 
 
 class TestShadowing:
     def test_a_line_stops_at_its_end_and_leaves_the_turn_to_the_learner(self):
-        turn, paused, marked = _run("""tab("shadow"); at(3.2);
-               out.push(text("#mv-turn"), film().paused, all(".mv-on .mv-time")[0]);""")
-
-        assert (turn, paused, marked) == ("Your turn: say it", True, "00:01")
-
-    def test_line_by_line_goes_on_by_itself(self):
-        (time,) = _run(
-            'tab("shadow"); click(".mv-do"); at(3.2); due(); out.push(film().currentTime);'
+        said, paused, marked = _run(
+            'mode("shadow"); at(3.2); out.push(text(".mv-say"), film().paused, lit());'
         )
 
-        assert time == 4
+        assert (said, paused, marked) == ("Your turn: say it", True, "00:01")
 
-    def test_the_line_to_say_is_told_to_whoever_listens(self):
-        told, turns, off = _run("""var lines = [], turns = 0;
-               window.CustomEvent = CustomEvent = function (type, init) {
-                 return {type: type, detail: init.detail};
-               };
-               document.addEventListener("movie:line", function (e) { lines.push(e.detail); });
-               document.addEventListener("movie:turn", function () { turns += 1; });
-               tab("shadow"); at(3.2);
-               out.push(lines[lines.length - 1].text, turns);
-               tab("subs"); out.push(lines[lines.length - 1].on);""")
+    def test_after_a_pause_as_long_as_the_line_asks_for_the_next_one_plays(self):
+        before, after = _run("""mode("shadow"); at(3.2); pass(2700); out.push(lit());
+               pass(200); out.push(lit());""")
 
-        assert (told, turns, off) == ("Where are you going?", 1, False)
+        assert (before, after) == ("00:01", "00:04")
 
-
-class TestDictation:
-    def _check(self, typed, line=0):
-        return _run(f"""tab("dict"); click(".mv-line", {line});
-                enter(".mv-dict", {json.dumps(typed)});
-                out.push(document.querySelectorAll(".mv-line")[{line}]
-                  .querySelectorAll(".mv-right").map(function (n) {{ return n.textContent; }}),
-                  text(".mv-score"));""")
-
-    def test_the_lines_are_hidden_until_they_are_written(self):
-        (first,) = _run('tab("dict"); out.push(all(".mv-en")[0]);')
-
-        assert "Where" not in first
-
-    def test_missed_words_are_told_from_right_ones(self):
-        right, score = self._check("where are going")
-
-        assert right == ["Where", "are", "going?"] and score == "3 of 4 words"
-
-    @pytest.mark.parametrize("typed", ["i am twenty & <b>free</b>", "I'm 20 b free b"])
-    def test_a_short_form_and_a_number_count_either_way(self, typed):
-        right, _score = self._check(typed, line=2)
-
-        assert right[:2] == ["I'm", "20"]
-
-    def test_a_word_a_hint_was_taken_for_does_not_count(self):
-        hint, score = _run(
-            """tab("dict"); click(".mv-do", 1); out.push(text("#mv-hint"));
-               enter(".mv-dict", "where are you going"); out.push(text(".mv-score"));"""
+    def test_the_last_line_said_the_film_stays_there(self):
+        said, sent = _run(
+            """mode("shadow"); line(2); at(8.5); line(0); at(3.2); pass(5000);
+               at(6.2); pass(5000); at(8.5); pass(9000); out.push(lit(), ops());""",
+            before=_omnia(),
         )
 
-        assert hint.startswith("W____") and score == "3 of 4 words"
-
-    def test_show_it_gives_the_line_and_counts_none(self):
-        (score,) = _run('tab("dict"); click(".mv-do", 2); out.push(text(".mv-score"));')
-
-        assert score == "0 of 4 words"
+        assert said == "00:07" and "ans" not in sent
 
 
-class TestFillIn:
-    def test_the_same_words_are_missing_each_time(self):
-        count = 'tab("fill"); out.push(all(".mv-en"));'
+class TestByItself:
+    """Auto with no Omnia: the page counts, 15 s to answer and 5 s to read the answer."""
 
-        assert _run(count) == _run(count)
+    _AUTO = 'mode("dict"); click(".mv-switch", 1);'
 
-    def test_a_right_word_and_a_wrong_one(self):
-        blanks, right, answer, score = _run("""tab("fill");
-               out.push(document.querySelectorAll(".mv-blank").length);
-               enter(".mv-blank", "nonsense", 0);
-               var answer = text(".mv-answer");
-               tab("subs"); tab("fill"); click(".mv-do", 1);
-               enter(".mv-blank", answer.toUpperCase(), 0);
-               out.push(document.querySelectorAll(".mv-blank.mv-right").length, answer,
-                 text(".mv-count"));""")
-
-        assert blanks >= 2 and right == 1 and answer
-        assert score == f"1 of {blanks} blanks"
-
-    def test_show_the_answers_fills_every_blank(self):
-        left, answers, blanks = _run(
-            """tab("fill"); var blanks = document.querySelectorAll(".mv-blank").length;
-               click(".mv-do"); out.push(
-                 document.querySelectorAll(".mv-blank").filter(function (b) { return !b.disabled; }).length,
-                 all(".mv-answer").length, blanks);"""
+    def test_voice_is_not_offered_and_auto_is_off_at_first(self):
+        hidden, auto = _run(
+            """var s = document.querySelectorAll(".mv-switch");
+               out.push(s[0].classList.contains("mv-hide"), s[1].getAttribute("aria-pressed"));"""
         )
 
-        assert left == 0 and answers == blanks
+        assert hidden and auto == "false"
 
-
-class TestListenFirst:
-    def test_a_tap_shows_one_line(self):
-        before, after = _run(
-            """tab("listen"); out.push(all(".mv-en")[1]); click(".mv-line", 1);
-               out.push(all(".mv-en"));"""
+    def test_the_time_up_what_is_in_the_box_is_judged_then_the_next_line(self):
+        left, given, lit = _run(
+            self._AUTO
+            + """heard(); type("when is"); out.push(text(".mv-left")); pass(15000);
+               out.push(text(".mv-given")); pass(5000); out.push(lit());"""
         )
 
-        assert "Back" not in before
-        assert after[1].startswith("Back") and "Where" not in after[0]
+        assert left == "15 s" and given == "You wrote: when is" and lit == "00:04"
+
+    def test_after_the_last_line_the_result_is_shown_here(self):
+        score, advice = _run("""mode("dict"); enter("when is lunch served"); enter();
+               enter("the boat leaves at noon on sundays"); enter(); enter("no"); enter();
+               out.push(all(".mv-result")[0], text(".mv-advice"));""")
+
+        assert "11 of 14 words, 3 of 3 lines done" in score
+        assert advice == "Suggested button: Hard"
+
+
+class TestWithOmnia:
+    def test_each_mode_says_what_it_asks_and_who_grades(self):
+        opened, dictation, filled = _run(
+            """out.push(last("begin")); mode("dict"); out.push(last("begin"));
+               mode("fill"); out.push(last("begin"));""",
+            before=_omnia(),
+        )
+
+        assert opened == {
+            "grade": "learner",
+            "exercise": "listen",
+            "ideas": [],
+            "card_id": 77,
+        }
+        assert (dictation["exercise"], filled["exercise"]) == ("dict", "fill")
+        assert [i["answer"] for i in dictation["ideas"]] == [
+            "When is lunch served?",
+            "The boat leaves at noon on Sundays.",
+            "I'm 20 & <b>free</b>.",
+        ]
+        assert dictation["ideas"][0]["label"] == "Line 1"
+        assert all("___" in idea["context"] for idea in filled["ideas"])
+
+    def test_a_line_is_announced_asked_and_shown(self):
+        (steps,) = _run(
+            """mode("dict"); heard(); enter("when"); enter(); heard();
+               out.push(sent.slice(1).map(function (s) { return s[0] + (s[1].index === undefined ? "" : s[1].index); })
+                 .filter(function (op, i, all) { return !/focus|typing/.test(op) && op !== all[i - 1]; }));""",
+            before=_omnia(auto=True),
+        )
+
+        assert steps == ["begin", "away0", "ask0", "answer0", "shown0", "away1", "ask1"]
+
+    def test_the_time_up_what_is_in_the_box_is_handed_in(self):
+        answer, lit = _run(
+            """mode("dict"); heard(); type("when"); tell({type: "tick", seconds: 7});
+               tell({type: "expire", index: 0}); out.push(last("answer")); pass(1500);
+               tell({type: "next", index: 0}); pass(0); out.push(lit());""",
+            before=_omnia(auto=True),
+        )
+
+        assert answer["text"] == "when" and answer["expired"] and not answer["right"]
+        assert lit == "00:04"
+
+    def test_the_seconds_left_stand_in_the_auto_switch(self):
+        assert _run(
+            'mode("dict"); heard(); tell({type: "tick", seconds: 7}); out.push(text(".mv-left"));'
+            ' tell({type: "tick", seconds: 0}); out.push(text(".mv-left"));',
+            before=_omnia(auto=True),
+        ) == ["7 s", ""]
+
+    def test_the_line_said_shows_which_words_were_heard_and_goes_on(self):
+        listening, wrong, lit, said, after = _run(
+            """mode("shadow"); heard(); tell({type: "listening", index: 0});
+               out.push(text(".mv-say"));
+               tell({type: "mark", index: 0, right: true, heard: "when is lunch", percent: 75});
+               out.push(all(".mv-wrong"), lit(), last("shown"));
+               tell({type: "next", index: 0}); pass(1500); out.push(lit());""",
+            before=_omnia(voice=True),
+        )
+
+        assert listening == "Listening" and wrong == ["served?"]
+        assert lit == "00:01 ✓" and said["index"] == 0 and after == "00:04"
+
+    def test_heard_by_nobody_a_line_is_not_waited_for_long(self):
+        (lit,) = _run(
+            'mode("shadow"); at(3.2); pass(3000); out.push(lit());',
+            before=_omnia(voice=False),
+        )
+
+        assert lit == "00:04"
+
+    @pytest.mark.parametrize("voice", [True, False])
+    def test_the_page_leaves_the_pause_to_whoever_listens_or_counts(self, voice):
+        (lit,) = _run(
+            'mode("shadow"); at(3.2); pass(9000); out.push(lit());',
+            before=_omnia(voice=voice, auto=not voice),
+        )
+
+        assert lit == "00:01"
+
+    def test_a_shadowed_lines_time_up_goes_on_at_once(self):
+        lit, answers = _run(
+            """mode("shadow"); heard(); tell({type: "expire", index: 0});
+               out.push(lit(), told("answer").length);""",
+            before=_omnia(auto=True),
+        )
+
+        assert (lit, answers) == ("00:04", 0)
+
+    def test_the_record_key_during_the_line_stops_the_film(self):
+        paused, said = _run(
+            'mode("dict"); tell({type: "listening", index: 0});'
+            ' out.push(film().paused, text(".mv-say"));',
+            before=_omnia(voice=True),
+        )
+
+        assert paused and said == "Listening"
+
+    def test_a_late_next_does_not_skip_a_line(self):
+        (lit,) = _run(
+            """mode("dict"); enter("a"); enter(); tell({type: "next", index: 0}); pass(2000);
+               out.push(lit());""",
+            before=_omnia(auto=True),
+        )
+
+        assert lit == "00:04"
+
+    def test_the_switches_are_voice_answers_and_auto_flips(self):
+        before, asked, after = _run(
+            """function on() { return document.querySelectorAll(".mv-switch").map(function (b) {
+                 return b.getAttribute("aria-pressed"); }); }
+               out.push(on()); click(".mv-switch", 0); out.push(last("switch"), on());""",
+            before=_omnia(),
+        )
+
+        assert before == ["false", "false"] and after == ["true", "false"]
+        assert asked == {"what": "voice", "on": True, "card_id": 77}
+
+    def test_enter_from_omnia_is_check_and_then_next(self):
+        assert (
+            _run(
+                """mode("dict"); type("when"); pass(500); tell({type: "enter"});
+               out.push(text(".mv-given")); pass(500); tell({type: "enter"}); out.push(lit());""",
+                before=_omnia(),
+            )
+            == ["You wrote: when", "00:04"]
+        )
+
+    def test_the_assistant_open_the_film_waits(self):
+        assert (
+            _run(
+                """mode("subs"); tell({type: "pause", on: true}); out.push(film().paused);
+               tell({type: "pause", on: false}); out.push(film().paused);""",
+                before=_omnia(),
+            )
+            == [True, False]
+        )
+
+    def test_after_the_last_line_the_card_turns_over_once(self):
+        (turned,) = _run(
+            """mode("dict"); line(2); enter("no"); enter(); enter("no"); enter(); enter("no");
+               enter(); enter(); out.push(ops().filter(function (op) { return op === "ans"; }).length);""",
+            before=_omnia(),
+        )
+
+        assert turned == 1
+
+    def test_drawn_again_in_the_same_showing_its_lines_are_still_answered(self):
+        (shown,) = _run(
+            'mode("dict"); out.push(all(".mv-right"));',
+            before="""omnia({begin: function (d) { return {ok: true, voice: false, auto: false,
+              marks: d.ideas.length ? [{index: 0, right: false, heard: "when is"}] : []}; }});""",
+        )
+
+        assert shown == ["When", "is"]
 
 
 class TestTheBack:
-    def test_it_shows_how_dictation_went_and_does_not_play(self):
-        results, paused, tabs = run_page(
+    _DICTATE = 'mode("dict"); enter("when is lunch served");'
+
+    def _back(self, before, **fields):
+        return run_page(
             _PAGE,
             _side(),
-            'tab("dict"); enter(".mv-dict", "where are you going");',
-            _side(back=True),
-            'out.push(text("#mv-results"), film().paused !== false,'
-            ' text(".mv-tab.mv-picked"));',
+            before,
+            _side(back=True, **fields),
+            """out.push(all(".mv-result"), text(".mv-advice"), film().paused !== false,
+                 all(".mv-vi").length, all(".mv-mode").length);""",
         )
 
-        assert results == "Dictation: 4 of 4 words" and paused
-        assert "Subtitles" in tabs
+    def test_the_share_right_and_the_button_it_suggests(self):
+        results, advice, paused, vietnamese, modes = self._back(self._DICTATE)
+
+        assert results == ["Dictation: 100% right4 of 4 words, 1 of 3 lines done"]
+        assert advice == "Suggested button: Good" and paused
+        assert vietnamese == 2 and modes == 0
+
+    def test_it_opens_on_the_first_line_missed(self):
+        (lit,) = run_page(
+            _PAGE,
+            _side(),
+            self._DICTATE + 'line(2); enter("no");',
+            _side(back=True),
+            "out.push(lit());",
+        )
+
+        assert lit == "00:07 ✗"
+
+    def test_the_weaker_exercise_decides(self):
+        results, advice, *_ = self._back(
+            self._DICTATE + 'mode("fill"); line(0); enter("nonsense");'
+        )
+
+        assert results[1] == "Fill in: 0% right0 of 1 lines"
+        assert advice == "Suggested button: Again"
+
+    def test_nothing_answered_nothing_is_suggested(self):
+        (said,), advice, *_ = self._back('mode("subs");')
+
+        assert said.startswith("No line was checked") and advice is None
 
     def test_another_cards_results_are_not_shown(self):
-        (results,) = run_page(
-            _PAGE,
-            _side(),
-            'tab("dict"); enter(".mv-dict", "where are you going");',
-            _side(back=True, ID="film-00099"),
-            'out.push(text("#mv-results"));',
-        )
+        (said,), *_ = self._back(self._DICTATE, ID="film-00099")
 
-        assert results == ""
+        assert said.startswith("No line was checked")
+
+    def test_it_grades_nothing(self):
+        assert _run('out.push(ops().indexOf("grade"));', before=_omnia()) == [-1]
+        assert "ease" not in _CARD["front"].split("(function () {", 1)[1]
 
 
 class TestTheApp:
-    def test_a_clip_the_app_cannot_play_is_said(self):
-        (said,) = _run('fire(film(), "error"); out.push(text("#mv-problem"));')
-
-        assert "Sound only" in said
-
-    def test_omnias_language_changes_the_buttons(self):
-        (tabs,) = _run(
-            """document.dispatchEvent({type: "movie:language", detail: {lang: "vi"}});
-               out.push(all(".mv-tab"));"""
+    def test_a_clip_the_app_cannot_play_is_said_and_the_lines_still_work(self):
+        said, right = _run(
+            """fire(film(), "error"); out.push(text("#mv-problem"));
+               mode("dict"); enter("when is lunch served"); out.push(all(".mv-right").length);"""
         )
 
-        assert "Phụ đề" in tabs[0] and "Chính tả" in tabs[2]
-
-    def test_ankis_replay_plays_the_line_again(self):
-        (time,) = _run("at(5); window.omniaReplay(); out.push(film().currentTime);")
-
-        assert time == 4
+        assert "Sound only" in said and right == 4
 
 
 def test_every_setting_of_the_card_is_used():
