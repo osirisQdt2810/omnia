@@ -24,6 +24,7 @@ def samples(tmp_path: Path) -> Path:
         "study",
         "speaking",
         "quiz",
+        "writing",
     ):
         (shared / folder).mkdir(parents=True)
     for source in SampleBlocks.SOURCES.values():

@@ -10,9 +10,14 @@
   Part 2 card with its discussion. *Ask* has you answer in your own words, *Shadow* say a strong answer the
   same way, *Talk* do it as in the test, Part 2 on its own clock. Each part of the test has its three cards,
   and the (i) beside the title says how to study the one you are on. Your old cards stay as they are.
-- **Teacher's Note.** On those cards an AI model reads each answer: it ticks what the answer does, says one
-  thing to fix and gives your own words back, better. You can change every tick. Without a model you tick
-  them yourself. Each note type, and each card, can have a model of its own.
+- **IELTS Writing: a card is a whole question.** A note is one essay question, or one Task 1 figure, and the
+  question stays in view while you work on the parts of its answer. *Plan* them in a few words, write the key
+  sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
+  The card itself points out words copied from the question and figures in an overview. The Exam stays whole, and
+  your old cards stay as they are.
+- **Teacher's Note.** On the Speaking and Writing cards an AI model reads each answer: it ticks what the
+  answer does, says one thing to fix and gives your own words back, better. You can change every tick.
+  Without a model you tick them yourself. Each note type, and each card, can have a model of its own.
 - **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right

@@ -119,6 +119,12 @@ _FIELDS = {
             "VI",
             "Source",
             "Verified",
+            "Title",
+            "Context",
+            "Opening",
+            "Opening audio",
+            "Ideas",
+            "Sentences",
         ),
     ),
     "ielts-speaking": (
@@ -176,10 +182,15 @@ _MARKERS = {
         "Exam": ("ExamCard",),
     },
     "ielts-writing": {
-        "Frame": ("Frame",),
-        "Fix": ("Weak",),
-        "Plan": ("Outline",),
-        "Draft": ("Outline", "Parts"),
+        # Task 1's four need the figure; Task 2's a note with none (_WITHOUT).
+        "Plan 1": ("Ideas", "Figure"),
+        "Frame 1": ("Sentences", "Figure"),
+        "Fix 1": ("Sentences", "Figure"),
+        "Draft 1": ("Ideas", "Figure"),
+        "Plan 2": ("Ideas",),
+        "Frame 2": ("Sentences",),
+        "Fix 2": ("Sentences",),
+        "Draft 2": ("Ideas",),
         "Exam": ("ExamCard",),
     },
     "ielts-speaking": {
@@ -198,12 +209,16 @@ _MARKERS = {
 }
 #: The cards that need a field to be empty.
 _WITHOUT = {
-    ("ielts-speaking", f"{card} 1"): "Cue" for card in ("Ask", "Shadow", "Talk")
+    **{("ielts-speaking", f"{card} 1"): "Cue" for card in ("Ask", "Shadow", "Talk")},
+    **{
+        ("ielts-writing", f"{card} 2"): "Figure"
+        for card in ("Plan", "Frame", "Fix", "Draft")
+    },
 }
 
 #: Which side of each card reports a quiz of its own. A lesson card
 #: reports none, it tells Omnia of each idea: a second quiz would turn that grading off.
-#: Writing's self-checks report from the back (a list to untick); every Exam reports from both sides (turned over early, the back hands the paper in).
+#: Every Exam reports from both sides (turned over early, the back hands the paper in).
 _REPORTS = {
     ("ielts-listening", "Fill in"): (False, False),
     ("ielts-listening", "Dictation"): (False, False),
@@ -212,16 +227,17 @@ _REPORTS = {
     ("ielts-reading", "Find the sentence"): (False, False),
     ("ielts-reading", "True or False"): (False, False),
     ("ielts-reading", "Exam"): (True, True),
-    ("ielts-writing", "Frame"): (False, True),
-    ("ielts-writing", "Fix"): (False, True),
-    ("ielts-writing", "Plan"): (True, False),
-    ("ielts-writing", "Draft"): (False, True),
     ("ielts-writing", "Exam"): (True, True),
     ("ielts-speaking", "Exam"): (True, True),
     **{
         ("ielts-speaking", f"{card} {part}"): (False, False)
         for card in ("Ask", "Shadow", "Talk")
         for part in (1, 2, 3)
+    },
+    **{
+        ("ielts-writing", f"{card} {task}"): (False, False)
+        for card in ("Plan", "Frame", "Fix", "Draft")
+        for task in (1, 2)
     },
 }
 
@@ -242,7 +258,7 @@ class TestTheFrozenFields:
         [
             ("ielts-listening", 34),
             ("ielts-reading", 28),
-            ("ielts-writing", 26),
+            ("ielts-writing", 32),
             ("ielts-speaking", 34),
         ],
     )

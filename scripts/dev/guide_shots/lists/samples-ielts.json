@@ -179,22 +179,21 @@
       ]
     },
     {
-      "key": "frame",
+      "key": "writing-plan-1",
       "note_type": "IELTS Writing",
       "fields": {
-        "ID": "W1-F-012",
-        "Kind": "frame",
+        "ID": "W1-90",
+        "Kind": "lesson",
         "Task": "1",
         "Type": "line",
-        "Frame": "The number of [what] [rose / climbed] [steadily / sharply], from [A] in [year] to [B] in [year].",
-        "Ask": "Bus journeys made each day in one city, 2016–2024.<br>Write one sentence with the trend and both figures.",
-        "Figure": "<svg viewBox=\"0 0 240 120\" width=\"240\" height=\"120\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Arial, sans-serif\" font-size=\"10\" fill=\"#333\"><line x1=\"34\" y1=\"100\" x2=\"230\" y2=\"100\" stroke=\"#333\"/><line x1=\"34\" y1=\"10\" x2=\"34\" y2=\"100\" stroke=\"#333\"/><polyline points=\"40,70 87,61 135,52 182,43 228,32\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"4\" y=\"73\">40k</text><text x=\"4\" y=\"35\">65k</text><text x=\"30\" y=\"114\">2016</text><text x=\"208\" y=\"114\">2024</text></svg>",
-        "Model": "The number of bus journeys made each day rose steadily, from about 40,000 in 2016 to 65,000 in 2024.",
-        "Points": "a trend verb (rose, climbed) || an adverb (steadily, sharply) || both figures with their years",
-        "Weak": "The bus journeys is increase from 40,000 to 65,000.",
-        "Fixed": "The number of daily bus journeys increased steadily, from 40,000 in 2016 to 65,000 in 2024.",
-        "Fixes": "The bus journeys → The number of daily bus journeys (a number rises, not the journeys) || is increase → increased (past data: past tense) || from 40,000 to 65,000 → from 40,000 in 2016 to 65,000 in 2024 (give each figure its year)",
-        "VI": "Khung câu xu hướng: chủ ngữ là con số, động từ ở quá khứ, đủ hai mốc năm.",
+        "Title": "Visitors to three museums",
+        "Context": "One line graph, from 2010 to 2024.",
+        "Prompt": "The line graph shows how many people visited three museums in one city between 2010 and 2024. || Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "Figure": "<svg viewBox=\"0 0 460 226\" role=\"img\" aria-label=\"Line graph: visitors to three museums, 2010 to 2024\"><g font-family=\"Arial, sans-serif\" font-size=\"13.5\" fill=\"#3a352c\"><text x=\"8\" y=\"14\" font-weight=\"700\">Visitors a year (thousands)</text><path d=\"M36 40H370M36 80H370M36 120H370M36 160H370\" stroke=\"#d9d0bd\"/><path d=\"M36 200H370\" stroke=\"#6d6557\"/><text x=\"8\" y=\"44\">200</text><text x=\"8\" y=\"84\">150</text><text x=\"8\" y=\"124\">100</text><text x=\"14\" y=\"164\">50</text><text x=\"20\" y=\"204\">0</text><text x=\"26\" y=\"219\">2010</text><text x=\"180\" y=\"219\">2017</text><text x=\"342\" y=\"219\">2024</text><g fill=\"none\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M38 152L120 136L202 104L284 72L366 48\" stroke=\"#6b3fd1\"/><path d=\"M38 72L120 84L202 104L284 120L366 128\" stroke=\"#c4541c\"/><path d=\"M38 168L120 166L202 168L284 164L366 166\" stroke=\"#0e7a6d\"/></g><g font-weight=\"700\"><text x=\"376\" y=\"52\" fill=\"#6b3fd1\">Science</text><text x=\"376\" y=\"132\" fill=\"#a8430f\">History</text><text x=\"376\" y=\"170\" fill=\"#0b6156\">Toy</text></g></g></svg>",
+        "Ideas": "## Introduction | introduction<br>job: One sentence: what the graph shows, in your own words.<br>plan: visitor numbers, three museums, 2010 to 2024<br>say: The graph [[compares the number of visitors to]] three museums in one city [[between 2010 and 2024]].<br>why: One sentence is enough. The marks are in the overview and the details.<br>vi: Biểu đồ so sánh lượng khách của ba bảo tàng.<br>## Overview | overview<br>plan: science up and first, history down, toy flat<br>say: Overall, the science museum [[overtook the history museum]] to become the most popular of the three, while [[numbers at the toy museum barely changed]].<br>why: Two features, no figure: the reader sees the whole graph at once.<br>## Details 1 | details<br>job: The two museums that changed places. Figures and years.<br>plan: 60 against 160 in 2010, crossing in 2016, 190 against 90 in 2024<br>say: In 2010 the history museum drew 160,000 people, [[well over twice as many as]] the science museum. The two lines [[crossed around 2016]], and by 2024 the positions were reversed: science had reached 190,000, [[while history had slipped to]] 90,000.<br>why: It follows the most interesting moment, the crossing, instead of every year.<br>## Details 2 | details<br>job: What is left: the museum that did not change.<br>plan: toy: about 40 all the time, the smallest<br>say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year, [[by far the smallest of the three]].<br>why: No conclusion is needed in Task 1. The overview has already done that job.",
+        "Sentences": "## Overview | overview<br>frame: Overall, [one] became the most popular, while [another] lost [what], and [the third] hardly changed.<br>say: Overall, the science museum [[became the most popular]], while the history museum lost many of its visitors, and the toy museum hardly changed.<br>why: Three museums, three verbs, no figures.<br>weak: Overall, the science museum is increased and the history museum is decreased.<br>fix: is increased -> grew | no “is” before a past verb<br>fix: and -> whereas | it shows the contrast<br>fix: is decreased -> declined<br>## The biggest rise | details<br>job: Say how much it grew. Two figures and two years.<br>frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].<br>say: Visitor numbers at the science museum [[rose steadily]] from about 60,000 in 2010 to 190,000 in 2024, [[more than tripling over the period]].<br>check: A verb of change<br>check: How it changed<br>check: Both figures with their years<br>why: “More than tripling” saves the reader the arithmetic.<br>weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.<br>fix: The science museum -> Visitor numbers at the science museum | a museum does not rise<br>fix: rised a lot -> rose sharply<br>fix: at 2010 … at 2024 -> in 2010 … in 2024<br>## The fall | details<br>job: Put the opposite change beside the rise.<br>frame: By contrast, [what] fell from [figure] to [figure], losing [how much].<br>say: [[By contrast]], the history museum fell from 160,000 visitors to 90,000, [[losing over a third of them]].<br>why: The two figures are read once, and the loss is said in words.<br>weak: But the history museum it was down to 90,000 visitor.<br>fix: But -> By contrast, | formal writing<br>fix: it was down -> fell<br>fix: visitor -> visitors",
+        "Opening": "## Plan 1<br>This is a Task 1 question: a line graph of three museums, from 2010 to 2024.<br>Look at the graph for a moment. Which line rises, which one falls, which one stays flat?<br>Plan the four parts of the report, one after the other.<br>## Frame 1<br>You know this graph: three museums, from 2010 to 2024.<br>Now write its key sentences, one at a time.<br>## Fix 1<br>Another student wrote three sentences about this graph.<br>The ideas are right, the English is not. Correct them as a teacher would.<br>## Draft 1<br>This is the graph you know: three museums, from 2010 to 2024.<br>Write the report in four parts: introduction, overview, and two parts with details.<br>After each part, compare it with the teacher's.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original; data: illustrative",
         "Verified": "yes"
       },
@@ -203,26 +202,25 @@
         "band::7.5"
       ],
       "templates": [
-        "Frame"
+        "Plan 1"
       ]
     },
     {
-      "key": "fix",
+      "key": "writing-frame-1",
       "note_type": "IELTS Writing",
       "fields": {
-        "ID": "W1-F-012",
-        "Kind": "frame",
+        "ID": "W1-90",
+        "Kind": "lesson",
         "Task": "1",
         "Type": "line",
-        "Frame": "The number of [what] [rose / climbed] [steadily / sharply], from [A] in [year] to [B] in [year].",
-        "Ask": "Bus journeys made each day in one city, 2016–2024.<br>Write one sentence with the trend and both figures.",
-        "Figure": "<svg viewBox=\"0 0 240 120\" width=\"240\" height=\"120\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Arial, sans-serif\" font-size=\"10\" fill=\"#333\"><line x1=\"34\" y1=\"100\" x2=\"230\" y2=\"100\" stroke=\"#333\"/><line x1=\"34\" y1=\"10\" x2=\"34\" y2=\"100\" stroke=\"#333\"/><polyline points=\"40,70 87,61 135,52 182,43 228,32\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\"/><text x=\"4\" y=\"73\">40k</text><text x=\"4\" y=\"35\">65k</text><text x=\"30\" y=\"114\">2016</text><text x=\"208\" y=\"114\">2024</text></svg>",
-        "Model": "The number of bus journeys made each day rose steadily, from about 40,000 in 2016 to 65,000 in 2024.",
-        "Points": "a trend verb (rose, climbed) || an adverb (steadily, sharply) || both figures with their years",
-        "Weak": "The bus journeys is increase from 40,000 to 65,000.",
-        "Fixed": "The number of daily bus journeys increased steadily, from 40,000 in 2016 to 65,000 in 2024.",
-        "Fixes": "The bus journeys → The number of daily bus journeys (a number rises, not the journeys) || is increase → increased (past data: past tense) || from 40,000 to 65,000 → from 40,000 in 2016 to 65,000 in 2024 (give each figure its year)",
-        "VI": "Khung câu xu hướng: chủ ngữ là con số, động từ ở quá khứ, đủ hai mốc năm.",
+        "Title": "Visitors to three museums",
+        "Context": "One line graph, from 2010 to 2024.",
+        "Prompt": "The line graph shows how many people visited three museums in one city between 2010 and 2024. || Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "Figure": "<svg viewBox=\"0 0 460 226\" role=\"img\" aria-label=\"Line graph: visitors to three museums, 2010 to 2024\"><g font-family=\"Arial, sans-serif\" font-size=\"13.5\" fill=\"#3a352c\"><text x=\"8\" y=\"14\" font-weight=\"700\">Visitors a year (thousands)</text><path d=\"M36 40H370M36 80H370M36 120H370M36 160H370\" stroke=\"#d9d0bd\"/><path d=\"M36 200H370\" stroke=\"#6d6557\"/><text x=\"8\" y=\"44\">200</text><text x=\"8\" y=\"84\">150</text><text x=\"8\" y=\"124\">100</text><text x=\"14\" y=\"164\">50</text><text x=\"20\" y=\"204\">0</text><text x=\"26\" y=\"219\">2010</text><text x=\"180\" y=\"219\">2017</text><text x=\"342\" y=\"219\">2024</text><g fill=\"none\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M38 152L120 136L202 104L284 72L366 48\" stroke=\"#6b3fd1\"/><path d=\"M38 72L120 84L202 104L284 120L366 128\" stroke=\"#c4541c\"/><path d=\"M38 168L120 166L202 168L284 164L366 166\" stroke=\"#0e7a6d\"/></g><g font-weight=\"700\"><text x=\"376\" y=\"52\" fill=\"#6b3fd1\">Science</text><text x=\"376\" y=\"132\" fill=\"#a8430f\">History</text><text x=\"376\" y=\"170\" fill=\"#0b6156\">Toy</text></g></g></svg>",
+        "Ideas": "## Introduction | introduction<br>job: One sentence: what the graph shows, in your own words.<br>plan: visitor numbers, three museums, 2010 to 2024<br>say: The graph [[compares the number of visitors to]] three museums in one city [[between 2010 and 2024]].<br>why: One sentence is enough. The marks are in the overview and the details.<br>vi: Biểu đồ so sánh lượng khách của ba bảo tàng.<br>## Overview | overview<br>plan: science up and first, history down, toy flat<br>say: Overall, the science museum [[overtook the history museum]] to become the most popular of the three, while [[numbers at the toy museum barely changed]].<br>why: Two features, no figure: the reader sees the whole graph at once.<br>## Details 1 | details<br>job: The two museums that changed places. Figures and years.<br>plan: 60 against 160 in 2010, crossing in 2016, 190 against 90 in 2024<br>say: In 2010 the history museum drew 160,000 people, [[well over twice as many as]] the science museum. The two lines [[crossed around 2016]], and by 2024 the positions were reversed: science had reached 190,000, [[while history had slipped to]] 90,000.<br>why: It follows the most interesting moment, the crossing, instead of every year.<br>## Details 2 | details<br>job: What is left: the museum that did not change.<br>plan: toy: about 40 all the time, the smallest<br>say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year, [[by far the smallest of the three]].<br>why: No conclusion is needed in Task 1. The overview has already done that job.",
+        "Sentences": "## Overview | overview<br>frame: Overall, [one] became the most popular, while [another] lost [what], and [the third] hardly changed.<br>say: Overall, the science museum [[became the most popular]], while the history museum lost many of its visitors, and the toy museum hardly changed.<br>why: Three museums, three verbs, no figures.<br>weak: Overall, the science museum is increased and the history museum is decreased.<br>fix: is increased -> grew | no “is” before a past verb<br>fix: and -> whereas | it shows the contrast<br>fix: is decreased -> declined<br>## The biggest rise | details<br>job: Say how much it grew. Two figures and two years.<br>frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].<br>say: Visitor numbers at the science museum [[rose steadily]] from about 60,000 in 2010 to 190,000 in 2024, [[more than tripling over the period]].<br>check: A verb of change<br>check: How it changed<br>check: Both figures with their years<br>why: “More than tripling” saves the reader the arithmetic.<br>weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.<br>fix: The science museum -> Visitor numbers at the science museum | a museum does not rise<br>fix: rised a lot -> rose sharply<br>fix: at 2010 … at 2024 -> in 2010 … in 2024<br>## The fall | details<br>job: Put the opposite change beside the rise.<br>frame: By contrast, [what] fell from [figure] to [figure], losing [how much].<br>say: [[By contrast]], the history museum fell from 160,000 visitors to 90,000, [[losing over a third of them]].<br>why: The two figures are read once, and the loss is said in words.<br>weak: But the history museum it was down to 90,000 visitor.<br>fix: But -> By contrast, | formal writing<br>fix: it was down -> fell<br>fix: visitor -> visitors",
+        "Opening": "## Plan 1<br>This is a Task 1 question: a line graph of three museums, from 2010 to 2024.<br>Look at the graph for a moment. Which line rises, which one falls, which one stays flat?<br>Plan the four parts of the report, one after the other.<br>## Frame 1<br>You know this graph: three museums, from 2010 to 2024.<br>Now write its key sentences, one at a time.<br>## Fix 1<br>Another student wrote three sentences about this graph.<br>The ideas are right, the English is not. Correct them as a teacher would.<br>## Draft 1<br>This is the graph you know: three museums, from 2010 to 2024.<br>Write the report in four parts: introduction, overview, and two parts with details.<br>After each part, compare it with the teacher's.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original; data: illustrative",
         "Verified": "yes"
       },
@@ -231,64 +229,166 @@
         "band::7.5"
       ],
       "templates": [
-        "Fix"
+        "Frame 1"
       ]
     },
     {
-      "key": "plan",
+      "key": "writing-fix-1",
       "note_type": "IELTS Writing",
       "fields": {
-        "ID": "W2-M-04",
-        "Kind": "model",
+        "ID": "W1-90",
+        "Kind": "lesson",
+        "Task": "1",
+        "Type": "line",
+        "Title": "Visitors to three museums",
+        "Context": "One line graph, from 2010 to 2024.",
+        "Prompt": "The line graph shows how many people visited three museums in one city between 2010 and 2024. || Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "Figure": "<svg viewBox=\"0 0 460 226\" role=\"img\" aria-label=\"Line graph: visitors to three museums, 2010 to 2024\"><g font-family=\"Arial, sans-serif\" font-size=\"13.5\" fill=\"#3a352c\"><text x=\"8\" y=\"14\" font-weight=\"700\">Visitors a year (thousands)</text><path d=\"M36 40H370M36 80H370M36 120H370M36 160H370\" stroke=\"#d9d0bd\"/><path d=\"M36 200H370\" stroke=\"#6d6557\"/><text x=\"8\" y=\"44\">200</text><text x=\"8\" y=\"84\">150</text><text x=\"8\" y=\"124\">100</text><text x=\"14\" y=\"164\">50</text><text x=\"20\" y=\"204\">0</text><text x=\"26\" y=\"219\">2010</text><text x=\"180\" y=\"219\">2017</text><text x=\"342\" y=\"219\">2024</text><g fill=\"none\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M38 152L120 136L202 104L284 72L366 48\" stroke=\"#6b3fd1\"/><path d=\"M38 72L120 84L202 104L284 120L366 128\" stroke=\"#c4541c\"/><path d=\"M38 168L120 166L202 168L284 164L366 166\" stroke=\"#0e7a6d\"/></g><g font-weight=\"700\"><text x=\"376\" y=\"52\" fill=\"#6b3fd1\">Science</text><text x=\"376\" y=\"132\" fill=\"#a8430f\">History</text><text x=\"376\" y=\"170\" fill=\"#0b6156\">Toy</text></g></g></svg>",
+        "Ideas": "## Introduction | introduction<br>job: One sentence: what the graph shows, in your own words.<br>plan: visitor numbers, three museums, 2010 to 2024<br>say: The graph [[compares the number of visitors to]] three museums in one city [[between 2010 and 2024]].<br>why: One sentence is enough. The marks are in the overview and the details.<br>vi: Biểu đồ so sánh lượng khách của ba bảo tàng.<br>## Overview | overview<br>plan: science up and first, history down, toy flat<br>say: Overall, the science museum [[overtook the history museum]] to become the most popular of the three, while [[numbers at the toy museum barely changed]].<br>why: Two features, no figure: the reader sees the whole graph at once.<br>## Details 1 | details<br>job: The two museums that changed places. Figures and years.<br>plan: 60 against 160 in 2010, crossing in 2016, 190 against 90 in 2024<br>say: In 2010 the history museum drew 160,000 people, [[well over twice as many as]] the science museum. The two lines [[crossed around 2016]], and by 2024 the positions were reversed: science had reached 190,000, [[while history had slipped to]] 90,000.<br>why: It follows the most interesting moment, the crossing, instead of every year.<br>## Details 2 | details<br>job: What is left: the museum that did not change.<br>plan: toy: about 40 all the time, the smallest<br>say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year, [[by far the smallest of the three]].<br>why: No conclusion is needed in Task 1. The overview has already done that job.",
+        "Sentences": "## Overview | overview<br>frame: Overall, [one] became the most popular, while [another] lost [what], and [the third] hardly changed.<br>say: Overall, the science museum [[became the most popular]], while the history museum lost many of its visitors, and the toy museum hardly changed.<br>why: Three museums, three verbs, no figures.<br>weak: Overall, the science museum is increased and the history museum is decreased.<br>fix: is increased -> grew | no “is” before a past verb<br>fix: and -> whereas | it shows the contrast<br>fix: is decreased -> declined<br>## The biggest rise | details<br>job: Say how much it grew. Two figures and two years.<br>frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].<br>say: Visitor numbers at the science museum [[rose steadily]] from about 60,000 in 2010 to 190,000 in 2024, [[more than tripling over the period]].<br>check: A verb of change<br>check: How it changed<br>check: Both figures with their years<br>why: “More than tripling” saves the reader the arithmetic.<br>weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.<br>fix: The science museum -> Visitor numbers at the science museum | a museum does not rise<br>fix: rised a lot -> rose sharply<br>fix: at 2010 … at 2024 -> in 2010 … in 2024<br>## The fall | details<br>job: Put the opposite change beside the rise.<br>frame: By contrast, [what] fell from [figure] to [figure], losing [how much].<br>say: [[By contrast]], the history museum fell from 160,000 visitors to 90,000, [[losing over a third of them]].<br>why: The two figures are read once, and the loss is said in words.<br>weak: But the history museum it was down to 90,000 visitor.<br>fix: But -> By contrast, | formal writing<br>fix: it was down -> fell<br>fix: visitor -> visitors",
+        "Opening": "## Plan 1<br>This is a Task 1 question: a line graph of three museums, from 2010 to 2024.<br>Look at the graph for a moment. Which line rises, which one falls, which one stays flat?<br>Plan the four parts of the report, one after the other.<br>## Frame 1<br>You know this graph: three museums, from 2010 to 2024.<br>Now write its key sentences, one at a time.<br>## Fix 1<br>Another student wrote three sentences about this graph.<br>The ideas are right, the English is not. Correct them as a teacher would.<br>## Draft 1<br>This is the graph you know: three museums, from 2010 to 2024.<br>Write the report in four parts: introduction, overview, and two parts with details.<br>After each part, compare it with the teacher's.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original; data: illustrative",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::writing::t1::line",
+        "band::7.5"
+      ],
+      "templates": [
+        "Fix 1"
+      ]
+    },
+    {
+      "key": "writing-draft-1",
+      "note_type": "IELTS Writing",
+      "fields": {
+        "ID": "W1-90",
+        "Kind": "lesson",
+        "Task": "1",
+        "Type": "line",
+        "Title": "Visitors to three museums",
+        "Context": "One line graph, from 2010 to 2024.",
+        "Prompt": "The line graph shows how many people visited three museums in one city between 2010 and 2024. || Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+        "Figure": "<svg viewBox=\"0 0 460 226\" role=\"img\" aria-label=\"Line graph: visitors to three museums, 2010 to 2024\"><g font-family=\"Arial, sans-serif\" font-size=\"13.5\" fill=\"#3a352c\"><text x=\"8\" y=\"14\" font-weight=\"700\">Visitors a year (thousands)</text><path d=\"M36 40H370M36 80H370M36 120H370M36 160H370\" stroke=\"#d9d0bd\"/><path d=\"M36 200H370\" stroke=\"#6d6557\"/><text x=\"8\" y=\"44\">200</text><text x=\"8\" y=\"84\">150</text><text x=\"8\" y=\"124\">100</text><text x=\"14\" y=\"164\">50</text><text x=\"20\" y=\"204\">0</text><text x=\"26\" y=\"219\">2010</text><text x=\"180\" y=\"219\">2017</text><text x=\"342\" y=\"219\">2024</text><g fill=\"none\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M38 152L120 136L202 104L284 72L366 48\" stroke=\"#6b3fd1\"/><path d=\"M38 72L120 84L202 104L284 120L366 128\" stroke=\"#c4541c\"/><path d=\"M38 168L120 166L202 168L284 164L366 166\" stroke=\"#0e7a6d\"/></g><g font-weight=\"700\"><text x=\"376\" y=\"52\" fill=\"#6b3fd1\">Science</text><text x=\"376\" y=\"132\" fill=\"#a8430f\">History</text><text x=\"376\" y=\"170\" fill=\"#0b6156\">Toy</text></g></g></svg>",
+        "Ideas": "## Introduction | introduction<br>job: One sentence: what the graph shows, in your own words.<br>plan: visitor numbers, three museums, 2010 to 2024<br>say: The graph [[compares the number of visitors to]] three museums in one city [[between 2010 and 2024]].<br>why: One sentence is enough. The marks are in the overview and the details.<br>vi: Biểu đồ so sánh lượng khách của ba bảo tàng.<br>## Overview | overview<br>plan: science up and first, history down, toy flat<br>say: Overall, the science museum [[overtook the history museum]] to become the most popular of the three, while [[numbers at the toy museum barely changed]].<br>why: Two features, no figure: the reader sees the whole graph at once.<br>## Details 1 | details<br>job: The two museums that changed places. Figures and years.<br>plan: 60 against 160 in 2010, crossing in 2016, 190 against 90 in 2024<br>say: In 2010 the history museum drew 160,000 people, [[well over twice as many as]] the science museum. The two lines [[crossed around 2016]], and by 2024 the positions were reversed: science had reached 190,000, [[while history had slipped to]] 90,000.<br>why: It follows the most interesting moment, the crossing, instead of every year.<br>## Details 2 | details<br>job: What is left: the museum that did not change.<br>plan: toy: about 40 all the time, the smallest<br>say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year, [[by far the smallest of the three]].<br>why: No conclusion is needed in Task 1. The overview has already done that job.",
+        "Sentences": "## Overview | overview<br>frame: Overall, [one] became the most popular, while [another] lost [what], and [the third] hardly changed.<br>say: Overall, the science museum [[became the most popular]], while the history museum lost many of its visitors, and the toy museum hardly changed.<br>why: Three museums, three verbs, no figures.<br>weak: Overall, the science museum is increased and the history museum is decreased.<br>fix: is increased -> grew | no “is” before a past verb<br>fix: and -> whereas | it shows the contrast<br>fix: is decreased -> declined<br>## The biggest rise | details<br>job: Say how much it grew. Two figures and two years.<br>frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].<br>say: Visitor numbers at the science museum [[rose steadily]] from about 60,000 in 2010 to 190,000 in 2024, [[more than tripling over the period]].<br>check: A verb of change<br>check: How it changed<br>check: Both figures with their years<br>why: “More than tripling” saves the reader the arithmetic.<br>weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.<br>fix: The science museum -> Visitor numbers at the science museum | a museum does not rise<br>fix: rised a lot -> rose sharply<br>fix: at 2010 … at 2024 -> in 2010 … in 2024<br>## The fall | details<br>job: Put the opposite change beside the rise.<br>frame: By contrast, [what] fell from [figure] to [figure], losing [how much].<br>say: [[By contrast]], the history museum fell from 160,000 visitors to 90,000, [[losing over a third of them]].<br>why: The two figures are read once, and the loss is said in words.<br>weak: But the history museum it was down to 90,000 visitor.<br>fix: But -> By contrast, | formal writing<br>fix: it was down -> fell<br>fix: visitor -> visitors",
+        "Opening": "## Plan 1<br>This is a Task 1 question: a line graph of three museums, from 2010 to 2024.<br>Look at the graph for a moment. Which line rises, which one falls, which one stays flat?<br>Plan the four parts of the report, one after the other.<br>## Frame 1<br>You know this graph: three museums, from 2010 to 2024.<br>Now write its key sentences, one at a time.<br>## Fix 1<br>Another student wrote three sentences about this graph.<br>The ideas are right, the English is not. Correct them as a teacher would.<br>## Draft 1<br>This is the graph you know: three museums, from 2010 to 2024.<br>Write the report in four parts: introduction, overview, and two parts with details.<br>After each part, compare it with the teacher's.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original; data: illustrative",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::writing::t1::line",
+        "band::7.5"
+      ],
+      "templates": [
+        "Draft 1"
+      ]
+    },
+    {
+      "key": "writing-plan-2",
+      "note_type": "IELTS Writing",
+      "fields": {
+        "ID": "W2-90",
+        "Kind": "lesson",
         "Task": "2",
-        "Type": "opinion",
-        "Prompt": "Some people think public libraries are no longer needed because information is available online. To what extent do you agree or disagree?",
-        "Outline": "Intro: paraphrase the question, then my view: libraries still matter || Body 1: online information is not free or trusted for everyone, with an example || Body 2: a library is a quiet place to study and meet, with an example || Conclusion: restate the view; libraries should adapt, not close",
-        "Parts": "It is often said that public libraries have had their day, since almost anything can now be found online. I disagree: libraries still serve needs that the internet does not. || Firstly, online information is far from equal. Many reliable sources sit behind paywalls, and older people or families without a home connection depend on library computers and staff to find them. || Secondly, a library is a place as well as a collection. Students who share a small flat use its reading rooms to study, and local groups meet there for free. || In conclusion, libraries are still needed, although they should adapt rather than close, offering more digital help and more space for people to work together.",
-        "KeyPhrases": "have had their day || far from equal || a place as well as a collection || adapt rather than close",
-        "Twin": "Some people think museums should be free for everyone. To what extent do you agree or disagree?",
-        "Points": "a clear position in the introduction || one main idea per body paragraph || an example in each body paragraph",
-        "VI": "Bài mẫu Task 2 dạng opinion: nêu quan điểm ngay mở bài.",
+        "Type": "advantages",
+        "Title": "Cities without cars",
+        "Context": "An essay on the advantages and disadvantages of one idea.",
+        "Prompt": "More and more cities are closing their centres to private cars. || Do the advantages of this outweigh the disadvantages?",
+        "Ideas": "## Introduction | introduction<br>plan: Cities are shutting cars out; I think the gains are bigger than the losses.<br>say: [[A growing number of cities no longer allow]] private cars into their centres. Although this makes life harder for some residents and shopkeepers, I believe the benefits for health and public space [[clearly outweigh these drawbacks]].<br>why: Two sentences: the topic reworded, then a view that already names both sides.<br>vi: Ngày càng nhiều thành phố không cho xe riêng vào trung tâm.<br>## Body 1 | body<br>job: The side you do not support: one problem, who it hurts, and why it can be solved.<br>plan: Costs: people far from buses, small shops. Can be eased: exceptions, cheap parking outside.<br>say: [[Admittedly, a ban has real costs]]. People who live far from a bus route may find the centre [[almost out of reach]], and small shops worry about losing customers who used to drive. These problems are serious, but they [[can be reduced with]] exceptions for disabled drivers and cheap parking at the edge of the centre.<br>why: It admits the weak point, then shows that it can be handled.<br>## Body 2 | body<br>job: The side you support: the strongest gain, explained, with one example.<br>plan: Gains reach everyone: clean air, quiet, space for markets. Example: a street closed one summer.<br>say: The advantages, by contrast, [[reach everyone who uses the centre]]. With fewer engines running, the air is cleaner and the streets are quieter, [[which matters most to]] children and older people. When my own town closed two streets one summer, they were soon the busiest in the centre.<br>why: One idea, everyone gains, holds the paragraph together, and the example proves it.<br>## Conclusion | conclusion<br>plan: Problems can be planned for; clean air and lively streets last.<br>say: In conclusion, closing a city centre to cars creates difficulties that [[careful planning can ease]], whereas cleaner air and livelier streets are [[gains that last]].<br>why: It weighs the two sides against each other in one sentence.",
+        "Sentences": "## A clear view | introduction<br>job: Say which side is stronger, and name both sides.<br>frame: Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.<br>say: [[Although this makes life harder for]] some shopkeepers, I believe the benefits for health and public space [[outweigh these drawbacks]].<br>why: Both sides are there, and the reader knows yours.<br>weak: In my opinion, I think it have more advantages than disadvantages.<br>fix: In my opinion, I think it -> I believe it | one of the two is enough<br>fix: have -> has<br>## The other side | body<br>job: Admit one real cost, and who pays it.<br>frame: Admittedly, [who] may find [what] [harder / out of reach].<br>say: [[Admittedly]], people who live far from a bus route may find the centre [[almost out of reach]].<br>why: “May” keeps it true: not everybody does.<br>weak: Everybody can not go to the centre and all shops will be close.<br>fix: Everybody can not go -> Some people cannot easily go | too strong<br>fix: all shops will be close -> some shops may close",
+        "Opening": "## Plan 2<br>This is a Task 2 question. In the test you have forty minutes for it.<br>Read the question on the sheet. It asks you to weigh two sides and decide.<br>Plan the four paragraphs, one after the other.<br>## Frame 2<br>You have planned this essay. Now write two of its key sentences.<br>## Fix 2<br>Another student answered the same question.<br>Correct two of the sentences as a teacher would.<br>## Draft 2<br>This is the question you planned: are cities better without private cars?<br>Write the four paragraphs, one after the other. Your essay grows on the left.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
       "tags": [
-        "topic::writing::t2::opinion",
+        "topic::writing::t2::advantages",
         "band::7.5"
       ],
       "templates": [
-        "Plan"
+        "Plan 2"
       ]
     },
     {
-      "key": "draft",
+      "key": "writing-frame-2",
       "note_type": "IELTS Writing",
       "fields": {
-        "ID": "W2-M-04",
-        "Kind": "model",
+        "ID": "W2-90",
+        "Kind": "lesson",
         "Task": "2",
-        "Type": "opinion",
-        "Prompt": "Some people think public libraries are no longer needed because information is available online. To what extent do you agree or disagree?",
-        "Outline": "Intro: paraphrase the question, then my view: libraries still matter || Body 1: online information is not free or trusted for everyone, with an example || Body 2: a library is a quiet place to study and meet, with an example || Conclusion: restate the view; libraries should adapt, not close",
-        "Parts": "It is often said that public libraries have had their day, since almost anything can now be found online. I disagree: libraries still serve needs that the internet does not. || Firstly, online information is far from equal. Many reliable sources sit behind paywalls, and older people or families without a home connection depend on library computers and staff to find them. || Secondly, a library is a place as well as a collection. Students who share a small flat use its reading rooms to study, and local groups meet there for free. || In conclusion, libraries are still needed, although they should adapt rather than close, offering more digital help and more space for people to work together.",
-        "KeyPhrases": "have had their day || far from equal || a place as well as a collection || adapt rather than close",
-        "Twin": "Some people think museums should be free for everyone. To what extent do you agree or disagree?",
-        "Points": "a clear position in the introduction || one main idea per body paragraph || an example in each body paragraph",
-        "VI": "Bài mẫu Task 2 dạng opinion: nêu quan điểm ngay mở bài.",
+        "Type": "advantages",
+        "Title": "Cities without cars",
+        "Context": "An essay on the advantages and disadvantages of one idea.",
+        "Prompt": "More and more cities are closing their centres to private cars. || Do the advantages of this outweigh the disadvantages?",
+        "Ideas": "## Introduction | introduction<br>plan: Cities are shutting cars out; I think the gains are bigger than the losses.<br>say: [[A growing number of cities no longer allow]] private cars into their centres. Although this makes life harder for some residents and shopkeepers, I believe the benefits for health and public space [[clearly outweigh these drawbacks]].<br>why: Two sentences: the topic reworded, then a view that already names both sides.<br>vi: Ngày càng nhiều thành phố không cho xe riêng vào trung tâm.<br>## Body 1 | body<br>job: The side you do not support: one problem, who it hurts, and why it can be solved.<br>plan: Costs: people far from buses, small shops. Can be eased: exceptions, cheap parking outside.<br>say: [[Admittedly, a ban has real costs]]. People who live far from a bus route may find the centre [[almost out of reach]], and small shops worry about losing customers who used to drive. These problems are serious, but they [[can be reduced with]] exceptions for disabled drivers and cheap parking at the edge of the centre.<br>why: It admits the weak point, then shows that it can be handled.<br>## Body 2 | body<br>job: The side you support: the strongest gain, explained, with one example.<br>plan: Gains reach everyone: clean air, quiet, space for markets. Example: a street closed one summer.<br>say: The advantages, by contrast, [[reach everyone who uses the centre]]. With fewer engines running, the air is cleaner and the streets are quieter, [[which matters most to]] children and older people. When my own town closed two streets one summer, they were soon the busiest in the centre.<br>why: One idea, everyone gains, holds the paragraph together, and the example proves it.<br>## Conclusion | conclusion<br>plan: Problems can be planned for; clean air and lively streets last.<br>say: In conclusion, closing a city centre to cars creates difficulties that [[careful planning can ease]], whereas cleaner air and livelier streets are [[gains that last]].<br>why: It weighs the two sides against each other in one sentence.",
+        "Sentences": "## A clear view | introduction<br>job: Say which side is stronger, and name both sides.<br>frame: Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.<br>say: [[Although this makes life harder for]] some shopkeepers, I believe the benefits for health and public space [[outweigh these drawbacks]].<br>why: Both sides are there, and the reader knows yours.<br>weak: In my opinion, I think it have more advantages than disadvantages.<br>fix: In my opinion, I think it -> I believe it | one of the two is enough<br>fix: have -> has<br>## The other side | body<br>job: Admit one real cost, and who pays it.<br>frame: Admittedly, [who] may find [what] [harder / out of reach].<br>say: [[Admittedly]], people who live far from a bus route may find the centre [[almost out of reach]].<br>why: “May” keeps it true: not everybody does.<br>weak: Everybody can not go to the centre and all shops will be close.<br>fix: Everybody can not go -> Some people cannot easily go | too strong<br>fix: all shops will be close -> some shops may close",
+        "Opening": "## Plan 2<br>This is a Task 2 question. In the test you have forty minutes for it.<br>Read the question on the sheet. It asks you to weigh two sides and decide.<br>Plan the four paragraphs, one after the other.<br>## Frame 2<br>You have planned this essay. Now write two of its key sentences.<br>## Fix 2<br>Another student answered the same question.<br>Correct two of the sentences as a teacher would.<br>## Draft 2<br>This is the question you planned: are cities better without private cars?<br>Write the four paragraphs, one after the other. Your essay grows on the left.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
       "tags": [
-        "topic::writing::t2::opinion",
+        "topic::writing::t2::advantages",
         "band::7.5"
       ],
       "templates": [
-        "Draft"
+        "Frame 2"
+      ]
+    },
+    {
+      "key": "writing-fix-2",
+      "note_type": "IELTS Writing",
+      "fields": {
+        "ID": "W2-90",
+        "Kind": "lesson",
+        "Task": "2",
+        "Type": "advantages",
+        "Title": "Cities without cars",
+        "Context": "An essay on the advantages and disadvantages of one idea.",
+        "Prompt": "More and more cities are closing their centres to private cars. || Do the advantages of this outweigh the disadvantages?",
+        "Ideas": "## Introduction | introduction<br>plan: Cities are shutting cars out; I think the gains are bigger than the losses.<br>say: [[A growing number of cities no longer allow]] private cars into their centres. Although this makes life harder for some residents and shopkeepers, I believe the benefits for health and public space [[clearly outweigh these drawbacks]].<br>why: Two sentences: the topic reworded, then a view that already names both sides.<br>vi: Ngày càng nhiều thành phố không cho xe riêng vào trung tâm.<br>## Body 1 | body<br>job: The side you do not support: one problem, who it hurts, and why it can be solved.<br>plan: Costs: people far from buses, small shops. Can be eased: exceptions, cheap parking outside.<br>say: [[Admittedly, a ban has real costs]]. People who live far from a bus route may find the centre [[almost out of reach]], and small shops worry about losing customers who used to drive. These problems are serious, but they [[can be reduced with]] exceptions for disabled drivers and cheap parking at the edge of the centre.<br>why: It admits the weak point, then shows that it can be handled.<br>## Body 2 | body<br>job: The side you support: the strongest gain, explained, with one example.<br>plan: Gains reach everyone: clean air, quiet, space for markets. Example: a street closed one summer.<br>say: The advantages, by contrast, [[reach everyone who uses the centre]]. With fewer engines running, the air is cleaner and the streets are quieter, [[which matters most to]] children and older people. When my own town closed two streets one summer, they were soon the busiest in the centre.<br>why: One idea, everyone gains, holds the paragraph together, and the example proves it.<br>## Conclusion | conclusion<br>plan: Problems can be planned for; clean air and lively streets last.<br>say: In conclusion, closing a city centre to cars creates difficulties that [[careful planning can ease]], whereas cleaner air and livelier streets are [[gains that last]].<br>why: It weighs the two sides against each other in one sentence.",
+        "Sentences": "## A clear view | introduction<br>job: Say which side is stronger, and name both sides.<br>frame: Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.<br>say: [[Although this makes life harder for]] some shopkeepers, I believe the benefits for health and public space [[outweigh these drawbacks]].<br>why: Both sides are there, and the reader knows yours.<br>weak: In my opinion, I think it have more advantages than disadvantages.<br>fix: In my opinion, I think it -> I believe it | one of the two is enough<br>fix: have -> has<br>## The other side | body<br>job: Admit one real cost, and who pays it.<br>frame: Admittedly, [who] may find [what] [harder / out of reach].<br>say: [[Admittedly]], people who live far from a bus route may find the centre [[almost out of reach]].<br>why: “May” keeps it true: not everybody does.<br>weak: Everybody can not go to the centre and all shops will be close.<br>fix: Everybody can not go -> Some people cannot easily go | too strong<br>fix: all shops will be close -> some shops may close",
+        "Opening": "## Plan 2<br>This is a Task 2 question. In the test you have forty minutes for it.<br>Read the question on the sheet. It asks you to weigh two sides and decide.<br>Plan the four paragraphs, one after the other.<br>## Frame 2<br>You have planned this essay. Now write two of its key sentences.<br>## Fix 2<br>Another student answered the same question.<br>Correct two of the sentences as a teacher would.<br>## Draft 2<br>This is the question you planned: are cities better without private cars?<br>Write the four paragraphs, one after the other. Your essay grows on the left.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::writing::t2::advantages",
+        "band::7.5"
       ],
-      "memory": {
-        "stability": 40,
-        "recall": 0.95
-      }
+      "templates": [
+        "Fix 2"
+      ]
+    },
+    {
+      "key": "writing-draft-2",
+      "note_type": "IELTS Writing",
+      "fields": {
+        "ID": "W2-90",
+        "Kind": "lesson",
+        "Task": "2",
+        "Type": "advantages",
+        "Title": "Cities without cars",
+        "Context": "An essay on the advantages and disadvantages of one idea.",
+        "Prompt": "More and more cities are closing their centres to private cars. || Do the advantages of this outweigh the disadvantages?",
+        "Ideas": "## Introduction | introduction<br>plan: Cities are shutting cars out; I think the gains are bigger than the losses.<br>say: [[A growing number of cities no longer allow]] private cars into their centres. Although this makes life harder for some residents and shopkeepers, I believe the benefits for health and public space [[clearly outweigh these drawbacks]].<br>why: Two sentences: the topic reworded, then a view that already names both sides.<br>vi: Ngày càng nhiều thành phố không cho xe riêng vào trung tâm.<br>## Body 1 | body<br>job: The side you do not support: one problem, who it hurts, and why it can be solved.<br>plan: Costs: people far from buses, small shops. Can be eased: exceptions, cheap parking outside.<br>say: [[Admittedly, a ban has real costs]]. People who live far from a bus route may find the centre [[almost out of reach]], and small shops worry about losing customers who used to drive. These problems are serious, but they [[can be reduced with]] exceptions for disabled drivers and cheap parking at the edge of the centre.<br>why: It admits the weak point, then shows that it can be handled.<br>## Body 2 | body<br>job: The side you support: the strongest gain, explained, with one example.<br>plan: Gains reach everyone: clean air, quiet, space for markets. Example: a street closed one summer.<br>say: The advantages, by contrast, [[reach everyone who uses the centre]]. With fewer engines running, the air is cleaner and the streets are quieter, [[which matters most to]] children and older people. When my own town closed two streets one summer, they were soon the busiest in the centre.<br>why: One idea, everyone gains, holds the paragraph together, and the example proves it.<br>## Conclusion | conclusion<br>plan: Problems can be planned for; clean air and lively streets last.<br>say: In conclusion, closing a city centre to cars creates difficulties that [[careful planning can ease]], whereas cleaner air and livelier streets are [[gains that last]].<br>why: It weighs the two sides against each other in one sentence.",
+        "Sentences": "## A clear view | introduction<br>job: Say which side is stronger, and name both sides.<br>frame: Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.<br>say: [[Although this makes life harder for]] some shopkeepers, I believe the benefits for health and public space [[outweigh these drawbacks]].<br>why: Both sides are there, and the reader knows yours.<br>weak: In my opinion, I think it have more advantages than disadvantages.<br>fix: In my opinion, I think it -> I believe it | one of the two is enough<br>fix: have -> has<br>## The other side | body<br>job: Admit one real cost, and who pays it.<br>frame: Admittedly, [who] may find [what] [harder / out of reach].<br>say: [[Admittedly]], people who live far from a bus route may find the centre [[almost out of reach]].<br>why: “May” keeps it true: not everybody does.<br>weak: Everybody can not go to the centre and all shops will be close.<br>fix: Everybody can not go -> Some people cannot easily go | too strong<br>fix: all shops will be close -> some shops may close",
+        "Opening": "## Plan 2<br>This is a Task 2 question. In the test you have forty minutes for it.<br>Read the question on the sheet. It asks you to weigh two sides and decide.<br>Plan the four paragraphs, one after the other.<br>## Frame 2<br>You have planned this essay. Now write two of its key sentences.<br>## Fix 2<br>Another student answered the same question.<br>Correct two of the sentences as a teacher would.<br>## Draft 2<br>This is the question you planned: are cities better without private cars?<br>Write the four paragraphs, one after the other. Your essay grows on the left.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::writing::t2::advantages",
+        "band::7.5"
+      ],
+      "templates": [
+        "Draft 2"
+      ]
     },
     {
       "key": "wexam",
@@ -967,182 +1067,23 @@
       }
     },
     {
-      "id": "09-frame-back",
+      "id": "09-plan-1",
       "surface": "reviewer",
       "cards": [
-        "frame"
+        "writing-plan-1"
       ],
       "langs": [
         "en"
       ],
       "steps": [
         {
-          "do": "js",
-          "code": "var b = document.getElementById('ie-box'); b.value = \"Bus journeys rised quickly from 40,000 to 65,000.\";b.dispatchEvent(new Event('input', {bubbles: true}));"
+          "do": "llm_reply",
+          "match": "Introduction",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"visitors\"}, {\"met\": true, \"quote\": \"three museums\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"The topic is there in three words.\", \"fix\": \"Add the years. A report always says when.\", \"better\": \"visitors, three museums, **2010 to 2024**\"}"
         },
-        {
-          "do": "click",
-          "selector": "#ie-done"
-        },
-        {
-          "do": "wait",
-          "ms": 1500
-        },
-        {
-          "do": "js",
-          "code": "document.querySelectorAll('.ie-check')[2].click();"
-        },
-        {
-          "do": "wait",
-          "ms": 800
-        },
-        {
-          "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        }
-      ],
-      "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
-    },
-    {
-      "id": "10-fix-back",
-      "surface": "reviewer",
-      "cards": [
-        "fix"
-      ],
-      "langs": [
-        "en"
-      ],
-      "steps": [
-        {
-          "do": "js",
-          "code": "var b = document.getElementById('ie-box'); b.value = \"The number of bus journeys increased from 40,000 to 65,000.\";b.dispatchEvent(new Event('input', {bubbles: true}));"
-        },
-        {
-          "do": "click",
-          "selector": "#ie-done"
-        },
-        {
-          "do": "wait",
-          "ms": 1500
-        },
-        {
-          "do": "js",
-          "code": "document.querySelectorAll('.ie-check')[2].click();"
-        },
-        {
-          "do": "wait",
-          "ms": 800
-        },
-        {
-          "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        }
-      ],
-      "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
-    },
-    {
-      "id": "11-plan-back",
-      "surface": "reviewer",
-      "cards": [
-        "plan"
-      ],
-      "langs": [
-        "en"
-      ],
-      "steps": [
         {
           "do": "wait_for",
-          "js": "document.querySelectorAll('.ie-tile').length === 4"
-        },
-        {
-          "do": "js",
-          "code": "Array.from(document.querySelectorAll(\".ie-tile\")).filter(function (b) { return b.textContent.indexOf(\"Paraphrase\") >= 0; })[0].click()"
-        },
-        {
-          "do": "wait",
-          "ms": 150
-        },
-        {
-          "do": "js",
-          "code": "Array.from(document.querySelectorAll(\".ie-tile\")).filter(function (b) { return b.textContent.indexOf(\"quiet place\") >= 0; })[0].click()"
-        },
-        {
-          "do": "wait",
-          "ms": 150
-        },
-        {
-          "do": "js",
-          "code": "Array.from(document.querySelectorAll(\".ie-tile\")).filter(function (b) { return b.textContent.indexOf(\"Online information\") >= 0; })[0].click()"
-        },
-        {
-          "do": "wait",
-          "ms": 150
-        },
-        {
-          "do": "js",
-          "code": "Array.from(document.querySelectorAll(\".ie-tile\")).filter(function (b) { return b.textContent.indexOf(\"Restate\") >= 0; })[0].click()"
-        },
-        {
-          "do": "wait",
-          "ms": 3500
-        },
-        {
-          "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        }
-      ],
-      "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
-    },
-    {
-      "id": "12-draft-front",
-      "surface": "reviewer",
-      "cards": [
-        "draft"
-      ],
-      "langs": [
-        "en"
-      ],
-      "steps": [
-        {
-          "do": "wait",
-          "ms": 800
-        },
-        {
-          "do": "js",
-          "code": "var b = document.getElementById('ie-box'); b.value = \"Many people argue that museums should charge nothing, so that everyone can enjoy them. I largely agree, although some costs must be covered in other ways.\";b.dispatchEvent(new Event('input', {bubbles: true}));"
+          "js": "!!document.querySelector('.lc-said')"
         },
         {
           "do": "wait",
@@ -1150,48 +1091,560 @@
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
         },
         {
           "do": "wait",
-          "ms": 300
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"visitors, three museums in one city\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
+        "selector": ".lc",
+        "pad": 10
       },
       "enable": [
-        "memory_stage"
-      ],
-      "config": {
-        "memory_stage": {
-          "note_types": {
-            "IELTS Writing": {
-              "enabled": true,
-              "templates": {
-                "Fix": {
-                  "unlocks_after": "Frame"
-                },
-                "Draft": {
-                  "unlocks_after": "Plan",
-                  "front_swaps": [
-                    {
-                      "from": "Prompt",
-                      "to": "Twin",
-                      "with": []
-                    }
-                  ],
-                  "swap_share": 1.0
-                }
-              }
-            }
-          }
-        }
-      }
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
-      "id": "13-writing-exam-front",
+      "id": "10-frame-1",
+      "surface": "reviewer",
+      "cards": [
+        "writing-frame-1"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Overview",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"Overall\"}, {\"met\": true, \"quote\": \"history museum lost visitors\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You saw the most important change.\", \"fix\": \"Keep the figures for the details: “190,000” does not belong in an overview.\", \"better\": \"Overall, the science museum **became the most popular**, while the history museum lost visitors.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Overall, the science museum grew to 190,000, while the history museum lost visitors.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 270
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "11-fix-1",
+      "surface": "reviewer",
+      "cards": [
+        "writing-fix-1"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Correct the mistakes",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"grew\"}, {\"met\": false, \"quote\": \"\"}, {\"met\": true, \"quote\": \"fell\"}], \"good\": \"Both verbs are right now.\", \"fix\": \"“And” only adds. Use a word that shows the contrast.\", \"better\": \"Overall, the science museum grew, **whereas** the history museum fell.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Overall, the science museum grew and the history museum fell.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 330
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "12-draft-1",
+      "surface": "reviewer",
+      "cards": [
+        "writing-draft-1"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Introduction",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"compares\"}, {\"met\": true, \"quote\": \"how many people went\"}, {\"met\": true, \"quote\": \"between 2010 and 2024\"}], \"good\": \"One sentence, and it says everything.\", \"fix\": \"“Went” is right; “visited” is more exact.\", \"better\": \"The graph compares how many people **visited** three museums between 2010 and 2024.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"The graph compares how many people went to three museums between 2010 and 2024.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Overall, the science museum became the most popular, while the history museum\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-stage",
+        "pad": 0,
+        "height": 402
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "13-plan-2",
+      "surface": "reviewer",
+      "cards": [
+        "writing-plan-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Introduction",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"cities without cars\"}, {\"met\": true, \"quote\": \"two sides\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You start from the topic, not from a remark about life today.\", \"fix\": \"Decide your answer now. The rest of the essay has to prove it.\", \"better\": \"cities without cars, two sides, **my view: more gains than losses**\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"cities without cars, two sides\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 244
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "14-frame-2",
+      "surface": "reviewer",
+      "cards": [
+        "writing-frame-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Although this makes shopping harder for\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 278
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "15-fix-2",
+      "surface": "reviewer",
+      "cards": [
+        "writing-fix-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-stage",
+        "pad": 0,
+        "height": 226
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "16-draft-2",
+      "surface": "reviewer",
+      "cards": [
+        "writing-draft-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Introduction",
+          "text": "{\"checks\": [{\"met\": false, \"quote\": \"\"}, {\"met\": false, \"quote\": \"\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You stay on the topic from the first line.\", \"fix\": \"The first sentence copies the task, and the second gives no answer.\", \"better\": \"**A growing number of** cities **no longer allow** private cars into their centres. **I believe the gains are greater.**\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Nowadays more and more cities are closing their centres to private cars. This essay will discuss the advantages and disadvantages.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; } .lc-kept { max-height: none !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 336
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "17-writing-exam-front",
       "surface": "reviewer",
       "cards": [
         "wexam"
@@ -1223,7 +1676,7 @@
       }
     },
     {
-      "id": "14-ask-1",
+      "id": "18-ask-1",
       "surface": "reviewer",
       "cards": [
         "speaking-ask-1"
@@ -1293,7 +1746,7 @@
       ]
     },
     {
-      "id": "15-shadow-1",
+      "id": "19-shadow-1",
       "surface": "reviewer",
       "cards": [
         "speaking-shadow-1"
@@ -1371,7 +1824,7 @@
       ]
     },
     {
-      "id": "16-talk-1",
+      "id": "20-talk-1",
       "surface": "reviewer",
       "cards": [
         "speaking-talk-1"
@@ -1429,7 +1882,7 @@
       ]
     },
     {
-      "id": "17-ask-2",
+      "id": "21-ask-2",
       "surface": "reviewer",
       "cards": [
         "speaking-ask-2"
@@ -1487,7 +1940,7 @@
       ]
     },
     {
-      "id": "18-shadow-2",
+      "id": "22-shadow-2",
       "surface": "reviewer",
       "cards": [
         "speaking-shadow-2"
@@ -1537,7 +1990,7 @@
       ]
     },
     {
-      "id": "19-talk-2",
+      "id": "23-talk-2",
       "surface": "reviewer",
       "cards": [
         "speaking-talk-2"
@@ -1599,7 +2052,7 @@
       ]
     },
     {
-      "id": "20-ask-3",
+      "id": "24-ask-3",
       "surface": "reviewer",
       "cards": [
         "speaking-ask-3"
@@ -1670,7 +2123,7 @@
       ]
     },
     {
-      "id": "21-shadow-3",
+      "id": "25-shadow-3",
       "surface": "reviewer",
       "cards": [
         "speaking-shadow-3"
@@ -1732,7 +2185,7 @@
       ]
     },
     {
-      "id": "22-talk-3",
+      "id": "26-talk-3",
       "surface": "reviewer",
       "cards": [
         "speaking-talk-3"
@@ -1816,7 +2269,7 @@
       ]
     },
     {
-      "id": "23-speaking-exam-back",
+      "id": "27-speaking-exam-back",
       "surface": "reviewer",
       "cards": [
         "sexam"

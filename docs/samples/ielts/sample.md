@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "changes": [
+    {
+      "version": "1.6.0",
+      "en": [
+        "IELTS Writing 2.0.0: a note is one question, a Task 1 figure or a Task 2 essay, worked on in four steps: Plan, Frame, Fix and Draft, part by part with the question in view. The Exam stays whole.",
+        "Teacher's Note reads what you write there too: what it does, one thing to fix, a better version. Without a text model you tick your answers yourself.",
+        "A Writing Exam now waits for the Plan cards of its section. Your old Writing cards stay as they are, and never hold an Exam back."
+      ],
+      "vi": [
+        "IELTS Writing 2.0.0: một note là một đề, biểu đồ Task 1 hoặc bài luận Task 2, học qua bốn bước: Plan, Frame, Fix và Draft, từng phần một với đề bài luôn trên màn hình. Thẻ Exam giữ nguyên cả bài.",
+        "Teacher's Note cũng đọc những gì bạn viết ở đó: phần đó làm được gì, một điều cần sửa, cách viết hay hơn. Chưa có model văn bản thì bạn tự đánh dấu câu trả lời.",
+        "Thẻ Exam của Writing giờ chờ các thẻ Plan trong mục của nó. Các thẻ Writing cũ của bạn giữ nguyên, và không bao giờ giữ thẻ Exam lại."
+      ]
+    },
     {
       "version": "1.5.0",
       "en": [
@@ -65,11 +78,11 @@
       "version": "1.1.0",
       "en": [
         "IELTS Writing 1.1.0 and IELTS Speaking 1.1.0: the Exam card's back can estimate your band with AI, criterion by criterion, with up to three things to fix. It never grades the card.",
-        "For Speaking, turn on Voice Answer: the microphone opens for each answer of the test. Switch the estimate off per note type under Note type features: Band Estimate."
+        "For Speaking, turn on Voice Answer: the microphone opens for each answer of the test. Switch the estimate off per note type in Band Estimate, on this sample's page."
       ],
       "vi": [
         "IELTS Writing 1.1.0 và IELTS Speaking 1.1.0: mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI, từng tiêu chí một, kèm tối đa ba điểm cần sửa. Nó không bao giờ chấm thẻ.",
-        "Với Speaking, hãy bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi. Tắt ước lượng theo từng note type ở Tính năng của note type: Band Estimate."
+        "Với Speaking, hãy bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi. Tắt ước lượng theo từng note type trong Band Estimate, ở trang của mẫu này."
       ]
     },
     {
@@ -144,8 +157,8 @@
         "vi": "Viết"
       },
       "help": {
-        "en": "What it is\n• Sentence frames and model answers for Task 1 and Task 2, and whole tasks.\nWhat it's for\n• Frame and Fix train sentences, Plan and Draft a whole answer; its Exam cards open once most Frame and Plan cards on what they test are secure.\nExample\n• Write “Sales rose sharply between 2010 and 2020” on a frame, then a Task 1 report on the clock.",
-        "vi": "Là gì\n• Các khung câu và bài mẫu cho Task 1 và Task 2, và cả các đề.\nĐể làm gì\n• Frame và Fix luyện câu, Plan và Draft luyện cả bài; các thẻ Exam mở khi phần lớn thẻ Frame và Plan về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Viết “Sales rose sharply between 2010 and 2020” theo một khung câu, rồi viết một bài Task 1 có tính giờ."
+        "en": "What it is\n• Whole questions, a Task 1 figure or a Task 2 essay, worked on part by part, and whole tasks on the clock.\nWhat it's for\n• Plan trains deciding what each part says, Frame its key sentences, Fix finding mistakes, Draft the whole text; its Exam cards open once most Plan cards on what they test are secure.\nExample\n• Plan the four paragraphs of an essay on cars in cities, see one thing to fix in each, and a few weeks later write it whole.",
+        "vi": "Là gì\n• Trọn các đề, biểu đồ Task 1 hoặc bài luận Task 2, học từng phần một, và cả các đề có tính giờ.\nĐể làm gì\n• Plan luyện quyết định mỗi phần nói gì, Frame luyện các câu chính, Fix luyện tìm lỗi, Draft luyện viết cả bài; các thẻ Exam mở khi phần lớn thẻ Plan về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Lập dàn ý bốn đoạn cho bài luận về xe hơi trong thành phố, xem mỗi đoạn cần sửa điều gì, rồi vài tuần sau viết cả bài."
       }
     },
     "ielts-speaking": {
@@ -202,6 +215,14 @@
         "ielts-writing": {
           "role": "learn",
           "card_roles": {
+            "Frame 1": "none",
+            "Fix 1": "none",
+            "Draft 1": "none",
+            "Frame 2": "none",
+            "Fix 2": "none",
+            "Draft 2": "none",
+            "Plan": "none",
+            "Frame": "none",
             "Fix": "none",
             "Draft": "none",
             "Exam": "mock"

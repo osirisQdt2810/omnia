@@ -14,6 +14,8 @@
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
+       starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
@@ -114,9 +116,10 @@ window.LessonCard = (function () {
     window.__lessonKeysBound = true;
     document.addEventListener("keydown", function (ev) {
       var on = window.__lessonKeys;
-      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var joined = ev.ctrlKey || ev.metaKey;
+      if (!on || !on.root.isConnected || ev.altKey || joined && ev.key !== "Enter") return;
       var over = on.over();
-      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target, joined, ev.shiftKey)) return;
       ev.preventDefault();
       /* What is read over the card takes its key alone: Esc closes it, and never the microphone. */
       if (over && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
@@ -137,7 +140,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
@@ -324,21 +327,21 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
-      marks[i] = {right: right(idea, given, option), text: given, option: option,
+      marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !given && (!expired || !!nobody);
-      if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, given, aloud));
-      if (omnia && idea.free && given) marks[i].pending = true;   /* until Omnia says who ticks it */
+      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
+      if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       store(state);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
-      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+      tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
         elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
@@ -355,6 +358,11 @@ window.LessonCard = (function () {
         else paint();
       });
       go();
+    }
+    /* What the box holds; "" while it is as it was given (a sentence to correct). */
+    function written() {
+      var text = field ? C.clean(field.value) : "";
+      return text === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -392,32 +400,33 @@ window.LessonCard = (function () {
         lesson.over();
         return;
       }
-      if (intro && !(field && C.clean(field.value))) player.skip();
+      if (intro && !written()) player.skip();
       else if (opening) {
         moved = true;
         run(index);
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (ideas[index].free || ideas[index].words) {
-        var said = field ? C.clean(field.value) : "";
+      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+        var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
-      } else if (field && !C.clean(field.value) && skip !== index) {
+      } else if (field && !written() && skip !== index) {
         skip = index;
-        check.textContent = "Skip";
+        check.textContent = given ? "Skip: nothing changed" : "Skip";
         field.placeholder = "No answer yet";
         focus();
-      } else if (field) answer(field.value, null, false);
+      } else if (field) answer(written(), null, false);
     }
-    lesson.key = function (key, target) {
+    lesson.key = function (key, target, joined, shifted) {
       var tag = target && target.tagName || "";
+      if (joined && !o.written) return false;
       if (lesson.over) {
         if (key === "Escape") lesson.over();
         return key === "Escape" || (key === "Enter" || key === " ") && tag !== "BUTTON";
       }
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
         if (key === "Escape") target.blur();
-        else if (key === "Enter" && target === field) press();
+        else if (key === "Enter" && target === field && (joined || !o.paragraphs && !(shifted && o.written))) press();
         else return false;
         return true;
       }
@@ -425,6 +434,7 @@ window.LessonCard = (function () {
         hide();
         return true;
       }
+      if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
@@ -485,7 +495,7 @@ window.LessonCard = (function () {
           if (!root.isConnected) return;
           if (n > 1) tick(n - 1);
           else if (done(index)) next();
-          else answer(field ? field.value : "", null, true, true);
+          else answer(written(), null, true, true);
         }, 1000);
       })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
     }
@@ -497,6 +507,7 @@ window.LessonCard = (function () {
       if (held) tell("focus", {held: false});
       held = false;
       field = check = status = line = null;
+      given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
         b.classList.toggle("lc-ok", !!m && m.right);
@@ -594,6 +605,7 @@ window.LessonCard = (function () {
     /* An answer the drawing put together itself (an order), as it is written. */
     lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
+    lesson.written = !!o.written;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
@@ -700,12 +712,15 @@ window.LessonCard = (function () {
         held = false;
       });
     };
-    /* The answer box with Check beside it; long: a box for a whole sentence. */
-    lesson.box = function (parent, hint, long) {
+    /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
+       opens with, which are no answer until something in them is changed. */
+    lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
+      if (start) field.value = start;
+      given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
       field.setAttribute("aria-label", "Your answer");
@@ -715,11 +730,11 @@ window.LessonCard = (function () {
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
       field.addEventListener("input", function () {
+        check.textContent = "Check";
+        skip = -1;
         if (typed) return;
         typed = true;
         hearing = speaking = checking = false;
-        check.textContent = "Check";
-        skip = -1;
         sound();
         tell("typing");
       });
@@ -888,7 +903,7 @@ window.LessonCard = (function () {
       } else if (d.type === "tick") {
         seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
       } else if (d.type === "expire") {
-        if (here && !marks[index]) answer(field ? field.value : "", null, true, !d.listened);
+        if (here && !marks[index]) answer(written(), null, true, !d.listened);
       } else if (d.type === "next") {
         if (here) goOn();
       } else if (d.type === "pause") {

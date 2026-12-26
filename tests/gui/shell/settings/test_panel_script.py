@@ -2265,6 +2265,24 @@ function names() {
 
         assert sent["entries"]["Speaking"]["cards"] == {"entries": {}, "removed": []}
 
+    def test_a_card_put_back_the_way_it_was_is_saved_so(
+        self, run_in_page, cards_payload
+    ):
+        """The first change is stored by then, and the form was not drawn again."""
+        on, off, untouched = self._run(
+            run_in_page,
+            cards_payload,
+            "const box = cards().querySelector('.omnia-ctl--switch').querySelector('input');"
+            "box.checked = true; fire(box, 'change'); out.push(saved());"
+            "box.checked = false; fire(box, 'change'); out.push(saved());"
+            "touch(); out.push(saved());",
+        )
+
+        def talk(sent):
+            return sent["entries"]["Speaking"]["cards"]["entries"]["Talk 2"]["enabled"]
+
+        assert (talk(on), talk(off), talk(untouched)) == (True, False, False)
+
     def test_a_card_can_go_back_to_the_note_types(self, run_in_page, cards_payload):
         (sent,) = self._run(
             run_in_page,
