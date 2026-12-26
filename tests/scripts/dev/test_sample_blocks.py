@@ -15,7 +15,7 @@ _SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff'\n    width
 def samples(tmp_path: Path) -> Path:
     """A folder of two samples carrying blocks, and the shared sources."""
     shared = tmp_path / "shared" / "lesson"
-    for folder in ("scenes", "places", "playing", "free", "study", "speaking"):
+    for folder in ("scenes", "places", "playing", "desk", "free", "study", "speaking"):
         (shared / folder).mkdir(parents=True)
     for source in SampleBlocks.SOURCES.values():
         (tmp_path / "shared" / source).write_text(f"new {source}\n", encoding="utf-8")
