@@ -64,11 +64,10 @@ They are on **Features → Conversation View**, each with an ⓘ:
 
 ![Features, Conversation View: Interview Speaking listed, with its fields](images/01-features.png)
 
-### Add it to a note type of your own
+### Add it to another sample's note type
 
 1. **Type the note type in Add a note type…** under the list on **Features**, and pick it. Only
-   the note types of installed samples are offered there; a sample's own pane offers every note
-   type.
+   the note types of installed samples are offered.
 2. **Pick its fields** on the right. The button follows from the next card.
 
 ## Watch out

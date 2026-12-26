@@ -48,7 +48,7 @@ _SAMPLE = {
                     "control": "switch",
                     "help": "",
                     "value": False,
-                    "section": "For every note type",
+                    "section": "What opens",
                 }
             ],
         }
@@ -362,19 +362,20 @@ class TestWhatAnUpdateBrings:
 
 
 class TestItsFeatures:
-    def test_the_shipped_samples_features_draw_their_note_types(
+    def test_the_shipped_samples_features_are_about_its_note_type_alone(
         self, run_in_page, tmp_path
     ):
-        (listed,) = _run(
+        (drawn,) = _run(
             run_in_page,
             "fire(navVocab, 'click');"
-            "out.push(Array.prototype.map.call(body.querySelectorAll('.omnia-map-name'),"
-            " (n) => n.textContent));",
+            "out.push(['.omnia-map', '.omnia-map-form', '.omnia-map-name', '.omnia-map-add',"
+            " '.omnia-map-remove'].map((s) => body.querySelectorAll(s).length));",
             sample=_shipped(tmp_path),
         )
 
-        # Conversation View's form, then Step-through's: each lists the sample's note type.
-        assert listed == ["Interview Speaking", "Interview Speaking"]
+        # Conversation View's form, then Step-through's: each draws the sample's own entry, with
+        # no list of note types, nothing to add and nothing to remove.
+        assert drawn == [2, 2, 0, 0, 0]
 
     def test_a_change_is_saved_with_its_feature(self, run_in_page):
         (saved,) = _run(
@@ -462,7 +463,7 @@ _TWO = {
                     "control": "switch",
                     "help": "",
                     "value": False,
-                    "section": "For every note type",
+                    "section": "What opens",
                 }
             ],
         },

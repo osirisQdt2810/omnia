@@ -64,10 +64,10 @@ Chúng nằm ở **Tính năng → Conversation View**, mỗi cài đặt có m�
 
 ![Tính năng, Conversation View: Interview Speaking trong danh sách, cùng các field của nó](images/01-features.vi.png)
 
-### Thêm nó cho note type của riêng bạn
+### Thêm nó cho note type của một mẫu khác
 
 1. **Gõ note type vào Thêm note type…** dưới danh sách trong **Tính năng**, rồi chọn nó. Ở đó chỉ
-   có note type của các mẫu đã cài; khung riêng của một mẫu thì có mọi note type.
+   có note type của các mẫu đã cài.
 2. **Chọn các field của nó** ở bên phải. Nút có tác dụng từ thẻ tiếp theo.
 
 ## Lưu ý

@@ -146,7 +146,8 @@
    * whose form was opened (every other stored one is left as stored) and the ones taken off the
    * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
-   *     fields}], the stored ones first.
+   *     fields}], the stored ones first; `fixed`: the one note type it is about, so its entry is
+   *     drawn alone, with no list, nothing to add and nothing to remove.
    * @return {{node: !Element, read: function(): *}}
    */
   function noteTypeMapControl(field) {
@@ -162,7 +163,7 @@
     ));
     const detail = el("div", "omnia-map-detail");
     // The note types on the list, in order; the stored ones taken off it; each opened entry.
-    let listed = all.filter(function (entry) { return entry.stored; });
+    let listed = all.filter(function (entry) { return field.fixed || entry.stored; });
     const removed = {};
     const opened = {};
     let selected = listed.length ? listed[0].name : null;
@@ -184,7 +185,9 @@
       drop.type = "button";
       drop.addEventListener("click", function () { removeEntry(entry.name); });
       head.appendChild(drop);
-      pane.appendChild(head);
+      if (!field.fixed) {
+        pane.appendChild(head);
+      }
       if (!entry.inCollection) {
         pane.appendChild(el("div", "omnia-map-entry-note", t(
           "Not in this collection: kept as it is.",
@@ -277,7 +280,11 @@
     side.appendChild(list);
     side.appendChild(empty);
     side.appendChild(adder.node);
-    root.appendChild(side);
+    if (field.fixed) {
+      root.setAttribute("data-fixed", "true");
+    } else {
+      root.appendChild(side);
+    }
     root.appendChild(detail);
     // Every listed entry's form is built now, not when first shown: what the map reads must
     // not change because an entry was looked at, or looking would save it (05-apply).
