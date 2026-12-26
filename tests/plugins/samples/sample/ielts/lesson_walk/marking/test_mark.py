@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import IdeaMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import IdeaMark
 
 
 class TestThePayload:

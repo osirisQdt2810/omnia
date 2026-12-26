@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import IdeaMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import IdeaMark
 
 
 class LessonPage:

@@ -8,9 +8,9 @@
 Pure: no ``aqt``/``anki`` import.
 """
 
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.idea import Idea
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.lowest import LessonMark
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.mark import IdeaMark
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.showing import LessonWalk
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.idea import Idea
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.lowest import LessonMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.mark import IdeaMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.showing import LessonWalk
 
 __all__ = ["Idea", "IdeaMark", "LessonMark", "LessonWalk"]

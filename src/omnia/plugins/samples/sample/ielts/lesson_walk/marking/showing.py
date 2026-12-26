@@ -10,8 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Optional
 
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.idea import Idea
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.mark import IdeaMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.idea import Idea
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.mark import IdeaMark
 
 
 class LessonWalk:

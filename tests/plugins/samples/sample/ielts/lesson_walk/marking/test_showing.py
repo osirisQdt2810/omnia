@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import (
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import (
     Idea,
     IdeaMark,
     LessonWalk,

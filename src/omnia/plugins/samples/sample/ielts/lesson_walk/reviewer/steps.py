@@ -18,7 +18,7 @@ from omnia.core.reviewer.ease_pipeline import AnswerMarks
 from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps, SpokenStep
 from omnia.core.reviewer.voice_input import Expectation
 from omnia.core.system import anki_compat
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import (
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import (
     Idea,
     IdeaMark,
     LessonWalk,

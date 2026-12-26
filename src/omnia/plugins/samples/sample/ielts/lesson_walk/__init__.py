@@ -16,7 +16,7 @@ This module is the feature and nothing else.
 
 Modules and packages:
 
-- ``ideas``: The ideas, what each came to, one showing's walk and the lowest grade (pure).
+- ``marking``: The ideas, what each came to, one showing's walk and the lowest grade (pure).
 - ``reviewer``: The reviewer glue: the steps, the page's messages, the grade.
 - ``config``: The settings: on or off per note type.
 """

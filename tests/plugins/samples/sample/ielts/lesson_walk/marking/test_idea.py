@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import Idea
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.idea import (
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import Idea
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.idea import (
     MAX_FORMS,
     MAX_IDEAS,
     MAX_TEXT,

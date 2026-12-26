@@ -973,6 +973,8 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
   chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
+- **Thẻ hỏi theo từng bước** (thẻ bài học, [Idea by Idea](../idea-by-idea/README.vi.md)) được trả lời từng
+  bước, mỗi bước được nghe, nói lại và đi tiếp theo chính các cài đặt này. Ở đó Auto Flip không bị giữ lại.
 - **Thẻ gõ** được đo hai lần: bởi Answer Grading (ô gõ) và bởi Voice Answer (cụm từ khóa). Chỉ bộ
   chấm đứng thấp hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
 - **Overdue Guard** giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) trên thẻ quá hạn khi **Câu trả lời nói giữ điểm** được tick trong

@@ -13,8 +13,8 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.core.reviewer.ease_pipeline import EASE_MIN, EASE_NAMES, MeasuredEase
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.mark import IdeaMark
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas.showing import LessonWalk
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.mark import IdeaMark
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking.showing import LessonWalk
 
 
 class LessonMark:

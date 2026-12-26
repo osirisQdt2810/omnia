@@ -1,6 +1,6 @@
 """Idea by Idea's grade on the ease pipeline: :class:`LessonGrader`.
 
-Once the card is over, its grade is its lowest idea's (:class:`~..ideas.LessonMark`), a measured
+Once the card is over, its grade is its lowest idea's (:class:`~..marking.LessonMark`), a measured
 grade like the one that idea got: the learner's press stands only where nothing was graded. Its
 describer follows the walk for Grading Status: ``Lesson: Name Good · Day Again → Again``.
 """
@@ -16,7 +16,7 @@ from omnia.core.reviewer.ease_pipeline import (
     GradeSource,
     MeasuredEase,
 )
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import (
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import (
     LessonMark,
     LessonWalk,
 )

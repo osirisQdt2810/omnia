@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
-from omnia.plugins.samples.sample.ielts.lesson_walk.ideas import (
+from omnia.plugins.samples.sample.ielts.lesson_walk.marking import (
     Idea,
     IdeaMark,
     LessonMark,
