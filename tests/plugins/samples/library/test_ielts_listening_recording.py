@@ -224,8 +224,11 @@ class TestDictationHearsTheConversationToo:
         assert second == ["w3.mp3", "w4.mp3", "w5.mp3", "w6.mp3", 1, "e1.mp3"]
         assert task.startswith("Listen to the recording. After each part")
 
-    def test_of_one_recording_the_narrators_fill_in_task_is_left_out(self):
-        fields = {**_ONE, "Echo audio": clips("write.mp3", "e0.mp3", "e1.mp3")}
+    @pytest.mark.parametrize(
+        "echo", [("write.mp3",), ("write.mp3", "e0.mp3", "e1.mp3")], ids=len
+    )
+    def test_of_one_recording_the_narrators_fill_in_task_is_left_out(self, echo):
+        fields = {**_ONE, "Echo audio": clips(*echo)}
         (order,) = run_page(
             LESSON_PAGE,
             _ORDER,

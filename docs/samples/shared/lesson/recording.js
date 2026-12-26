@@ -20,7 +20,8 @@
        line of idea 1 (an end may follow: 1.2@00:21-00:25), 1s@00:15-00:17.2 for its say sentence;
      what older notes hold: one clip per line but for the narrator and the ~ lines, one per idea,
        or a recording whose Cues time only the ideas, 1@00:12.4-00:21.
-   Echo audio holds Dictation's own task read out (or not), then one clip per say sentence. */
+   Echo audio holds Dictation's own task read out (or not), then one clip per say sentence; the
+   task alone where Cues times the sentences. */
 window.LessonRecording = (function () {
   var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, R = {};
   var KEYS = ["narrator", "answer", "also", "wrong", "trap", "say", "vi"];
@@ -179,6 +180,7 @@ window.LessonRecording = (function () {
     var cut = ideas.map(function (idea) { return times[idea.at + 1 + "s"]; });
     var clips = A.clips("echo"), more = clips.length - ideas.length, task = more === 1 ? clips[0] : null;
     if (file.length === 1 && cut.every(Boolean)) {
+      if (clips.length === 1) task = clips[0];
       return {task: task, problem: "", clips: cut.map(function (time) {
         return stretch(file[0].file, time[0], time[1]);
       })};

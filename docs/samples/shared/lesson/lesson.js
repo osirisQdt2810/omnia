@@ -557,7 +557,10 @@ window.LessonCard = (function () {
         line.disc.title = on && intro ? "Skip to the recording" : "";
         line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
           paused ? "Go on" : "Pause");
-        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        if (!on) {
+          lesson.progress(0, full ? "The whole recording" :
+            state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        }
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);

@@ -11,8 +11,9 @@
    own sound and is never dressed. */
 window.LessonSound = (function () {
   var S = {}, RATE = 24000, KEPT = 80;
-  /* Each room: how long it rings on (s), how much of it is heard, its brightness (Hz). */
-  var ROOMS = {room: [0.28, 0.16, 5200], tour: [0.5, 0.17, 4200], lecture: [0.95, 0.2, 3600]};
+  /* Each room: how long it rings on (s), how loud beside the voice (1: as loud), its brightness
+     (Hz). Kept low: a word must stay as clear as it was. */
+  var ROOMS = {room: [0.28, 0.13, 5200], tour: [0.55, 0.19, 4200], lecture: [0.95, 0.24, 3600]};
 
   /* {kind, far}: far is the letter of the speaker on the line, "" for whoever speaks first. */
   S.scene = function (tags, words, part) {
@@ -117,13 +118,16 @@ window.LessonSound = (function () {
     if (gain) f.gain.value = gain;
     return f;
   }
-  /* The same noise each time, so a room never changes between two lines. */
+  /* Noise of energy 1 in shape: an echo as loud as the voice. The same each time, so a room never
+     changes between two lines. */
   function noise(c, long, shape) {
     var n = Math.round(long * RATE), buffer = c.createBuffer(1, n, RATE), data = buffer.getChannelData(0);
-    for (var i = 0, s = 7; i < n; i++) {
+    for (var i = 0, s = 7, sum = 0; i < n; i++) {
       s = s * 16807 % 2147483647;
       data[i] = (s / 1073741824 - 1) * shape(i / RATE);
+      sum += data[i] * data[i];
     }
+    for (i = 0; i < n; i++) data[i] /= Math.sqrt(sum);
     return buffer;
   }
   /* A phone line: the voice between 300 and 3400 Hz, a little pressed. */
@@ -137,6 +141,7 @@ window.LessonSound = (function () {
   /* A room: the voice as it was, and the room answering it. */
   function room(c, from, how) {
     var long = ROOMS[how][0], wet = c.createGain(), echo = c.createConvolver();
+    echo.normalize = false;   /* the browser's own scaling makes it all but silent */
     echo.buffer = noise(c, long, function (t) { return t < 0.012 ? 0 : Math.pow(10, -3 * t / long); });
     wet.gain.value = ROOMS[how][1];
     through(c, from, []);
