@@ -6,6 +6,13 @@
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
   and *True or False*; both have an *Exam* card laid out like the computer test.
+- **IELTS Speaking: a card is a whole lesson, across the desk from the examiner.** A note is a topic, or a
+  Part 2 card with its discussion. *Ask* has you answer in your own words, *Shadow* say a strong answer the
+  same way, *Talk* do it as in the test, Part 2 on its own clock. Each part of the test has its three cards,
+  and the (i) beside the title says how to study the one you are on. Your old cards stay as they are.
+- **Teacher's Note.** On those cards an AI model reads each answer: it ticks what the answer does, says one
+  thing to fix and gives your own words back, better. You can change every tick. Without a model you tick
+  them yourself. Each note type, and each card, can have a model of its own.
 - **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right

@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — IELTS Speaking 2.0.0: lessons of free answers, and Teacher's Note
+
+- **What:** a note is a whole lesson (a topic, or a Part 2 card with its Part 3) and makes Ask, Shadow and Talk for each part. Free answers are ticked against checks by a text model or by the learner; the ticks grade them, the lowest question grades the card. New sample feature `teacher_note`, with a model per note type and card (`card_map` settings control). New sample tool `speaking-audio`. The Exam card is unchanged.
+- **Why:** single questions with key phrases to tick off taught reciting; learners need a situation, a reaction to what they said, and the test's own order.
+- **Files:** `docs/samples/shared/lesson/{text.js,free/,study/,speaking/,places/}`, `docs/samples/ielts-speaking/`; `shared_features/lesson_walk/{marking/words.py,reviewer/{judge,answers,held}.py}`, `shared_features/teacher_note/`; `core/intelligence/providers/llm/judging.py`, `core/reviewer/ease_pipeline/marks.py` (`share`), `core/reviewer/side.py`; `gui/shell/settings/form/controls/note_type_map.py`.
+- **How to verify:** `pytest tests/plugins/samples tests/gui/shell/settings`; `python -m scripts.dev.sample_blocks --check`; then an Ask 1 card with Voice on, with and without a text model.
+- **Notes / rollback:** ADR-159. 13 fields and 9 templates are added, so the next sync is a full one; old templates stay in installed collections and make nothing for lesson notes. Voice Answer does not yet call `CardSteps.speaking()`/`checking()`.
+
 ## 2026-12-26 — Voice Answer: speak as soon as ✓ or ✗ shows
 
 - **What:** after a try on the back the microphone opens with the mark, while the result is told and the word read back; the learner's speech stops the reading. An Advanced sub-tab holds the switch and "How right and wrong are told" (a voice, or a short tone). "Say a word to move on" always waits for the card's own audio, and its box "while the audio plays" is gone.
