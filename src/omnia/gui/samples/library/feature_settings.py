@@ -74,6 +74,10 @@ MEMBERS = Text("Note types in this bundle", "Các note type trong gói này")
 MEMBER_KEY = "note_types:"
 
 
+#: What a card map reads back when no card's row was added, changed or taken out.
+_UNTOUCHED: dict[str, Any] = {"entries": {}, "removed": []}
+
+
 @dataclass(frozen=True)
 class BundleMember:
     """One member of a bundle as its feature form shows it (ADR-107).
@@ -310,6 +314,7 @@ class FeatureSettings:
             describe_shortcut=describe_shortcut,
             choices=choices,
             fresh=self.new_row,
+            models=models,
         )
         form = panel_payload(
             plugin_id=self.feature.id,
@@ -432,12 +437,16 @@ class FeatureSettings:
         shown = self._rows.get(name)
         if shown is None:
             return dict(row)
-        changed = {k: v for k, v in row.items() if k in shown and v != shown[k]}
+        changed = {
+            k: v
+            for k, v in row.items()
+            if k in shown and v != shown[k] and v != _UNTOUCHED
+        }
         return {**changed, ENABLED_KEY: row.get(ENABLED_KEY)} if changed else {}
 
     def _shown(self, entry: Mapping[str, Any]) -> dict[str, Any]:
-        """``entry``'s drawn keys."""
-        return {f.key: entry.get(f.key, f.default) for f in self.entry_fields}
+        """``entry``'s drawn keys, a model choice's other halves with them."""
+        return NoteTypeMap(self._map).values(entry)
 
     def _current_values(self) -> dict[str, Any]:
         """The feature-wide values; the stored ones over the defaults when they do not parse.
@@ -455,9 +464,7 @@ class FeatureSettings:
         values = {f.key: current.get(f.key, f.default) for f in self.form_fields}
         # A model choice's other halves are not fields, but are drawn and saved with it.
         for field in self.form_fields:
-            if field.kind == "model_source":
-                for half in filter(None, (field.provider_key, field.mode_key)):
-                    values[half] = current.get(half, "")
+            values.update({half: current.get(half, "") for half in field.halves})
         return values
 
 

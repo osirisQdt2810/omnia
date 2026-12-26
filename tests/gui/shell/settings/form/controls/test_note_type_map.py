@@ -8,6 +8,7 @@ does not know (CONVENTIONS, "Config schema"; ADR-010).
 from __future__ import annotations
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.gui.shell.settings.form import field_payload
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
 
@@ -24,10 +25,25 @@ _CHOICES = CollectionChoices(
         "Cloze": ("Text", "Back Extra"),
         "Interview": ("Prompt", "Back", "Say", "KeyPhrases"),
     },
+    templates_by_note_type={"Interview": ("Ask", "Mock")},
+)
+#: A model for the note type, and another for a card of it.
+_MODEL = ConfigField(
+    "model",
+    "Model",
+    "model_source",
+    default="",
+    model_kind="text",
+    provider_key="provider",
+    mode_key="mode",
+)
+_CARDS = ConfigField("cards", "Cards", "card_map", entry_fields=(_MODEL,))
+_MODELS = ConfigField(
+    "note_types", "Note types", "note_type_map", entry_fields=(_MODEL, _CARDS)
 )
 
 
-def _form(values, note_fields):
+def _form(values, note_fields, _name=""):
     """Stands in for the panel's entry form: what each row was given."""
     return [{"values": dict(values), "noteFields": list(note_fields)}]
 
@@ -203,3 +219,70 @@ class TestAPostedForm:
         )
 
         assert merged == {"x": 1}
+
+
+class TestAModelOfItsOwn:
+    """A model is three stored keys, one of them a field: the other two go with it."""
+
+    def test_the_row_carries_the_provider_and_the_mode(self):
+        payload = NoteTypeMap(_MODELS).payload(
+            {"Interview": {"model": "m", "provider": "p"}}, _CHOICES, _form
+        )
+
+        values = payload["noteTypes"][0]["fields"][0]["values"]
+        assert (values["model"], values["provider"], values["mode"]) == ("m", "p", "")
+
+    def test_a_choice_is_stored_whole_and_omnias_default_leaves_nothing(self):
+        choice = {"model": "m", "provider": "p", "mode": "gpu"}
+        table = NoteTypeMap(_MODELS)
+
+        merged = table.merged({}, {"entries": {"Interview": choice}})
+        assert merged == {"Interview": choice}
+        blank = dict.fromkeys(choice, "")
+        assert table.merged(merged, {"entries": {"Interview": blank}}) == {
+            "Interview": {}
+        }
+
+
+class TestTheCardsOfANoteType:
+    def _payload(self, stored) -> list[dict]:
+        payload = NoteTypeMap(_CARDS).cards_payload(
+            stored, _CHOICES, _form, "Interview"
+        )
+        return payload["noteTypes"]
+
+    def test_the_stored_cards_first_then_the_note_types_others(self):
+        rows = self._payload({"Gone": {"model": "m"}, "Mock": {"model": "n"}})
+
+        assert [(r["name"], r["stored"], r["inCollection"]) for r in rows] == [
+            ("Gone", True, False),
+            ("Mock", True, True),
+            ("Ask", False, True),
+        ]
+
+    def test_a_save_lands_inside_the_note_types_entry(self):
+        stored = {"Interview": {"cards": {"Mock": {"model": "n", "future": 1}}}}
+        edit = {
+            "cards": {
+                "entries": {"Ask": {"model": "m", "provider": "p", "mode": ""}},
+                "removed": [],
+            }
+        }
+
+        merged = NoteTypeMap(_MODELS).merged(stored, {"entries": {"Interview": edit}})
+
+        assert merged["Interview"]["cards"] == {
+            "Mock": {"model": "n", "future": 1},
+            "Ask": {"model": "m", "provider": "p"},
+        }
+
+    def test_the_panel_draws_a_model_picker_for_each_card(self):
+        payload = field_payload(
+            _MODELS, {"Interview": {"cards": {"Ask": {"model": "m"}}}}, choices=_CHOICES
+        )
+
+        cards = payload["noteTypes"][0]["fields"][1]
+        assert cards["control"] == "card_map"
+        assert [row["name"] for row in cards["noteTypes"]] == ["Ask", "Mock"]
+        (picker,) = cards["noteTypes"][0]["fields"]
+        assert (picker["control"], picker["value"]) == ("model_source", "m")

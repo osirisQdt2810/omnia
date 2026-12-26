@@ -46,6 +46,7 @@ CONTROLS = (
     "field_picker",
     "fields_picker",
     "note_type_map",
+    "card_map",
     "model_source",
     # Fields of the note type whose items count, each with its rules (Auto, Regex, Python),
     # checked and previewed on the note type's notes (``note_types/item_sources``).
@@ -104,6 +105,8 @@ def control_for(field: ConfigField) -> str:
         return "fields_picker"
     if kind == "note_type_map":
         return "note_type_map"
+    if kind == "card_map":
+        return "card_map"
     if kind == "model_source":
         return "model_source"
     if kind == "item_sources":

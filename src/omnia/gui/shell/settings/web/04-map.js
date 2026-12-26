@@ -147,17 +147,19 @@
    * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
    *     fields}], the stored ones first; `fixed`: the one note type it is about, so its entry is
-   *     drawn alone, with no list, nothing to add and nothing to remove.
+   *     drawn alone, with no list, nothing to add and nothing to remove; `words`: what it says
+   *     when it is not about note types (`none`, `add`, `gone`).
    * @return {{node: !Element, read: function(): *}}
    */
   function noteTypeMapControl(field) {
     const all = field.noteTypes || [];
+    const words = field.words || {};
     const root = el("div", "omnia-map");
     const side = el("div", "omnia-map-side");
     const list = el("div", "omnia-map-list");
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", field.label || "");
-    const empty = el("div", "omnia-map-empty", t(
+    const empty = el("div", "omnia-map-empty", words.none || t(
       "No note type has its own settings here yet.",
       "Chưa có note type nào có cài đặt riêng ở đây."
     ));
@@ -189,7 +191,7 @@
         pane.appendChild(head);
       }
       if (!entry.inCollection) {
-        pane.appendChild(el("div", "omnia-map-entry-note", t(
+        pane.appendChild(el("div", "omnia-map-entry-note", words.gone || t(
           "Not in this collection: kept as it is.",
           "Không có trong bộ sưu tập: được giữ nguyên."
         )));
@@ -247,7 +249,7 @@
         if (!entry.inCollection) {
           item.setAttribute("data-state", "missing");
           const flag = el("span", "omnia-map-flag", "⚠");  // i18n: keep (a symbol)
-          flag.title = t(
+          flag.title = words.gone || t(
             "Not in this collection: kept as it is.",
             "Không có trong bộ sưu tập: được giữ nguyên."
           );
@@ -275,7 +277,7 @@
       return all.filter(function (entry) {
         return entry.inCollection && listed.indexOf(entry) < 0;
       }).map(function (entry) { return entry.name; });
-    }, addEntry);
+    }, addEntry, words.add);
 
     side.appendChild(list);
     side.appendChild(empty);
@@ -301,6 +303,35 @@
           }
         });
         return {entries: entries, removed: Object.keys(removed)};
+      },
+    };
+  }
+
+  /**
+   * The same map inside a note type's entry, by its card templates. Only the cards whose own
+   * settings differ from what they opened with are read back, so an entry nobody touched in it
+   * stays untouched.
+   * @param {!Object} field The field payload: `noteTypes`, one row per card template.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function cardMapControl(field) {
+    const map = noteTypeMapControl(Object.assign({}, field, {words: {
+      none: t("Every card uses what is set above.", "Mọi thẻ dùng cài đặt ở trên."),
+      add: t("Add a card…", "Thêm thẻ…"),
+      gone: t("No such card in this note type: kept as it is.",
+        "Note type này không có thẻ đó: được giữ nguyên."),
+    }}));
+    const before = map.read().entries;
+    return {
+      node: map.node,
+      read: function () {
+        const now = map.read();
+        Object.keys(now.entries).forEach(function (name) {
+          if (JSON.stringify(now.entries[name]) === JSON.stringify(before[name])) {
+            delete now.entries[name];
+          }
+        });
+        return now;
       },
     };
   }

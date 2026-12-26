@@ -57,6 +57,7 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   this computer now, read from the form's values each time it is drawn,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
+  (``renders_as="card_map"``: the same by card template, inside such an entry)
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
 * ``Field(..., renders_as="item_sources", rules_folder="<folder>")`` on a ``list`` -> fields of
   the note type whose items count, each with its rules, its Python rules kept in that
@@ -293,17 +294,19 @@ def _read(reader: object) -> Mapping[str, str] | None:
 _SCALAR = "scalar"
 #: A complex kind the generic form draws: a ``{note type: entry}`` table.
 _NOTE_TYPE_MAP = "note_type_map"
-#: The complex kinds the generic form draws: that table, and a list of item sources.
-_DRAWN_COMPLEX = (_NOTE_TYPE_MAP, "item_sources")
+#: The same inside one of its entries: a ``{card template: entry}`` table.
+_CARD_MAP = "card_map"
+#: The complex kinds the generic form draws: those tables, and a list of item sources.
+_DRAWN_COMPLEX = (_NOTE_TYPE_MAP, _CARD_MAP, "item_sources")
 
 
 def _entry_fields(entry_model: object, rendered: str | None) -> tuple[ConfigField, ...]:
-    """The schema of one entry of a note-type map (``()`` for any other field).
+    """The schema of one entry of a note-type or card map (``()`` for any other field).
 
     Only a ``BaseModel`` subclass is read; anything else leaves the map without entries, which
     :class:`ConfigField` refuses — a map declared without its entry is our own source's mistake.
     """
-    if rendered != _NOTE_TYPE_MAP:
+    if rendered not in (_NOTE_TYPE_MAP, _CARD_MAP):
         return ()
     if isinstance(entry_model, type) and issubclass(entry_model, BaseModel):
         return tuple(schema_from_model(entry_model))

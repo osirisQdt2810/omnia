@@ -19,6 +19,9 @@ fields.
   that rebuilt the table from what it drew would delete every entry it did not draw, and every
   key inside an entry that this build does not know (CONVENTIONS, "Config schema"; ADR-010).
 
+An entry may hold a ``card_map``: the same table once more, by the note type's card templates
+(:meth:`NoteTypeMap.cards_payload`), read back and merged the same way.
+
 No Qt and no ``aqt``: what is offered and what is written are decisions about the learner's
 data, tested headless; the page only draws and reads back.
 """
@@ -34,12 +37,14 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config.fields import ConfigField
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
-#: Builds one entry's form: ``(entry values, the note type's fields) -> field payloads``. The
-#: settings panel supplies it, so an entry's rows are drawn exactly like the form's own.
-EntryForm = Callable[[Mapping[str, Any], Sequence[str]], list[dict[str, Any]]]
+#: Builds one entry's form: ``(entry values, the note type's fields, its name) -> field
+#: payloads``. The settings panel supplies it, so an entry's rows are drawn exactly like the
+#: form's own.
+EntryForm = Callable[[Mapping[str, Any], Sequence[str], str], list[dict[str, Any]]]
 
-#: The kind this module draws and merges.
+#: The kind this module draws and merges, and the one inside its entries.
 KIND = "note_type_map"
+CARDS = "card_map"
 
 
 class NoteTypeMap:
@@ -92,9 +97,44 @@ class NoteTypeMap:
                 "stored": is_stored,
                 "inCollection": name in known,
             }
-            row["fields"] = entry_form(self._values(entry), _fields_of(choices, name))
+            row["fields"] = entry_form(
+                self.values(entry), _fields_of(choices, name), name
+            )
             rows.append(row)
         return {"noteTypes": rows}
+
+    def cards_payload(
+        self,
+        stored: Any,
+        choices: Optional[CollectionChoices],
+        entry_form: EntryForm,
+        note_type: str,
+    ) -> dict[str, Any]:
+        """The rows of a ``card_map`` in ``note_type``'s entry: its stored cards first, then its
+        other card templates, each with the entry a new one starts with. As :meth:`payload`.
+        """
+        cards = choices.templates_of(note_type) if choices is not None else ()
+        fields = _fields_of(choices, note_type)
+        table = self.entries(stored)
+        listed = [
+            *((name, entry, True) for name, entry in table.items()),
+            *(
+                (name, self._fresh(fields), False)
+                for name in cards
+                if name not in table
+            ),
+        ]
+        return {
+            "noteTypes": [
+                {
+                    "name": name,
+                    "stored": is_stored,
+                    "inCollection": name in cards,
+                    "fields": entry_form(self.values(entry), fields, note_type),
+                }
+                for name, entry, is_stored in listed
+            ]
+        }
 
     @staticmethod
     def entries(stored: Any) -> dict[str, Mapping[str, Any]]:
@@ -107,12 +147,16 @@ class NoteTypeMap:
             if isinstance(entry, Mapping)
         }
 
-    def _values(self, entry: Mapping[str, Any]) -> dict[str, Any]:
-        """Every declared key of ``entry``; one it lacks shows the field's default."""
-        return {
+    def values(self, entry: Mapping[str, Any]) -> dict[str, Any]:
+        """Every declared key of ``entry``, a model choice's other halves with it; one it lacks
+        shows the field's default."""
+        values = {
             field.key: entry.get(field.key, field.default)
             for field in self._field.entry_fields
         }
+        for field in self._field.entry_fields:
+            values.update({half: entry.get(half, "") for half in field.halves})
+        return values
 
     def _fresh(self, note_fields: Sequence[str]) -> dict[str, Any]:
         """The entry a note type starts with when it is added to the map.
@@ -168,8 +212,17 @@ class NoteTypeMap:
     def _merge_values(self, entry: dict[str, Any], values: Mapping[str, Any]) -> None:
         """Write the posted ``values`` of the declared keys into ``entry`` (one setup)."""
         for field in self._field.entry_fields:
-            if field.key in values:
+            if field.kind == CARDS and field.key in values:
+                entry[field.key] = NoteTypeMap(field).merged(
+                    entry.get(field.key), values[field.key]
+                )
+            elif field.key in values:
                 _put(entry, field, values[field.key])
+            for half in field.halves:
+                if half in values and str(values[half] or "").strip():
+                    entry[half] = str(values[half])
+                elif half in values:
+                    entry.pop(half, None)
 
     @classmethod
     def merge_posted(

@@ -45,6 +45,7 @@ def field_payload(
     provider: Any = "",
     models: Optional[ModelChoices] = None,
     mode: Any = "",
+    note_type: str = "",
 ) -> dict[str, Any]:
     """One field, as the page needs it.
 
@@ -68,7 +69,8 @@ def field_payload(
     or ``chosen`` plus ``options`` (several, in order). A field the note type no longer has is
     kept and marked. A note-type map carries its rows (:class:`NoteTypeMap`), each entry's form
     built here with that note type's fields; ``fresh`` is the entry a note type added to it
-    starts with (``NoteTypeMap.payload``).
+    starts with (``NoteTypeMap.payload``). A card map inside such an entry carries the rows of
+    ``note_type``'s cards.
 
     A model field carries the other half of its choice: ``provider`` (the stored value under its
     ``provider_key``, which it names as ``providerKey`` so the page saves both), plus
@@ -190,12 +192,14 @@ def field_payload(
         payload["labels"] = sources.labels()
     if control == "item_sources":
         payload["options"] = list(note_fields)
-    if control == "note_type_map":
+    if control in ("note_type_map", "card_map"):
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None
 
         def entry_form(
-            values: Mapping[str, Any], fields_of_note_type: Sequence[str]
+            values: Mapping[str, Any],
+            fields_of_note_type: Sequence[str],
+            name: str,
         ) -> list[dict[str, Any]]:
             return field_payloads(
                 list(field.entry_fields),
@@ -204,10 +208,14 @@ def field_payload(
                 choices,
                 fields_of_note_type,
                 models,
+                name,
             )
 
+        rows = NoteTypeMap(field)
         payload.update(
-            NoteTypeMap(field).payload(current, choices, entry_form, fresh=fresh)
+            rows.cards_payload(current, choices, entry_form, note_type)
+            if control == "card_map"
+            else rows.payload(current, choices, entry_form, fresh=fresh)
         )
     return payload
 
@@ -363,6 +371,7 @@ def field_payloads(
     choices: Optional[CollectionChoices] = None,
     note_fields: Sequence[str] = (),
     models: Optional[ModelChoices] = None,
+    note_type: str = "",
 ) -> list[dict[str, Any]]:
     """Every field as the page needs it, with each declared track folded into one control.
 
@@ -420,6 +429,7 @@ def field_payloads(
                 provider=values.get(solo.provider_key, "") if solo.provider_key else "",
                 models=models,
                 mode=values.get(solo.mode_key, "") if solo.mode_key else "",
+                note_type=note_type,
             )
         else:
             payload = bands_payload(field, group, values)

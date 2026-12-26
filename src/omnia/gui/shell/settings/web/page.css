@@ -1093,10 +1093,12 @@ body[data-kind="embedded"] .omnia-content {
 /* -- field pickers: one field of a note type, or several in order --------------------- */
 /* A field the note type no longer has, kept and marked rather than dropped. */
 .omnia-ctl--field_picker[data-state="stale"] .omnia-drop-value { color: var(--warn); }
-/* Chips, a master–detail list and a scope's note need the row's width: under the label, like a
-   slider. */
+/* Chips, a master–detail list, a scope's note and a model inside a note type's entry need the row's
+   width: under the label, like a slider. */
 .omnia-field[data-control="fields_picker"] > .omnia-field-control,
 .omnia-field[data-control="note_type_map"] > .omnia-field-control,
+.omnia-field[data-control="card_map"] > .omnia-field-control,
+.omnia-map .omnia-field[data-control="model_source"] > .omnia-field-control,
 .omnia-field[data-control="scope_note"] > .omnia-field-control,
 .omnia-field[data-control="item_sources"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
@@ -1203,6 +1205,9 @@ body[data-kind="embedded"] .omnia-content {
   border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group);
 }
 .omnia-map-side { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* The cards inside a note type's entry: a narrow place, so the list stands above the open card. */
+.omnia-ctl--card_map .omnia-map { flex-direction: column; align-items: stretch; }
+.omnia-ctl--card_map .omnia-map-side { flex: none; }
 .omnia-map-list { display: flex; flex-direction: column; gap: 2px; }
 .omnia-map-item {
   display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 10px;

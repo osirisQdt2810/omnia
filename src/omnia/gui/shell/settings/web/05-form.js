@@ -251,6 +251,7 @@
     field_picker: fieldPickerControl,
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,
+    card_map: cardMapControl,
     model_source: modelSourceControl,
     item_sources: itemSourcesControl,
     ai_model: aiModelControl,
@@ -531,7 +532,7 @@
    * @return {boolean}
    */
   function isWide(field) {
-    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "scope_note",
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "card_map", "scope_note",
       "item_sources"].indexOf(field.control) >= 0;
   }
 

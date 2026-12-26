@@ -26,6 +26,7 @@ from typing import Any, Optional
 # spelt the same so its declarations keep working. ``note_fields`` is several fields of that
 # note type, in order, stored comma-joined. ``note_type_map`` is a ``{note type: entry}`` table
 # whose entries are drawn from :attr:`ConfigField.entry_fields`, one note type at a time.
+# ``card_map`` is the same inside one of those entries, by card template: ``{card: entry}``.
 # ``model_source`` is a model choice: a provider (a cloud service or one of the learner's own
 # endpoints, one ordered list) and one of its models, drawn by the shared model control
 # (``gui/shell/kit/web/model-source.js``). Its field stores the model id; the
@@ -49,6 +50,7 @@ FIELD_KINDS = (
     "field_map",
     "note_fields",
     "note_type_map",
+    "card_map",
     "model_source",
     "item_sources",
 )
@@ -456,6 +458,13 @@ class ConfigField:
     rules_folder: str = ""
     status_from: Optional[Callable[[Mapping[str, Any]], str]] = None
 
+    @property
+    def halves(self) -> tuple[str, ...]:
+        """The keys stored with this one that are no fields: a model choice's provider and mode."""
+        if self.kind != "model_source":
+            return ()
+        return tuple(key for key in (self.provider_key, self.mode_key) if key)
+
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
             raise ValueError(f"Unknown config field kind: {self.kind!r}")
@@ -468,8 +477,8 @@ class ConfigField:
                 f"A model_source needs a model_kind and a provider_key: {self.key!r}"
             )
         # A map with no entry schema has nothing to draw for a note type: our own source is wrong.
-        if self.kind == "note_type_map" and not self.entry_fields:
-            raise ValueError(f"A note_type_map needs entry fields: {self.key!r}")
+        if self.kind in ("note_type_map", "card_map") and not self.entry_fields:
+            raise ValueError(f"A {self.kind} needs entry fields: {self.key!r}")
         # Python rules with nowhere to be kept, or kept outside ``user_files``: our own source.
         if self.kind == "item_sources" and not _RULES_FOLDER.fullmatch(
             self.rules_folder
