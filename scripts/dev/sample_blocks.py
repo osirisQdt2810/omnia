@@ -37,6 +37,7 @@ class SampleBlocks:
     #: Each block's name and the file under ``shared/`` it is written in.
     SOURCES: ClassVar[dict[str, str]] = {
         "lesson-text": "lesson/text.js",
+        "lesson-attempt": "lesson/attempt/attempt.js",
         "lesson-core": "lesson/lesson.js",
         "ielts-audio": "lesson/playing/player.js",
         "lesson-playlist": "lesson/playing/playlist.js",
@@ -50,6 +51,7 @@ class SampleBlocks:
         "lesson-talk": "lesson/speaking/talk.js",
         "lesson-speaking": "lesson/speaking/speaking.js",
         "lesson-quiz": "lesson/quiz/quiz.js",
+        "lesson-figure": "lesson/writing/figure.js",
         "lesson-writing": "lesson/writing/writing.js",
         "lesson-css": "lesson/lesson.css",
         "lesson-exam-css": "lesson/exam.css",

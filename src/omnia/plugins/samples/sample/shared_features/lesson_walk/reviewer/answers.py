@@ -87,6 +87,18 @@ class IdeaAnswers:
         walk.amend(corrected)
         return corrected
 
+    def count(
+        self, card: Any, walk: LessonWalk, index: int, data: Mapping[str, Any]
+    ) -> Optional[IdeaMark]:
+        """What the page counted in answer ``index``, which was said aloud; None: it has no
+        such answer."""
+        mark = walk.mark_of(index)
+        if mark is None or not mark.checked:
+            return None
+        counted = self.judge.counted(card, mark, data)
+        walk.amend(counted)
+        return counted
+
     def _ask(self, card: Any, walk: LessonWalk, mark: IdeaMark) -> bool:
         """Ask for the note on ``mark``; whether one is coming."""
         writer: Any = services.lookup(self.WRITER)

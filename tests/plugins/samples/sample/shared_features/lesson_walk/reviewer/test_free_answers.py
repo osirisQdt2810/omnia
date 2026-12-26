@@ -466,6 +466,53 @@ class TestATalkFarTooShort:
         assert reply["mark"]["grade"] == "Again"
 
 
+class TestWhatTheCardCountsItself:
+    """A figure in an overview, a part far too short: the page counts them, nobody judges."""
+
+    def test_a_check_it_counted_as_not_done_is_ticked_by_no_teacher(self, free, writer):
+        _give(free, "Overall, it rose to 190.", short=True, unmet=[2])
+        writer.write()
+
+        told = _noted(free)[-1]
+        assert told["ticks"] == [True, True, False]
+        assert (told["grade"], told["short"]) == ("Hard", True)
+
+    def test_the_learner_may_change_the_tick_and_not_pass_the_limit(self, free, writer):
+        _give(free, "Overall, it rose to 190.", short=True, unmet=[2])
+        writer.write()
+        _give(free, "Another part.", index=1)
+        writer.write(1)
+
+        mark = free.page.send("tick", index=0, ticks=[True] * 3)["mark"]
+        assert (mark["ticks"], mark["grade"]) == ([True] * 3, "Hard")
+        free.back()
+        assert _lowest(free) == 2, "what the review log gets"
+
+    @pytest.mark.parametrize("first", ["note", "count"])
+    def test_of_an_answer_said_aloud_it_is_told_afterwards(self, free, writer, first):
+        free.lesson._steps.ask(0)
+        free.lesson._steps.go_on(SpokenStep("Overall, it rose to 190."))
+        if first == "note":
+            writer.write()
+        reply = free.page.send("count", index=0, short=True, unmet=[2])
+        if first == "count":
+            writer.write()
+
+        mark = free.lesson.walk_of(free.card).mark_of(0)
+        assert reply["ok"] and mark.ticks == (True, True, False)
+        assert mark.grade == "Hard" and mark.short
+
+    def test_an_idea_not_answered_has_nothing_to_count(self, free):
+        assert free.page.send("count", index=1, short=True)["ok"] is False
+
+    @pytest.mark.parametrize("unmet", [None, "2", [None, "x", -1], [9]])
+    def test_what_is_no_check_is_left_out(self, free, writer, unmet):
+        _give(free, "Overall, it rose.", unmet=unmet)
+        writer.write()
+
+        assert _noted(free)[-1]["grade"] == "Good"
+
+
 class TestWhetherSomebodyTeaches:
     def test_the_page_learns_it_as_it_begins(self, free, writer):
         assert free.page.begin()["teacher"] is True

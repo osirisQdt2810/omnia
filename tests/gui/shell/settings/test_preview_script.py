@@ -252,7 +252,7 @@ class TestTheStepper:
             " range: row.querySelector('.omnia-range-hint').textContent});",
         )
 
-        assert drawn == {"value": "3.0", "unit": "s", "range": "0–120"}
+        assert drawn == {"value": "3.0", "unit": "s", "range": "0–900"}
 
     def test_its_buttons_and_keys_step_it_and_its_bounds_hold(self, run_in_page):
         plus, shifted, typed = run_in_page(
@@ -265,11 +265,11 @@ class TestTheStepper:
             "out.push(savedValues().delay_answer_seconds);"
             "fire(box, 'keydown', {key: 'ArrowUp', shiftKey: true});"
             "out.push(savedValues().delay_answer_seconds);"
-            "box.value = '500'; fire(box, 'input');"
+            "box.value = '5000'; fire(box, 'input');"
             "out.push(savedValues().delay_answer_seconds);",
         )
 
-        assert (plus, shifted, typed) == (3.1, 4.1, 120)
+        assert (plus, shifted, typed) == (3.1, 4.1, 900)
 
     def test_a_number_whose_0_means_never_is_a_switch(self, run_in_page):
         off, never, on = run_in_page(

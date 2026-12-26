@@ -1,41 +1,46 @@
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();

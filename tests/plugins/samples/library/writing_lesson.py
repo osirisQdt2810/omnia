@@ -58,16 +58,21 @@ REPORT = {
         "why: Two features, no figure: the reader sees the whole graph at once.",
         "## Details 1 | details",
         "job: The two museums that changed places. Figures and years.",
-        "plan: 60 against 160 in 2010, crossing in 2016, 190 against 90 in 2024",
+        "plan: 60 against 160 in 2010, crossing in 2017, 190 against 90 in 2024",
         "say: In 2010 the history museum drew 160,000 people, [[well over twice as many as]] "
-        "the science museum. The two lines [[crossed around 2016]], and by 2024 the positions "
-        "were reversed: science had reached 190,000, [[while history had slipped to]] 90,000.",
+        "the science museum, which had only 60,000. The two then moved in opposite directions: "
+        "visits to the science museum climbed steadily, whereas the history museum lost ground "
+        "year after year. The lines [[crossed in 2017]], at about 120,000 visitors each, and by "
+        "2024 the positions were reversed: science had reached 190,000, [[while history had "
+        "slipped to]] 90,000.",
         "why: It follows the most interesting moment, the crossing, instead of every year.",
         "## Details 2 | details",
         "job: What is left: the museum that did not change.",
         "plan: toy: about 40 all the time, the smallest",
-        "say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year, "
-        "[[by far the smallest of the three]].",
+        "say: The toy museum, meanwhile, [[remained at around 40,000]] visitors a year. In 2010 "
+        "it was not far behind the science museum, but by the end of the period more than four "
+        "times as many people were choosing science, which left the toy museum [[by far the "
+        "smallest of the three]].",
         "why: No conclusion is needed in Task 1. The overview has already done that job.",
     ),
     "Sentences": _lines(
@@ -153,9 +158,11 @@ ESSAY = {
         "plan: Costs: people far from buses, small shops. Can be eased: exceptions, cheap "
         "parking outside.",
         "say: [[Admittedly, a ban has real costs]]. People who live far from a bus route may "
-        "find the centre [[almost out of reach]], and small shops worry about losing customers "
-        "who used to drive. These problems are serious, but they [[can be reduced with]] "
-        "exceptions for disabled drivers and cheap parking at the edge of the centre.",
+        "find the centre [[almost out of reach]], and small shops worry about losing the "
+        "customers who used to drive there. A plumber with a van full of tools cannot simply change to a "
+        "bicycle or a crowded bus. These problems are serious, but they [[can be reduced with]] exceptions for "
+        "disabled drivers and deliveries, and with cheap parking at the edge of the centre, "
+        "from where a short bus ride takes people the rest of the way.",
         "why: It admits the weak point, then shows that it can be handled.",
         "## Body 2 | body",
         "job: The side you support: the strongest gain, explained, with one example.",
@@ -163,16 +170,19 @@ ESSAY = {
         "closed one summer.",
         "say: The advantages, by contrast, [[reach everyone who uses the centre]]. With fewer "
         "engines running, the air is cleaner and the streets are quieter, [[which matters most "
-        "to]] children and older people. When my own town closed two streets one summer, they "
-        "were soon the busiest in the centre.",
+        "to]] children and older people. The space that parked cars used to fill can become "
+        "trees, benches and markets, so people have a reason to stay longer. When my own town "
+        "closed two streets one summer, many shopkeepers expected to lose money. Instead, the "
+        "two streets were soon the busiest in the centre, and they have stayed closed to cars "
+        "ever since.",
         "why: One idea, everyone gains, holds the paragraph together, and the example proves "
         "it.",
         "## Conclusion | conclusion",
         "plan: Problems can be planned for; clean air and lively streets last.",
         "say: In conclusion, closing a city centre to cars creates difficulties that [[careful "
         "planning can ease]], whereas cleaner air and livelier streets are [[gains that "
-        "last]].",
-        "why: It weighs the two sides against each other in one sentence.",
+        "last]]. For me, the choice between the two is not a hard one.",
+        "why: It weighs the two sides against each other, then says again which one wins.",
     ),
     "Sentences": _lines(
         "## A clear view | introduction",

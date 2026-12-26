@@ -397,8 +397,9 @@ thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
   thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời. Bạn đổi được mọi dấu.
 - **Thẻ tự đếm:** những từ chép lại từ đề, số liệu trong overview, và phần viết quá ngắn. Các dòng này không bao giờ
   đánh dấu thay bạn.
-- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói. Auto cho bạn 120 giây mỗi
-  phần rồi đi tiếp: hãy để tắt ở Draft, vì một đoạn văn cần lâu hơn.
+- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói. Auto cho bạn 2 phút mỗi
+  phần rồi đi tiếp. Ở Draft là 5 phút với Task 1 và 8 phút với Task 2; muốn đổi thì xem **Câu hỏi hiện trong** ở
+  Auto Flip.
 
 1. **Plan 1**: biểu đồ ở ngay đó; hãy quyết định mỗi phần của bài báo cáo sẽ nói gì.
    - Mặt trước: *Visitors to three museums*, một biểu đồ đường. Cho phần mở bài bạn ghi *visitors, three museums in
@@ -594,7 +595,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
 - Bật **Voice**: micro mở khi câu hỏi phát xong. Câu trả lời kết thúc sau khi bạn ngừng 2 giây (3 giây ở Part
   2 và 3); rồi nói *done* để đi tiếp, hoặc nhấn Enter.
 - Tắt **Voice**: gõ câu trả lời, hoặc tự nói rồi nhấn **Check**.
-- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp.
+- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp. *Talk 2* giữ đúng giờ của bài thi.
   Khi tắt Voice thì không ai nghe bạn, nên lúc hết giờ bạn tự đánh dấu câu của mình.
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu những gì câu trả lời đã làm được và
   nói cần sửa gì. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu.

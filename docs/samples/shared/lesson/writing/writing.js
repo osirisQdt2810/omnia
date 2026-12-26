@@ -1,8 +1,8 @@
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -19,8 +19,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -47,12 +47,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -122,11 +124,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -138,16 +157,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -161,7 +179,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -174,6 +192,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -190,7 +213,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -213,7 +237,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -231,6 +256,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -274,7 +302,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -287,26 +316,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -358,8 +394,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -396,6 +432,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},

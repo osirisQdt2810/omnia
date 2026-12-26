@@ -58,7 +58,9 @@ class IdeaMark:
         own: The ticks are the learner's.
         pending: A teacher's note is on its way; it brings the ticks and the grade.
         note: What the teacher said.
-        short: It was far too short for what was asked: Hard at most, whatever it covers.
+        short: Its card counted something against it (far too short for what was asked, copied
+            from the task): Hard at most, whatever is ticked.
+        unmet: The checks its card counted as not done: no teacher's note ticks them.
     """
 
     index: int
@@ -73,6 +75,7 @@ class IdeaMark:
     pending: bool = False
     note: Optional[TeacherNote] = None
     short: bool = False
+    unmet: tuple[int, ...] = ()
 
     @property
     def unticked(self) -> bool:

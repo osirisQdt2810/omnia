@@ -31,6 +31,7 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer import (
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.walker import (
     MARKER,
+    MOST_LEFT,
 )
 from tests.plugins.samples.sample.shared_features.lesson_walk.reviewer.lesson_fakes import (
     IDEAS,
@@ -214,6 +215,64 @@ class TestBeginning:
         env.show()  # an Undo shows the very same showing
 
         assert env.page.begin()["marks"] == []
+
+    def _half_way(self, env):
+        env.show()
+        env.page.begin()
+        env.page.box = "Harlow"
+        env.page.check()
+        env.hooks.reviewer_will_end.fire()
+
+    def test_left_for_the_deck_list_it_goes_on_when_it_comes_back(self, env):
+        self._half_way(env)
+        assert env.lesson.walk_of(env.card) is None and env.changes[-1] is None
+
+        env.show()
+
+        assert [m["index"] for m in env.page.begin()["marks"]] == [0]
+        env.back()
+        assert env.lesson._grader.grade(env.card, 3) == 1, "the other ideas were missed"
+
+    def test_so_it_does_after_another_card(self, env):
+        self._half_way(env)
+        env.card.id = 8
+        env.show()
+        assert env.page.begin()["marks"] == []
+        env.card.id = 7
+
+        env.show()
+
+        assert len(env.page.begin()["marks"]) == 1
+
+    def test_in_another_showing_it_starts_over(self, env):
+        self._half_way(env)
+        env.card.reps += 1
+
+        env.show()
+
+        assert env.page.begin()["marks"] == []
+
+    def test_turned_over_and_then_left_it_is_over(self, env):
+        env.show()
+        env.page.begin()
+        env.page.box = "Harlow"
+        env.page.check()
+        env.back()
+        env.hooks.reviewer_will_end.fire()
+
+        env.reviewer.state = QUESTION
+        env.show()
+
+        assert env.page.begin()["marks"] == []
+
+    def test_only_the_last_few_are_kept(self, env):
+        for card_id in range(20, 20 + MOST_LEFT + 1):
+            env.card.id = card_id
+            self._half_way(env)
+
+        assert [showing[0] for showing in env.lesson._left] == list(
+            range(21, 21 + MOST_LEFT)
+        )
 
     def test_ideas_that_cannot_be_read_are_refused(self, env):
         env.show()
@@ -403,6 +462,19 @@ class TestTheSteps:
 
         assert len(told) == 4 and told[1].startswith("1. Name: ")
         assert told[2] == "2. Day (on the screen now): not answered"
+
+    def test_with_words_in_its_box_it_is_timed_and_nobody_listens(self, env):
+        env.show()
+        env.page.begin()
+        env.switches["voice_answer"].on = True
+        steps = CardSteps.of(env.card)
+
+        reply = env.page.send("ask", index=0, typed=True)
+        assert steps.side == QUESTION and steps.timed_only
+        assert reply["by"] == ""
+
+        assert env.page.send("ask", index=0)["by"] == "voice"
+        assert not steps.timed_only
 
     def test_the_record_key_asks_the_first_idea_that_waits(self, env):
         env.show()

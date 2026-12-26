@@ -59,6 +59,11 @@ class LessonWalk:
         return tuple(self._marks[index] for index in sorted(self._marks))
 
     @property
+    def under_way(self) -> bool:
+        """Whether the page told its ideas, in any exercise, and the card was not turned over."""
+        return bool(self._ideas or self._kept) and not self._closed
+
+    @property
     def closed(self) -> bool:
         """Whether the card was turned over: nothing more is answered."""
         return self._closed

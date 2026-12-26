@@ -19,11 +19,17 @@
 .lc-kept { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; margin: -18px -12px 0; padding: 18px 12px 16px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
 .lc-sheet-of-task { padding: 16px 20px; }
 .lc-sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-prompt-text { margin-top: 4px; }
 .lc-sheet-of-task p { font-size: 16px; }
 .lc-sheet-of-task p + p { margin-top: 5px; }
 .lc-sheet-asks { font-weight: 650; }
 .lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
-.lc-figure svg, .lc-figure img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.lc-figure { overflow-x: auto; cursor: zoom-in; }
+.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
+.lc-large .lc-figure { overflow: visible; cursor: auto; }
+.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
+.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #4a2aa0; }
+.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
 .lc-figure table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .lc-figure :is(td, th) { padding: 3px 6px; border: 1px solid #cfc9dc; text-align: left; }
 .lc-parts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px; }
@@ -56,9 +62,15 @@
 .lc[data-omnia-walk="fix"] .lc-checks { flex-direction: column; }
 .lc-task-again { font-size: 16px; }
 .lc-pairs .lc-figure { width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; color-scheme: light; }
-.lc-pairs .lc-figure :is(svg, img) { width: 340px; max-width: 100%; max-height: 190px; }
+.lc-pairs .lc-figure :is(svg, img) { width: 480px; max-width: 100%; }
 .lc-pairs .lc-fact { margin-top: 6px; }
 
+@media (min-width: 721px) {
+  /* the figure is what the answer is written from: it has the wider half */
+  .lc-figured .lc-stage { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .lc-figured .lc-left-side { padding-inline: 18px; }
+  .lc-figured .lc-sheet-of-task { padding: 14px 14px 8px; }
+}
 @media (hover: none) { .lc-keys { display: none; } }
 @media (max-width: 720px) {
   /* the question first, then the box: one screen, with the keyboard's half left free */
@@ -68,13 +80,17 @@
   .lc-kept { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
   .lc-begun .lc-kept { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 6px; }
   .lc-begun .lc-sheet-of-task { grid-column: 1 / -1; }
-  .lc-writing.lc-begun .lc-title h1 { max-width: none; padding-right: 150px; }
-  .lc-writing.lc-begun .lc-kind { max-width: calc(100% - 100px); }
   .lc-begun .lc-sheet-head { display: none; }
   .lc-begun .lc-stage .lc-sheet-of-task { padding: 8px 12px; }
   .lc-begun .lc-sheet-of-task p { font-size: 15px; line-height: 1.36; }
   .lc-begun .lc-sheet-of-task p + p { margin-top: 3px; }
-  .lc-begun .lc-stage .lc-figure :is(svg, img) { max-height: 150px; }
+  /* a long question, or a high figure, scrolls in its place: the box stays on the screen */
+  .lc-begun .lc-stage .lc-prompt-text { max-height: 133px; margin: 0; overflow-y: auto; }
+  .lc-figured.lc-begun .lc-stage .lc-prompt-text { max-height: 112px; }
+  .lc-begun .lc-stage .lc-figure { position: relative; max-height: 136px; margin-top: 4px; overflow: auto; }
+  .lc-begun .lc-stage .lc-figure :is(svg, img) { max-height: 130px; }
+  .lc-begun .lc-stage .lc-larger { position: absolute; top: 0; right: 0; left: auto; margin: 0; padding: 0 8px; border-radius: 6px; background: var(--lc-sheet-paper); }
+  .lc-writing .lc-right-side:has(.lc-turn) > .lc-label:first-child { display: none; }
   .lc-begun .lc-parts { display: flex; overflow-x: auto; margin: 0; scrollbar-width: none; }
   .lc-begun .lc-parts li { flex: none; padding: 3px 9px; font-size: 15px; }
   .lc-begun .lc-so-far { display: none; }
@@ -82,6 +98,6 @@
   .lc-writing .lc-right-side { gap: 8px; padding-top: 10px; }
   .lc-writing .lc-question { font-size: 20px; }
   .lc-frame { padding: 6px 12px; font-size: 16px; }
-  .lc .lc-turn .lc-written .lc-field { min-height: 84px; }
-  .lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: 130px; }
+  .lc .lc-turn .lc-written .lc-field { height: 84px; min-height: 84px; }
+  .lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { height: 104px; min-height: 104px; }
 }

@@ -22,8 +22,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);

@@ -276,6 +276,18 @@ class TestTheCardsOfANoteType:
             "Ask": {"model": "m", "provider": "p"},
         }
 
+    def test_a_card_nobody_touched_is_stored_as_it_was(self):
+        stored = {"Interview": {"cards": {"Mock": {"future": 1}}}}
+        shown = {"model": "", "provider": "", "mode": ""}
+        edit = {
+            "model": "m",
+            "cards": {"entries": {"Mock": shown}, "removed": ["Gone"]},
+        }
+
+        merged = NoteTypeMap(_MODELS).merged(stored, {"entries": {"Interview": edit}})
+
+        assert merged["Interview"] == {"model": "m", "cards": {"Mock": {"future": 1}}}
+
     def test_the_panel_draws_a_model_picker_for_each_card(self):
         payload = field_payload(
             _MODELS, {"Interview": {"cards": {"Ask": {"model": "m"}}}}, choices=_CHOICES

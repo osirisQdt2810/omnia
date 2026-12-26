@@ -313,37 +313,18 @@
   }
 
   /**
-   * The same map inside a note type's entry, by its card templates. Only the cards whose own
-   * settings were ever read as something else than they opened with are read back: an entry
-   * nobody touched in it stays untouched, and a card put back the way it was is saved as such
-   * (a kept save does not draw the form again).
+   * The same map inside a note type's entry, by its card templates. Every listed card is read
+   * back; Python, which reads what is stored at each save, writes only those that changed.
    * @param {!Object} field The field payload: `noteTypes`, one row per card template.
    * @return {{node: !Element, read: function(): *}}
    */
   function cardMapControl(field) {
-    const map = noteTypeMapControl(Object.assign({}, field, {words: {
+    return noteTypeMapControl(Object.assign({}, field, {words: {
       none: t("Every card uses what is set above.", "Mọi thẻ dùng cài đặt ở trên."),
       add: t("Add a card…", "Thêm thẻ…"),
       gone: t("No such card in this note type: kept as it is.",
         "Note type này không có thẻ đó: được giữ nguyên."),
     }}));
-    const before = map.read().entries;
-    const moved = {};
-    return {
-      node: map.node,
-      read: function () {
-        const now = map.read();
-        Object.keys(now.entries).forEach(function (name) {
-          if (JSON.stringify(now.entries[name]) !== JSON.stringify(before[name])) {
-            moved[name] = true;
-          }
-          if (!moved[name]) {
-            delete now.entries[name];
-          }
-        });
-        return now;
-      },
-    };
   }
 
   /**

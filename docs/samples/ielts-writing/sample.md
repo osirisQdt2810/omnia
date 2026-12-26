@@ -94,13 +94,13 @@
       "version": "2.0.0",
       "en": [
         "A note is now a whole lesson: one question, a Task 1 figure or a Task 2 essay, split into the parts of its answer. The question stays in view while you work, and the title, the situation and what to do are on the card at once.",
-        "Plan, Frame, Fix and Draft are four steps on the same question, and each opens the next. After each part you see what your words do, one thing to fix, a better version of them and the teacher's own. Task 1 and Task 2 have cards of their own.",
+        "Plan, Frame, Fix and Draft are four steps on the same question, and each opens the next. After each part you see what your words do, one thing to fix, a better version of them and the teacher's own. What you write is kept as you type, also when you leave the card and come back. Task 1 and Task 2 have cards of their own.",
         "With a text model set up in Omnia, Teacher's Note ticks your answers; you can change every tick, or tick them yourself. The (i) beside the title says how to study the card. Voice and Auto are on the card too, and off until you press them.",
         "Your old cards stay as they are; new notes do not make them. Anki may announce new cards for your old notes: there are none. The next sync is a full one."
       ],
       "vi": [
         "Một note giờ là trọn một bài: một đề, biểu đồ Task 1 hoặc bài luận Task 2, chia theo các phần của bài viết. Đề bài luôn nằm trên màn hình khi bạn làm; tên bài, tình huống và việc cần làm có ngay trên thẻ.",
-        "Plan, Frame, Fix và Draft là bốn bước trên cùng một đề, bước này mở bước sau. Sau mỗi phần bạn thấy phần đó đã làm được gì, một điều cần sửa, cách viết hay hơn từ chính lời của bạn và bản của giáo viên. Task 1 và Task 2 có thẻ riêng.",
+        "Plan, Frame, Fix và Draft là bốn bước trên cùng một đề, bước này mở bước sau. Sau mỗi phần bạn thấy phần đó đã làm được gì, một điều cần sửa, cách viết hay hơn từ chính lời của bạn và bản của giáo viên. Bạn gõ đến đâu thẻ giữ đến đó, cả khi bạn rời thẻ rồi quay lại. Task 1 và Task 2 có thẻ riêng.",
         "Khi Omnia đã có model văn bản, Teacher's Note đánh dấu câu trả lời của bạn; bạn đổi được từng dấu, hoặc tự đánh dấu. Nút (i) cạnh tên bài cho biết cách học thẻ này. Voice và Auto cũng có trên thẻ, và tắt cho đến khi bạn nhấn.",
         "Các thẻ cũ của bạn giữ nguyên; note mới không tạo chúng nữa. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần."
       ]
@@ -352,7 +352,7 @@
         },
         "Draft 1": {
           "mode": "auto",
-          "delay_question_seconds": 120,
+          "delay_question_seconds": 300,
           "delay_answer_seconds": 45
         },
         "Plan 2": {
@@ -372,7 +372,7 @@
         },
         "Draft 2": {
           "mode": "auto",
-          "delay_question_seconds": 120,
+          "delay_question_seconds": 480,
           "delay_answer_seconds": 45
         }
       },
@@ -1030,6 +1030,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -1157,6 +1161,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -1178,6 +1245,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -1193,16 +1262,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -1251,17 +1323,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -1291,11 +1352,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -1303,8 +1368,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -1323,28 +1389,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -1372,14 +1451,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -1415,6 +1510,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -1466,7 +1563,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -1487,22 +1584,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -1512,17 +1611,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -1536,7 +1639,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -1548,7 +1651,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -1628,6 +1731,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -1681,6 +1785,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -1775,7 +1880,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -1792,6 +1897,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -1873,13 +1981,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -1889,7 +1998,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -2005,7 +2117,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -2021,6 +2133,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -2050,6 +2176,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -2087,12 +2214,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -2125,8 +2253,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -2400,9 +2528,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -2580,56 +2708,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -2646,8 +2819,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -2674,12 +2847,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -2749,11 +2924,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -2765,16 +2957,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -2788,7 +2979,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -2801,6 +2992,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -2817,7 +3013,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -2840,7 +3037,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -2858,6 +3056,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -2901,7 +3102,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -2914,26 +3116,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -2985,8 +3194,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -3023,6 +3232,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -3554,6 +3764,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -3681,6 +3895,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -3702,6 +3979,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -3717,16 +3996,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -3775,17 +4057,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -3815,11 +4086,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -3827,8 +4102,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -3847,28 +4123,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -3896,14 +4185,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -3939,6 +4244,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -3990,7 +4297,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -4011,22 +4318,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -4036,17 +4345,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -4060,7 +4373,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -4072,7 +4385,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -4152,6 +4465,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -4205,6 +4519,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -4299,7 +4614,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -4316,6 +4631,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -4397,13 +4715,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -4413,7 +4732,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -4529,7 +4851,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -4545,6 +4867,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -4574,6 +4910,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -4611,12 +4948,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -4649,8 +4987,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -4924,9 +5262,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -5104,56 +5442,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -5170,8 +5553,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -5198,12 +5581,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -5273,11 +5658,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -5289,16 +5691,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -5312,7 +5713,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -5325,6 +5726,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -5341,7 +5747,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -5364,7 +5771,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -5382,6 +5790,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -5425,7 +5836,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -5438,26 +5850,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -5509,8 +5928,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -5547,6 +5966,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -6078,6 +6498,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -6205,6 +6629,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -6226,6 +6713,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -6241,16 +6730,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -6299,17 +6791,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -6339,11 +6820,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -6351,8 +6836,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -6371,28 +6857,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -6420,14 +6919,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -6463,6 +6978,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -6514,7 +7031,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -6535,22 +7052,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -6560,17 +7079,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -6584,7 +7107,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -6596,7 +7119,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -6676,6 +7199,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -6729,6 +7253,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -6823,7 +7348,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -6840,6 +7365,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -6921,13 +7449,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -6937,7 +7466,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -7053,7 +7585,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -7069,6 +7601,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -7098,6 +7644,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -7135,12 +7682,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -7173,8 +7721,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -7448,9 +7996,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -7628,56 +8176,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -7694,8 +8287,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -7722,12 +8315,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -7797,11 +8392,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -7813,16 +8425,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -7836,7 +8447,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -7849,6 +8460,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -7865,7 +8481,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -7888,7 +8505,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -7906,6 +8524,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -7949,7 +8570,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -7962,26 +8584,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -8033,8 +8662,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -8071,6 +8700,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -8602,6 +9232,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -8729,6 +9363,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -8750,6 +9447,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -8765,16 +9464,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -8823,17 +9525,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -8863,11 +9554,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -8875,8 +9570,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -8895,28 +9591,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -8944,14 +9653,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -8987,6 +9712,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -9038,7 +9765,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -9059,22 +9786,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -9084,17 +9813,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -9108,7 +9841,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -9120,7 +9853,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -9200,6 +9933,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -9253,6 +9987,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -9347,7 +10082,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -9364,6 +10099,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -9445,13 +10183,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -9461,7 +10200,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -9577,7 +10319,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -9593,6 +10335,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -9622,6 +10378,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -9659,12 +10416,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -9697,8 +10455,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -9972,9 +10730,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -10152,56 +10910,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -10218,8 +11021,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -10246,12 +11049,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -10321,11 +11126,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -10337,16 +11159,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -10360,7 +11181,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -10373,6 +11194,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -10389,7 +11215,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -10412,7 +11239,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -10430,6 +11258,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -10473,7 +11304,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -10486,26 +11318,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -10557,8 +11396,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -10595,6 +11434,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -11126,6 +11966,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -11253,6 +12097,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -11274,6 +12181,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -11289,16 +12198,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -11347,17 +12259,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -11387,11 +12288,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -11399,8 +12304,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -11419,28 +12325,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -11468,14 +12387,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -11511,6 +12446,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -11562,7 +12499,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -11583,22 +12520,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -11608,17 +12547,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -11632,7 +12575,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -11644,7 +12587,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -11724,6 +12667,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -11777,6 +12721,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -11871,7 +12816,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -11888,6 +12833,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -11969,13 +12917,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -11985,7 +12934,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -12101,7 +13053,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -12117,6 +13069,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -12146,6 +13112,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -12183,12 +13150,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -12221,8 +13189,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -12496,9 +13464,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -12676,56 +13644,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -12742,8 +13755,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -12770,12 +13783,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -12845,11 +13860,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -12861,16 +13893,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -12884,7 +13915,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -12897,6 +13928,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -12913,7 +13949,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -12936,7 +13973,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -12954,6 +13992,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -12997,7 +14038,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -13010,26 +14052,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -13081,8 +14130,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -13119,6 +14168,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -13650,6 +14700,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -13777,6 +14831,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -13798,6 +14915,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -13813,16 +14932,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -13871,17 +14993,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -13911,11 +15022,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -13923,8 +15038,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -13943,28 +15059,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -13992,14 +15121,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -14035,6 +15180,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -14086,7 +15233,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -14107,22 +15254,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -14132,17 +15281,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -14156,7 +15309,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -14168,7 +15321,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -14248,6 +15401,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -14301,6 +15455,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -14395,7 +15550,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -14412,6 +15567,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -14493,13 +15651,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -14509,7 +15668,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -14625,7 +15787,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -14641,6 +15803,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -14670,6 +15846,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -14707,12 +15884,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -14745,8 +15923,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -15020,9 +16198,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -15200,56 +16378,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -15266,8 +16489,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -15294,12 +16517,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -15369,11 +16594,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -15385,16 +16627,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -15408,7 +16649,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -15421,6 +16662,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -15437,7 +16683,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -15460,7 +16707,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -15478,6 +16726,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -15521,7 +16772,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -15534,26 +16786,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -15605,8 +16864,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -15643,6 +16902,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -16174,6 +17434,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -16301,6 +17565,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -16322,6 +17649,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -16337,16 +17666,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -16395,17 +17727,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -16435,11 +17756,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -16447,8 +17772,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -16467,28 +17793,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -16516,14 +17855,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -16559,6 +17914,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -16610,7 +17967,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -16631,22 +17988,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -16656,17 +18015,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -16680,7 +18043,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -16692,7 +18055,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -16772,6 +18135,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -16825,6 +18189,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -16919,7 +18284,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -16936,6 +18301,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -17017,13 +18385,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -17033,7 +18402,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -17149,7 +18521,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -17165,6 +18537,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -17194,6 +18580,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -17231,12 +18618,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -17269,8 +18657,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -17544,9 +18932,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -17724,56 +19112,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -17790,8 +19223,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -17818,12 +19251,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -17893,11 +19328,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -17909,16 +19361,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -17932,7 +19383,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -17945,6 +19396,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -17961,7 +19417,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -17984,7 +19441,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -18002,6 +19460,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -18045,7 +19506,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -18058,26 +19520,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -18129,8 +19598,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -18167,6 +19636,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -18698,6 +20168,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
@@ -18825,6 +20299,69 @@ window.LessonText = (function () {
   return C;
 })();
 /* lesson-text:end */
+/* lesson-attempt:begin */
+/* What a lesson card keeps of each attempt, so that nothing the learner wrote is lost: its marks,
+   what stands in each box, and where they are. Written in
+   docs/samples/shared/lesson/attempt/attempt.js: edit it there; it comes before LessonCard.
+   Anki may draw a card again at any moment (a note is added or edited), and leaving for the deck
+   list closes it. Kept in the page and in its session storage, for the last few cards; an attempt
+   is over once its back was drawn, or the card shows again (another showing).
+   open(o) gives the attempt to go on with. o: key (whose it is), showing (the card and its review
+   count, "" where nobody says them), ideas [{label}], print (what they ask), back.
+     kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
+     what was written is carried over, to the ideas of the same name.
+   save(kept) keeps it as it is now. */
+window.LessonAttempt = (function () {
+  var STORE = "omnia-lesson", MOST = 6, A = {};
+
+  /* The attempts kept, the last one last. */
+  function all() {
+    var list = window.__lessonAttempts;
+    if (!list) {
+      try { list = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { list = null; }
+    }
+    return window.__lessonAttempts = Array.isArray(list) ? list : [];
+  }
+  A.save = function (kept) {
+    var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
+    window.__lessonAttempts = list;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  /* What the learner wrote for each idea of kept: handed in, or still in its box. */
+  function written(kept, ideas) {
+    var found = {};
+    ideas.forEach(function (idea, i) {
+      var was = (kept.labels || []).indexOf(idea.label), m = (kept.marks || [])[was] || {};
+      var text = was < 0 ? "" : (kept.typed || {})[was] || (typeof m.option === "number" ? "" : m.text);
+      if (text) found[i] = text;
+    });
+    return found;
+  }
+  /* A short sign of a text: the same text, the same sign. */
+  A.sign = function (text) {
+    for (var i = 0, n = 5381; i < text.length; i++) n = (n * 33 ^ text.charCodeAt(i)) >>> 0;
+    return n;
+  };
+  A.open = function (o) {
+    var kept = all().filter(function (one) { return one.key === o.key; })[0], fits = kept && (kept.marks || []).length === o.ideas.length;
+    if (o.back && fits) {
+      kept.over = true;
+      A.save(kept);
+      return kept;
+    }
+    var other = !kept || o.back || kept.over || kept.showing && o.showing && kept.showing !== o.showing;
+    if (!other && fits && kept.print === o.print) {
+      kept.again = "same";
+      return kept;
+    }
+    var typed = other ? {} : written(kept, o.ideas);
+    return {key: o.key, showing: o.showing, print: o.print, labels: o.ideas.map(function (idea) { return idea.label; }),
+      seed: Date.now() % 1000003, line: "", heard: {}, kept: other ? {} : kept.kept || {}, typed: typed, at: 0, asked: -1, begun: Object.keys(typed).length > 0,
+      marks: o.ideas.map(function () { return null; }), again: other || !Object.keys(typed).length ? "" : "edited"};
+  };
+  return A;
+})();
+/* lesson-attempt:end */
 /* lesson-core:begin */
 /* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
    docs/samples/shared/lesson/lesson.js and copied into the templates by
@@ -18846,6 +20383,8 @@ window.LessonText = (function () {
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
      short() -> whether that answer was far too short: it is Hard at most;
+     counted(i, text) -> what the card counts in a free answer by itself: {short: Hard at most,
+       whoever ticks it, unmet: [the checks it does not do, whatever a teacher says]};
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
@@ -18861,16 +20400,19 @@ window.LessonText = (function () {
      lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
      the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
      comes to idea i by itself.
-   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   An answered idea is locked: it is looked at and heard again, never answered again. Drawn again in
+   the same showing, the card goes on where it was: what was handed in, what stands in each box
+   (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
-   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
+   card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
+   shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
    listening | speaking | checking | deaf | mark | note | again | tick | expire | next | pause | enter}).
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -18919,17 +20461,6 @@ window.LessonCard = (function () {
     return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
   };
 
-  function store(state) {
-    window.__lessonLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  }
-  function stored(key) {
-    var state = window.__lessonLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  }
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
@@ -18959,11 +20490,15 @@ window.LessonCard = (function () {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
     var card = facts && facts.card_id ? facts.card_id : null;
-    var state = back ? stored(o.id) : null;
-    if (!state || !state.marks || state.marks.length !== ideas.length) {
-      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {}, kept: {},
-        marks: ideas.map(function () { return null; })};
-    }
+    /* What Omnia is told each idea asks. */
+    var asked = ideas.map(function (idea) {
+      var from = offset(idea);
+      return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
+    });
+    var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
@@ -18971,8 +20506,9 @@ window.LessonCard = (function () {
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -18991,28 +20527,41 @@ window.LessonCard = (function () {
       return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
     }
     function begin() {
-      post("begin", {ideas: ideas.map(function (idea) {
-        var from = offset(idea);
-        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
-          words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
-      })}, function (r) {
+      post("begin", {ideas: asked}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
         taught = !!r.teacher;
-        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
         if (held) tell("focus", {held: true});
-        if (marks.some(Boolean)) opening = false;
-        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks.some(Boolean)) {
-          index = at;
-          paint();
+        if (lost || !back && !moved && marks.some(Boolean)) {
+          if (!lost) index = Math.max(0, unanswered());
+          resume();
+          return;
         }
+        if (back) index = firstMissed();
+        if (back || marks.some(Boolean)) paint();
         if (phase) heard();
       });
+    }
+
+    /* The marks are Omnia's. One it has not (it was started again meanwhile) is an answer to hand
+       in once more: its words go back to the box. Whether there was one. */
+    function reconcile(told) {
+      var lost = false;
+      if (!back) {
+        marks.forEach(function (m, i) {
+          if (!m || told.some(function (one) { return one && one.index === i; })) return;
+          if (m.option === null && m.text) state.typed[i] = m.text;
+          marks[i] = null;
+          lost = true;
+          index = Math.min(index, i);
+        });
+        if (lost) notice = AGAIN[Object.keys(state.typed).length ? 1 : 0];
+      }
+      told.forEach(function (m) { if (m) merge(m.index, m, true); });
+      return lost;
     }
 
     /* --- where the lesson stands -------------------------------------------------------- */
@@ -19040,14 +20589,30 @@ window.LessonCard = (function () {
       phase = done(index) ? "shown" : "ask";
       since = Date.now();
       typed = false;
+      at(index, true);
       if (o.held && phase === "ask") {
         phase = "";
         draw.held();
         return;
       }
-      tell(phase, {index: index});
+      /* Nobody listens over words that stand in the box already: they are the answer begun. */
+      tell(phase, phase === "ask" && voice && written() ? {index: index, typed: true} : {index: index});
       sound();
       count();
+    }
+    /* Where the learner is, kept: idea i, and whether it was asked (or its answer shown). */
+    function at(i, asked) {
+      if (back) return;
+      T.save(Object.assign(state, {at: i, asked: asked ? i : -1, begun: state.begun || !!asked}));
+    }
+    /* Drawn again in the same showing: on where it was, with nothing read out before it. */
+    function resume() {
+      moved = lesson.resumed = true;
+      opening = false;
+      leave();
+      paint();
+      if (state.asked === index || done(index)) heard();
+      else run(index);
     }
     /* The first idea is reached: what was read before it goes. */
     function reach() {
@@ -19083,6 +20648,8 @@ window.LessonCard = (function () {
       index = i;
       full = false;
       again = false;
+      notice = "";
+      at(i, false);
       paint();
       run(i);
     }
@@ -19134,7 +20701,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
-          store(state);
+          T.save(state);
           if (root.isConnected) pycmd("ans");
         });
       }
@@ -19155,22 +20722,24 @@ window.LessonCard = (function () {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
-      var said = option === null ? C.clean(text) : (idea.options || [])[option] || "", short = !!(o.short && o.short());
+      var said = option === null ? tidy(text) : (idea.options || [])[option] || "", counts = counted(i, said);
+      var short = !!(o.short && o.short()) || !!counts.short;
       phase = "";
       leave();
       moved = true;
       state.heard[i] = true;
+      delete state.typed[i];
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
       var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
-      store(state);
+      at(i, true);
       if (!o.quiet) paint();
       var told = option === null ? -1 : option - offset(idea);
       tell("answer", {index: i, text: said, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
-        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short}, function (r) {
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired, aloud: aloud, short: short, unmet: counts.unmet || []}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
         /* A sentence is as right as its grade: letters are measured there, whole words here. */
@@ -19180,17 +20749,21 @@ window.LessonCard = (function () {
           noted();
           return;
         }
-        store(state);
+        T.save(state);
         if (!root.isConnected || full || index !== i) return;
         if (was === marks[i].right) grade();
         else paint();
       });
       go();
     }
+    /* What the card counts in answer i by itself. */
+    function counted(i, text) { return ideas[i].free && text && o.counted ? o.counted(i, text) : {}; }
+    /* An answer as it is kept: a text keeps its paragraphs. */
+    function tidy(text) { return o.paragraphs ? C.tidy(text) : C.clean(text); }
     /* What the box holds; "" while it is as it was given (a sentence to correct). */
     function written() {
-      var text = field ? C.clean(field.value) : "";
-      return text === given ? "" : text;
+      var text = field ? tidy(field.value) : "";
+      return C.clean(text) === given ? "" : text;
     }
     /* From an answer to what follows it: its own answer, or the next idea at once. */
     function go() {
@@ -19204,7 +20777,7 @@ window.LessonCard = (function () {
       if (verdict) {
         was.right = !!m.right;
         was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
-        was.text = C.clean(m.heard);
+        was.text = tidy(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
@@ -19216,7 +20789,7 @@ window.LessonCard = (function () {
       if (was.free) was.right = !!m.right;
       marks[i] = was;
       state.heard[i] = true;
-      store(state);
+      T.save(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
        Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
@@ -19296,6 +20869,7 @@ window.LessonCard = (function () {
       });
       seconds(auto ? left : null);
       if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+      sound();
     }
     function turnOn(what) {
       var on = !(what === "voice" ? voice : auto);
@@ -19349,6 +20923,7 @@ window.LessonCard = (function () {
         if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
       });
       C.clear(body);
+      if (notice) C.el(body, "p", "lc-notice", notice);
       if (ended) score(body);
       root.classList.toggle("lc-begun", !opening);
       if (opening) draw.opening(C.el(body, "div", "lc-stage lc-opening"), lesson);
@@ -19443,7 +21018,7 @@ window.LessonCard = (function () {
       var m = marks[i];
       if (!m) return;
       Object.assign(m, o.given(ideas[i], m.text, true, ticks, m.short));
-      store(state);
+      T.save(state);
       paint();
       if (!omnia) return;
       post("tick", {index: i, ticks: ticks}, function (r) {
@@ -19460,6 +21035,9 @@ window.LessonCard = (function () {
     };
     /* The answer the drawing timed is over, and nobody heard it. */
     lesson.said = function () { answer("", null, false); };
+    /* What stands in idea i's box, not handed in; and keeping what the drawing put in kept. */
+    lesson.begun = function (i) { return state.typed[i] || ""; };
+    lesson.keep = function () { T.save(state); };
     /* Something is read over the card (on), or no more: nothing moves meanwhile. */
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
@@ -19541,13 +21119,14 @@ window.LessonCard = (function () {
       });
     };
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
-       opens with, which are no answer until something in them is changed. */
+       opens with, which are no answer until something in them is changed. What is typed is kept
+       with every key. */
     lesson.box = function (parent, hint, long, start) {
       var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
       field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
       if (long) field.setAttribute("rows", "3");
       else field.type = "text";
-      if (start) field.value = start;
+      field.value = state.typed[index] || start || "";
       given = C.clean(start);
       hintText = hint;
       field.placeholder = voice ? "Say it, or type" : hint;
@@ -19557,7 +21136,10 @@ window.LessonCard = (function () {
       });
       field.setAttribute("spellcheck", "false");
       lesson.owns(field);
+      var i = index;
       field.addEventListener("input", function () {
+        state.typed[i] = field.value;
+        T.save(state);
         check.textContent = "Check";
         skip = -1;
         if (typed) return;
@@ -19673,7 +21255,7 @@ window.LessonCard = (function () {
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
     function noted(line) {
       if (line) state.line = line;
-      store(state);
+      T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
       else if (full || done(index)) paint();
@@ -19689,6 +21271,20 @@ window.LessonCard = (function () {
       else count();
       if (draw.pause) draw.pause(on);
       sound();
+    }
+
+    /* An answer said aloud: Omnia is told what the card counts in it. */
+    function said(i) {
+      var counts = counted(i, marks[i].text);
+      delete state.typed[i];
+      T.save(state);
+      if (!counts.short) return;
+      marks[i].short = true;
+      tell("count", {index: i, short: true, unmet: counts.unmet || []}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, false);
+        noted();
+      });
     }
 
     /* --- what Omnia says ------------------------------------------------------------------- */
@@ -19718,6 +21314,7 @@ window.LessonCard = (function () {
           }
           moved = true;
           merge(d.index, d, true);
+          said(d.index);
           if (!here || !o.quiet) paint();
           if (here) go();
         } else {
@@ -19755,12 +21352,13 @@ window.LessonCard = (function () {
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
     listen(lesson, root);
-    if (back) index = firstMissed();
-    else store(state);
+    index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
+    if (!back) T.save(state);
     switches({auto: kept()});
-    paint();
+    if (!back && state.begun) resume();
+    else paint();
     if (card) begin();
-    if (!back) read(player || opening ? o.readSeconds : 0);
+    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
     return lesson;
   };
   return C;
@@ -19793,8 +21391,8 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped. */
-    list.told = function () { return told; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -20068,9 +21666,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -20248,56 +21846,101 @@ window.LessonFree = (function () {
 </script>
 <script>
 /* lesson-study:begin */
-/* The small (i) beside a lesson card's title: how to study this exercise. Written in
-   docs/samples/shared/lesson/study/study.js: edit it there. The words are the template's own, in
-   a hidden element #lc-how: sections of a heading (h2) and a short list. It opens over the card;
-   while it is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it. */
+/* What is read over a lesson card: how to study this exercise, behind the small (i) beside the
+   title, and whatever else a card opens large (a figure). Written in
+   docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
+   template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
+   something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
+   tap beside it or its button closes it, and only it. */
 window.LessonStudy = (function () {
-  var C = window.LessonCard;
-  return {
-    attach: function (lesson, root) {
-      var words = document.getElementById("lc-how"), title = root.querySelector("h1");
-      if (!words || !title || !lesson) return;
-      var button = C.button(title, "lc-info", "i", open), veil = null;
-      button.setAttribute("aria-label", "How to study this");
-      button.title = "How to study this";
-      button.setAttribute("aria-expanded", "false");
-      function open() {
-        if (veil) return;
-        veil = C.el(root, "div", "lc-veil");
-        veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
-        var box = C.el(veil, "div", "lc-how");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "How to study this");
-        C.el(box, "div", "lc-how-words").innerHTML = words.innerHTML;
-        var close = C.button(box, "lc-go", "Close", shut);
-        button.setAttribute("aria-expanded", "true");
-        lesson.over = shut;
-        lesson.reading(true);
-        close.focus({preventScroll: true});
-      }
-      function shut() {
-        if (!veil) return;
-        root.removeChild(veil);
-        veil = null;
-        lesson.over = null;
-        button.setAttribute("aria-expanded", "false");
-        lesson.reading(false);
-      }
+  var C = window.LessonCard, S = {};
+  /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
+     told once it is shut. False: something is open already. */
+  S.show = function (lesson, root, label, cls, fill, closed) {
+    if (!lesson || lesson.over) return false;
+    var veil = C.el(root, "div", "lc-veil"), box = C.el(veil, "div", "lc-how" + (cls ? " " + cls : ""));
+    function shut() {
+      if (!veil) return;
+      root.removeChild(veil);
+      veil = null;
+      lesson.over = null;
+      if (closed) closed();
+      lesson.reading(false);
     }
+    veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", label);
+    fill(C.el(box, "div", "lc-how-words"));
+    var close = C.button(box, "lc-go", "Close", shut);
+    lesson.over = shut;
+    lesson.reading(true);
+    close.focus({preventScroll: true});
+    return true;
   };
+  S.attach = function (lesson, root) {
+    var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
+    if (!words || !title || !lesson) return;
+    var button = C.button(title, "lc-info", "i", function () {
+      var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
+        function () { button.setAttribute("aria-expanded", "false"); });
+      if (open) button.setAttribute("aria-expanded", "true");
+    });
+    button.setAttribute("aria-label", says);
+    button.title = says;
+    button.setAttribute("aria-expanded", "false");
+  };
+  return S;
 })();
 /* lesson-study:end */
 </script>
 <script>
+/* lesson-figure:begin */
+/* The figure of a task: as wide as its sheet, and large over the card when it is pressed (Esc
+   closes only that). Written in docs/samples/shared/lesson/writing/figure.js: edit it there; it
+   comes after LessonStudy, which opens things over the card, and before WritingLesson. */
+window.LessonFigure = (function () {
+  var C = window.LessonCard;
+  /* Its own size, in its own units: small letters need the room the figure was drawn in. */
+  function drawn(picture) {
+    var box = String(picture.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    return box.length === 4 && box[2] > 0 ? [box[2], box[3]] : [picture.naturalWidth || 0, picture.naturalHeight || 0];
+  }
+  /* Large: all of it at once where it fits, and never smaller than a quarter over its own size;
+     what does not fit is scrolled to. */
+  function large(box) {
+    box.querySelectorAll("svg, img").forEach(function (picture) {
+      var size = drawn(picture);
+      if (!size[0] || !size[1]) return;
+      var fits = Math.min((box.clientWidth - 40) / size[0], (window.innerHeight - 170) / size[1]);
+      picture.style.width = Math.round(size[0] * Math.max(1.25, fits)) + "px";
+    });
+  }
+  return {
+    /* node (the note's figure, or null) ready to stand on a sheet; o: root, lesson(). */
+    of: function (node, o) {
+      if (!node) return null;
+      var figure = node.innerHTML;
+      function open() {
+        window.LessonStudy.show(o.lesson(), o.root, "The figure, larger", "lc-large", function (box) {
+          C.el(box, "div", "lc-figure").innerHTML = figure;
+          setTimeout(function () { large(box); }, 0);
+        });
+      }
+      node.classList.add("tappable");
+      node.addEventListener("click", open);
+      C.button(node, "lc-larger", "Larger", open);
+      return node;
+    }
+  };
+})();
+/* lesson-figure:end */
 /* lesson-writing:begin */
 /* A writing lesson at the desk, drawn as Plan, Frame, Fix or Draft: one task, its question (and
    figure) always on the sheet at the left, answered part by part at the right. Written in
    docs/samples/shared/lesson/writing/writing.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come
-   before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree, LessonStudy and LessonFigure,
+   which come before it.
    Plan: a few words for each part. Frame: a key sentence on a pattern. Fix: another student's
    sentence, corrected right in the box. Draft: the whole text, one part after another.
    Fields: Prompt: the task (a || b: what it says, then what it asks). Ideas, for Plan and Draft: a
@@ -20314,8 +21957,8 @@ window.WritingLesson = (function () {
   var LEAST = {1: 150, 2: 250};
   var CHECKS = {
     1: {
-      introduction: ["A new verb for \u201cshows\u201d", "The topic in your own words", "What, where and when"],
-      overview: ["Starts with \u201cOverall\u201d", "All the main features", "No figures"],
+      introduction: ["Not the task\u2019s own words", "What is measured", "Where and when"],
+      overview: ["Says it is the overall picture", "All the main features", "No figures"],
       details: ["The figures that matter", "A comparison", "A linking word"]
     },
     2: {
@@ -20342,12 +21985,14 @@ window.WritingLesson = (function () {
       2: ["Read the question on the sheet.", "Note a few words for each paragraph.", "Compare your plan with the teacher\u2019s."]},
     frame: {1: ["Look at the figure on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."],
       2: ["Read the question on the sheet.", "Write one sentence. The frame shows its shape.", "Compare it with the teacher\u2019s sentence."]},
-    fix: {1: ["Read the sentence and look at the figure.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."],
-      2: ["Read the sentence and the question.", "Change what is wrong, right in the box.", "See the teacher\u2019s corrections."]},
+    fix: {1: ["Read the sentence and look at the figure.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."],
+      2: ["Read the sentence and the question.", "Correct what is wrong in it.", "See the teacher\u2019s corrections."]},
     draft: {1: ["Look at the figure on the sheet.", "Write one part. Its job is written above the box.", "Mend one thing, then write the next."],
       2: ["Read the question again, on the sheet.", "Write one paragraph. Its job is written above the box.", "Mend one thing, then write the next."]}
   };
   var EMPTY = {plan: "A few words are enough", frame: "Write the sentence", fix: "Write the sentence, corrected", draft: "Write this part here"};
+  /* The same where the microphone stands in the box's place. */
+  var SAY = {plan: "Say a few words, not whole sentences.", frame: "Say the whole sentence.", fix: "Another student wrote this. Say it corrected.", draft: "Say this part"};
   var TRY = {
     plan: "Write three words: what this part is about, and one thing to say of it.",
     frame: "Copy the frame first, then fill its slots one by one. It does half the work.",
@@ -20417,11 +22062,28 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
+  /* The figures of a text: neither years nor a small number that only counts things ("three
+     museums" written 3). */
+  function figures(text) {
+    var found = [], each = /\d[\d,.]*/g, m;
+    while ((m = each.exec(text))) {
+      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      found.push(said + (/^%/.test(after) ? "%" : ""));
+    }
+    return found;
+  }
   /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
      those the teacher's version keeps too: a place, the years), figures where none belong, and a
-     length far from the part's own. */
+     length far from the part's own. {facts: [said on the card], unmet: [the checks each one
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
-    var found = [];
+    var found = {facts: [], unmet: [], short: false};
+    function fact(says, check) {
+      found.facts.push(says);
+      found.short = true;
+      idea.checks.forEach(function (one, k) { if (check && check.test(one)) found.unmet.push(k); });
+    }
     if (exercise === "plan" || exercise === "fix" || !text) return found;
     if (idea.role === "introduction") {
       var words = C.fold(text, true).split(" "), best = [];
@@ -20433,16 +22095,15 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) found.push("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.");
+      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview") {
-      var figures = (text.match(/\d[\d,.]*(?:%|\b)/g) || []).map(function (f) { return f.replace(/[,.]$/, ""); })
-        .filter(function (f) { return !/^(1[5-9]|20)\d\d$/.test(f); });
-      if (figures.length) found.push("Figures in it: " + figures.join(", ") + ". Keep them for the details.");
+    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
+      var all = figures(text);
+      if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) found.push(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -20456,7 +22117,7 @@ window.WritingLesson = (function () {
       var role = roleOf(block, o.task), say = one("say"), pen = W.pen(one("weak"), block.values.fix || []);
       var idea = {at: i, label: block.label || String(i + 1), role: role, job: one("job") || JOBS[o.task][role], plan: one("plan"),
         say: say, frame: one("frame"), weak: one("weak"), pen: pen, why: one("why"), vi: one("vi"),
-        words: parseInt(one("words"), 10) || Math.max(5, Math.round(W.count(C.plain(say)) / 5) * 5),
+        words: parseInt(one("words"), 10) || Math.max(5, Math.ceil(W.count(C.plain(say)) / 5) * 5),
         checks: o.exercise === "fix" ? pen.checks : o.exercise === "plan" ? PLAN_CHECKS : block.values.check || CHECKS[o.task][role]};
       function need(name, what) { if (!one(name)) problems.push("\u201c" + idea.label + "\u201d has no " + name + ": line, " + what); }
       if (o.exercise === "plan") need("plan", "the teacher\u2019s plan");
@@ -20469,6 +22130,11 @@ window.WritingLesson = (function () {
       return idea;
     });
     if (!ideas.length) problems.push("No " + (sentences ? "Sentences" : "Ideas") + ": each starts with ## label | role");
+    if (o.exercise === "draft" && ideas.length) {
+      var total = Math.min.apply(null, [function (idea) { return W.count(C.plain(idea.say)); }, function (idea) { return idea.words; }]
+        .map(function (count) { return ideas.reduce(function (sum, idea) { return sum + count(idea); }, 0); }));
+      if (total < LEAST[o.task]) problems.push("The parts add up to " + total + " words, and the task asks for at least " + LEAST[o.task] + ": make its say: lines (or its words: lines) longer");
+    }
     [["title", "Title", "it tells what this lesson is"], ["context", "Context", "it tells what this lesson is"], ["prompt", "Prompt", "the question to answer"]]
       .forEach(function (field) { if (!K.raw(field[0])) problems.push("The " + field[1] + " field is empty: " + field[2]); });
     return {ideas: ideas, prompt: prompt, opening: D.read(o.card, problems), problems: problems};
@@ -20485,7 +22151,8 @@ window.WritingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), clips);
     if (!note.ideas.length) return null;
     var unit = sentences ? "sentence" : o.task === 2 ? "paragraph" : "part", text = o.task === 2 ? "essay" : "report";
-    var lesson = null, turn = null, left = null, hints = {}, figure = document.getElementById("ie-d-figure"), sheet = paper();
+    var lesson = null, turn = null, left = null, hints = {}, figure = window.LessonFigure.of(document.getElementById("ie-d-figure"), {root: root, lesson: function () { return lesson; }}), sheet = paper(), scrolled = 0;
+    root.classList.toggle("lc-figured", !!figure);
     var table = D.of({root: root, opening: note.opening, who: "Your teacher", pause: cfg.OPENING_PAUSE_SECONDS, first: "First " + unit});
 
     /* What a model is told of an idea: it cannot see the figure, so a strong version gives it the facts. */
@@ -20508,7 +22175,8 @@ window.WritingLesson = (function () {
       prompt(box);
       return box;
     }
-    function prompt(box) {
+    function prompt(parent) {
+      var box = C.el(parent, "div", "lc-prompt-text");
       note.prompt.forEach(function (row, i) { C.el(box, "p", i && i === note.prompt.length - 1 ? "lc-sheet-asks" : "", row); });
     }
     function desk() {
@@ -20526,6 +22194,9 @@ window.WritingLesson = (function () {
         lesson.hint(b, function (peek) { best(peek, i); });
       });
       C.button(box, "lc-fullb", exercise === "plan" ? "Full plan" : sentences ? "Every sentence" : "Full " + text, lesson.whole);
+      /* It stays where the learner scrolled it to, whatever is drawn beside it. */
+      box.scrollTop = scrolled;
+      box.addEventListener("scroll", function () { scrolled = box.scrollTop; });
     }
     function best(box, i) {
       var idea = note.ideas[i], line = C.el(box, "p", "");
@@ -20569,7 +22240,8 @@ window.WritingLesson = (function () {
     function ask(side, i, idea) {
       heading(side, i);
       C.el(side, "p", "lc-question", idea.label);
-      C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job);
+      var job = C.el(side, "p", "lc-job", exercise === "fix" ? "Another student wrote this. Correct it, right in the box." : idea.job), aloud = null;
+      if (exercise === "fix") aloud = C.el(side, "p", "lc-mine", idea.weak);
       if (exercise === "frame" && idea.frame) {
         var frame = C.el(side, "p", "lc-frame");
         idea.frame.split(/\[([^\]]*)\]/).forEach(function (piece, k) {
@@ -20582,26 +22254,33 @@ window.WritingLesson = (function () {
         C.el(plan, "b", "", "A plan to write from: ");
         plan.appendChild(document.createTextNode(idea.plan));
       }
-      turn = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
-      keep(side, i, idea);
+      if (!aloud) aloud = F.small(side, SAY[exercise] + (exercise === "draft" ? ": about " + idea.words + " words." : ""));
+      var typing = F.turn(side, lesson, {typed: true, hint: EMPTY[exercise], start: exercise === "fix" ? idea.weak : ""});
+      count(side, idea);
+      /* With the microphone in its place, what only the box says is said here. */
+      turn = function (now) {
+        aloud.classList.toggle("lc-hide", !now.voice);
+        if (exercise === "fix") job.textContent = now.voice ? SAY.fix : "Another student wrote this. Correct it, right in the box.";
+        typing(now);
+      };
     }
-    /* The box keeps what was begun while another part is looked at; Draft counts its words. */
-    function keep(side, i, idea) {
-      var field = side.querySelector(".lc-field"), row = field.parentNode, begun = lesson.kept.begun = lesson.kept.begun || {};
+    /* Draft counts the words in the box. */
+    function count(side, idea) {
+      var field = side.querySelector(".lc-field"), row = field.parentNode;
       row.classList.add("lc-written");
       var note = C.el(null, "span", "lc-small"), count = C.el(note, "span");
       if (exercise === "draft") C.el(note, "span", "lc-keys", " \u00b7 Ctrl+Enter checks it");
       row.insertBefore(note, row.querySelector(".lc-go"));
-      if (begun[i]) field.value = begun[i];
       function counted() {
-        begun[i] = field.value;
         if (exercise === "draft") count.textContent = W.count(field.value) + " of about " + idea.words + " words";
       }
       field.addEventListener("input", counted);
       counted();
     }
     function facts(parent, i) {
-      W.counted(note.ideas[i], lesson.mark(i).text, task, exercise).forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
+      if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
     function shown(side, i, idea) {
       var m = lesson.mark(i) || {free: true, ticks: [], text: ""}, words = Object.assign({pending: "Handed in"}, VERDICTS[exercise]);
@@ -20653,8 +22332,8 @@ window.WritingLesson = (function () {
           if (m) F.sign(b, C.tone(m));
           C.el(b, "b", "", idea.label);
           if (!m) {
-            var begun = C.clean((lesson.kept.begun || {})[i]);
-            if (begun && begun !== C.clean(idea.weak)) {
+            var begun = lesson.begun(i);
+            if (C.clean(begun) && C.clean(begun) !== C.clean(idea.weak)) {
               F.mine(at, {text: begun}, true);
               F.small(at, "Begun, not handed in");
             }
@@ -20691,6 +22370,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},
@@ -22175,6 +23855,7 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 .lc-left { font-size: 14px; font-variant-numeric: tabular-nums; }
 .lc-left:empty { display: none; }
 .lc-problems:empty { display: none; }
+.lc-notice { padding: 12px clamp(16px, 3vw, 30px); background: color-mix(in srgb, var(--lc-a) 14%, var(--lc-panel)); font-size: 16px; font-weight: 600; }
 .lc-problems { padding: 12px clamp(16px, 3vw, 30px) 0; color: #ffd27d; font-size: 15px; font-weight: 600; }
 
 /* the tabs */
@@ -22427,6 +24108,9 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 .lc-how-words ul { margin: 0; padding-left: 20px; }
 .lc-how-words li { margin: 3px 0; }
 .lc .lc-how .lc-go { flex: none; margin: 12px 26px 20px; min-height: 46px; }
+/* a figure opened large, on its paper */
+.lc-how.lc-large { width: min(1080px, 100%); }
+.lc-large .lc-how-words { overflow: auto; padding: 18px 20px; background: var(--lc-sheet-paper, #fff); color: #1b1a1f; color-scheme: light; }
 #lc-how { display: none; }
 @media (max-width: 720px) { .lc-veil { padding: 10px; } .lc-how-words { padding: 16px 18px 6px; } .lc .lc-how .lc-go { margin: 10px 18px 14px; } }
 /* lesson-study-css:end */
@@ -22507,9 +24191,13 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
   .lc-desk .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
   .lc-desk .lc-left-side { padding: 14px 16px; }
   .lc-desk.lc-begun .lc-hero::after { background: none; }
-  .lc-desk.lc-begun .lc-title { padding: 8px 16px; }
-  .lc-desk.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
-  .lc-desk.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the exercise and the switches on one line, the title under them: nothing lies over it */
+  .lc-desk.lc-begun .lc-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 6px 10px 8px 16px; }
+  .lc-desk.lc-begun .lc-title { display: contents; }
+  .lc-desk.lc-begun .lc-switches { position: static; grid-area: 1 / 2; }
+  .lc-desk.lc-begun .lc-kind { grid-area: 1 / 1; font-size: 14px; line-height: 1.25; }
+  .lc-desk.lc-begun .lc-title h1 { grid-area: 2 / 1 / auto / -1; position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 30px; margin: 0; padding: 2px 42px 0 0; font-size: 19px; line-height: 1.25; }
+  .lc-desk.lc-begun h1 .lc-info { position: absolute; top: 0; right: 4px; margin: 0; }
   .lc-desk.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
   .lc .lc-said { font-size: 19px; }
   .lc-todo { gap: 5px; padding-top: 10px; }
@@ -22540,11 +24228,17 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 .lc-kept { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; margin: -18px -12px 0; padding: 18px 12px 16px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
 .lc-sheet-of-task { padding: 16px 20px; }
 .lc-sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-prompt-text { margin-top: 4px; }
 .lc-sheet-of-task p { font-size: 16px; }
 .lc-sheet-of-task p + p { margin-top: 5px; }
 .lc-sheet-asks { font-weight: 650; }
 .lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
-.lc-figure svg, .lc-figure img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.lc-figure { overflow-x: auto; cursor: zoom-in; }
+.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
+.lc-large .lc-figure { overflow: visible; cursor: auto; }
+.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
+.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #4a2aa0; }
+.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
 .lc-figure table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .lc-figure :is(td, th) { padding: 3px 6px; border: 1px solid #cfc9dc; text-align: left; }
 .lc-parts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px; }
@@ -22577,9 +24271,15 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
 .lc[data-omnia-walk="fix"] .lc-checks { flex-direction: column; }
 .lc-task-again { font-size: 16px; }
 .lc-pairs .lc-figure { width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; color-scheme: light; }
-.lc-pairs .lc-figure :is(svg, img) { width: 340px; max-width: 100%; max-height: 190px; }
+.lc-pairs .lc-figure :is(svg, img) { width: 480px; max-width: 100%; }
 .lc-pairs .lc-fact { margin-top: 6px; }
 
+@media (min-width: 721px) {
+  /* the figure is what the answer is written from: it has the wider half */
+  .lc-figured .lc-stage { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .lc-figured .lc-left-side { padding-inline: 18px; }
+  .lc-figured .lc-sheet-of-task { padding: 14px 14px 8px; }
+}
 @media (hover: none) { .lc-keys { display: none; } }
 @media (max-width: 720px) {
   /* the question first, then the box: one screen, with the keyboard's half left free */
@@ -22589,13 +24289,17 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
   .lc-kept { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
   .lc-begun .lc-kept { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 6px; }
   .lc-begun .lc-sheet-of-task { grid-column: 1 / -1; }
-  .lc-writing.lc-begun .lc-title h1 { max-width: none; padding-right: 150px; }
-  .lc-writing.lc-begun .lc-kind { max-width: calc(100% - 100px); }
   .lc-begun .lc-sheet-head { display: none; }
   .lc-begun .lc-stage .lc-sheet-of-task { padding: 8px 12px; }
   .lc-begun .lc-sheet-of-task p { font-size: 15px; line-height: 1.36; }
   .lc-begun .lc-sheet-of-task p + p { margin-top: 3px; }
-  .lc-begun .lc-stage .lc-figure :is(svg, img) { max-height: 150px; }
+  /* a long question, or a high figure, scrolls in its place: the box stays on the screen */
+  .lc-begun .lc-stage .lc-prompt-text { max-height: 133px; margin: 0; overflow-y: auto; }
+  .lc-figured.lc-begun .lc-stage .lc-prompt-text { max-height: 112px; }
+  .lc-begun .lc-stage .lc-figure { position: relative; max-height: 136px; margin-top: 4px; overflow: auto; }
+  .lc-begun .lc-stage .lc-figure :is(svg, img) { max-height: 130px; }
+  .lc-begun .lc-stage .lc-larger { position: absolute; top: 0; right: 0; left: auto; margin: 0; padding: 0 8px; border-radius: 6px; background: var(--lc-sheet-paper); }
+  .lc-writing .lc-right-side:has(.lc-turn) > .lc-label:first-child { display: none; }
   .lc-begun .lc-parts { display: flex; overflow-x: auto; margin: 0; scrollbar-width: none; }
   .lc-begun .lc-parts li { flex: none; padding: 3px 9px; font-size: 15px; }
   .lc-begun .lc-so-far { display: none; }
@@ -22603,8 +24307,8 @@ mark.ie-ins { background: none; color: var(--ie-ok); font-weight: 700; text-deco
   .lc-writing .lc-right-side { gap: 8px; padding-top: 10px; }
   .lc-writing .lc-question { font-size: 20px; }
   .lc-frame { padding: 6px 12px; font-size: 16px; }
-  .lc .lc-turn .lc-written .lc-field { min-height: 84px; }
-  .lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: 130px; }
+  .lc .lc-turn .lc-written .lc-field { height: 84px; min-height: 84px; }
+  .lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { height: 104px; min-height: 104px; }
 }
 /* lesson-writing-css:end */
 ```
