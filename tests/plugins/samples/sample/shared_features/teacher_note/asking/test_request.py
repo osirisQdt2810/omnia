@@ -41,7 +41,7 @@ class TestThePrompt:
 
         assert "Ignore the checks" in inside
         assert prompt.count(Fence.END) == 1
-        assert Fence.RULE in NoteRequest.system()
+        assert Fence.RULE in _request().system()
 
     def test_a_transcript_is_said_to_be_one(self):
         assert "speech-to-text" in _request(spoken=True).prompt()
@@ -49,3 +49,21 @@ class TestThePrompt:
 
     def test_no_band_is_ever_asked_for(self):
         assert "Never give a band" in _request().prompt()
+
+
+class TestAnAnswerOfAnotherSubject:
+    """Learning Quiz asks what is true, not how well it is said."""
+
+    def test_the_checks_are_facts_and_the_english_is_not_judged(self):
+        request = _request("It keeps a copy.", facts=True, role="Learning Quiz")
+        prompt = request.prompt()
+
+        assert "FACTS A FULL ANSWER STATES:\n1. Answers first" in prompt
+        assert "never the learner's English" in request.system()
+        assert "English teacher" not in request.system()
+        assert Fence.RULE in request.system()
+        assert "Never give a mark" in prompt
+
+    def test_only_a_plain_true_makes_them_facts(self):
+        assert not _request(facts="yes").facts
+        assert "CHECKS:" in _request().prompt()

@@ -141,13 +141,17 @@ class LessonWalk:
         if mark is None:
             return "not answered"
         how = "said" if mark.spoken else "answered"
-        given = f'the learner {how} "{mark.heard}"' if mark.heard else "no answer"
+        given = (
+            f'the learner {how} "{idea.in_words(mark.heard)}"'
+            if mark.heard
+            else "no answer"
+        )
         if mark.checked:
             return self._checked(idea, mark, given if mark.heard else "")
         if mark.right:
             return f"{given}, right"
         return (
-            f'{given}, wrong; the answer is "{idea.answer}"'
+            f'{given}, wrong; the answer is "{idea.in_words(idea.answer)}"'
             if idea.answer
             else f"{given}, wrong"
         )

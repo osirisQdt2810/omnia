@@ -190,6 +190,7 @@ class TestATeachersNote:
             "context": "",
             "role": "Part 1",
             "checks": _CHECKS,
+            "facts": False,
             "text": "I like jazz.",
             "spoken": False,
         }

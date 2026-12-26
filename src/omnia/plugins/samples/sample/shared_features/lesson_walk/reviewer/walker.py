@@ -23,7 +23,9 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
 
 An idea of ``begin`` has a key (``answer``, ``accepts``, ``options``), or is said again word for word
 (``words``), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
-idea and the ``checks`` a good answer meets (:mod:`.answers`).
+idea and the ``checks`` a good answer meets (:mod:`.answers`), which are ``facts`` it must state. Its
+``kind`` may be ``number`` (one value, ``near`` how far from it still counts) or ``order`` (its
+``options`` are lines, its ``answer`` their right places: "3 1 2").
 
 Everything is per showing: a card shown again (Again, Undo) starts at its first idea. Turned over
 early, the walk closes. Imports Anki only through ``anki_compat``, and no other feature (ADR-019).

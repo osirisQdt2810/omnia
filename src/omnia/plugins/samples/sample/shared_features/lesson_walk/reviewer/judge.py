@@ -53,6 +53,9 @@ class IdeaJudge:
             return self._words(card, idea, index, text, spoken=False)
         marks = AnswerMarks.lookup()
         graded = None
+        if idea.kind:
+            took = min(whole(data.get("elapsed_ms")) or 0, MAX_ELAPSED_MS)
+            return self._keyed(card, index, text, data.get("right") is True, took)
         if idea.options:
             option = whole(data.get("option"))
             if option is not None and option >= len(idea.options):
@@ -76,6 +79,9 @@ class IdeaJudge:
             return self._free(card, index, heard, spoken=True, checks=idea.checks)
         if idea.by_words:
             return self._words(card, idea, index, heard, spoken=True)
+        if idea.kind:
+            text, right = idea.said(heard)
+            return self._keyed(card, index, text, right, took_ms, spoken=True)
         right, graded = bool(spoken.right), spoken.graded
         if idea.options:
             right = idea.is_answer(spoken.picked)
@@ -114,6 +120,20 @@ class IdeaJudge:
         if ticks is None:
             return replace(noted, own=True)
         return self.ticked(card, noted, ticks, own=False)
+
+    @staticmethod
+    def _keyed(
+        card: Any,
+        index: int,
+        text: str,
+        right: bool,
+        took_ms: int,
+        spoken: bool = False,
+    ) -> IdeaMark:
+        """A value, or an order: right or wrong as a pick is, however close it came."""
+        marks = AnswerMarks.lookup()
+        graded = marks.choice(card, right, took_ms) if marks is not None else None
+        return IdeaMark(index, right, text, None, graded, spoken=spoken)
 
     # --- the three kinds with no key --------------------------------------------------------
     def _free(
