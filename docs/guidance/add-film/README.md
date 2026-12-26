@@ -78,3 +78,5 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
 - *Tools* → **Add a film…**
 - *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**
 - *Tools → Omnia* → **Features** → **Add a Film**.
+
+Picture: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

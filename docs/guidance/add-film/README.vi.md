@@ -78,3 +78,5 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
 - *Tools* → **Thêm phim…**
 - *Tools → Omnia* → **Samples** → **Movie Listening** → **Thêm phim…**
 - *Tools → Omnia* → **Tính năng** → **Add a Film**.
+
+Hình: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).
