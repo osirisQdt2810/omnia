@@ -132,6 +132,20 @@ class TestACardAskedInSteps:
         assert CardSteps.of(types.SimpleNamespace(id=7)) is new
         new.withdraw()
 
+    def test_one_that_cannot_say_whether_answers_are_marked_holds_nothing(
+        self, monkeypatch
+    ):
+        steps = FakeSteps()
+        steps.no_mark = True
+        steps.publish()
+        try:
+            assert CardSteps.any_unmarked(object())
+
+            monkeypatch.setattr(steps, "unmarked", lambda _card: 1 / 0)
+            assert not CardSteps.any_unmarked(object())
+        finally:
+            steps.withdraw()
+
     def test_an_asker_that_raises_costs_its_steps_not_the_card(
         self, steps, monkeypatch
     ):

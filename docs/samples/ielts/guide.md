@@ -548,7 +548,7 @@ or counts.
 - **Voice** on: the microphone opens when the question ends. An answer ends after a pause of 2 seconds (3 in
   Parts 2 and 3); then say *done* to go on, or press Enter.
 - **Voice** off: type your answer, or say it to yourself and press **Check**.
-- **Auto** on: the question waits 90 seconds and the answer 20, then the lesson goes on by itself.
+- **Auto** on: the question waits 90 seconds and the answer 20 (*Shadow*: 40 and 10), then the lesson goes on by itself.
   With Voice off nobody hears you, so when the time is up you tick what your answer did.
 - **[Teacher's Note](../../guidance/teacher-note/README.md)** ticks what your answer does and says what to
   fix. It needs a text model set up in Omnia; without one you tick your answers yourself.
@@ -562,14 +562,14 @@ or counts.
    ![Ask 1: an answer with its ticks and the teacher's note](images/14-ask-1.png)
 2. **Shadow 1**: hear a strong answer, its text hidden; the text comes when it is your turn. Say it with the
    same stress and pauses.
-   - Front: *Yes, the ukulele…*: Hard · 19 of 21 words, the words that were not heard underlined in red. Nine
+   - Front: *Yes, the ukulele…*: Hard · 18 of 21 words, the words that were not heard underlined in red. Nine
      words in ten is Good.
    - Back: every question with the strong answer and what was heard.
 
    ![Shadow 1: the words that were not heard are underlined](images/15-shadow-1.png)
 3. **Talk 1**: the questions follow one another as in the test. You only hear them, and no note comes
    between them.
-   - Front: *Your turn to answer*, and the length of your answer: 10 to 25 seconds is good.
+   - Front: *Your turn to answer*, and the length of your answer: 12 to 30 seconds is good.
    - Back: under each of your answers its ticks, one thing to fix and a better version; the strong answer
      beside it.
 
@@ -606,7 +606,7 @@ or counts.
 
    ![Shadow 3: a strong view said again](images/21-shadow-3.png)
 9. **Talk 3**: the whole discussion, heard and never written, all the notes at the end.
-   - Front: *Your turn to answer*: 20 to 40 seconds a question is good.
+   - Front: *Your turn to answer*: 30 to 60 seconds a question is good.
    - Back: *Hard: 1 nearly there (question 1) · 1 good*, then your answers with their notes.
 
    ![Talk 3, back: every answer with its ticks](images/22-talk-3.png)

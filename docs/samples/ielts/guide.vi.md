@@ -538,7 +538,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
 - Bật **Voice**: micro mở khi câu hỏi phát xong. Câu trả lời kết thúc sau khi bạn ngừng 2 giây (3 giây ở Part
   2 và 3); rồi nói *done* để đi tiếp, hoặc nhấn Enter.
 - Tắt **Voice**: gõ câu trả lời, hoặc tự nói rồi nhấn **Check**.
-- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây, rồi bài tự đi tiếp.
+- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp.
   Khi tắt Voice thì không ai nghe bạn, nên lúc hết giờ bạn tự đánh dấu câu của mình.
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu những gì câu trả lời đã làm được và
   nói cần sửa gì. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu.
@@ -552,14 +552,14 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/14-ask-1.png)
 2. **Shadow 1**: nghe một câu trả lời hay, chữ bị che; chữ hiện khi đến lượt bạn. Nói lại với cùng trọng âm và
    chỗ ngừng.
-   - Mặt trước: *Yes, the ukulele…*: Hard · 19 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
+   - Mặt trước: *Yes, the ukulele…*: Hard · 18 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
      phần mười số từ là Good.
    - Mặt sau: mọi câu hỏi với câu mẫu và những gì đã nghe được.
 
    ![Shadow 1: các từ bị mất được gạch chân](images/15-shadow-1.png)
 3. **Talk 1**: các câu hỏi nối tiếp nhau như trong bài thi. Bạn chỉ nghe câu hỏi, và không có nhận xét nào xen
    vào giữa.
-   - Mặt trước: *Your turn to answer*, và độ dài câu trả lời của bạn: 10 đến 25 giây là tốt.
+   - Mặt trước: *Your turn to answer*, và độ dài câu trả lời của bạn: 12 đến 30 giây là tốt.
    - Mặt sau: dưới mỗi câu của bạn là các dấu, một điều cần sửa và cách nói hay hơn; câu mẫu ở bên cạnh.
 
    ![Talk 1: câu hỏi chỉ được nghe, không viết ra](images/16-talk-1.png)
@@ -594,7 +594,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
 
    ![Shadow 3: một quan điểm hay được nói lại](images/21-shadow-3.png)
 9. **Talk 3**: cả phần thảo luận, chỉ nghe chứ không có chữ, mọi nhận xét để đến cuối.
-   - Mặt trước: *Your turn to answer*: mỗi câu 20 đến 40 giây là tốt.
+   - Mặt trước: *Your turn to answer*: mỗi câu 30 đến 60 giây là tốt.
    - Mặt sau: *Hard: 1 nearly there (question 1) · 1 good*, rồi các câu trả lời với nhận xét.
 
    ![Talk 3, mặt sau: mỗi câu trả lời với các dấu của nó](images/22-talk-3.png)
