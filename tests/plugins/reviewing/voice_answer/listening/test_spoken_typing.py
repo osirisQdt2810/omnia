@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import SpokenTyping
+from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
+    SpokenTyping,
+    TranscriptCleaner,
+)
 
 
 class TestANumberCard:
@@ -73,3 +76,25 @@ class TestTidy:
 
     def test_off_it_is_typed_as_said(self):
         assert SpokenTyping("en").text_for("Paris!", "paris") == "Paris!"
+
+
+class TestAModelStuckOnASound:
+    """A speech model given a sound with no words repeats itself: nothing was said."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "You can chop chop chop chop chop chop",
+            "You might not perish perish perish perish perish.",
+            "t Increase t Increase t Increase t Increase t Increase t",
+        ],
+    )
+    def test_it_is_no_answer(self, text):
+        assert TranscriptCleaner().clean(text) == ""
+
+    @pytest.mark.parametrize(
+        "text",
+        ["deceased, deceased", "no no no no", "Mississippi", "1 2 3 4 5 6 7 8"],
+    )
+    def test_an_answer_said_again_stays(self, text):
+        assert TranscriptCleaner().clean(text) == text

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers.stt.provider import Transcript
+from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
@@ -45,6 +46,25 @@ class TestTheSettings:
         # A take is 3 s at most, and a listen that hears nothing starts again: not settings.
         assert (timing.max_speech_ms, timing.start_timeout_ms) == (TAKE_MS, REARM_MS)
         assert TAKE_MS == 3000
+
+    def test_a_voice_is_told_from_noise_as_on_the_question(self):
+        """The card's own noise handling, its model with it: on the back too."""
+        settings = VoiceAnswerSettings(
+            done_enabled=True,
+            noise_handling="neural",
+            vad_provider="custom:home",
+            vad_model="silero-vad",
+            speech_threshold=0.7,
+        )
+
+        back = DoneSetup.of(settings).endpointing.noise
+
+        assert back == Endpointing.from_settings(settings).noise
+        assert (back.mode, back.vad_model, back.speech_threshold) == (
+            "neural",
+            "silero-vad",
+            0.7,
+        )
 
     def test_it_pauses_after_five_minutes_of_no_speech_by_default(self):
         assert DoneSetup.of(VoiceAnswerSettings()).idle_ms == 300_000

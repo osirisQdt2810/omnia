@@ -47,7 +47,10 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
-from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.intelligence.speech.listening.endpointing import (
+    Endpointing,
+    NoiseHandling,
+)
 from omnia.core.language.i18n import t
 from omnia.core.language.notes import LanguageGuess
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
@@ -160,6 +163,8 @@ class DoneSetup:
                 end_silence_ms=_ms(settings.done_end_silence_seconds),
                 max_speech_ms=TAKE_MS,
                 sensitivity=str(settings.done_sensitivity),
+                # The card's own way to tell a voice from noise, as its question's listen.
+                noise=NoiseHandling.from_settings(settings),
             ),
             idle_ms=_ms(float(settings.done_idle_minutes) * 60),
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,

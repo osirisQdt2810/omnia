@@ -82,6 +82,12 @@ _TRAILING_STOPS = ".…。"
 #: ellipses, with the spaces between them; never the point of a number (".5") (ADR-117).
 _LEADING_DOTS = re.compile(r"^(?:[\s…]|\.(?!\d))+")
 
+#: One to four words said five times or more in a row: a speech model stuck on a sound with no
+#: words in it ("You can chop chop chop chop chop…"). Nobody answers a card so.
+_STUCK = re.compile(
+    r"(?<!\w)((?:[\w'’-]+[\s,.;!?…]+){1,4}?)\1{3,}(?=[\w'’-])", re.IGNORECASE
+)
+
 
 class TranscriptCleaner:
     """Trivial normalisation of a transcript before it is used as a typed answer."""
@@ -94,7 +100,9 @@ class TranscriptCleaner:
             text: The raw transcript.
 
         Returns:
-            The cleaned text; ``""`` for silence.
+            The cleaned text; ``""`` for silence, and for a model stuck repeating itself.
         """
         collapsed = _LEADING_DOTS.sub("", _SPACES.sub(" ", text or "").strip())
+        if _STUCK.search(collapsed):
+            return ""
         return collapsed.rstrip(_TRAILING_STOPS).rstrip()

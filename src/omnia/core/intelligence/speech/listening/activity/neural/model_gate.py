@@ -7,8 +7,10 @@ that waited are read at once when it answers.
 
 A frame is voice when the model hears speech in it, at least as sure as the learner's "How sure
 speech must be" (:data:`RELEASE` less to carry speech on, as the model's authors use it: it dips
-between syllables), and it is as loud as the Sensitivity asks, as in every other mode. A word said
-while the room is still being measured counts too: the model needs no room to know speech.
+between syllables), and it reaches the least level the Sensitivity asks of any voice, as in a silent
+room. It need not stand out from the room, as loudness alone must: a soft word over a microphone's
+own hiss is a few decibels above it, and the model is sure of it. So a word said while the room is
+still being measured counts too.
 
 **It never costs a listen.** With no model, one that does not answer within
 :data:`START_PATIENCE_MS` of audio, one that then falls :data:`PATIENCE_MS` behind, or a stream that
@@ -115,7 +117,7 @@ class ModelGate(VoiceActivity):
         return bool(self._fell_back)
 
     def start_db(self, floor_db: float) -> float:
-        return self._gate.start_db(floor_db)
+        return self._gate.start_db(floor_db if self._fell_back else FLOOR_MIN_DB)
 
     def judged(self, frame: FrameFeatures) -> Iterator[FrameFeatures]:
         self._waiting.append(frame)
@@ -140,15 +142,14 @@ class ModelGate(VoiceActivity):
             return robust
         limit = self._threshold - (RELEASE if holding else 0.0)
         return self._speech >= limit and self._gate.voiced(
-            frame, floor_db, holding=holding
+            frame, FLOOR_MIN_DB, holding=holding
         )
 
     def knows_speech(self, frame: FrameFeatures) -> bool:
-        # The room is not measured yet: as loud as the Sensitivity asks in a silent one.
         return (
             self._speech is not None
             and self._speech >= self._threshold
-            and frame.level_db >= self._gate.start_db(FLOOR_MIN_DB)
+            and self._gate.voiced(frame, FLOOR_MIN_DB, holding=False)
         )
 
     def room(self, frame: FrameFeatures) -> None:
