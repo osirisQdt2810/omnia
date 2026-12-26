@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any
 from aqt.qt import QDialog
 
 from omnia.core.language.i18n import t
+from omnia.plugins.reviewing.auto_flip.config import MAX_SECONDS
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
@@ -150,7 +151,7 @@ class AutoFlipDeckDialog(QDialog):
         spin = QDoubleSpinBox()
         spin.setDecimals(2)
         spin.setSingleStep(0.1)
-        spin.setRange(0.0, 120.0)
+        spin.setRange(0.0, float(MAX_SECONDS))
         spin.setValue(float(value))
         return spin
 

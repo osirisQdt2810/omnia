@@ -47,20 +47,21 @@ window.LessonFree = (function () {
     node.setAttribute("aria-label", GRADE[tone]);
     return node;
   };
-  /* The verdict on mark m; words: {g, h, a} in place of the usual; more: after the grade. */
+  /* The verdict on mark m; words: {g, h, a, none, pending} in place of the usual, those that
+     differ; more: after the grade. */
   F.verdict = function (parent, m, words, more) {
     var tone = C.tone(m), p = C.el(parent, "p", "lc-outcome"), none = !m.text && !m.own;
     p.setAttribute("aria-live", "polite");
-    C.el(p, "b", "lc-t-" + tone, SIGN[tone] + " " + (m.pending ? "Heard" : none ? "No answer" :
+    C.el(p, "b", "lc-t-" + tone, SIGN[tone] + " " + (m.pending ? words && words.pending || "Heard" : none ? words && words.none || "No answer" :
       tone === "o" ? (m.expired && !m.text ? "Time is up. If you said it, tick what it did" : "Compare, then tick what yours does") :
-        (words || {g: "Good answer", h: "Nearly there", a: "Not yet"})[tone]));
+        words && words[tone] || {g: "Good answer", h: "Nearly there", a: "Not yet"}[tone]));
     var ticks = m.ticks || [];
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said or wrote, in quotes. */
-  F.mine = function (parent, m) {
-    if (m.text) C.el(parent, "p", "lc-mine", "\u201c" + m.text + "\u201d");
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
+  F.mine = function (parent, m, wrote) {
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
@@ -105,6 +106,32 @@ window.LessonFree = (function () {
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
   };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
+  };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
     var box = C.el(parent, "div", "lc-model"), head = C.el(box, "p", "lc-label", label + " ");
@@ -120,31 +147,37 @@ window.LessonFree = (function () {
       if (!/-$/.test(w.text)) p.appendChild(document.createTextNode(" "));
     });
   };
-  /* The microphone and how long the answer is: goal [from, to] seconds is a good length. */
+  /* The microphone and how long the answer is: goal [from, to] seconds is a good length (none: it
+     has no length to keep to). */
   function live(parent, goal) {
     var row = C.el(parent, "div", "lc-live"), mic = C.el(row, "span", "lc-micro"), side = C.el(row, "div", "lc-meter");
     mic.innerHTML = MIC;
-    var top = goal[1] * 1.35, head = C.el(side, "div", "lc-meter-head"), word = C.el(head, "span"), time = C.el(head, "span");
-    var track = C.el(side, "div", "lc-length"), good = C.el(track, "s"), bar = C.el(track, "i");
+    var head = C.el(side, "div", "lc-meter-head"), word = C.el(head, "span"), time = C.el(head, "span");
+    var track = goal ? C.el(side, "div", "lc-length") : null, top = goal ? goal[1] * 1.35 : 0, bar = null;
     word.setAttribute("aria-live", "polite");
-    good.style.left = goal[0] / top * 100 + "%";
-    good.style.width = (goal[1] - goal[0]) / top * 100 + "%";
+    if (goal) {
+      var good = C.el(track, "s");
+      bar = C.el(track, "i");
+      good.style.left = goal[0] / top * 100 + "%";
+      good.style.width = (goal[1] - goal[0]) / top * 100 + "%";
+    }
     return {row: row, mic: mic, show: function (now, secs) {
       word.textContent = now.checking ? "Checking" : !now.speaking ? "Listening. Take a moment, then speak" :
-        secs < goal[0] ? "Listening. Say a little more" : secs <= goal[1] ? "Listening. Good length" :
+        !goal ? "Listening" : secs < goal[0] ? "Listening. Say a little more" : secs <= goal[1] ? "Listening. Good length" :
           "Listening. Bring it to an end";
       time.textContent = F.clock(secs);
-      bar.style.width = Math.min(100, secs / top * 100) + "%";
+      if (bar) bar.style.width = Math.min(100, secs / top * 100) + "%";
     }};
   }
   /* The clock of an answer starts with its first word (now.speaking) and stops with its last.
      The learner's turn in parent: the box to type in (or, with none, words that say to speak) with
      Check beside it, and in its place the microphone while it hears. Returns turn(now), which
-     LessonCard's drawing is told at every change. o: {typed, goal, prompt}. */
+     LessonCard's drawing is told at every change. o: {typed, goal, prompt}, and for an answer that is
+     written hint, what an empty box says, and start, the words it opens with. */
   F.turn = function (parent, lesson, o) {
     var box = C.el(parent, "div", "lc-turn"), row, prompt = null;
     if (o.typed) {
-      row = lesson.box(box, "Type your answer, or say it aloud and press Check", true);
+      row = lesson.box(box, o.hint || "Type your answer, or say it aloud and press Check", true, o.start);
     } else {
       row = C.el(box, "div", "lc-ask");
       prompt = C.el(row, "b", "lc-prompt");
@@ -176,7 +209,7 @@ window.LessonFree = (function () {
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
       ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
-        "The microphone is closed. " + (o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
+        "The microphone is closed. " + (lesson.written ? "Type your answer." : o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
       else if (on) show();
     };

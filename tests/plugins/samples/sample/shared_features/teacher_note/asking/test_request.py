@@ -49,3 +49,11 @@ class TestThePrompt:
 
     def test_no_band_is_ever_asked_for(self):
         assert "Never give a band" in _request().prompt()
+
+    def test_a_check_for_what_is_left_out_can_be_quoted_too(self):
+        """ "No figures" is met by words that are not there: with nothing to quote, a true tick
+        would not be believed (``NoteReply``)."""
+        assert "quote the first words of the sentence" in _request().prompt()
+
+    def test_the_better_version_is_of_the_exercises_own_kind(self):
+        assert "spoken, written, or short notes" in _request().prompt()

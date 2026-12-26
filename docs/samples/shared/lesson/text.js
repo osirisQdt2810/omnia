@@ -2,12 +2,24 @@
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')

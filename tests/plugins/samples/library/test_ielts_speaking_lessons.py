@@ -832,7 +832,7 @@ class TestTheTemplates:
 
     @pytest.mark.parametrize("card", _CARDS)
     def test_a_side_keeps_to_its_size(self, card):
-        assert len(_SAMPLE.templates[card][0]) < 125_000
+        assert len(_SAMPLE.templates[card][0]) < 136_000
 
     def test_the_clocks_are_on_the_one_card_that_has_them(self):
         assert list(_SAMPLE.copies("lesson-talk")) == ["Talk 2 front"]

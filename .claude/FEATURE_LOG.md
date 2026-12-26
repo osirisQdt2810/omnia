@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — IELTS Writing 2.0.0: one question, planned, framed, fixed and drafted part by part
+
+- **What:** a note is one question (a Task 1 figure or a Task 2 essay) and makes Plan, Frame, Fix and Draft for its task; the question stays in view. Answers are written (`written`, `paragraphs` in `lesson.js`: an empty box is no answer, Ctrl+Enter checks a paragraph), ticked by Teacher's Note or the learner. Fix's corrections are data (`fix: old -> new | why`), drawn as the teacher's pen. The figure is as wide as its sheet and opens large (`writing/figure.js`, on `LessonStudy.show`). The page counts what needs no judge (copied words, figures in an overview, length): such a part is Hard at most, on the page and in `lesson_walk` (`short`, `unmet`, the `count` op). A lesson card drawn again or left half way goes on, for every skill: `lesson/attempt/attempt.js` keeps the marks and every box, `LessonReviewer.leave` keeps the walk by showing. Study Path's Exam waits for Plan cards. The Exam card is unchanged.
+- **Why:** 240 sentence frames, each on a topic of its own, had no essay around them, and a draft was one empty box for 40 minutes.
+- **Files:** `docs/samples/shared/lesson/writing/`, `docs/samples/ielts-writing/`; two blocks taken out of Listening and Speaking for every skill: `lesson/playing/playlist.js` (clips and silences one after another) and `lesson/desk/` (the opening, the two columns); `teacher_note/asking/request.py`.
+- **How to verify:** `pytest tests/plugins/samples`; `python -m scripts.dev.sample_blocks --check`; then a Plan 1 and a Draft 2 card, with and without a text model.
+- **Notes / rollback:** follows ADR-159, no new decision. 6 fields and 8 templates are added, so the next sync is a full one; the old four templates stay in installed collections and make nothing for lesson notes. A lesson note leaves `Frame`, `Weak` and `Outline` empty. Auto Flip's question time goes up to 900 s for Draft (300 and 480 s).
+
 ## 2026-12-26 — IELTS Speaking 2.0.0: lessons of free answers, and Teacher's Note
 
 - **What:** a note is a whole lesson (a topic, or a Part 2 card with its Part 3) and makes Ask, Shadow and Talk for each part. Free answers are ticked against checks by a text model or by the learner; the ticks grade them, the lowest question grades the card. New sample feature `teacher_note`, with a model per note type and card (`card_map` settings control). New sample tool `speaking-audio`. The Exam card is unchanged.

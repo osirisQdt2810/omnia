@@ -25,10 +25,10 @@ _TRANSCRIPT = (
 )
 _REPLY = """Reply with this JSON only:
 {"checks": [{"met": true, "quote": "the learner's exact words that show it"}], "good": "...", "fix": "...", "better": "..."}
-- "checks": one entry for each check above, in the same order. "met" is true only when the answer does it; "quote" is then a short stretch copied from the answer word for word, else "".
+- "checks": one entry for each check above, in the same order. "met" is true only when the answer does it; "quote" is then a short stretch copied from the answer word for word, else "". For a check about what the answer leaves out ("No figures"), quote the first words of the sentence you looked at.
 - "good": one short sentence on what works in THIS answer.
 - "fix": the ONE change that would help most, in one or two short sentences. Quote the words you mean.
-- "better": one or two sentences of the learner's own answer said better. Keep their idea and as many of their words as you can, in natural spoken English. Put ** around the words you changed or added.
+- "better": one or two sentences of the learner's own answer said better. Keep their idea and as many of their words as you can, in natural English of the kind the exercise asks for: spoken, written, or short notes. Put ** around the words you changed or added.
 Use simple words. Never give a band, a mark or a score."""
 
 

@@ -1,0 +1,40 @@
+{
+ "base_field": "Prompt",
+ "decks": [],
+ "fields": [
+  {
+   "applies_when": "Opening",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Opening",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Opening audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Opening}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "examiner": "en-GB-OliverNeural",
+      "mode": "openings",
+      "provider": "edge_tts",
+      "source_field": "Opening",
+      "teacher": "en-GB-OliverNeural"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  }
+ ],
+ "node_positions": {},
+ "note_type": "IELTS Writing"
+}

@@ -1206,6 +1206,7 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
         ("ielts-listening", "Audio 3"): "Ideas",
         ("ielts-listening", "Echo audio"): "Ideas",
         ("ielts-listening", "Exam audio"): "ExamCard",
+        ("ielts-writing", "Opening audio"): "Opening",
         ("ielts-speaking", "Opening audio"): "Opening",
         ("ielts-speaking", "Question audio"): "Ideas",
         ("ielts-speaking", "Model audio"): "Ideas",
@@ -1251,7 +1252,7 @@ class TestTheShippedQuickAsks:
         [
             ("ielts-listening", ["quiz_me"]),
             ("ielts-reading", ["quiz_me"]),
-            ("ielts-writing", ["sentence_to_fix"]),
+            ("ielts-writing", ["study_this", "why_wrong", "sentence_to_fix"]),
             # Two of its questions are about what the learner has just said.
             ("ielts-speaking", ["study_this", "why_wrong", "examiner"]),
             ("interview-speaking", ["follow_up"]),
@@ -1428,7 +1429,15 @@ _IELTS_ROLES = {
         "Judge": "none",
         "Exam": "mock",
     },
-    "ielts-writing": {"Fix": "none", "Draft": "none", "Exam": "mock"},
+    "ielts-writing": {
+        **{
+            f"{card} {task}": "none"
+            for task in (1, 2)
+            for card in ("Frame", "Fix", "Draft")
+        },
+        **dict.fromkeys(("Plan", "Frame", "Fix", "Draft"), "none"),
+        "Exam": "mock",
+    },
     "ielts-speaking": {
         **{
             f"{card} {part}": "none"
@@ -1440,7 +1449,10 @@ _IELTS_ROLES = {
     },
 }
 #: Cards of earlier versions, which an update never deletes.
-_KEPT_CARDS = {"Catch", "Echo", "Gist", "Spot", "Judge", "Ask", "Shadow", "Talk"}
+_KEPT_CARDS = {
+    *("Catch", "Echo", "Gist", "Spot", "Judge"),
+    *("Ask", "Shadow", "Talk", "Plan", "Frame", "Fix", "Draft"),
+}
 
 
 class TestTheIeltsBundle:

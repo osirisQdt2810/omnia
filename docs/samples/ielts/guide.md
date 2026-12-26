@@ -85,14 +85,15 @@ the line. You hear it in Anki on a computer.
    - **Decks:** `IELTS::1 Listening::1 Learning` with a deck for each exercise inside, `1 Fill in`
      and `2 Dictation`, and `IELTS::1 Listening::2 Exam`; the same two stage decks for
      `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
-     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) and `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
+     `IELTS::3 Writing` (`1 Plan`, `2 Frame`, `3 Fix`, `4 Draft`, each with `01 Task 1` and `02 Task 2`
+     inside) and `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
      `3 Talk`, each with `01 Part 1` to `03 Part 3` inside). Set each card type's deck in *Browse → Cards… → Options → Deck Override…*.
      Study Path reads these names: lesson cards in `1 Learning`, Exam cards in
      `2 Exam`.
    - **Deck options:** a preset *IELTS · Learning* for every `1 Learning` deck: FSRS on, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 days, new cards in ascending
      position, reviews first; new cards a day on each deck (*This deck*): Listening 3, Reading 2,
-     Writing 4, Speaking 3. A preset *IELTS · Exam* for every `2 Exam` deck: retention 0.85,
+     Writing 2, Speaking 3. A preset *IELTS · Exam* for every `2 Exam` deck: retention 0.85,
      step 10m, maximum interval 21 days, 999 new cards (Study Path opens them).
    - **Tags:** each note gets the section it practises, `topic::listening::p1` to `p4`; an Exam
      note the part it tests, and a whole test `topic::listening`. A `band::7.5` tag shows your
@@ -323,82 +324,148 @@ fit it. The first three ask about the words you select, so select a paragraph or
 
 ## Writing
 
-IELTS Writing works on the sentences an answer is built from, then whole answers beside a
-model, then whole tasks on the clock.
+IELTS Writing takes one question at a time and works on the parts of its answer, then on whole tasks
+on the clock.
 
 ### How to learn writing
 
-Write, compare with a model, rewrite: you notice the words you were missing and use them next
-time. Never learn whole essays by heart: examiners mark memorised language down. Both tasks
+Plan, write, compare, mend one thing, write again: you notice the words you were missing and use them
+next time. Never learn whole essays by heart: examiners mark memorised language down. Both tasks
 are rated on four criteria: Task Achievement (Task 1) or Task Response (Task 2), Coherence and
 Cohesion, Lexical Resource, and Grammatical Range and Accuracy. Task 2 counts double.
 
-- **Stage 1 · frames (days 1–14).** Learn sentence patterns for each task type and write one
-  sentence with each. Task 1: trends and comparisons; Task 2: a view, linking, hedging.
-  Example: *The number of [what] rose steadily, from [A] in [year] to [B] in [year].*
-- **Stage 2 · mend weak sentences (days 15–28).** Rewrite band 5 sentences: agreement, tense,
-  word choice. Example: *The bus journeys is increase from 40,000 to 65,000.* becomes *The
-  number of daily bus journeys increased steadily, from 40,000 in 2016 to 65,000 in 2024.*
-- **Stage 3 · plan (days 29–42).** Five minutes a prompt: the paragraphs and the job of each.
-  A Task 1 plan always has an overview: the main trends, no figures. Plan three or four
-  prompts a day without writing them.
-- **Stage 4 · whole answers beside a model (days 43–70).** Write the whole answer (Task 1 in
-  20 minutes, Task 2 in 40), then read a model and list three things it does better: a
-  phrase, a link, a fuller example. Rewrite one paragraph with them.
+- **Stage 1 · plan (days 1–14).** Five minutes a question: the parts and the job of each. A Task 1
+  plan always has an overview: the main features, no figures. A Task 2 plan has your answer first.
+  Plan more questions than you write.
+- **Stage 2 · key sentences (days 15–28).** Write the sentences an answer stands on, on a pattern.
+  Task 1: a change, a comparison; Task 2: a view, the other side, an example led in. Example:
+  *[What] rose [steadily] from [figure] in [year] to [figure] in [year].*
+- **Stage 3 · mend weak sentences (days 29–42).** Correct what other students wrote: agreement,
+  tense, word choice. Example: *The science museum rised a lot* becomes *Visitor numbers at the
+  science museum rose sharply*.
+- **Stage 4 · whole answers, part by part (days 43–70).** Write a part, read what to fix, take it with
+  you into the next one. A few days later write the same answer again, on paper, in one go.
 - **Stage 5 · timed tasks, rated (days 71–90).** Both tasks in 60 minutes, two or three times a
   week; rate each criterion 6, 7 or 8 before you read the model. Example: 7, 8, 7, 7 is a mean
   of 7.25, a quarter of a band under 7.5.
 
 ### In Anki
 
-**IELTS Writing** is the note type. A frame note makes **Frame**, then **Fix**; a model note
-(a model answer, its outline and a twin prompt) makes **Plan**, then **Draft**; an exam note
-makes one **Exam** card. No card grades your writing: each back sets yours beside the model,
-and you tick what yours does. The Exam's back can also show an AI estimate of your band.
+**IELTS Writing** is the note type. A lesson note is one question, a Task 1 figure or a Task 2 essay,
+split into the parts of its answer. It makes four cards: **Plan**, then **Frame**, then **Fix**, then
+**Draft**. Task 1 and Task 2 have cards of their own (*Plan 1*, *Plan 2*). An exam note makes one
+**Exam** card: a whole task, not split. The sample brings no notes: add your own.
 
 | Card | When it comes | What you do |
 |---|---|---|
-| **Frame** | new from each frame note | write one sentence on the frame, then untick the points yours misses |
-| **Fix** | once its Frame card is secure | rewrite a band 5 sentence, then untick the fixes yours misses |
-| **Plan** | new from each model note | tap the paragraphs of the answer in order |
-| **Draft** | once its Plan card is secure | write the whole answer, then set it beside the model |
+| **Plan 1** | new from each Task 1 question | note a few words for each part of the report |
+| **Frame 1** | once its Plan 1 is [secure](../../guidance/memory-stages/terms.md#secure) | write the report's key sentences, on a pattern |
+| **Fix 1** | once its Frame 1 is secure | correct another student's sentences about the same figure |
+| **Draft 1** | once its Fix 1 is secure | write the whole report, one part at a time |
+| **Plan 2** | new from each Task 2 question | note a few words for each paragraph of the essay |
+| **Frame 2** | once its Plan 2 is secure | write the essay's key sentences, on a pattern |
+| **Fix 2** | once its Frame 2 is secure | correct another student's sentences for the same essay |
+| **Draft 2** | once its Fix 2 is secure | write the whole essay, one paragraph at a time |
 | **Exam** | once Study Path opens it | one task on the clock, rate it on the four criteria, then ask for an AI estimate |
 
-1. **Frame**: the task, its small chart if any, and the frame with its slots. Write one
-   sentence, then Enter or **Compare**.
-   - Front: *Bus journeys made each day in one city, 2016–2024*, a line chart, and the frame
-     *The number of [what] [rose / climbed] [steadily / sharply], from [A] in [year] to [B] in
-     [year].* You write *Bus journeys rised quickly from 40,000 to 65,000.*
-   - Back: yours above the model, the frame, and the points, all ticked: you untick *both
-     figures with their years*, so 2 of 3 are kept and the card is Hard.
+Fill **Title**, **Context** (what kind of question it is, one short sentence), **Prompt** (the question; write
+`||` before the sentence that asks) and, for Task 1, **Figure** (the chart as an image or SVG). A note
+with a Figure makes the Task 1 cards, one without makes the Task 2 cards. **Ideas** has one block for each
+part of the answer, for Plan and Draft:
 
-   ![Frame, back: yours, the model and the points](images/09-frame-back.png)
-2. **Fix**: rewrite a band 5 sentence at band 7 or above.
-   - Front: *The bus journeys is increase from 40,000 to 65,000.* You write *The number of bus
-     journeys increased from 40,000 to 65,000.*
-   - Back: the band 5 sentence with what was wrong struck out, the band 7+ rewrite with what
-     replaced it in green, and the fixes to untick: you untick *give each figure its year*.
+```text
+  ## Overview | overview
+  plan: science up and first, history down, toy flat
+  say: Overall, the science museum [[became the most popular]], while the toy museum hardly changed.
+  why: Two features, no figure: the reader sees the whole graph at once.
+```
 
-   ![Fix, back: the rewrite and its fixes](images/10-fix-back.png)
-3. **Plan**: the prompt and the paragraphs of an answer, shuffled; tap the first, then the
-   next. **Undo** takes the last tap back.
-   - Front: *Some people think public libraries are no longer needed because information is
-     available online…* You tap the introduction, then the two body paragraphs the wrong way
-     round, then the conclusion.
-   - Back: 2 / 4 in place, the plan with each paragraph's job and where you put it, what the
-     model does, and **Model**.
+After the `|` comes what the part is: `introduction`, `overview`, `details`, `body` or `conclusion`; it decides
+what the answer is checked for. `plan:` is the teacher's plan, `say:` the teacher's version, its useful
+phrases in `[[ ]]`. Together the `say:` lines need at least the words the test asks for: 150 in Task 1, 250 in
+Task 2. You can add `job:` (what this part has to do), `words:` (about how many) and `vi:`.
+**Sentences** has a block for each key sentence, for Frame and Fix:
 
-   ![Plan, back: the plan and what the model does](images/11-plan-back.png)
-4. **Draft**: the whole answer with a word count (red under 150 or 250) and the clock; Ctrl+Enter
-   or **Compare**. Once the card is strong, Memory Stages often asks the twin, a new task of the
-   same type: the **New task** chip shows.
-   - Front: **New task** · *Some people think museums should be free for everyone…* You write
-     your answer.
-   - Back: *You wrote to a new task of the same type…*, yours beside the model, its key phrases
-     with ✓ where yours uses one, and the points to untick.
+```text
+  ## The biggest rise | details
+  frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].
+  say: Visitor numbers at the science museum [[rose steadily]] from 60,000 in 2010 to 190,000 in 2024.
+  weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.
+  fix: rised a lot -> rose sharply | the past of “rise”
+  fix: at 2010 … at 2024 -> in 2010 … in 2024
+```
 
-   ![Draft, front: a new task and your answer](images/12-draft-front.png)
-5. **Exam**: one task as on the computer: the task left, your answer right, the clock from the
+`weak:` is the sentence to correct, and each `fix:` one mistake in it: what is wrong, `->`, what is right, and
+after a `|` why. **Opening** is what your teacher says first, one sentence a line under a heading for each card
+(`## Plan 1`, `## Frame 1`…). Then generate **Opening audio** with Smart Notes, as in step 1 of Listening.
+
+**Every lesson card works the same way.** The teacher opens it, and after three seconds of silence the
+first part is yours; Enter skips the opening. The question stays on its sheet at the left. You type, press Enter or
+**Check**, and see three ticks for what your words do, one thing to **Fix**, a **Better** version of them and the
+teacher's own. An answered part is locked. At the end the card turns over: every part beside the teacher's, and
+the grade of your lowest one. The **(i)** beside the title says how to study that card.
+
+Press a figure to see it large; Esc closes it. What you write is kept as you type: when Anki draws the card again,
+or you leave for the deck list and come back, you go on where you were.
+
+- **[Teacher's Note](../../guidance/teacher-note/README.md)** sets the ticks and writes the note. It needs a
+  text model set up in Omnia; without one you tick your answers yourself. You can change every tick.
+- **Counted by the card itself:** a part that is mostly copied from the question, figures in an overview, and a
+  part that is far too short. With one of them the part is Hard at most, whatever is ticked, and the card says so.
+- **Voice** and **Auto** are on the card and off. Voice hears a plan or a sentence said aloud; on Fix the
+  sentence to correct then stands above the microphone. Auto gives you
+  2 minutes for a part, then goes on. On Draft it is 5 minutes in Task 1 and 8 in Task 2; to change it, see
+  **Question shown for** in Auto Flip.
+
+1. **Plan 1**: the figure is there; decide what each part of the report will say.
+   - Front: *Visitors to three museums*, a line graph. For the introduction you note *visitors, three museums
+     in one city*: ◐ Hard · 2 of 3, add the years.
+   - Back: your whole plan beside the teacher's, and the job of each part.
+
+   ![Plan 1: the figure, the parts, and what to fix in the first one](images/09-plan-1.png)
+2. **Frame 1**: the job of a sentence and a pattern with slots to fill.
+   - Front: *Overall, [one] became the most popular, while [another] lost [what]…* You write *Overall, the
+     science museum grew to 190,000…*: a figure in an overview, so Hard · 2 of 3.
+   - Back: each sentence beside the teacher's, its useful phrases marked.
+
+   ![Frame 1: a figure in the overview, and how to say it without](images/10-frame-1.png)
+3. **Fix 1**: another student's sentence is in the box. Change what is wrong, right there.
+   - Front: *Overall, the science museum is increased and the history museum is decreased.* You mend both verbs
+     and leave *and*: Hard · 2 of 3.
+   - Back: the teacher's pen on each sentence: what was wrong struck out in red, what is right in green.
+
+   ![Fix 1: the teacher's pen, and the correction that was missed](images/11-fix-1.png)
+4. **Draft 1**: the whole report. The part's job and a plan stand above the box, with a word count; what you have
+   written grows under the question. Enter starts a new line, Ctrl+Enter checks the part.
+   - Front: *The graph compares how many people went to three museums…* ✓, then the overview: *12 of about 25
+     words*.
+   - Back: your report beside the teacher's, part by part, and how many words it has of the 150 the test asks for.
+
+   ![Draft 1: the second part, the first one already on the left](images/12-draft-1.png)
+5. **Plan 2**: the same for an essay. Decide your answer first: every paragraph has to lead to it.
+   - Front: *Do the advantages of this outweigh the disadvantages?* You note the topic and *two sides*, no more.
+     **Fix**: decide your answer now.
+   - Back: your four paragraphs in a few words beside the teacher's.
+
+   ![Plan 2: a plan with no answer yet](images/13-plan-2.png)
+6. **Frame 2**: the sentences an essay stands on: a clear view, the other side.
+   - Front: *Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.*
+   - Back: *…I believe the benefits for health and public space outweigh these drawbacks*, beside yours.
+
+   ![Frame 2: the pattern above the box](images/14-frame-2.png)
+7. **Fix 2**: sentences from another student's essay.
+   - Front: *In my opinion, I think it have more advantages than disadvantages.* Check with nothing changed asks
+     once more, then counts as no answer.
+   - Back: *I believe it has more advantages…*, with the reason for each correction.
+
+   ![Fix 2: the sentence to correct is in the box](images/15-fix-2.png)
+8. **Draft 2**: the whole essay, paragraph by paragraph.
+   - Front: your first sentence repeats the question, and the second one is *This essay will discuss the advantages and
+     disadvantages*: ✗ Again. The card shows the words copied from the question, the note what to write instead.
+   - Back: *Again: 1 not yet (Introduction) · 3 good*, then the essay beside the teacher's.
+
+   ![Draft 2: copied words, no answer, and a better version](images/16-draft-2.png)
+9. **Exam**: one task as on the computer: the task left, your answer right, the clock from the
    note (20 or 40 minutes) and the word count. **Hand in**, or the clock at 0:00, turns it over.
    - Front: Task 1 · a bar chart of how people in one city travelled to work in 2004 and 2024.
      You write your report.
@@ -408,30 +475,30 @@ and you tick what yours does. The Exam's back can also show an AI estimate of yo
      gives a band for each criterion with a reason, and up to three things to fix (you wrote
      *the figures was higher*, better *the figures were higher*).
 
-   ![Exam, front: the chart beside your answer](images/13-writing-exam-front.png)
+   ![Exam, front: the chart beside your answer](images/17-writing-exam-front.png)
 
 ### How cards open
 
-**Inside a note, Memory Stages.** Fix opens once Frame is secure, Draft once Plan is (**10
-days**, **85 %**; at most 10 notes a day). Once Draft is strong, it asks the twin in place of
-the prompt about 7 times in 10.
+**Inside a note, Memory Stages.** Frame opens once Plan is secure (**10 days**, **85 %**), Fix once Frame is,
+Draft once Fix is; at most 10 notes open a day.
 
-**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Frame and Plan
-cards of its section (`topic::writing::t1::line`, `topic::writing::t2::opinion`…) have lasted
-**7 days** at **85 %**; up to **2** Exam cards open a day, across the four skills.
+**From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Plan cards of its section
+(`topic::writing::t1::line`, `topic::writing::t2::opinion`…) have lasted **7 days** at **85 %**; up to
+**2** Exam cards open a day, across the four skills.
 
-Example: you add 20 line-graph frames, two line-graph model notes and a line-graph Exam, all
-tagged `topic::writing::t1::line`. Four new cards come a day. In week 3, 18 of the 22 Frame
-and Plan cards have lasted 7 days: the Exam opens. A Frame's Fix and a Plan's Draft open as
-each reaches 10 days.
+Example: you add five line-graph questions and a line-graph Exam, all tagged `topic::writing::t1::line`. Two
+new Plan cards come a day. In week 2 four of the five have lasted 7 days: the Exam opens. Each question's Frame opens
+as its Plan reaches 10 days, and a few weeks later you write that report whole.
 
 ### Watch out
 
-- **The New task chip:** Draft asks the twin, a task you have not seen; the model on the back
-  answers the other one: compare how it is built, not what it says. The model's chart is
-  hidden then (a Task 1 twin brings its own).
-- **Your ticks are the grade:** on Frame, Fix and Draft every point starts ticked; untick what
-  yours misses and the share kept is graded. Leave them all and your button decides.
+- **The card gets its lowest part's grade,** and comes back from the first part. All three ticks are Good, two
+  are Hard, fewer Again.
+- **An answer with no ticks has no grade.** When no other one is Again, the card asks you to tick it, or to press a
+  button yourself.
+- **Turning the card over early** counts the parts you have not handed in as Again. What you had begun is still shown.
+- **Your older Frame, Fix, Plan and Draft cards stay as they were.** New notes do not make them: leave **Frame**,
+  **Weak** and **Outline** empty in a lesson.
 - **The Exam grades your four ratings:** their mean against your target, 7.5: Good at 7.5 or
   above, Hard at 7 or 7.25, lower Again. Another target: change TARGET_BAND at the top of the
   Exam card's back template (*Tools → Manage Note Types → Cards*); a sample Update replaces it.
@@ -440,27 +507,25 @@ each reaches 10 days.
   the note's **Model**, and without one leaves Task Achievement out. **Band Estimate**, on
   the **IELTS (Academic)** pane, has its **Model that estimates**, **When to estimate** (at your
   press, or as the back shows) and its switch for Writing and for Speaking.
-- **Nothing here is slow:** writing takes the time it takes. Voice Answer and Auto Flip are off
-  for this note type.
-- **Memory Stages says *“Twin” is empty in N % of the notes checked*:** nothing is wrong, frame
-  and exam notes have no twin.
 
-**💬 in Anki's bottom bar asks the Assistant about the card:** **Other ways to write it**, **Why
-these changes**, **More ideas for this task** or **Give me one to fix**; each card offers those
-that fit it.
+**💬 in Anki's bottom bar asks the Assistant about the card:** **How should I study this?**, **How do I
+practise writing this?**, **Why was my answer wrong?** or **Give me one to fix**. It sees the question, the part
+you are on and what you wrote.
 
 ### When something looks wrong
 
 | You see | What to do |
 |---|---|
-| The New task chip never shows | The note's **Twin** is empty, or its Draft card is not strong yet. |
-| Draft's back shows another task's model | That is the twin: the model answers the original prompt. |
-| *This card needs an Outline of two lines or more* | Split **Outline** with \|\|, one line a paragraph. |
+| *Tick each thing your answer does* | Do it, or have a teacher do it: set up a text model, and turn on [Teacher's Note](../../guidance/teacher-note/README.md) for IELTS Writing. |
+| *“Body 1” has no plan: line* (or say:, frame:, weak:, fix:), or *The parts add up to 105 words…* | Add that line to the block, in **Ideas** or **Sentences**; or write longer `say:` lines. |
+| *its weak: line does not say “…”* | A `fix:` starts with words that are not in the weak sentence: copy them from it exactly. |
+| *This lesson starts again* | The note was edited, or Omnia restarted, while you wrote. Your words are still in the boxes: check each part once more. |
+| *No audio yet* on a card | Generate the note's **Opening audio** with Smart Notes. Until then, read the opening. |
+| A Task 1 note makes *Plan 2* | Its **Figure** is empty: add the chart. |
 | The Exam was not graded | Rate all four criteria. |
 | No **Estimate my band** on the Exam's back | Update the sample, then turn on **Estimate my band on the Exam card** for IELTS Writing in **Band Estimate**, on the **IELTS (Academic)** pane. |
-| *Too short to estimate* | Write at least half the task's word count. |
-| *No estimate:* and a reason | Check your connection and the model in **Band Estimate**, then press the button again. |
-| An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Frame and Plan cards are still to secure. |
+| *Too short to estimate*, or *No estimate:* and a reason | Write at least half the task's word count; or check your connection and the model in **Band Estimate**. Then press the button again. |
+| An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Plan cards are still to secure. |
 
 ## Speaking
 
@@ -559,32 +624,32 @@ or counts.
      cook…* ✓ Good · 3 of 3, with one thing to fix, your answer said better, and a strong one to hear.
    - Back: *Hard: 1 nearly there (question 2) · 2 good*, then each question with your answer and the strong one.
 
-   ![Ask 1: an answer with its ticks and the teacher's note](images/14-ask-1.png)
+   ![Ask 1: an answer with its ticks and the teacher's note](images/18-ask-1.png)
 2. **Shadow 1**: hear a strong answer, its text hidden; the text comes when it is your turn. Say it with the
    same stress and pauses.
    - Front: *Yes, the ukulele…*: Hard · 18 of 21 words, the words that were not heard underlined in red. Nine
      words in ten is Good.
    - Back: every question with the strong answer and what was heard.
 
-   ![Shadow 1: the words that were not heard are underlined](images/15-shadow-1.png)
+   ![Shadow 1: the words that were not heard are underlined](images/19-shadow-1.png)
 3. **Talk 1**: the questions follow one another as in the test. You only hear them, and no note comes
    between them.
    - Front: *Your turn to answer*, and the length of your answer: 12 to 30 seconds is good.
    - Back: under each of your answers its ticks, one thing to fix and a better version; the strong answer
      beside it.
 
-   ![Talk 1: the question is heard, never written](images/16-talk-1.png)
+   ![Talk 1: the question is heard, never written](images/20-talk-1.png)
 4. **Ask 2**: the cue card lies on the table. You build the talk one point at a time, with notes and phrases.
    - Front: *what it was*, notes *lamp · grandmother · green glass*. You say two or three sentences; the
      third tick is for leading on to the next point.
    - Back: the whole talk, your points beside the strong ones.
 
-   ![Ask 2: one point of the cue card, with notes to speak from](images/17-ask-2.png)
+   ![Ask 2: one point of the cue card, with notes to speak from](images/21-ask-2.png)
 5. **Shadow 2**: the strong talk, point by point, as in Shadow 1.
    - Front: *how it broke*: you hear *One Sunday evening the cat jumped onto the desk…* and say it.
    - Back: the talk to play from start to end.
 
-   ![Shadow 2: listen first, the text is hidden](images/18-shadow-2.png)
+   ![Shadow 2: listen first, the text is hidden](images/22-shadow-2.png)
 6. **Talk 2**: the test's own clock. One minute to prepare with notes, then two minutes to talk; the bar
    turns green from 1:45. The card opens and closes the microphone itself, so pauses are fine. There is no
    Auto here.
@@ -593,23 +658,23 @@ or counts.
    - Back: *Hard: 3 of 4 points covered · 1:36 of 2:00*, what to fix, and the strong talk. Under a minute is too
      short: Hard at most.
 
-   ![Talk 2: the clock, the cue card and your notes](images/19-talk-2.png)
+   ![Talk 2: the clock, the cue card and your notes](images/23-talk-2.png)
 7. **Ask 3**: the discussion after the talk. Give your view, say why, add an example.
    - Front: a question on repairing old things. You say *New things are easier, because repair takes a long
      time*: ◐ Hard · 2 of 3, the example is missing.
    - Back: each question with your view and a strong one.
 
-   ![Ask 3: a view with no example, and what to add](images/20-ask-3.png)
+   ![Ask 3: a view with no example, and what to add](images/24-ask-3.png)
 8. **Shadow 3**: strong views to say the same way. They are longer: keep the pause before the example.
    - Front: *Mostly because it's simply easier…*: Good when nine words in ten were heard.
    - Back: the discussion to play from start to end.
 
-   ![Shadow 3: a strong view said again](images/21-shadow-3.png)
+   ![Shadow 3: a strong view said again](images/25-shadow-3.png)
 9. **Talk 3**: the whole discussion, heard and never written, all the notes at the end.
    - Front: *Your turn to answer*: 30 to 60 seconds a question is good.
    - Back: *Hard: 1 nearly there (question 1) · 1 good*, then your answers with their notes.
 
-   ![Talk 3, back: every answer with its ticks](images/22-talk-3.png)
+   ![Talk 3, back: every answer with its ticks](images/26-talk-3.png)
 10. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
    minutes, then Part 3's, each asked in the examiner's voice. **Next** (→ or Enter) asks the
    next question, **Ask again** repeats it, **I'm done** ends the test; with Omnia, 💬 runs it
@@ -623,7 +688,7 @@ or counts.
      is heard. Pauses are fine; press **Next** when you finish one. This note has no model answers,
      so no **Model answers** line follows.
 
-   ![Exam, back: the four criteria rated](images/23-speaking-exam-back.png)
+   ![Exam, back: the four criteria rated](images/27-speaking-exam-back.png)
 
 ### How cards open
 

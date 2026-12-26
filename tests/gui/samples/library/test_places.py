@@ -35,7 +35,7 @@ class TestTheShippedSamples:
         ("sample_id", "owned"),
         [
             ("ankivocabulary", ["wordweb_voice"]),
-            ("ielts", ["study_path", "band_estimate"]),
+            ("ielts", ["study_path", "band_estimate", "teacher_note"]),
             ("ielts-writing", []),
             ("interview-prep", ["study_path"]),
             ("interview-speaking", []),

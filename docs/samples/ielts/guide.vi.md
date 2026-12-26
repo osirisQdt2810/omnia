@@ -85,13 +85,14 @@ bên kia. Bạn nghe được điều này trong Anki trên máy tính.
    - **Deck:** `IELTS::1 Listening::1 Learning` với một deck cho mỗi kiểu luyện bên trong, `1 Fill
      in` và `2 Dictation`, và `IELTS::1 Listening::2 Exam`; hai deck giai đoạn như thế cho
      `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
-     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) và `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
+     `IELTS::3 Writing` (`1 Plan`, `2 Frame`, `3 Fix`, `4 Draft`, bên trong mỗi deck là `01 Task 1` và
+     `02 Task 2`) và `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
      `3 Talk`, bên trong mỗi deck là `01 Part 1` đến `03 Part 3`). Đặt deck cho từng loại thẻ ở *Browse → Cards… → Options → Deck Override…*.
      Study Path đọc các tên này: thẻ bài học ở `1 Learning`, thẻ Exam ở `2 Exam`.
    - **Tùy chọn deck:** một preset *IELTS · Learning* cho mọi deck `1 Learning`: bật FSRS, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 ngày, thẻ mới theo thứ tự vị trí
      tăng dần, ôn trước; số thẻ mới mỗi ngày trên từng deck (*This deck*): Listening 3, Reading 2,
-     Writing 4, Speaking 3. Một preset *IELTS · Exam* cho mọi deck `2 Exam`: retention 0.85,
+     Writing 2, Speaking 3. Một preset *IELTS · Exam* cho mọi deck `2 Exam`: retention 0.85,
      step 10m, maximum interval 21 ngày, 999 thẻ mới (Study Path mở chúng).
    - **Tag:** mỗi note mang phần nó luyện, `topic::listening::p1` đến `p4`; một note Exam mang
      part nó kiểm tra, và một bài thi trọn bộ mang `topic::listening`. Tag `band::7.5` hiện mục
@@ -315,81 +316,144 @@ câu hợp với nó. Ba câu đầu hỏi về phần bạn bôi chọn, nên h
 
 ## Viết
 
-IELTS Writing luyện những câu tạo nên một bài viết, rồi cả bài bên cạnh một bài mẫu, rồi cả các đề
-có tính giờ.
+IELTS Writing đi từng đề một: luyện từng phần của bài viết, rồi cả các đề có tính giờ.
 
 ### Cách học viết
 
-Viết, so với bài mẫu, viết lại: bạn nhận ra những từ mình còn thiếu và dùng chúng lần sau. Đừng
-bao giờ học thuộc cả bài: giám khảo hạ điểm ngôn ngữ học thuộc. Cả hai task được chấm theo bốn
+Lập dàn ý, viết, so sánh, sửa một điều, viết lại: bạn nhận ra những từ mình còn thiếu và dùng chúng lần
+sau. Đừng bao giờ học thuộc cả bài: giám khảo hạ điểm ngôn ngữ học thuộc. Cả hai task được chấm theo bốn
 tiêu chí: Task Achievement (Task 1) hoặc Task Response (Task 2), Coherence and Cohesion, Lexical
 Resource, và Grammatical Range and Accuracy. Task 2 được tính gấp đôi.
 
-- **Giai đoạn 1 · khung câu (ngày 1–14).** Học mẫu câu cho từng dạng đề và viết một câu với mỗi
-  mẫu. Task 1: xu hướng và so sánh; Task 2: quan điểm, từ nối, cách nói rào đón. Ví dụ: *The
-  number of [what] rose steadily, from [A] in [year] to [B] in [year].*
-- **Giai đoạn 2 · sửa câu yếu (ngày 15–28).** Viết lại các câu band 5: hòa hợp chủ vị, thì, cách
-  chọn từ. Ví dụ: *The bus journeys is increase from 40,000 to 65,000.* thành *The number of
-  daily bus journeys increased steadily, from 40,000 in 2016 to 65,000 in 2024.*
-- **Giai đoạn 3 · lập dàn ý (ngày 29–42).** Năm phút cho mỗi đề: các đoạn và việc của từng đoạn.
-  Dàn ý Task 1 luôn có phần overview: các xu hướng chính, không có số liệu. Lập dàn ý ba bốn đề
-  mỗi ngày mà không viết ra.
-- **Giai đoạn 4 · cả bài bên cạnh bài mẫu (ngày 43–70).** Viết cả bài (Task 1 trong 20 phút,
-  Task 2 trong 40), rồi đọc một bài mẫu và ghi ra ba điều nó làm tốt hơn: một cụm từ, một từ nối,
-  một ví dụ đầy đủ hơn. Viết lại một đoạn với chúng.
+- **Giai đoạn 1 · lập dàn ý (ngày 1–14).** Năm phút cho mỗi đề: các phần và việc của từng phần. Dàn ý
+  Task 1 luôn có overview: các đặc điểm chính, không có số liệu. Dàn ý Task 2 bắt đầu bằng câu trả lời của
+  bạn. Hãy lập dàn ý nhiều đề hơn số bài bạn viết.
+- **Giai đoạn 2 · câu chính (ngày 15–28).** Viết những câu làm trụ cho bài, theo một khung. Task 1: một
+  thay đổi, một so sánh; Task 2: một quan điểm, mặt bên kia, một ví dụ. Ví dụ: *[What] rose [steadily] from
+  [figure] in [year] to [figure] in [year].*
+- **Giai đoạn 3 · sửa câu yếu (ngày 29–42).** Sửa câu của học viên khác: hòa hợp chủ vị, thì, cách chọn
+  từ. Ví dụ: *The science museum rised a lot* thành *Visitor numbers at the science museum rose sharply*.
+- **Giai đoạn 4 · cả bài, từng phần một (ngày 43–70).** Viết một phần, đọc điều cần sửa, mang nó sang phần
+  sau. Vài ngày sau viết lại bài đó trên giấy, một mạch.
 - **Giai đoạn 5 · đề có tính giờ, tự chấm (ngày 71–90).** Cả hai task trong 60 phút, hai ba lần
   mỗi tuần; chấm mỗi tiêu chí 6, 7 hoặc 8 trước khi đọc bài mẫu. Ví dụ: 7, 8, 7, 7 cho trung bình
   7.25, dưới 7.5 một phần tư band.
 
 ### Trong Anki
 
-**IELTS Writing** là note type. Một note khung câu tạo **Frame**, rồi **Fix**; một note bài mẫu
-(một bài mẫu, dàn ý của nó và một đề song sinh) tạo **Plan**, rồi **Draft**; một note bài thi tạo
-một thẻ **Exam**. Không thẻ nào chấm bài viết của bạn: mỗi mặt sau đặt bài của bạn cạnh bài mẫu,
-và bạn tích những gì bài mình làm được. Mặt sau của Exam còn có thể hiện band do AI ước lượng.
+**IELTS Writing** là note type. Một note bài học là một đề, biểu đồ Task 1 hoặc bài luận Task 2, chia theo các
+phần của bài viết. Nó tạo bốn thẻ: **Plan**, rồi **Frame**, rồi **Fix**, rồi **Draft**. Task 1 và Task 2 có thẻ
+riêng (*Plan 1*, *Plan 2*). Một note bài thi tạo một thẻ **Exam**: trọn một đề, không chia nhỏ. Mẫu không kèm note
+nào: hãy thêm note của bạn.
 
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
-| **Frame** | thẻ mới từ mỗi note khung câu | viết một câu theo khung, rồi bỏ tích những ý câu của bạn thiếu |
-| **Fix** | khi thẻ Frame của nó đã vững | viết lại một câu band 5, rồi bỏ tích những chỗ sửa câu của bạn thiếu |
-| **Plan** | thẻ mới từ mỗi note bài mẫu | chạm các đoạn của bài theo đúng thứ tự |
-| **Draft** | khi thẻ Plan của nó đã vững | viết cả bài, rồi đặt nó cạnh bài mẫu |
+| **Plan 1** | thẻ mới từ mỗi đề Task 1 | ghi vài từ cho mỗi phần của bài báo cáo |
+| **Frame 1** | khi Plan 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#secure) | viết các câu chính của bài, theo khung |
+| **Fix 1** | khi Frame 1 của nó đã vững | sửa câu của một học viên khác về cùng biểu đồ |
+| **Draft 1** | khi Fix 1 của nó đã vững | viết cả bài báo cáo, từng phần một |
+| **Plan 2** | thẻ mới từ mỗi đề Task 2 | ghi vài từ cho mỗi đoạn của bài luận |
+| **Frame 2** | khi Plan 2 của nó đã vững | viết các câu chính của bài luận, theo khung |
+| **Fix 2** | khi Frame 2 của nó đã vững | sửa câu của một học viên khác cho cùng bài luận |
+| **Draft 2** | khi Fix 2 của nó đã vững | viết cả bài luận, từng đoạn một |
 | **Exam** | khi Study Path mở nó | làm một đề có tính giờ, tự chấm theo bốn tiêu chí, rồi xem AI ước lượng |
 
-1. **Frame**: đề, biểu đồ nhỏ của nó nếu có, và khung câu với các ô trống. Viết một câu, rồi Enter
-   hoặc **Compare**.
-   - Mặt trước: *Bus journeys made each day in one city, 2016–2024*, một biểu đồ đường, và khung
-     *The number of [what] [rose / climbed] [steadily / sharply], from [A] in [year] to [B] in
-     [year].* Bạn viết *Bus journeys rised quickly from 40,000 to 65,000.*
-   - Mặt sau: câu của bạn trên câu mẫu, khung câu, và các ý, tất cả đã được tích: bạn bỏ tích
-     *both figures with their years*, nên giữ lại 2/3 và thẻ là Hard.
+Điền **Title**, **Context** (đây là dạng đề gì, một câu ngắn), **Prompt** (đề bài; viết `||` trước câu hỏi) và, với
+Task 1, **Figure** (biểu đồ dạng ảnh hoặc SVG). Note có Figure tạo các thẻ Task 1, note không có tạo các thẻ
+Task 2. **Ideas** có một khối cho mỗi phần của bài, dùng cho Plan và Draft:
 
-   ![Frame, mặt sau: câu của bạn, câu mẫu và các ý](images/09-frame-back.png)
-2. **Fix**: viết lại một câu band 5 ở mức band 7 trở lên.
-   - Mặt trước: *The bus journeys is increase from 40,000 to 65,000.* Bạn viết *The number of bus
-     journeys increased from 40,000 to 65,000.*
-   - Mặt sau: câu band 5 với chỗ sai bị gạch, câu viết lại band 7+ với phần thay thế màu xanh, và
-     các chỗ sửa để bỏ tích: bạn bỏ tích *give each figure its year*.
+```text
+  ## Overview | overview
+  plan: science up and first, history down, toy flat
+  say: Overall, the science museum [[became the most popular]], while the toy museum hardly changed.
+  why: Two features, no figure: the reader sees the whole graph at once.
+```
 
-   ![Fix, mặt sau: câu viết lại và các chỗ sửa](images/10-fix-back.png)
-3. **Plan**: đề và các đoạn của một bài, bị xáo trộn; chạm đoạn đầu, rồi đoạn tiếp theo. **Undo**
-   lấy lại lần chạm cuối.
-   - Mặt trước: *Some people think public libraries are no longer needed because information is
-     available online…* Bạn chạm mở bài, rồi hai thân bài bị ngược thứ tự, rồi kết bài.
-   - Mặt sau: 2 / 4 in place, dàn ý với việc của từng đoạn và chỗ bạn đã đặt nó, những gì bài
-     mẫu làm, và **Model**.
+Sau dấu `|` là loại của phần đó: `introduction`, `overview`, `details`, `body` hoặc `conclusion`; nó quyết định câu
+trả lời được xét những gì. `plan:` là dàn ý của giáo viên, `say:` là bản của giáo viên, các cụm từ hữu ích nằm trong
+`[[ ]]`. Các dòng `say:` cộng lại cần ít nhất số từ mà bài thi yêu cầu: 150 với Task 1, 250 với Task 2. Bạn có thể
+thêm `job:` (phần này phải làm gì), `words:` (khoảng bao nhiêu từ) và `vi:`. **Sentences** có một
+khối cho mỗi câu chính, dùng cho Frame và Fix:
 
-   ![Plan, mặt sau: dàn ý và những gì bài mẫu làm](images/11-plan-back.png)
-4. **Draft**: cả bài với số từ (đỏ khi dưới 150 hoặc 250) và đồng hồ; Ctrl+Enter hoặc
-   **Compare**. Khi thẻ đã mạnh, Memory Stages thường hỏi đề song sinh, một đề mới cùng dạng: nhãn
-   **New task** hiện ra.
-   - Mặt trước: **New task** · *Some people think museums should be free for everyone…* Bạn viết
-     bài của mình.
-   - Mặt sau: *You wrote to a new task of the same type…*, bài của bạn cạnh bài mẫu, các cụm từ
-     chính của nó với ✓ ở chỗ bài bạn có dùng, và các ý để bỏ tích.
+```text
+  ## The biggest rise | details
+  frame: [What] rose [steadily / sharply] from [figure] in [year] to [figure] in [year].
+  say: Visitor numbers at the science museum [[rose steadily]] from 60,000 in 2010 to 190,000 in 2024.
+  weak: The science museum rised a lot from 60,000 at 2010 to 190,000 at 2024.
+  fix: rised a lot -> rose sharply | the past of “rise”
+  fix: at 2010 … at 2024 -> in 2010 … in 2024
+```
 
-   ![Draft, mặt trước: một đề mới và bài của bạn](images/12-draft-front.png)
-5. **Exam**: một đề như trên máy tính: đề bên trái, bài làm bên phải, đồng hồ lấy từ note (20 hoặc
+`weak:` là câu cần sửa, và mỗi `fix:` là một lỗi trong đó: chỗ sai, `->`, chỗ đúng, rồi sau `|` là lý do. **Opening**
+là lời giáo viên nói trước tiên, mỗi câu một dòng, dưới tiêu đề của từng thẻ (`## Plan 1`, `## Frame 1`…). Rồi tạo
+**Opening audio** bằng Smart Notes, như ở bước 1 của phần Nghe.
+
+**Thẻ bài học nào cũng chạy như nhau.** Giáo viên mở bài, sau ba giây im lặng là đến phần đầu tiên của bạn; Enter bỏ
+qua lời mở bài. Đề bài luôn nằm trên tờ giấy bên trái. Bạn gõ, nhấn Enter hoặc **Check**, rồi thấy ba dấu cho những
+gì câu chữ của bạn làm được, một điều cần sửa (**Fix**), chính lời của bạn viết hay hơn (**Better**) và bản của giáo
+viên. Phần đã trả lời thì khóa lại. Cuối cùng thẻ lật: từng phần của bạn cạnh bản của giáo viên, và điểm của phần
+thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
+
+Nhấn vào biểu đồ để xem nó thật lớn; Esc đóng lại. Bạn gõ đến đâu thẻ giữ đến đó: khi Anki vẽ lại thẻ, hoặc bạn ra
+danh sách bộ thẻ rồi quay lại, bạn viết tiếp từ chỗ đang dở.
+
+- **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu và viết nhận xét. Nó cần một model văn bản đã
+  thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời. Bạn đổi được mọi dấu.
+- **Thẻ tự đếm:** phần chép lại từ đề là chính, số liệu trong overview, và phần viết quá ngắn. Có một
+  trong số đó thì phần ấy cao nhất là Hard, dù đánh dấu thế nào, và thẻ nói rõ điều này.
+- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói; ở Fix, câu cần sửa khi đó
+  nằm ngay trên micro. Auto cho bạn 2 phút mỗi
+  phần rồi đi tiếp. Ở Draft là 5 phút với Task 1 và 8 phút với Task 2; muốn đổi thì xem **Câu hỏi hiện trong** ở
+  Auto Flip.
+
+1. **Plan 1**: biểu đồ ở ngay đó; hãy quyết định mỗi phần của bài báo cáo sẽ nói gì.
+   - Mặt trước: *Visitors to three museums*, một biểu đồ đường. Cho phần mở bài bạn ghi *visitors, three museums in
+     one city*: ◐ Hard · 2 of 3, hãy thêm các năm.
+   - Mặt sau: cả dàn ý của bạn cạnh dàn ý của giáo viên, và việc của từng phần.
+
+   ![Plan 1: biểu đồ, các phần, và điều cần sửa ở phần đầu](images/09-plan-1.png)
+2. **Frame 1**: việc của một câu và một khung có chỗ trống để điền.
+   - Mặt trước: *Overall, [one] became the most popular, while [another] lost [what]…* Bạn viết *Overall, the science
+     museum grew to 190,000…*: có số liệu trong overview, nên Hard · 2 of 3.
+   - Mặt sau: từng câu cạnh câu của giáo viên, các cụm từ hữu ích được đánh dấu.
+
+   ![Frame 1: số liệu trong overview, và cách nói không cần nó](images/10-frame-1.png)
+3. **Fix 1**: câu của một học viên khác nằm sẵn trong ô. Sửa chỗ sai ngay tại đó.
+   - Mặt trước: *Overall, the science museum is increased and the history museum is decreased.* Bạn sửa cả hai động từ
+     và để nguyên *and*: Hard · 2 of 3.
+   - Mặt sau: bút của giáo viên trên từng câu: chỗ sai gạch đỏ, chỗ đúng màu xanh.
+
+   ![Fix 1: bút của giáo viên, và chỗ sửa bị bỏ sót](images/11-fix-1.png)
+4. **Draft 1**: cả bài báo cáo. Việc của phần đó và một dàn ý nằm trên ô viết, kèm số từ; những gì bạn đã viết dài dần
+   ra dưới đề bài. Enter xuống dòng, Ctrl+Enter nộp phần đó.
+   - Mặt trước: *The graph compares how many people went to three museums…* ✓, rồi đến overview: *12 of about 25
+     words*.
+   - Mặt sau: bài của bạn cạnh bài của giáo viên, từng phần một, và số từ của bạn so với 150 từ bài thi yêu cầu.
+
+   ![Draft 1: phần thứ hai, phần đầu đã nằm bên trái](images/12-draft-1.png)
+5. **Plan 2**: cũng vậy cho bài luận. Quyết định câu trả lời trước: mọi đoạn đều phải dẫn đến nó.
+   - Mặt trước: *Do the advantages of this outweigh the disadvantages?* Bạn chỉ ghi chủ đề và *two sides*. **Fix**: hãy quyết định câu trả lời ngay bây giờ.
+   - Mặt sau: bốn đoạn của bạn trong vài từ, cạnh dàn ý của giáo viên.
+
+   ![Plan 2: một dàn ý chưa có câu trả lời](images/13-plan-2.png)
+6. **Frame 2**: những câu làm trụ cho bài luận: một quan điểm rõ, mặt bên kia.
+   - Mặt trước: *Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.*
+   - Mặt sau: *…I believe the benefits for health and public space outweigh these drawbacks*, cạnh câu của bạn.
+
+   ![Frame 2: khung câu nằm trên ô viết](images/14-frame-2.png)
+7. **Fix 2**: các câu từ bài luận của một học viên khác.
+   - Mặt trước: *In my opinion, I think it have more advantages than disadvantages.* Nhấn Check khi chưa sửa gì thì thẻ
+     hỏi lại một lần, rồi tính là không trả lời.
+   - Mặt sau: *I believe it has more advantages…*, với lý do của từng chỗ sửa.
+
+   ![Fix 2: câu cần sửa nằm sẵn trong ô](images/15-fix-2.png)
+8. **Draft 2**: cả bài luận, từng đoạn một.
+   - Mặt trước: câu đầu của bạn lặp lại đề, câu sau là *This essay will discuss the advantages and disadvantages*:
+     ✗ Again. Thẻ chỉ ra những từ chép lại từ đề, nhận xét cho biết nên viết gì thay vào.
+   - Mặt sau: *Again: 1 not yet (Introduction) · 3 good*, rồi bài luận cạnh bài của giáo viên.
+
+   ![Draft 2: từ chép lại, chưa có câu trả lời, và cách viết hay hơn](images/16-draft-2.png)
+9. **Exam**: một đề như trên máy tính: đề bên trái, bài làm bên phải, đồng hồ lấy từ note (20 hoặc
    40 phút) và số từ. **Hand in**, hoặc đồng hồ về 0:00, lật thẻ.
    - Mặt trước: Task 1 · một biểu đồ cột về cách người dân một thành phố đi làm năm 2004 và 2024.
      Bạn viết bài báo cáo.
@@ -399,30 +463,30 @@ và bạn tích những gì bài mình làm được. Mặt sau của Exam còn 
      band từng tiêu chí kèm lý do, và tối đa ba điểm cần sửa (bạn viết *the figures was higher*,
      nên là *the figures were higher*).
 
-   ![Exam, mặt trước: biểu đồ bên cạnh bài làm](images/13-writing-exam-front.png)
+   ![Exam, mặt trước: biểu đồ bên cạnh bài làm](images/17-writing-exam-front.png)
 
 ### Thẻ mở ra thế nào
 
-**Trong một note, Memory Stages.** Fix mở khi Frame đã vững, Draft khi Plan đã vững (**10
-ngày**, **85 %**; tối đa 10 note mỗi ngày). Khi Draft đã mạnh, khoảng 7 lần trong 10 nó hỏi đề
-song sinh thay cho đề gốc.
+**Trong một note, Memory Stages.** Frame mở khi Plan đã vững (**10 ngày**, **85 %**), Fix khi Frame đã vững, Draft
+khi Fix đã vững; tối đa 10 note mở mỗi ngày.
 
-**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Frame và Plan của
-phần nó thuộc về (`topic::writing::t1::line`, `topic::writing::t2::opinion`…) đã bền **7 ngày** ở
-mức **85 %**; tối đa **2** thẻ Exam mở mỗi ngày, tính chung cả bốn kỹ năng.
+**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Plan của phần nó thuộc về
+(`topic::writing::t1::line`, `topic::writing::t2::opinion`…) đã bền **7 ngày** ở mức **85 %**; tối đa **2** thẻ Exam
+mở mỗi ngày, tính chung cả bốn kỹ năng.
 
-Ví dụ: bạn thêm 20 khung câu biểu đồ đường, hai note bài mẫu biểu đồ đường và một thẻ Exam biểu đồ
-đường, tất cả mang tag `topic::writing::t1::line`. Mỗi ngày đến bốn thẻ mới. Sang tuần 3, 18 trong
-22 thẻ Frame và Plan đã bền 7 ngày: thẻ Exam mở ra. Fix của một Frame và Draft của một Plan mở khi
-mỗi thẻ đạt 10 ngày.
+Ví dụ: bạn thêm năm đề biểu đồ đường và một thẻ Exam biểu đồ đường, tất cả mang tag `topic::writing::t1::line`. Mỗi
+ngày đến hai thẻ Plan mới. Sang tuần 2, bốn trong năm thẻ đã bền 7 ngày: thẻ Exam mở ra. Frame của mỗi đề mở khi
+Plan của nó đạt 10 ngày, và vài tuần sau bạn viết cả bài báo cáo đó.
 
 ### Lưu ý
 
-- **Nhãn New task:** Draft hỏi đề song sinh, một đề bạn chưa gặp; bài mẫu ở mặt sau trả lời đề
-  kia: hãy so cách bài được xây dựng, không phải nội dung. Biểu đồ của bài mẫu khi đó bị ẩn (đề
-  song sinh của Task 1 có biểu đồ riêng).
-- **Dấu tích của bạn là điểm:** ở Frame, Fix và Draft mọi ý đều tích sẵn; bỏ tích những gì bài
-  mình thiếu và tỷ lệ còn lại được chấm. Để nguyên tất cả thì nút bạn bấm quyết định.
+- **Thẻ nhận điểm của phần thấp nhất,** và quay lại từ phần đầu tiên. Đủ ba dấu là Good, hai dấu là Hard, ít hơn là
+  Again.
+- **Câu trả lời chưa có dấu nào thì chưa có điểm.** Khi không phần nào là Again, thẻ nhờ bạn đánh dấu, hoặc tự nhấn
+  nút.
+- **Lật thẻ sớm** thì các phần bạn chưa nộp được tính là Again. Những gì bạn đã viết dở vẫn hiện ra.
+- **Các thẻ Frame, Fix, Plan và Draft cũ của bạn giữ nguyên.** Note mới không tạo chúng: trong note bài học hãy để
+  trống **Frame**, **Weak** và **Outline**.
 - **Exam chấm bốn điểm bạn tự cho:** trung bình của chúng so với mục tiêu 7.5: Good từ 7.5 trở
   lên, Hard ở 7 hoặc 7.25, thấp hơn là Again. Mục tiêu khác: sửa TARGET_BAND ở đầu template mặt
   sau của thẻ Exam (*Tools → Manage Note Types → Cards*); một lần Update mẫu sẽ thay nó.
@@ -431,27 +495,25 @@ mỗi thẻ đạt 10 ngày.
   Task 1: nó đọc **Model** của note, và nếu note không có thì bỏ qua Task Achievement.
   **Band Estimate**, ở khung **IELTS (Academic)**, có **Model ước lượng**, **Khi nào ước lượng**
   (khi bạn bấm, hay khi mặt sau hiện ra) và công tắc riêng cho Writing và cho Speaking.
-- **Ở đây không có gì bị tính là chậm:** viết mất bao lâu thì mất bấy lâu. Voice Answer và Auto
-  Flip tắt cho note type này.
-- **Memory Stages báo *“Twin” trống ở N % số note đã kiểm tra*:** không có gì sai, note khung câu
-  và note bài thi không có đề song sinh.
 
-**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Cách viết khác**, **Vì sao sửa như
-vậy**, **Thêm ý cho đề này** hoặc **Cho tôi một câu để sửa**; mỗi thẻ chỉ hiện những câu hợp với
-nó.
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Tôi nên học thẻ này thế nào?**, **Luyện viết phần này thế
+nào?**, **Vì sao câu trả lời của tôi chưa đạt?** hoặc **Cho tôi một câu để sửa**. Trợ lý thấy đề bài, phần bạn đang
+làm và những gì bạn đã viết.
 
 ### Khi có gì đó không đúng
 
 | Bạn thấy | Cách xử lý |
 |---|---|
-| Nhãn New task không bao giờ hiện | **Twin** của note trống, hoặc thẻ Draft của nó chưa đủ mạnh. |
-| Mặt sau của Draft hiện bài mẫu của đề khác | Đó là đề song sinh: bài mẫu trả lời đề gốc. |
-| *This card needs an Outline of two lines or more* | Tách **Outline** bằng \|\|, mỗi đoạn một dòng. |
+| *Tick each thing your answer does* | Hãy đánh dấu, hoặc để giáo viên làm: thiết lập một model văn bản, rồi bật [Teacher's Note](../../guidance/teacher-note/README.vi.md) cho IELTS Writing. |
+| *“Body 1” has no plan: line* (hoặc say:, frame:, weak:, fix:), hoặc *The parts add up to 105 words…* | Thêm dòng đó vào khối, trong **Ideas** hoặc **Sentences**; hoặc viết các dòng `say:` dài hơn. |
+| *its weak: line does not say “…”* | Một dòng `fix:` bắt đầu bằng những từ không có trong câu yếu: hãy chép đúng từ câu đó. |
+| *This lesson starts again* | Note đã được sửa, hoặc Omnia khởi động lại, khi bạn đang viết. Chữ của bạn vẫn còn trong ô: hãy nhấn Check lại từng phần. |
+| *No audio yet* trên thẻ | Tạo **Opening audio** của note bằng Smart Notes. Trong lúc chờ, hãy đọc lời mở bài. |
+| Note Task 1 lại tạo *Plan 2* | **Figure** của nó trống: hãy thêm biểu đồ. |
 | Exam không được chấm | Chấm đủ cả bốn tiêu chí. |
 | Mặt sau của Exam không có **Ước lượng band** | Cập nhật mẫu, rồi bật **Ước lượng band ở thẻ Exam** cho IELTS Writing trong **Band Estimate**, ở khung **IELTS (Academic)**. |
-| *Quá ngắn để ước lượng* | Viết ít nhất một nửa số từ của đề. |
-| *Không ước lượng được:* kèm lý do | Kiểm tra kết nối và model trong **Band Estimate**, rồi bấm lại nút. |
-| Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Frame và Plan phải vững. |
+| *Quá ngắn để ước lượng*, hoặc *Không ước lượng được:* kèm lý do | Viết ít nhất một nửa số từ của đề; hoặc kiểm tra kết nối và model trong **Band Estimate**. Rồi bấm lại nút. |
+| Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Plan phải vững. |
 
 ## Nói
 
@@ -549,31 +611,31 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
      I cook…* ✓ Good · 3 of 3, kèm một điều cần sửa, câu của bạn nói hay hơn, và một câu mẫu để nghe.
    - Mặt sau: *Hard: 1 nearly there (question 2) · 2 good*, rồi từng câu hỏi với câu của bạn và câu mẫu.
 
-   ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/14-ask-1.png)
+   ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/18-ask-1.png)
 2. **Shadow 1**: nghe một câu trả lời hay, chữ bị che; chữ hiện khi đến lượt bạn. Nói lại với cùng trọng âm và
    chỗ ngừng.
    - Mặt trước: *Yes, the ukulele…*: Hard · 18 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
      phần mười số từ là Good.
    - Mặt sau: mọi câu hỏi với câu mẫu và những gì đã nghe được.
 
-   ![Shadow 1: các từ bị mất được gạch chân](images/15-shadow-1.png)
+   ![Shadow 1: các từ bị mất được gạch chân](images/19-shadow-1.png)
 3. **Talk 1**: các câu hỏi nối tiếp nhau như trong bài thi. Bạn chỉ nghe câu hỏi, và không có nhận xét nào xen
    vào giữa.
    - Mặt trước: *Your turn to answer*, và độ dài câu trả lời của bạn: 12 đến 30 giây là tốt.
    - Mặt sau: dưới mỗi câu của bạn là các dấu, một điều cần sửa và cách nói hay hơn; câu mẫu ở bên cạnh.
 
-   ![Talk 1: câu hỏi chỉ được nghe, không viết ra](images/16-talk-1.png)
+   ![Talk 1: câu hỏi chỉ được nghe, không viết ra](images/20-talk-1.png)
 4. **Ask 2**: thẻ đề nằm trên bàn. Bạn dựng bài nói, mỗi lần một ý, có ghi chú và cụm từ gợi ý.
    - Mặt trước: *what it was*, ghi chú *lamp · grandmother · green glass*. Bạn nói hai ba câu; dấu thứ ba dành
      cho việc dẫn sang ý kế tiếp.
    - Mặt sau: cả bài nói, từng ý của bạn đặt cạnh ý mẫu.
 
-   ![Ask 2: một ý của thẻ đề, có ghi chú để nói](images/17-ask-2.png)
+   ![Ask 2: một ý của thẻ đề, có ghi chú để nói](images/21-ask-2.png)
 5. **Shadow 2**: bài nói mẫu, theo từng ý, như ở Shadow 1.
    - Mặt trước: *how it broke*: bạn nghe *One Sunday evening the cat jumped onto the desk…* rồi nói lại.
    - Mặt sau: bài nói để phát từ đầu đến cuối.
 
-   ![Shadow 2: nghe trước, chữ đang bị che](images/18-shadow-2.png)
+   ![Shadow 2: nghe trước, chữ đang bị che](images/22-shadow-2.png)
 6. **Talk 2**: đồng hồ của chính bài thi. Một phút chuẩn bị với ghi chú, rồi hai phút nói; thanh thời gian
    xanh lá từ 1:45. Thẻ tự mở và đóng micro nên bạn cứ ngừng nghỉ thoải mái. Ở đây không có Auto.
    - Mặt trước: *Describe something you repaired yourself*, ghi chú của bạn *lamp, green glass · cat, sat in the
@@ -581,23 +643,23 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    - Mặt sau: *Hard: 3 of 4 points covered · 1:36 of 2:00*, điều cần sửa, và bài nói mẫu. Dưới một phút là quá
      ngắn: cao nhất là Hard.
 
-   ![Talk 2: đồng hồ, thẻ đề và ghi chú của bạn](images/19-talk-2.png)
+   ![Talk 2: đồng hồ, thẻ đề và ghi chú của bạn](images/23-talk-2.png)
 7. **Ask 3**: phần thảo luận sau bài nói. Nêu quan điểm, nói vì sao, thêm một ví dụ.
    - Mặt trước: một câu hỏi về việc sửa đồ cũ. Bạn nói *New things are easier, because repair takes a long
      time*: ◐ Hard · 2 of 3, thiếu ví dụ.
    - Mặt sau: từng câu hỏi với quan điểm của bạn và một quan điểm mẫu.
 
-   ![Ask 3: một quan điểm chưa có ví dụ, và điều nên thêm](images/20-ask-3.png)
+   ![Ask 3: một quan điểm chưa có ví dụ, và điều nên thêm](images/24-ask-3.png)
 8. **Shadow 3**: những quan điểm hay để nói lại đúng như vậy. Chúng dài hơn: hãy giữ chỗ ngừng trước ví dụ.
    - Mặt trước: *Mostly because it's simply easier…*: Good khi nghe được chín phần mười số từ.
    - Mặt sau: phần thảo luận để phát từ đầu đến cuối.
 
-   ![Shadow 3: một quan điểm hay được nói lại](images/21-shadow-3.png)
+   ![Shadow 3: một quan điểm hay được nói lại](images/25-shadow-3.png)
 9. **Talk 3**: cả phần thảo luận, chỉ nghe chứ không có chữ, mọi nhận xét để đến cuối.
    - Mặt trước: *Your turn to answer*: mỗi câu 30 đến 60 giây là tốt.
    - Mặt sau: *Hard: 1 nearly there (question 1) · 1 good*, rồi các câu trả lời với nhận xét.
 
-   ![Talk 3, mặt sau: mỗi câu trả lời với các dấu của nó](images/22-talk-3.png)
+   ![Talk 3, mặt sau: mỗi câu trả lời với các dấu của nó](images/26-talk-3.png)
 10. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
    rồi các câu Part 3, mỗi câu do giọng giám khảo hỏi. **Next** (→ hoặc Enter) hỏi câu tiếp theo,
    **Ask again** hỏi lại, **I'm done** kết thúc bài thi; khi có Omnia, 💬 chạy nó thành một lượt
@@ -611,7 +673,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
      trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu. Note này không có câu trả
      lời mẫu nên bên dưới không có mục **Model answers**.
 
-   ![Exam, mặt sau: bốn tiêu chí đã chấm](images/23-speaking-exam-back.png)
+   ![Exam, mặt sau: bốn tiêu chí đã chấm](images/27-speaking-exam-back.png)
 
 ### Thẻ mở ra thế nào
 

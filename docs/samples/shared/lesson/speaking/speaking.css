@@ -1,5 +1,6 @@
 /* A speaking lesson: across the examiner's desk, by day; CFG.LOOK "auto" has the evening while
-   Anki is dark. Written in docs/samples/shared/lesson/speaking/speaking.css: edit it there. */
+   Anki is dark. The desk itself is desk.css, before this one.
+   Written in docs/samples/shared/lesson/speaking/speaking.css: edit it there. */
 .lc-speaking {
   --lc-bg: #f3f7fa; --lc-panel: #ffffff; --lc-raise: #e4edf4; --lc-ink: #14222e; --lc-soft: #4d6070; --lc-line: #d3dee7;
   --lc-edge: #7a8c9b; --lc-a: #0b62b0; --lc-on: #ffffff; --lc-ok: #14713f; --lc-no: #b42323; --lc-mid: #8a5200;
@@ -13,11 +14,7 @@
 /* the shared look's light set is for the dark cards */
 .card:not(.nightMode):not(.night_mode) .lc-speaking.lc-auto { --lc-bg: #f3f7fa; --lc-panel: #ffffff; --lc-raise: #e4edf4; --lc-ink: #14222e; --lc-soft: #4d6070; --lc-line: #d3dee7; --lc-edge: #7a8c9b; --lc-a: #0b62b0; --lc-ok: #14713f; --lc-no: #b42323; }
 
-/* the head: the title at the left, the room at the right */
-.lc-speaking .lc-hero { min-height: 204px; overflow: hidden; color: var(--lc-ink); }
-.lc-speaking .lc-hero::after { background: linear-gradient(90deg, var(--lc-bg) 34%, color-mix(in srgb, var(--lc-bg) 86%, transparent) 48%, transparent 60%); }
-.lc-speaking .lc-scene { overflow: hidden; }
-.lc-place { position: absolute; top: 50%; right: -25%; width: 125%; min-height: 100%; aspect-ratio: 1500 / 260; transform: translateY(-50%); background-size: 100% 100%; }
+/* the exam room, by day and in the evening */
 .lc-at-exam-room-evening { display: none; }
 .nightMode .lc-auto .lc-at-exam-room-evening, .night_mode .lc-auto .lc-at-exam-room-evening { display: block; }
 .nightMode .lc-auto .lc-at-exam-room, .night_mode .lc-auto .lc-at-exam-room { display: none; }
@@ -25,25 +22,9 @@
 .lc-rec { position: absolute; left: 51.87%; top: 70.8%; width: .8%; aspect-ratio: 1; border-radius: 50%; background: #e33b2e; opacity: 0; }
 .lc-hearing .lc-rec { opacity: 1; box-shadow: 0 0 8px 2px rgba(227, 59, 46, .7); animation: lc-lit 1s ease-in-out infinite alternate; }
 @keyframes lc-lit { to { opacity: .45; } }
-.lc-speaking .lc-title { max-width: 640px; padding-top: 24px; }
-.lc-speaking .lc-title h1 { font-size: clamp(26px, 3.5vw, 36px); }
-.lc-speaking .lc-title .lc-task { margin-top: 3px; }
-.lc-speaking :is(.lc-situation, .lc-task) { text-wrap: pretty; }
-.lc-speaking .lc-kind { color: var(--lc-a); font-size: 15px; }
-.lc-speaking .lc-problems { color: var(--lc-no); }
-.lc-speaking .lc-switch { background: color-mix(in srgb, var(--lc-panel) 93%, transparent); color: var(--lc-ink); border-color: var(--lc-edge); }
-.lc-speaking .lc-switch::before { background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) var(--lc-edge); }
-.lc-speaking .lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, #fff 6px, transparent 6.5px) var(--lc-a); }
 
 /* the desk, and the papers on it */
-.lc-speaking .lc-stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: 440px; }
-.lc-speaking .lc-left-side { padding-top: 18px; background: repeating-linear-gradient(178deg, var(--lc-wood) 0 46px, var(--lc-grain) 46px 47px, var(--lc-wood) 47px 118px, var(--lc-grain) 118px 119px); }
-.lc-speaking .lc-right-side { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
-.lc-speaking .lc-play { margin: 0; }
-.lc .lc-speaking .lc-disc, .lc-speaking .lc-disc { width: 50px !important; height: 50px !important; }
-.lc-speaking .lc-disc i { border-left-width: 14px; border-block-width: 9px; }
-.lc-paper { --lc-ok: #14713f; --lc-mid: #8a5200; --lc-no: #b42323; --lc-soft: #565b61; padding: 14px 10px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; box-shadow: 0 10px 26px -14px rgba(20, 10, 0, .65); }
-.lc-paper h2 { margin: 0; padding: 0 12px 6px; font-size: 18px; line-height: 1.35; }
+.lc-speaking .lc-left-side { background: repeating-linear-gradient(178deg, var(--lc-wood) 0 46px, var(--lc-grain) 46px 47px, var(--lc-wood) 47px 118px, var(--lc-grain) 118px 119px); }
 .lc-asked, .lc-where, .lc-cue ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .lc-asked li, .lc-where li { padding: 7px 12px; border-radius: 8px; font-size: 16px; }
 .lc-paper .lc-now { box-shadow: inset 0 0 0 2px #0b62b0; }
@@ -60,16 +41,6 @@
 .lc-cue li { display: grid; grid-template-columns: 24px minmax(0, 1fr); padding: 5px 8px; margin-inline: -8px; border-radius: 4px; font-size: 17px; }
 .lc-cue .lc-sign { margin: 0; }
 .lc-cue .lc-now { background: #cfe3f5; box-shadow: none; font-weight: 650; }
-.lc .lc-fullb { width: fit-content; min-height: 42px; margin-top: 12px; padding: 0 16px; border: 1.5px solid var(--lc-edge); border-radius: 9px; background: var(--lc-panel); font-size: 15px; font-weight: 600; }
-
-/* the opening: what is said, what to do */
-.lc .lc-said { font: 500 clamp(20px, 2.2vw, 24px)/1.42 var(--lc-serif); }
-.lc-said .lc-after { color: var(--lc-soft); }
-.lc-said .lc-saying { text-decoration: underline 2px var(--lc-a); text-underline-offset: 6px; }
-.lc-todo { list-style: none; counter-reset: lc-n; margin: 2px 0 0; padding: 14px 0 0; border-top: 1px solid var(--lc-line); display: grid; gap: 9px; }
-.lc-todo li { counter-increment: lc-n; display: grid; grid-template-columns: 30px minmax(0, 1fr); font-size: 17px; }
-.lc-todo li::before { content: counter(lc-n); font-weight: 700; color: var(--lc-a); }
-.lc-soon { font-weight: 650; color: var(--lc-a); }
 
 /* the question, and what helps */
 .lc-link { font-size: 18px; color: var(--lc-soft); }
@@ -88,52 +59,14 @@
 .lc-scale span:last-child { transform: translateX(-100%); }
 .lc-urge { font-weight: 650; }
 .lc-held span:nth-child(2) { flex: 1; }
-.lc-speaking .lc-score { background: var(--lc-panel); }
-.lc-speaking .lc-whole { gap: 0; padding: 6px clamp(16px, 3vw, 30px) 24px; background: var(--lc-panel); border-radius: 0 0 20px 20px; }
-.lc-speaking .lc-whole > .lc-play { margin: 8px 0; background: var(--lc-panel); }
-.lc-speaking mark { background: color-mix(in srgb, var(--lc-a) 22%, transparent); }
-.lc-speaking .lc-peek mark { background: none; color: inherit; text-decoration: underline 2px; }
 
 @media (min-width: 721px) {
-  /* once the first question is there, the head makes room */
-  .lc-speaking.lc-begun .lc-hero { min-height: 158px; }
-  .lc-speaking.lc-begun .lc-title { padding-block: 12px; }
-  .lc-speaking.lc-begun .lc-title h1 { font-size: 30px; margin: 0 0 3px; }
-  .lc-speaking.lc-begun .lc-place { top: auto; bottom: 0; right: -7px; width: 912px; min-height: 0; transform: none; }
-  .lc-speaking.lc-begun .lc-stage { min-height: 486px; }
-  .lc-speaking:not(.lc-turned) .lc-left-side { border-radius: 0 0 0 20px; }
   .lc-of { display: none; }
 }
-/* a narrower window: the words end where the desk begins, never over the examiner */
-@media (min-width: 721px) and (max-width: 1180px) {
-  .lc-speaking .lc-title { max-width: 60%; }
-  .lc-speaking.lc-begun .lc-title { max-width: calc(100% - 372px); }
-  .lc-speaking.lc-begun .lc-place { right: -107px; }
-}
 @media (max-width: 720px) {
-  .lc-speaking .lc-hero { min-height: 0; }
-  .lc-speaking .lc-scene { bottom: auto; height: 118px; }
-  .lc-speaking .lc-hero::after { background: linear-gradient(to bottom, transparent 34px, var(--lc-bg) 122px); }
-  .lc-place { left: -251px; right: auto; width: 681px; height: 118px; min-height: 0; }
-  .lc-speaking .lc-title { padding: 84px 16px 10px; }
-  .lc-speaking .lc-situation, .lc-speaking .lc-task { font-size: 16px; line-height: 1.4; }
-  .lc-speaking .lc-switches { top: 8px; right: 8px; gap: 5px; }
-  .lc-speaking .lc-switch { min-height: 40px; padding: 0 10px 0 8px; font-size: 14px; }
-  .lc-speaking .lc-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   /* a talk is given from its card: the card stays above the clock */
   .lc-begun[data-omnia-walk="talk"] .lc-stage:has(.lc-cue) .lc-right-side { order: 0; }
   .lc-begun[data-omnia-walk="talk"] .lc-cue { padding: 12px 18px; }
-  .lc-speaking .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
-  .lc-speaking .lc-left-side { padding: 14px 16px; }
-  .lc-speaking.lc-begun .lc-hero::after { background: none; }
-  .lc-speaking.lc-begun .lc-title { padding: 8px 16px; }
-  .lc-speaking.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
-  .lc-speaking.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lc-speaking.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
-  .lc .lc-said { font-size: 19px; }
-  .lc-todo { gap: 5px; padding-top: 10px; }
-  .lc-todo li { font-size: 16px; }
   .lc-scale span:nth-child(2) { display: none; }
   .lc-scale span:nth-child(3) { transform: translateX(-88%); }
-  .lc-speaking .lc-whole { border-radius: 0; }
 }

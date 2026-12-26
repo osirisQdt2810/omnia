@@ -16,6 +16,9 @@ from pydantic import Field
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import Help, Text
 
+#: The longest a side may show: a card may ask for a whole paragraph (15 minutes).
+MAX_SECONDS = 900
+
 
 class AutoFlipDeckOverride(PersistedModel):
     """Per-deck auto-flip override (keyed by deck id in :class:`AutoFlipSettings`).
@@ -119,7 +122,7 @@ class AutoFlipSettings(PersistedModel):
         3.0,
         per_note_type=True,
         ge=0,
-        le=120,
+        le=MAX_SECONDS,
         title=Text("Question shown for", "Câu hỏi hiện trong"),
         unit=_SECONDS,
         section=_TIMING,
@@ -133,8 +136,10 @@ class AutoFlipSettings(PersistedModel):
                 "Thời gian để nhớ lại đáp án trước khi nó hiện ra.",
             ),
             example=Text(
-                "3 s: the answer shows three seconds later; 0 flips at once.",
-                "3 giây: đáp án hiện sau ba giây; 0 là lật ngay.",
+                "3 s: the answer shows three seconds later; 0 flips at once. A paragraph "
+                "to write may need 300 s.",
+                "3 giây: đáp án hiện sau ba giây; 0 là lật ngay. Một đoạn văn phải viết "
+                "có thể cần 300 giây.",
             ),
             details=Text(
                 "A deck's own delays win (the deck's gear menu → Omnia: Auto-Flip…).",
@@ -152,7 +157,7 @@ class AutoFlipSettings(PersistedModel):
         3.0,
         per_note_type=True,
         ge=0,
-        le=120,
+        le=MAX_SECONDS,
         title=Text("Answer shown for", "Đáp án hiện trong"),
         unit=_SECONDS,
         section=_TIMING,

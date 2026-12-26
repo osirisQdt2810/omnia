@@ -75,6 +75,8 @@ class IdeaSteps(CardSteps):
         self._hears = False
         # Nothing was asked, and what the card shows is over: only the time after it runs.
         self._lingers = False
+        # The answer to the idea asked now is begun in its box: nobody listens for one.
+        self._written = False
 
     # --- what the reviewing plugins read ---------------------------------------------------
     def asks(self, card: Any) -> bool:
@@ -97,7 +99,7 @@ class IdeaSteps(CardSteps):
 
     @property
     def timed_only(self) -> bool:
-        return self._lingers
+        return self._lingers or (self._written and self._side == QUESTION)
 
     def right_throughout(self, card: Any) -> Optional[bool]:
         if not self._asked(card) or anki_compat.reviewer_side() != ANSWER:
@@ -182,9 +184,12 @@ class IdeaSteps(CardSteps):
         anki_compat.reviewer_eval(LessonPage.tick(seconds))
 
     # --- what the page reports --------------------------------------------------------------
-    def ask(self, index: int) -> None:
-        """Idea ``index`` is asked: its audio has ended."""
+    def ask(self, index: int, *, written: bool = False) -> None:
+        """Idea ``index`` is asked: its audio has ended. ``written``: its box has words in it
+        already (the card was drawn again, or gone back to), so it is timed and not listened to.
+        """
         self._lingers = False
+        self._written = written
         self._index = index
         self._asked_at = self._clock()
         self._declare()
