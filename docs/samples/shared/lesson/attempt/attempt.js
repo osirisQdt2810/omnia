@@ -8,7 +8,8 @@
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -24,6 +25,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {

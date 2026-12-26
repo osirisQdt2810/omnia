@@ -124,19 +124,26 @@ window.WritingLesson = (function () {
     if (done < weak.length) pieces.push({text: weak.slice(done)});
     return {pieces: pieces, checks: checks, lost: lost};
   };
-  /* The figures of a text: neither years nor a small number that only counts things ("three
-     museums" written 3). */
-  function figures(text) {
-    var found = [], each = /\d[\d,.]*/g, m;
+  /* What a number only names, by what stands before it or after it: a group ("aged 18 to 25", "the
+     65+ group", "over-65s", "EU-27"), a count of things ("12 stages"), a time ("24-hour", "3:00"). */
+  var NAMES = /(\bage[ds]?\s+(between\s+)?(\d+\s*(to|and|-|\u2013)\s*)?|[a-z]-?)$/i;
+  var NAMED = /^(:|\+|s\b|\s*(to|and|-|\u2013)\s*\d+[\s-]*(age|year)|[\s-]*(age|second|minute|hour|day|week|month|year|decade|centur|[ap]\.?m\b)|[\s-]*((main|different|separate|key)\s+)?(stage|step|phase|group|countr|cit(y|ies)|categor|type))/i;
+  /* The figures of a text: neither years, nor numbers that only name or count something, nor
+     those the task itself has. */
+  function figures(text, task) {
+    var found = [], each = /\d[\d,.]*/g, known = String(task || "").match(each) || [], m;
+    function bare(number) { return number.replace(/[,.]+$/, ""); }
+    known = known.map(bare);
     while ((m = each.exec(text))) {
-      var said = m[0].replace(/[,.]+$/, ""), after = text.slice(m.index + m[0].length);
-      if (/^(1[5-9]|20)\d\d$/.test(said) || /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
+      var said = bare(m[0]), before = text.slice(0, m.index), after = text.slice(m.index + said.length);
+      if (/^(1[5-9]|20)\d\d$/.test(said) || known.indexOf(said) >= 0 || /:$/.test(before) || NAMES.test(before) || NAMED.test(after) ||
+        /^([1-9]|10)$/.test(said) && !/^\s*(%|per ?cent|thousand|million|billion|times|fold)/i.test(after)) continue;
       found.push(said + (/^%/.test(after) ? "%" : ""));
     }
     return found;
   }
-  /* What can be counted in an answer, true whoever judges it: words copied from the task (but for
-     those the teacher's version keeps too: a place, the years), figures where none belong, and a
+  /* What can be counted in an answer, true whoever judges it: most of it copied from the task in one
+     run (names, years and fixed phrases are nobody's own, so a shorter run is left alone), figures where none belong, and a
      length far from the part's own. {facts: [said on the card], unmet: [the checks each one
      answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
   W.counted = function (idea, text, task, exercise) {
@@ -157,10 +164,10 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
+      if (best.length >= words.length * 0.6) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
-    if (idea.role === "overview" && !figures(C.plain(idea.say)).length) {
-      var all = figures(text);
+    if (idea.role === "overview" && !figures(C.plain(idea.say), task).length) {
+      var all = figures(text, task);
       if (all.length) fact("Figures in it: " + all.join(", ") + ". Keep them for the details.", /^no (figures|numbers)/i);
     }
     if (exercise === "draft") {

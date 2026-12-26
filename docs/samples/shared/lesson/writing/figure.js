@@ -31,7 +31,7 @@ window.LessonFigure = (function () {
       }
       node.classList.add("tappable");
       node.addEventListener("click", open);
-      C.button(node, "lc-larger", "Larger", open);
+      C.button(node, "lc-larger lc-opener", "Larger", open);
       return node;
     }
   };

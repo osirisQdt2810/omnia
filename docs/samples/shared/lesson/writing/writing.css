@@ -24,7 +24,8 @@
 .lc-sheet-of-task p + p { margin-top: 5px; }
 .lc-sheet-asks { font-weight: 650; }
 .lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
-.lc-figure { overflow-x: auto; cursor: zoom-in; }
+/* a table wider than the sheet: the edge it goes on under is in shadow */
+.lc-figure { overflow-x: auto; cursor: zoom-in; background: linear-gradient(90deg, var(--lc-sheet-paper) 40%, transparent) 0 0 / 44px 100% no-repeat local, linear-gradient(270deg, var(--lc-sheet-paper) 40%, transparent) 100% 0 / 44px 100% no-repeat local, linear-gradient(90deg, rgba(20, 10, 40, .42), transparent) 0 0 / 16px 100% no-repeat, linear-gradient(270deg, rgba(20, 10, 40, .42), transparent) 100% 0 / 16px 100% no-repeat; }
 .lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
 .lc-large .lc-figure { overflow: visible; cursor: auto; }
 .lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
@@ -46,7 +47,7 @@
 .lc-frame em { font-style: normal; color: var(--lc-a); }
 .lc .lc-turn .lc-written { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
 .lc .lc-turn .lc-written .lc-field { grid-column: 1 / -1; min-height: 104px; font: 18px/1.55 var(--lc-serif); }
-.lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: 190px; }
+.lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: clamp(130px, 21vh, 190px); }
 .lc-written .lc-small:empty { display: block; }
 .lc-writing .lc-play { margin-bottom: 2px; }
 
