@@ -1,0 +1,92 @@
+/* The Exam card of a skill with lesson cards, in their colours: a strip of the topic's scene with
+   the title and the clock, the two panes, the bar of numbers. Dark in both Anki themes; CFG.LOOK
+   "auto" (.ie-auto) keeps the shared look, light and night. Only .ie-x is touched: the blocks
+   every IELTS note type shares, and older cards, stay as they are. Written in
+   docs/samples/shared/lesson/exam.css: edit it there. */
+.ie-x { --ie-a: #ff6a4d; --ie-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d); }
+.ie-x.ie-reading { --ie-a: #7fd1a8; --ie-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6); }
+.ie-x:not(.ie-auto) {
+  --ie-bg: #0a0a0b; --ie-card: #101012; --ie-ink: #f6f3ef; --ie-ink-2: #c1bcb6; --ie-ink-3: #a29d98;
+  --ie-line: #3a3941; --ie-chip: #2a2a31; --ie-soft: #1b1b1f; --ie-accent: var(--ie-a); --ie-accent-ink: #1a0803;
+  --ie-ok: #62dc99; --ie-ok-bg: #14301f; --ie-bad: #ff9a9a; --ie-bad-bg: #3a1b1d; --ie-warn: #ffce6b; --ie-warn-bg: #362a10;
+  --ie-mark: #ffe27a; --ie-hl: rgba(255, 226, 122, .42); --ie-skill: var(--ie-a); --ie-skill-bg: #2a2a31;
+  color-scheme: dark;
+}
+.ie-x.ie-reading:not(.ie-auto) {
+  --ie-card: #111613; --ie-ink: #f1f4ee; --ie-ink-2: #bcc7bf; --ie-ink-3: #97a49b; --ie-line: #344039; --ie-chip: #28332c;
+  --ie-soft: #1a211d; --ie-accent-ink: #06180f; --ie-ok: #8be0a4; --ie-skill-bg: #28332c;
+}
+.card:has(.ie-x:not(.ie-auto)) { background: #0a0a0b; }
+.ie.ie-x { max-width: 1120px; padding: 0; overflow: hidden; color: var(--ie-ink); font-size: 17px; }
+.ie-x :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.ie-x mark.ie-ev { color: #17171a; }
+.ie-strip { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 66px; padding: 10px clamp(16px, 2.6vw, 28px); color: #fff; background: var(--ie-sky); }
+.ie-strip .lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 34%; }
+.ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
+.ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
+.ie-strip span { font-size: 15px; }
+.ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+.ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
+.ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-phase { font-size: 16px; color: var(--ie-ink); }
+.ie-x .ie-play { min-height: 40px; padding: 4px 16px; font-size: 15px; color: var(--ie-accent-ink); background: var(--ie-a); border: 0; }
+.ie-x .ie-play-small { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.ie-once { height: 5px; background: var(--ie-line); }
+.ie-once i { display: block; width: 0; height: 100%; background: var(--ie-a); transition: width .25s linear; }
+.ie-x > .ie-problem { margin: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-tabs { margin: 0; padding: 10px 14px; }
+.ie-x .ie-tab { min-height: 42px; font-size: 15px; text-align: center; }
+.ie-x .ie-split { gap: 0; border-block: 1px solid var(--ie-line); }
+.ie-x .ie-pane { height: min(620px, calc(100vh - 190px)); min-height: 360px; max-height: none; padding: 20px clamp(16px, 2.6vw, 30px) 34px; scrollbar-width: thin; scrollbar-color: var(--ie-line) transparent; }
+.ie-x .ie-pane-left { flex-grow: 1.15; border-right: 1px solid var(--ie-line); }
+.ie-x .ie-pane-right { background: var(--ie-soft); }
+.ie-x .ie-passage { font: 18px/1.72 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif; }
+.ie-x .ie-block { gap: 14px; margin-bottom: 16px; }
+.ie-x .ie-letter { color: var(--ie-ink-2); font-size: 15px; line-height: 31px; }
+.ie-x .ie-group { margin-bottom: 28px; }
+.ie-x .ie-group-head { font-size: 18px; font-weight: 700; }
+.ie-x .ie-instr { font-size: 15px; margin-bottom: 12px; }
+.ie-x .ie-wordbox, .ie-x .ie-list { background: none; padding: 10px 14px; }
+.ie-x .ie-qn { min-width: 30px; height: 30px; font-size: 14px; border-radius: 7px; background: var(--ie-card); }
+.ie-x .ie-in, .ie-x .ie-sel { min-height: 42px; padding: 2px 10px; background: var(--ie-card); border-color: var(--ie-ink-3); }
+.ie-x .ie-choice { min-height: 42px; border-color: var(--ie-ink-3); background: var(--ie-card); font-size: 16px; }
+.ie-x .ie-bar { position: static; margin: 0; padding: 12px clamp(12px, 2.6vw, 28px); flex-wrap: wrap; border-top: 0; }
+.ie-x .ie-nav { gap: 7px; }
+.ie-x .ie-nav-q { min-width: 42px; height: 42px; font-size: 15px; border-radius: 9px; text-align: center; color: var(--ie-ink); }
+.ie-x .ie-nav-q.ie-nav-on { color: var(--ie-ink); background: var(--ie-chip); border-color: var(--ie-ink-3); }
+.ie-x .ie-nav-q.ie-nav-now { border-color: var(--ie-a); box-shadow: 0 0 0 1px var(--ie-a); }
+.ie-x .ie-nav-q.ie-nav-flag { background-image: linear-gradient(#ffce6b, #ffce6b); background-size: 100% 4px; background-repeat: no-repeat; }
+.ie-x .ie-nav-q.ie-nav-flag::before { content: none; }
+.ie-x .ie-nav-q.ie-ok { color: var(--ie-ok); border-color: var(--ie-ok); }
+.ie-x .ie-nav-q.ie-bad { color: var(--ie-bad); border-color: var(--ie-bad); }
+.ie-x .ie-btn { min-height: 44px; padding: 6px 18px; font-size: 16px; border-radius: 9px; color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
+.ie-x .ie-btn.ie-primary { font-weight: 700; color: var(--ie-accent-ink); background: var(--ie-a); border-color: var(--ie-a); }
+.ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
+.ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+/* the review: the score, then the passage or the script beside each question */
+.ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-verdict { margin: 0; padding: 0; background: none; font-size: 30px; line-height: 1.2; color: var(--ie-ink); }
+.ie-x .ie-verdict.ie-none { font-size: 19px; }
+.ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
+.ie-x .ie-sum > .ie-tocheck { font-size: 17px; color: var(--ie-ink); }
+.ie-x .ie-bandline { flex-basis: 100%; }
+.ie-x .ie-results { gap: 8px; margin: 0; }
+.ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
+.ie-x .ie-res:hover { background: var(--ie-chip); }
+.ie-x .ie-res.ie-now { border-color: var(--ie-a); background: var(--ie-card); }
+.ie-x .ie-res-ask { flex-basis: 100%; order: -1; padding-left: 0; color: var(--ie-ink); }
+.ie-x .ie-res-why { padding-left: 0; font-size: 15px; }
+.ie-x .ie-jump { padding: 4px 0; }
+.ie-x .ie-script { gap: 6px; margin: 0; }
+.ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
+@media (max-width: 720px) {
+  .card:has(.ie-x) { padding: 0; }
+  .ie.ie-x { border-radius: 0; }
+  .ie-x .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
+  .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .ie-x .ie-nav-q { flex: none; }
+}
+.mobile .ie-x .ie-pane { height: auto; min-height: 0; }

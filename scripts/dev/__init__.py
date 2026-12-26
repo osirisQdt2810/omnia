@@ -8,4 +8,6 @@
 - ``tech_debt_touched``: :class:`TechDebtTouched`, the open Tech debt items in the files this
   branch changes, printed before a push.
 - ``pronunciations``: :class:`PronunciationPack`, CMUdict packed into the add-on's dictionary.
+- ``sample_blocks``: :class:`SampleBlocks`, the script and style blocks samples share, written
+  once under ``docs/samples/shared`` and copied into each sample's document.
 """
