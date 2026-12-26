@@ -43,15 +43,19 @@ two cards, **Fill in** then **Dictation**; an exam note (one whole part of the t
 
 | Card | When it comes | What you do |
 |---|---|---|
-| **Fill in** | new from each lesson note, then on its due days | hear each part, write the missing words |
-| **Dictation** | once its Fill in card is [secure](../../guidance/memory-stages/terms.md#secure) | hear one sentence of each part, write it word for word |
+| **Fill in** | new from each lesson note, then on its due days | hear the conversation part by part, write the missing words |
+| **Dictation** | once its Fill in card is [secure](../../guidance/memory-stages/terms.md#secure) | hear it again, write one sentence of each part word for word |
 | **Exam** | once Study Path opens it | take one whole part: the questions, the recording once, marked for you |
 
 Fill **Title**, **Context** (the situation), **Task**, **Speakers** (`A = Staff || B = Visitor`),
 **Topic** (its picture: booking, travel, home, campus, health, city, nature, science, history,
-arts, work or technology) and **Ideas**, one block for each answer:
+arts, work or technology) and **Ideas**: what the narrator says, then the conversation from its first
+line to its last, with one block for each answer:
 
 ```text
+  narrator: You will hear a man phoning a boat house to book a tour.
+  narrator: Complete the form. Write one word and/or a number for each answer.
+  ~ A(f): Riverside Boat House, good morning.
   ## Name | Name: Helen ___
   answer: Marlowe
   A(f): Could I take your name, please?
@@ -59,10 +63,18 @@ arts, work or technology) and **Ideas**, one block for each answer:
   trap: The final E is easy to miss when he spells it.
   say: It's for my wife, Helen Marlowe.
   vi: Tên vợ tôi là Helen Marlowe.
+  ~ A(f): Lovely name. And which day would you like?
 ```
 
-The words that say the answer stand in `[[ ]]`. A line starting with `~` links two parts and is
-never asked. `also:` holds other forms the test accepts.
+The words that say the answer stand in `[[ ]]`. A line starting with `~` is heard and never asked: it
+opens the conversation, leads into the next part, or closes the talk. `also:` holds other forms the
+test accepts. Without `narrator:` lines the Context and the Task are read out.
+
+**Where people are changes how they sound.** The card tells it from the Context: on a phone call the
+phone rings once and the person who answers is at the other end of the line, a lecture has its hall, a
+tour its large room. To choose it yourself, give the note a tag: `scene::phone`, `scene::lecture`,
+`scene::tour`, `scene::room`, or `scene::none` for the voices as they are. `scene::phone::b` puts B on
+the line. You hear it in Anki on a computer.
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **IELTS (Academic)** and press
    **Install**: it brings the four note types (IELTS Listening, Reading, Writing and Speaking)
@@ -86,21 +98,27 @@ never asked. `also:` holds other forms the test accepts.
      note the part it tests, and a whole test `topic::listening`. A `band::7.5` tag shows your
      target on the card.
    - **Audio:** in the Browser, select the IELTS Listening notes, right-click → **✨ Omnia ·
-     Generate Smart Fields…**: Audio, Audio 2 and Audio 3 (each line in its speaker's voice, in
-     three accents), Echo audio and Exam audio.
+     Generate Smart Fields…**: Audio, Audio 2 and Audio 3 (the narrator, then every line in its
+     speaker's voice, in three accents), Echo audio and Exam audio. Notes with audio from an earlier
+     version still play, without the narrator and the linking lines: clear their audio fields first
+     to have them made again.
 
    ![The IELTS (Academic) pane: the four skills installed](images/01-install.png)
-2. **Fill in**: the card opens on the title, the situation and the task; three seconds later the
-   first part plays. Type the missing words and press Enter to check, Enter again for the next
-   part. The tabs move between the parts; hover one (long press on a phone) to see its lines: the
-   answer stays blurred until you have given it. R plays a part again.
+2. **Fill in**: the card opens as the test does. The narrator reads the situation and the task, which
+   light up on the card; after a short silence the conversation starts from its first line. The play
+   button or Enter skips the narrator. Type the missing words and press Enter to check, Enter again
+   for the next part: it goes on from where the last one ended. The tabs move between the parts;
+   hover one (long press on a phone) to see its lines: the answer stays blurred until you have given
+   it. R plays a part again. **Full conversation** plays the whole recording and marks the line being
+   said; press a part there to play on from it.
    - Front: *Booking a kayak tour*. You hear *Friday's full, I'm afraid. There's space on
      Saturday*, and write `Friday` in *Day: ___ morning*. ✗ Saturday · You wrote Friday, and the
      trap: *Friday comes first, but it is already full.* That part is now locked.
    - Back: *3 of 5 · Missed: Day, Bring*, then the whole conversation with every answer marked.
 
    ![Fill in: a missed part, the right word beside what was written](images/02-fill-in.png)
-3. **Dictation**: one sentence of each part plays; write it. Each word is checked: the ones you
+3. **Dictation**: each part of the conversation plays, then one sentence of it once more: write that
+   sentence. The play button repeats it as often as you need. Each word is checked: the ones you
    missed are red. Capitals and punctuation do not count.
    - Front: *Write sentence 2*. You write *Friday's full. There's space on Saturday*: ✗ 6 of 8
      words, Hard, *I'm afraid* in red. About nine words in ten right is Good.
@@ -108,9 +126,11 @@ never asked. `also:` holds other forms the test accepts.
 
    ![Dictation: a sentence checked word by word](images/03-dictation.png)
 4. **Exam**: one part, as on the computer-delivered test: 30 seconds to read the questions, the
-   recording once (**Play now** starts it early), 30 seconds to check, then it is handed in, or
+   recording once (**Play now** or P starts it early), 30 seconds to check, then it is handed in, or
    press **Finish**. Type in the boxes; keys 1–4 pick a letter, ← → move, **Flag** marks a question
-   to come back to.
+   to come back to. For the narrator to open your own exam, start its **Script** with
+   `N(f): You will hear … || N(f): First, look at questions 1 to 10. || N(f): Now listen carefully.`:
+   the last line is spoken after the reading time, right before the recording.
    - Front: Part 1 · POTTERY COURSE BOOKING: *Name: Daniel (1)*, *Day: (2) evenings*, *Cost for
      the term: £(3)*. You write Okafor, Wednesday, 18.
    - Back: 2 of 3 · Check 3, Hard (Good from 80 %, Hard from 65 %); what a whole test at this
@@ -148,7 +168,8 @@ Fill in cards reach 10 days and their Dictation cards open.
   *Saturday* is right), one wrong letter is Again. Saying an answer does not check its spelling.
 - **An answered part is locked** until the card comes again: look at it and replay it.
 - **The Exam plays at the test's speed, once:** Audio Speed and R do nothing there.
-- **The AI voice chip** marks audio Smart Notes made; a card without audio says so.
+- **About this lesson**, at the bottom of the back, holds the note's ID and source, and says when the
+  voices are made by AI.
 
 **💬 in Anki's bottom bar asks the Assistant about the card:** **Where the traps are**, **How it
 sounds at speed**, **Phrases to keep** or **Quiz me on a trap**; each card offers those that fit
@@ -160,7 +181,9 @@ the [Assistant](../../guidance/assistant/README.md) under **Quick asks**.
 | You see | What to do |
 |---|---|
 | *No audio yet* on a card | Generate the note's audio with Smart Notes (step 1). |
-| *Audio: It holds … clips for …* | Lines were added or removed after the audio was made: generate it again. |
+| *Audio: It holds … clips for …* | Lines were added or removed after the audio was made: clear the field and generate it again. |
+| No narrator, or the conversation skips lines | The audio is from an earlier version: clear the audio fields and generate them again. |
+| A call does not sound like a phone, or a talk does | Give the note a `scene::` tag, such as `scene::phone` or `scene::none`. |
 | *This line needs its speaker* | Open that line of **Ideas** with `A(f):` or `B(m):` (its speaker, f or m), or with `~`. |
 | Dictation or Exam cards never come | Dictation waits for its Fill in card (10 days, 85 %), an Exam for its section: see the map in the **IELTS (Academic)** pane, and the note's `topic::` tag. |
 | The Exam's recording did not start | Press **Play now**. |

@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Academic Reading trong một note type. Một note bài học chứa trọn một bài đọc và tạo ba thẻ lần lượt mở ra: Main idea (tiêu đề hợp với từng đoạn), Find the sentence (câu nào nói cùng ý bằng lời khác) và True or False (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.0.0",
+  "version": "2.0.1",
   "quick_asks": [
     {
       "id": "why_heading",
@@ -62,6 +62,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.0.1",
+      "en": [
+        "The line about the note (its ID, its source) is off the question: open About this lesson at the bottom of the back."
+      ],
+      "vi": [
+        "Dòng thông tin của note (ID, nguồn) không còn ở mặt hỏi: mở About this lesson ở cuối mặt sau để xem."
+      ]
+    },
     {
       "version": "2.0.0",
       "en": [
@@ -297,7 +306,7 @@
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -567,8 +576,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -788,7 +801,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -840,8 +853,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -857,7 +871,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -866,15 +880,15 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -890,6 +904,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -967,7 +982,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -979,11 +994,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -1101,9 +1118,15 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) {
+          lesson.progress(0, full ? "The whole recording" :
+            state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        }
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -1145,18 +1168,38 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
+    };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      begun();
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -1173,6 +1216,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -1370,6 +1418,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -1702,7 +1751,7 @@ if (window.ReadingLesson) window.ReadingLesson.start({exercise: "idea", cfg: CFG
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -1972,8 +2021,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -2193,7 +2246,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -2245,8 +2298,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -2262,7 +2316,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -2271,15 +2325,15 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -2295,6 +2349,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -2372,7 +2427,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -2384,11 +2439,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -2506,9 +2563,15 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) {
+          lesson.progress(0, full ? "The whole recording" :
+            state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        }
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -2550,18 +2613,38 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
+    };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      begun();
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -2578,6 +2661,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -2775,6 +2863,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -3107,7 +3196,7 @@ if (window.ReadingLesson) window.ReadingLesson.start({exercise: "find", cfg: CFG
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -3377,8 +3466,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -3598,7 +3691,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -3650,8 +3743,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -3667,7 +3761,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -3676,15 +3770,15 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -3700,6 +3794,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -3777,7 +3872,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -3789,11 +3884,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -3911,9 +4008,15 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) {
+          lesson.progress(0, full ? "The whole recording" :
+            state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        }
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -3955,18 +4058,38 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
+    };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      begun();
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -3983,6 +4106,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -4180,6 +4308,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -5715,8 +5844,8 @@ window.IELTSPaper = (function () {
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -5793,8 +5922,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -5802,14 +5939,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -5817,6 +5947,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -5848,7 +5979,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -5858,7 +5992,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -7615,7 +7749,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 [data-topic~="campus" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb2c9'/%3E%3Cstop offset='1' stop-color='%23f6dcb0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e9b98a'/%3E%3Cstop offset='1' stop-color='%23c98562'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237c9a5c'/%3E%3Cstop offset='1' stop-color='%233c5a3d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1090' cy='110' r='44' fill='%23fff6da'/%3E%3Cpath d='M0 240Q240 190 480 230T1200 220V420H0z' fill='%239db48f'/%3E%3Cpath d='M0 296H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='560' y='186' width='520' height='114' fill='url(%23w)'/%3E%3Cpath d='M548 186l26-26h492l26 26z' fill='%238a4a40'/%3E%3Cpath d='M768 92h92v208h-92z' fill='%23f3cb9c'/%3E%3Cpath d='M768 92h28v208h-28z' fill='%23b1735a'/%3E%3Cpath d='M758 94l56-54 56 54z' fill='%238a4a40'/%3E%3Cpath d='M758 94l56-54v54z' fill='%236a3336'/%3E%3Ccircle cx='822' cy='124' r='18' fill='%23fffaf0'/%3E%3Cpath d='M822 124v-11M822 124h8' stroke='%236a3336' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cg fill='%235a3b46'%3E%3Crect x='584' y='206' width='20' height='34'/%3E%3Crect x='620' y='206' width='20' height='34'/%3E%3Crect x='656' y='206' width='20' height='34'/%3E%3Crect x='692' y='206' width='20' height='34'/%3E%3Crect x='728' y='206' width='20' height='34'/%3E%3Crect x='884' y='206' width='20' height='34'/%3E%3Crect x='920' y='206' width='20' height='34'/%3E%3Crect x='956' y='206' width='20' height='34'/%3E%3Crect x='992' y='206' width='20' height='34'/%3E%3Crect x='1028' y='206' width='20' height='34'/%3E%3Crect x='584' y='254' width='20' height='32'/%3E%3Crect x='620' y='254' width='20' height='32'/%3E%3Crect x='656' y='254' width='20' height='32'/%3E%3Crect x='692' y='254' width='20' height='32'/%3E%3Crect x='884' y='254' width='20' height='32'/%3E%3Crect x='920' y='254' width='20' height='32'/%3E%3Crect x='956' y='254' width='20' height='32'/%3E%3Crect x='992' y='254' width='20' height='32'/%3E%3Crect x='1028' y='254' width='20' height='32'/%3E%3C/g%3E%3Cpath d='M796 300v-44a20 20 0 0 1 40 0v44z' fill='%235a3b46'/%3E%3Cpath d='M796 300h40l110 120H640z' fill='%23f2ddb8'/%3E%3Crect x='500' y='236' width='12' height='66' fill='%235d4a3c'/%3E%3Ccircle cx='506' cy='204' r='46' fill='%234f7a4a'/%3E%3Ccircle cx='524' cy='192' r='30' fill='%2386ab62'/%3E%3Crect x='1128' y='240' width='12' height='62' fill='%235d4a3c'/%3E%3Ccircle cx='1134' cy='210' r='44' fill='%235f8a50'/%3E%3Ccircle cx='1150' cy='196' r='28' fill='%239cbc6c'/%3E%3Cg fill='%232d3a4a'%3E%3Ccircle cx='766' cy='318' r='8'/%3E%3Cpath d='M756 330h20l4 40h-8l-6 32-8-32h-8z'/%3E%3C/g%3E%3Cg fill='%23b5443a'%3E%3Ccircle cx='880' cy='330' r='9'/%3E%3Cpath d='M868 344h24l5 40h-10l-7 32-7-32h-10z'/%3E%3C/g%3E%3Cpath d='M776 330l10 8v20l-10-2z' fill='%23d98a4a'/%3E%3C/svg%3E"); }
 [data-topic~="city" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2328305e'/%3E%3Cstop offset='0.5' stop-color='%238a5c8f'/%3E%3Cstop offset='1' stop-color='%23ffb082'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e08f7d'/%3E%3Cstop offset='1' stop-color='%232a2850'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1070' cy='150' r='42' fill='%23ffe9bd'/%3E%3Cg fill='%235a4a80'%3E%3Crect x='40' y='170' width='90' height='120'/%3E%3Crect x='150' y='130' width='70' height='160'/%3E%3Crect x='240' y='190' width='110' height='100'/%3E%3Crect x='380' y='150' width='80' height='140'/%3E%3Crect x='480' y='200' width='100' height='90'/%3E%3Crect x='1010' y='190' width='80' height='100'/%3E%3Crect x='1110' y='160' width='90' height='130'/%3E%3C/g%3E%3Crect x='600' y='140' width='84' height='150' fill='%2333305e'/%3E%3Crect x='652' y='140' width='32' height='150' fill='%238a5a86'/%3E%3Crect x='700' y='96' width='70' height='194' fill='%2329264e'/%3E%3Crect x='743' y='96' width='27' height='194' fill='%23a5698a'/%3E%3Cpath d='M700 96l35-46 35 46z' fill='%2329264e'/%3E%3Cpath d='M735 50l35 46h-26z' fill='%23a5698a'/%3E%3Crect x='790' y='160' width='92' height='130' fill='%2333305e'/%3E%3Crect x='847' y='160' width='35' height='130' fill='%23b87488'/%3E%3Crect x='900' y='114' width='78' height='176' fill='%2329264e'/%3E%3Crect x='948' y='114' width='30' height='176' fill='%23c98288'/%3E%3Crect x='936' y='80' width='5' height='34' fill='%23c98288'/%3E%3Crect x='990' y='184' width='70' height='106' fill='%2333305e'/%3E%3Crect x='1033' y='184' width='27' height='106' fill='%23b87488'/%3E%3Cg fill='%23ffd98a'%3E%3Crect x='612' y='160' width='10' height='12'/%3E%3Crect x='630' y='160' width='10' height='12'/%3E%3Crect x='612' y='184' width='10' height='12'/%3E%3Crect x='630' y='208' width='10' height='12'/%3E%3Crect x='612' y='232' width='10' height='12'/%3E%3Crect x='712' y='118' width='10' height='12'/%3E%3Crect x='728' y='142' width='10' height='12'/%3E%3Crect x='712' y='166' width='10' height='12'/%3E%3Crect x='728' y='190' width='10' height='12'/%3E%3Crect x='712' y='214' width='10' height='12'/%3E%3Crect x='802' y='180' width='10' height='12'/%3E%3Crect x='820' y='204' width='10' height='12'/%3E%3Crect x='802' y='228' width='10' height='12'/%3E%3Crect x='912' y='136' width='10' height='12'/%3E%3Crect x='928' y='160' width='10' height='12'/%3E%3Crect x='912' y='184' width='10' height='12'/%3E%3Crect x='928' y='208' width='10' height='12'/%3E%3Crect x='1002' y='204' width='10' height='12'/%3E%3Crect x='1018' y='228' width='10' height='12'/%3E%3C/g%3E%3Crect x='0' y='288' width='1200' height='132' fill='url(%23w)'/%3E%3Cpath d='M620 306h60M716 316h44M800 306h70M906 320h60M1040 304h80M1020 326h110M1050 348h60' stroke='%23ffd2a0' stroke-width='5' fill='none' stroke-linecap='round' opacity='.55'/%3E%3Cpath d='M0 282H1200' stroke='%23201d40' stroke-width='10' fill='none' stroke-linecap='round'/%3E%3Cpath d='M330 282V196M560 282V196M330 200Q445 300 560 200M330 200Q250 290 150 280M560 200Q590 250 640 280' stroke='%23201d40' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M365 282V228M400 282V250M445 282V256M490 282V250M525 282V228' stroke='%23201d40' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M760 344h110l-18 26h-72z' fill='%23201d40'/%3E%3Cpath d='M790 344v-18h40l10 18z' fill='%23ffb082'/%3E%3C/svg%3E"); }
 [data-topic~="health" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff9a7a'/%3E%3Cstop offset='1' stop-color='%23ffd9a0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7b48c'/%3E%3Cstop offset='1' stop-color='%234f8a92'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233f7a62'/%3E%3Cstop offset='1' stop-color='%231f4640'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='980' cy='176' r='54' fill='%23fff5d6'/%3E%3Cpath d='M0 210Q200 150 430 200T900 196T1200 190V260H0z' fill='%23c9707a'/%3E%3Cpath d='M0 232Q300 196 620 228T1200 220V270H0z' fill='%238f5470'/%3E%3Crect x='0' y='250' width='1200' height='90' fill='url(%23w)'/%3E%3Cpath d='M930 262h100M900 276h150M944 290h84M880 304h60' stroke='%23fff1cf' stroke-width='5' fill='none' stroke-linecap='round' opacity='.8'/%3E%3Cpath d='M0 330Q400 296 760 312T1200 300V420H0z' fill='url(%23g)'/%3E%3Cpath d='M300 420Q640 326 1200 326V346Q760 352 560 420z' fill='%23efc79a'/%3E%3Cg fill='none' stroke='%232a1b30' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M796 196l-16 48 28 26-10 48M780 244l-22 26-34-4M796 202l30 22 22-12M790 206l-26 20 4 22'/%3E%3C/g%3E%3Cpath d='M797 202l-13 36' stroke='%23ff6f59' stroke-width='22' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='803' cy='176' r='14' fill='%23d9946f'/%3E%3Cpath d='M788 180q-4-22 16-20 14 2 12 12-14-2-18 4-2 6-10 4z' fill='%232a1b30'/%3E%3Cg fill='none' stroke='%233a2238' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M910 210l-14 44 26 24-10 44M896 254l-20 24-30-4M910 216l28 20 20-10M904 218l-24 18 4 20'/%3E%3C/g%3E%3Cpath d='M911 215l-11 32' stroke='%23ffe08a' stroke-width='20' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='917' cy='190' r='13' fill='%23a9684e'/%3E%3Cpath d='M903 193q-3-20 15-18 13 2 11 11-13-2-16 4-2 5-10 3zM903 186l-15 8 4 7 12-6z' fill='%233a2238'/%3E%3Crect x='1106' y='190' width='13' height='140' fill='%233a2a30'/%3E%3Ccircle cx='1110' cy='164' r='56' fill='%232f6a56'/%3E%3Ccircle cx='1130' cy='146' r='38' fill='%236fa56f'/%3E%3Crect x='596' y='240' width='9' height='80' fill='%233a2a30'/%3E%3Ccircle cx='600' cy='226' r='34' fill='%232f6a56'/%3E%3Ccircle cx='612' cy='216' r='22' fill='%235b9468'/%3E%3C/svg%3E"); }
-[data-topic~="history" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a3a55'/%3E%3Cstop offset='0.5' stop-color='%23f08a5a'/%3E%3Cstop offset='1' stop-color='%23ffd592'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d98d58'/%3E%3Cstop offset='1' stop-color='%236a3340'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1030' cy='196' r='58' fill='%23fff2c8'/%3E%3Cpath d='M0 262L190 200 330 250 520 196 700 262 1200 250V420H0z' fill='%23b05a58'/%3E%3Cpath d='M0 292H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='660' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='676' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='655' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='722' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='738' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='717' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='784' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='800' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='779' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='846' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='862' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='841' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='908' y='196' width='30' height='92' fill='%23a85f45'/%3E%3Crect x='924' y='196' width='14' height='92' fill='%23ffd9a3'/%3E%3Crect x='903' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='970' y='236' width='30' height='52' fill='%23a85f45'/%3E%3Crect x='986' y='236' width='14' height='52' fill='%23ffd9a3'/%3E%3Crect x='965' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Cpath d='M640 140h256v20H640z' fill='%23e9b07c'/%3E%3Cpath d='M640 150h256v10H640z' fill='%23a85f45'/%3E%3Cpath d='M632 140l136-54 60 24-6 10 78 20z' fill='%23c97a55'/%3E%3Cpath d='M768 86l60 24-6 10 78 20H780z' fill='%23ffd9a3'/%3E%3Cpath d='M903 196l10-9 12 5 14-6v10z' fill='%23ffd9a3'/%3E%3Cpath d='M965 236l14-7 22 7z' fill='%23ffd9a3'/%3E%3Crect x='620' y='290' width='410' height='12' fill='%23ffe0ae'/%3E%3Crect x='600' y='302' width='450' height='14' fill='%23a85f45'/%3E%3Cpath d='M600 316h450L900 372H380z' fill='%234f2436' opacity='.45'/%3E%3Crect x='1066' y='284' width='70' height='24' fill='%23c97a55'  transform='rotate(-7 1100 296)'/%3E%3Ccircle cx='1066' cy='300' r='14' fill='%23a85f45'/%3E%3Cg fill='%233c1a2b'%3E%3Ccircle cx='560' cy='300' r='8'/%3E%3Cpath d='M550 311h20l6 46h-32z'/%3E%3Ccircle cx='592' cy='312' r='6'/%3E%3Cpath d='M584 320h16l4 36h-24z'/%3E%3C/g%3E%3Cpath d='M1140 292q10-40 4-70M1144 222q-26-10-40 8M1144 222q-10-24-34-20M1144 222q24-14 40 2M1144 222q6-24 28-24' stroke='%233c1a2b' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="history" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a3a55'/%3E%3Cstop offset='0.5' stop-color='%23f08a5a'/%3E%3Cstop offset='1' stop-color='%23ffd592'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d98d58'/%3E%3Cstop offset='1' stop-color='%236a3340'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1030' cy='196' r='58' fill='%23fff2c8'/%3E%3Cpath d='M0 262L190 200 330 250 520 196 700 262 1200 250V420H0z' fill='%23b05a58'/%3E%3Cpath d='M0 292H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='660' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='676' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='655' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='722' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='738' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='717' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='784' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='800' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='779' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='846' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='862' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='841' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='908' y='196' width='30' height='92' fill='%23a85f45'/%3E%3Crect x='924' y='196' width='14' height='92' fill='%23ffd9a3'/%3E%3Crect x='903' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='970' y='236' width='30' height='52' fill='%23a85f45'/%3E%3Crect x='986' y='236' width='14' height='52' fill='%23ffd9a3'/%3E%3Crect x='965' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Cpath d='M640 140h256v20H640z' fill='%23e9b07c'/%3E%3Cpath d='M640 150h256v10H640z' fill='%23a85f45'/%3E%3Cpath d='M632 140l136-54 60 24-6 10 78 20z' fill='%23c97a55'/%3E%3Cpath d='M768 86l60 24-6 10 78 20H780z' fill='%23ffd9a3'/%3E%3Cpath d='M903 196l10-9 12 5 14-6v10z' fill='%23ffd9a3'/%3E%3Cpath d='M965 236l14-7 22 7z' fill='%23ffd9a3'/%3E%3Crect x='620' y='290' width='410' height='12' fill='%23ffe0ae'/%3E%3Crect x='600' y='302' width='450' height='14' fill='%23a85f45'/%3E%3Cpath d='M600 316h450L900 372H380z' fill='%234f2436' opacity='.45'/%3E%3Crect x='1066' y='284' width='70' height='24' fill='%23c97a55' transform='rotate(-7 1100 296)'/%3E%3Ccircle cx='1066' cy='300' r='14' fill='%23a85f45'/%3E%3Cg fill='%233c1a2b'%3E%3Ccircle cx='560' cy='300' r='8'/%3E%3Cpath d='M550 311h20l6 46h-32z'/%3E%3Ccircle cx='592' cy='312' r='6'/%3E%3Cpath d='M584 320h16l4 36h-24z'/%3E%3C/g%3E%3Cpath d='M1140 292q10-40 4-70M1144 222q-26-10-40 8M1144 222q-10-24-34-20M1144 222q24-14 40 2M1144 222q6-24 28-24' stroke='%233c1a2b' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
 [data-topic~="home" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231d2c55'/%3E%3Cstop offset='0.5' stop-color='%235a5a93'/%3E%3Cstop offset='1' stop-color='%23e79a83'/%3E%3C/linearGradient%3E%3CradialGradient id='w'%3E%3Cstop stop-color='%23ffdf94'/%3E%3Cstop offset='1' stop-color='%23ffdf94' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232e4a4c'/%3E%3Cstop offset='1' stop-color='%23142528'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1050' cy='120' r='30' fill='%23fff3d2'/%3E%3Cg fill='%23fff' fill-opacity='.8'%3E%3Crect x='640' y='60' width='3' height='3'/%3E%3Crect x='720' y='110' width='3' height='3'/%3E%3Crect x='930' y='70' width='3' height='3'/%3E%3Crect x='560' y='130' width='3' height='3'/%3E%3Crect x='1140' y='90' width='3' height='3'/%3E%3C/g%3E%3Cpath d='M0 270Q180 200 380 250T760 240T1200 250V420H0z' fill='%2339406d'/%3E%3Cpath d='M0 300H1200V420H0z' fill='url(%23g)'/%3E%3Ccircle cx='812' cy='250' r='190' fill='url(%23w)' opacity='.5'/%3E%3Cpath d='M700 186h210v124H700z' fill='%23f0c7a0'/%3E%3Cpath d='M700 186h70v124h-70z' fill='%239c6a72'/%3E%3Cpath d='M770 186l70-64 70 64z' fill='%23f0c7a0'/%3E%3Cpath d='M682 194l78-82h92l-78 82z' fill='%235b2f45'/%3E%3Cpath d='M852 112l74 80-12 8-68-72z' fill='%238c4756'/%3E%3Crect x='716' y='104' width='20' height='48' fill='%237a3c4c'/%3E%3Cg fill='%23ffe08e'%3E%3Crect x='716' y='214' width='36' height='36'/%3E%3Crect x='790' y='206' width='36' height='40'/%3E%3Crect x='856' y='206' width='36' height='40'/%3E%3C/g%3E%3Cpath d='M734 214v36M716 232h36M808 206v40M790 226h36M874 206v40M856 226h36' fill='none' stroke='%235b2f45' stroke-width='3'/%3E%3Crect x='822' y='258' width='34' height='52' fill='%235b2f45'/%3E%3Ccircle cx='848' cy='284' r='3' fill='%23ffe08e'/%3E%3Cpath d='M820 310h38l60 110H700z' fill='%23c99a7d' opacity='.55'/%3E%3Crect x='1012' y='220' width='14' height='92' fill='%232a2338'/%3E%3Ccircle cx='1018' cy='186' r='52' fill='%233d6a5c'/%3E%3Ccircle cx='1036' cy='172' r='34' fill='%236ea183'/%3E%3Ccircle cx='596' cy='262' r='34' fill='%2320393c'/%3E%3Ccircle cx='640' cy='276' r='28' fill='%232b4d4b'/%3E%3Cpath d='M930 300q40-26 80 0t80 0 80 0v14H930z' fill='%233d6a5c'/%3E%3Cpath d='M560 300v24M590 300v24M620 300v24M650 300v24M552 308h108' stroke='%23e8cdb8' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
 [data-topic~="nature" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236fb0b8'/%3E%3Cstop offset='1' stop-color='%23fbe6b4'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cfe2c0'/%3E%3Cstop offset='1' stop-color='%232f6f73'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1000' cy='130' r='42' fill='%23fffbe2'/%3E%3Cpath d='M260 262L470 110 560 180 700 84 900 262z' fill='%235d8f9a'/%3E%3Cpath d='M700 84L900 262H770L720 190 734 150zM470 110l90 70-20 40-50-50z' fill='%23a9c9b4'/%3E%3Cpath d='M700 84l34 36-18 12-18-10-24 16z' fill='%23fff'/%3E%3Cpath d='M0 250Q160 200 330 244T1200 236V300H0z' fill='%233f7a72'/%3E%3Crect x='0' y='284' width='1200' height='70' fill='url(%23w)'/%3E%3Cpath d='M930 296h130M960 310h90M900 322h70M560 304h80' stroke='%23fffbe2' stroke-width='4' fill='none' stroke-linecap='round' opacity='.7'/%3E%3Cpath d='M0 330Q300 296 620 330T1200 312V420H0z' fill='%231d4a45'/%3E%3Cg transform='translate(560 290) scale(1.1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(1070 286) scale(1.35)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%233d7d62'/%3E%3C/g%3E%3Cg transform='translate(1140 300) scale(1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(500 304) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232a5f52'/%3E%3C/g%3E%3Cg fill='%233a231f'%3E%3Cpath d='M786 240q40-10 74 2l18-34 14-14 24 6 2 9-20 5-12 40-6 24-2 54h-9l-4-46-52-2-6 50h-9l-3-52q-14-10-14-30z'/%3E%3C/g%3E%3Cpath d='M890 196q-16-14-14-38M880 178l-16-12M900 194q10-18 24-34M912 176l16-4' stroke='%233a231f' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M862 240l18-34 12-10' stroke='%23c58a5c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M700 420Q760 360 900 344T1200 350V420z' fill='%232f6a58'/%3E%3C/svg%3E"); }
 [data-topic~="science" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2310173f'/%3E%3Cstop offset='0.5' stop-color='%232f3f86'/%3E%3Cstop offset='1' stop-color='%23a57ab8'/%3E%3C/linearGradient%3E%3CradialGradient id='m'%3E%3Cstop stop-color='%23dfe6ff'/%3E%3Cstop offset='1' stop-color='%23dfe6ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='d' %3E%3Cstop offset='0' stop-color='%237d8bc4'/%3E%3Cstop offset='1' stop-color='%23f1f0ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' %3E%3Cstop offset='0' stop-color='%235663a3'/%3E%3Cstop offset='1' stop-color='%23cfd2f2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M543 199h3M1105 17h4M530 176h2M341 38h3M980 73h4M1133 36h2M46 197h2M855 81h2M817 50h2M304 168h4M279 43h2M30 63h2M359 52h3M662 60h2M392 186h2M804 86h2M759 116h2M318 77h2M699 87h2M712 26h3M747 88h4M666 57h4M987 190h2M136 75h2M752 113h2M1144 117h3M790 158h2M947 21h2M422 40h2M966 98h3M1094 74h4M241 160h3M625 19h4M206 63h3M1070 166h3M323 97h3M1136 33h3M668 88h2M180 170h2M653 133h2M119 30h4M85 70h3M532 126h4M318 24h2M1030 95h2M287 197h2' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 120Q500-30 1200 60V110Q560 20 0 190z' fill='%238d9be0' opacity='.16'/%3E%3Ccircle cx='1080' cy='120' r='120' fill='url(%23m)' opacity='.55'/%3E%3Ccircle cx='1080' cy='120' r='32' fill='%23fbfaff'/%3E%3Ccircle cx='1070' cy='114' r='6' fill='%23d5d7ee'/%3E%3Ccircle cx='1092' cy='130' r='8' fill='%23d5d7ee'/%3E%3Cpath d='M0 290Q220 210 460 270T900 250T1200 270V420H0z' fill='%2327306b'/%3E%3Cpath d='M300 420Q520 270 840 262T1200 330V420z' fill='%23161c47'/%3E%3Crect x='726' y='196' width='210' height='74' fill='url(%23b)'/%3E%3Crect x='718' y='188' width='226' height='12' fill='%23eceafe'/%3E%3Cpath d='M730 190a101 96 0 0 1 202 0z' fill='url(%23d)'/%3E%3Cpath d='M838 95l34 5q24 40 24 90h-44q2-54-14-95z' fill='%231a2050'/%3E%3Cpath d='M846 176l66-92 22 15-62 92z' fill='%23c9cdf0'/%3E%3Cpath d='M846 176l66-92 7 5-64 92z' fill='%236f7ab5'/%3E%3Cpath d='M908 80l32 21-5 8-32-21z' fill='%23fff'/%3E%3Crect x='816' y='224' width='32' height='46' fill='%231a2050'/%3E%3Cg fill='%23ffdf94'%3E%3Crect x='752' y='218' width='22' height='18'/%3E%3Crect x='886' y='218' width='22' height='18'/%3E%3C/g%3E%3Cg fill='%230d1233'%3E%3Ccircle cx='668' cy='262' r='8'/%3E%3Cpath d='M659 273h18l4 44h-26z'/%3E%3Cpath d='M676 280l24-18 4 5-24 20z'/%3E%3C/g%3E%3Cg transform='translate(560 350) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3Cg transform='translate(1130 350) scale(0.9)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3C/svg%3E"); }
@@ -7660,7 +7794,12 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
 .lc-kind { display: block; font-size: 14px; font-weight: 600; }
 .lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
-.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-title .lc-task { font-weight: 650; margin-top: 8px; }
+/* while the narrator reads: what is being read is lit, the rest waits */
+.lc-title h1, .lc-situation, .lc-task { transition: opacity .3s, background .3s, box-shadow .3s; }
+.lc-told-scene .lc-task, .lc-told-task h1, .lc-told-task .lc-situation { opacity: .5; }
+.lc-situation, .lc-task { width: fit-content; border-radius: 4px; }
+.lc-told-scene .lc-situation, .lc-told-task .lc-task { background: color-mix(in srgb, var(--lc-a) 42%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-a) 42%, transparent); }
 .lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
 .lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
 .lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
@@ -7673,8 +7812,8 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 
 /* the tabs */
 .lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
-.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
-.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc .lc-tab { flex: 1 0 108px; min-width: min-content; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: break-word; }
 .lc-tab:hover { background: var(--lc-raise); }
 .lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
 .lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }
@@ -7684,6 +7823,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
 
 /* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc:not(.lc-turned) .lc-body { border-radius: 0 0 20px 20px; overflow: clip; }
 .lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
 .lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
 .lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
@@ -7708,6 +7848,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
 .lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
 .lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.lc-skip i { width: 20px; height: 20px; margin: 0; border: 0; background: var(--lc-on); clip-path: polygon(0 0, 74% 46%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 54%, 0 100%); }
 .lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .lc-line { flex: 1; }
 .lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
@@ -7747,7 +7888,9 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-part > small.lc-no { color: var(--lc-no); }
 .lc-spoken b { font-weight: 650; }
 .lc-between { color: var(--lc-soft); }
-.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-whole > .lc-play { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--lc-bg); }
+.lc-whole .lc-spoken { padding: 1px 8px; margin-inline: -8px; border-radius: 7px; }
+.lc-whole .lc-saying { color: var(--lc-ink); background: var(--lc-raise); box-shadow: inset 3px 0 0 var(--lc-a); }
 .lc-yours { font-size: 15px; color: var(--lc-no); }
 .lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
 .lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
@@ -7799,14 +7942,16 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-more .lc-say { margin-left: 0; }
 .lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
 .lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
-.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
-.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
-.lc-foot .lc-id { margin-left: auto; }
+/* where the lesson is from: closed, and on the back only */
+.lc-foot { display: none; padding: 8px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-turned .lc-foot { display: block; }
+.lc-foot summary { cursor: pointer; }
+.lc-foot #ie-band::before { content: " \00b7 "; }
 
 /* a phone: one column, a lower scene, the questions docked under the passage */
 @media (max-width: 720px) {
   .card:has(.lc) { padding: 0; }
-  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after, .lc:not(.lc-turned) .lc-body { border-radius: 0; }
   .lc { font-size: 16px; }
   .lc-hero { min-height: 176px; }
   .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
@@ -7815,7 +7960,6 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
   .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
   .lc-play { margin: 14px 0; }
   .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
-  .lc-whole > .lc-spoken { padding-left: 10px; }
   .lc-score small { margin-left: 0; flex-basis: 100%; }
   .lc-text { font-size: 17px; padding-bottom: 18px; }
   .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
@@ -7864,6 +8008,11 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
 .ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
 .ie-strip span { font-size: 15px; }
+.ie-row { flex-basis: 100%; }
+.ie-strip .ie-situation { width: fit-content; margin: 2px 0 6px; font-size: 16px; border-radius: 4px; transition: background .3s, box-shadow .3s; }
+.ie-told:not(.ie-told-read) .ie-situation { background: color-mix(in srgb, var(--ie-a) 42%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ie-a) 42%, transparent); }
+.ie-told:not(.ie-told-read) .ie-pane-right { opacity: .55; }
+.ie-x .ie-pane-right { transition: opacity .3s; }
 .ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
 .ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
 .ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
@@ -7907,6 +8056,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
 .ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
 .ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.ie-x .ie-foot summary { cursor: pointer; }
 /* the review: the score, then the passage or the script beside each question */
 .ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
 .ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
@@ -7916,6 +8066,8 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x .ie-bandline { flex-basis: 100%; }
 .ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
 .ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-narrated .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 316px)); }
+.ie-told .ie-stage .ie-play { color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
 .ie-x .ie-results { gap: 8px; margin: 0; }
 .ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
 .ie-x .ie-res:hover { background: var(--ie-chip); }
@@ -7927,15 +8079,16 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
 .ie-x .ie-script { gap: 6px; margin: 0; }
 .ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-narrator { color: var(--ie-ink-2); font-size: 15px; }
 .ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
 @media (max-width: 720px) {
   .card:has(.ie-x) { padding: 0; }
   .ie.ie-x { border-radius: 0; }
-  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane, .ie-narrated .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
   .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
   .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .ie-x .ie-nav-q { flex: none; }
 }
-.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-narrated .ie-stage ~ .ie-split .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
 /* lesson-exam-css:end */
 ```

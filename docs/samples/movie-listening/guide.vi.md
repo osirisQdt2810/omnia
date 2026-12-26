@@ -2,73 +2,81 @@
 
 ## Cách dùng
 
-Học tiếng Anh từ một bộ phim bạn có. Mỗi [thẻ](../../guidance/glossary/README.md#card) là một cảnh dài 30
-đến 90 giây: phim ở trên, lời thoại ở dưới. Năm tab cùng làm việc trên cảnh đó:
-
-| Tab | Bạn làm gì |
-|---|---|
-| **Phụ đề** | xem và đọc: mỗi câu có mốc giờ, tiếng Anh và tiếng Việt; từ đang nói được đánh dấu |
-| **Shadowing** | nghe một câu, rồi nói lại trong lúc dừng |
-| **Chính tả** | nghe một câu, viết lại, xem đúng từ nào |
-| **Điền từ** | viết các từ còn thiếu trong mỗi câu |
-| **Nghe trước** | chỉ nghe: các câu bị ẩn cho tới khi bạn chạm vào |
+Học tiếng Anh từ một bộ phim bạn có. Mỗi [thẻ](../../guidance/glossary/README.md#card) là một cảnh dài 30 đến
+90 giây. Trên cùng là tên cảnh và chuyện đang diễn ra, rồi đến phim, rồi các câu thoại chạy theo tiếng: câu đang
+nói sáng lên, từ đang nói được gạch chân.
 
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **Movie Listening** rồi bấm **Cài**.
-2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video rồi bấm **Tạo các cảnh**. File phụ
-   đề là tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.md). Phim trở thành deck
-   *Movie Listening::(tên phim)*. Muốn để phim ở chỗ khác, hãy đặt **Deck chứa các phim mới** trước.
-3. **Phụ đề: xem cảnh phim.** Cảnh tự phát. Chạm vào một câu để tới câu đó. **1×** đổi tốc độ, **VI** ẩn
-   tiếng Việt, ↻ phát lại câu.
+2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video rồi bấm **Tạo các cảnh**. File phụ đề là
+   tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.md). Phim trở thành một deck riêng.
+3. **Học một cảnh.** Chọn một trong năm chế độ dưới phim. Cảnh mới mở ra ở **Listen first**.
 
-   ![Tab Phụ đề: phim, năm tab, và câu đang nói](images/01-subtitles.vi.png)
-4. **Shadowing: nói lại từng câu.** Một câu phát xong thì dừng: *Đến lượt bạn*. **Từng câu một** tự chạy
-   tiếp và chừa thời gian để bạn nói. Khi bật [Shadowing](../../guidance/shadowing/README.md), nút **Nói câu
-   này** còn kiểm tra từng từ bạn nói.
+   ![Một cảnh ở Subtitles: tên cảnh, phim, năm chế độ, và câu đang nói](images/01-subtitles.png)
 
-   ![Tab Shadowing: đến lượt bạn nói câu này](images/02-shadowing.vi.png)
-5. **Chính tả: viết câu bạn nghe được.** Nhấn Enter để kiểm tra. Từ sai có màu đỏ. **Gợi ý** cho thêm một
-   chữ cái; từ đã dùng gợi ý thì không được tính. *I'm* và *I am*, *20* và *twenty* là như nhau.
+| Chế độ | Bạn làm gì |
+|---|---|
+| **Listen first** | chỉ nghe: nhấn vào một câu để xem nó |
+| **Subtitles** | xem và đọc theo, tiếng Anh và tiếng Việt |
+| **Shadowing** | nghe một câu, rồi nói lại trong khoảng dừng |
+| **Dictation** | nghe một câu, viết nó ngay trong dòng của nó |
+| **Fill in** | nghe một câu, viết từ còn thiếu |
 
-   ![Tab Chính tả: một câu đã kiểm tra, từ sai màu đỏ](images/03-dictation.vi.png)
-6. **Điền từ: viết các từ còn thiếu.** Chạm vào chỗ trống để nghe câu đó, gõ từ, nhấn Enter. Mỗi lần gặp lại
-   thẻ, vẫn là những từ đó.
+4. **Đi từ câu này sang câu khác.** Nhấn vào một câu, nhấn ⏮ hoặc ⏭, hoặc dùng các phím mũi tên. **R** phát lại
+   câu; giữ phím để lặp câu liên tục. **1×** đổi tốc độ, **VI** ẩn tiếng Việt.
+5. **Trả lời một câu** ở Dictation hoặc Fill in: gõ, nhấn Enter, đọc kết quả, nhấn Enter để sang câu sau. *I'm* và
+   *I am*, *20* và *twenty* là như nhau. Tiếng Việt hiện cùng đáp án.
 
-   ![Tab Điền từ: một từ đúng, một từ sai, và các chỗ trống](images/04-fill-in.vi.png)
-7. **Lật thẻ và tự chấm.** Mặt sau có lại cả cảnh, cùng kết quả Chính tả và Điền từ. Good nghĩa là bạn theo
-   được cảnh phim mà không cần đọc.
+   ![Dictation: một câu đã kiểm tra với từ sai màu đỏ, các câu sau vẫn ẩn](images/02-dictation.png)
+6. **Để Omnia giúp**, bằng hai công tắc ở trên cùng:
+   - **Voice** là [Voice Answer](../../guidance/voice-answer/README.md) cho thẻ này: khi câu thoại hết, nó nghe
+     bạn. Ở Shadowing bạn thấy từ nào của mình được nghe ra.
+   - **Auto** là [Auto Flip](../../guidance/auto-flip/README.md) cho thẻ này: hết giờ thì đáp án hiện, rồi câu sau
+     phát. Số giây còn lại nằm trong công tắc. Ở **Listen first** và **Subtitles**, thời gian bắt đầu đếm
+     khi cảnh phim phát xong, rồi thẻ lật lại.
+   - Bật cả hai: cái nào xong trước thì đi tiếp.
 
-   ![Mặt sau: cảnh phim, và kết quả ở dưới](images/05-back.vi.png)
+   ![Shadowing khi bật Voice: từ nghe được màu xanh, từ thiếu màu đỏ](images/03-voice.png)
+7. **Chấm thẻ.** Sau câu cuối, thẻ lật lại. Mặt sau cho biết bạn đúng bao nhiêu và gợi ý một nút; bạn nhấn nút
+   mình thấy đúng.
+
+   ![Mặt sau: tỉ lệ đúng, nút được gợi ý, và cả cảnh](images/04-back.png)
 
 ### Mỗi thẻ qua các tuần
 
-| Khi nào | Một cách học tốt |
+| Khi nào | Cách học nên theo |
 |---|---|
-| Thẻ mới | **Nghe trước**, rồi **Phụ đề**, rồi **Shadowing** |
-| Những ngày sau | **Chính tả** hoặc **Điền từ** |
-| Về sau | chỉ **Nghe trước**: nếu theo được, bấm Good |
+| Mới | **Listen first**, rồi **Subtitles**, rồi **Shadowing** |
+| Những ngày sau | **Fill in**, rồi **Dictation** |
+| Về sau | chỉ **Listen first**: nếu theo kịp, nhấn Good |
 
-Hãy bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
+Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 
 ## Lưu ý
 
-- **Bạn tự chấm thẻ.** Chính tả và Điền từ chỉ cho xem kết quả.
-- **Từ được đánh dấu nhạt** là ước lượng: các từ của câu đó chưa có mốc giờ.
-- **⚠ Hãy kiểm tra câu này** là điều phần kiểm tra âm thanh tìm thấy khi thêm phim. Hãy nghe, sửa câu, rồi
-  xóa nội dung field **Check**.
-- **Sửa lời thoại trong trình soạn thảo** (E): field **Lines** có mỗi câu một dòng, *bắt đầu - kết thúc |
-  English | Tiếng Việt*. Giữ nguyên các dấu gạch đứng và mốc giờ.
-- **Trên AnkiDroid và AnkiMobile** mọi thứ đều dùng được, trừ micro. Video cần AnkiDroid hoặc iPhone đời mới; nếu máy bạn
-  không phát được, hãy thêm phim ở dạng **Chỉ âm thanh**.
-- **Phim của bạn chỉ dành cho bạn.** Đừng chia sẻ deck làm từ phim mà bạn không có quyền chia sẻ.
+- **Câu đã trả lời được khóa** cho đến khi thẻ quay lại. Bạn vẫn xem và phát lại được.
+- **Bạn tự chấm thẻ.** Gợi ý là Good từ 90% đúng, Hard từ 70%, còn lại là Again, theo bài yếu nhất bạn đã làm xong
+  (Shadowing chỉ được tính khi không có bài nào khác làm xong); nếu chưa xong bài nào, câu chưa trả lời tính là sai. Auto cũng không nhấn nút nào ở mặt sau.
+- **Gạch chân chấm chấm dưới một từ** là ước lượng: chưa có mốc giờ cho từng từ của câu đó.
+- **⚠ Check this line** là điều kiểm tra âm thanh tìm thấy khi thêm phim. Hãy nghe, sửa câu, rồi xóa trống field
+  **Check**.
+- **Sửa một câu trong trình soạn thảo** (E): field **Lines** có mỗi câu một dòng, *bắt đầu - kết thúc | English |
+  Tiếng Việt*. Giữ nguyên các dấu gạch đứng và mốc giờ.
+- **Tự đặt tên cảnh** ở field **Scene**: *3 / 24 | On the bridge | Two friends say goodbye.*
+- **Trên điện thoại** mọi thứ đều chạy trừ Voice. Auto cũng chạy ở đó, với 15 giây để trả lời và 5 giây để đọc; sau
+  **Listen first** và **Subtitles**, bạn tự lật thẻ.
+  Video cần AnkiDroid hoặc iPhone đời mới; hãy thêm phim ở dạng **Chỉ âm thanh** nếu máy bạn không phát được.
+- **Phim của bạn chỉ dành cho bạn.** Đừng chia sẻ deck làm từ phim bạn không có quyền chia sẻ.
 
 ## Khi có gì đó không ổn
 
-| Bạn thấy | Cách xử lý |
+| Bạn thấy | Cần làm gì |
 |---|---|
-| *Ứng dụng này không phát được đoạn phim* | Thêm lại phim ở dạng **Chỉ âm thanh**, với tên khác. |
-| *Không đọc được dòng này* | Một dòng của **Lines** bị mất dấu gạch đứng hoặc mốc giờ: hãy thêm lại. |
-| Lời thoại chạy trước giọng nói | Thêm lại phim khi đã chọn model giọng nói, để mốc giờ của phụ đề được sửa. |
-| Không có tiếng | Chạm vào phim một lần: vài ứng dụng chờ một lần chạm. |
+| Không có công tắc **Voice** | Bật **Chạy theo từng ý** cho note type này: [Idea by Idea](../../guidance/idea-by-idea/README.md). |
+| *Voice Answer đang tắt* hoặc *Auto Flip đang tắt* | Bật nó trong *Tools → Omnia* → **Ôn tập**. |
+| *This app cannot play the clip* | Thêm lại phim ở dạng **Chỉ âm thanh**, với tên khác. |
+| *This line cannot be read* | Một dòng của **Lines** mất dấu gạch đứng hoặc mốc giờ: hãy thêm lại. |
+| Câu thoại chạy trước tiếng | Thêm lại phim khi đã chọn model giọng nói, để mốc giờ của phụ đề được sửa. |
+| Không có gì phát | Nhấn ▶ một lần: vài ứng dụng chờ một lần chạm. |
 
 ## Ở đâu
 

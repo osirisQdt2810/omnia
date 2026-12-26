@@ -9,8 +9,8 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing import Spoken
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 
 LINES = (
-    line(1, 3, "Where are you going?"),
-    line(4, 6, "Back to my life, where I belong."),
+    line(1, 3, "When is lunch served?"),
+    line(4, 6, "The boat leaves at noon, every Sunday."),
 )
 
 

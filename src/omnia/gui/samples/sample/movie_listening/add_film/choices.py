@@ -356,6 +356,7 @@ class ChoicePage(QWidget):
             start=seconds_of(self._from.text()) or 0.0,
             end=seconds_of(self._to.text()),
             compare=self._compare.isChecked(),
+            named=settings.name_scenes,
         )
 
     def problem(self) -> str:

@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.2.1",
+  "version": "1.2.2",
   "quick_asks": [
     {
       "id": "say_it_better",
@@ -64,6 +64,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.2.2",
+      "en": [
+        "The audio tool it shares with IELTS Listening now reads a lesson's narrator too; Speaking's own cards and audio stay the same."
+      ],
+      "vi": [
+        "Công cụ tạo audio dùng chung với IELTS Listening giờ đọc cả lời người dẫn của bài học; thẻ và audio của Speaking vẫn như cũ."
+      ]
+    },
     {
       "version": "1.2.1",
       "en": [
@@ -653,8 +662,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -731,8 +740,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -740,14 +757,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -755,6 +765,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -786,7 +797,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -796,7 +810,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -1663,8 +1677,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -1741,8 +1755,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -1750,14 +1772,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -1765,6 +1780,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -1796,7 +1812,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -1806,7 +1825,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -2318,8 +2337,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -2396,8 +2415,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -2405,14 +2432,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -2420,6 +2440,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -2451,7 +2472,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -2461,7 +2485,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -3334,8 +3358,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -3412,8 +3436,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -3421,14 +3453,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -3436,6 +3461,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -3467,7 +3493,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -3477,7 +3506,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -3988,8 +4017,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -4066,8 +4095,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -4075,14 +4112,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -4090,6 +4120,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -4121,7 +4152,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -4131,7 +4165,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -4674,8 +4708,8 @@ window.IELTSKit.band(document.getElementById("ie-band"));
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -4752,8 +4786,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -4761,14 +4803,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -4776,6 +4811,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -4807,7 +4843,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -4817,7 +4856,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -5533,8 +5572,8 @@ window.IELTSShell = (function () {
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -5611,8 +5650,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -5620,14 +5667,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -5635,6 +5675,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -5666,7 +5707,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -5676,7 +5720,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -6494,8 +6538,8 @@ window.IELTSShell = (function () {
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -6572,8 +6616,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -6581,14 +6633,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -6596,6 +6641,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -6627,7 +6673,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -6637,7 +6686,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -7154,7 +7203,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 ### dialogue-audio
 
 ```python
-# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas, one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
+# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas from the narrator's introduction to the last line, one clip per line, the narrator in a voice of their own and each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
 """IELTS dialogue audio: a note's lines in the voices of their speakers, as HTML5 audio.
 
 Modes (``mode``):
@@ -7163,14 +7212,18 @@ Modes (``mode``):
   A speaker's voice is of their sex, in the accent of ``accent_slot``: 1 is the note's Accent,
   2 and 3 the next ones of UK, AU, US, CA, NZ (Audio 2, Audio 3). A second speaker of the same
   sex takes the next accent's voice, so two people never sound alike. ``[Qn]`` markers are
-  never spoken.
+  never spoken. A Script may open with the narrator, ``N(f): You will hear ...``: those lines
+  are in the narrator's voice.
 * ``line``: the source field (the Echo sentence), one clip, in the voice of the Script line
   that holds it (else the first speaker's).
-* ``lesson``: every voiced line of the source field's ideas (the Ideas field), one clip each, in
-  order, as ``lines`` says a Script. One cast for the whole lesson, so a speaker keeps a voice.
-  The ``[[ ]]`` around an answer is never spoken, nor a ``~`` line between two ideas.
-* ``sentences``: each idea's ``say:`` sentence, one clip each, in the voice of the line of its
-  idea that holds it (else its line with the answer, else its first).
+* ``lesson``: the whole of the source field (the Ideas field), one clip each, in order: the
+  ``narrator:`` lines above the first idea (else the note's Context and Task), then every line
+  from the first to the last, the ``~`` lines that lead from one idea to the next included. One
+  cast for the whole lesson, so a speaker keeps a voice. The ``[[ ]]`` around an answer is never
+  spoken, nor a ``~`` line with no speaker.
+* ``sentences``: the narrator's task for them, then each idea's ``say:`` sentence, one clip each,
+  in the voice of the line of its idea that holds it (else its line with the answer, else its
+  first).
 * ``labelled``: each ``||`` part of the source field (a Speaking Exam's ``P1: ...`` lines), its
   label dropped, in the examiner's voice.
 
@@ -7191,6 +7244,7 @@ import os
 import re
 import uuid
 from dataclasses import dataclass
+from itertools import takewhile
 from typing import ClassVar
 
 from pydantic import Field
@@ -7223,18 +7277,29 @@ VOICES = {
 }
 #: The Speaking examiner.
 EXAMINER = "en-GB-OliverNeural"
+#: Who reads the situation and the task, as the test's announcer does: nobody of the cast.
+NARRATOR = "en-GB-SoniaNeural"
+#: The letter the narrator's lines open with in a Script: N(f): You will hear ...
+NARRATOR_LETTER = "N"
+#: What Dictation asks, read out before its sentences (the card shows the same words).
+SENTENCES_TASK = (
+    "Listen to the recording. After each part you will hear one sentence again. "
+    "Write it down, word for word."
+)
 #: The fields of the IELTS Listening note type the modes read besides the source.
 ACCENT_FIELD = "Accent"
 SCRIPT_FIELD = "Script"
+SCENE_FIELDS = ("Context", "Task")
 MODES = ("lines", "line", "labelled", "lesson", "sentences")
 #: The words that open a line of an idea which nobody speaks.
-IDEA_KEYS = ("answer", "also", "wrong", "trap", "say", "vi")
+IDEA_KEYS = ("narrator", "answer", "also", "wrong", "trap", "say", "vi")
 
 _SPOKEN = re.compile(r"([A-Z])\(([fm])\):(.*)", re.DOTALL)
 _MARK = re.compile(r"\[Q(\d+)\]")
 _ANSWER = re.compile(r"\[\[(.*?)\]\]")
 _KEY = re.compile(r"([a-z]+):\s*(.*)")
 _LABEL = re.compile(r"^P[1-3]\s*:\s*")
+_CAPITALS = re.compile(r"\b[A-Z]{2,}(?:[ /]+[A-Z]+)*\b")
 _DOT = re.compile(r"\s*·\s*")
 
 
@@ -7252,13 +7317,25 @@ def _field(fields, name):
     return ""
 
 
+def _read_out(told: list[str]) -> list[tuple[str, str]]:
+    """``[(voice, text)]`` of the narrator's lines. The task, the last of several, has its capitals
+    read as words, ONE WORD AND/OR A NUMBER; elsewhere they are a name's (a US company)."""
+    said = [text for text in told if text]
+    if len(said) > 1:
+        said[-1] = _CAPITALS.sub(lambda m: m[0].lower(), said[-1])
+    return [(NARRATOR, text.replace("and/or", "and or")) for text in said]
+
+
 @dataclass(frozen=True)
 class SpokenLine:
-    """One line of a Script: its speaker's letter and sex, and its words (markers dropped)."""
+    """One line of a Script: its speaker's letter and sex, and its words (markers dropped).
+    ``between``: it leads from one idea of a lesson to the next, and is part of neither's
+    question."""
 
     speaker: str
     sex: str
     text: str
+    between: bool = False
 
 
 class DialogueScript:
@@ -7290,51 +7367,68 @@ class DialogueScript:
 
 @dataclass(frozen=True)
 class SpokenIdea:
-    """One idea of a lesson: its voiced lines, the one with the answer, and its say sentence."""
+    """One idea of a lesson: its lines, the one with the answer, and its say sentence."""
 
     lines: tuple[SpokenLine, ...]
     answer: int
     say: str
 
+    def voiced(self) -> list[SpokenLine]:
+        """The lines that are its own, not the ones that lead on from it."""
+        return [line for line in self.lines if not line.between]
 
+
+@dataclass(frozen=True)
 class LessonScript:
-    """An Ideas field as the voices read it."""
+    """An Ideas field as the voices read it: what the narrator says, the lines above the first
+    idea, then the ideas."""
 
-    @staticmethod
-    def ideas(text: str) -> list[SpokenIdea]:
-        """Every idea of ``text``, in order.
+    narrator: tuple[str, ...]
+    before: tuple[SpokenLine, ...]
+    ideas: tuple[SpokenIdea, ...]
+
+    @classmethod
+    def read(cls, text: str) -> LessonScript:
+        """The lesson in ``text``.
 
         Raises:
             ToolError: a line of an idea opens with neither a speaker nor a word of the field.
         """
-        found = []
+        narrator, before, ideas = [], [], []
         lines, answer, say = None, -1, ""
         for raw in strip_markup(text or "", keep_line_breaks=True).splitlines():
             row = " ".join(raw.split())
             if row.startswith("##"):
                 if lines is not None:
-                    found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+                    ideas.append(SpokenIdea(tuple(lines), max(answer, 0), say))
                 lines, answer, say = [], -1, ""
-                continue
-            if not row or lines is None or row.startswith("~"):
                 continue
             key = _KEY.fullmatch(row)
             if key is not None and key[1] in IDEA_KEYS:
+                if key[1] == "narrator" and lines is None and key[2]:
+                    narrator.append(key[2])
                 say = say or (key[2] if key[1] == "say" else "")
                 continue
-            spoken = _SPOKEN.fullmatch(row)
+            between = row.startswith("~") or lines is None
+            spoken = _SPOKEN.fullmatch(row.lstrip("~* "))
             if spoken is None:
+                if between or not row:
+                    continue  # a remark, spoken by nobody
                 raise ToolError(
-                    f"Idea {len(found) + 1}: this line should open with its speaker and sex, "
+                    f"Idea {len(ideas) + 1}: this line should open with its speaker and sex, "
                     f"as A(f): or B(m): {row[:60]!r}"
                 )
-            if _ANSWER.search(row) and answer < 0:
-                answer = len(lines)
             words = " ".join(_ANSWER.sub(r"\1", spoken[3]).split())
-            lines.append(SpokenLine(spoken[1], spoken[2], words))
+            line = SpokenLine(spoken[1], spoken[2], words, between)
+            if lines is None:
+                before.append(line)
+                continue
+            if _ANSWER.search(row) and answer < 0 and not between:
+                answer = sum(not other.between for other in lines)
+            lines.append(line)
         if lines is not None:
-            found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
-        return found
+            ideas.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+        return cls(tuple(narrator), tuple(before), tuple(ideas))
 
 
 class VoiceCast:
@@ -7373,28 +7467,43 @@ class VoiceCast:
 class LessonVoices:
     """Who says what in a lesson, in one accent slot."""
 
-    @staticmethod
-    def lines(ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
-        """``[(voice, text)]`` of every voiced line, in order."""
-        return [(cast.voice(line), line.text) for idea in ideas for line in idea.lines]
+    def __init__(self, script: LessonScript, cast: VoiceCast) -> None:
+        self._script = script
+        self._cast = cast
+        # The ideas' own lines cast the voices, so a line that leads from one to the next never
+        # changes who sounds like whom.
+        for idea in script.ideas:
+            for line in idea.voiced():
+                cast.voice(line)
 
-    @classmethod
-    def sentences(cls, ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
-        """``[(voice, text)]`` of every say sentence, in order."""
-        cls.lines(ideas, cast)  # the whole lesson is cast first, as its lines are
+    def lines(self, scene: list[str]) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of the whole recording: the narrator (``scene`` when the field
+        has no line of theirs), then every line, first to last."""
+        if not self._script.ideas:
+            return []
+        told = self._script.narrator or scene
+        spoken = [*self._script.before, *(l for i in self._script.ideas for l in i.lines)]
         return [
-            (cast.voice(cls._speaker(idea)), idea.say)
-            for idea in ideas
-            if idea.say and idea.lines
+            *_read_out(list(told)),
+            *((self._cast.voice(line), line.text) for line in spoken),
         ]
+
+    def sentences(self) -> list[tuple[str, str]]:
+        """``[(voice, text)]``: the task, then every say sentence, in order."""
+        said = [
+            (self._cast.voice(self._speaker(idea)), idea.say)
+            for idea in self._script.ideas
+            if idea.say and idea.voiced()
+        ]
+        return [(NARRATOR, SENTENCES_TASK), *said] if said else []
 
     @staticmethod
     def _speaker(idea: SpokenIdea) -> SpokenLine:
-        wanted = idea.say.lower()
-        for line in idea.lines:
+        wanted, voiced = idea.say.lower(), idea.voiced()
+        for line in voiced:
             if wanted in line.text.lower() or line.text.lower() in wanted:
                 return line
-        return idea.lines[idea.answer]
+        return voiced[idea.answer]
 
 
 class DialogueAudioParams(PersistedModel):
@@ -7422,8 +7531,8 @@ class DialogueAudioTool(Tool):
     name: ClassVar[str] = "user:dialogue-audio"
     label: ClassVar[str] = "IELTS Dialogue Audio"
     description: ClassVar[str] = (
-        "One clip per line of a Script or a lesson in the speakers' accent and sex, one per "
-        "sentence to write, or an exam's labelled parts."
+        "One clip per line of a Script or a lesson, the narrator's first, in the speakers' accent "
+        "and sex; one per sentence to write; or an exam's labelled parts."
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
@@ -7444,6 +7553,8 @@ class DialogueAudioTool(Tool):
             names.append(ACCENT_FIELD)
         if mode == "line":
             names.append(SCRIPT_FIELD)
+        if mode == "lesson":
+            names.extend(SCENE_FIELDS)
         names.append(str(params.get("when_field", "") or "").strip())
         return list(dict.fromkeys(name for name in names if name))
 
@@ -7480,11 +7591,17 @@ class DialogueAudioTool(Tool):
         accent = _plain(_field(fields, ACCENT_FIELD)).upper()
         cast = VoiceCast(accent, int(params.get("accent_slot", 1) or 1))
         if mode in ("lesson", "sentences"):
-            ideas = LessonScript.ideas(source)
-            read = LessonVoices.lines if mode == "lesson" else LessonVoices.sentences
-            return read(ideas, cast)
+            voices = LessonVoices(LessonScript.read(source), cast)
+            if mode == "sentences":
+                return voices.sentences()
+            return voices.lines([_plain(_field(fields, name)) for name in SCENE_FIELDS])
         if mode == "lines":
-            return [(cast.voice(line), line.text) for line in DialogueScript.lines(source)]
+            lines = DialogueScript.lines(source)
+            told = list(takewhile(lambda line: line.speaker == NARRATOR_LETTER, lines))
+            return [
+                *((NARRATOR, line.text.replace("and/or", "and or")) for line in told),
+                *((cast.voice(line), line.text) for line in lines[len(told) :]),
+            ]
         text = _plain(source)
         if not text:
             return []

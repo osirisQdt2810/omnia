@@ -92,6 +92,21 @@ class TestAskingAStep:
 
         assert asked.phase == "listening"
 
+    def test_a_step_that_asks_for_no_answer_is_not_listened_to(self, asked):
+        asked.steps.plays_only = True
+        asked.ask()
+
+        assert asked.phase == "idle" and asked.steps.heard == []
+        assert not asked.space.voice._steps.may_record(asked.card)
+
+    def test_switched_on_over_such_a_step_it_still_does_not_listen(self, asked):
+        asked.steps.plays_only = True
+        asked.ask()
+
+        asked.space.voice._steps._switched(asked.card, True)
+
+        assert asked.phase == "idle" and asked.steps.heard == []
+
     def test_the_answer_turns_the_step_judged_and_graded(self, asked):
         asked.ask("Saturday")
         asked.rev.fire(SETTLE_MS)

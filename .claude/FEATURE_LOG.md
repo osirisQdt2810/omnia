@@ -27,6 +27,22 @@ Format for each entry:
 - **How to verify:** `pytest tests/plugins/reviewing/voice_answer`; with headphones, say an item of round 1 and, while it is read back, one of round 2.
 - **Notes / rollback:** ADR-156 (amends ADR-140). Switching "Speak as soon as ✓ or ✗ shows" off gives the former waits. A stored `done_overlap` is ignored.
 
+## 2026-12-26 — Movie Listening 1.1.0: the running lines, answered line by line
+
+- **What:** the scene card is rebuilt (title and situation, film, five modes, running lines, the answer inside the current line). A line is a step: `lesson_walk` serves it too, now in `shared_features/`. The `shadowing` feature is gone: Voice on the card does its work. Add a Film names each scene (`Scene` = `3 / 24 | title | situation`; the fields are unchanged).
+- **Why:** one tab per task and a separate microphone were hard to follow; a card has to say at once where the learner is.
+- **Files:** `docs/samples/movie-listening/`, `plugins/samples/sample/shared_features/lesson_walk/` (exercises of one card, `grade: "learner"`), `core/reviewer/side.py` (`timed_only`), `auto_flip/reviewer/runtime.py` (`leave_grade`), `movie_listening/add_film/translating/namer.py`; `tests/plugins/samples/library/test_movie_listening_card.py`.
+- **How to verify:** `pytest tests/plugins/samples`; then a film scene with Voice and Auto on.
+- **Notes / rollback:** ADR-155. Notes made before need no change. A stored `[shadowing]` section stays unread.
+
+## 2026-12-26 — IELTS Listening 2.1.0: it opens and sounds like the test
+
+- **What:** a narrator reads the situation and the task, 2.5 s of silence follow, and the conversation plays from its first line to its last, idea by idea. A call rings and has the sound of the line, a lecture its hall. Dictation hears each part, then its sentence. *Full conversation* plays the whole recording and marks the line said. Our own exams run as the test does.
+- **Why:** lessons opened in the middle of a talk with half of its lines silent.
+- **Files:** `docs/samples/shared/lesson/{recording,sound,listening,lesson}.js`, `docs/samples/ielts-listening/` (templates, `dialogue-audio`), the shared `ielts-audio` block; ADR-154.
+- **How to verify:** `pytest tests/plugins/samples`; `python -m scripts.dev.sample_blocks --check`; then a Fill in card with Voice on: nothing listens before the first part has been heard.
+- **Notes / rollback:** no new field, no full sync. Older audio still plays; clear a note's audio fields and generate again for the narrator. IELTS Reading 2.0.1 and Speaking 1.2.2 carry the same shared blocks.
+
 ## 2026-12-26 — The Assistant knows the lesson on the screen
 
 - **What:** asked about a card, the Assistant reads the whole note (16,000 characters, shared fairly among its fields), and on a card asked in steps where the learner is, what they answered and what was right. How to study what is on the card, and why an answer was wrong, are questions about the card.

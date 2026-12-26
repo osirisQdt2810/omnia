@@ -16,7 +16,7 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 - **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. Exam cards open once the skill is solid, and AI can estimate your Writing and Speaking band.
 - **Movie Listening**: a film you have, cut into scenes. Read along, repeat each line, write what you hear, or fill in the missing words.
 
-![One film scene in three tabs of its card: reading along, saying the line, and writing what you hear](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-listening.png)
+![One film scene in three modes of its card: reading along, saying the line, and writing what you hear](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-listening.png)
 
 ## 🎤 Voice Answer: say it instead of typing it
 
@@ -94,9 +94,8 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
-- **Idea by Idea**: Times, hears and grades each idea of a lesson card on its own.
+- **Idea by Idea**: Times and hears each idea of a lesson card, or each line of a film scene, on its own.
 - **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.
-- **Shadowing**: Hears you repeat a film's line and shows which words came through.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.

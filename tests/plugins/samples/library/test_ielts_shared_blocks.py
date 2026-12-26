@@ -133,6 +133,53 @@ class TestTheSharedAudioPlayer:
         assert not state["after"]
         assert state["played"][0].startswith("data:audio/wav")
 
+    @pytest.mark.parametrize("how", ["stopped", "another clip"])
+    def test_a_clip_let_go_while_it_loads_does_not_come_back(self, how):
+        (state,) = run_page(
+            _front("Exam", _EXAM),
+            _PLAYER,
+            f"var how = {json.dumps(how)};",
+            """
+            var refused = [];
+            playing = {then: function (ok, fail) { refused.push(fail); }};
+            var running = A.play(A.clips("exam"), {});
+            player.onended();             // the silence: the first clip is asked for
+            if (how === "stopped") running.stop();
+            else player.onended();
+            var before = played.length;
+            refused[1]({name: "AbortError"});
+            out.push([before, played.length, player.onerror === null]);
+            """,
+        )
+
+        before, after, quiet = state
+        assert after == before
+        assert quiet is (how == "stopped")
+
+    def test_a_clip_that_cannot_be_played_is_told_and_the_next_one_plays(self):
+        (state,) = run_page(
+            _front("Exam", _EXAM),
+            _PLAYER,
+            """
+            var failed = [], done = false;
+            A.play(A.clips("exam"), {failed: function (i, clip) { failed.push([i, clip.file]); },
+                                     done: function () { done = true; }});
+            player.onended();
+            player.onerror(); player.onerror();
+            var next = played.slice(1);
+            player.onerror(); player.onerror();
+            out.push([failed, next, done]);
+            """,
+        )
+
+        failed, played, done = state
+        assert played == [
+            "ielts-lx-01.mp3",
+            "/ielts-lx-01.mp3",
+            "part1.mp3#t=101.2,114.8",
+        ]
+        assert failed == [[0, "ielts-lx-01.mp3"], [1, "part1.mp3"]] and done
+
     def test_once_leaves_replay_doing_nothing_and_replay_with_runs_again(self):
         (state,) = run_page(
             _front("Exam", _EXAM),

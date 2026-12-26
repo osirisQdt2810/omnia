@@ -1486,6 +1486,67 @@ class TestAnswerHold:
         plugin.on_disable(ctx)
 
 
+class TestAGradeLeftToTheLearner:
+    """``leave_grade``: a card its learner grades is timed, and its back never graded."""
+
+    def _enabled(self, monkeypatch):
+        card = types.SimpleNamespace(id=7, did=1, odid=0)
+        return card, *TestQuestionHold()._enabled(monkeypatch, card)
+
+    def test_its_question_is_turned_and_no_button_is_pressed(
+        self, gui_hooks, monkeypatch
+    ):
+        import aqt
+
+        card, plugin, ctx, schedule, calls, runtime = self._enabled(monkeypatch)
+        runtime.leave_grade(7)
+        gui_hooks.reviewer_did_show_question.fire(card)
+        assert not schedule[-1][2].stopped
+        before = len(schedule)
+
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+
+        assert len(schedule) == before and plugin._timer.timer is None
+        assert not runtime.grades(card) and ("answer", 3) not in calls
+        plugin.on_disable(ctx)
+
+    def test_said_on_the_answer_it_stops_the_button_already_counted_to(
+        self, gui_hooks, monkeypatch
+    ):
+        import aqt
+
+        card, plugin, ctx, _schedule, _calls, runtime = self._enabled(monkeypatch)
+        aqt.mw.reviewer.state = "answer"
+        gui_hooks.reviewer_did_show_answer.fire(card)
+
+        runtime.leave_grade(7)
+
+        assert plugin._timer.timer is None
+        plugin.on_disable(ctx)
+
+    def test_it_says_so_from_the_start_until_the_card_is_answered(self, monkeypatch):
+        card, plugin, ctx, _schedule, _calls, runtime = self._enabled(monkeypatch)
+        assert plugin._status(card).presses == 3
+
+        runtime.leave_grade(7)
+        status = plugin._status(card)
+        assert status.state == "you grade this card"
+        assert not status.applies and status.presses is None
+
+        plugin._on_will_answer(2)
+        assert plugin._status(card).presses == 3
+        plugin.on_disable(ctx)
+
+    def test_switched_off_it_forgets_whose_card_that_was(self, monkeypatch):
+        _card, plugin, ctx, _schedule, _calls, runtime = self._enabled(monkeypatch)
+        runtime.leave_grade(7)
+
+        plugin.on_disable(ctx)
+
+        assert plugin._left_grade is None
+
+
 class TestSemiAutoFlipMode:
     """It flips the question on its timer; the learner moves on from the answer."""
 

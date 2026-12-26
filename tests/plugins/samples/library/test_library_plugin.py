@@ -73,7 +73,6 @@ class TestRegistration:
             "wordweb_voice",
             "band_estimate",
             "add_film",
-            "shadowing",
             "lesson_walk",
         )
 

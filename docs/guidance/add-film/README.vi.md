@@ -8,8 +8,9 @@ Biến một video bạn có thành một deck gồm nhiều cảnh để học.
 [note type](../glossary/README.md#note-type) của mẫu.
 
 1. **Cài mẫu một lần.** *Tools → Omnia* → **Samples** → **Movie Listening** → **Cài**.
-2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**. Nếu
-   đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào.
+2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**, model
+   này cũng đặt tên cho các cảnh. Nếu đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào, khi đó
+   các cảnh chỉ có số thứ tự.
 3. **Bấm Thêm phim…** ở đó, hoặc trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
    cần bộ mã hóa âm thanh để đọc phim.
 4. **Bấm Chọn video…** Omnia đọc những gì có trong phim và điền phần còn lại:
@@ -50,6 +51,7 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
 - **Deck chứa các phim mới** (*Movie Listening*). Chọn một deck bất kỳ, hoặc **Thêm deck…** để tạo deck mới.
   Phim đã thêm trước đó vẫn ở deck hiện tại của nó, và các cảnh mới cũng vào đó.
 - **So phụ đề với âm thanh** (bật).
+- **Đặt tên cho từng cảnh** (bật): một tên và một câu về chuyện đang diễn ra, ở đầu thẻ của cảnh.
 - Với từng note type: **Thêm phim vào note type này**.
 
 ## Lưu ý
