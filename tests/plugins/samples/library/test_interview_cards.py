@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+from pathlib import Path
 
 import pytest
 
@@ -308,7 +309,9 @@ class TestTheVoices:
         listed = {voice.voice for voice in MORE_VOICES}
 
         assert len(roles) == 3
-        source = re.findall(r'"(en-US-\w+Neural)"', open(edge.__file__).read())
+        source = re.findall(
+            r'"(en-US-\w+Neural)"', Path(edge.__file__).read_text(encoding="utf-8")
+        )
         assert roles <= listed | set(source)
 
     @pytest.mark.parametrize(
