@@ -6,7 +6,7 @@
    start(o) runs the card and returns the lesson its drawing uses. o:
      root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
-     ideas: [{label, name, answer, accepts, options, loose, context}];
+     ideas (at most 20): [{label (short: a tab, a grade's reason), name, answer, accepts, options, loose, context}];
      tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
@@ -19,7 +19,7 @@
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = {}, STORE = "omnia.lesson", LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+  var C = {}, STORE = "omnia.lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -104,13 +104,17 @@ window.LessonCard = (function () {
         spans.push([at, end]);
       }
     });
-    low.replace(/(^|[^0-9a-z])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g,
-      function (all, lead, run, at) {
-        if (words[run.replace(/[^a-z]/g, "")] === 1) {
-          spans.push([at + lead.length, at + all.length]);
-        }
-        return all;
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
       });
+      return all;
+    });
     spans.sort(function (a, b) { return a[0] - b[0]; });
     var out = [], from = 0;
     spans.forEach(function (span) {
@@ -235,10 +239,17 @@ window.LessonCard = (function () {
     function tell(op, data, reply) {
       if (omnia && !back) post(op, data || {}, reply);
     }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
     function begin() {
       post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: idea.options || [], loose: !!idea.loose, context: idea.context || ""};
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -247,7 +258,7 @@ window.LessonCard = (function () {
         switches(r);
         if (held) tell("focus", {held: true});
         var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
-        if (back || at !== index || marks[at]) {
+        if (back || at !== index || marks.some(Boolean)) {
           index = at;
           paint();
         }
@@ -364,7 +375,8 @@ window.LessonCard = (function () {
         expired: expired};
       store(state);
       paint();
-      tell("answer", {index: i, text: given, option: option, right: marks[i].right,
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
         elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, r.ok === false);
@@ -380,7 +392,7 @@ window.LessonCard = (function () {
         was.right = !!m.right;
         was.said = m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
-        was.option = typeof m.option === "number" ? m.option : null;
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
       }
       was.grade = m.grade || "";

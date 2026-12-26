@@ -3,16 +3,11 @@
  "decks": [],
  "fields": [
   {
-   "applies_when": "Gap",
+   "applies_when": "Ideas",
    "depends_on": [
     {
      "auto": false,
-     "field": "Script",
-     "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Gap",
+     "field": "Ideas",
      "kind": "hard"
     },
     {
@@ -26,17 +21,17 @@
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Script}}",
+   "prompt": "{{Ideas}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [
     {
      "params": {
       "accent_slot": 1,
-      "mode": "lines",
+      "mode": "lesson",
       "provider": "edge_tts",
-      "source_field": "Script",
-      "when_field": "Gap"
+      "source_field": "Ideas",
+      "when_field": "Ideas"
      },
      "tool": "user:dialogue-audio"
     }
@@ -45,16 +40,11 @@
    "voice": ""
   },
   {
-   "applies_when": "Gap",
+   "applies_when": "Ideas",
    "depends_on": [
     {
      "auto": false,
-     "field": "Script",
-     "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Gap",
+     "field": "Ideas",
      "kind": "hard"
     },
     {
@@ -68,17 +58,17 @@
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Script}}",
+   "prompt": "{{Ideas}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [
     {
      "params": {
       "accent_slot": 2,
-      "mode": "lines",
+      "mode": "lesson",
       "provider": "edge_tts",
-      "source_field": "Script",
-      "when_field": "Gap"
+      "source_field": "Ideas",
+      "when_field": "Ideas"
      },
      "tool": "user:dialogue-audio"
     }
@@ -87,16 +77,11 @@
    "voice": ""
   },
   {
-   "applies_when": "Gap",
+   "applies_when": "Ideas",
    "depends_on": [
     {
      "auto": false,
-     "field": "Script",
-     "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Gap",
+     "field": "Ideas",
      "kind": "hard"
     },
     {
@@ -110,17 +95,17 @@
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Script}}",
+   "prompt": "{{Ideas}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [
     {
      "params": {
       "accent_slot": 3,
-      "mode": "lines",
+      "mode": "lesson",
       "provider": "edge_tts",
-      "source_field": "Script",
-      "when_field": "Gap"
+      "source_field": "Ideas",
+      "when_field": "Ideas"
      },
      "tool": "user:dialogue-audio"
     }
@@ -129,17 +114,12 @@
    "voice": ""
   },
   {
-   "applies_when": "Echo",
+   "applies_when": "Ideas",
    "depends_on": [
     {
      "auto": false,
-     "field": "Echo",
+     "field": "Ideas",
      "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Script",
-     "kind": "soft"
     },
     {
      "auto": false,
@@ -152,16 +132,17 @@
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Echo}}",
+   "prompt": "{{Ideas}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [
     {
      "params": {
       "accent_slot": 1,
-      "mode": "line",
+      "mode": "sentences",
       "provider": "edge_tts",
-      "source_field": "Echo"
+      "source_field": "Ideas",
+      "when_field": "Ideas"
      },
      "tool": "user:dialogue-audio"
     }

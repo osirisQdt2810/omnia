@@ -2,8 +2,7 @@
 
 Each test renders a side with an invented note's fields, as Anki would, builds it under ``#qa``,
 runs its scripts, then plays the learner: listening, typing, keys, a flip (the back rendered into
-the same page, which keeps what the front left on ``window``). ``{{type:Answer}}`` stands for
-Anki's own box on the front and its comparison on the back (:func:`_side`). ``played`` records
+the same page, which keeps what the front left on ``window``). ``played`` records
 what the shared player was asked to play (``Node.prototype.play``); ``calls`` every ``pycmd``;
 the timers run only when a test runs them, and ``clock`` is the page's time. Skips without node.
 """
@@ -17,8 +16,12 @@ import pytest
 from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent, reports_quiz
 from omnia.core.reviewer.web_injector import parse_message
 from tests.conftest import REPO_ROOT
-from tests.plugins.samples.library.ielts_page import IeltsSample, run_page
-from tests.plugins.samples.library.learning_quiz_page import CardTemplate, PageScript
+from tests.plugins.samples.library.ielts_page import (
+    LESSON_PAGE,
+    IeltsSample,
+    run_page,
+)
+from tests.plugins.samples.library.learning_quiz_page import CardTemplate
 
 _SAMPLE = IeltsSample("ielts-listening")
 _CARD = 4343
@@ -29,29 +32,43 @@ def _clips(*names: str) -> str:
     return "".join(f'<audio src="{name}" preload="none"></audio>' for name in names)
 
 
-#: A clip note: its Catch and Echo cards. Demo text, never shipped.
-_CLIP = {
-    "ID": "L1-90-2",
-    "Kind": "clip",
+#: A lesson note: its Fill in and Dictation cards. Demo text, never shipped.
+_LESSON = {
+    "ID": "L1-90",
+    "Kind": "lesson",
     "Part": "1",
-    "Context": "A woman phones a sports centre to join a swimming class.",
+    "Title": "Joining a swimming class",
+    "Context": "A woman phones a sports centre to join a class.",
+    "Task": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+    "Speakers": "A = Caller || B = Staff",
+    "Topic": "health",
     "Accent": "AU",
-    "Script": (
-        "A(f): The beginners' class is on Mondays, isn't it? || "
-        "B(m): It was, but it's moved. It's on <i>Thursdays</i> now, at half past six."
+    "Ideas": "<br>".join(
+        [
+            "~ B(m): Bankside Sports Centre, hello.",
+            "## Name | Name: Maria ___",
+            "answer: Lindqvist",
+            "B(m): Your name, please?",
+            "A(f): Maria Lindqvist. That&#39;s L-I-N-D-Q-V-I-S-T.",
+            "say: Maria Lindqvist.",
+            "## Day | Day: ___ evenings",
+            "answer: Thursday",
+            "also: Thursdays",
+            "wrong: Monday || Tuesday",
+            "A(f): The class is on Mondays, isn't it?",
+            "B(m): It's moved. It's on <i>[[Thursdays]]</i> now.",
+            "~ A(f): Thursday suits me better.",
+            "trap: Monday was the old day.",
+            "say: It's on Thursdays now.",
+            "vi: Lớp chuyển sang thứ Năm.",
+            "## Cost | Cost per term: £___",
+            "answer: 45",
+            "B(m): It costs [[forty-five]] pounds a term.",
+        ]
     ),
-    "Gap": "Day of the class: ___ evenings",
-    "Answer": "Thursday",
-    "Accept": "Thursdays",
-    "Options": "Monday || Tuesday || Thursdays",
-    "Trap": "Monday was the old day; the class has moved.",
-    "Instruction": "ONE WORD ONLY",
-    "Echo": "It's on Thursdays now, at half past six.",
-    "Audio": _clips("ielts-a1a1a1a1a1a1.mp3", "ielts-a1b2b2b2b2b2.mp3"),
-    "Audio 2": _clips("ielts-a2a2a2a2a2a2.mp3", "ielts-a2b2b2b2b2b2.mp3"),
-    "Audio 3": _clips("ielts-a3a3a3a3a3a3.mp3", "ielts-a3b3b3b3b3b3.mp3"),
-    "Echo audio": _clips("ielts-e1e1e1e1e1e1.mp3"),
-    "VI": "Gloss",
+    "Audio": _clips(*(f"ielts-a{n}.mp3" for n in range(5))),
+    "Echo audio": _clips("ielts-e0.mp3", "ielts-e1.mp3"),
+    "VI": "",
     "Source": "original",
     "Tags": "topic::listening::p1 band::7.5",
 }
@@ -102,41 +119,13 @@ function clipsPlayed() {
 """
 
 
-def _comparison(typed: str, expected: str = "Thursday") -> str:
-    """Anki's comparison of a typed answer with the key, as the reviewer writes it."""
-    if not typed:
-        return f"<code id=typeans>{expected}</code>"
-    if typed == expected:
-        return f'<code id="typeans"><span class="typeGood">{typed}</span></code>'
-    return (
-        f'<code id="typeans"><span class="typeBad">{typed}</span><br>'
-        f'<span id="typearrow">↓</span><br>'
-        f'<span class="typeMissed">{expected}</span></code>'
-    )
-
-
-def _side(
-    template: str, back: bool, fields: dict[str, str], typed: str | None = None
-) -> str:
-    """Statements that render one side, Anki's type box (or comparison) in ``{{type:}}``'s place.
-
-    ``typed``: on the back, what was typed (None: a back with no comparison, as a preview).
-    """
-    source = _SAMPLE.templates[template][1 if back else 0]
-    if back:
-        box = "" if typed is None else _comparison(typed)
-    else:
-        box = '<input type="text" id="typeans">'
-    source = source.replace("{{type:Answer}}", box)
-    return PageScript.side(CardTemplate(source).render(fields))
-
-
 def _front(template: str, fields: dict[str, str]) -> str:
-    return _side(template, False, fields)
+    return _SAMPLE.side(template, False, fields)
 
 
-def _back(template: str, fields: dict[str, str], typed: str | None = None) -> str:
-    return _side(template, True, fields, typed)
+def _back(template: str, fields: dict[str, str]) -> str:
+    front = CardTemplate(_SAMPLE.templates[template][0]).render(fields)
+    return _SAMPLE.side(template, True, {**fields, "FrontSide": front})
 
 
 def _card(reps: int = 3) -> str:
@@ -163,263 +152,6 @@ def _score(message: str) -> AnswerEvent:
     return score
 
 
-class TestCatchFront:
-    def test_the_context_shows_then_the_gap_line_then_the_clip_plays(self):
-        before, gap, after = run_page(
-            _card(),
-            _PLAYER,
-            _front("Catch", _CLIP),
-            """
-            var g = document.getElementById("ie-gap");
-            out.push({later: g.classList.contains("ie-later"), played: played.length,
-                      card: text("#ie-card"), box: !!document.getElementById("typeans")});
-            var first = runTimers();
-            out.push({later: g.classList.contains("ie-later"), first: first,
-                      played: played.length});
-            var second = runTimers();
-            player().onended();
-            player().onended();
-            out.push({second: second, lead: played[0].slice(0, 22), clips: clipsPlayed(),
-                      accent: text("#ie-accent"), band: text("#ie-band"),
-                      ai: !document.getElementById("ie-ai").classList.contains("ie-hide"),
-                      verify: all(".ie-verify")});
-            """,
-        )
-
-        assert before["later"] and before["played"] == 0 and before["box"]
-        assert "Thursday" not in before["card"].replace("Thursdays", "")
-        assert gap == {"later": False, "first": [2000], "played": 0}
-        assert after["second"] == [2000]
-        # A short silence wakes the headphones, then the two lines play in order.
-        assert after["lead"] == "data:audio/wav;base64,"
-        assert after["clips"] == ["ielts-a1a1a1a1a1a1.mp3", "ielts-a1b2b2b2b2b2.mp3"]
-        assert after["accent"] == "AU"
-        assert after["band"] == "band 7.5"
-        assert after["ai"]
-        assert after["verify"] == ["verify"]
-
-    def test_r_and_play_hear_it_again(self):
-        (state,) = run_page(
-            _PLAYER,
-            _front("Catch", _CLIP),
-            """
-            key("r");
-            player().onended();
-            var first = played.slice();
-            played = [];
-            clock += 1000;
-            fire(document.getElementById("ie-play"), "click");
-            out.push({first: first, again: played});
-            """,
-        )
-
-        # After a quiet spell a short silence wakes the headphones first; soon after, not.
-        assert state["first"][0].startswith("data:audio/wav")
-        assert state["first"][1:] == ["ielts-a1a1a1a1a1a1.mp3"]
-        assert state["again"] == ["ielts-a1a1a1a1a1a1.mp3"]
-
-    def test_a_front_memory_stages_swapped_to_audio_3_names_that_accent(self):
-        # Memory Stages puts Audio 3 in Audio's place: the front holds the same clips twice.
-        swapped = {**_CLIP, "Audio": _CLIP["Audio 3"]}
-        (state,) = run_page(
-            _card(),
-            _PLAYER,
-            _front("Catch", swapped),
-            """
-            runTimers(); runTimers(); player().onended();
-            out.push({accent: text("#ie-accent"), clip: clipsPlayed()[0],
-                      kept: window.__ieLast.slot});
-            """,
-            _back("Catch", _CLIP, typed="Thursday"),
-            """
-            out.push(Object.assign(out.pop(), {
-              buttons: all("#ie-accents .ie-play"), heard: all(".ie-play.ie-heard")}));
-            """,
-        )
-
-        # AU, then the next accents of UK, AU, US, CA, NZ: Audio 2 is US, Audio 3 CA.
-        assert state["accent"] == "CA"
-        assert state["clip"] == "ielts-a3a3a3a3a3a3.mp3"
-        assert state["kept"] == 3
-        assert state["buttons"] == ["▶ AU", "▶ US", "▶ CA"]
-        assert state["heard"] == ["▶ CA"]
-
-    def test_a_note_without_audio_yet_says_to_make_it(self):
-        silent = {**_CLIP, "Audio": "", "Audio 2": "", "Audio 3": ""}
-        (state,) = run_page(
-            _PLAYER,
-            _front("Catch", silent),
-            """
-            runTimers(); runTimers();
-            out.push({problem: text("#ie-problem"), played: played,
-                      play: document.getElementById("ie-play").className,
-                      gap: document.getElementById("ie-gap").className});
-            """,
-        )
-
-        assert state["problem"] == (
-            "No audio yet: make Audio with Smart Notes, or read the script on the back."
-        )
-        assert state["played"] == []
-        assert "ie-hide" in state["play"]
-        assert "ie-later" not in state["gap"]
-
-    def test_memory_stages_asks_it_so_the_template_reports_no_quiz(self):
-        front, back = _SAMPLE.templates["Catch"]
-
-        assert not reports_quiz(front + back)
-        # Anki's own box: what Memory Stages and Answer Grading fill and grade.
-        assert "{{type:Answer}}" in front and "{{type:Answer}}" in back
-
-
-class TestCatchBack:
-    def _back_state(self, typed: str | None) -> dict:
-        (state,) = run_page(
-            _PLAYER,
-            _back("Catch", _CLIP, typed=typed),
-            """
-            out.push({verdict: text("#ie-verdict"),
-                      tone: document.getElementById("ie-verdict").className,
-                      compare: document.getElementById("ie-compare").className,
-                      gap: text("#ie-gap"), fill: all(".ie-fill"),
-                      answer: all("mark.ie-ans"), traps: all("mark.ie-trap"),
-                      who: all(".ie-who"), accept: text("#ie-accept"),
-                      trap: text(".ie-trapline")});
-            """,
-        )
-        return state
-
-    def test_a_right_answer_fills_the_gap_and_marks_where_it_is_said(self):
-        state = self._back_state("Thursday")
-
-        assert state["verdict"] == "✓ Thursday"
-        assert "ie-good" in state["tone"]
-        assert "ie-hide" in state["compare"]
-        assert state["gap"] == "Day of the class: Thursday evenings"
-        assert state["fill"] == ["Thursday"]
-        # The key is said inside an <i>: marked all the same; the trap said is amber, the one
-        # only a letter away from the key ("Thursdays") is not marked as a trap.
-        assert state["answer"] == ["Thursday"]
-        assert state["traps"] == ["Monday"]
-        assert state["who"] == ["A", "B"]
-        assert state["accept"] == "Thursdays"
-        assert state["trap"] == "⚠ Trap: Monday was the old day; the class has moved."
-
-    def test_case_and_spacing_never_count(self):
-        assert self._back_state(" thursday ")["verdict"] == "✓ Thursday"
-
-    def test_a_wrong_answer_says_what_was_written_and_shows_anki_s_comparison(self):
-        state = self._back_state("Tuesday")
-
-        assert state["verdict"] == "✗ you wrote Tuesday · the answer is Thursday"
-        assert "ie-wrong" in state["tone"]
-        assert "ie-hide" not in state["compare"]
-
-    def test_a_form_the_test_accepts_too_is_said_so(self):
-        state = self._back_state("Thursdays")
-
-        assert state["verdict"] == (
-            "≈ Thursdays is accepted in the test too · the key reads Thursday"
-        )
-        assert "ie-none" in state["tone"]
-
-    def test_nothing_written_is_wrong(self):
-        state = self._back_state("")
-
-        assert state["verdict"] == "✗ nothing written · the answer is Thursday"
-        assert "ie-hide" in state["compare"]
-
-    def test_a_back_shown_alone_gives_the_answer_and_asks_you_to_grade(self):
-        assert self._back_state(None)["verdict"] == (
-            "The answer: Thursday · grade yourself"
-        )
-
-    def test_each_accent_plays_its_clips_and_r_the_one_heard(self):
-        (state,) = run_page(
-            _PLAYER,
-            _back("Catch", _CLIP, typed="Thursday"),
-            """
-            var buttons = byClass("ie-play");
-            clock += 1000;
-            fire(buttons[1], "click");
-            player().onended(); player().onended();
-            var us = clipsPlayed();
-            played = [];
-            clock += 1000;
-            key("r");
-            player().onended();
-            out.push({buttons: buttons.map(function (b) { return b.textContent; }),
-                      heard: all(".ie-heard"), us: us, again: clipsPlayed()});
-            """,
-        )
-
-        assert state["buttons"] == ["▶ AU", "▶ US", "▶ CA"]
-        # Seen alone, the back takes Audio for the one heard.
-        assert state["heard"] == ["▶ AU"]
-        assert state["us"] == ["ielts-a2a2a2a2a2a2.mp3", "ielts-a2b2b2b2b2b2.mp3"]
-        assert state["again"] == ["ielts-a1a1a1a1a1a1.mp3", "ielts-a1b2b2b2b2b2.mp3"]
-
-
-class TestEcho:
-    def test_the_front_plays_the_sentence_with_its_text_blurred(self):
-        (state,) = run_page(
-            _PLAYER,
-            _front("Echo", _CLIP),
-            """
-            var echo = document.getElementById("ie-echo");
-            var timers = runTimers();
-            player().onended();
-            out.push({blurred: echo.classList.contains("ie-blur"), text: echo.textContent,
-                      ask: text(".ie-ask"), timers: timers, clips: clipsPlayed(),
-                      accent: text("#ie-accent")});
-            """,
-        )
-
-        assert state["blurred"]
-        assert state["text"] == _CLIP["Echo"]
-        assert state["ask"] == "Say it back, word for word."
-        assert state["timers"] == [300]
-        assert state["clips"] == ["ielts-e1e1e1e1e1e1.mp3"]
-        assert state["accent"] == "AU"
-
-    def test_with_no_echo_audio_yet_the_sentence_is_there_to_read(self):
-        (state,) = run_page(
-            _PLAYER,
-            _front("Echo", {**_CLIP, "Echo audio": ""}),
-            """
-            out.push({blurred: document.getElementById("ie-echo").classList.contains("ie-blur"),
-                      problem: text("#ie-problem"), timers: runTimers(), played: played});
-            """,
-        )
-
-        assert not state["blurred"]
-        assert state["problem"].startswith("No Echo audio yet")
-        assert state["timers"] == [] and state["played"] == []
-
-    def test_the_back_shows_the_sentence_in_its_conversation_and_plays_it_again(self):
-        (state,) = run_page(
-            _PLAYER,
-            _back("Echo", _CLIP),
-            """
-            fire(document.getElementById("ie-play"), "click");
-            player().onended();
-            out.push({said: text(".ie-answer"), marked: all("mark.ie-ans"),
-                      clips: clipsPlayed()});
-            """,
-        )
-
-        assert state["said"] == _CLIP["Echo"]
-        # The script holds the sentence with an <i> inside: it is marked across it.
-        assert "".join(state["marked"]) == _CLIP["Echo"]
-        assert state["clips"] == ["ielts-e1e1e1e1e1e1.mp3"]
-
-    def test_voice_answer_hears_it_so_the_template_reports_no_quiz(self):
-        front, back = _SAMPLE.templates["Echo"]
-
-        assert not reports_quiz(front + back)
-
-
-#: Answers to the exam: boxes by their aria label, the mcq by its letter.
 _ANSWER = """
 function control(n) {
   return document.querySelectorAll("input").filter(function (c) {
@@ -459,7 +191,7 @@ class TestExamFront:
         assert state["nav"] == ["1", "2", "3", "4"]
         assert state["inputs"] == 3
         assert state["choices"] == ["Aa towel", "Ba lock", "Ca photo"]
-        assert state["finish"] == "I'm done ▸"
+        assert state["finish"] == "Finish"
         # No Figure: the questions alone, no tabs.
         assert "ie-single" in state["root"] and "ie-on-right" in state["root"]
         assert state["played"] == []
@@ -523,7 +255,7 @@ class TestExamFront:
             "ielts-x1x1x1x1x1x1.mp3",
         ]
 
-    def test_im_done_hands_it_in_while_it_plays_and_stops_it(self):
+    def test_finish_hands_it_in_while_it_plays_and_stops_it(self):
         (state,) = run_page(
             _card(),
             _replying(2),
@@ -671,13 +403,14 @@ class TestExamBack:
             player().onended();
             out.push({verdict: text("#ie-verdict"), grade: text("#ie-grade"),
                       band: text("#ie-bandline"), keys: all(".ie-res-key"),
-                      marks: all(".ie-res-mark"), lines: all(".ie-res-why"),
+                      marks: all(".ie-res-mark"), asked: all(".ie-res-ask"),
+                      check: text("#ie-tocheck"), options: all(".ie-res-opt"),
                       plays: plays.length, third: clipsPlayed(), green: all("mark.ie-ans"),
                       tags: all(".ie-qtag"), calls: calls.slice()});
             """,
         )
 
-        assert state["verdict"] == "2 / 4 right"
+        assert state["verdict"] == "2 of 4"
         assert state["grade"] == "Omnia graded this card Hard"
         assert state["band"] == (
             "At this rate a whole test scores about 20/40, band 5.5 · band 7.5 needs about "
@@ -685,12 +418,15 @@ class TestExamBack:
         )
         assert state["keys"] == ["Lindqvist", "Thursday / Thursdays", "→ 45", "→ C"]
         assert state["marks"] == ["✓", "✓", "✗", "✗"]
-        assert state["lines"] == [
-            "“Maria Lindqvist. That's L-I-N-D-Q-V-I-S-T.”",
-            "“The class is on Thursdays now, and it costs 45 pounds a term.”",
-            "“The class is on Thursdays now, and it costs 45 pounds a term.”",
-            "“Oh, and bring a photo for your card, not a lock.”",
+        # Each question with its own words, its gap a line.
+        assert state["asked"] == [
+            "Name: Maria _____",
+            "Day: _____",
+            "Cost per term: £_____",
+            "What must she bring?",
         ]
+        assert state["options"] == ["a photo"]
+        assert state["check"] == "Check 3, 4"
         assert state["plays"] == 4
         # Question 3 is on the third line: its own clip of the Exam audio.
         assert state["third"] == ["ielts-x2x2x2x2x2x2.mp3"]
@@ -698,6 +434,36 @@ class TestExamBack:
         assert state["green"] == ["Lindqvist", "Thursdays", "45"]
         assert state["tags"] == ["1", "2", "3", "4"]
         assert len(state["calls"]) == 1  # reported once, on the front
+
+    def test_a_question_lights_the_line_that_answers_it(self):
+        (state,) = run_page(
+            _card(),
+            _replying(2),
+            _PLAYER,
+            _front("Exam", _EXAM),
+            _ANSWER,
+            """
+            answer(1, "Lindqvist");
+            fire(document.getElementById("ie-finish"), "click");
+            """,
+            _back("Exam", _EXAM),
+            """
+            function lit() { return all(".ie-sline.ie-now"); }
+            var first = lit(), nav = byClass("ie-nav-q");
+            fire(byClass("ie-res")[3], "click");
+            var fourth = lit();
+            fire(nav[0], "click");
+            out.push({first: first, fourth: fourth, last: lit(), row: all(".ie-res.ie-now"),
+                      right: nav[0].classList.contains("ie-ok"),
+                      wrong: nav[1].classList.contains("ie-bad")});
+            """,
+        )
+
+        # The first question to look at again (2) is open; then the ones chosen.
+        assert "Thursdays now" in state["first"][0]
+        assert "a photo for your card" in state["fourth"][0]
+        assert "Lindqvist" in state["last"][0] and len(state["row"]) == 1
+        assert state["right"] and state["wrong"]
 
     def test_with_cues_play_runs_a_stretch_of_the_recording(self):
         recording = {
@@ -729,7 +495,7 @@ class TestExamBack:
 
         assert state == 0
 
-    def test_a_card_turned_over_before_im_done_is_scored_and_reported_on_the_back(self):
+    def test_a_card_turned_over_before_finish_is_scored_and_reported_on_the_back(self):
         (state,) = run_page(
             _card(),
             _replying(3),
@@ -741,7 +507,7 @@ class TestExamBack:
             'out.push({verdict: text("#ie-verdict"), calls: calls.slice()});',
         )
 
-        assert state["verdict"] == "3 / 4 right"
+        assert state["verdict"] == "3 of 4"
         assert [(s.correct, s.total) for s in map(_score, state["calls"])] == [(3, 4)]
 
     def test_a_back_shown_alone_shows_the_key(self):
@@ -761,7 +527,7 @@ class TestTheListeningBlocks:
 
     def test_every_side_reads_the_script_the_same_way(self):
         assert _SAMPLE.block("ielts-listening")
-        assert len(_SAMPLE.copies("ielts-listening")) == 6
+        assert set(_SAMPLE.copies("ielts-listening")) == {"Exam front", "Exam back"}
         assert set(_SAMPLE.copies("ielts-listening-exam")) == {
             "Exam front",
             "Exam back",
@@ -776,16 +542,350 @@ class TestTheListeningBlocks:
 
     def test_every_side_that_plays_audio_has_the_player(self):
         for name, (front, back) in _SAMPLE.templates.items():
-            for side in (front, back):
+            for side in (front, back) if name == "Exam" else (front,):
                 assert '<audio id="dynPlayer" preload="auto"></audio>' in side, name
                 assert '<div id="avAud" hidden>' in side, name
 
 
-class TestWhichNotesGetWhichCards:
-    def test_a_clip_note_gets_catch_and_echo(self):
-        made = [t for t in _SAMPLE.templates if _SAMPLE.makes_card(t, _CLIP)]
+class TestFillIn:
+    def test_the_title_and_the_sheet_show_then_the_first_idea_plays(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            """
+            var first = {title: text("h1"), task: text("#lc-task"), tabs: all(".lc-tab b"),
+                         sheet: all(".lc-sheet li"), asks: text(".lc-question"),
+                         line: text(".lc-who"), played: played.length};
+            pass(3000);
+            var who = text(".lc-who");
+            hear();
+            out.push({first: first, clips: clips(), who: who, after: text(".lc-who"),
+                      problems: text(".lc-problems")});
+            """,
+        )
 
-        assert made == ["Catch", "Echo"]
+        first = state["first"]
+        assert first["title"] == "Joining a swimming class"
+        assert first["task"].startswith("Complete the form.")
+        assert first["tabs"] == ["Name", "Day", "Cost"]
+        assert first["sheet"][1] == "Day\u00a0 evenings"
+        assert first["asks"] == "Name: Maria ?"
+        assert first["line"] == "Starts in 3" and first["played"] == 0
+        # One clip per voiced line: the first idea has two, said by the staff, then the caller.
+        assert state["clips"] == ["ielts-a0.mp3", "ielts-a1.mp3"]
+        assert state["after"] == "Replay" and state["problems"] == ""
+
+    def test_a_miss_shows_the_key_beside_what_was_written_and_locks(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            """
+            click(".lc-tab", 1);
+            write("Monday");
+            out.push({verdict: text(".lc-verdict"), gap: all(".lc-gap")[1],
+                      trap: text(".lc-why"), box: document.querySelector(".lc-field"),
+                      tab: all(".lc-tab span"), next: text(".lc-go")});
+            """,
+        )
+
+        assert state["verdict"] == "✗ ThursdayYou wrote Monday"
+        assert state["gap"] == "Thursday ✗"
+        assert state["trap"] == "Monday was the old day."
+        assert state["box"] is None and state["next"] == "Next"
+        assert state["tab"] == ["To do", "✗ Missed", "To do"]
+
+    @pytest.mark.parametrize(
+        ("typed", "right"),
+        [
+            ("Thursday", True),
+            ("  thursday ", True),
+            ("Thursdays", True),
+            ("Thursdy", False),
+            ("Thursday evenings", False),
+        ],
+    )
+    def test_case_and_spacing_never_count_and_spelling_does(self, typed, right):
+        (tab,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            f'click(".lc-tab", 1); write("{typed}"); out.push(all(".lc-tab span")[1]);',
+        )
+
+        assert tab == ("✓ Correct" if right else "✗ Missed")
+
+    def test_a_tab_shows_its_lines_once_heard_and_never_the_answer_before_it_is_given(
+        self,
+    ):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            """
+            function hover(n) {
+              var tab = document.querySelectorAll(".lc-tab")[n];
+              fire(tab, "pointerenter", {pointerType: "mouse"});
+              var shown = {text: text(".lc-peek"), blurred: all(".lc-peek .lc-blur").length,
+                           marks: all(".lc-peek mark"), vi: text(".lc-peek .lc-vi")};
+              fire(tab, "pointerleave", {pointerType: "mouse"});
+              return shown;
+            }
+            var unheard = hover(1);
+            click(".lc-tab", 1);
+            hear();
+            var heard = hover(1);
+            write("Thursday");
+            out.push({unheard: unheard, heard: heard, done: hover(1)});
+            """,
+        )
+
+        assert state["unheard"]["text"] == "Listen once first."
+        # The line that says it is blurred, its letters gone from the page too.
+        assert state["heard"]["blurred"] == 1
+        assert "Thursday" not in state["heard"]["text"]
+        assert "Mondays, isn't it?" in state["heard"]["text"]
+        assert state["heard"]["vi"] is None
+        assert state["done"]["blurred"] == 0
+        assert state["done"]["marks"] == ["Thursdays"]
+        assert state["done"]["vi"] == "Lớp chuyển sang thứ Năm."
+
+    def test_the_whole_conversation_hides_what_is_not_answered_yet(self):
+        before, after = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            """
+            click(".lc-tab", 0); hear();
+            click(".lc-tab", 1); hear();
+            click(".lc-full");
+            out.push(text(".lc-whole"));
+            click(".lc-tab", 0); write("Lindqvist");
+            click(".lc-tab", 1); write("Friday");
+            click(".lc-full");
+            out.push(text(".lc-whole"));
+            """,
+        )
+
+        # The spelt name, and the day said again between two ideas, give answers away too.
+        assert "Lindqvist" not in before and "L-I-N-D" not in before
+        assert "Thursday" not in before
+        assert "Bankside Sports Centre" in before
+        assert "Listen once first." in before  # Cost was not heard yet
+        assert "Lindqvist. That's L-I-N-D-Q-V-I-S-T." in after
+        assert "Thursday suits me better." in after and "You wrote Friday" in after
+        assert "forty-five" not in after
+
+    def test_the_back_opens_on_the_whole_conversation_with_the_score(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            'write("Lindqvist"); click(".lc-tab", 1); write("Monday");',
+            _back("Fill in", _LESSON),
+            """
+            out.push({score: text(".lc-score"), tabs: all(".lc-tab span"),
+                      whole: text(".lc-whole"), marks: all(".lc-whole mark"),
+                      box: document.querySelector(".lc-field"), switches: byClass("lc-switch")
+                        .filter(function (b) { return !b.classList.contains("lc-hide"); }).length});
+            click(".lc-tab", 2);
+            out.push({verdict: text(".lc-verdict"), next: text(".lc-go")});
+            """,
+        )[:1]
+
+        assert state["score"] == (
+            "1 of 3Missed: Day · Not answered: CostLowest result: press Again"
+        )
+        assert state["tabs"] == ["✓ Correct", "✗ Missed", "Not answered"]
+        assert state["marks"] == [
+            "Lindqvist",
+            "L-I-N-D-Q-V-I-S-T",
+            "Thursdays",
+            "Thursday",
+            "forty-five",
+        ]
+        assert state["box"] is None and state["switches"] == 0
+
+    def test_nothing_on_the_card_but_the_panel_is_vietnamese(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", _LESSON),
+            'click(".lc-tab", 1); write("Thursday"); click(".lc-full");'
+            'out.push(text("#lc"));',
+        )
+
+        assert "thứ Năm" not in state
+
+
+class TestDictation:
+    def test_only_the_ideas_with_a_sentence_are_asked(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Dictation", _LESSON),
+            """
+            var rows = all(".lc-sentence"), tabs = byClass("lc-tab").length;
+            pass(3000);
+            hear();
+            click(".lc-sentence", 1);
+            hear();
+            out.push({rows: rows, tabs: tabs, clips: clips(), asks: text(".lc-question")});
+            """,
+        )
+
+        assert state["rows"] == ["1••• •••", "2••• ••• ••• •••"]
+        assert state["tabs"] == 0  # the sentences are the way around
+        assert state["clips"] == ["ielts-e0.mp3", "ielts-e1.mp3"]
+        assert state["asks"] == "Write sentence 2"
+
+    @pytest.mark.parametrize(
+        ("typed", "verdict", "lost"),
+        [
+            ("its on thursdays now", "✗ 3 of 4 words", ["It's"]),
+            ("it's on Thursdays, now", "✓ 4 of 4 words", []),
+            ("It's Thursdays", "✗ 2 of 4 words", ["on", "now."]),
+            ("It's now on Thursdays now", "✗ 4 of 5 words", []),
+        ],
+    )
+    def test_a_sentence_is_checked_word_by_word(self, typed, verdict, lost):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Dictation", _LESSON),
+            f"""
+            click(".lc-sentence", 1);
+            write("{typed}");
+            out.push({{verdict: text(".lc-verdict b"), lost: all(".lc-lost")}});
+            """,
+        )
+
+        assert (state["verdict"], state["lost"]) == (verdict, lost)
+
+    def test_the_back_is_the_whole_conversation(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Dictation", _LESSON),
+            'write("Maria Lindqvist"); click(".lc-sentence", 1); write("");',
+            'pass(400); click(".lc-go");',
+            _back("Dictation", _LESSON),
+            'out.push({score: text(".lc-score"), whole: text(".lc-whole")});',
+        )
+
+        assert state["score"] == "1 of 2Missed: sentence 2Lowest result: press Again"
+        assert "✓ Sentence 1" in state["whole"] and "No answer." in state["whole"]
+
+
+#: Statements that push the clips each idea of the lesson plays.
+_EACH_CLIPS = """
+var heard = [];
+for (var n = 0; n < 3; n++) {
+  played = [];
+  click(".lc-tab", n);
+  hear();
+  heard.push(clips());
+}
+out.push({heard: heard, problems: text(".lc-problems")});
+"""
+
+
+class TestTheAudioForms:
+    """A field holds clips, or one recording whose Cues time the ideas."""
+
+    def _heard(self, fields: dict[str, str], reps: int = 0) -> dict:
+        (state,) = run_page(
+            LESSON_PAGE,
+            _card(reps),
+            _front("Fill in", {**_LESSON, **fields}),
+            _EACH_CLIPS,
+        )
+        return state
+
+    def test_one_recording_is_played_in_the_stretches_its_cues_time(self):
+        state = self._heard(
+            {
+                "Audio": _clips("part1.mp3"),
+                "Cues": "1@00:03-00:08.5 || 1s@00:05-00:07 || 2@00:09-00:15 || 3@1:01-1:06",
+            }
+        )
+
+        assert state["heard"] == [
+            ["part1.mp3#t=3,8.5"],
+            ["part1.mp3#t=9,15"],
+            ["part1.mp3#t=61,66"],
+        ]
+
+    def test_dictation_takes_the_sentences_times_from_the_recording(self):
+        fields = {
+            **_LESSON,
+            "Audio": _clips("part1.mp3"),
+            "Cues": "1@3-8 || 1s@5-7 || 2@9-15 || 2s@11-14 || 3@61-66",
+        }
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Dictation", fields),
+            'pass(3000); hear(); click(".lc-sentence", 1); hear(); out.push(clips());',
+        )
+
+        assert state == ["part1.mp3#t=5,7", "part1.mp3#t=11,14"]
+
+    def test_one_clip_per_idea_reads_too(self):
+        state = self._heard({"Audio": _clips("i0.mp3", "i1.mp3", "i2.mp3")})
+
+        assert state["heard"] == [["i0.mp3"], ["i1.mp3"], ["i2.mp3"]]
+
+    def test_a_count_that_fits_neither_is_told_and_nothing_plays(self):
+        state = self._heard({"Audio": _clips("i0.mp3", "i1.mp3")})
+
+        assert state["heard"] == [[], [], []]
+        assert "2 clips for 3 ideas and 5 lines" in state["problems"]
+
+    def test_a_note_with_no_audio_says_to_make_it(self):
+        state = self._heard({"Audio": ""})
+
+        assert state["problems"] == "No audio yet: make it with Smart Notes."
+
+    @pytest.mark.parametrize(
+        ("reps", "first"),
+        [(0, "a"), (2, "a"), (3, "a"), (4, "b"), (5, "c"), (6, "a")],
+    )
+    def test_after_three_showings_the_accents_take_turns(self, reps, first):
+        fields = {
+            f"Audio{suffix}": _clips(*(f"{letter}{n}.mp3" for n in range(3)))
+            for suffix, letter in (("", "a"), (" 2", "b"), (" 3", "c"))
+        }
+
+        assert self._heard(fields, reps)["heard"][0] == [f"{first}0.mp3"]
+
+    def test_an_accent_not_made_yet_leaves_the_first(self):
+        assert self._heard({}, reps=4)["heard"][0] == ["ielts-a0.mp3", "ielts-a1.mp3"]
+
+
+class TestALessonThatDoesNotRead:
+    @pytest.mark.parametrize(
+        ("ideas", "says"),
+        [
+            ("Just some words", "Ideas has no idea"),
+            ("## Day | Day: ___<br>A(f): On Monday.", "Day: it has no answer: line"),
+            ("## Day<br>answer: x<br>On Monday.", "Day: this line needs its speaker"),
+        ],
+    )
+    def test_it_says_what_to_fix_and_never_throws(self, ideas, says):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Fill in", {**_LESSON, "Ideas": ideas}),
+            'out.push(text(".lc-problems"));',
+        )
+
+        assert says in state
+
+    def test_a_lesson_with_no_sentence_says_so_on_dictation(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _front("Dictation", {**_LESSON, "Ideas": "## Day<br>answer: x<br>A(f): x"}),
+            'out.push(text(".lc-problems"));',
+        )
+
+        assert "No idea has a say: line" in state
+
+
+class TestWhichNotesGetWhichCards:
+    def test_a_lesson_note_gets_fill_in_and_dictation(self):
+        made = [t for t in _SAMPLE.templates if _SAMPLE.makes_card(t, _LESSON)]
+
+        assert made == ["Fill in", "Dictation"]
 
     def test_an_exam_note_gets_only_its_exam_card(self):
         made = [t for t in _SAMPLE.templates if _SAMPLE.makes_card(t, _EXAM)]
@@ -827,26 +927,13 @@ class TestTheMemoryStagesEntry:
             )
         )
 
-    def test_catch_asks_from_the_traps_and_swaps_its_accent_then_opens_echo(self):
-        from omnia.plugins.reviewing.memory_stage.quiz.hints import HintStyle
+    def test_dictation_opens_after_fill_in_and_both_ask_by_themselves(self):
         from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
 
         _sample, setup = self._setup()
-        catch = setup.templates["Catch"]
 
-        assert [t for t, spec in setup.templates.items() if spec.asks] == ["Catch"]
-        assert catch.answer_field == "Answer"
-        assert catch.choices_field == "Options"
-        assert catch.cue_style == HintStyle.FIRST_LAST.value
-        # Written out with no linked pairs: nothing named after Audio swaps with it.
-        assert [
-            (p.source, p.target, p.links, p.implied) for p in catch.front_swaps
-        ] == [
-            ("Audio", "Audio 2", (), ""),
-            ("Audio", "Audio 3", (), ""),
-        ]
-        assert catch.swap_share == 0.7
-        assert dict(UnlockChain.of(setup.templates).after) == {"Echo": "Catch"}
+        assert [t for t, spec in setup.templates.items() if spec.asks] == []
+        assert dict(UnlockChain.of(setup.templates).after) == {"Dictation": "Fill in"}
 
     def test_memory_stages_own_check_finds_nothing_wrong(self):
         from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
@@ -864,7 +951,7 @@ class TestTheMemoryStagesEntry:
                 for t in sample.note_type.templates
             ),
         )
-        notes = [{name: _CLIP.get(name, "") for name in sample.note_type.fields}]
+        notes = [{name: _LESSON.get(name, "") for name in sample.note_type.fields}]
 
         assert SetupChecks(model, setup).run() == []
         assert SetupChecks(model, setup, notes).run() == []
@@ -881,7 +968,7 @@ class TestTheFeaturePresets:
     """ADR-129: what Install presets for the note type and its cards, read back with each
     feature's own model."""
 
-    _CARDS = ("Catch", "Echo", "Exam")
+    _CARDS = ("Fill in", "Dictation", "Exam")
 
     @staticmethod
     def _settings(section):
@@ -909,83 +996,47 @@ class TestTheFeaturePresets:
             "audio_speed",
         ]
 
-    def test_catch_passes_only_when_exact_and_the_exam_has_its_bands(self):
+    def test_fill_in_passes_only_when_exact_and_dictation_by_its_share(self):
         settings = self._settings("answer_grading")
 
-        exam, catch = (settings.for_note_type(77, c) for c in ("Exam", "Catch"))
-        assert (catch.threshold, catch.again_threshold) == (1.0, 0.97)
-        assert not catch.case_sensitive and exam.case_sensitive
+        exam, fill, write = (
+            settings.for_note_type(77, c) for c in ("Exam", "Fill in", "Dictation")
+        )
+        assert (fill.threshold, fill.again_threshold) == (1.0, 0.97)
+        assert (write.threshold, write.again_threshold) == (0.9, 0.7)
+        assert not fill.case_sensitive and not write.case_sensitive
         assert (exam.choice_good_from, exam.choice_hard_from) == (0.8, 0.65)
         assert exam.choice_slow_seconds == 0
         assert all(settings.enabled_for(77, card) for card in self._CARDS)
 
-    @pytest.mark.parametrize(
-        ("typed", "key", "cued", "grade"),
-        [
-            ("Thursday", "Thursday", False, "Good"),
-            ("thursday", "Thursday", False, "Good"),  # case does not count
-            ("Thursday", "Thursday", True, "Hard"),  # right, with letters shown
-            ("Thursdy", "Thursday", False, "Again"),  # the test marks it wrong
-            ("amphitheatre", "amphitheater", False, "Again"),
-            ("Thursdy", "Thursday", True, "Again"),
-        ],
-    )
-    def test_a_misspelling_is_again_and_a_cued_right_answer_hard(
-        self, typed, key, cued, grade
-    ):
-        # The Again mark sits at 1 − the first-and-last cue's help deduction: a right answer
-        # typed from Catch's cue (0.97) is Hard; one letter wrong in an answer of up to 16
-        # letters falls under it.
-        import difflib
-
-        from omnia.core.reviewer.ease_pipeline import EASE_NAMES
-        from omnia.plugins.grading.answer_grading.scoring.comparison import (
-            GradingBands,
-        )
-        from omnia.plugins.reviewing.memory_stage.quiz.hints import (
-            DEFAULT_PENALTIES,
-            HintStyle,
-        )
-
-        catch = self._settings("answer_grading").for_note_type(77, "Catch")
-        penalty = DEFAULT_PENALTIES[HintStyle.FIRST_LAST]
-        assert _sample().manifest.memory_stage.templates["Catch"]["cue_style"] == (
-            HintStyle.FIRST_LAST.value
-        )
-        assert catch.again_threshold == round(1 - penalty, 4)
-        # Anki's two lines, scored caselessly: what both share counts twice.
-        same = difflib.SequenceMatcher(None, typed.lower(), key.lower())
-        right = sum(block.size for block in same.get_matching_blocks())
-        ratio = 2 * right / (len(typed) + len(key))
-        score = ratio * (1 - penalty) if cued else ratio
-
-        ease = GradingBands.from_settings(catch).ease_for(score)
-
-        assert str(EASE_NAMES[ease]) == grade
-
-    def test_voice_answer_listens_on_echo_only_hands_free(self):
+    def test_voice_answer_hears_the_lesson_cards_hands_free_and_grades_them(self):
         settings = self._settings("voice_answer")
 
-        echo = settings.for_note_type(77, "Echo")
-        assert [c for c in self._CARDS if settings.enabled_for(77, c)] == ["Echo"]
-        assert (echo.answer_fields, echo.key_phrases_field) == ("Echo", "")
-        assert echo.say_verdict and echo.say_again_when_wrong
-        assert echo.say_again_tries == 3
-        assert echo.move_on_when_right
+        assert [c for c in self._CARDS if settings.enabled_for(77, c)] == [
+            "Fill in",
+            "Dictation",
+        ]
+        for card in ("Fill in", "Dictation"):
+            heard = settings.for_note_type(77, card)
+            assert heard.mode == "auto" and heard.grade_from_coverage
+            assert heard.say_verdict and heard.say_again_when_wrong
+            assert heard.say_again_tries == 3 and heard.move_on_when_right
 
-    def test_auto_flip_moves_on_by_itself_but_never_from_an_exam(self):
+    def test_auto_flip_is_set_up_but_waits_for_its_switch(self):
         settings = self._settings("auto_flip")
 
-        assert [c for c in self._CARDS if settings.enabled_for(77, c)] == [
-            "Catch",
-            "Echo",
-        ]
-        assert settings.for_note_type(77, "Catch").mode == "semi_auto"
+        assert not any(settings.enabled_for(77, card) for card in self._CARDS)
+        times = {
+            card: (flip.delay_question_seconds, flip.delay_answer_seconds)
+            for card in ("Fill in", "Dictation")
+            for flip in [settings.for_note_type(77, card)]
+        }
+        assert times == {"Fill in": (15, 5), "Dictation": (30, 8)}
 
     def test_audio_speed_leaves_the_exam_at_the_tests_speed(self):
         settings = self._settings("audio_speed")
 
         assert [c for c in self._CARDS if settings.enabled_for(77, c)] == [
-            "Catch",
-            "Echo",
+            "Fill in",
+            "Dictation",
         ]

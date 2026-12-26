@@ -7,21 +7,21 @@
   "manifest_version": 1,
   "id": "ielts-listening",
   "title": "IELTS Listening",
-  "summary": "IELTS Academic Listening in one note type. A clip note makes two cards that open one after another: Catch (hear a short exchange and write the missing words, spelt as the test wants, past the traps it sets) and Echo (hear one sentence and say it back, word for word). An exam note makes one Exam card: a whole part of the test, its questions laid out like the computer-delivered test, the recording played once, marked for you. Smart Notes makes the audio, in several accents. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
+  "summary": "IELTS Academic Listening in one note type. A lesson note holds a whole conversation, idea by idea, and makes two cards that open one after another: Fill in (hear each part and write the missing words, spelt as the test wants, past the traps it sets) and Dictation (hear one sentence of each part and write it word for word). An exam note makes one Exam card: a whole part of the test, laid out like the computer-delivered test, the recording played once, marked for you. Smart Notes makes the audio, in several accents. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
   "summaries": {
-    "vi": "IELTS Academic Listening trong một note type. Một note đoạn nghe tạo hai thẻ lần lượt mở ra: Catch (nghe một đoạn hội thoại ngắn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Echo (nghe một câu và nói lại, đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, các câu hỏi trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
+    "vi": "IELTS Academic Listening trong một note type. Một note bài học chứa trọn một đoạn hội thoại, chia theo từng ý, và tạo hai thẻ lần lượt mở ra: Fill in (nghe từng đoạn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Dictation (nghe một câu của mỗi đoạn và chép lại đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.1.0",
+  "version": "2.0.0",
   "quick_asks": [
     {
       "id": "explain_trap",
       "name": {
-        "en": "Where the trap is",
+        "en": "Where the traps are",
         "vi": "Bẫy nằm ở đâu"
       },
-      "text": "This is an IELTS Listening gap: “{{Gap}}”. The answer is “{{Answer}}”. The recording says: {{Script}}. The note on the trap: {{Trap}}. In short bullets, tell me: which words in the recording give the answer, and how a native speaker says them; which words lead a listener to a wrong one, and what that wrong answer would be; and what to listen for in other recordings. If there is no real trap, say so and tell me which sounds are easy to miss instead. Keep it short: a list, not an essay.",
+      "text": "This is an IELTS Listening lesson, “{{Title}}”, part by part: {{Ideas}}. In each part, answer: is the answer, a [[ ]] is around the words that say it, and trap: is a note on the trap. For each part, give one short bullet: which words lead a listener to a wrong answer, and how a native speaker says the words that give the right one. Then one last bullet: the kind of trap to listen for in other recordings. Keep it short: a list, not an essay.",
       "cards": [
-        "Catch"
+        "Fill in"
       ]
     },
     {
@@ -30,9 +30,9 @@
         "en": "How it sounds at speed",
         "vi": "Nói nhanh nghe thế nào"
       },
-      "text": "How does a native speaker really say this sentence at normal speed: “{{Echo}}”? In short bullets: which words carry the stress; which small words become weak, with how they sound; where two words join or a sound disappears; and the one part a learner is most likely to mishear, with what they would hear instead. End with the sentence written once with the stressed words in bold.",
+      "text": "These are the parts of an IELTS Listening lesson: {{Ideas}}. The sentence after each say: is the one I write down from hearing it. For the two hardest of those sentences to hear, tell me how a native speaker really says them at normal speed: which words carry the stress; which small words become weak, with how they sound; where two words join or a sound disappears; and what a learner is most likely to hear instead. End with each sentence written once with the stressed words in bold.",
       "cards": [
-        "Echo"
+        "Dictation"
       ]
     },
     {
@@ -41,10 +41,10 @@
         "en": "Phrases to keep",
         "vi": "Cụm từ nên giữ"
       },
-      "text": "From this recording, pick the three or four everyday phrases most worth learning: {{Script}}. For each, give a bullet with what it means here, how formal it is, and one new, natural example sentence. Leave out names, numbers and words any beginner knows. Keep it short.",
+      "text": "From this recording, pick the three or four everyday phrases most worth learning: {{Ideas}}. For each, give a bullet with what it means here, how formal it is, and one new, natural example sentence. Leave out names, numbers and words any beginner knows. Keep it short.",
       "cards": [
-        "Catch",
-        "Echo"
+        "Fill in",
+        "Dictation"
       ]
     },
     {
@@ -53,14 +53,29 @@
         "en": "Quiz me on a trap",
         "vi": "Đố tôi một bẫy tương tự"
       },
-      "text": "Quiz me on traps like the one in this IELTS Listening recording: {{Script}} (the trap: {{Trap}}). Write one new exchange of two or three lines, on another topic, with the same kind of trap, then one gap for me to fill with at most two words or a number. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why, in 2 sentences, then give the next one, a little harder.",
+      "text": "Quiz me on traps like the ones in this IELTS Listening recording: {{Ideas}}. Write one new exchange of two or three lines, on another topic, with the same kind of trap, then one gap for me to fill with at most two words or a number. Ask only that one question and do not give its solution. When I reply, tell me whether I am right and why, in 2 sentences, then give the next one, a little harder.",
       "cards": [
-        "Catch"
+        "Fill in"
       ],
       "remember": false
     }
   ],
   "changes": [
+    {
+      "version": "2.0.0",
+      "en": [
+        "A note is now a whole lesson. Its new cards, Fill in and Dictation, open on the title, the situation and the task, then ask one part after another; hover a tab to see its lines.",
+        "Voice and Auto on the card switch Voice Answer and Auto Flip on for it: they work on each part as they do on a card. The card gets its lowest part's grade.",
+        "The Exam card has the new look, and its results show each question's words beside the script.",
+        "Your old cards (Catch, Echo) stay as they are; new notes do not make them, and their audio is no longer generated. Anki may announce new cards for your old notes: there are none. The next sync is a full one."
+      ],
+      "vi": [
+        "Một note giờ là trọn một bài. Các thẻ mới, Fill in và Dictation, mở ra với tên bài, tình huống và yêu cầu, rồi hỏi lần lượt từng ý; rê chuột vào một tab để xem lời thoại của ý đó.",
+        "Voice và Auto trên thẻ bật Voice Answer và Auto Flip cho thẻ đó: chúng chạy cho từng ý như với một thẻ. Thẻ nhận điểm của ý thấp nhất.",
+        "Thẻ Exam có giao diện mới, và phần kết quả hiện lời của từng câu hỏi bên cạnh lời thoại.",
+        "Các thẻ cũ của bạn (Catch, Echo) giữ nguyên; note mới không tạo chúng nữa và audio của chúng không còn được tạo. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [
@@ -108,35 +123,22 @@
     "unlock_retrievability": 0.85,
     "daily_unlock_cap": 10,
     "templates": {
-      "Catch": {
-        "answer_field": "Answer",
-        "choices_field": "Options",
-        "cue_style": "first_last",
-        "front_swaps": [
-          {
-            "from": "Audio",
-            "to": "Audio 2",
-            "with": []
-          },
-          {
-            "from": "Audio",
-            "to": "Audio 3",
-            "with": []
-          }
-        ],
-        "swap_share": 0.7
-      },
-      "Echo": {
-        "unlocks_after": "Catch"
+      "Dictation": {
+        "unlocks_after": "Fill in"
       }
     }
   },
   "settings": {
     "answer_grading": {
       "cards": {
-        "Catch": {
+        "Fill in": {
           "threshold": 1.0,
           "again_threshold": 0.97,
+          "case_sensitive": false
+        },
+        "Dictation": {
+          "threshold": 0.9,
+          "again_threshold": 0.7,
           "case_sensitive": false
         },
         "Exam": {
@@ -148,13 +150,24 @@
     },
     "voice_answer": {
       "cards": {
-        "Echo": {
-          "answer_fields": "Echo",
-          "key_phrases_field": "",
+        "Fill in": {
+          "mode": "auto",
           "say_verdict": true,
           "say_again_when_wrong": true,
           "say_again_tries": 3,
-          "move_on_when_right": true
+          "move_on_when_right": true,
+          "grade_from_coverage": true
+        },
+        "Dictation": {
+          "mode": "auto",
+          "say_verdict": true,
+          "say_again_when_wrong": true,
+          "say_again_tries": 3,
+          "move_on_when_right": true,
+          "grade_from_coverage": true,
+          "good_from": 0.9,
+          "hard_from": 0.7,
+          "easy_from": 1.0
         }
       },
       "off": [
@@ -163,11 +176,20 @@
     },
     "auto_flip": {
       "cards": {
-        "*": {
-          "mode": "semi_auto"
+        "Fill in": {
+          "mode": "auto",
+          "delay_question_seconds": 15,
+          "delay_answer_seconds": 5
+        },
+        "Dictation": {
+          "mode": "auto",
+          "delay_question_seconds": 30,
+          "delay_answer_seconds": 8
         }
       },
       "off": [
+        "Fill in",
+        "Dictation",
         "Exam"
       ]
     },
@@ -179,16 +201,40 @@
   },
   "recommended": [
     {
-      "card": "Catch, Echo",
-      "feature": "Memory Stages",
-      "setting": "On (set up by Install): Catch asks a pick among the traps, then the first and last letters, then the whole answer typed; once you type it, the clip sometimes comes in Audio 2's or Audio 3's accent. Echo opens after Catch. For this note type: secure at 10 days and 85%, 10 notes unlocked a day",
-      "why": "It asks Catch from the easiest form up and opens each clip's Echo once its Catch is secure."
+      "card": "Fill in, Dictation",
+      "feature": "Idea by Idea",
+      "setting": "On (set up by Install)",
+      "why": "Auto Flip, Voice Answer and Answer Grading then work on each part of the lesson, and the card gets its lowest part's grade."
     },
     {
-      "card": "Catch",
+      "card": "Fill in, Dictation",
+      "feature": "Memory Stages",
+      "setting": "On (set up by Install): Dictation opens after Fill in. For this note type: secure at 10 days and 85%, 10 notes unlocked a day",
+      "why": "You write a conversation's sentences once you can catch its answers."
+    },
+    {
+      "card": "Fill in",
       "feature": "Answer Grading",
-      "setting": "On; for the Catch card: Pass mark 1.0, Again below 0.97, Case counts off",
-      "why": "As in the test, one wrong letter makes the answer wrong (Again) and a capital letter does not count; typed right with the first and last letters shown, it is Hard."
+      "setting": "On; for the Fill in card: Pass mark 1.0, Again below 0.97, Case counts off",
+      "why": "As in the test, one wrong letter makes the answer wrong (Again) and a capital letter does not count."
+    },
+    {
+      "card": "Dictation",
+      "feature": "Answer Grading",
+      "setting": "On; for the Dictation card: Pass mark 0.9, Again below 0.7, Case counts off",
+      "why": "A sentence is graded by the share of it you wrote right."
+    },
+    {
+      "card": "Fill in, Dictation",
+      "feature": "Voice Answer",
+      "setting": "On for these two cards (set up by Install): hands-free, Say the verdict, Say it again when it was wrong (3 tries), Move on when it was right, Grade spoken answers",
+      "why": "It hears each answer where you would type it. The Voice switch on the card turns it off for that kind of card."
+    },
+    {
+      "card": "Fill in, Dictation",
+      "feature": "Auto Flip",
+      "setting": "Set up but off until you press Auto on the card: 15 s and 5 s for Fill in, 30 s and 8 s for Dictation; off for the Exam card",
+      "why": "It shows a part's answer when its time is up, then goes on to the next part."
     },
     {
       "card": "Exam",
@@ -197,22 +243,10 @@
       "why": "A part is graded by the share it got right; its time is the recording's."
     },
     {
-      "card": "Echo",
-      "feature": "Voice Answer",
-      "setting": "On for the Echo card only (set up by Install): Model answer fields Echo, no key phrases; Say the verdict, Say it again when it was wrong (3 tries), Move on when it was right. Turn on Grade spoken answers to let it grade the card",
-      "why": "It hears the sentence you say back and checks it word by word."
-    },
-    {
-      "card": "Catch, Echo",
-      "feature": "Auto Flip",
-      "setting": "Semi-auto: move on only (set up by Install); off for the Exam card",
-      "why": "You turn the card over yourself and it moves on from the answer; an Exam's results need their reading time."
-    },
-    {
-      "card": "Catch, Echo",
+      "card": "Fill in, Dictation",
       "feature": "Audio Speed",
       "setting": "On; off for the Exam card (set up by Install)",
-      "why": "It slows a clip while you learn it; the Exam plays at the test's own speed."
+      "why": "It slows a conversation while you learn it; the Exam plays at the test's own speed."
     },
     {
       "card": "All cards",
@@ -235,10 +269,18 @@
     {
       "card": "All cards",
       "feature": "Deck options",
-      "setting": "FSRS on, desired retention 0.85; Catch and Echo in IELTS::1 Listening::1 Learning, the Exam in IELTS::1 Listening::2 Exam",
-      "why": "The IELTS bundle's Study Path opens an Exam once most of its section's Catch cards are secure."
+      "setting": "FSRS on, desired retention 0.85; Fill in and Dictation in IELTS::1 Listening::1 Learning (1 Fill in, 2 Dictation), the Exam in IELTS::1 Listening::2 Exam",
+      "why": "The IELTS bundle's Study Path opens an Exam once most of its section's Fill in cards are secure."
     }
-  ]
+  ],
+  "features": {
+    "lesson_walk": {
+      "default_on": true,
+      "note_type": {
+        "enabled": true
+      }
+    }
+  }
 }
 ```
 
@@ -274,7 +316,14 @@
     "Exam audio",
     "VI",
     "Source",
-    "Verified"
+    "Verified",
+    "Title",
+    "Task",
+    "Speakers",
+    "Topic",
+    "Ideas",
+    "Cues 2",
+    "Cues 3"
   ],
   "sort_field": "ID"
 }
@@ -282,630 +331,32 @@
 
 ## Card templates
 
-### Catch
+### Fill in
 
 ```html front
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    GAP_AFTER_MS: 2000,     // the gap line shows this long after the context
-    PLAY_AFTER_MS: 2000,    // the clip starts this long after the gap line: time to guess what kind of answer comes
-    AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
-    AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
-    AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
+    LOOK: "dark",               // "auto": light when Anki is light
+    READ_SECONDS: 3,            // time to read the title and the task before the first audio
+    AUTO_QUESTION_SECONDS: 15,  // Auto without Omnia: the answer shows after this long,
+    AUTO_ANSWER_SECONDS: 5,     // and the next part comes this long after it
+    AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
+    AV_IDLE_MS: 5000,           // after this much quiet, that silence plays before the next clip
+    AV_REPLAY_GAP_MS: 300       // two replays closer together than this play once
   };
   /* ===== end of settings ===== */
 </script>
-{{#Gap}}
-<div class="ie ie-listening" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span>{{#Part}}<span class="ie-chip ie-kind">Part {{Part}}</span>{{/Part}}<span class="ie-chip ie-hide" id="ie-accent"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  {{#Context}}<div class="ie-context">{{Context}}</div>{{/Context}}
-  <div class="ie-row"><button type="button" class="ie-play" id="ie-play" data-aud="clip">▶ Play</button><span class="ie-status">R plays it again</span></div>
-  <div class="ie-gapline ie-later" id="ie-gap">{{Gap}}</div>
-  {{#Instruction}}<div class="ie-instruction">{{Instruction}}</div>{{/Instruction}}
-  <div class="ie-typebox">{{type:Answer}}</div>
-  <div class="ie-problem ie-hide" id="ie-problem"></div>
-  <div class="ie-foot"><span>Write the missing words as you hear them, spelt as the test wants.</span><span class="ie-id">{{ID}}</span></div>
+{{#Ideas}}
+<div class="lc lc-listening" id="lc" lang="en" data-omnia-walk="fill" data-topic="{{Topic}}">
+  <header class="lc-hero">
+    <div class="lc-scene"></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}</span><h1>{{Title}}</h1><p>{{Context}}</p><p class="lc-task" id="lc-task">{{Task}}</p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <footer class="lc-foot"><span class="ie-hide" id="ie-ai">AI voice</span><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-accent">{{Accent}}</div></div>
-<audio id="dynPlayer" preload="auto"></audio>
-<div id="avAud" hidden><span data-aud="clip">{{Audio}}</span><span data-aud="slot2">{{Audio 2}}</span><span data-aud="slot3">{{Audio 3}}</span></div>
-<script>
-/* ielts-kit:begin */
-/* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
-   into every side of every IELTS card template, before any other IELTS script (a side shown
-   alone, in a preview or another app, still has it). It works without Omnia: every pycmd call
-   is behind typeof pycmd, and window.omniaCard (Omnia's card facts) is optional.
-   Fields are read from the side's hidden data block, one element per field with the id
-   ie-d-<name> (lower case): raw() is its text, html() its HTML (for a field whose lines or
-   inline tags matter). Never write a field reference inside a script: Anki fills it in, even
-   inside a comment. */
-window.IELTSKit = (function () {
-  var K = {onKey: null};
-  var STORE = "ielts.last";
-
-  K.live = function () {
-    return typeof pycmd === "function";
-  };
-  K.el = function (parent, tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    if (parent) parent.appendChild(node);
-    return node;
-  };
-  K.button = function (parent, cls, text, onClick) {
-    var b = K.el(parent, "button", cls, text);
-    b.type = "button";
-    if (onClick) b.addEventListener("click", onClick);
-    return b;
-  };
-  /* A field's text, the editor's non-breaking spaces as plain ones. */
-  K.raw = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.textContent).replace(/\u00a0/g, " ").trim() : "";
-  };
-  /* A field's HTML as the browser holds it. A ">" in its text comes back as "&gt;"; it is put
-     back, so a flow-chart's " > " reads as stored. */
-  K.html = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.innerHTML || "").replace(/&gt;/g, ">") : "";
-  };
-  /* A || list field's parts, trimmed; blanks kept when keepBlank (an Exam's per-question list). */
-  K.parts = function (text, keepBlank) {
-    var parts = String(text || "").split("||").map(function (s) { return s.trim(); });
-    return keepBlank ? parts : parts.filter(Boolean);
-  };
-  /* What Omnia tells the template about the card on screen, or null (no Omnia, a preview). */
-  K.card = function () {
-    var m = window.omniaCard;
-    return m && m.card_id ? m : null;
-  };
-  /* Whose attempt it is: the card on screen, else the note (its ID field). */
-  K.key = function () {
-    var m = K.card();
-    return m ? "card:" + m.card_id : "note:" + K.raw("id");
-  };
-  /* The attempt goes from front to back in a window global (the reviewer keeps its page), with
-     sessionStorage for apps that load the back as a new page. */
-  K.save = function (state) {
-    window.__ieLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  };
-  K.load = function () {
-    var key = K.key(), state = window.__ieLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  };
-  /* What lasts between reviews on this device (an Exam's last time), keyed by the card. */
-  K.remember = function (name, value) {
-    var key = "ielts." + name + "." + K.key();
-    try {
-      var before = window.localStorage.getItem(key);
-      if (value !== undefined) window.localStorage.setItem(key, String(value));
-      return before;
-    } catch (e) { return null; }
-  };
-  /* The score to Omnia's answer events (Answer Grading grades the card from it), sent as the
-     compact quiz message whose name the caller passes. Omnia tells a card that runs its own
-     quiz by that name in the card's template, so the name stands only in a template that
-     reports, never in this kit (Memory Stages would leave a card that only shares the kit to
-     a quiz it does not have). The message names the card, so a late report never grades
-     another. done(ease) is told the grade Omnia gave (0: none). */
-  K.report = function (message, correct, total, elapsedMs, done) {
-    if (!K.live()) return false;
-    var m = K.card();
-    message += ":" + correct + ":" + total + ":" + Math.max(0, Math.round(elapsedMs)) +
-      (m ? ":" + m.card_id : "");
-    try {
-      pycmd(message, function (reply) {
-        if (done) done(reply && reply.ok ? reply.ease || 0 : 0);
-      });
-    } catch (e) { return false; }
-    return true;
-  };
-  /* Turn the card over after ms, unless it has left the screen (root). */
-  K.flip = function (root, ms) {
-    if (!K.live()) return;
-    setTimeout(function () {
-      if (root.isConnected) pycmd("ans");
-    }, ms || 0);
-  };
-  K.EASE = ["", "Again", "Hard", "Good", "Easy"];
-  /* m:ss of a duration in ms (negative: "+m:ss" over). */
-  K.fmt = function (ms) {
-    var over = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
-    var text = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-    return over ? "+" + text : text;
-  };
-  /* A countdown in el from seconds. Soft: past zero it counts on in amber ("+0:07"). Hard: amber
-     from amberMs left, then up() at zero. Stops when el leaves the screen. */
-  K.clock = function (el, seconds, opts) {
-    var o = opts || {}, started = Date.now(), total = seconds * 1000, stopped = false;
-    function tick() {
-      if (stopped || !el.isConnected) return;
-      var left = total - (Date.now() - started);
-      if (!o.soft && left <= 0) {
-        el.textContent = (o.prefix || "") + "0:00";
-        el.classList.add("ie-time-up");
-        stopped = true;
-        if (o.up) o.up();
-        return;
-      }
-      el.textContent = (o.prefix || "") + K.fmt(left);
-      el.classList.toggle("ie-amber", left <= (o.soft ? 0 : o.amberMs || 0));
-      setTimeout(tick, 1000);
-    }
-    tick();
-    return {
-      stop: function () { stopped = true; },
-      elapsed: function () { return Date.now() - started; }
-    };
-  };
-  /* Keys for the card in root: fn(key, event) returns true when it used the key. One listener
-     for the page's whole life (the reviewer keeps its page from card to card); it answers only
-     while root is on screen, and leaves a key typed into a box alone unless boxes is set. */
-  K.keys = function (root, fn, boxes) {
-    K.onKey = fn ? {root: root, fn: fn, boxes: !!boxes} : null;
-  };
-  if (!window.__ieKeysBound) {
-    window.__ieKeysBound = true;
-    document.addEventListener("keydown", function (ev) {
-      var hook = window.IELTSKit && window.IELTSKit.onKey;
-      var tag = ev.target && ev.target.tagName;
-      if (!hook || !hook.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!hook.boxes && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
-      if (hook.fn(ev.key, ev)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    }, true);
-  }
-  /* Answered aloud: Omnia's Voice Answer reads what was said against what the card declares
-     (kind "choice": options as shown) and posts an "omnia-voice" event, applied as a tap or a
-     key would be. One listener per page, pointed at the card on screen. */
-  K.voice = function (root, kind, options, apply) {
-    if (!K.live()) return;
-    var m = K.card(), card = m ? m.card_id : null, data = {kind: kind, options: options};
-    if (card) data.card_id = card;
-    try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
-    } catch (e) { return; }
-    window.ieVoice = function (d) {
-      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
-      if (root.isConnected && d.understood) apply(d);
-    };
-    if (!window.ieVoiceListening) {
-      window.ieVoiceListening = true;
-      document.addEventListener("omnia-voice", function (ev) {
-        if (window.ieVoice) window.ieVoice(ev.detail || {});
-      });
-    }
-  };
-  /* The band chip from a band::7.5 tag (none: no chip). */
-  K.band = function (chip) {
-    if (!chip) return;
-    var m = /(?:^|\s)band::(\d(?:\.5)?)(?=\s|$)/i.exec(K.raw("tags"));
-    if (m) {
-      chip.textContent = "band " + m[1];
-      chip.classList.remove("ie-hide");
-    }
-  };
-  /* Wrap the first stretch of root's text that reads needle (case, spacing and line breaks
-     aside) in <mark class=cls>, across inline tags; the first mark, or null when not found. */
-  K.mark = function (root, needle, cls) {
-    var want = String(needle || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
-    if (!want || !root) return null;
-    var flat = "", at = [];
-    (function walk(node) {
-      var kids = node.childNodes || [];
-      for (var i = 0; i < kids.length; i++) {
-        var kid = kids[i];
-        if (kid.nodeType === 3) {
-          var s = kid.nodeValue || "";
-          for (var j = 0; j < s.length; j++) {
-            var c = /[\s\u00a0]/.test(s.charAt(j)) ? " " : s.charAt(j).toLowerCase();
-            if (c.length !== 1) c = s.charAt(j);
-            if (c === " " && (!flat || flat.charAt(flat.length - 1) === " ")) continue;
-            flat += c;
-            at.push([kid, j]);
-          }
-        } else if (kid.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(kid.tagName)) {
-          walk(kid);
-        }
-      }
-    })(root);
-    var start = flat.indexOf(want);
-    if (start < 0) return null;
-    var runs = [];
-    for (var k = start; k < start + want.length; k++) {
-      var last = runs[runs.length - 1];
-      if (last && last.node === at[k][0]) last.to = at[k][1] + 1;
-      else runs.push({node: at[k][0], from: at[k][1], to: at[k][1] + 1});
-    }
-    var first = null;
-    runs.forEach(function (run) {
-      var text = run.node.nodeValue, parent = run.node.parentNode;
-      var mark = document.createElement("mark");
-      mark.className = cls;
-      mark.appendChild(document.createTextNode(text.slice(run.from, run.to)));
-      var before = text.slice(0, run.from), after = text.slice(run.to);
-      if (before) parent.insertBefore(document.createTextNode(before), run.node);
-      parent.insertBefore(mark, run.node);
-      if (after) parent.insertBefore(document.createTextNode(after), run.node);
-      parent.removeChild(run.node);
-      first = first || mark;
-    });
-    return first;
-  };
-  /* Undo mark(): every <mark class=cls> in root gives its text back. */
-  K.unmark = function (root, cls) {
-    var marks = root.querySelectorAll("mark." + cls);
-    for (var i = 0; i < marks.length; i++) {
-      var mark = marks[i], parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
-    }
-  };
-  /* Bring el into view, gently where the browser can. */
-  K.show = function (el) {
-    if (el && el.scrollIntoView) {
-      try {
-        el.scrollIntoView({block: "center", behavior: "smooth"});
-      } catch (e) { el.scrollIntoView(); }
-    }
-  };
-  return K;
-})();
-window.IELTSKit.band(document.getElementById("ie-band"));
-/* ielts-kit:end */
-</script>
-<script>
-/* ielts-audio:begin */
-/* IELTS audio: a field's clips played in order, in every Anki app, with Omnia or without (the
-   #avAud + #dynPlayer pattern of AnkiVocabulary and Interview Speaking, ADR-102). Copy this
-   block byte for byte into every IELTS card side that plays audio. The side holds its audio
-   fields raw in a hidden <div id="avAud" hidden>, one <span data-aud="role"> per field, and
-   one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
-   clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
-   clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
-   shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
-   Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
-   (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
-   data-aud is marked and the first tap plays what was asked. The template's CFG may set
-   AV_LEAD_IN_MS, AV_IDLE_MS and AV_REPLAY_GAP_MS. */
-window.IELTSAudio = (function () {
-  var A = {};
-  function setting(name, fallback) {
-    var value = typeof CFG === "object" && CFG ? CFG[name] : undefined;
-    return typeof value === "number" ? value : fallback;
-  }
-  /* Seconds from a media fragment's time: 101.2, 1:41.2 or 0:01:41.2 (npt: allowed). */
-  function seconds(text) {
-    var total = 0, parts = String(text).replace(/^npt:/, "").split(":");
-    for (var i = 0; i < parts.length; i++) {
-      var n = parseFloat(parts[i]);
-      if (isNaN(n)) return null;
-      total = total * 60 + n;
-    }
-    return total;
-  }
-  A.clips = function (role) {
-    var box = document.getElementById("avAud"), found = [];
-    if (!box) return found;
-    var spans = box.getElementsByTagName("span");
-    for (var i = 0; i < spans.length; i++) {
-      if (spans[i].getAttribute("data-aud") !== role) continue;
-      var tags = spans[i].querySelectorAll("audio, source");
-      for (var j = 0; j < tags.length; j++) {
-        var src = String(tags[j].getAttribute("src") || "").trim();
-        if (!src) continue;
-        var at = src.indexOf("#t="), file = at < 0 ? src : src.slice(0, at);
-        var times = at < 0 ? [] : src.slice(at + 3).split(",");
-        var start = times.length ? seconds(times[0]) : null;
-        var end = times.length > 1 ? seconds(times[1]) : null;
-        found.push({file: file, start: start, end: end, url: src});
-      }
-    }
-    return found;
-  };
-  function silence() {
-    if (window.avSilenceUri) return window.avSilenceUri;
-    var rate = 8000, n = Math.round(rate * setting("AV_LEAD_IN_MS", 300) / 1000), bytes = [];
-    function u32(v) { bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
-    function u16(v) { bytes.push(v & 255, (v >> 8) & 255); }
-    function text(s) { for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
-    text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate);
-    u16(1); u16(8); text("data"); u32(n);
-    for (var i = 0; i < n; i++) bytes.push(128);
-    var bin = "";
-    for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
-    window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
-    return window.avSilenceUri;
-  }
-  function lastPlayed(set) {
-    try {
-      if (set) window.sessionStorage.setItem("avLast", String(Date.now()));
-      return Number(window.sessionStorage.getItem("avLast") || 0);
-    } catch (e) {
-      if (set) window.avLastAt = Date.now();
-      return window.avLastAt || 0;
-    }
-  }
-  function blocked() {
-    var first = document.querySelector("button[data-aud]");
-    if (first) first.classList.add("avTap");
-    if (window.ieWaitTap) return;
-    window.ieWaitTap = true;
-    document.addEventListener("pointerdown", function tap() {
-      document.removeEventListener("pointerdown", tap, true);
-      window.ieWaitTap = false;
-      var marked = document.querySelector(".avTap");
-      if (marked) marked.classList.remove("avTap");
-      if (window.iePendingPlay) window.iePendingPlay();
-    }, true);
-  }
-  function start(p, url) {
-    try { p.pause(); } catch (e) { /* not playing */ }
-    p.src = url;
-    try { p.load(); } catch (e) { /* loads on play */ }
-    var promise = null;
-    try { promise = p.play(); } catch (e) { return; }
-    /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
-    if (!promise || !promise.then) { lastPlayed(true); return; }
-    promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
-    });
-  }
-  A.play = function (clips, o) {
-    var opts = o || {}, p = document.getElementById("dynPlayer"), i = 0, stopped = false;
-    function clear() {
-      if (!p) return;
-      p.onended = null;
-      p.ontimeupdate = null;
-      p.onpause = null;
-    }
-    function stop() {
-      stopped = true;
-      clear();
-      if (p) { try { p.pause(); } catch (e) { /* not playing */ } }
-    }
-    function next() {
-      if (stopped) return;
-      if (i >= clips.length) {
-        stopped = true;
-        clear();
-        if (opts.done) opts.done();
-        return;
-      }
-      var clip = clips[i], index = i++;
-      function past() {
-        if (clip.end !== null && p.currentTime >= clip.end - 0.05) {
-          clear();
-          try { p.pause(); } catch (e) { /* not playing */ }
-          next();
-        }
-      }
-      clear();
-      p.onended = next;
-      if (clip.end !== null) {
-        p.ontimeupdate = past;
-        p.onpause = past;
-      }
-      if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
-    }
-    function begin() {
-      if (!p || !clips.length) {
-        if (opts.done) opts.done();
-        return;
-      }
-      if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
-      clear();
-      p.onended = next;
-      start(p, silence());
-    }
-    /* What a first tap plays when the app blocked the sound: this, from its first clip. */
-    window.iePendingPlay = function () {
-      if (!stopped && p && p.isConnected) {
-        i = 0;
-        begin();
-      }
-    };
-    begin();
-    return {stop: stop};
-  };
-  A.replayWith = function (run) {
-    var last = -1e12;
-    window.omniaReplay = function () {
-      var now = Date.now();
-      if (now - last < setting("AV_REPLAY_GAP_MS", 300)) return;
-      last = now;
-      run();
-    };
-    if (window.ieReplayKeys) return;
-    window.ieReplayKeys = true;
-    document.addEventListener("keydown", function (ev) {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.key !== "r" && ev.key !== "R")) return;
-      var tag = String((ev.target && ev.target.tagName) || "").toUpperCase();
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (typeof window.omniaReplay === "function") window.omniaReplay();
-    });
-  };
-  A.once = function () {
-    window.omniaReplay = function () { /* heard once, as in the test */ };
-  };
-  A.aiVoice = function (chip, clips) {
-    if (!chip) return;
-    var made = clips.some(function (c) {
-      return !/^ielts-private-/.test(c.file.split("/").pop());
-    });
-    chip.classList.toggle("ie-hide", !made);
-  };
-  return A;
-})();
-/* ielts-audio:end */
-</script>
-<script>
-/* ielts-listening:begin */
-/* IELTS Listening: what the Listening cards read the same way on every side. Copy this block
-   byte for byte into every side of the IELTS Listening templates, after the kit (ielts-kit).
-   A Script holds its lines split by ||, each opening with its speaker and sex, A(f): or B(m):,
-   and an Exam's [Qn] right before the words that carry answer n; a line that does not open so
-   is shown as it is. Audio, Audio 2 and Audio 3 hold the same lines in three accents: the
-   note's Accent, then the next ones of UK, AU, US, CA, NZ, as Smart Notes' dialogue-audio tool
-   voices them. */
-window.IELTSListening = (function () {
-  var K = window.IELTSKit, L = {};
-  var ACCENTS = ["UK", "AU", "US", "CA", "NZ"];
-  var SPOKEN = /^\s*([A-Z])\(([fm])\):\s*([\s\S]*)$/;
-  var MARK = /\[Q(\d+)\]/g;
-  var ENTITIES = {"&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"",
-    "&#39;": "'"};
-  function plain(html) {
-    return String(html).replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, function (e) { return ENTITIES[e]; })
-      .replace(/\s+/g, " ").trim();
-  }
-  /* The accents of Audio, Audio 2 and Audio 3 from the note's Accent; [] for any other. */
-  L.accents = function (accent) {
-    var at = ACCENTS.indexOf(String(accent || "").trim().toUpperCase());
-    if (at < 0) return [];
-    return [0, 1, 2].map(function (n) { return ACCENTS[(at + n) % ACCENTS.length]; });
-  };
-  /* Which of Audio, Audio 2, Audio 3 (1, 2 or 3) the clips heard are: Memory Stages may put
-     Audio 2 or Audio 3 in Audio's place on a front, which holds the other two to tell. */
-  L.slot = function (heard, second, third) {
-    function same(a, b) {
-      return a.length > 0 && a.length === b.length && a.every(function (clip, i) {
-        return clip.url === b[i].url;
-      });
-    }
-    return same(heard, second) ? 2 : same(heard, third) ? 3 : 1;
-  };
-  /* A Script's lines, in order: {who, html, text, questions}. html shows each [Qn] as a small
-     number, text is the words alone, questions the answers the line carries. */
-  L.lines = function (script) {
-    return K.parts(script).map(function (part) {
-      var spoken = SPOKEN.exec(part), words = spoken ? spoken[3] : part, questions = [], m;
-      MARK.lastIndex = 0;
-      while ((m = MARK.exec(words))) questions.push(parseInt(m[1], 10));
-      return {
-        who: spoken ? spoken[1] : "",
-        html: words.replace(MARK, function (mark, n) {
-          return '<span class="ie-qtag">' + n + "</span>";
-        }).trim(),
-        text: plain(words.replace(MARK, "")),
-        questions: questions
-      };
-    });
-  };
-  /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
-  L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
-      K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
-      return row;
-    });
-  };
-  /* Mark (cls) the first of needles any row's words hold; the mark, or null when none does. */
-  L.mark = function (rows, needles, cls) {
-    for (var i = 0; i < needles.length; i++) {
-      for (var j = 0; j < rows.length; j++) {
-        var hit = K.mark(rows[j].querySelector(".ie-said"), needles[i], cls);
-        if (hit) return hit;
-      }
-    }
-    return null;
-  };
-  return L;
-})();
-/* ielts-listening:end */
-</script>
-<script>
-/* Catch front: the context, then the gap line (after CFG.GAP_AFTER_MS), then the clip (after
-   CFG.PLAY_AFTER_MS more); write the missing words in the box. R or ▶ plays it again. With
-   Omnia, Memory Stages asks it as a pick among the traps, then with the first and last letters,
-   then typed, and may put Audio 2 or Audio 3 (the same lines in other accents) in Audio's
-   place; Answer Grading grades the answer. The accent heard is kept for the back. */
-(function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, L = window.IELTSListening;
-  var root = document.getElementById("ie-card"), gap = document.getElementById("ie-gap");
-  var play = document.getElementById("ie-play"), problem = document.getElementById("ie-problem");
-  var accent = document.getElementById("ie-accent");
-  if (!K || !A || !L || !root || !gap || !play || !problem || !accent) return;
-  var clips = A.clips("clip"), slot = L.slot(clips, A.clips("slot2"), A.clips("slot3"));
-  var heard = L.accents(K.raw("accent"))[slot - 1];
-  if (heard) {
-    accent.textContent = heard;
-    accent.classList.remove("ie-hide");
-  }
-  A.aiVoice(document.getElementById("ie-ai"), clips);
-  K.save({key: K.key(), slot: slot});
-  function run() {
-    if (clips.length) A.play(clips, {});
-  }
-  A.replayWith(run);
-  play.addEventListener("click", run);
-  if (!clips.length) {
-    play.classList.add("ie-hide");
-    problem.textContent = "No audio yet: make Audio with Smart Notes, or read the script on the back.";
-    problem.classList.remove("ie-hide");
-  }
-  setTimeout(function () {
-    if (!root.isConnected) return;
-    gap.classList.remove("ie-later");
-    setTimeout(function () {
-      if (root.isConnected) run();
-    }, CFG.PLAY_AFTER_MS);
-  }, CFG.GAP_AFTER_MS);
-})();
-</script>
-{{/Gap}}
-```
-
-```html back
-<script>
-  /* ===== Settings: edit these to tune this card ===== */
-  var CFG = {
-    AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
-    AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
-    AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
-  };
-  /* ===== end of settings ===== */
-</script>
-<div class="ie ie-listening ie-back" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span>{{#Part}}<span class="ie-chip ie-kind">Part {{Part}}</span>{{/Part}}
-    <span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-verdict" id="ie-verdict"></div>
-  <div class="ie-compare ie-hide" id="ie-compare">{{type:Answer}}</div>
-  <div class="ie-gapline ie-small" id="ie-gap">{{Gap}}</div>
-  <div class="ie-script" id="ie-script"></div>
-  {{#Trap}}<div class="ie-why ie-trapline">⚠ Trap: {{Trap}}</div>{{/Trap}}
-  <div class="ie-row" id="ie-accents"></div>
-  {{#Accept}}<div class="ie-accept">Also accepted in the test: <span id="ie-accept"></span></div>{{/Accept}}
-  {{#VI}}<details class="ie-fold"><summary>VI</summary><div class="ie-fold-body">{{VI}}</div></details>{{/VI}}
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>The answer is marked green where it is said, the traps amber.</span><span class="ie-id">{{ID}}</span></div>
-</div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-accent">{{Accent}}</div><div id="ie-d-answer">{{Answer}}</div><div id="ie-d-accept">{{Accept}}</div><div id="ie-d-options">{{Options}}</div><div id="ie-d-script">{{Script}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
 <div id="avAud" hidden><span data-aud="a1">{{Audio}}</span><span data-aud="a2">{{Audio 2}}</span><span data-aud="a3">{{Audio 3}}</span></div>
 <script>
@@ -1356,194 +807,1188 @@ window.IELTSAudio = (function () {
 /* ielts-audio:end */
 </script>
 <script>
-/* ielts-listening:begin */
-/* IELTS Listening: what the Listening cards read the same way on every side. Copy this block
-   byte for byte into every side of the IELTS Listening templates, after the kit (ielts-kit).
-   A Script holds its lines split by ||, each opening with its speaker and sex, A(f): or B(m):,
-   and an Exam's [Qn] right before the words that carry answer n; a line that does not open so
-   is shown as it is. Audio, Audio 2 and Audio 3 hold the same lines in three accents: the
-   note's Accent, then the next ones of UK, AU, US, CA, NZ, as Smart Notes' dialogue-audio tool
-   voices them. */
-window.IELTSListening = (function () {
-  var K = window.IELTSKit, L = {};
-  var ACCENTS = ["UK", "AU", "US", "CA", "NZ"];
-  var SPOKEN = /^\s*([A-Z])\(([fm])\):\s*([\s\S]*)$/;
-  var MARK = /\[Q(\d+)\]/g;
-  var ENTITIES = {"&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"",
-    "&#39;": "'"};
-  function plain(html) {
-    return String(html).replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, function (e) { return ENTITIES[e]; })
-      .replace(/\s+/g, " ").trim();
-  }
-  /* The accents of Audio, Audio 2 and Audio 3 from the note's Accent; [] for any other. */
-  L.accents = function (accent) {
-    var at = ACCENTS.indexOf(String(accent || "").trim().toUpperCase());
-    if (at < 0) return [];
-    return [0, 1, 2].map(function (n) { return ACCENTS[(at + n) % ACCENTS.length]; });
+/* lesson-core:begin */
+/* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
+   docs/samples/shared/lesson/lesson.js and copied into the templates by
+   scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
+   pycmd; with no Omnia the card works the same, and its last line says which button to press.
+   parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
+   start(o) runs the card and returns the lesson its drawing uses. o:
+     root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
+     first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
+     ideas (at most 20): [{label (short: a tab, a grade's reason), name, answer, accepts, options, loose, context}];
+     tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
+     draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
+     player: {play(i, done), stop(), pause(), resume()}, or null.
+   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
+   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | mark |
+   again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
+   Anki fills it in, even inside a comment. */
+window.LessonCard = (function () {
+  var C = {}, STORE = "omnia.lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+
+  C.live = function () { return typeof pycmd === "function"; };
+  C.el = function (parent, tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
   };
-  /* Which of Audio, Audio 2, Audio 3 (1, 2 or 3) the clips heard are: Memory Stages may put
-     Audio 2 or Audio 3 in Audio's place on a front, which holds the other two to tell. */
-  L.slot = function (heard, second, third) {
-    function same(a, b) {
-      return a.length > 0 && a.length === b.length && a.every(function (clip, i) {
-        return clip.url === b[i].url;
+  /* A button of the card ("tappable": AnkiDroid leaves a tap on it to the card). */
+  C.button = function (parent, cls, text, run) {
+    var b = C.el(parent, "button", cls + " tappable", text);
+    b.type = "button";
+    b.addEventListener("click", function (ev) {
+      if (ev.stopPropagation) ev.stopPropagation();
+      run(ev);
+    });
+    return b;
+  };
+  C.clear = function (node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  };
+  C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
+  C.fold = function (text, loose) {
+    var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .toLowerCase();
+    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+  };
+  /* A || list's parts. */
+  C.parts = function (text) {
+    return String(text || "").split("||").map(function (s) { return s.trim(); }).filter(Boolean);
+  };
+  /* A field's lines as text: one per <br>, <div>, <p> or <li>. */
+  C.rows = function (node) {
+    if (!node) return [];
+    var box = document.createElement("div");
+    box.innerHTML = String(node.innerHTML || "")
+      .replace(/<\/(div|p|li)>|<br[^>]*>|<(div|p|li)[^>]*>/gi, "\n");
+    return String(box.textContent).replace(/\u00a0/g, " ").split("\n")
+      .map(C.clean).filter(Boolean);
+  };
+  /* The idea blocks of a field: {before: [line], values, ideas: [{label, rest, lines, values}]}.
+     "## label | rest" opens an idea; "key: value" (key in keys, lower case) goes to values[key],
+     a list; every other line is {sign, text}, sign "~" (between ideas), "*" (the sentence that
+     counts) or "". What stands above the first idea is the lesson's own. */
+  C.parse = function (node, keys) {
+    var found = {before: [], values: {}, ideas: []}, now = null;
+    C.rows(node).forEach(function (row) {
+      var head = /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row), pair = /^([a-z]+):\s*(.*)$/.exec(row);
+      if (head) {
+        now = {label: head[1].trim(), rest: (head[2] || "").trim(), lines: [], values: {}};
+        found.ideas.push(now);
+      } else if (pair && keys.indexOf(pair[1]) >= 0) {
+        var values = (now || found).values;
+        (values[pair[1]] = values[pair[1]] || []).push(pair[2]);
+      } else {
+        var sign = /^[~*]/.test(row) ? row.charAt(0) : "";
+        (now ? now.lines : found.before).push({sign: sign, text: row.slice(sign.length).trim()});
+      }
+    });
+    return found;
+  };
+  /* text cut into [{text, key}]: key where it says an answer. [[...]] marks such words; so does
+     every needle found as whole words, a longer form of it (Saturdays), and a needle's word
+     spelt out (M, A, R, L, O, W, E). */
+  C.pieces = function (text, needles) {
+    var plain = "", spans = [], words = {};
+    String(text).split(/\[\[(.*?)\]\]/).forEach(function (part, i) {
+      if (i % 2) spans.push([plain.length, plain.length + part.length]);
+      plain += part;
+    });
+    var low = plain.replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase();
+    needles.map(function (n) { return C.fold(n); }).filter(Boolean).forEach(function (needle) {
+      needle.split(" ").concat(needle.replace(/ /g, "")).forEach(function (w) { words[w] = 1; });
+      for (var at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, at + 1)) {
+        var end = at + needle.length;
+        if (at && LETTER.test(low.charAt(at - 1)) && LETTER.test(needle.charAt(0))) continue;
+        if (needle.length > 3) while (LETTER.test(low.charAt(end))) end++;
+        else if (LETTER.test(low.charAt(end))) continue;
+        spans.push([at, end]);
+      }
+    });
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
       });
-    }
-    return same(heard, second) ? 2 : same(heard, third) ? 3 : 1;
-  };
-  /* A Script's lines, in order: {who, html, text, questions}. html shows each [Qn] as a small
-     number, text is the words alone, questions the answers the line carries. */
-  L.lines = function (script) {
-    return K.parts(script).map(function (part) {
-      var spoken = SPOKEN.exec(part), words = spoken ? spoken[3] : part, questions = [], m;
-      MARK.lastIndex = 0;
-      while ((m = MARK.exec(words))) questions.push(parseInt(m[1], 10));
-      return {
-        who: spoken ? spoken[1] : "",
-        html: words.replace(MARK, function (mark, n) {
-          return '<span class="ie-qtag">' + n + "</span>";
-        }).trim(),
-        text: plain(words.replace(MARK, "")),
-        questions: questions
-      };
+      return all;
     });
-  };
-  /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
-  L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
-      K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
-      return row;
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], from = 0;
+    spans.forEach(function (span) {
+      if (span[1] <= from) return;
+      var start = Math.max(span[0], from);
+      if (start > from) out.push({text: plain.slice(from, start), key: false});
+      out.push({text: plain.slice(start, span[1]), key: true});
+      from = span[1];
     });
+    if (from < plain.length) out.push({text: plain.slice(from), key: false});
+    return out;
   };
-  /* Mark (cls) the first of needles any row's words hold; the mark, or null when none does. */
-  L.mark = function (rows, needles, cls) {
-    for (var i = 0; i < needles.length; i++) {
-      for (var j = 0; j < rows.length; j++) {
-        var hit = K.mark(rows[j].querySelector(".ie-said"), needles[i], cls);
-        if (hit) return hit;
+  C.plain = function (text) { return String(text).replace(/\[\[|\]\]/g, ""); };
+  /* Words not shown yet, blurred: other letters stand in the page, so nothing gives them away. */
+  C.blur = function (parent, text) {
+    var node = C.el(parent, "span", "lc-blur", C.plain(text).replace(/[0-9A-Za-z\u00c0-\u1ef9]/g, "x"));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", "hidden until you answer");
+    return node;
+  };
+  /* Pieces drawn in parent: the answers marked, or blurred while not seen. */
+  C.words = function (parent, pieces, seen) {
+    pieces.forEach(function (p) {
+      if (!p.key) parent.appendChild(document.createTextNode(p.text));
+      else if (seen) C.el(parent, "mark", "", p.text);
+      else C.blur(parent, p.text);
+    });
+    return parent;
+  };
+  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
+     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  C.compare = function (key, said) {
+    var words = C.clean(key).split(" ").filter(Boolean);
+    function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
+    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    for (i = a.length; i >= 0; i--) {
+      t[i] = [];
+      for (j = b.length; j >= 0; j--) {
+        t[i][j] = i === a.length || j === b.length ? 0 :
+          a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
       }
     }
-    return null;
+    var out = words.map(function (w) { return {text: w, got: false}; });
+    for (i = 0, j = 0; i < a.length && j < b.length;) {
+      if (a[i] === b[j]) {
+        out[i].got = true;
+        i++;
+        j++;
+      } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+      else j++;
+    }
+    return {words: out, got: t[0][0], of: Math.max(a.length, b.length)};
+  };
+  /* A list in an order of its own for seed, the same each time it is asked for. */
+  C.shuffled = function (list, seed) {
+    var out = list.slice(), s = seed % 2147483646 + 1;
+    for (var i = out.length - 1; i > 0; i--) {
+      s = s * 16807 % 2147483647;
+      var j = s % (i + 1), kept = out[i];
+      out[i] = out[j];
+      out[j] = kept;
+    }
+    return out;
+  };
+
+  function store(state) {
+    window.__lessonLast = state;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
+  }
+  function stored(key) {
+    var state = window.__lessonLast;
+    if (!state || state.key !== key) {
+      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
+    }
+    return state && state.key === key ? state : null;
+  }
+  /* The page's own Auto, kept on this device; off until it is switched on. */
+  function kept(on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + ".auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + ".auto") === "1";
+    } catch (e) { return !!on; }
+  }
+  /* One key listener for the page's life; it answers for the lesson on screen. */
+  function listen(lesson, root) {
+    window.__lessonKeys = {root: root, run: lesson.key};
+    if (window.__lessonKeysBound) return;
+    window.__lessonKeysBound = true;
+    document.addEventListener("keydown", function (ev) {
+      var on = window.__lessonKeys;
+      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  }
+
+  C.start = function (o) {
+    var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
+    var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
+    var card = facts && facts.card_id ? facts.card_id : null;
+    var state = back ? stored(o.id) : null;
+    if (!state || !state.marks || state.marks.length !== ideas.length) {
+      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {},
+        marks: ideas.map(function () { return null; })};
+    }
+    var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
+    /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var playing = -1, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var voice = false, auto = false, left = null, counting = null, buttons = {};
+    var lesson = {back: back, seed: state.seed, count: ideas.length};
+
+    /* --- Omnia ----------------------------------------------------------------------- */
+    function post(op, data, reply) {
+      if (typeof pycmd !== "function" || !card) return;
+      data.card_id = card;
+      pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}),
+        reply || function () { /* nothing to do */ });
+    }
+    function tell(op, data, reply) {
+      if (omnia && !back) post(op, data || {}, reply);
+    }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
+    function begin() {
+      post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
+        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
+      })}, function (r) {
+        if (!r || !r.ok || !root.isConnected) return;
+        omnia = r;
+        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        if (r.line) state.line = String(r.line);
+        switches(r);
+        if (held) tell("focus", {held: true});
+        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
+        if (back || at !== index || marks.some(Boolean)) {
+          index = at;
+          paint();
+        }
+        if (phase) heard();
+      });
+    }
+
+    /* --- where the lesson stands -------------------------------------------------------- */
+    function done(i) { return back || !!marks[i]; }
+    function unanswered() { return marks.findIndex(function (m) { return !m; }); }
+    function firstMissed() {
+      return Math.max(0, marks.findIndex(function (m) { return m && !m.right; }));
+    }
+    /* Off the idea on screen: its audio, its clock, Omnia's microphone and timer. */
+    function leave() {
+      turn += 1;
+      clearTimeout(waiting);
+      seconds(null);
+      if (player) player.stop();
+      playing = -1;
+      hearing = false;
+      if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
+      if (phase) tell("away");
+      phase = "";
+    }
+    /* The idea on screen is heard: ask for its answer, or say that the answer is there. */
+    function heard() {
+      if (full || !root.isConnected) return;
+      phase = done(index) ? "shown" : "ask";
+      since = Date.now();
+      typed = false;
+      tell(phase, {index: index});
+      count();
+    }
+    /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
+    function run(i) {
+      leave();
+      var mine = turn;
+      if (!player) {
+        heard();
+        return;
+      }
+      playing = i;
+      state.heard[i] = true;
+      sound();
+      player.play(i, function () {
+        if (mine !== turn || !root.isConnected) return;
+        playing = -1;
+        if (full) paint();
+        sound();
+        heard();
+      });
+    }
+    function open(i) {
+      moved = true;
+      leave();
+      index = i;
+      full = false;
+      again = false;
+      paint();
+      run(i);
+    }
+    function whole() {
+      moved = true;
+      leave();
+      full = true;
+      paint();
+    }
+    /* The next idea with no answer yet; after the last one the card turns over. */
+    function next() {
+      moved = true;
+      var i = unanswered();
+      if (!back && i >= 0) {
+        open(i);
+        return;
+      }
+      leave();
+      if (back || ended && C.live()) return;
+      ended = true;
+      if (!C.live()) {
+        full = !!draw.whole;
+        index = firstMissed();
+        paint();
+      } else if (!omnia) pycmd("ans");
+      else {
+        tell("finish", {}, function (r) {
+          state.line = r && r.line || "";
+          store(state);
+          if (root.isConnected) pycmd("ans");
+        });
+      }
+    }
+
+    /* --- answers ------------------------------------------------------------------------ */
+    function right(idea, text, option) {
+      if (idea.options && idea.options.length) {
+        return option !== null && C.fold(idea.options[option]) === C.fold(idea.answer);
+      }
+      if (o.judge) return o.judge(idea, text);
+      return [idea.answer].concat(idea.accepts || []).some(function (form) {
+        return C.fold(form, idea.loose) === C.fold(text, idea.loose);
+      });
+    }
+    function answer(text, option, expired) {
+      var i = index, idea = ideas[i];
+      if (full || done(i)) return;
+      var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
+      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "";
+      phase = "";
+      leave();
+      moved = true;
+      state.heard[i] = true;
+      marks[i] = {right: right(idea, given, option), text: given, option: option,
+        expired: expired};
+      store(state);
+      paint();
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, r.ok === false);
+        if (root.isConnected && !full && index === i) grade();
+      });
+      heard();
+    }
+    /* What Omnia says of idea i: its grade; for an answer it heard, right or wrong as well. */
+    function merge(i, m, verdict) {
+      if (!ideas[i]) return;
+      var was = marks[i] || {text: "", option: null, expired: false, right: false};
+      if (verdict) {
+        was.right = !!m.right;
+        was.said = m.option === null || m.option === undefined;
+        was.text = C.clean(m.heard);
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
+        if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
+      }
+      was.grade = m.grade || "";
+      was.percent = typeof m.percent === "number" ? m.percent : null;
+      marks[i] = was;
+      state.heard[i] = true;
+      store(state);
+    }
+    /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
+       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+    function press() {
+      if (Date.now() - pressed < 400) return;
+      pressed = Date.now();
+      if (full || done(index)) {
+        next();
+      } else if (field && !C.clean(field.value) && skip !== index) {
+        skip = index;
+        check.textContent = "Skip";
+        field.placeholder = "No answer yet";
+        focus();
+      } else if (field) answer(field.value, null, false);
+    }
+    lesson.key = function (key, target) {
+      var tag = target && target.tagName || "";
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+        if (key === "Escape") target.blur();
+        else if (key === "Enter" && target === field) press();
+        else return false;
+        return true;
+      }
+      if (key === "Escape") {
+        hide();
+        return true;
+      }
+      if (key === "Enter" || key === " ") {
+        if (back || tag === "BUTTON" && root.contains(target)) return false;
+        press();
+        return true;
+      }
+      if (/^[1-9]$/.test(key)) {
+        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        answer("", key - 1, false);
+        return true;
+      }
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+      var end = o.tabs ? ideas.length : ideas.length - 1;
+      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to > end) return false;
+      if (to === ideas.length) whole();
+      else open(to);
+      return true;
+    };
+
+    /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
+    function switches(r) {
+      voice = !!r.voice;
+      auto = !!r.auto;
+      [["voice", voice], ["auto", auto]].forEach(function (pair) {
+        buttons[pair[0]].setAttribute("aria-pressed", String(pair[1]));
+        buttons[pair[0]].classList.toggle("lc-hide", back || pair[0] === "voice" && !omnia);
+      });
+      seconds(auto ? left : null);
+      if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+    }
+    function turnOn(what) {
+      var on = !(what === "voice" ? voice : auto);
+      if (omnia) {
+        tell("switch", {what: what, on: on}, function (r) {
+          if (r && r.ok && root.isConnected) switches(r);
+        });
+        return;
+      }
+      switches({voice: false, auto: kept(on)});
+      count();
+    }
+    /* The seconds left, in the Auto switch; null: none are counted. */
+    function seconds(n) {
+      clearTimeout(counting);
+      left = n;
+      buttons.left.textContent = n === null ? "" : n + " s";
+    }
+    /* With no Omnia the page times each idea itself: the question, then its answer. */
+    function count() {
+      if (omnia || back || !auto || !phase || paused || full) return;
+      (function tick(n) {
+        seconds(n);
+        counting = setTimeout(function () {
+          if (!root.isConnected) return;
+          if (n > 1) tick(n - 1);
+          else if (done(index)) next();
+          else answer(field ? field.value : "", null, true);
+        }, 1000);
+      })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
+    }
+
+    /* --- drawing ------------------------------------------------------------------------- */
+    var hintText = "";
+    function paint() {
+      hide();
+      if (held) tell("focus", {held: false});
+      held = false;
+      field = check = status = line = null;
+      tabs.forEach(function (b, i) {
+        var m = marks[i], now = full ? i === ideas.length : i === index;
+        b.classList.toggle("lc-ok", !!m && m.right);
+        b.classList.toggle("lc-no", !!m && !m.right);
+        if (now) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+        if (i < ideas.length) {
+          b.querySelector("span").textContent = m ? (m.right ? "\u2713 Correct" : "\u2717 Missed") :
+            back ? "Not answered" : "To do";
+        }
+        if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
+      });
+      C.clear(body);
+      if (ended) score(body);
+      if (full) draw.whole(C.el(body, "div", "lc-whole"), lesson);
+      else draw.stage(C.el(body, "div", "lc-stage"), lesson);
+      sound();
+      grade();
+      focus();
+    }
+    /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
+    function focus() {
+      if (field && C.live()) field.focus({preventScroll: true});
+    }
+    /* The play line and the microphone as they stand. */
+    function sound() {
+      var on = playing >= 0;
+      if (line) {
+        line.disc.classList.toggle("lc-on", on && !paused);
+        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
+        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+      }
+      if (!status) return;
+      status.classList.toggle("lc-mic", hearing || again);
+      status.textContent = again ? "Say it again: " + ideas[index].answer :
+        hearing ? "Listening" : "";
+    }
+    /* The grade Omnia gave the idea on screen, beside its verdict. */
+    function grade() {
+      var m = marks[index], box = body.querySelector(".lc-grade");
+      if (!box) return;
+      box.textContent = m && m.grade ? m.grade +
+        (m.percent === null ? "" : " \u00b7 " + m.percent + "%") : "";
+    }
+    /* How the lesson went: how many are right, which are not, and what that makes the card. */
+    function score(parent) {
+      var good = marks.filter(function (m) { return m && m.right; }).length;
+      function names(want) {
+        return ideas.filter(function (_, i) { return want(marks[i]); })
+          .map(function (idea) { return idea.name; }).join(", ");
+      }
+      var missed = names(function (m) { return m && !m.right; });
+      var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
+      if (!marks.some(Boolean)) {
+        C.el(row, "span", "", "Not answered here: grade yourself.");
+        return;
+      }
+      C.el(row, "b", "", good + " of " + ideas.length);
+      C.el(row, "span", "", [missed && "Missed: " + missed, open && "Not answered: " + open]
+        .filter(Boolean).join(" \u00b7 ") || "All correct");
+      C.el(row, "small", "", state.line || (good === ideas.length ?
+        "Every answer is right: press Good" : "Lowest result: press Again"));
+    }
+
+    /* --- what the drawing is made of -------------------------------------------------------- */
+    lesson.index = function () { return index; };
+    lesson.done = done;
+    lesson.mark = function (i) { return marks[i]; };
+    lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
+    lesson.open = open;
+    lesson.pick = function (option) { answer("", option, false); };
+    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    lesson.play = function (i) {
+      moved = true;
+      run(i);
+    };
+    lesson.replay = function () { lesson.play(index); };
+    lesson.playing = function (i) { return playing === i; };
+    /* How far the audio is (0-1) and who is speaking. */
+    lesson.progress = function (share, who) {
+      if (!line) return;
+      line.bar.style.width = Math.round(share * 100) + "%";
+      if (who) line.who.textContent = who;
+    };
+    /* The round play button, who is speaking, and how far it is. */
+    lesson.playRow = function (parent) {
+      var row = C.el(parent, "div", "lc-play");
+      var disc = C.button(row, "lc-disc", "", function () {
+        if (playing < 0) {
+          lesson.replay();
+          return;
+        }
+        paused = !paused;
+        player[paused ? "pause" : "resume"]();
+        sound();
+      });
+      disc.setAttribute("data-aud", "lesson");
+      C.el(disc, "i");
+      var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
+      line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
+    };
+    /* The answer box with Check beside it; long: a box for a whole sentence. */
+    lesson.box = function (parent, hint, long) {
+      var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
+      field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
+      if (long) field.setAttribute("rows", "3");
+      else field.type = "text";
+      hintText = hint;
+      field.placeholder = voice ? "Say it, or type" : hint;
+      field.setAttribute("aria-label", "Your answer");
+      ["autocomplete", "autocapitalize", "autocorrect"].forEach(function (name) {
+        field.setAttribute(name, "off");
+      });
+      field.setAttribute("spellcheck", "false");
+      field.addEventListener("focus", function () {
+        held = true;
+        tell("focus", {held: true});
+      });
+      field.addEventListener("blur", function () {
+        if (held) tell("focus", {held: false});
+        held = false;
+      });
+      field.addEventListener("input", function () {
+        if (typed) return;
+        typed = true;
+        hearing = false;
+        check.textContent = "Check";
+        skip = -1;
+        sound();
+        tell("typing");
+      });
+      check = C.button(row, "lc-go", "Check", press);
+      lesson.status(parent);
+    };
+    /* Where the card says that it listens; one per stage. */
+    lesson.status = function (parent) {
+      status = C.el(parent, "p", "lc-say");
+      status.setAttribute("aria-live", "polite");
+    };
+    /* The verdict on idea i: key with a tick or a cross, and what was answered beside a miss. */
+    lesson.verdict = function (parent, i, key) {
+      var m = marks[i], p = C.el(parent, "p", "lc-verdict");
+      p.setAttribute("aria-live", "polite");
+      if (m) p.classList.add(m.right ? "lc-ok" : "lc-no");
+      C.el(p, "b", "", (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + key);
+      C.el(p, "span", "lc-grade");
+      if (!m) C.el(p, "small", "", "Not answered.");
+      else if (!m.text) C.el(p, "small", "", "No answer.");
+      else if (!m.right || C.fold(m.text) !== C.fold(key)) {
+        C.el(p, "small", "", (m.said ? "You said " : "You wrote ") + m.text);
+      }
+      return p;
+    };
+    /* The main button of an answered idea. */
+    lesson.next = function (parent) {
+      if (ended) return;
+      var b = C.button(parent, "lc-go lc-wide", unanswered() >= 0 ? "Next" : "See result", press);
+      if (C.live()) b.focus({preventScroll: true});
+      lesson.status(parent);
+    };
+
+    /* --- the panel that opens on hover, keyboard focus or a long press ------------------------ */
+    var body = C.el(null, "div", "lc-body"), panel = null, holding = null;
+    root.insertBefore(body, root.querySelector(".lc-foot"));
+    function hide() {
+      clearTimeout(holding);
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+    }
+    /* Show fill(panel) by target while it is pointed at; tap: a tap opens it as well. Returns
+       whether the last touch was a long press (its click then does nothing else). */
+    lesson.hint = function (target, fill, tap) {
+      var long = false;
+      function show() {
+        hide();
+        panel = C.el(root, "div", "lc-peek");
+        panel.setAttribute("role", "tooltip");
+        fill(panel);
+        if (!panel.firstChild) {
+          hide();
+          return;
+        }
+        var at = target.getBoundingClientRect(), box = root.getBoundingClientRect();
+        var edge = Math.max(12, box.width - panel.offsetWidth - 12);
+        panel.style.left = Math.max(12, Math.min(at.left - box.left, edge)) + "px";
+        panel.style.top = at.top - box.top + (at.height || 0) + 6 + "px";
+      }
+      function touch(ev) { return ev.pointerType === "touch"; }
+      target.addEventListener("pointerenter", function (ev) { if (!touch(ev)) show(); });
+      target.addEventListener("pointerleave", function (ev) {
+        clearTimeout(holding);
+        if (!touch(ev)) hide();
+      });
+      target.addEventListener("focus", function () { if (!long) show(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerdown", function (ev) {
+        long = false;
+        clearTimeout(holding);
+        if (!touch(ev)) return;
+        holding = setTimeout(function () {
+          long = true;
+          show();
+        }, 450);
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        target.addEventListener(type, function () { if (!long) clearTimeout(holding); });
+      });
+      target.addEventListener("contextmenu", function (ev) { if (long) ev.preventDefault(); });
+      if (tap) target.addEventListener("click", show);
+      return function () { return long; };
+    };
+    if (o.tabs) {
+      rail = C.el(null, "div", "lc-rail");
+      root.insertBefore(rail, body);
+      rail.setAttribute("role", "group");
+      rail.setAttribute("aria-label", "Parts of the lesson");
+      ideas.forEach(function (idea, i) {
+        var pressing = null, b = C.button(rail, "lc-tab", "", function () {
+          if (!pressing || !pressing()) open(i);
+        });
+        C.el(b, "b", "", idea.label);
+        C.el(b, "span");
+        pressing = lesson.hint(b, function (box) { draw.peek(box, i, lesson); });
+        tabs.push(b);
+      });
+      tabs.push(C.button(rail, "lc-tab lc-full", o.tabs, whole));
+    }
+    var corner = C.el(root.querySelector(".lc-hero") || root, "div", "lc-switches");
+    buttons.voice = C.button(corner, "lc-switch lc-hide", "Voice", function () { turnOn("voice"); });
+    buttons.voice.title = "Voice Answer on this card";
+    buttons.auto = C.button(corner, "lc-switch lc-hide", "Auto", function () { turnOn("auto"); });
+    buttons.auto.title = "Auto Flip on this card";
+    buttons.left = C.el(buttons.auto, "span", "lc-left");
+
+    /* --- what Omnia says ------------------------------------------------------------------- */
+    window.omniaLesson = {take: function (message) {
+      var d = message || {}, here = d.index === index && !full;
+      if (back || !root.isConnected) return;
+      if (d.type === "listening") {
+        hearing = here;
+        sound();
+      } else if (d.type === "mark" && ideas[d.index]) {
+        if (!marks[d.index]) {
+          if (here) {
+            phase = "";
+            leave();
+          }
+          moved = true;
+          merge(d.index, d, true);
+          paint();
+          if (here) heard();
+        } else {
+          merge(d.index, d, false);
+          grade();
+        }
+      } else if (d.type === "again") {
+        again = here;
+        hearing = false;
+        sound();
+      } else if (d.type === "tick") {
+        seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
+      } else if (d.type === "expire") {
+        if (here && !marks[index]) answer(field ? field.value : "", null, true);
+      } else if (d.type === "next") {
+        if (here) next();
+      } else if (d.type === "pause") {
+        paused = !!d.on;
+        if (playing >= 0) player[paused ? "pause" : "resume"]();
+        if (paused) clearTimeout(waiting);
+        else if (!moved && playing < 0 && !phase) read(1);
+        sound();
+      } else if (d.type === "enter") press();
+    }};
+
+    /* --- off it goes ------------------------------------------------------------------------ */
+    /* Seconds to read the title and the task, then the first idea. */
+    function read(n) {
+      if (!root.isConnected || moved || paused) return;
+      if (n <= 0) {
+        run(index);
+        return;
+      }
+      if (player) lesson.progress(0, "Starts in " + n);
+      waiting = setTimeout(function () { read(n - 1); }, 1000);
+    }
+    if (o.look === "auto") root.classList.add("lc-auto");
+    listen(lesson, root);
+    if (back) index = firstMissed();
+    else store(state);
+    switches({auto: kept()});
+    paint();
+    if (card) begin();
+    if (!back) read(player ? o.readSeconds : 0);
+    return lesson;
+  };
+  return C;
+})();
+/* lesson-core:end */
+</script>
+<script>
+/* lesson-listening:begin */
+/* A listening lesson: the Ideas field and the audio read once, drawn as Fill in or Dictation.
+   Written in docs/samples/shared/lesson/listening.js: edit it there. It uses the kit
+   (IELTSKit), the player (IELTSAudio) and LessonCard, which come before it. An idea:
+     ## Day | Day: ___ morning          the tab and the line of the sheet
+     answer: Saturday                   also: other forms the test accepts, split by ||
+     B(m): I was hoping for Friday.     a voiced line: the speaker's letter and sex
+     A(f): There's space on [[Saturday]].     [[ ]]: the words that say the answer
+     ~ B(m): Saturday it is, then.      between two ideas: shown in the whole conversation only
+     trap: ...   say: the sentence Dictation asks (an idea without one is left out there)   vi: ...
+   The Speakers field names the letters: A = Staff || B = Visitor.
+   Audio, Audio 2 and Audio 3 each hold one clip per voiced line, one per idea, or one recording
+   whose Cues (Cues 2, Cues 3) time the ideas: 1@00:12.4-00:21.0 || 1s@00:15.0-00:17.2, "s" the
+   say sentence. Echo audio holds one clip per say sentence. */
+window.ListeningLesson = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, L = {};
+  var KEYS = ["answer", "also", "wrong", "trap", "say", "vi"];
+  var SPOKEN = /^([A-Z])\(([fm])\):\s*(.+)$/;
+  var CUE = /^(\d+)(s?)\s*@\s*([\d:.]+)\s*-\s*([\d:.]+)$/;
+
+  function field(name) { return document.getElementById("ie-d-" + name); }
+  function seconds(stamp) {
+    return stamp.split(":").reduce(function (sum, part) { return sum * 60 + parseFloat(part); }, 0);
+  }
+  /* {before, ideas, problems}: every line {who, text, between}; what does not read is told. */
+  L.read = function () {
+    var found = C.parse(field("ideas"), KEYS), names = {}, problems = [];
+    C.parts(K.raw("speakers")).forEach(function (part) {
+      var pair = /^([A-Z])\s*=\s*(.+)$/.exec(part);
+      if (pair) names[pair[1]] = pair[2].trim();
+    });
+    function line(row, where) {
+      var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !where;
+      if (!spoken && !between) {
+        problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
+          row.text + "\u201d");
+      }
+      return {who: spoken ? names[spoken[1]] || spoken[1] : "", between: between,
+        text: spoken ? spoken[3] : row.text};
+    }
+    function one(idea, key) { return (idea.values[key] || [""])[0]; }
+    var ideas = found.ideas.map(function (idea, i) {
+      var name = idea.label || "Idea " + (i + 1);
+      if (!one(idea, "answer")) problems.push(name + ": it has no answer: line");
+      return {at: i, label: name, gap: idea.rest || name, answer: one(idea, "answer"),
+        also: C.parts(one(idea, "also")), trap: one(idea, "trap"), say: one(idea, "say"),
+        vi: one(idea, "vi"),
+        lines: idea.lines.map(function (row) { return line(row, name); })};
+    });
+    if (!ideas.length) problems.push("Ideas has no idea: each one opens with ## and its name");
+    return {ideas: ideas, problems: problems,
+      before: found.before.map(function (row) { return line(row, ""); })};
+  };
+  /* The times of one recording: {"1": [start, end], "1s": [start, end]}. */
+  L.cues = function (text) {
+    var times = {};
+    C.parts(text).forEach(function (part) {
+      var cue = CUE.exec(part);
+      if (cue) times[cue[1] + cue[2]] = [seconds(cue[3]), seconds(cue[4])];
+    });
+    return times;
+  };
+  function voiced(idea) { return idea.lines.filter(function (l) { return !l.between; }); }
+  function stretch(file, time) {
+    return {file: file, start: time[0], end: time[1], url: file + "#t=" + time[0] + "," + time[1]};
+  }
+  /* The clips of each idea in one audio field (role), or why it cannot be played: {clips: [[clip]],
+     problem}. say: the field's say sentences are wanted, not the ideas' lines. */
+  L.clips = function (role, cues, ideas, say) {
+    var clips = A.clips(role), times = L.cues(cues), out = [], at = 0;
+    if (!clips.length) return {clips: [], problem: ""};
+    if (clips.length === 1 && Object.keys(times).length) {
+      out = ideas.map(function (idea) {
+        var time = times[idea.at + 1 + (say ? "s" : "")];
+        return time ? [stretch(clips[0].file, time)] : [];
+      });
+      return {clips: out, problem: out.some(function (c) { return !c.length; }) ?
+        "Cues does not time every idea" : ""};
+    }
+    var lines = ideas.reduce(function (sum, idea) { return sum + voiced(idea).length; }, 0);
+    if (!say && clips.length === lines) {
+      out = ideas.map(function (idea) { return clips.slice(at, at += voiced(idea).length); });
+      return {clips: out, problem: ""};
+    }
+    if (clips.length === ideas.length) {
+      return {clips: clips.map(function (clip) { return [clip]; }), problem: ""};
+    }
+    return {clips: [], problem: "It holds " + clips.length + " clips for " + ideas.length +
+      (say ? " sentences" : " ideas and " + lines + " lines") + ": make it again"};
+  };
+  /* Which of Audio, Audio 2 and Audio 3 this showing plays: Audio the first three times, then
+     each in turn. */
+  L.slot = function () {
+    var facts = window.omniaCard, reps = facts && facts.reps || 0;
+    return reps < 3 ? 0 : reps % 3;
+  };
+
+  /* o: exercise ("fill" or "dictation"), and the card's settings, cfg. */
+  L.start = function (o) {
+    var root = document.getElementById("lc"), cfg = o.cfg, dictation = o.exercise === "dictation";
+    if (!root || !K || !A || !C) return null;
+    var read = L.read(), problems = read.problems;
+    var ideas = dictation ? read.ideas.filter(function (i) { return i.say; }) : read.ideas;
+    if (dictation && read.ideas.length && !ideas.length) {
+      problems.push("No idea has a say: line, the sentence to write");
+    }
+    var sound = audio(), lesson = null, playing = null;
+
+    /* This showing's audio: the first field, from its slot on, that can be played. */
+    function audio() {
+      var slot = L.slot(), first = null;
+      for (var n = 0; n < 3; n++) {
+        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at];
+        var cues = K.raw(["cues", "cues2", "cues3"][at]), found = null;
+        if (!dictation || Object.keys(L.cues(cues)).some(function (k) { return /s$/.test(k); })) {
+          found = L.clips(role, cues, ideas, dictation);
+          if (found.clips.length) return found;
+        }
+        first = first || found && found.problem && found;
+      }
+      if (dictation) {
+        var echo = L.clips("echo", "", ideas, true);
+        if (echo.clips.length || echo.problem) return echo;
+      }
+      return first || {clips: [], problem: ""};
+    }
+    if (sound.problem) problems.push("Audio: " + sound.problem);
+    else if (ideas.length && !sound.clips.length) {
+      problems.push("No audio yet: make it with Smart Notes.");
+    }
+    problems.forEach(function (text) {
+      C.el(root.querySelector(".lc-problems"), "p", "", text);
+    });
+    A.aiVoice(document.getElementById("ie-ai"),
+      [].concat.apply([], sound.clips));
+    if (!ideas.length) return null;
+
+    var media = document.getElementById("dynPlayer"), now = null;
+    if (media) {
+      media.addEventListener("timeupdate", function () {
+        if (!now || !lesson) return;
+        var clip = now.clip, from = clip.start || 0;
+        var long = (clip.end === null ? media.duration : clip.end) - from;
+        var share = long > 0 ? Math.max(0, Math.min(1, (media.currentTime - from) / long)) : 0;
+        lesson.progress((now.at + share) / now.of, now.who);
+      });
+    }
+    var player = !sound.clips.length ? null : {
+      play: function (i, done) {
+        var clips = sound.clips[i] || [], idea = ideas[i];
+        var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
+        playing = A.play(clips, {
+          started: function (at, clip) {
+            now = {clip: clip, at: at, of: clips.length, who: lines[at] ? lines[at].who :
+              "Playing"};
+            lesson.progress(at / clips.length, now.who);
+          },
+          done: function () {
+            now = null;
+            done();
+          }
+        });
+      },
+      stop: function () {
+        if (playing) playing.stop();
+        playing = now = null;
+      },
+      pause: function () { if (media) media.pause(); },
+      resume: function () {
+        var going = media && media.play();
+        if (going && going.catch) going.catch(function () { /* the next press plays it */ });
+      }
+    };
+
+    /* --- the lines, with what is not answered yet hidden ------------------------------------- */
+    /* The words that answer the ideas still open, but for idea i. */
+    function others(i) {
+      var words = [];
+      if (!dictation) {
+        ideas.forEach(function (idea, j) {
+          if (j !== i && !lesson.done(j)) words = words.concat(idea.answer, idea.also);
+        });
+      }
+      return words;
+    }
+    /* Whether a line gives idea away: it says its answer, or the sentence to write. */
+    function tells(idea, text) {
+      if (dictation) {
+        var a = C.fold(C.plain(text), true), b = C.fold(idea.say, true);
+        return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
+      }
+      return C.pieces(text, [idea.answer].concat(idea.also)).some(function (p) { return p.key; });
+    }
+    /* One line in parent. open: its idea is answered (its answer is marked); hide: blur it. */
+    function draw(parent, line, i, open, hide) {
+      var row = C.el(parent, "p", "lc-spoken" + (line.between ? " lc-between" : ""));
+      if (line.who) C.el(row, "b", "", line.who + " ");
+      if (hide) {
+        C.blur(row, line.text);
+        return;
+      }
+      if (open && !dictation) {
+        C.words(row, C.pieces(line.text, [ideas[i].answer].concat(ideas[i].also)), true);
+        return;
+      }
+      C.words(row, C.pieces(C.plain(line.text), others(i)), false);
+    }
+    /* Idea i's lines; all: with the lines that lead on to the next idea. */
+    function lines(parent, i, all) {
+      var idea = ideas[i], open = lesson.done(i);
+      var known = voiced(idea).some(function (l) { return tells(idea, l.text); });
+      idea.lines.forEach(function (line) {
+        if (line.between && !all) return;
+        draw(parent, line, i, open, !open && (!known || tells(idea, line.text)));
+      });
+    }
+    function peek(box, i) {
+      if (!lesson.heard(i)) {
+        C.el(box, "p", "", "Listen once first.");
+        return;
+      }
+      lines(box, i, false);
+      if (lesson.done(i) && ideas[i].vi) translated(box, ideas[i].vi);
+    }
+    function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
+    /* What was written, its words found in key green and the others red. */
+    function compared(parent, m, key) {
+      C.compare(key, m ? m.text : "").words.forEach(function (w, n) {
+        if (n) parent.appendChild(document.createTextNode(" "));
+        C.el(parent, "span", w.got ? "lc-got" : "lc-lost", w.text);
+      });
+    }
+    function whole(box) {
+      function between(line) { draw(box, line, -1, false, false); }
+      read.before.forEach(between);
+      ideas.forEach(function (idea, i) {
+        var row = C.button(box, "lc-part", "", function () { if (player) lesson.play(i); });
+        var m = lesson.mark(i);
+        C.el(row, "small", m ? (m.right ? "lc-ok" : "lc-no") : "",
+          (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + (dictation ? "Sentence " + (i + 1) : idea.label));
+        var side = C.el(row, "span");
+        if (!lesson.heard(i)) C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
+        else lines(side, i, true);
+        if (m && !m.right) {
+          C.el(side, "p", "lc-yours", m.text ?
+            (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+        }
+      });
+    }
+
+    /* --- the two sides of the stage ----------------------------------------------------------- */
+    /* A line of the sheet, its gap given to draw(parent). */
+    function gapped(parent, text, gap) {
+      var cut = /_{2,}/.exec(text);
+      var before = cut ? text.slice(0, cut.index) : text + " ";
+      parent.appendChild(document.createTextNode(before));
+      gap(parent);
+      if (cut) parent.appendChild(document.createTextNode(text.slice(cut.index + cut[0].length)));
+    }
+    function sheet(parent) {
+      var list = C.el(parent, "ul", "lc-sheet");
+      ideas.forEach(function (idea, i) {
+        var row = C.el(list, "li", i === lesson.index() ? "lc-now" : ""), m = lesson.mark(i);
+        var named = idea.gap.indexOf(idea.label + ":") === 0;
+        if (named) C.el(row, "span", "lc-name", idea.label);
+        gapped(C.el(row, "span"), named ? idea.gap.slice(idea.label.length + 1).trim() : idea.gap,
+          function (at) {
+            var done = lesson.done(i);
+            C.el(at, "span", "lc-gap" + (m ? (m.right ? " lc-ok" : " lc-no") : ""),
+              done ? idea.answer + (m ? (m.right ? " \u2713" : " \u2717") : "") : "\u00a0");
+          });
+      });
+    }
+    function sentences(parent) {
+      var list = C.el(parent, "div", "lc-sentences");
+      ideas.forEach(function (idea, i) {
+        var row = C.button(list, "lc-sentence" + (i === lesson.index() ? " lc-now" : ""), "",
+          function () { lesson.open(i); });
+        C.el(row, "b", "", String(i + 1));
+        var side = C.el(row, "span");
+        if (lesson.done(i)) {
+          compared(side, lesson.mark(i), idea.say);
+          if (idea.vi) lesson.hint(row, function (box) { translated(box, idea.vi); });
+        } else {
+          side.className = "lc-dots";
+          side.textContent = C.clean(idea.say).split(" ")
+            .map(function () { return "\u2022\u2022\u2022"; }).join(" ");
+          row.setAttribute("aria-label", "Sentence " + (i + 1) + ", not written yet");
+        }
+      });
+    }
+    function stage(box) {
+      var i = lesson.index(), idea = ideas[i], done = lesson.done(i), m = lesson.mark(i);
+      var left = C.el(box, "div", "lc-left-side"), side = C.el(box, "div", "lc-right-side");
+      if (dictation) sentences(left);
+      else sheet(left);
+      if (done && dictation) {
+        var c = C.compare(idea.say, m ? m.text : "");
+        lesson.verdict(side, i, c.got + " of " + c.of + " words");
+      } else if (done) lesson.verdict(side, i, idea.answer);
+      else if (dictation) C.el(side, "p", "lc-question", "Write sentence " + (i + 1));
+      else {
+        gapped(C.el(side, "p", "lc-question"), idea.gap, function (at) {
+          C.el(at, "em", "", "?");
+        });
+      }
+      if (player) lesson.playRow(side);
+      if (!done) {
+        lesson.box(side, dictation ? "Write the sentence" : "Type your answer", dictation);
+        return;
+      }
+      if (!dictation && idea.trap) C.el(side, "p", "lc-why", idea.trap);
+      lesson.next(side);
+    }
+
+    lesson = C.start({
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK, readSeconds: cfg.READ_SECONDS,
+      questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
+      ideas: ideas.map(function (idea, i) {
+        return dictation ?
+          {label: String(i + 1), name: "sentence " + (i + 1), answer: idea.say, loose: true} :
+          {label: idea.label, name: idea.label, answer: idea.answer, accepts: idea.also,
+            context: idea.gap};
+      }),
+      tabs: dictation ? "" : "Full conversation",
+      judge: dictation ? function (idea, text) {
+        var c = C.compare(idea.answer, text);
+        return c.got >= c.of * cfg.RIGHT_SHARE;
+      } : null,
+      draw: {
+        stage: function (box, now) { lesson = now; stage(box); },
+        whole: function (box, now) { lesson = now; whole(box); },
+        peek: peek
+      },
+      player: player
+    });
+    A.replayWith(lesson.replay);
+    return lesson;
   };
   return L;
 })();
-/* ielts-listening:end */
+/* lesson-listening:end */
 </script>
 <script>
-/* Catch back: what you wrote against the key (Anki's letter-by-letter comparison shown when it
-   is wrong), the gap filled in, the script with the answer marked green and the traps amber, a
-   ▶ for each accent (the one heard on the front outlined; R plays it), and what else the test
-   accepts. Case and spacing never count; spelling does. */
-(function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, L = window.IELTSListening;
-  var verdict = document.getElementById("ie-verdict"), compare = document.getElementById("ie-compare");
-  var gap = document.getElementById("ie-gap"), box = document.getElementById("ie-script");
-  var buttons = document.getElementById("ie-accents");
-  if (!K || !A || !L || !verdict || !compare || !gap || !box || !buttons) return;
-  var answer = K.raw("answer"), accepted = K.parts(K.raw("accept"));
-  function fold(text) {
-    return String(text || "").replace(/[’‘ʼ]/g, "'").replace(/\s+/g, " ")
-      .trim().toLowerCase();
-  }
-  /* What was typed, from Anki's comparison: the part before its arrow when it was wrong; ""
-     when nothing was typed (the key alone); null when the side has no comparison. */
-  function typed() {
-    var code = compare.querySelector("#typeans");
-    if (!code) return null;
-    var text = String(code.textContent).replace(/ /g, " ");
-    if (code.querySelector("#typearrow")) return text.split("↓")[0].trim();
-    return code.querySelector(".typeGood, .typeBad, .typeMissed") ? text.trim() : "";
-  }
-  var said = typed(), right = said !== null && fold(said) === fold(answer);
-  var other = said && !right && accepted.some(function (a) { return fold(a) === fold(said); });
-  if (said === null) {
-    verdict.textContent = "The answer: " + answer + " · grade yourself";
-  } else if (right) {
-    verdict.textContent = "✓ " + answer;
-  } else if (other) {
-    verdict.textContent = "≈ " + said + " is accepted in the test too · the key reads " + answer;
-  } else {
-    verdict.textContent = (said ? "✗ you wrote " + said : "✗ nothing written") +
-      " · the answer is " + answer;
-    compare.classList.toggle("ie-hide", !said);
-  }
-  verdict.className = "ie-verdict " + (said === null || other ? "ie-none" :
-    right ? "ie-good" : "ie-wrong");
-  /* The gap line with the answer in its blank. */
-  var fill = document.createElement("b");
-  fill.className = "ie-fill";
-  fill.textContent = answer;
-  var at = gap.innerHTML.search(/_{3,}/);
-  if (answer && at >= 0) {
-    var tail = gap.innerHTML.slice(at).replace(/^_+/, "");
-    gap.innerHTML = gap.innerHTML.slice(0, at);
-    gap.appendChild(fill);
-    K.el(gap, "span").innerHTML = tail;
-  }
-  /* The script: the answer (or the form the speaker says) green, each trap said amber. */
-  var rows = L.script(box, L.lines(K.html("script")));
-  L.mark(rows, [answer].concat(accepted), "ie-ans");
-  K.parts(K.raw("options")).forEach(function (trap) {
-    var near = [answer].concat(accepted).some(function (a) {
-      return fold(a).indexOf(fold(trap)) >= 0 || fold(trap).indexOf(fold(a)) >= 0;
-    });
-    if (!near) L.mark(rows, [trap], "ie-trap");
-  });
-  var list = document.getElementById("ie-accept");
-  if (list) list.textContent = accepted.join(" · ");
-  /* A ▶ for each accent the note holds; R plays the one heard on the front. */
-  var accents = L.accents(K.raw("accent")), state = K.load(), heard = state && state.slot || 1;
-  var all = [];
-  ["a1", "a2", "a3"].forEach(function (role, i) {
-    var clips = A.clips(role);
-    if (!clips.length) return;
-    all = all.concat(clips);
-    var b = K.button(buttons, "ie-play" + (i + 1 === heard ? " ie-heard" : ""),
-      "▶ " + (accents[i] || "voice " + (i + 1)), function () { A.play(clips, {}); });
-    b.setAttribute("data-aud", role);
-    if (i + 1 === heard) b.title = "The accent you heard";
-  });
-  A.aiVoice(document.getElementById("ie-ai"), all);
-  A.replayWith(function () {
-    var clips = A.clips("a" + heard);
-    A.play(clips.length ? clips : A.clips("a1"), {});
-  });
-})();
+/* Fill in: each idea's lines play, then its gap is typed or said. */
+if (window.ListeningLesson) window.ListeningLesson.start({exercise: "fill", cfg: CFG});
 </script>
+{{/Ideas}}
 ```
 
-### Echo
+```html back
+<div id="lc-back" hidden></div>
+{{FrontSide}}
+```
+
+### Dictation
 
 ```html front
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    START_DELAY_MS: 300,    // the sentence plays this long after the card shows
-    AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
-    AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
-    AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
+    LOOK: "dark",               // "auto": light when Anki is light
+    READ_SECONDS: 3,            // time to read the title and the task before the first audio
+    RIGHT_SHARE: 0.9,           // a sentence is right from this share of its words
+    AUTO_QUESTION_SECONDS: 30,  // Auto without Omnia: the answer shows after this long,
+    AUTO_ANSWER_SECONDS: 8,     // and the next part comes this long after it
+    AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
+    AV_IDLE_MS: 5000,           // after this much quiet, that silence plays before the next clip
+    AV_REPLAY_GAP_MS: 300       // two replays closer together than this play once
   };
   /* ===== end of settings ===== */
 </script>
-{{#Echo}}
-<div class="ie ie-listening" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span><span class="ie-chip ie-kind">Echo</span><span class="ie-chip ie-hide" id="ie-accent"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  {{#Context}}<div class="ie-context">{{Context}}</div>{{/Context}}
-  <div class="ie-row"><button type="button" class="ie-play" id="ie-play" data-aud="echo">▶ Play</button><span class="ie-status">R plays it again</span></div>
-  <div class="ie-focus ie-blur" id="ie-echo">{{Echo}}</div>
-  <div class="ie-ask">Say it back, word for word.</div>
-  <div class="ie-problem ie-hide" id="ie-problem"></div>
-  <div class="ie-foot"><span>Say it aloud as you heard it, then flip.</span><span class="ie-id">{{ID}}</span></div>
+{{#Ideas}}
+<div class="lc lc-listening" id="lc" lang="en" data-omnia-walk="dictation" data-topic="{{Topic}}">
+  <header class="lc-hero">
+    <div class="lc-scene"></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}: Dictation</span><h1>{{Title}}</h1><p>{{Context}}</p><p class="lc-task" id="lc-task">Listen and write each sentence exactly.</p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <footer class="lc-foot"><span class="ie-hide" id="ie-ai">AI voice</span><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-accent">{{Accent}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
-<div id="avAud" hidden><span data-aud="echo">{{Echo audio}}</span></div>
+<div id="avAud" hidden><span data-aud="a1">{{Audio}}</span><span data-aud="a2">{{Audio 2}}</span><span data-aud="a3">{{Audio 3}}</span><span data-aud="echo">{{Echo audio}}</span></div>
 <script>
 /* ielts-kit:begin */
 /* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
@@ -1992,687 +2437,1157 @@ window.IELTSAudio = (function () {
 /* ielts-audio:end */
 </script>
 <script>
-/* ielts-listening:begin */
-/* IELTS Listening: what the Listening cards read the same way on every side. Copy this block
-   byte for byte into every side of the IELTS Listening templates, after the kit (ielts-kit).
-   A Script holds its lines split by ||, each opening with its speaker and sex, A(f): or B(m):,
-   and an Exam's [Qn] right before the words that carry answer n; a line that does not open so
-   is shown as it is. Audio, Audio 2 and Audio 3 hold the same lines in three accents: the
-   note's Accent, then the next ones of UK, AU, US, CA, NZ, as Smart Notes' dialogue-audio tool
-   voices them. */
-window.IELTSListening = (function () {
-  var K = window.IELTSKit, L = {};
-  var ACCENTS = ["UK", "AU", "US", "CA", "NZ"];
-  var SPOKEN = /^\s*([A-Z])\(([fm])\):\s*([\s\S]*)$/;
-  var MARK = /\[Q(\d+)\]/g;
-  var ENTITIES = {"&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"",
-    "&#39;": "'"};
-  function plain(html) {
-    return String(html).replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, function (e) { return ENTITIES[e]; })
-      .replace(/\s+/g, " ").trim();
-  }
-  /* The accents of Audio, Audio 2 and Audio 3 from the note's Accent; [] for any other. */
-  L.accents = function (accent) {
-    var at = ACCENTS.indexOf(String(accent || "").trim().toUpperCase());
-    if (at < 0) return [];
-    return [0, 1, 2].map(function (n) { return ACCENTS[(at + n) % ACCENTS.length]; });
+/* lesson-core:begin */
+/* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
+   docs/samples/shared/lesson/lesson.js and copied into the templates by
+   scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
+   pycmd; with no Omnia the card works the same, and its last line says which button to press.
+   parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
+   start(o) runs the card and returns the lesson its drawing uses. o:
+     root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
+     first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
+     ideas (at most 20): [{label (short: a tab, a grade's reason), name, answer, accepts, options, loose, context}];
+     tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
+     draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
+     player: {play(i, done), stop(), pause(), resume()}, or null.
+   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
+   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | mark |
+   again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
+   Anki fills it in, even inside a comment. */
+window.LessonCard = (function () {
+  var C = {}, STORE = "omnia.lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+
+  C.live = function () { return typeof pycmd === "function"; };
+  C.el = function (parent, tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
   };
-  /* Which of Audio, Audio 2, Audio 3 (1, 2 or 3) the clips heard are: Memory Stages may put
-     Audio 2 or Audio 3 in Audio's place on a front, which holds the other two to tell. */
-  L.slot = function (heard, second, third) {
-    function same(a, b) {
-      return a.length > 0 && a.length === b.length && a.every(function (clip, i) {
-        return clip.url === b[i].url;
+  /* A button of the card ("tappable": AnkiDroid leaves a tap on it to the card). */
+  C.button = function (parent, cls, text, run) {
+    var b = C.el(parent, "button", cls + " tappable", text);
+    b.type = "button";
+    b.addEventListener("click", function (ev) {
+      if (ev.stopPropagation) ev.stopPropagation();
+      run(ev);
+    });
+    return b;
+  };
+  C.clear = function (node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  };
+  C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
+  C.fold = function (text, loose) {
+    var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .toLowerCase();
+    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+  };
+  /* A || list's parts. */
+  C.parts = function (text) {
+    return String(text || "").split("||").map(function (s) { return s.trim(); }).filter(Boolean);
+  };
+  /* A field's lines as text: one per <br>, <div>, <p> or <li>. */
+  C.rows = function (node) {
+    if (!node) return [];
+    var box = document.createElement("div");
+    box.innerHTML = String(node.innerHTML || "")
+      .replace(/<\/(div|p|li)>|<br[^>]*>|<(div|p|li)[^>]*>/gi, "\n");
+    return String(box.textContent).replace(/\u00a0/g, " ").split("\n")
+      .map(C.clean).filter(Boolean);
+  };
+  /* The idea blocks of a field: {before: [line], values, ideas: [{label, rest, lines, values}]}.
+     "## label | rest" opens an idea; "key: value" (key in keys, lower case) goes to values[key],
+     a list; every other line is {sign, text}, sign "~" (between ideas), "*" (the sentence that
+     counts) or "". What stands above the first idea is the lesson's own. */
+  C.parse = function (node, keys) {
+    var found = {before: [], values: {}, ideas: []}, now = null;
+    C.rows(node).forEach(function (row) {
+      var head = /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row), pair = /^([a-z]+):\s*(.*)$/.exec(row);
+      if (head) {
+        now = {label: head[1].trim(), rest: (head[2] || "").trim(), lines: [], values: {}};
+        found.ideas.push(now);
+      } else if (pair && keys.indexOf(pair[1]) >= 0) {
+        var values = (now || found).values;
+        (values[pair[1]] = values[pair[1]] || []).push(pair[2]);
+      } else {
+        var sign = /^[~*]/.test(row) ? row.charAt(0) : "";
+        (now ? now.lines : found.before).push({sign: sign, text: row.slice(sign.length).trim()});
+      }
+    });
+    return found;
+  };
+  /* text cut into [{text, key}]: key where it says an answer. [[...]] marks such words; so does
+     every needle found as whole words, a longer form of it (Saturdays), and a needle's word
+     spelt out (M, A, R, L, O, W, E). */
+  C.pieces = function (text, needles) {
+    var plain = "", spans = [], words = {};
+    String(text).split(/\[\[(.*?)\]\]/).forEach(function (part, i) {
+      if (i % 2) spans.push([plain.length, plain.length + part.length]);
+      plain += part;
+    });
+    var low = plain.replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase();
+    needles.map(function (n) { return C.fold(n); }).filter(Boolean).forEach(function (needle) {
+      needle.split(" ").concat(needle.replace(/ /g, "")).forEach(function (w) { words[w] = 1; });
+      for (var at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, at + 1)) {
+        var end = at + needle.length;
+        if (at && LETTER.test(low.charAt(at - 1)) && LETTER.test(needle.charAt(0))) continue;
+        if (needle.length > 3) while (LETTER.test(low.charAt(end))) end++;
+        else if (LETTER.test(low.charAt(end))) continue;
+        spans.push([at, end]);
+      }
+    });
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
       });
-    }
-    return same(heard, second) ? 2 : same(heard, third) ? 3 : 1;
-  };
-  /* A Script's lines, in order: {who, html, text, questions}. html shows each [Qn] as a small
-     number, text is the words alone, questions the answers the line carries. */
-  L.lines = function (script) {
-    return K.parts(script).map(function (part) {
-      var spoken = SPOKEN.exec(part), words = spoken ? spoken[3] : part, questions = [], m;
-      MARK.lastIndex = 0;
-      while ((m = MARK.exec(words))) questions.push(parseInt(m[1], 10));
-      return {
-        who: spoken ? spoken[1] : "",
-        html: words.replace(MARK, function (mark, n) {
-          return '<span class="ie-qtag">' + n + "</span>";
-        }).trim(),
-        text: plain(words.replace(MARK, "")),
-        questions: questions
-      };
+      return all;
     });
-  };
-  /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
-  L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
-      K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
-      return row;
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], from = 0;
+    spans.forEach(function (span) {
+      if (span[1] <= from) return;
+      var start = Math.max(span[0], from);
+      if (start > from) out.push({text: plain.slice(from, start), key: false});
+      out.push({text: plain.slice(start, span[1]), key: true});
+      from = span[1];
     });
+    if (from < plain.length) out.push({text: plain.slice(from), key: false});
+    return out;
   };
-  /* Mark (cls) the first of needles any row's words hold; the mark, or null when none does. */
-  L.mark = function (rows, needles, cls) {
-    for (var i = 0; i < needles.length; i++) {
-      for (var j = 0; j < rows.length; j++) {
-        var hit = K.mark(rows[j].querySelector(".ie-said"), needles[i], cls);
-        if (hit) return hit;
+  C.plain = function (text) { return String(text).replace(/\[\[|\]\]/g, ""); };
+  /* Words not shown yet, blurred: other letters stand in the page, so nothing gives them away. */
+  C.blur = function (parent, text) {
+    var node = C.el(parent, "span", "lc-blur", C.plain(text).replace(/[0-9A-Za-z\u00c0-\u1ef9]/g, "x"));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", "hidden until you answer");
+    return node;
+  };
+  /* Pieces drawn in parent: the answers marked, or blurred while not seen. */
+  C.words = function (parent, pieces, seen) {
+    pieces.forEach(function (p) {
+      if (!p.key) parent.appendChild(document.createTextNode(p.text));
+      else if (seen) C.el(parent, "mark", "", p.text);
+      else C.blur(parent, p.text);
+    });
+    return parent;
+  };
+  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
+     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  C.compare = function (key, said) {
+    var words = C.clean(key).split(" ").filter(Boolean);
+    function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
+    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    for (i = a.length; i >= 0; i--) {
+      t[i] = [];
+      for (j = b.length; j >= 0; j--) {
+        t[i][j] = i === a.length || j === b.length ? 0 :
+          a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
       }
     }
-    return null;
+    var out = words.map(function (w) { return {text: w, got: false}; });
+    for (i = 0, j = 0; i < a.length && j < b.length;) {
+      if (a[i] === b[j]) {
+        out[i].got = true;
+        i++;
+        j++;
+      } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+      else j++;
+    }
+    return {words: out, got: t[0][0], of: Math.max(a.length, b.length)};
+  };
+  /* A list in an order of its own for seed, the same each time it is asked for. */
+  C.shuffled = function (list, seed) {
+    var out = list.slice(), s = seed % 2147483646 + 1;
+    for (var i = out.length - 1; i > 0; i--) {
+      s = s * 16807 % 2147483647;
+      var j = s % (i + 1), kept = out[i];
+      out[i] = out[j];
+      out[j] = kept;
+    }
+    return out;
+  };
+
+  function store(state) {
+    window.__lessonLast = state;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
+  }
+  function stored(key) {
+    var state = window.__lessonLast;
+    if (!state || state.key !== key) {
+      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
+    }
+    return state && state.key === key ? state : null;
+  }
+  /* The page's own Auto, kept on this device; off until it is switched on. */
+  function kept(on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + ".auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + ".auto") === "1";
+    } catch (e) { return !!on; }
+  }
+  /* One key listener for the page's life; it answers for the lesson on screen. */
+  function listen(lesson, root) {
+    window.__lessonKeys = {root: root, run: lesson.key};
+    if (window.__lessonKeysBound) return;
+    window.__lessonKeysBound = true;
+    document.addEventListener("keydown", function (ev) {
+      var on = window.__lessonKeys;
+      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  }
+
+  C.start = function (o) {
+    var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
+    var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
+    var card = facts && facts.card_id ? facts.card_id : null;
+    var state = back ? stored(o.id) : null;
+    if (!state || !state.marks || state.marks.length !== ideas.length) {
+      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {},
+        marks: ideas.map(function () { return null; })};
+    }
+    var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
+    /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var playing = -1, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var voice = false, auto = false, left = null, counting = null, buttons = {};
+    var lesson = {back: back, seed: state.seed, count: ideas.length};
+
+    /* --- Omnia ----------------------------------------------------------------------- */
+    function post(op, data, reply) {
+      if (typeof pycmd !== "function" || !card) return;
+      data.card_id = card;
+      pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}),
+        reply || function () { /* nothing to do */ });
+    }
+    function tell(op, data, reply) {
+      if (omnia && !back) post(op, data || {}, reply);
+    }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
+    function begin() {
+      post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
+        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
+      })}, function (r) {
+        if (!r || !r.ok || !root.isConnected) return;
+        omnia = r;
+        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        if (r.line) state.line = String(r.line);
+        switches(r);
+        if (held) tell("focus", {held: true});
+        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
+        if (back || at !== index || marks.some(Boolean)) {
+          index = at;
+          paint();
+        }
+        if (phase) heard();
+      });
+    }
+
+    /* --- where the lesson stands -------------------------------------------------------- */
+    function done(i) { return back || !!marks[i]; }
+    function unanswered() { return marks.findIndex(function (m) { return !m; }); }
+    function firstMissed() {
+      return Math.max(0, marks.findIndex(function (m) { return m && !m.right; }));
+    }
+    /* Off the idea on screen: its audio, its clock, Omnia's microphone and timer. */
+    function leave() {
+      turn += 1;
+      clearTimeout(waiting);
+      seconds(null);
+      if (player) player.stop();
+      playing = -1;
+      hearing = false;
+      if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
+      if (phase) tell("away");
+      phase = "";
+    }
+    /* The idea on screen is heard: ask for its answer, or say that the answer is there. */
+    function heard() {
+      if (full || !root.isConnected) return;
+      phase = done(index) ? "shown" : "ask";
+      since = Date.now();
+      typed = false;
+      tell(phase, {index: index});
+      count();
+    }
+    /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
+    function run(i) {
+      leave();
+      var mine = turn;
+      if (!player) {
+        heard();
+        return;
+      }
+      playing = i;
+      state.heard[i] = true;
+      sound();
+      player.play(i, function () {
+        if (mine !== turn || !root.isConnected) return;
+        playing = -1;
+        if (full) paint();
+        sound();
+        heard();
+      });
+    }
+    function open(i) {
+      moved = true;
+      leave();
+      index = i;
+      full = false;
+      again = false;
+      paint();
+      run(i);
+    }
+    function whole() {
+      moved = true;
+      leave();
+      full = true;
+      paint();
+    }
+    /* The next idea with no answer yet; after the last one the card turns over. */
+    function next() {
+      moved = true;
+      var i = unanswered();
+      if (!back && i >= 0) {
+        open(i);
+        return;
+      }
+      leave();
+      if (back || ended && C.live()) return;
+      ended = true;
+      if (!C.live()) {
+        full = !!draw.whole;
+        index = firstMissed();
+        paint();
+      } else if (!omnia) pycmd("ans");
+      else {
+        tell("finish", {}, function (r) {
+          state.line = r && r.line || "";
+          store(state);
+          if (root.isConnected) pycmd("ans");
+        });
+      }
+    }
+
+    /* --- answers ------------------------------------------------------------------------ */
+    function right(idea, text, option) {
+      if (idea.options && idea.options.length) {
+        return option !== null && C.fold(idea.options[option]) === C.fold(idea.answer);
+      }
+      if (o.judge) return o.judge(idea, text);
+      return [idea.answer].concat(idea.accepts || []).some(function (form) {
+        return C.fold(form, idea.loose) === C.fold(text, idea.loose);
+      });
+    }
+    function answer(text, option, expired) {
+      var i = index, idea = ideas[i];
+      if (full || done(i)) return;
+      var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
+      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "";
+      phase = "";
+      leave();
+      moved = true;
+      state.heard[i] = true;
+      marks[i] = {right: right(idea, given, option), text: given, option: option,
+        expired: expired};
+      store(state);
+      paint();
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, r.ok === false);
+        if (root.isConnected && !full && index === i) grade();
+      });
+      heard();
+    }
+    /* What Omnia says of idea i: its grade; for an answer it heard, right or wrong as well. */
+    function merge(i, m, verdict) {
+      if (!ideas[i]) return;
+      var was = marks[i] || {text: "", option: null, expired: false, right: false};
+      if (verdict) {
+        was.right = !!m.right;
+        was.said = m.option === null || m.option === undefined;
+        was.text = C.clean(m.heard);
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
+        if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
+      }
+      was.grade = m.grade || "";
+      was.percent = typeof m.percent === "number" ? m.percent : null;
+      marks[i] = was;
+      state.heard[i] = true;
+      store(state);
+    }
+    /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
+       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+    function press() {
+      if (Date.now() - pressed < 400) return;
+      pressed = Date.now();
+      if (full || done(index)) {
+        next();
+      } else if (field && !C.clean(field.value) && skip !== index) {
+        skip = index;
+        check.textContent = "Skip";
+        field.placeholder = "No answer yet";
+        focus();
+      } else if (field) answer(field.value, null, false);
+    }
+    lesson.key = function (key, target) {
+      var tag = target && target.tagName || "";
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+        if (key === "Escape") target.blur();
+        else if (key === "Enter" && target === field) press();
+        else return false;
+        return true;
+      }
+      if (key === "Escape") {
+        hide();
+        return true;
+      }
+      if (key === "Enter" || key === " ") {
+        if (back || tag === "BUTTON" && root.contains(target)) return false;
+        press();
+        return true;
+      }
+      if (/^[1-9]$/.test(key)) {
+        if (full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        answer("", key - 1, false);
+        return true;
+      }
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+      var end = o.tabs ? ideas.length : ideas.length - 1;
+      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to > end) return false;
+      if (to === ideas.length) whole();
+      else open(to);
+      return true;
+    };
+
+    /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
+    function switches(r) {
+      voice = !!r.voice;
+      auto = !!r.auto;
+      [["voice", voice], ["auto", auto]].forEach(function (pair) {
+        buttons[pair[0]].setAttribute("aria-pressed", String(pair[1]));
+        buttons[pair[0]].classList.toggle("lc-hide", back || pair[0] === "voice" && !omnia);
+      });
+      seconds(auto ? left : null);
+      if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+    }
+    function turnOn(what) {
+      var on = !(what === "voice" ? voice : auto);
+      if (omnia) {
+        tell("switch", {what: what, on: on}, function (r) {
+          if (r && r.ok && root.isConnected) switches(r);
+        });
+        return;
+      }
+      switches({voice: false, auto: kept(on)});
+      count();
+    }
+    /* The seconds left, in the Auto switch; null: none are counted. */
+    function seconds(n) {
+      clearTimeout(counting);
+      left = n;
+      buttons.left.textContent = n === null ? "" : n + " s";
+    }
+    /* With no Omnia the page times each idea itself: the question, then its answer. */
+    function count() {
+      if (omnia || back || !auto || !phase || paused || full) return;
+      (function tick(n) {
+        seconds(n);
+        counting = setTimeout(function () {
+          if (!root.isConnected) return;
+          if (n > 1) tick(n - 1);
+          else if (done(index)) next();
+          else answer(field ? field.value : "", null, true);
+        }, 1000);
+      })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
+    }
+
+    /* --- drawing ------------------------------------------------------------------------- */
+    var hintText = "";
+    function paint() {
+      hide();
+      if (held) tell("focus", {held: false});
+      held = false;
+      field = check = status = line = null;
+      tabs.forEach(function (b, i) {
+        var m = marks[i], now = full ? i === ideas.length : i === index;
+        b.classList.toggle("lc-ok", !!m && m.right);
+        b.classList.toggle("lc-no", !!m && !m.right);
+        if (now) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+        if (i < ideas.length) {
+          b.querySelector("span").textContent = m ? (m.right ? "\u2713 Correct" : "\u2717 Missed") :
+            back ? "Not answered" : "To do";
+        }
+        if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
+      });
+      C.clear(body);
+      if (ended) score(body);
+      if (full) draw.whole(C.el(body, "div", "lc-whole"), lesson);
+      else draw.stage(C.el(body, "div", "lc-stage"), lesson);
+      sound();
+      grade();
+      focus();
+    }
+    /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
+    function focus() {
+      if (field && C.live()) field.focus({preventScroll: true});
+    }
+    /* The play line and the microphone as they stand. */
+    function sound() {
+      var on = playing >= 0;
+      if (line) {
+        line.disc.classList.toggle("lc-on", on && !paused);
+        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
+        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+      }
+      if (!status) return;
+      status.classList.toggle("lc-mic", hearing || again);
+      status.textContent = again ? "Say it again: " + ideas[index].answer :
+        hearing ? "Listening" : "";
+    }
+    /* The grade Omnia gave the idea on screen, beside its verdict. */
+    function grade() {
+      var m = marks[index], box = body.querySelector(".lc-grade");
+      if (!box) return;
+      box.textContent = m && m.grade ? m.grade +
+        (m.percent === null ? "" : " \u00b7 " + m.percent + "%") : "";
+    }
+    /* How the lesson went: how many are right, which are not, and what that makes the card. */
+    function score(parent) {
+      var good = marks.filter(function (m) { return m && m.right; }).length;
+      function names(want) {
+        return ideas.filter(function (_, i) { return want(marks[i]); })
+          .map(function (idea) { return idea.name; }).join(", ");
+      }
+      var missed = names(function (m) { return m && !m.right; });
+      var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
+      if (!marks.some(Boolean)) {
+        C.el(row, "span", "", "Not answered here: grade yourself.");
+        return;
+      }
+      C.el(row, "b", "", good + " of " + ideas.length);
+      C.el(row, "span", "", [missed && "Missed: " + missed, open && "Not answered: " + open]
+        .filter(Boolean).join(" \u00b7 ") || "All correct");
+      C.el(row, "small", "", state.line || (good === ideas.length ?
+        "Every answer is right: press Good" : "Lowest result: press Again"));
+    }
+
+    /* --- what the drawing is made of -------------------------------------------------------- */
+    lesson.index = function () { return index; };
+    lesson.done = done;
+    lesson.mark = function (i) { return marks[i]; };
+    lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
+    lesson.open = open;
+    lesson.pick = function (option) { answer("", option, false); };
+    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    lesson.play = function (i) {
+      moved = true;
+      run(i);
+    };
+    lesson.replay = function () { lesson.play(index); };
+    lesson.playing = function (i) { return playing === i; };
+    /* How far the audio is (0-1) and who is speaking. */
+    lesson.progress = function (share, who) {
+      if (!line) return;
+      line.bar.style.width = Math.round(share * 100) + "%";
+      if (who) line.who.textContent = who;
+    };
+    /* The round play button, who is speaking, and how far it is. */
+    lesson.playRow = function (parent) {
+      var row = C.el(parent, "div", "lc-play");
+      var disc = C.button(row, "lc-disc", "", function () {
+        if (playing < 0) {
+          lesson.replay();
+          return;
+        }
+        paused = !paused;
+        player[paused ? "pause" : "resume"]();
+        sound();
+      });
+      disc.setAttribute("data-aud", "lesson");
+      C.el(disc, "i");
+      var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
+      line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
+    };
+    /* The answer box with Check beside it; long: a box for a whole sentence. */
+    lesson.box = function (parent, hint, long) {
+      var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
+      field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
+      if (long) field.setAttribute("rows", "3");
+      else field.type = "text";
+      hintText = hint;
+      field.placeholder = voice ? "Say it, or type" : hint;
+      field.setAttribute("aria-label", "Your answer");
+      ["autocomplete", "autocapitalize", "autocorrect"].forEach(function (name) {
+        field.setAttribute(name, "off");
+      });
+      field.setAttribute("spellcheck", "false");
+      field.addEventListener("focus", function () {
+        held = true;
+        tell("focus", {held: true});
+      });
+      field.addEventListener("blur", function () {
+        if (held) tell("focus", {held: false});
+        held = false;
+      });
+      field.addEventListener("input", function () {
+        if (typed) return;
+        typed = true;
+        hearing = false;
+        check.textContent = "Check";
+        skip = -1;
+        sound();
+        tell("typing");
+      });
+      check = C.button(row, "lc-go", "Check", press);
+      lesson.status(parent);
+    };
+    /* Where the card says that it listens; one per stage. */
+    lesson.status = function (parent) {
+      status = C.el(parent, "p", "lc-say");
+      status.setAttribute("aria-live", "polite");
+    };
+    /* The verdict on idea i: key with a tick or a cross, and what was answered beside a miss. */
+    lesson.verdict = function (parent, i, key) {
+      var m = marks[i], p = C.el(parent, "p", "lc-verdict");
+      p.setAttribute("aria-live", "polite");
+      if (m) p.classList.add(m.right ? "lc-ok" : "lc-no");
+      C.el(p, "b", "", (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + key);
+      C.el(p, "span", "lc-grade");
+      if (!m) C.el(p, "small", "", "Not answered.");
+      else if (!m.text) C.el(p, "small", "", "No answer.");
+      else if (!m.right || C.fold(m.text) !== C.fold(key)) {
+        C.el(p, "small", "", (m.said ? "You said " : "You wrote ") + m.text);
+      }
+      return p;
+    };
+    /* The main button of an answered idea. */
+    lesson.next = function (parent) {
+      if (ended) return;
+      var b = C.button(parent, "lc-go lc-wide", unanswered() >= 0 ? "Next" : "See result", press);
+      if (C.live()) b.focus({preventScroll: true});
+      lesson.status(parent);
+    };
+
+    /* --- the panel that opens on hover, keyboard focus or a long press ------------------------ */
+    var body = C.el(null, "div", "lc-body"), panel = null, holding = null;
+    root.insertBefore(body, root.querySelector(".lc-foot"));
+    function hide() {
+      clearTimeout(holding);
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+    }
+    /* Show fill(panel) by target while it is pointed at; tap: a tap opens it as well. Returns
+       whether the last touch was a long press (its click then does nothing else). */
+    lesson.hint = function (target, fill, tap) {
+      var long = false;
+      function show() {
+        hide();
+        panel = C.el(root, "div", "lc-peek");
+        panel.setAttribute("role", "tooltip");
+        fill(panel);
+        if (!panel.firstChild) {
+          hide();
+          return;
+        }
+        var at = target.getBoundingClientRect(), box = root.getBoundingClientRect();
+        var edge = Math.max(12, box.width - panel.offsetWidth - 12);
+        panel.style.left = Math.max(12, Math.min(at.left - box.left, edge)) + "px";
+        panel.style.top = at.top - box.top + (at.height || 0) + 6 + "px";
+      }
+      function touch(ev) { return ev.pointerType === "touch"; }
+      target.addEventListener("pointerenter", function (ev) { if (!touch(ev)) show(); });
+      target.addEventListener("pointerleave", function (ev) {
+        clearTimeout(holding);
+        if (!touch(ev)) hide();
+      });
+      target.addEventListener("focus", function () { if (!long) show(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerdown", function (ev) {
+        long = false;
+        clearTimeout(holding);
+        if (!touch(ev)) return;
+        holding = setTimeout(function () {
+          long = true;
+          show();
+        }, 450);
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        target.addEventListener(type, function () { if (!long) clearTimeout(holding); });
+      });
+      target.addEventListener("contextmenu", function (ev) { if (long) ev.preventDefault(); });
+      if (tap) target.addEventListener("click", show);
+      return function () { return long; };
+    };
+    if (o.tabs) {
+      rail = C.el(null, "div", "lc-rail");
+      root.insertBefore(rail, body);
+      rail.setAttribute("role", "group");
+      rail.setAttribute("aria-label", "Parts of the lesson");
+      ideas.forEach(function (idea, i) {
+        var pressing = null, b = C.button(rail, "lc-tab", "", function () {
+          if (!pressing || !pressing()) open(i);
+        });
+        C.el(b, "b", "", idea.label);
+        C.el(b, "span");
+        pressing = lesson.hint(b, function (box) { draw.peek(box, i, lesson); });
+        tabs.push(b);
+      });
+      tabs.push(C.button(rail, "lc-tab lc-full", o.tabs, whole));
+    }
+    var corner = C.el(root.querySelector(".lc-hero") || root, "div", "lc-switches");
+    buttons.voice = C.button(corner, "lc-switch lc-hide", "Voice", function () { turnOn("voice"); });
+    buttons.voice.title = "Voice Answer on this card";
+    buttons.auto = C.button(corner, "lc-switch lc-hide", "Auto", function () { turnOn("auto"); });
+    buttons.auto.title = "Auto Flip on this card";
+    buttons.left = C.el(buttons.auto, "span", "lc-left");
+
+    /* --- what Omnia says ------------------------------------------------------------------- */
+    window.omniaLesson = {take: function (message) {
+      var d = message || {}, here = d.index === index && !full;
+      if (back || !root.isConnected) return;
+      if (d.type === "listening") {
+        hearing = here;
+        sound();
+      } else if (d.type === "mark" && ideas[d.index]) {
+        if (!marks[d.index]) {
+          if (here) {
+            phase = "";
+            leave();
+          }
+          moved = true;
+          merge(d.index, d, true);
+          paint();
+          if (here) heard();
+        } else {
+          merge(d.index, d, false);
+          grade();
+        }
+      } else if (d.type === "again") {
+        again = here;
+        hearing = false;
+        sound();
+      } else if (d.type === "tick") {
+        seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
+      } else if (d.type === "expire") {
+        if (here && !marks[index]) answer(field ? field.value : "", null, true);
+      } else if (d.type === "next") {
+        if (here) next();
+      } else if (d.type === "pause") {
+        paused = !!d.on;
+        if (playing >= 0) player[paused ? "pause" : "resume"]();
+        if (paused) clearTimeout(waiting);
+        else if (!moved && playing < 0 && !phase) read(1);
+        sound();
+      } else if (d.type === "enter") press();
+    }};
+
+    /* --- off it goes ------------------------------------------------------------------------ */
+    /* Seconds to read the title and the task, then the first idea. */
+    function read(n) {
+      if (!root.isConnected || moved || paused) return;
+      if (n <= 0) {
+        run(index);
+        return;
+      }
+      if (player) lesson.progress(0, "Starts in " + n);
+      waiting = setTimeout(function () { read(n - 1); }, 1000);
+    }
+    if (o.look === "auto") root.classList.add("lc-auto");
+    listen(lesson, root);
+    if (back) index = firstMissed();
+    else store(state);
+    switches({auto: kept()});
+    paint();
+    if (card) begin();
+    if (!back) read(player ? o.readSeconds : 0);
+    return lesson;
+  };
+  return C;
+})();
+/* lesson-core:end */
+</script>
+<script>
+/* lesson-listening:begin */
+/* A listening lesson: the Ideas field and the audio read once, drawn as Fill in or Dictation.
+   Written in docs/samples/shared/lesson/listening.js: edit it there. It uses the kit
+   (IELTSKit), the player (IELTSAudio) and LessonCard, which come before it. An idea:
+     ## Day | Day: ___ morning          the tab and the line of the sheet
+     answer: Saturday                   also: other forms the test accepts, split by ||
+     B(m): I was hoping for Friday.     a voiced line: the speaker's letter and sex
+     A(f): There's space on [[Saturday]].     [[ ]]: the words that say the answer
+     ~ B(m): Saturday it is, then.      between two ideas: shown in the whole conversation only
+     trap: ...   say: the sentence Dictation asks (an idea without one is left out there)   vi: ...
+   The Speakers field names the letters: A = Staff || B = Visitor.
+   Audio, Audio 2 and Audio 3 each hold one clip per voiced line, one per idea, or one recording
+   whose Cues (Cues 2, Cues 3) time the ideas: 1@00:12.4-00:21.0 || 1s@00:15.0-00:17.2, "s" the
+   say sentence. Echo audio holds one clip per say sentence. */
+window.ListeningLesson = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, L = {};
+  var KEYS = ["answer", "also", "wrong", "trap", "say", "vi"];
+  var SPOKEN = /^([A-Z])\(([fm])\):\s*(.+)$/;
+  var CUE = /^(\d+)(s?)\s*@\s*([\d:.]+)\s*-\s*([\d:.]+)$/;
+
+  function field(name) { return document.getElementById("ie-d-" + name); }
+  function seconds(stamp) {
+    return stamp.split(":").reduce(function (sum, part) { return sum * 60 + parseFloat(part); }, 0);
+  }
+  /* {before, ideas, problems}: every line {who, text, between}; what does not read is told. */
+  L.read = function () {
+    var found = C.parse(field("ideas"), KEYS), names = {}, problems = [];
+    C.parts(K.raw("speakers")).forEach(function (part) {
+      var pair = /^([A-Z])\s*=\s*(.+)$/.exec(part);
+      if (pair) names[pair[1]] = pair[2].trim();
+    });
+    function line(row, where) {
+      var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !where;
+      if (!spoken && !between) {
+        problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
+          row.text + "\u201d");
+      }
+      return {who: spoken ? names[spoken[1]] || spoken[1] : "", between: between,
+        text: spoken ? spoken[3] : row.text};
+    }
+    function one(idea, key) { return (idea.values[key] || [""])[0]; }
+    var ideas = found.ideas.map(function (idea, i) {
+      var name = idea.label || "Idea " + (i + 1);
+      if (!one(idea, "answer")) problems.push(name + ": it has no answer: line");
+      return {at: i, label: name, gap: idea.rest || name, answer: one(idea, "answer"),
+        also: C.parts(one(idea, "also")), trap: one(idea, "trap"), say: one(idea, "say"),
+        vi: one(idea, "vi"),
+        lines: idea.lines.map(function (row) { return line(row, name); })};
+    });
+    if (!ideas.length) problems.push("Ideas has no idea: each one opens with ## and its name");
+    return {ideas: ideas, problems: problems,
+      before: found.before.map(function (row) { return line(row, ""); })};
+  };
+  /* The times of one recording: {"1": [start, end], "1s": [start, end]}. */
+  L.cues = function (text) {
+    var times = {};
+    C.parts(text).forEach(function (part) {
+      var cue = CUE.exec(part);
+      if (cue) times[cue[1] + cue[2]] = [seconds(cue[3]), seconds(cue[4])];
+    });
+    return times;
+  };
+  function voiced(idea) { return idea.lines.filter(function (l) { return !l.between; }); }
+  function stretch(file, time) {
+    return {file: file, start: time[0], end: time[1], url: file + "#t=" + time[0] + "," + time[1]};
+  }
+  /* The clips of each idea in one audio field (role), or why it cannot be played: {clips: [[clip]],
+     problem}. say: the field's say sentences are wanted, not the ideas' lines. */
+  L.clips = function (role, cues, ideas, say) {
+    var clips = A.clips(role), times = L.cues(cues), out = [], at = 0;
+    if (!clips.length) return {clips: [], problem: ""};
+    if (clips.length === 1 && Object.keys(times).length) {
+      out = ideas.map(function (idea) {
+        var time = times[idea.at + 1 + (say ? "s" : "")];
+        return time ? [stretch(clips[0].file, time)] : [];
+      });
+      return {clips: out, problem: out.some(function (c) { return !c.length; }) ?
+        "Cues does not time every idea" : ""};
+    }
+    var lines = ideas.reduce(function (sum, idea) { return sum + voiced(idea).length; }, 0);
+    if (!say && clips.length === lines) {
+      out = ideas.map(function (idea) { return clips.slice(at, at += voiced(idea).length); });
+      return {clips: out, problem: ""};
+    }
+    if (clips.length === ideas.length) {
+      return {clips: clips.map(function (clip) { return [clip]; }), problem: ""};
+    }
+    return {clips: [], problem: "It holds " + clips.length + " clips for " + ideas.length +
+      (say ? " sentences" : " ideas and " + lines + " lines") + ": make it again"};
+  };
+  /* Which of Audio, Audio 2 and Audio 3 this showing plays: Audio the first three times, then
+     each in turn. */
+  L.slot = function () {
+    var facts = window.omniaCard, reps = facts && facts.reps || 0;
+    return reps < 3 ? 0 : reps % 3;
+  };
+
+  /* o: exercise ("fill" or "dictation"), and the card's settings, cfg. */
+  L.start = function (o) {
+    var root = document.getElementById("lc"), cfg = o.cfg, dictation = o.exercise === "dictation";
+    if (!root || !K || !A || !C) return null;
+    var read = L.read(), problems = read.problems;
+    var ideas = dictation ? read.ideas.filter(function (i) { return i.say; }) : read.ideas;
+    if (dictation && read.ideas.length && !ideas.length) {
+      problems.push("No idea has a say: line, the sentence to write");
+    }
+    var sound = audio(), lesson = null, playing = null;
+
+    /* This showing's audio: the first field, from its slot on, that can be played. */
+    function audio() {
+      var slot = L.slot(), first = null;
+      for (var n = 0; n < 3; n++) {
+        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at];
+        var cues = K.raw(["cues", "cues2", "cues3"][at]), found = null;
+        if (!dictation || Object.keys(L.cues(cues)).some(function (k) { return /s$/.test(k); })) {
+          found = L.clips(role, cues, ideas, dictation);
+          if (found.clips.length) return found;
+        }
+        first = first || found && found.problem && found;
+      }
+      if (dictation) {
+        var echo = L.clips("echo", "", ideas, true);
+        if (echo.clips.length || echo.problem) return echo;
+      }
+      return first || {clips: [], problem: ""};
+    }
+    if (sound.problem) problems.push("Audio: " + sound.problem);
+    else if (ideas.length && !sound.clips.length) {
+      problems.push("No audio yet: make it with Smart Notes.");
+    }
+    problems.forEach(function (text) {
+      C.el(root.querySelector(".lc-problems"), "p", "", text);
+    });
+    A.aiVoice(document.getElementById("ie-ai"),
+      [].concat.apply([], sound.clips));
+    if (!ideas.length) return null;
+
+    var media = document.getElementById("dynPlayer"), now = null;
+    if (media) {
+      media.addEventListener("timeupdate", function () {
+        if (!now || !lesson) return;
+        var clip = now.clip, from = clip.start || 0;
+        var long = (clip.end === null ? media.duration : clip.end) - from;
+        var share = long > 0 ? Math.max(0, Math.min(1, (media.currentTime - from) / long)) : 0;
+        lesson.progress((now.at + share) / now.of, now.who);
+      });
+    }
+    var player = !sound.clips.length ? null : {
+      play: function (i, done) {
+        var clips = sound.clips[i] || [], idea = ideas[i];
+        var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
+        playing = A.play(clips, {
+          started: function (at, clip) {
+            now = {clip: clip, at: at, of: clips.length, who: lines[at] ? lines[at].who :
+              "Playing"};
+            lesson.progress(at / clips.length, now.who);
+          },
+          done: function () {
+            now = null;
+            done();
+          }
+        });
+      },
+      stop: function () {
+        if (playing) playing.stop();
+        playing = now = null;
+      },
+      pause: function () { if (media) media.pause(); },
+      resume: function () {
+        var going = media && media.play();
+        if (going && going.catch) going.catch(function () { /* the next press plays it */ });
+      }
+    };
+
+    /* --- the lines, with what is not answered yet hidden ------------------------------------- */
+    /* The words that answer the ideas still open, but for idea i. */
+    function others(i) {
+      var words = [];
+      if (!dictation) {
+        ideas.forEach(function (idea, j) {
+          if (j !== i && !lesson.done(j)) words = words.concat(idea.answer, idea.also);
+        });
+      }
+      return words;
+    }
+    /* Whether a line gives idea away: it says its answer, or the sentence to write. */
+    function tells(idea, text) {
+      if (dictation) {
+        var a = C.fold(C.plain(text), true), b = C.fold(idea.say, true);
+        return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
+      }
+      return C.pieces(text, [idea.answer].concat(idea.also)).some(function (p) { return p.key; });
+    }
+    /* One line in parent. open: its idea is answered (its answer is marked); hide: blur it. */
+    function draw(parent, line, i, open, hide) {
+      var row = C.el(parent, "p", "lc-spoken" + (line.between ? " lc-between" : ""));
+      if (line.who) C.el(row, "b", "", line.who + " ");
+      if (hide) {
+        C.blur(row, line.text);
+        return;
+      }
+      if (open && !dictation) {
+        C.words(row, C.pieces(line.text, [ideas[i].answer].concat(ideas[i].also)), true);
+        return;
+      }
+      C.words(row, C.pieces(C.plain(line.text), others(i)), false);
+    }
+    /* Idea i's lines; all: with the lines that lead on to the next idea. */
+    function lines(parent, i, all) {
+      var idea = ideas[i], open = lesson.done(i);
+      var known = voiced(idea).some(function (l) { return tells(idea, l.text); });
+      idea.lines.forEach(function (line) {
+        if (line.between && !all) return;
+        draw(parent, line, i, open, !open && (!known || tells(idea, line.text)));
+      });
+    }
+    function peek(box, i) {
+      if (!lesson.heard(i)) {
+        C.el(box, "p", "", "Listen once first.");
+        return;
+      }
+      lines(box, i, false);
+      if (lesson.done(i) && ideas[i].vi) translated(box, ideas[i].vi);
+    }
+    function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
+    /* What was written, its words found in key green and the others red. */
+    function compared(parent, m, key) {
+      C.compare(key, m ? m.text : "").words.forEach(function (w, n) {
+        if (n) parent.appendChild(document.createTextNode(" "));
+        C.el(parent, "span", w.got ? "lc-got" : "lc-lost", w.text);
+      });
+    }
+    function whole(box) {
+      function between(line) { draw(box, line, -1, false, false); }
+      read.before.forEach(between);
+      ideas.forEach(function (idea, i) {
+        var row = C.button(box, "lc-part", "", function () { if (player) lesson.play(i); });
+        var m = lesson.mark(i);
+        C.el(row, "small", m ? (m.right ? "lc-ok" : "lc-no") : "",
+          (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + (dictation ? "Sentence " + (i + 1) : idea.label));
+        var side = C.el(row, "span");
+        if (!lesson.heard(i)) C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
+        else lines(side, i, true);
+        if (m && !m.right) {
+          C.el(side, "p", "lc-yours", m.text ?
+            (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+        }
+      });
+    }
+
+    /* --- the two sides of the stage ----------------------------------------------------------- */
+    /* A line of the sheet, its gap given to draw(parent). */
+    function gapped(parent, text, gap) {
+      var cut = /_{2,}/.exec(text);
+      var before = cut ? text.slice(0, cut.index) : text + " ";
+      parent.appendChild(document.createTextNode(before));
+      gap(parent);
+      if (cut) parent.appendChild(document.createTextNode(text.slice(cut.index + cut[0].length)));
+    }
+    function sheet(parent) {
+      var list = C.el(parent, "ul", "lc-sheet");
+      ideas.forEach(function (idea, i) {
+        var row = C.el(list, "li", i === lesson.index() ? "lc-now" : ""), m = lesson.mark(i);
+        var named = idea.gap.indexOf(idea.label + ":") === 0;
+        if (named) C.el(row, "span", "lc-name", idea.label);
+        gapped(C.el(row, "span"), named ? idea.gap.slice(idea.label.length + 1).trim() : idea.gap,
+          function (at) {
+            var done = lesson.done(i);
+            C.el(at, "span", "lc-gap" + (m ? (m.right ? " lc-ok" : " lc-no") : ""),
+              done ? idea.answer + (m ? (m.right ? " \u2713" : " \u2717") : "") : "\u00a0");
+          });
+      });
+    }
+    function sentences(parent) {
+      var list = C.el(parent, "div", "lc-sentences");
+      ideas.forEach(function (idea, i) {
+        var row = C.button(list, "lc-sentence" + (i === lesson.index() ? " lc-now" : ""), "",
+          function () { lesson.open(i); });
+        C.el(row, "b", "", String(i + 1));
+        var side = C.el(row, "span");
+        if (lesson.done(i)) {
+          compared(side, lesson.mark(i), idea.say);
+          if (idea.vi) lesson.hint(row, function (box) { translated(box, idea.vi); });
+        } else {
+          side.className = "lc-dots";
+          side.textContent = C.clean(idea.say).split(" ")
+            .map(function () { return "\u2022\u2022\u2022"; }).join(" ");
+          row.setAttribute("aria-label", "Sentence " + (i + 1) + ", not written yet");
+        }
+      });
+    }
+    function stage(box) {
+      var i = lesson.index(), idea = ideas[i], done = lesson.done(i), m = lesson.mark(i);
+      var left = C.el(box, "div", "lc-left-side"), side = C.el(box, "div", "lc-right-side");
+      if (dictation) sentences(left);
+      else sheet(left);
+      if (done && dictation) {
+        var c = C.compare(idea.say, m ? m.text : "");
+        lesson.verdict(side, i, c.got + " of " + c.of + " words");
+      } else if (done) lesson.verdict(side, i, idea.answer);
+      else if (dictation) C.el(side, "p", "lc-question", "Write sentence " + (i + 1));
+      else {
+        gapped(C.el(side, "p", "lc-question"), idea.gap, function (at) {
+          C.el(at, "em", "", "?");
+        });
+      }
+      if (player) lesson.playRow(side);
+      if (!done) {
+        lesson.box(side, dictation ? "Write the sentence" : "Type your answer", dictation);
+        return;
+      }
+      if (!dictation && idea.trap) C.el(side, "p", "lc-why", idea.trap);
+      lesson.next(side);
+    }
+
+    lesson = C.start({
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK, readSeconds: cfg.READ_SECONDS,
+      questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
+      ideas: ideas.map(function (idea, i) {
+        return dictation ?
+          {label: String(i + 1), name: "sentence " + (i + 1), answer: idea.say, loose: true} :
+          {label: idea.label, name: idea.label, answer: idea.answer, accepts: idea.also,
+            context: idea.gap};
+      }),
+      tabs: dictation ? "" : "Full conversation",
+      judge: dictation ? function (idea, text) {
+        var c = C.compare(idea.answer, text);
+        return c.got >= c.of * cfg.RIGHT_SHARE;
+      } : null,
+      draw: {
+        stage: function (box, now) { lesson = now; stage(box); },
+        whole: function (box, now) { lesson = now; whole(box); },
+        peek: peek
+      },
+      player: player
+    });
+    A.replayWith(lesson.replay);
+    return lesson;
   };
   return L;
 })();
-/* ielts-listening:end */
+/* lesson-listening:end */
 </script>
 <script>
-/* Echo front: the sentence plays with its text blurred; say it back, word for word. R or ▶
-   plays it again. With Omnia, Voice Answer listens once it ends and checks what you said word
-   by word. A note with no Echo audio yet shows the sentence, to read aloud. */
-(function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, L = window.IELTSListening;
-  var root = document.getElementById("ie-card"), echo = document.getElementById("ie-echo");
-  var play = document.getElementById("ie-play"), problem = document.getElementById("ie-problem");
-  var accent = document.getElementById("ie-accent");
-  if (!K || !A || !L || !root || !echo || !play || !problem || !accent) return;
-  var clips = A.clips("echo"), heard = L.accents(K.raw("accent"))[0];
-  if (heard) {
-    accent.textContent = heard;
-    accent.classList.remove("ie-hide");
-  }
-  A.aiVoice(document.getElementById("ie-ai"), clips);
-  function run() {
-    if (clips.length) A.play(clips, {});
-  }
-  A.replayWith(run);
-  play.addEventListener("click", run);
-  if (!clips.length) {
-    play.classList.add("ie-hide");
-    echo.classList.remove("ie-blur");
-    problem.textContent = "No Echo audio yet: make it with Smart Notes. Until then, read the sentence aloud.";
-    problem.classList.remove("ie-hide");
-    return;
-  }
-  setTimeout(function () {
-    if (root.isConnected) run();
-  }, CFG.START_DELAY_MS);
-})();
+/* Dictation: one sentence of each idea plays, then it is written word for word. */
+if (window.ListeningLesson) window.ListeningLesson.start({exercise: "dictation", cfg: CFG});
 </script>
-{{/Echo}}
+{{/Ideas}}
 ```
 
 ```html back
-<script>
-  /* ===== Settings: edit these to tune this card ===== */
-  var CFG = {
-    AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
-    AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
-    AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
-  };
-  /* ===== end of settings ===== */
-</script>
-<div class="ie ie-listening ie-back" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span><span class="ie-chip ie-kind">Echo</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-label">What was said</div>
-  <div class="ie-answer">{{Echo}}</div>
-  <div class="ie-row"><button type="button" class="ie-play" id="ie-play" data-aud="echo">▶ Again</button><span class="ie-status">With Omnia, Voice Answer shows what you said, word by word</span></div>
-  <div class="ie-label">In the conversation</div>
-  <div class="ie-script" id="ie-script"></div>
-  {{#VI}}<details class="ie-fold"><summary>VI</summary><div class="ie-fold-body">{{VI}}</div></details>{{/VI}}
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>Again: you could not say it · Good: word for word · Easy: at its speed, too.</span><span class="ie-id">{{ID}}</span></div>
-</div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-echo">{{Echo}}</div><div id="ie-d-script">{{Script}}</div></div>
-<audio id="dynPlayer" preload="auto"></audio>
-<div id="avAud" hidden><span data-aud="echo">{{Echo audio}}</span></div>
-<script>
-/* ielts-kit:begin */
-/* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
-   into every side of every IELTS card template, before any other IELTS script (a side shown
-   alone, in a preview or another app, still has it). It works without Omnia: every pycmd call
-   is behind typeof pycmd, and window.omniaCard (Omnia's card facts) is optional.
-   Fields are read from the side's hidden data block, one element per field with the id
-   ie-d-<name> (lower case): raw() is its text, html() its HTML (for a field whose lines or
-   inline tags matter). Never write a field reference inside a script: Anki fills it in, even
-   inside a comment. */
-window.IELTSKit = (function () {
-  var K = {onKey: null};
-  var STORE = "ielts.last";
-
-  K.live = function () {
-    return typeof pycmd === "function";
-  };
-  K.el = function (parent, tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    if (parent) parent.appendChild(node);
-    return node;
-  };
-  K.button = function (parent, cls, text, onClick) {
-    var b = K.el(parent, "button", cls, text);
-    b.type = "button";
-    if (onClick) b.addEventListener("click", onClick);
-    return b;
-  };
-  /* A field's text, the editor's non-breaking spaces as plain ones. */
-  K.raw = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.textContent).replace(/\u00a0/g, " ").trim() : "";
-  };
-  /* A field's HTML as the browser holds it. A ">" in its text comes back as "&gt;"; it is put
-     back, so a flow-chart's " > " reads as stored. */
-  K.html = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.innerHTML || "").replace(/&gt;/g, ">") : "";
-  };
-  /* A || list field's parts, trimmed; blanks kept when keepBlank (an Exam's per-question list). */
-  K.parts = function (text, keepBlank) {
-    var parts = String(text || "").split("||").map(function (s) { return s.trim(); });
-    return keepBlank ? parts : parts.filter(Boolean);
-  };
-  /* What Omnia tells the template about the card on screen, or null (no Omnia, a preview). */
-  K.card = function () {
-    var m = window.omniaCard;
-    return m && m.card_id ? m : null;
-  };
-  /* Whose attempt it is: the card on screen, else the note (its ID field). */
-  K.key = function () {
-    var m = K.card();
-    return m ? "card:" + m.card_id : "note:" + K.raw("id");
-  };
-  /* The attempt goes from front to back in a window global (the reviewer keeps its page), with
-     sessionStorage for apps that load the back as a new page. */
-  K.save = function (state) {
-    window.__ieLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  };
-  K.load = function () {
-    var key = K.key(), state = window.__ieLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  };
-  /* What lasts between reviews on this device (an Exam's last time), keyed by the card. */
-  K.remember = function (name, value) {
-    var key = "ielts." + name + "." + K.key();
-    try {
-      var before = window.localStorage.getItem(key);
-      if (value !== undefined) window.localStorage.setItem(key, String(value));
-      return before;
-    } catch (e) { return null; }
-  };
-  /* The score to Omnia's answer events (Answer Grading grades the card from it), sent as the
-     compact quiz message whose name the caller passes. Omnia tells a card that runs its own
-     quiz by that name in the card's template, so the name stands only in a template that
-     reports, never in this kit (Memory Stages would leave a card that only shares the kit to
-     a quiz it does not have). The message names the card, so a late report never grades
-     another. done(ease) is told the grade Omnia gave (0: none). */
-  K.report = function (message, correct, total, elapsedMs, done) {
-    if (!K.live()) return false;
-    var m = K.card();
-    message += ":" + correct + ":" + total + ":" + Math.max(0, Math.round(elapsedMs)) +
-      (m ? ":" + m.card_id : "");
-    try {
-      pycmd(message, function (reply) {
-        if (done) done(reply && reply.ok ? reply.ease || 0 : 0);
-      });
-    } catch (e) { return false; }
-    return true;
-  };
-  /* Turn the card over after ms, unless it has left the screen (root). */
-  K.flip = function (root, ms) {
-    if (!K.live()) return;
-    setTimeout(function () {
-      if (root.isConnected) pycmd("ans");
-    }, ms || 0);
-  };
-  K.EASE = ["", "Again", "Hard", "Good", "Easy"];
-  /* m:ss of a duration in ms (negative: "+m:ss" over). */
-  K.fmt = function (ms) {
-    var over = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
-    var text = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-    return over ? "+" + text : text;
-  };
-  /* A countdown in el from seconds. Soft: past zero it counts on in amber ("+0:07"). Hard: amber
-     from amberMs left, then up() at zero. Stops when el leaves the screen. */
-  K.clock = function (el, seconds, opts) {
-    var o = opts || {}, started = Date.now(), total = seconds * 1000, stopped = false;
-    function tick() {
-      if (stopped || !el.isConnected) return;
-      var left = total - (Date.now() - started);
-      if (!o.soft && left <= 0) {
-        el.textContent = (o.prefix || "") + "0:00";
-        el.classList.add("ie-time-up");
-        stopped = true;
-        if (o.up) o.up();
-        return;
-      }
-      el.textContent = (o.prefix || "") + K.fmt(left);
-      el.classList.toggle("ie-amber", left <= (o.soft ? 0 : o.amberMs || 0));
-      setTimeout(tick, 1000);
-    }
-    tick();
-    return {
-      stop: function () { stopped = true; },
-      elapsed: function () { return Date.now() - started; }
-    };
-  };
-  /* Keys for the card in root: fn(key, event) returns true when it used the key. One listener
-     for the page's whole life (the reviewer keeps its page from card to card); it answers only
-     while root is on screen, and leaves a key typed into a box alone unless boxes is set. */
-  K.keys = function (root, fn, boxes) {
-    K.onKey = fn ? {root: root, fn: fn, boxes: !!boxes} : null;
-  };
-  if (!window.__ieKeysBound) {
-    window.__ieKeysBound = true;
-    document.addEventListener("keydown", function (ev) {
-      var hook = window.IELTSKit && window.IELTSKit.onKey;
-      var tag = ev.target && ev.target.tagName;
-      if (!hook || !hook.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!hook.boxes && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
-      if (hook.fn(ev.key, ev)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    }, true);
-  }
-  /* Answered aloud: Omnia's Voice Answer reads what was said against what the card declares
-     (kind "choice": options as shown) and posts an "omnia-voice" event, applied as a tap or a
-     key would be. One listener per page, pointed at the card on screen. */
-  K.voice = function (root, kind, options, apply) {
-    if (!K.live()) return;
-    var m = K.card(), card = m ? m.card_id : null, data = {kind: kind, options: options};
-    if (card) data.card_id = card;
-    try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
-    } catch (e) { return; }
-    window.ieVoice = function (d) {
-      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
-      if (root.isConnected && d.understood) apply(d);
-    };
-    if (!window.ieVoiceListening) {
-      window.ieVoiceListening = true;
-      document.addEventListener("omnia-voice", function (ev) {
-        if (window.ieVoice) window.ieVoice(ev.detail || {});
-      });
-    }
-  };
-  /* The band chip from a band::7.5 tag (none: no chip). */
-  K.band = function (chip) {
-    if (!chip) return;
-    var m = /(?:^|\s)band::(\d(?:\.5)?)(?=\s|$)/i.exec(K.raw("tags"));
-    if (m) {
-      chip.textContent = "band " + m[1];
-      chip.classList.remove("ie-hide");
-    }
-  };
-  /* Wrap the first stretch of root's text that reads needle (case, spacing and line breaks
-     aside) in <mark class=cls>, across inline tags; the first mark, or null when not found. */
-  K.mark = function (root, needle, cls) {
-    var want = String(needle || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
-    if (!want || !root) return null;
-    var flat = "", at = [];
-    (function walk(node) {
-      var kids = node.childNodes || [];
-      for (var i = 0; i < kids.length; i++) {
-        var kid = kids[i];
-        if (kid.nodeType === 3) {
-          var s = kid.nodeValue || "";
-          for (var j = 0; j < s.length; j++) {
-            var c = /[\s\u00a0]/.test(s.charAt(j)) ? " " : s.charAt(j).toLowerCase();
-            if (c.length !== 1) c = s.charAt(j);
-            if (c === " " && (!flat || flat.charAt(flat.length - 1) === " ")) continue;
-            flat += c;
-            at.push([kid, j]);
-          }
-        } else if (kid.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(kid.tagName)) {
-          walk(kid);
-        }
-      }
-    })(root);
-    var start = flat.indexOf(want);
-    if (start < 0) return null;
-    var runs = [];
-    for (var k = start; k < start + want.length; k++) {
-      var last = runs[runs.length - 1];
-      if (last && last.node === at[k][0]) last.to = at[k][1] + 1;
-      else runs.push({node: at[k][0], from: at[k][1], to: at[k][1] + 1});
-    }
-    var first = null;
-    runs.forEach(function (run) {
-      var text = run.node.nodeValue, parent = run.node.parentNode;
-      var mark = document.createElement("mark");
-      mark.className = cls;
-      mark.appendChild(document.createTextNode(text.slice(run.from, run.to)));
-      var before = text.slice(0, run.from), after = text.slice(run.to);
-      if (before) parent.insertBefore(document.createTextNode(before), run.node);
-      parent.insertBefore(mark, run.node);
-      if (after) parent.insertBefore(document.createTextNode(after), run.node);
-      parent.removeChild(run.node);
-      first = first || mark;
-    });
-    return first;
-  };
-  /* Undo mark(): every <mark class=cls> in root gives its text back. */
-  K.unmark = function (root, cls) {
-    var marks = root.querySelectorAll("mark." + cls);
-    for (var i = 0; i < marks.length; i++) {
-      var mark = marks[i], parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
-    }
-  };
-  /* Bring el into view, gently where the browser can. */
-  K.show = function (el) {
-    if (el && el.scrollIntoView) {
-      try {
-        el.scrollIntoView({block: "center", behavior: "smooth"});
-      } catch (e) { el.scrollIntoView(); }
-    }
-  };
-  return K;
-})();
-window.IELTSKit.band(document.getElementById("ie-band"));
-/* ielts-kit:end */
-</script>
-<script>
-/* ielts-audio:begin */
-/* IELTS audio: a field's clips played in order, in every Anki app, with Omnia or without (the
-   #avAud + #dynPlayer pattern of AnkiVocabulary and Interview Speaking, ADR-102). Copy this
-   block byte for byte into every IELTS card side that plays audio. The side holds its audio
-   fields raw in a hidden <div id="avAud" hidden>, one <span data-aud="role"> per field, and
-   one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
-   clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
-   clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
-   shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
-   Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
-   (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
-   data-aud is marked and the first tap plays what was asked. The template's CFG may set
-   AV_LEAD_IN_MS, AV_IDLE_MS and AV_REPLAY_GAP_MS. */
-window.IELTSAudio = (function () {
-  var A = {};
-  function setting(name, fallback) {
-    var value = typeof CFG === "object" && CFG ? CFG[name] : undefined;
-    return typeof value === "number" ? value : fallback;
-  }
-  /* Seconds from a media fragment's time: 101.2, 1:41.2 or 0:01:41.2 (npt: allowed). */
-  function seconds(text) {
-    var total = 0, parts = String(text).replace(/^npt:/, "").split(":");
-    for (var i = 0; i < parts.length; i++) {
-      var n = parseFloat(parts[i]);
-      if (isNaN(n)) return null;
-      total = total * 60 + n;
-    }
-    return total;
-  }
-  A.clips = function (role) {
-    var box = document.getElementById("avAud"), found = [];
-    if (!box) return found;
-    var spans = box.getElementsByTagName("span");
-    for (var i = 0; i < spans.length; i++) {
-      if (spans[i].getAttribute("data-aud") !== role) continue;
-      var tags = spans[i].querySelectorAll("audio, source");
-      for (var j = 0; j < tags.length; j++) {
-        var src = String(tags[j].getAttribute("src") || "").trim();
-        if (!src) continue;
-        var at = src.indexOf("#t="), file = at < 0 ? src : src.slice(0, at);
-        var times = at < 0 ? [] : src.slice(at + 3).split(",");
-        var start = times.length ? seconds(times[0]) : null;
-        var end = times.length > 1 ? seconds(times[1]) : null;
-        found.push({file: file, start: start, end: end, url: src});
-      }
-    }
-    return found;
-  };
-  function silence() {
-    if (window.avSilenceUri) return window.avSilenceUri;
-    var rate = 8000, n = Math.round(rate * setting("AV_LEAD_IN_MS", 300) / 1000), bytes = [];
-    function u32(v) { bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
-    function u16(v) { bytes.push(v & 255, (v >> 8) & 255); }
-    function text(s) { for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
-    text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate);
-    u16(1); u16(8); text("data"); u32(n);
-    for (var i = 0; i < n; i++) bytes.push(128);
-    var bin = "";
-    for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
-    window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
-    return window.avSilenceUri;
-  }
-  function lastPlayed(set) {
-    try {
-      if (set) window.sessionStorage.setItem("avLast", String(Date.now()));
-      return Number(window.sessionStorage.getItem("avLast") || 0);
-    } catch (e) {
-      if (set) window.avLastAt = Date.now();
-      return window.avLastAt || 0;
-    }
-  }
-  function blocked() {
-    var first = document.querySelector("button[data-aud]");
-    if (first) first.classList.add("avTap");
-    if (window.ieWaitTap) return;
-    window.ieWaitTap = true;
-    document.addEventListener("pointerdown", function tap() {
-      document.removeEventListener("pointerdown", tap, true);
-      window.ieWaitTap = false;
-      var marked = document.querySelector(".avTap");
-      if (marked) marked.classList.remove("avTap");
-      if (window.iePendingPlay) window.iePendingPlay();
-    }, true);
-  }
-  function start(p, url) {
-    try { p.pause(); } catch (e) { /* not playing */ }
-    p.src = url;
-    try { p.load(); } catch (e) { /* loads on play */ }
-    var promise = null;
-    try { promise = p.play(); } catch (e) { return; }
-    /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
-    if (!promise || !promise.then) { lastPlayed(true); return; }
-    promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
-    });
-  }
-  A.play = function (clips, o) {
-    var opts = o || {}, p = document.getElementById("dynPlayer"), i = 0, stopped = false;
-    function clear() {
-      if (!p) return;
-      p.onended = null;
-      p.ontimeupdate = null;
-      p.onpause = null;
-    }
-    function stop() {
-      stopped = true;
-      clear();
-      if (p) { try { p.pause(); } catch (e) { /* not playing */ } }
-    }
-    function next() {
-      if (stopped) return;
-      if (i >= clips.length) {
-        stopped = true;
-        clear();
-        if (opts.done) opts.done();
-        return;
-      }
-      var clip = clips[i], index = i++;
-      function past() {
-        if (clip.end !== null && p.currentTime >= clip.end - 0.05) {
-          clear();
-          try { p.pause(); } catch (e) { /* not playing */ }
-          next();
-        }
-      }
-      clear();
-      p.onended = next;
-      if (clip.end !== null) {
-        p.ontimeupdate = past;
-        p.onpause = past;
-      }
-      if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
-    }
-    function begin() {
-      if (!p || !clips.length) {
-        if (opts.done) opts.done();
-        return;
-      }
-      if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
-      clear();
-      p.onended = next;
-      start(p, silence());
-    }
-    /* What a first tap plays when the app blocked the sound: this, from its first clip. */
-    window.iePendingPlay = function () {
-      if (!stopped && p && p.isConnected) {
-        i = 0;
-        begin();
-      }
-    };
-    begin();
-    return {stop: stop};
-  };
-  A.replayWith = function (run) {
-    var last = -1e12;
-    window.omniaReplay = function () {
-      var now = Date.now();
-      if (now - last < setting("AV_REPLAY_GAP_MS", 300)) return;
-      last = now;
-      run();
-    };
-    if (window.ieReplayKeys) return;
-    window.ieReplayKeys = true;
-    document.addEventListener("keydown", function (ev) {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.key !== "r" && ev.key !== "R")) return;
-      var tag = String((ev.target && ev.target.tagName) || "").toUpperCase();
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (typeof window.omniaReplay === "function") window.omniaReplay();
-    });
-  };
-  A.once = function () {
-    window.omniaReplay = function () { /* heard once, as in the test */ };
-  };
-  A.aiVoice = function (chip, clips) {
-    if (!chip) return;
-    var made = clips.some(function (c) {
-      return !/^ielts-private-/.test(c.file.split("/").pop());
-    });
-    chip.classList.toggle("ie-hide", !made);
-  };
-  return A;
-})();
-/* ielts-audio:end */
-</script>
-<script>
-/* ielts-listening:begin */
-/* IELTS Listening: what the Listening cards read the same way on every side. Copy this block
-   byte for byte into every side of the IELTS Listening templates, after the kit (ielts-kit).
-   A Script holds its lines split by ||, each opening with its speaker and sex, A(f): or B(m):,
-   and an Exam's [Qn] right before the words that carry answer n; a line that does not open so
-   is shown as it is. Audio, Audio 2 and Audio 3 hold the same lines in three accents: the
-   note's Accent, then the next ones of UK, AU, US, CA, NZ, as Smart Notes' dialogue-audio tool
-   voices them. */
-window.IELTSListening = (function () {
-  var K = window.IELTSKit, L = {};
-  var ACCENTS = ["UK", "AU", "US", "CA", "NZ"];
-  var SPOKEN = /^\s*([A-Z])\(([fm])\):\s*([\s\S]*)$/;
-  var MARK = /\[Q(\d+)\]/g;
-  var ENTITIES = {"&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"",
-    "&#39;": "'"};
-  function plain(html) {
-    return String(html).replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, function (e) { return ENTITIES[e]; })
-      .replace(/\s+/g, " ").trim();
-  }
-  /* The accents of Audio, Audio 2 and Audio 3 from the note's Accent; [] for any other. */
-  L.accents = function (accent) {
-    var at = ACCENTS.indexOf(String(accent || "").trim().toUpperCase());
-    if (at < 0) return [];
-    return [0, 1, 2].map(function (n) { return ACCENTS[(at + n) % ACCENTS.length]; });
-  };
-  /* Which of Audio, Audio 2, Audio 3 (1, 2 or 3) the clips heard are: Memory Stages may put
-     Audio 2 or Audio 3 in Audio's place on a front, which holds the other two to tell. */
-  L.slot = function (heard, second, third) {
-    function same(a, b) {
-      return a.length > 0 && a.length === b.length && a.every(function (clip, i) {
-        return clip.url === b[i].url;
-      });
-    }
-    return same(heard, second) ? 2 : same(heard, third) ? 3 : 1;
-  };
-  /* A Script's lines, in order: {who, html, text, questions}. html shows each [Qn] as a small
-     number, text is the words alone, questions the answers the line carries. */
-  L.lines = function (script) {
-    return K.parts(script).map(function (part) {
-      var spoken = SPOKEN.exec(part), words = spoken ? spoken[3] : part, questions = [], m;
-      MARK.lastIndex = 0;
-      while ((m = MARK.exec(words))) questions.push(parseInt(m[1], 10));
-      return {
-        who: spoken ? spoken[1] : "",
-        html: words.replace(MARK, function (mark, n) {
-          return '<span class="ie-qtag">' + n + "</span>";
-        }).trim(),
-        text: plain(words.replace(MARK, "")),
-        questions: questions
-      };
-    });
-  };
-  /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
-  L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
-      K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
-      return row;
-    });
-  };
-  /* Mark (cls) the first of needles any row's words hold; the mark, or null when none does. */
-  L.mark = function (rows, needles, cls) {
-    for (var i = 0; i < needles.length; i++) {
-      for (var j = 0; j < rows.length; j++) {
-        var hit = K.mark(rows[j].querySelector(".ie-said"), needles[i], cls);
-        if (hit) return hit;
-      }
-    }
-    return null;
-  };
-  return L;
-})();
-/* ielts-listening:end */
-</script>
-<script>
-/* Echo back: the sentence, ▶ (and R) to hear it again, and the conversation it comes from with
-   the sentence marked. */
-(function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, L = window.IELTSListening;
-  var play = document.getElementById("ie-play"), box = document.getElementById("ie-script");
-  if (!K || !A || !L || !play || !box) return;
-  L.mark(L.script(box, L.lines(K.html("script"))), [K.raw("echo")], "ie-ans");
-  var clips = A.clips("echo");
-  A.aiVoice(document.getElementById("ie-ai"), clips);
-  function run() {
-    if (clips.length) A.play(clips, {});
-  }
-  A.replayWith(run);
-  play.addEventListener("click", run);
-  if (!clips.length) play.classList.add("ie-hide");
-})();
-</script>
+<div id="lc-back" hidden></div>
+{{FrontSide}}
 ```
 
 ### Exam
@@ -2681,6 +3596,7 @@ window.IELTSListening = (function () {
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
+    LOOK: "dark",              // "auto": light when Anki is light
     MINUTES: 10,               // the time when ExamCard holds no number of minutes
     READ_SECONDS: 30,          // time to read the questions before the recording starts
     CHECK_SECONDS: 30,         // time to check your answers after it ends; then it is handed in
@@ -2694,11 +3610,9 @@ window.IELTSListening = (function () {
   /* ===== end of settings ===== */
 </script>
 {{#ExamCard}}
-<div class="ie ie-listening ie-exam ie-on-right" id="ie-exam">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span><span class="ie-chip ie-kind">{{#Part}}Part {{Part}}{{/Part}}{{^Part}}Part{{/Part}}</span><span class="ie-chip ie-hide" id="ie-range"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
+<div class="ie ie-listening ie-exam ie-x ie-on-right" id="ie-exam" lang="en" data-topic="{{Topic}}">
+  <div class="ie-strip"><div class="lc-scene"></div><h1>{{#Title}}{{Title}}{{/Title}}{{^Title}}{{Context}}{{/Title}}</h1><span>Listening{{#Part}} Part {{Part}}{{/Part}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span></div>
+  <div class="ie-once"><i id="ie-once"></i></div>
   <div class="ie-stage"><button type="button" class="ie-play" id="ie-play" data-aud="exam">▶ Play now</button><span class="ie-phase" id="ie-phase"></span></div>
   <div class="ie-problem ie-hide" id="ie-noaudio"></div>
   <div class="ie-tabs"><button type="button" class="ie-tab" data-pane="left">Figure</button><button type="button" class="ie-tab" data-pane="right">Questions</button></div>
@@ -2709,9 +3623,9 @@ window.IELTSListening = (function () {
       <div class="ie-paper" id="ie-paper"></div>
     </div>
   </div>
-  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div><button type="button" class="ie-btn ie-primary" id="ie-finish">I'm done</button></div>
+  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div><button type="button" class="ie-btn" id="ie-flag">Flag</button><button type="button" class="ie-btn ie-primary" id="ie-finish">Finish</button></div>
   <div class="ie-result" id="ie-result"></div>
-  <div class="ie-foot"><span id="ie-how">The recording plays once · select text to highlight it · tap a question's number to flag it · keys 1–4 pick, ← → move</span><span class="ie-id">{{ID}}</span></div>
+  <div class="ie-foot"><span id="ie-how">The recording plays once · select text to highlight it · keys 1–4 pick, ← → move</span><span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-examcard">{{ExamCard}}</div><div id="ie-d-sheet">{{Sheet}}</div><div id="ie-d-answers">{{Answers}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
@@ -3610,7 +4524,7 @@ window.IELTSMarkup = (function () {
    letters), changed(n), focused(n), flagged(n, on).
    results(box, sheet, key, given, marks, extra) lists each question on the back: right or
    wrong, the answer given, the key; extra(row, n, index) adds a template's own (a jump to the
-   evidence, a play button). */
+   evidence, a play button). reveal(pane, el) scrolls a pane to el. */
 window.IELTSPaper = (function () {
   var K = window.IELTSKit, P = {};
   var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
@@ -3643,12 +4557,14 @@ window.IELTSPaper = (function () {
     }
     /* The question's number: a button that flags it for review. */
     function badge(parent, n) {
-      var b = K.button(parent, "ie-qn", String(n), function () {
+      function flag() {
         flags[n] = !flags[n];
         b.classList.toggle("ie-flagged", flags[n]);
         if (opts.flagged) opts.flagged(n, flags[n]);
-      });
+      }
+      var b = K.button(parent, "ie-qn", String(n), flag);
       b.title = "Flag for review";
+      b.ieFlag = flag;
       return b;
     }
     function add(n, control) {
@@ -3805,6 +4721,11 @@ window.IELTSPaper = (function () {
       },
       focus: focus,
       move: move,
+      /* Flag (or unflag) the question on screen, the first one before any was looked at. */
+      flag: function () {
+        var c = controls[current || numbers[0]];
+        if (c && !locked) c.badge.ieFlag();
+      },
       /* Keys 1-4: the i-th choice of the current question, when it is answered by buttons. */
       pick: function (i) {
         var c = controls[current];
@@ -3830,18 +4751,51 @@ window.IELTSPaper = (function () {
     };
   };
 
-  /* The back's list: one row per question, the key always, right or wrong once answered. */
+  /* Question n as the paper asks it, its own gap a line, any other gap of the line dots. */
+  function asked(sheet, n) {
+    var found = {text: "", options: []};
+    sheet.groups.forEach(function (g) {
+      g.lines.forEach(function (ln) {
+        if (ln.numbers.indexOf(n) < 0) return;
+        found.text = ln.parts.join(" \u00b7 ").replace(/\{(\d+)\}/g, function (gap, m) {
+          return parseInt(m, 10) !== n ? "\u2026" : LISTED.indexOf(g.kind) >= 0 || WORDS[g.kind] ? "" :
+            "_____";
+        }).trim();
+        found.options = ln.options && ln.options.length ? ln.options : g.options;
+      });
+    });
+    return found;
+  }
+  /* The words of the choices a letter key names, or "". */
+  function choice(options, key) {
+    var keys = key.split(/\s*,\s*/);
+    return options.filter(function (c) { return keys.indexOf(c.key) >= 0; })
+      .map(function (c) { return c.text; }).join(" \u00b7 ");
+  }
+  /* Bring el into view: inside pane when that scrolls (the page stays put), else in the page. */
+  P.reveal = function (pane, el) {
+    if (!el) return;
+    if (pane && pane.scrollHeight > pane.clientHeight + 1 && pane.getBoundingClientRect) {
+      pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top -
+        pane.clientHeight / 3;
+    } else K.show(el);
+  };
+  /* The back's list: one row per question with its words, the key always, right or wrong once
+     answered. */
   P.results = function (box, sheet, key, given, marks, extra) {
     var M = window.IELTSMarkup;
     M.sheet.numbers(sheet).forEach(function (n, index) {
       var answer = M.answers.answer(key, n), said = given ? given[n] || "" : "";
       var state = marks ? (marks[n] ? "ie-ok" : "ie-bad") : "ie-off";
-      var row = K.el(box, "div", "ie-res " + state);
+      var row = K.el(box, "div", "ie-res " + state), about = asked(sheet, n);
       K.el(row, "span", "ie-qn", String(n));
       if (marks) K.el(row, "span", "ie-res-mark", marks[n] ? "✓" : "✗");
       if (marks && !marks[n]) K.el(row, "span", "ie-res-you", said || "–");
       K.el(row, "span", "ie-res-key",
         (marks && !marks[n] ? "→ " : "") + (answer ? answer.text : ""));
+      var words = answer ? choice(about.options, answer.text) : "";
+      if (words) html(K.el(row, "span", "ie-res-opt"), words);
+      if (about.text) html(K.el(row, "div", "ie-res-ask"), about.text);
       if (extra) extra(row, n, index);
     });
   };
@@ -4167,7 +5121,7 @@ window.IELTSListeningExam = (function () {
 <script>
 /* Listening Exam front: one part of the computer-delivered test. CFG.READ_SECONDS to read the
    questions, then the Exam audio plays once, in order (▶ starts it early; R does nothing),
-   then CFG.CHECK_SECONDS to check, and the paper is handed in; I'm done hands it in at any
+   then CFG.CHECK_SECONDS to check, and the paper is handed in; Finish hands it in at any
    time. The clock counts down ExamCard's minutes. Handing in marks the paper, reports the
    score to Omnia's Answer Grading and turns the card over; without Omnia, Check marks it here
    and you grade yourself. A map or plan (Figure) sits beside the questions (tabs on a phone). */
@@ -4182,6 +5136,7 @@ window.IELTSListeningExam = (function () {
   var read = X.read(), clips = A.clips("exam"), tab = S.tabs(root);
   var paper = null, navigator = null, sitting = null, stage = "read", timer = null, player = null;
   if (!document.getElementById("ie-left").querySelector(".ie-figure")) root.classList.add("ie-single");
+  if (CFG.LOOK === "auto") root.classList.add("ie-auto");
   tab("right");
   S.highlight([document.getElementById("ie-left"), document.getElementById("ie-right")]);
   A.aiVoice(document.getElementById("ie-ai"), clips);
@@ -4208,7 +5163,7 @@ window.IELTSListeningExam = (function () {
     root: root, minutes: parseFloat(K.raw("examcard")) || CFG.MINUTES,
     clock: document.getElementById("ie-clock"), amberMinutes: CFG.AMBER_MINUTES,
     amberShare: CFG.AMBER_SHARE, finishAtTimeUp: CFG.FINISH_AT_TIME_UP,
-    button: document.getElementById("ie-finish"), finishLabel: "I'm done ▸", checkLabel: "Check",
+    button: document.getElementById("ie-finish"), finishLabel: "Finish", checkLabel: "Check",
     flipAfterMs: CFG.FLIP_AFTER_MS,
     collect: paper ? paper.given : null,
     score: paper ? function (given) {
@@ -4234,6 +5189,14 @@ window.IELTSListeningExam = (function () {
       }
     }
   });
+  /* How far the recording is, along the line under the title. */
+  var media = document.getElementById("dynPlayer"), now = null;
+  media.addEventListener("timeupdate", function () {
+    if (!now || stage !== "listen") return;
+    var long = (now.end === null ? media.duration : now.end) - now.from;
+    var share = long > 0 ? Math.min(1, (media.currentTime - now.from) / long) : 0;
+    document.getElementById("ie-once").style.width = (now.at + share) / clips.length * 100 + "%";
+  });
   /* The three stages: read, listen (the recording, once), check (then hand in). */
   function phaseClock(seconds, prefix, up) {
     phase.classList.remove("ie-amber", "ie-time-up");
@@ -4250,7 +5213,10 @@ window.IELTSListeningExam = (function () {
     }
     phase.classList.remove("ie-amber", "ie-time-up");
     phase.textContent = "Listening: the recording plays once";
-    player = A.play(clips, {done: check});
+    player = A.play(clips, {
+      started: function (i, clip) { now = {at: i, from: clip.start || 0, end: clip.end}; },
+      done: check
+    });
   }
   function check() {
     if (stage !== "listen") return;
@@ -4260,6 +5226,9 @@ window.IELTSListeningExam = (function () {
       sitting.finish("check");
     });
   }
+  document.getElementById("ie-flag").addEventListener("click", function () {
+    if (paper) paper.flag();
+  });
   play.addEventListener("click", listen);
   phaseClock(CFG.READ_SECONDS, "Read the questions · ", listen);
   function paint() {
@@ -4287,6 +5256,7 @@ window.IELTSListeningExam = (function () {
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
+    LOOK: "dark",       // "auto": light when Anki is light
     TARGET_BAND: 7.5,   // the band you aim for: the back says what it needs on this part
     CUE_BEFORE_S: 4,    // with Cues (a real recording), ▶ starts this long before the answer
     CUE_AFTER_S: 10,    // and stops this long after it
@@ -4299,20 +5269,20 @@ window.IELTSListeningExam = (function () {
   };
   /* ===== end of settings ===== */
 </script>
-<div class="ie ie-listening ie-exam ie-back" id="ie-exam">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Listening</span><span class="ie-chip ie-kind">{{#Part}}Part {{Part}}{{/Part}}{{^Part}}Part{{/Part}}</span><span class="ie-chip ie-hide" id="ie-range"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-verdict" id="ie-verdict"></div>
-  <div class="ie-grade" id="ie-grade"></div>
-  <div class="ie-bandline" id="ie-bandline"></div>
+<div class="ie ie-listening ie-exam ie-x ie-back ie-on-right" id="ie-exam" lang="en" data-topic="{{Topic}}">
+  <div class="ie-strip"><div class="lc-scene"></div><h1>{{#Title}}{{Title}}{{/Title}}{{^Title}}{{Context}}{{/Title}}</h1><span>Listening{{#Part}} Part {{Part}}{{/Part}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span></div>
+  <div class="ie-sum"><div class="ie-verdict" id="ie-verdict"></div><div class="ie-tocheck" id="ie-tocheck"></div><div class="ie-grade" id="ie-grade"></div><div class="ie-bandline" id="ie-bandline"></div></div>
   <div class="ie-problem ie-hide" id="ie-problem"></div>
-  <div class="ie-results" id="ie-results"></div>
-  {{#Figure}}<div class="ie-figure">{{Figure}}</div>{{/Figure}}
-  <details class="ie-fold"><summary>Script</summary><div class="ie-fold-body"><div class="ie-script" id="ie-script"></div></div></details>
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>▶ plays the words that give the answer; in the script the answers are green.</span><span class="ie-id">{{ID}}</span></div>
+  <div class="ie-tabs"><button type="button" class="ie-tab" data-pane="left">Script</button><button type="button" class="ie-tab" data-pane="right">Questions</button></div>
+  <div class="ie-split">
+    <div class="ie-pane ie-pane-left" id="ie-left"><div class="ie-script" id="ie-script"></div></div>
+    <div class="ie-pane ie-pane-right" id="ie-right">
+      {{#Figure}}<div class="ie-figure">{{Figure}}</div>{{/Figure}}
+      <div class="ie-results" id="ie-results"></div>
+    </div>
+  </div>
+  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div></div>
+  <div class="ie-foot"><span id="ie-how">Click a question to see the line that answers it; ▶ plays it.</span><span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-sheet">{{Sheet}}</div><div id="ie-d-answers">{{Answers}}</div><div id="ie-d-script">{{Script}}</div><div id="ie-d-cues">{{Cues}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
@@ -5211,7 +6181,7 @@ window.IELTSMarkup = (function () {
    letters), changed(n), focused(n), flagged(n, on).
    results(box, sheet, key, given, marks, extra) lists each question on the back: right or
    wrong, the answer given, the key; extra(row, n, index) adds a template's own (a jump to the
-   evidence, a play button). */
+   evidence, a play button). reveal(pane, el) scrolls a pane to el. */
 window.IELTSPaper = (function () {
   var K = window.IELTSKit, P = {};
   var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
@@ -5244,12 +6214,14 @@ window.IELTSPaper = (function () {
     }
     /* The question's number: a button that flags it for review. */
     function badge(parent, n) {
-      var b = K.button(parent, "ie-qn", String(n), function () {
+      function flag() {
         flags[n] = !flags[n];
         b.classList.toggle("ie-flagged", flags[n]);
         if (opts.flagged) opts.flagged(n, flags[n]);
-      });
+      }
+      var b = K.button(parent, "ie-qn", String(n), flag);
       b.title = "Flag for review";
+      b.ieFlag = flag;
       return b;
     }
     function add(n, control) {
@@ -5406,6 +6378,11 @@ window.IELTSPaper = (function () {
       },
       focus: focus,
       move: move,
+      /* Flag (or unflag) the question on screen, the first one before any was looked at. */
+      flag: function () {
+        var c = controls[current || numbers[0]];
+        if (c && !locked) c.badge.ieFlag();
+      },
       /* Keys 1-4: the i-th choice of the current question, when it is answered by buttons. */
       pick: function (i) {
         var c = controls[current];
@@ -5431,18 +6408,51 @@ window.IELTSPaper = (function () {
     };
   };
 
-  /* The back's list: one row per question, the key always, right or wrong once answered. */
+  /* Question n as the paper asks it, its own gap a line, any other gap of the line dots. */
+  function asked(sheet, n) {
+    var found = {text: "", options: []};
+    sheet.groups.forEach(function (g) {
+      g.lines.forEach(function (ln) {
+        if (ln.numbers.indexOf(n) < 0) return;
+        found.text = ln.parts.join(" \u00b7 ").replace(/\{(\d+)\}/g, function (gap, m) {
+          return parseInt(m, 10) !== n ? "\u2026" : LISTED.indexOf(g.kind) >= 0 || WORDS[g.kind] ? "" :
+            "_____";
+        }).trim();
+        found.options = ln.options && ln.options.length ? ln.options : g.options;
+      });
+    });
+    return found;
+  }
+  /* The words of the choices a letter key names, or "". */
+  function choice(options, key) {
+    var keys = key.split(/\s*,\s*/);
+    return options.filter(function (c) { return keys.indexOf(c.key) >= 0; })
+      .map(function (c) { return c.text; }).join(" \u00b7 ");
+  }
+  /* Bring el into view: inside pane when that scrolls (the page stays put), else in the page. */
+  P.reveal = function (pane, el) {
+    if (!el) return;
+    if (pane && pane.scrollHeight > pane.clientHeight + 1 && pane.getBoundingClientRect) {
+      pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top -
+        pane.clientHeight / 3;
+    } else K.show(el);
+  };
+  /* The back's list: one row per question with its words, the key always, right or wrong once
+     answered. */
   P.results = function (box, sheet, key, given, marks, extra) {
     var M = window.IELTSMarkup;
     M.sheet.numbers(sheet).forEach(function (n, index) {
       var answer = M.answers.answer(key, n), said = given ? given[n] || "" : "";
       var state = marks ? (marks[n] ? "ie-ok" : "ie-bad") : "ie-off";
-      var row = K.el(box, "div", "ie-res " + state);
+      var row = K.el(box, "div", "ie-res " + state), about = asked(sheet, n);
       K.el(row, "span", "ie-qn", String(n));
       if (marks) K.el(row, "span", "ie-res-mark", marks[n] ? "✓" : "✗");
       if (marks && !marks[n]) K.el(row, "span", "ie-res-you", said || "–");
       K.el(row, "span", "ie-res-key",
         (marks && !marks[n] ? "→ " : "") + (answer ? answer.text : ""));
+      var words = answer ? choice(about.options, answer.text) : "";
+      if (words) html(K.el(row, "span", "ie-res-opt"), words);
+      if (about.text) html(K.el(row, "div", "ie-res-ask"), about.text);
       if (extra) extra(row, n, index);
     });
   };
@@ -5767,9 +6777,10 @@ window.IELTSListeningExam = (function () {
 </script>
 <script>
 /* Listening Exam back: the score, about what band it is, and each question right or wrong
-   with the key, a ▶ for the words that give it (its [Qn] line of the Exam audio, or with Cues
-   a stretch of the recording) and that line of the script; the whole script folded, with the
-   answers green. A card turned over before I'm done is scored and reported here. */
+   with its words, the key and a ▶ for the words that give it (its [Qn] line of the Exam audio,
+   or with Cues a stretch of the recording); the whole script beside them, the answers green. A
+   question chosen lights its line. A card turned over before Finish is scored and reported
+   here. */
 (function () {
   var K = window.IELTSKit, S = window.IELTSShell, M = window.IELTSMarkup, P = window.IELTSPaper;
   var A = window.IELTSAudio, L = window.IELTSListening, X = window.IELTSListeningExam;
@@ -5778,8 +6789,13 @@ window.IELTSListeningExam = (function () {
   var box = document.getElementById("ie-script"), range = document.getElementById("ie-range");
   if (!K || !S || !M || !P || !A || !L || !X || !verdict || !grade || !bandline || !results ||
     !box || !range) return;
+  var root = document.getElementById("ie-exam"), tocheck = document.getElementById("ie-tocheck");
+  var left = document.getElementById("ie-left"), right = document.getElementById("ie-right");
+  if (CFG.LOOK === "auto") root.classList.add("ie-auto");
+  var tab = S.tabs(root), rows = {};
+  tab("right");
   var read = X.read(), clips = A.clips("exam"), lines = L.lines(K.html("script"));
-  var rows = L.script(box, lines);
+  var said = L.script(box, lines);
   A.aiVoice(document.getElementById("ie-ai"), clips);
   A.once();
   if (read.error) {
@@ -5803,7 +6819,7 @@ window.IELTSListeningExam = (function () {
     graded: graded
   });
   if (state && state.marks) {
-    verdict.textContent = state.correct + " / " + state.total + " right";
+    verdict.textContent = state.correct + " of " + state.total;
     verdict.className = "ie-verdict " + (state.correct === state.total ? "ie-good" : "ie-wrong");
     bandline.textContent = band(state.correct, state.total);
     graded(state.graded);
@@ -5824,7 +6840,7 @@ window.IELTSListeningExam = (function () {
     for (var n = g.first; n <= g.last; n++) {
       var at = lineOf(n), key = M.answers.answer(read.key, n);
       if (at < 0 || !key) continue;
-      L.mark([rows[at]], key.forms.slice().sort(function (a, b) { return b.length - a.length; }),
+      L.mark([said[at]], key.forms.slice().sort(function (a, b) { return b.length - a.length; }),
         "ie-ans");
     }
   });
@@ -5842,10 +6858,51 @@ window.IELTSListeningExam = (function () {
   }
   P.results(results, read.sheet, read.key, state ? state.given : null, state ? state.marks : null,
     function (row, n) {
-      var heard = stretch(n), at = lineOf(n);
-      if (heard) K.button(row, "ie-play ie-play-small", "▶", function () { A.play(heard, {}); });
-      if (at >= 0) K.el(row, "div", "ie-res-why", "“" + lines[at].text + "”");
+      var heard = stretch(n);
+      rows[n] = row;
+      if (!heard) return;
+      K.button(row, "ie-play ie-play-small", "▶", function () { A.play(heard, {}); })
+        .setAttribute("aria-label", "Play the line that answers question " + n);
     });
+  /* The line that answers question n, lit. */
+  function find(n) {
+    var at = lineOf(n);
+    said.forEach(function (row, i) { row.classList.toggle("ie-now", i === at); });
+    return at >= 0 ? said[at] : null;
+  }
+  /* The questions to look at again, and the bar of numbers: one chosen shows the line that answers it. */
+  var numbers = M.sheet.numbers(read.sheet), marks = state ? state.marks : null, current = null;
+  var wrong = marks ? numbers.filter(function (n) { return !marks[n]; }) : [];
+  var bar = S.navigator(document.getElementById("ie-nav"), numbers, choose);
+  var chips = document.querySelectorAll("#ie-nav .ie-nav-q");
+  numbers.forEach(function (n, i) {
+    if (marks) chips[i].classList.add(marks[n] ? "ie-ok" : "ie-bad");
+    rows[n].addEventListener("click", function () { choose(n); });
+  });
+  if (marks) {
+    tocheck.textContent = (wrong.length ? "Check " + wrong.join(", ") : "All correct");
+  }
+  function show(n) {
+    if (current !== null) rows[current].classList.remove("ie-now");
+    current = n;
+    rows[n].classList.add("ie-now");
+    bar.paint({}, {}, n);
+    return find(n);
+  }
+  function choose(n) {
+    var at = show(n);
+    tab(at ? "left" : "right");
+    P.reveal(right, rows[n]);
+    P.reveal(left, at);
+  }
+  K.keys(root, function (key) {
+    var to = numbers.indexOf(current) + (key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0);
+    if (!/^Arrow(Left|Right)$/.test(key) || !numbers[to]) return false;
+    choose(numbers[to]);
+    return true;
+  });
+  var first = show(wrong.length ? wrong[0] : numbers[0]);
+  if (left.scrollHeight > left.clientHeight + 1) P.reveal(left, first);
   /* About what a whole test at this rate scores, and what the target band needs here. */
   function band(correct, of) {
     var raw = Math.round(correct / of * 40), reached = null, needs = null;
@@ -6080,6 +7137,336 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .ie-bandline:empty { display: none; }
 .ie-single .ie-tabs, .ie-single .ie-pane-left { display: none !important; }
 .ie-single .ie-pane-right { display: block !important; }
+
+/* lesson-scenes:begin */
+/* The scenes, one per topic (docs/samples/shared/lesson/scenes): a card whose
+   data-topic names none keeps its skill's own colours. */
+[data-topic~="arts" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232a0f2e'/%3E%3Cstop offset='1' stop-color='%234a1638'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b3263f'/%3E%3Cstop offset='1' stop-color='%235c1230'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='1' x2='.2' y2='1'%3E%3Cstop stop-color='%23fff1c4' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff1c4' stop-opacity='.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23c4744a'/%3E%3Cstop offset='1' stop-color='%234f2430'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M0 296H1200V420H0z' fill='url(%23f)'/%3E%3Cpath d='M1090 30L560 330H1010z' fill='url(%23b)'/%3E%3Cellipse cx='800' cy='330' rx='270' ry='30' fill='%23ffe6ae' opacity='.7'/%3E%3Cpath d='M0 0H400Q330 190 420 330H0z' fill='url(%23c)'/%3E%3Cpath d='M40 0h44Q70 210 70 330h-44Q30 200 40 0zM130 0h44Q160 210 160 330h-44Q120 200 130 0zM220 0h44Q250 210 250 330h-44Q210 200 220 0zM310 0h44Q340 210 340 330h-44Q300 200 310 0z' fill='%237d1a38' opacity='.8'/%3E%3Cpath d='M1200 0H1120Q1160 190 1110 330H1200z' fill='url(%23c)'/%3E%3Cpath d='M0 0H1200V34Q1100 74 1000 34T800 34 600 34 400 34 200 34 0 34z' fill='%23c9304a'/%3E%3Cpath d='M690 214L930 128 962 144 912 216z' fill='%231b0f22'/%3E%3Cpath d='M700 212L932 132l22 10-46 70z' fill='%236d4a58'/%3E%3Cpath d='M890 214l14-52' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M672 214h250q46 4 40 34t-60 26H672z' fill='%23120a18'/%3E%3Cpath d='M672 214h250q24 2 34 12H672z' fill='%238d6470'/%3E%3Crect x='654' y='236' width='40' height='14' fill='%23fff6e2'/%3E%3Crect x='654' y='250' width='40' height='8' fill='%23120a18'/%3E%3Cpath d='M690 274v50M806 274v52M930 268v56' stroke='%23120a18' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23120a18'%3E%3Ccircle cx='606' cy='190' r='15'/%3E%3Cpath d='M590 208q24-8 34 10l4 26 34-6 3 9-46 14-22 6-4 14h42v8h-14v50h-7v-50h-26v50h-7v-60z'/%3E%3C/g%3E%3Cpath d='M617 182q6 8 1 18M622 214l5 26' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="booking" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235a2430'/%3E%3Cstop offset='1' stop-color='%238a3a3a'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e39a5c'/%3E%3Cstop offset='1' stop-color='%238c4327'/%3E%3C/linearGradient%3E%3CradialGradient id='l'%3E%3Cstop stop-color='%23ffdf9e'/%3E%3Cstop offset='1' stop-color='%23ffdf9e' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M0 0H560V300H0z' fill='%234a1c2a'/%3E%3Crect x='560' y='0' width='14' height='300' fill='%236d2b33'/%3E%3Ccircle cx='1010' cy='150' r='260' fill='url(%23l)' opacity='.75'/%3E%3Crect x='636' y='90' width='274' height='134' fill='%23c57a48'/%3E%3Crect x='636' y='90' width='8' height='134' fill='%238f4a30'/%3E%3Cpath d='M650 104h34v30h-34zM692 104h34v30h-34zM734 104h34v30h-34zM776 104h34v30h-34zM818 104h34v30h-34zM860 104h34v30h-34zM650 142h34v30h-34zM692 142h34v30h-34zM734 142h34v30h-34zM776 142h34v30h-34zM818 142h34v30h-34zM860 142h34v30h-34zM650 180h34v30h-34zM692 180h34v30h-34zM734 180h34v30h-34zM776 180h34v30h-34zM818 180h34v30h-34zM860 180h34v30h-34z' fill='%236a2c2a'/%3E%3Cpath d='M668 112v9M752 112v9M794 150v9M878 112v9M668 188v9M710 150v9M836 188v9' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23ffd98c'%3E%3Crect x='663' y='121' width='10' height='7'/%3E%3Crect x='747' y='121' width='10' height='7'/%3E%3Crect x='789' y='159' width='10' height='7'/%3E%3Crect x='873' y='121' width='10' height='7'/%3E%3Crect x='663' y='197' width='10' height='7'/%3E%3Crect x='705' y='159' width='10' height='7'/%3E%3Crect x='831' y='197' width='10' height='7'/%3E%3C/g%3E%3Crect x='420' y='258' width='780' height='18' fill='%23f2b57a'/%3E%3Crect x='420' y='276' width='780' height='144' fill='url(%23d)'/%3E%3Cpath d='M500 300h180v90H500zM720 300h180v90H720zM940 300h180v90H940z' fill='%237a3824' opacity='.45'/%3E%3Crect x='1003' y='170' width='12' height='84' fill='%233c1720'/%3E%3Cpath d='M985 258q24-16 48 0z' fill='%233c1720'/%3E%3Cpath d='M962 172l26-62h42l26 62z' fill='%23ffe6ae'/%3E%3Cpath d='M962 172l26-62h12l-14 62z' fill='%23e9a95f'/%3E%3Cpath d='M700 252a42 38 0 0 1 84 0z' fill='%23ffcf6b'/%3E%3Cpath d='M700 252a42 38 0 0 1 40-38q-22 14-20 38z' fill='%23c57a2e'/%3E%3Crect x='692' y='250' width='100' height='9' fill='%234a1c2a'/%3E%3Crect x='738' y='206' width='8' height='10' fill='%234a1c2a'/%3E%3Ccircle cx='742' cy='204' r='6' fill='%23ffe6ae'/%3E%3Cpath d='M560 258l60-8 34 6-52 8z' fill='%23fff1d6'/%3E%3Cpath d='M640 242l-34 14' stroke='%233c1720' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="campus" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb2c9'/%3E%3Cstop offset='1' stop-color='%23f6dcb0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e9b98a'/%3E%3Cstop offset='1' stop-color='%23c98562'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237c9a5c'/%3E%3Cstop offset='1' stop-color='%233c5a3d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1090' cy='110' r='44' fill='%23fff6da'/%3E%3Cpath d='M0 240Q240 190 480 230T1200 220V420H0z' fill='%239db48f'/%3E%3Cpath d='M0 296H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='560' y='186' width='520' height='114' fill='url(%23w)'/%3E%3Cpath d='M548 186l26-26h492l26 26z' fill='%238a4a40'/%3E%3Cpath d='M768 92h92v208h-92z' fill='%23f3cb9c'/%3E%3Cpath d='M768 92h28v208h-28z' fill='%23b1735a'/%3E%3Cpath d='M758 94l56-54 56 54z' fill='%238a4a40'/%3E%3Cpath d='M758 94l56-54v54z' fill='%236a3336'/%3E%3Ccircle cx='822' cy='124' r='18' fill='%23fffaf0'/%3E%3Cpath d='M822 124v-11M822 124h8' stroke='%236a3336' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cg fill='%235a3b46'%3E%3Crect x='584' y='206' width='20' height='34'/%3E%3Crect x='620' y='206' width='20' height='34'/%3E%3Crect x='656' y='206' width='20' height='34'/%3E%3Crect x='692' y='206' width='20' height='34'/%3E%3Crect x='728' y='206' width='20' height='34'/%3E%3Crect x='884' y='206' width='20' height='34'/%3E%3Crect x='920' y='206' width='20' height='34'/%3E%3Crect x='956' y='206' width='20' height='34'/%3E%3Crect x='992' y='206' width='20' height='34'/%3E%3Crect x='1028' y='206' width='20' height='34'/%3E%3Crect x='584' y='254' width='20' height='32'/%3E%3Crect x='620' y='254' width='20' height='32'/%3E%3Crect x='656' y='254' width='20' height='32'/%3E%3Crect x='692' y='254' width='20' height='32'/%3E%3Crect x='884' y='254' width='20' height='32'/%3E%3Crect x='920' y='254' width='20' height='32'/%3E%3Crect x='956' y='254' width='20' height='32'/%3E%3Crect x='992' y='254' width='20' height='32'/%3E%3Crect x='1028' y='254' width='20' height='32'/%3E%3C/g%3E%3Cpath d='M796 300v-44a20 20 0 0 1 40 0v44z' fill='%235a3b46'/%3E%3Cpath d='M796 300h40l110 120H640z' fill='%23f2ddb8'/%3E%3Crect x='500' y='236' width='12' height='66' fill='%235d4a3c'/%3E%3Ccircle cx='506' cy='204' r='46' fill='%234f7a4a'/%3E%3Ccircle cx='524' cy='192' r='30' fill='%2386ab62'/%3E%3Crect x='1128' y='240' width='12' height='62' fill='%235d4a3c'/%3E%3Ccircle cx='1134' cy='210' r='44' fill='%235f8a50'/%3E%3Ccircle cx='1150' cy='196' r='28' fill='%239cbc6c'/%3E%3Cg fill='%232d3a4a'%3E%3Ccircle cx='766' cy='318' r='8'/%3E%3Cpath d='M756 330h20l4 40h-8l-6 32-8-32h-8z'/%3E%3C/g%3E%3Cg fill='%23b5443a'%3E%3Ccircle cx='880' cy='330' r='9'/%3E%3Cpath d='M868 344h24l5 40h-10l-7 32-7-32h-10z'/%3E%3C/g%3E%3Cpath d='M776 330l10 8v20l-10-2z' fill='%23d98a4a'/%3E%3C/svg%3E"); }
+[data-topic~="city" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2328305e'/%3E%3Cstop offset='0.5' stop-color='%238a5c8f'/%3E%3Cstop offset='1' stop-color='%23ffb082'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e08f7d'/%3E%3Cstop offset='1' stop-color='%232a2850'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1070' cy='150' r='42' fill='%23ffe9bd'/%3E%3Cg fill='%235a4a80'%3E%3Crect x='40' y='170' width='90' height='120'/%3E%3Crect x='150' y='130' width='70' height='160'/%3E%3Crect x='240' y='190' width='110' height='100'/%3E%3Crect x='380' y='150' width='80' height='140'/%3E%3Crect x='480' y='200' width='100' height='90'/%3E%3Crect x='1010' y='190' width='80' height='100'/%3E%3Crect x='1110' y='160' width='90' height='130'/%3E%3C/g%3E%3Crect x='600' y='140' width='84' height='150' fill='%2333305e'/%3E%3Crect x='652' y='140' width='32' height='150' fill='%238a5a86'/%3E%3Crect x='700' y='96' width='70' height='194' fill='%2329264e'/%3E%3Crect x='743' y='96' width='27' height='194' fill='%23a5698a'/%3E%3Cpath d='M700 96l35-46 35 46z' fill='%2329264e'/%3E%3Cpath d='M735 50l35 46h-26z' fill='%23a5698a'/%3E%3Crect x='790' y='160' width='92' height='130' fill='%2333305e'/%3E%3Crect x='847' y='160' width='35' height='130' fill='%23b87488'/%3E%3Crect x='900' y='114' width='78' height='176' fill='%2329264e'/%3E%3Crect x='948' y='114' width='30' height='176' fill='%23c98288'/%3E%3Crect x='936' y='80' width='5' height='34' fill='%23c98288'/%3E%3Crect x='990' y='184' width='70' height='106' fill='%2333305e'/%3E%3Crect x='1033' y='184' width='27' height='106' fill='%23b87488'/%3E%3Cg fill='%23ffd98a'%3E%3Crect x='612' y='160' width='10' height='12'/%3E%3Crect x='630' y='160' width='10' height='12'/%3E%3Crect x='612' y='184' width='10' height='12'/%3E%3Crect x='630' y='208' width='10' height='12'/%3E%3Crect x='612' y='232' width='10' height='12'/%3E%3Crect x='712' y='118' width='10' height='12'/%3E%3Crect x='728' y='142' width='10' height='12'/%3E%3Crect x='712' y='166' width='10' height='12'/%3E%3Crect x='728' y='190' width='10' height='12'/%3E%3Crect x='712' y='214' width='10' height='12'/%3E%3Crect x='802' y='180' width='10' height='12'/%3E%3Crect x='820' y='204' width='10' height='12'/%3E%3Crect x='802' y='228' width='10' height='12'/%3E%3Crect x='912' y='136' width='10' height='12'/%3E%3Crect x='928' y='160' width='10' height='12'/%3E%3Crect x='912' y='184' width='10' height='12'/%3E%3Crect x='928' y='208' width='10' height='12'/%3E%3Crect x='1002' y='204' width='10' height='12'/%3E%3Crect x='1018' y='228' width='10' height='12'/%3E%3C/g%3E%3Crect x='0' y='288' width='1200' height='132' fill='url(%23w)'/%3E%3Cpath d='M620 306h60M716 316h44M800 306h70M906 320h60M1040 304h80M1020 326h110M1050 348h60' stroke='%23ffd2a0' stroke-width='5' fill='none' stroke-linecap='round' opacity='.55'/%3E%3Cpath d='M0 282H1200' stroke='%23201d40' stroke-width='10' fill='none' stroke-linecap='round'/%3E%3Cpath d='M330 282V196M560 282V196M330 200Q445 300 560 200M330 200Q250 290 150 280M560 200Q590 250 640 280' stroke='%23201d40' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M365 282V228M400 282V250M445 282V256M490 282V250M525 282V228' stroke='%23201d40' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M760 344h110l-18 26h-72z' fill='%23201d40'/%3E%3Cpath d='M790 344v-18h40l10 18z' fill='%23ffb082'/%3E%3C/svg%3E"); }
+[data-topic~="health" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff9a7a'/%3E%3Cstop offset='1' stop-color='%23ffd9a0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7b48c'/%3E%3Cstop offset='1' stop-color='%234f8a92'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233f7a62'/%3E%3Cstop offset='1' stop-color='%231f4640'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='980' cy='176' r='54' fill='%23fff5d6'/%3E%3Cpath d='M0 210Q200 150 430 200T900 196T1200 190V260H0z' fill='%23c9707a'/%3E%3Cpath d='M0 232Q300 196 620 228T1200 220V270H0z' fill='%238f5470'/%3E%3Crect x='0' y='250' width='1200' height='90' fill='url(%23w)'/%3E%3Cpath d='M930 262h100M900 276h150M944 290h84M880 304h60' stroke='%23fff1cf' stroke-width='5' fill='none' stroke-linecap='round' opacity='.8'/%3E%3Cpath d='M0 330Q400 296 760 312T1200 300V420H0z' fill='url(%23g)'/%3E%3Cpath d='M300 420Q640 326 1200 326V346Q760 352 560 420z' fill='%23efc79a'/%3E%3Cg fill='none' stroke='%232a1b30' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M796 196l-16 48 28 26-10 48M780 244l-22 26-34-4M796 202l30 22 22-12M790 206l-26 20 4 22'/%3E%3C/g%3E%3Cpath d='M797 202l-13 36' stroke='%23ff6f59' stroke-width='22' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='803' cy='176' r='14' fill='%23d9946f'/%3E%3Cpath d='M788 180q-4-22 16-20 14 2 12 12-14-2-18 4-2 6-10 4z' fill='%232a1b30'/%3E%3Cg fill='none' stroke='%233a2238' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M910 210l-14 44 26 24-10 44M896 254l-20 24-30-4M910 216l28 20 20-10M904 218l-24 18 4 20'/%3E%3C/g%3E%3Cpath d='M911 215l-11 32' stroke='%23ffe08a' stroke-width='20' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='917' cy='190' r='13' fill='%23a9684e'/%3E%3Cpath d='M903 193q-3-20 15-18 13 2 11 11-13-2-16 4-2 5-10 3zM903 186l-15 8 4 7 12-6z' fill='%233a2238'/%3E%3Crect x='1106' y='190' width='13' height='140' fill='%233a2a30'/%3E%3Ccircle cx='1110' cy='164' r='56' fill='%232f6a56'/%3E%3Ccircle cx='1130' cy='146' r='38' fill='%236fa56f'/%3E%3Crect x='596' y='240' width='9' height='80' fill='%233a2a30'/%3E%3Ccircle cx='600' cy='226' r='34' fill='%232f6a56'/%3E%3Ccircle cx='612' cy='216' r='22' fill='%235b9468'/%3E%3C/svg%3E"); }
+[data-topic~="history" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a3a55'/%3E%3Cstop offset='0.5' stop-color='%23f08a5a'/%3E%3Cstop offset='1' stop-color='%23ffd592'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d98d58'/%3E%3Cstop offset='1' stop-color='%236a3340'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1030' cy='196' r='58' fill='%23fff2c8'/%3E%3Cpath d='M0 262L190 200 330 250 520 196 700 262 1200 250V420H0z' fill='%23b05a58'/%3E%3Cpath d='M0 292H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='660' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='676' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='655' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='722' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='738' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='717' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='784' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='800' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='779' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='846' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='862' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='841' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='908' y='196' width='30' height='92' fill='%23a85f45'/%3E%3Crect x='924' y='196' width='14' height='92' fill='%23ffd9a3'/%3E%3Crect x='903' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='970' y='236' width='30' height='52' fill='%23a85f45'/%3E%3Crect x='986' y='236' width='14' height='52' fill='%23ffd9a3'/%3E%3Crect x='965' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Cpath d='M640 140h256v20H640z' fill='%23e9b07c'/%3E%3Cpath d='M640 150h256v10H640z' fill='%23a85f45'/%3E%3Cpath d='M632 140l136-54 60 24-6 10 78 20z' fill='%23c97a55'/%3E%3Cpath d='M768 86l60 24-6 10 78 20H780z' fill='%23ffd9a3'/%3E%3Cpath d='M903 196l10-9 12 5 14-6v10z' fill='%23ffd9a3'/%3E%3Cpath d='M965 236l14-7 22 7z' fill='%23ffd9a3'/%3E%3Crect x='620' y='290' width='410' height='12' fill='%23ffe0ae'/%3E%3Crect x='600' y='302' width='450' height='14' fill='%23a85f45'/%3E%3Cpath d='M600 316h450L900 372H380z' fill='%234f2436' opacity='.45'/%3E%3Crect x='1066' y='284' width='70' height='24' fill='%23c97a55'  transform='rotate(-7 1100 296)'/%3E%3Ccircle cx='1066' cy='300' r='14' fill='%23a85f45'/%3E%3Cg fill='%233c1a2b'%3E%3Ccircle cx='560' cy='300' r='8'/%3E%3Cpath d='M550 311h20l6 46h-32z'/%3E%3Ccircle cx='592' cy='312' r='6'/%3E%3Cpath d='M584 320h16l4 36h-24z'/%3E%3C/g%3E%3Cpath d='M1140 292q10-40 4-70M1144 222q-26-10-40 8M1144 222q-10-24-34-20M1144 222q24-14 40 2M1144 222q6-24 28-24' stroke='%233c1a2b' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="home" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231d2c55'/%3E%3Cstop offset='0.5' stop-color='%235a5a93'/%3E%3Cstop offset='1' stop-color='%23e79a83'/%3E%3C/linearGradient%3E%3CradialGradient id='w'%3E%3Cstop stop-color='%23ffdf94'/%3E%3Cstop offset='1' stop-color='%23ffdf94' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232e4a4c'/%3E%3Cstop offset='1' stop-color='%23142528'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1050' cy='120' r='30' fill='%23fff3d2'/%3E%3Cg fill='%23fff' fill-opacity='.8'%3E%3Crect x='640' y='60' width='3' height='3'/%3E%3Crect x='720' y='110' width='3' height='3'/%3E%3Crect x='930' y='70' width='3' height='3'/%3E%3Crect x='560' y='130' width='3' height='3'/%3E%3Crect x='1140' y='90' width='3' height='3'/%3E%3C/g%3E%3Cpath d='M0 270Q180 200 380 250T760 240T1200 250V420H0z' fill='%2339406d'/%3E%3Cpath d='M0 300H1200V420H0z' fill='url(%23g)'/%3E%3Ccircle cx='812' cy='250' r='190' fill='url(%23w)' opacity='.5'/%3E%3Cpath d='M700 186h210v124H700z' fill='%23f0c7a0'/%3E%3Cpath d='M700 186h70v124h-70z' fill='%239c6a72'/%3E%3Cpath d='M770 186l70-64 70 64z' fill='%23f0c7a0'/%3E%3Cpath d='M682 194l78-82h92l-78 82z' fill='%235b2f45'/%3E%3Cpath d='M852 112l74 80-12 8-68-72z' fill='%238c4756'/%3E%3Crect x='716' y='104' width='20' height='48' fill='%237a3c4c'/%3E%3Cg fill='%23ffe08e'%3E%3Crect x='716' y='214' width='36' height='36'/%3E%3Crect x='790' y='206' width='36' height='40'/%3E%3Crect x='856' y='206' width='36' height='40'/%3E%3C/g%3E%3Cpath d='M734 214v36M716 232h36M808 206v40M790 226h36M874 206v40M856 226h36' fill='none' stroke='%235b2f45' stroke-width='3'/%3E%3Crect x='822' y='258' width='34' height='52' fill='%235b2f45'/%3E%3Ccircle cx='848' cy='284' r='3' fill='%23ffe08e'/%3E%3Cpath d='M820 310h38l60 110H700z' fill='%23c99a7d' opacity='.55'/%3E%3Crect x='1012' y='220' width='14' height='92' fill='%232a2338'/%3E%3Ccircle cx='1018' cy='186' r='52' fill='%233d6a5c'/%3E%3Ccircle cx='1036' cy='172' r='34' fill='%236ea183'/%3E%3Ccircle cx='596' cy='262' r='34' fill='%2320393c'/%3E%3Ccircle cx='640' cy='276' r='28' fill='%232b4d4b'/%3E%3Cpath d='M930 300q40-26 80 0t80 0 80 0v14H930z' fill='%233d6a5c'/%3E%3Cpath d='M560 300v24M590 300v24M620 300v24M650 300v24M552 308h108' stroke='%23e8cdb8' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="nature" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236fb0b8'/%3E%3Cstop offset='1' stop-color='%23fbe6b4'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cfe2c0'/%3E%3Cstop offset='1' stop-color='%232f6f73'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1000' cy='130' r='42' fill='%23fffbe2'/%3E%3Cpath d='M260 262L470 110 560 180 700 84 900 262z' fill='%235d8f9a'/%3E%3Cpath d='M700 84L900 262H770L720 190 734 150zM470 110l90 70-20 40-50-50z' fill='%23a9c9b4'/%3E%3Cpath d='M700 84l34 36-18 12-18-10-24 16z' fill='%23fff'/%3E%3Cpath d='M0 250Q160 200 330 244T1200 236V300H0z' fill='%233f7a72'/%3E%3Crect x='0' y='284' width='1200' height='70' fill='url(%23w)'/%3E%3Cpath d='M930 296h130M960 310h90M900 322h70M560 304h80' stroke='%23fffbe2' stroke-width='4' fill='none' stroke-linecap='round' opacity='.7'/%3E%3Cpath d='M0 330Q300 296 620 330T1200 312V420H0z' fill='%231d4a45'/%3E%3Cg transform='translate(560 290) scale(1.1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(1070 286) scale(1.35)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%233d7d62'/%3E%3C/g%3E%3Cg transform='translate(1140 300) scale(1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(500 304) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232a5f52'/%3E%3C/g%3E%3Cg fill='%233a231f'%3E%3Cpath d='M786 240q40-10 74 2l18-34 14-14 24 6 2 9-20 5-12 40-6 24-2 54h-9l-4-46-52-2-6 50h-9l-3-52q-14-10-14-30z'/%3E%3C/g%3E%3Cpath d='M890 196q-16-14-14-38M880 178l-16-12M900 194q10-18 24-34M912 176l16-4' stroke='%233a231f' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M862 240l18-34 12-10' stroke='%23c58a5c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M700 420Q760 360 900 344T1200 350V420z' fill='%232f6a58'/%3E%3C/svg%3E"); }
+[data-topic~="science" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2310173f'/%3E%3Cstop offset='0.5' stop-color='%232f3f86'/%3E%3Cstop offset='1' stop-color='%23a57ab8'/%3E%3C/linearGradient%3E%3CradialGradient id='m'%3E%3Cstop stop-color='%23dfe6ff'/%3E%3Cstop offset='1' stop-color='%23dfe6ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='d' %3E%3Cstop offset='0' stop-color='%237d8bc4'/%3E%3Cstop offset='1' stop-color='%23f1f0ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' %3E%3Cstop offset='0' stop-color='%235663a3'/%3E%3Cstop offset='1' stop-color='%23cfd2f2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M543 199h3M1105 17h4M530 176h2M341 38h3M980 73h4M1133 36h2M46 197h2M855 81h2M817 50h2M304 168h4M279 43h2M30 63h2M359 52h3M662 60h2M392 186h2M804 86h2M759 116h2M318 77h2M699 87h2M712 26h3M747 88h4M666 57h4M987 190h2M136 75h2M752 113h2M1144 117h3M790 158h2M947 21h2M422 40h2M966 98h3M1094 74h4M241 160h3M625 19h4M206 63h3M1070 166h3M323 97h3M1136 33h3M668 88h2M180 170h2M653 133h2M119 30h4M85 70h3M532 126h4M318 24h2M1030 95h2M287 197h2' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 120Q500-30 1200 60V110Q560 20 0 190z' fill='%238d9be0' opacity='.16'/%3E%3Ccircle cx='1080' cy='120' r='120' fill='url(%23m)' opacity='.55'/%3E%3Ccircle cx='1080' cy='120' r='32' fill='%23fbfaff'/%3E%3Ccircle cx='1070' cy='114' r='6' fill='%23d5d7ee'/%3E%3Ccircle cx='1092' cy='130' r='8' fill='%23d5d7ee'/%3E%3Cpath d='M0 290Q220 210 460 270T900 250T1200 270V420H0z' fill='%2327306b'/%3E%3Cpath d='M300 420Q520 270 840 262T1200 330V420z' fill='%23161c47'/%3E%3Crect x='726' y='196' width='210' height='74' fill='url(%23b)'/%3E%3Crect x='718' y='188' width='226' height='12' fill='%23eceafe'/%3E%3Cpath d='M730 190a101 96 0 0 1 202 0z' fill='url(%23d)'/%3E%3Cpath d='M838 95l34 5q24 40 24 90h-44q2-54-14-95z' fill='%231a2050'/%3E%3Cpath d='M846 176l66-92 22 15-62 92z' fill='%23c9cdf0'/%3E%3Cpath d='M846 176l66-92 7 5-64 92z' fill='%236f7ab5'/%3E%3Cpath d='M908 80l32 21-5 8-32-21z' fill='%23fff'/%3E%3Crect x='816' y='224' width='32' height='46' fill='%231a2050'/%3E%3Cg fill='%23ffdf94'%3E%3Crect x='752' y='218' width='22' height='18'/%3E%3Crect x='886' y='218' width='22' height='18'/%3E%3C/g%3E%3Cg fill='%230d1233'%3E%3Ccircle cx='668' cy='262' r='8'/%3E%3Cpath d='M659 273h18l4 44h-26z'/%3E%3Cpath d='M676 280l24-18 4 5-24 20z'/%3E%3C/g%3E%3Cg transform='translate(560 350) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3Cg transform='translate(1130 350) scale(0.9)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-topic~="technology" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234a86c4'/%3E%3Cstop offset='0.5' stop-color='%23bfe0ea'/%3E%3Cstop offset='1' stop-color='%23ffe7b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb06a'/%3E%3Cstop offset='1' stop-color='%232f6650'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1060' cy='150' r='40' fill='%23fffbe0'/%3E%3Cpath d='M0 246Q240 170 520 236T1200 214V420H0z' fill='%238fb9a8'/%3E%3Cg transform='translate(610 176) scale(0.55)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(20)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cpath d='M0 290Q300 226 640 276T1200 258V420H0z' fill='%235f9a78'/%3E%3Cg transform='translate(820 116) scale(1)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(8)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(1000 170) scale(0.72)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(48)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cpath d='M0 342Q360 280 700 318T1200 306V420H0z' fill='url(%23g)'/%3E%3Cpath d='M600 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M692 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M613 301h117M638 330l22-58M676 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M650 330v20M692 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M746 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M838 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M759 301h117M784 330l22-58M822 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M796 330v20M838 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M892 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M984 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M905 301h117M930 330l22-58M968 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M942 330v20M984 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M1038 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M1130 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M1051 301h117M1076 330l22-58M1114 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M1088 330v20M1130 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M560 386h560' stroke='%23d7e8b0' stroke-width='4' fill='none' stroke-linecap='round' opacity='.5'/%3E%3Cg fill='%2323384a'%3E%3Ccircle cx='548' cy='304' r='8'/%3E%3Cpath d='M538 315h20l4 46h-28z'/%3E%3C/g%3E%3Cpath d='M540 303a9 9 0 0 1 17 0z' fill='%23ffb84a'/%3E%3C/svg%3E"); }
+[data-topic~="travel" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2333406f'/%3E%3Cstop offset='0.5' stop-color='%23b86a7b'/%3E%3Cstop offset='1' stop-color='%23ffc58a'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235b3550'/%3E%3Cstop offset='1' stop-color='%232b1a33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1040' cy='168' r='46' fill='%23fff0c9'/%3E%3Cpath d='M0 250L170 130 300 220 440 110 620 260 760 150 900 250 1030 170 1200 260V420H0z' fill='%237a4f78'/%3E%3Cpath d='M440 110L620 260H520L456 170zM760 150L900 250H820L770 196zM170 130L300 220H226z' fill='%23c98290'/%3E%3Cpath d='M0 300Q200 240 420 290T820 280T1200 290V420H0z' fill='%234a2f55'/%3E%3Cpath d='M380 248H1200V420H380zM452 420V300a32 32 0 0 1 64 0V420zM538 420V300a32 32 0 0 1 64 0V420zM624 420V300a32 32 0 0 1 64 0V420zM710 420V300a32 32 0 0 1 64 0V420zM796 420V300a32 32 0 0 1 64 0V420zM882 420V300a32 32 0 0 1 64 0V420zM968 420V300a32 32 0 0 1 64 0V420zM1054 420V300a32 32 0 0 1 64 0V420zM1140 420V300a32 32 0 0 1 64 0V420z' fill='url(%23v)' fill-rule='evenodd'/%3E%3Crect x='380' y='244' width='820' height='8' fill='%23e39a86'/%3E%3Cpath d='M560 200h470q46 0 66 44H560z' fill='%23f4ece4'/%3E%3Cpath d='M560 226h528l8 18H560z' fill='%23d8553f'/%3E%3Cpath d='M560 200h12v44h-12z' fill='%23a59aa6'/%3E%3Cg fill='%2333406f'%3E%3Crect x='590' y='208' width='34' height='13'/%3E%3Crect x='636' y='208' width='34' height='13'/%3E%3Crect x='682' y='208' width='34' height='13'/%3E%3Crect x='728' y='208' width='34' height='13'/%3E%3Crect x='774' y='208' width='34' height='13'/%3E%3Crect x='820' y='208' width='34' height='13'/%3E%3Crect x='866' y='208' width='34' height='13'/%3E%3Crect x='912' y='208' width='34' height='13'/%3E%3Crect x='958' y='208' width='34' height='13'/%3E%3C/g%3E%3Cpath d='M1030 208q28 2 42 18h-42z' fill='%2333406f'/%3E%3Cpath d='M380 420Q420 330 380 252L300 262Q240 330 120 420z' fill='%232b1a33'/%3E%3Cpath d='M610 268v0M700 268v0M800 268v0M900 268v0M1000 268v0' stroke='%238d5a72' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="work" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232d4a63'/%3E%3Cstop offset='1' stop-color='%2346647a'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239fd0dc'/%3E%3Cstop offset='1' stop-color='%23ffe3b0'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d99a62'/%3E%3Cstop offset='1' stop-color='%238a5238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Crect x='560' y='40' width='560' height='214' fill='url(%23o)'/%3E%3Ccircle cx='1050' cy='110' r='34' fill='%23fffbe6'/%3E%3Cg fill='%237fa9b4'%3E%3Crect x='590' y='150' width='60' height='104'/%3E%3Crect x='664' y='120' width='54' height='134'/%3E%3Crect x='740' y='166' width='80' height='88'/%3E%3Crect x='842' y='110' width='52' height='144'/%3E%3Crect x='910' y='150' width='70' height='104'/%3E%3Crect x='1000' y='170' width='90' height='84'/%3E%3C/g%3E%3Cg fill='%23b8cdbd'%3E%3Crect x='632' y='150' width='18' height='104'/%3E%3Crect x='700' y='120' width='18' height='134'/%3E%3Crect x='796' y='166' width='24' height='88'/%3E%3Crect x='878' y='110' width='16' height='144'/%3E%3Crect x='956' y='150' width='24' height='104'/%3E%3Crect x='1062' y='170' width='28' height='84'/%3E%3C/g%3E%3Cpath d='M552 32h576v10H552zM552 250h576v10H552zM552 32h10v228h-10zM742 32h8v228h-8zM930 32h8v228h-8zM1118 32h10v228h-10z' fill='%23223647'/%3E%3Cpath d='M560 260L420 420H1000L1118 260z' fill='%23ffe3b0' opacity='.16'/%3E%3Crect x='500' y='296' width='620' height='14' fill='%23f3bd84'/%3E%3Crect x='500' y='310' width='620' height='16' fill='url(%23d)'/%3E%3Crect x='530' y='326' width='14' height='94' fill='%235d3527'/%3E%3Crect x='1076' y='326' width='14' height='94' fill='%235d3527'/%3E%3Cg fill='%231f2f42'%3E%3Ccircle cx='800' cy='186' r='21'/%3E%3Cpath d='M764 296q-6-76 36-80 42 4 38 80z'/%3E%3C/g%3E%3Cpath d='M776 178q6-24 30-18 18 4 16 24-22-14-46-6z' fill='%236b3a2c'/%3E%3Cpath d='M806 217q34 6 32 79h-16q2-50-16-79z' fill='%23e8734e'/%3E%3Cpath d='M826 244l36 40' stroke='%231f2f42' stroke-width='14' fill='none' stroke-linecap='round'/%3E%3Cpath d='M856 296l18-58h96l-14 58z' fill='%23dfe8ec'/%3E%3Cpath d='M870 296l16-50h72l-12 50z' fill='%238fa9b5'/%3E%3Crect x='840' y='293' width='120' height='6' fill='%23dfe8ec'/%3E%3Crect x='650' y='262' width='30' height='34' fill='%23fff6e4'/%3E%3Crect x='650' y='262' width='9' height='34' fill='%23c9b9a4'/%3E%3Cpath d='M680 270q14 2 12 12t-13 8' stroke='%23fff6e4' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1000 296v-10h70v10zM1006 286v-9h60v9zM998 277v-9h66v9z' fill='%23e8734e'/%3E%3Cpath d='M998 277v-9h66v9z' fill='%23f7d58c'/%3E%3Crect x='1010' y='252' width='0' height='0' fill='%23000'/%3E%3Cpath d='M600 296V200M600 204l-34-18' stroke='%23223647' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M548 172l34 16-16 26-34-18z' fill='%23f7d58c'/%3E%3C/svg%3E"); }
+/* lesson-scenes:end */
+
+/* lesson-css:begin */
+/* A lesson card: a scene with the title, the situation and the task on it, then the ideas. Dark
+   in both Anki themes, one colour per skill (.lc-listening coral, .lc-reading green);
+   CFG.LOOK "auto" (.lc-auto) follows Anki's theme. Written in
+   docs/samples/shared/lesson/lesson.css: edit it there. Every class starts with lc-. */
+.lc {
+  --lc-bg: #101012; --lc-panel: #1b1b1f; --lc-raise: #26262c; --lc-ink: #f6f3ef; --lc-soft: #b3aea8;
+  --lc-line: #3a3941; --lc-edge: #74717d; --lc-a: #ff6a4d; --lc-on: #1a0803; --lc-ok: #62dc99; --lc-no: #ff9a9a;
+  --lc-mark: #ffe27a; --lc-mark-ink: #17171a; --lc-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d);
+  --lc-serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif;
+  color-scheme: dark; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 20px;
+  background: var(--lc-bg); color: var(--lc-ink); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .6);
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; text-align: left;
+}
+.lc-reading {
+  --lc-bg: #111613; --lc-panel: #1a211d; --lc-raise: #243029; --lc-ink: #f1f4ee; --lc-soft: #adb8b0;
+  --lc-line: #344039; --lc-edge: #6d7d73; --lc-a: #7fd1a8; --lc-on: #06180f; --lc-ok: #8be0a4;
+  --lc-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6);
+}
+.card:has(.lc) { background: #0a0a0b; padding: 14px 10px; }
+.lc, .lc * { box-sizing: border-box; min-width: 0; }
+.lc button, .lc input, .lc textarea { font: inherit; color: inherit; margin: 0; text-align: left; }
+.lc button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.lc p { margin: 0; }
+.lc :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.lc .lc-hide { display: none !important; }
+
+/* the scene: the title at the lower left, over the drawing */
+.lc-hero, .lc-scene, .lc-hero::after { border-radius: 20px 20px 0 0; }
+.lc-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 196px; color: #fff; background: var(--lc-sky); }
+.lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 25%; }
+.lc-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--lc-bg) 0, transparent 46%), linear-gradient(78deg, var(--lc-bg) 4%, color-mix(in srgb, var(--lc-bg) 74%, transparent) 36%, transparent 68%); }
+.lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
+.lc-kind { display: block; font-size: 14px; font-weight: 600; }
+.lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
+.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
+.lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
+.lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
+.lc-switch[aria-pressed="true"] { border-color: var(--lc-a); }
+.lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, var(--lc-on) 6px, transparent 6.5px) var(--lc-a); }
+.lc-left { font-size: 14px; font-variant-numeric: tabular-nums; }
+.lc-left:empty { display: none; }
+.lc-problems:empty { display: none; }
+.lc-problems { padding: 12px clamp(16px, 3vw, 30px) 0; color: #ffd27d; font-size: 15px; font-weight: 600; }
+
+/* the tabs */
+.lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc-tab:hover { background: var(--lc-raise); }
+.lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
+.lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }
+.lc-tab.lc-ok span { color: var(--lc-ok); }
+.lc-tab.lc-no span { color: var(--lc-no); }
+.lc-tab[aria-current] { background: var(--lc-raise); box-shadow: inset 0 0 0 2px var(--lc-a); }
+.lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
+
+/* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
+.lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
+.lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
+.lc-sheet { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.lc-sheet li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 12px; border-radius: 9px; color: var(--lc-soft); font-size: 16px; }
+.lc-sheet li > span:last-child { flex: 1; min-width: 9em; }
+.lc-name { flex: 0 0 92px; overflow-wrap: anywhere; }
+.lc-sheet .lc-now, .lc .lc-sentence.lc-now { color: var(--lc-ink); background: var(--lc-panel); box-shadow: inset 0 0 0 1.5px var(--lc-a); }
+.lc-gap { display: inline-block; min-width: 88px; font-weight: 650; border-bottom: 2px dashed var(--lc-edge); }
+.lc-gap.lc-ok { color: var(--lc-ok); border-color: var(--lc-ok); }
+.lc-gap.lc-no { color: var(--lc-no); border-color: var(--lc-no); }
+.lc-question { font-size: clamp(21px, 2.4vw, 25px); font-weight: 700; line-height: 1.35; }
+.lc-question em { font-style: normal; display: inline-block; min-width: 90px; text-align: center; border-bottom: 3px solid var(--lc-a); }
+.lc-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.lc-verdict b { font-size: clamp(21px, 2.4vw, 25px); line-height: 1.35; }
+.lc-verdict.lc-ok b { color: var(--lc-ok); }
+.lc-verdict.lc-no b { color: var(--lc-no); }
+.lc-verdict small { flex-basis: 100%; font-size: 16px; color: var(--lc-soft); }
+.lc-grade { font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-grade:empty, .lc-say:empty { display: none; }
+.lc-play { display: flex; align-items: center; gap: 16px; margin: 18px 0; }
+.lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
+.lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
+.lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.lc-line { flex: 1; }
+.lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
+.lc-track { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--lc-line); }
+.lc-track i { display: block; width: 0; height: 100%; background: var(--lc-a); transition: width .25s linear; }
+.lc-ask { display: flex; gap: 8px; }
+.lc .lc-field { flex: 1; min-height: 52px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--lc-edge); background: var(--lc-bg); font-size: 18px; }
+.lc-field::placeholder { color: var(--lc-soft); opacity: 1; }
+.lc .lc-field:focus { outline: 0; border-color: var(--lc-a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-a) 26%, transparent); }
+.lc-long { flex-direction: column; }
+.lc .lc-long .lc-field { flex: none; width: 100%; min-height: 104px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+.lc .lc-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--lc-a); color: var(--lc-on); font-weight: 700; text-align: center; }
+.lc-go:hover, .lc-disc:hover { filter: brightness(1.08); }
+.lc .lc-wide { width: 100%; margin-top: 18px; }
+.lc-why { font-size: 16px; }
+.lc-say { margin-top: 14px !important; font-size: 16px; font-weight: 600; color: var(--lc-a); }
+.lc-mic { display: flex; align-items: center; gap: 14px; }
+.lc-mic::before { content: ""; flex: none; width: 12px; height: 12px; margin: 6px; border-radius: 50%; background: var(--lc-a); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lc-a) 28%, transparent); }
+
+/* Dictation's sentences */
+.lc-sentences { display: grid; gap: 4px; align-content: start; }
+.lc .lc-sentence { display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc-sentence:hover { background: var(--lc-panel); }
+.lc-dots { letter-spacing: -.02em; word-spacing: .1em; overflow: hidden; }
+.lc-got { color: var(--lc-ink); }
+.lc-lost { color: var(--lc-no); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* the whole conversation, the score above it */
+.lc-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; padding: 16px clamp(16px, 3vw, 30px); border-top: 1px solid var(--lc-line); }
+.lc-score b { font-size: 28px; line-height: 1.2; }
+.lc-score small { margin-left: auto; font-size: 15px; color: var(--lc-soft); }
+.lc-whole { display: grid; gap: 4px; padding: 16px clamp(8px, 2vw, 20px) 24px; border-top: 1px solid var(--lc-line); }
+.lc .lc-part { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 2px 14px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; }
+.lc-part:hover { background: var(--lc-panel); }
+.lc-part > small { font-size: 14px; line-height: 1.8; color: var(--lc-soft); overflow-wrap: anywhere; }
+.lc-part > small.lc-ok { color: var(--lc-ok); }
+.lc-part > small.lc-no { color: var(--lc-no); }
+.lc-spoken b { font-weight: 650; }
+.lc-between { color: var(--lc-soft); }
+.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-yours { font-size: 15px; color: var(--lc-no); }
+.lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
+.lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
+
+/* the panel on hover */
+.lc-peek { position: absolute; z-index: 9; width: max-content; max-width: min(400px, calc(100% - 24px)); padding: 12px 16px; border-radius: 12px; background: var(--lc-ink); color: var(--lc-bg); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .8); font-size: 16px; line-height: 1.5; pointer-events: none; animation: lc-in .15s ease-out; }
+.lc-peek p + p { margin-top: 5px; }
+.lc .lc-peek mark { background: var(--lc-a); color: var(--lc-on); }
+.lc-peek .lc-vi:not(:first-child) { margin-top: 9px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--lc-bg) 22%, transparent); }
+@keyframes lc-in { from { opacity: 0; } }
+
+/* Reading: the passage, and the questions beside it, always in view */
+.lc-stage.lc-spread { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; background: linear-gradient(var(--lc-panel), var(--lc-panel)) right / 44.445% 100% no-repeat; }
+.lc-text { padding: 20px clamp(16px, 3.2vw, 36px) 30px; font: 18px/1.72 var(--lc-serif); color: #e6ebe4; }
+.lc-paragraph { position: relative; padding: 8px 0 8px 36px; scroll-margin: 20px; }
+.lc-letter { position: absolute; left: 0; top: 11px; width: 25px; height: 25px; border-radius: 50%; font: 700 15px/25px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; color: var(--lc-soft); }
+.lc-letter[tabindex] { cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
+.lc-now > .lc-letter { background: var(--lc-a); color: var(--lc-on); text-decoration: none; }
+.lc-heading { display: block; font: 650 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--lc-a); }
+.lc .lc-evidence { background: var(--lc-mark); color: var(--lc-mark-ink); font-weight: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; scroll-margin: 90px; }
+.lc .lc-evidence.lc-other { background: color-mix(in srgb, var(--lc-mark) 22%, transparent); color: inherit; }
+.lc-picked { text-decoration: underline var(--lc-no) 2px; text-underline-offset: 5px; }
+.lc-word { text-decoration: underline dotted var(--lc-a); text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: help; }
+.lc-evidence .lc-word { text-decoration-color: currentColor; }
+.lc-text sup { margin-right: 2px; font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; opacity: .62; }
+.lc-choose { cursor: pointer; border-radius: 4px; }
+.lc-choose:hover { background: color-mix(in srgb, var(--lc-a) 24%, transparent); }
+.lc-questions { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 10px clamp(16px, 2.4vw, 26px) 24px; background: var(--lc-panel); scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc-questions ol { list-style: none; margin: 0; padding: 0; }
+.lc-item { padding: 14px 0; border-bottom: 1px solid var(--lc-line); }
+.lc-item:last-child { border-bottom: 0; }
+.lc .lc-head-q { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 4px; width: 100%; min-height: 30px; padding: 0; border: 0; background: none; font-size: 16px; line-height: 1.5; }
+.lc-head-q > b { color: var(--lc-soft); font-variant-numeric: tabular-nums; }
+.lc-item.lc-now .lc-head-q { font-size: 18px; font-weight: 650; }
+.lc-item.lc-now .lc-head-q > b { color: var(--lc-a); }
+.lc-result { grid-column: 2; font-size: 15px; font-weight: 500; color: var(--lc-soft); }
+.lc-result.lc-ok, .lc-result.lc-no { font-weight: 650; }
+.lc-result.lc-ok { color: var(--lc-ok); }
+.lc-result.lc-no { color: var(--lc-no); }
+.lc-three, .lc-options { display: grid; gap: 8px; margin: 14px 0 4px 34px; }
+.lc-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lc .lc-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--lc-edge); border-radius: 10px; background: var(--lc-bg); font-size: 16px; line-height: 1.35; font-weight: 550; }
+.lc .lc-three .lc-option { justify-content: center; text-align: center; font-weight: 650; gap: 8px; }
+.lc-option:hover { border-color: var(--lc-a); background: var(--lc-raise); }
+.lc-option.lc-used { opacity: .58; }
+.lc-option kbd { flex: none; font: 600 13px/1 system-ui, sans-serif; color: var(--lc-soft); }
+.lc-item .lc-say { margin-left: 34px; }
+.lc-more { margin: 8px 0 4px 34px; font-size: 16px; }
+.lc-more .lc-say { margin-left: 0; }
+.lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
+.lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
+.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
+.lc-foot .lc-id { margin-left: auto; }
+.lc-data { display: none; }
+
+/* a phone: one column, a lower scene, the questions docked under the passage */
+@media (max-width: 720px) {
+  .card:has(.lc) { padding: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc { font-size: 16px; }
+  .lc-hero { min-height: 176px; }
+  .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
+  .lc-title { padding-top: 64px; }
+  .lc-stage, .lc-stage.lc-spread { grid-template-columns: minmax(0, 1fr); background: none; }
+  .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
+  .lc-play { margin: 14px 0; }
+  .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
+  .lc-whole > .lc-spoken { padding-left: 10px; }
+  .lc-score small { margin-left: 0; flex-basis: 100%; }
+  .lc-text { font-size: 17px; padding-bottom: 18px; }
+  .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
+  .lc-item:not(.lc-now) { padding: 10px 0; }
+  .lc-three, .lc-options, .lc-more, .lc-item .lc-say { margin-left: 0; }
+  .lc .lc-three .lc-option { padding-inline: 4px; font-size: 15px; }
+  .lc-option kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lc *, .lc *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* CFG.LOOK "auto": light when Anki is */
+.card:not(.nightMode):not(.night_mode):has(.lc-auto) { background: #f3f4f7; }
+.card:not(.nightMode):not(.night_mode) .lc-auto { --lc-bg: #ffffff; --lc-panel: #f6f4f2; --lc-raise: #ece9e6; --lc-ink: #17171a; --lc-soft: #5d5a62; --lc-line: #dcd9d6; --lc-edge: #8b8790; --lc-a: #d8401f; --lc-on: #ffffff; --lc-ok: #1b7f45; --lc-no: #c12f2f; color-scheme: light; }
+.card:not(.nightMode):not(.night_mode) .lc-reading.lc-auto { --lc-a: #1b7f55; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-text { color: #202420; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-hero { color: #17171a; }
+/* lesson-css:end */
+
+/* lesson-exam-css:begin */
+/* The Exam card of a skill with lesson cards, in their colours: a strip of the topic's scene with
+   the title and the clock, the two panes, the bar of numbers. Dark in both Anki themes; CFG.LOOK
+   "auto" (.ie-auto) keeps the shared look, light and night. Only .ie-x is touched: the blocks
+   every IELTS note type shares, and older cards, stay as they are. Written in
+   docs/samples/shared/lesson/exam.css: edit it there. */
+.ie-x { --ie-a: #ff6a4d; --ie-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d); }
+.ie-x.ie-reading { --ie-a: #7fd1a8; --ie-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6); }
+.ie-x:not(.ie-auto) {
+  --ie-bg: #0a0a0b; --ie-card: #101012; --ie-ink: #f6f3ef; --ie-ink-2: #c1bcb6; --ie-ink-3: #a29d98;
+  --ie-line: #3a3941; --ie-chip: #2a2a31; --ie-soft: #1b1b1f; --ie-accent: var(--ie-a); --ie-accent-ink: #1a0803;
+  --ie-ok: #62dc99; --ie-ok-bg: #14301f; --ie-bad: #ff9a9a; --ie-bad-bg: #3a1b1d; --ie-warn: #ffce6b; --ie-warn-bg: #362a10;
+  --ie-mark: #ffe27a; --ie-hl: rgba(255, 226, 122, .42); --ie-skill: var(--ie-a); --ie-skill-bg: #2a2a31;
+  color-scheme: dark;
+}
+.ie-x.ie-reading:not(.ie-auto) {
+  --ie-card: #111613; --ie-ink: #f1f4ee; --ie-ink-2: #bcc7bf; --ie-ink-3: #97a49b; --ie-line: #344039; --ie-chip: #28332c;
+  --ie-soft: #1a211d; --ie-accent-ink: #06180f; --ie-ok: #8be0a4; --ie-skill-bg: #28332c;
+}
+.card:has(.ie-x:not(.ie-auto)) { background: #0a0a0b; }
+.ie.ie-x { max-width: 1120px; padding: 0; overflow: hidden; color: var(--ie-ink); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ie-x * { box-sizing: border-box; }
+.ie-x :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.ie-x mark.ie-ev { color: #17171a; }
+.ie-strip { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 66px; padding: 10px clamp(16px, 2.6vw, 28px); color: #fff; background: var(--ie-sky); }
+.ie-strip .lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 34%; }
+.ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
+.ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
+.ie-strip span { font-size: 15px; }
+.ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+.ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
+.ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-phase { font-size: 16px; color: var(--ie-ink); }
+.ie-x .ie-play { min-height: 40px; padding: 4px 16px; font-size: 15px; color: var(--ie-accent-ink); background: var(--ie-a); border: 0; }
+.ie-x .ie-play.ie-on { display: none; }
+.ie-x .ie-play-small { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.ie-once { height: 5px; background: var(--ie-line); }
+.ie-once i { display: block; width: 0; height: 100%; background: var(--ie-a); transition: width .25s linear; }
+.ie-x > .ie-problem { margin: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-tabs { margin: 0; padding: 10px 14px; }
+.ie-x .ie-tab { min-height: 42px; font-size: 15px; text-align: center; }
+.ie-x .ie-split { gap: 0; border-block: 1px solid var(--ie-line); }
+.ie-x .ie-pane { position: relative; height: min(640px, calc(100vh - 214px)); min-height: 340px; max-height: none; padding: 20px clamp(16px, 2.6vw, 30px) 34px; scrollbar-width: thin; scrollbar-color: var(--ie-line) transparent; }
+.ie-x .ie-pane-left { flex-grow: 1.15; border-right: 1px solid var(--ie-line); }
+.ie-x .ie-pane-right { background: var(--ie-soft); }
+.ie-x .ie-passage { font: 18px/1.72 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif; }
+.ie-x .ie-block { gap: 14px; margin-bottom: 16px; }
+.ie-x .ie-letter { color: var(--ie-ink-2); font-size: 15px; line-height: 31px; }
+.ie-x .ie-group { margin-bottom: 28px; }
+.ie-x .ie-group-head { font-size: 18px; font-weight: 700; }
+.ie-x .ie-instr { font-size: 15px; margin-bottom: 12px; }
+.ie-x .ie-wordbox, .ie-x .ie-list { background: none; padding: 10px 14px; }
+.ie-x .ie-qn { display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; min-width: 30px; height: 30px; font-size: 14px; border-radius: 7px; background: var(--ie-card); }
+.ie-x .ie-in, .ie-x .ie-sel { min-height: 42px; padding: 2px 10px; background: var(--ie-card); border-color: var(--ie-ink-3); }
+.ie-x .ie-choice { min-height: 42px; border-color: var(--ie-ink-3); background: var(--ie-card); font-size: 16px; }
+.ie-x .ie-key:only-child { padding: 0; background: none; color: inherit; font-size: 15px; font-weight: 650; }
+.ie-x .ie-choice.ie-picked { border-color: var(--ie-a); box-shadow: inset 0 0 0 1.5px var(--ie-a); }
+.ie-x .ie-choice.ie-picked .ie-key:only-child { background: none; color: var(--ie-a); }
+.ie-x .ie-bar { position: static; margin: 0; padding: 12px clamp(12px, 2.6vw, 28px); flex-wrap: wrap; border-top: 0; }
+.ie-x .ie-nav { gap: 7px; }
+.ie-x .ie-nav-q { min-width: 42px; height: 42px; font-size: 15px; border-radius: 9px; text-align: center; color: var(--ie-ink); }
+.ie-x .ie-nav-q.ie-nav-on { color: var(--ie-ink); background: var(--ie-chip); border-color: var(--ie-ink-3); }
+.ie-x .ie-nav-q.ie-nav-now { border-color: var(--ie-a); box-shadow: 0 0 0 1px var(--ie-a); }
+.ie-x .ie-nav-q.ie-nav-flag { background-image: linear-gradient(#ffce6b, #ffce6b); background-size: 100% 4px; background-repeat: no-repeat; }
+.ie-x .ie-nav-q.ie-nav-flag::before { content: none; }
+.ie-x .ie-nav-q.ie-ok { color: var(--ie-ok); border-color: var(--ie-ok); }
+.ie-x .ie-nav-q.ie-bad { color: var(--ie-bad); border-color: var(--ie-bad); }
+.ie-x .ie-btn { min-height: 44px; padding: 6px 18px; font-size: 16px; border-radius: 9px; color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
+.ie-x .ie-btn.ie-primary { font-weight: 700; color: var(--ie-accent-ink); background: var(--ie-a); border-color: var(--ie-a); }
+.ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
+.ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+/* the review: the score, then the passage or the script beside each question */
+.ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
+.ie-x .ie-sum > .ie-tocheck { font-size: 17px; color: var(--ie-ink); }
+.ie-x .ie-sum > .ie-verdict { padding: 0; background: none; font-size: 30px; line-height: 1.2; color: var(--ie-ink); }
+.ie-x .ie-sum > .ie-verdict.ie-none { font-size: 19px; }
+.ie-x .ie-bandline { flex-basis: 100%; }
+.ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
+.ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-x .ie-results { gap: 8px; margin: 0; }
+.ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
+.ie-x .ie-res:hover { background: var(--ie-chip); }
+.ie-x .ie-res.ie-now { border-color: var(--ie-a); background: var(--ie-card); }
+.ie-x .ie-res .ie-qn { order: -2; margin-right: 0; cursor: pointer; }
+.ie-x .ie-res-ask { order: -1; flex: 1 0 calc(100% - 46px); font-weight: 600; color: var(--ie-ink); }
+.ie-x .ie-res-mark, .ie-x .ie-off .ie-res-key { margin-left: 40px; }
+.ie-x .ie-res-opt { color: var(--ie-ink-2); }
+.ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
+.ie-x .ie-script { gap: 6px; margin: 0; }
+.ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
+@media (max-width: 720px) {
+  .card:has(.ie-x) { padding: 0; }
+  .ie.ie-x { border-radius: 0; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
+  .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .ie-x .ie-nav-q { flex: none; }
+}
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+/* lesson-exam-css:end */
 ```
 
 ## Tools
@@ -6087,7 +7474,7 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 ### dialogue-audio
 
 ```python
-# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
+# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas, one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
 """IELTS dialogue audio: a note's lines in the voices of their speakers, as HTML5 audio.
 
 Modes (``mode``):
@@ -6099,6 +7486,11 @@ Modes (``mode``):
   never spoken.
 * ``line``: the source field (the Echo sentence), one clip, in the voice of the Script line
   that holds it (else the first speaker's).
+* ``lesson``: every voiced line of the source field's ideas (the Ideas field), one clip each, in
+  order, as ``lines`` says a Script. One cast for the whole lesson, so a speaker keeps a voice.
+  The ``[[ ]]`` around an answer is never spoken, nor a ``~`` line between two ideas.
+* ``sentences``: each idea's ``say:`` sentence, one clip each, in the voice of the line of its
+  idea that holds it (else its line with the answer, else its first).
 * ``labelled``: each ``||`` part of the source field (a Speaking Exam's ``P1: ...`` lines), its
   label dropped, in the examiner's voice.
 
@@ -6106,10 +7498,10 @@ Each clip is ``ielts-<12 hex of sha1(voice and text)>.<ext>`` in the media folde
 then reused by every note that says the same words in the same voice. The field gets one
 ``<audio>`` element per clip, which the IELTS cards play in order (the Exam's back plays the
 clip of the line a question is marked on). ``when_field`` names a field a note must fill for
-the row to run: Gap for a clip note's rows, ExamCard for an exam note's.
+the row to run: Ideas for a lesson note's rows, ExamCard for an exam note's.
 
-The line rule is the IELTS exam markup's (its Script parser), restated: a user tool imports
-only Smart Notes' tool surface.
+The line rule is the IELTS exam markup's (its Script parser), and an idea's the cards' own
+(docs/samples/shared/lesson), restated: a user tool imports only Smart Notes' tool surface.
 """
 
 from __future__ import annotations
@@ -6154,10 +7546,14 @@ EXAMINER = "en-GB-OliverNeural"
 #: The fields of the IELTS Listening note type the modes read besides the source.
 ACCENT_FIELD = "Accent"
 SCRIPT_FIELD = "Script"
-MODES = ("lines", "line", "labelled")
+MODES = ("lines", "line", "labelled", "lesson", "sentences")
+#: The words that open a line of an idea which nobody speaks.
+IDEA_KEYS = ("answer", "also", "wrong", "trap", "say", "vi")
 
 _SPOKEN = re.compile(r"([A-Z])\(([fm])\):(.*)", re.DOTALL)
 _MARK = re.compile(r"\[Q(\d+)\]")
+_ANSWER = re.compile(r"\[\[(.*?)\]\]")
+_KEY = re.compile(r"([a-z]+):\s*(.*)")
 _LABEL = re.compile(r"^P[1-3]\s*:\s*")
 _DOT = re.compile(r"\s*·\s*")
 
@@ -6212,6 +7608,55 @@ class DialogueScript:
         return found
 
 
+@dataclass(frozen=True)
+class SpokenIdea:
+    """One idea of a lesson: its voiced lines, the one with the answer, and its say sentence."""
+
+    lines: tuple[SpokenLine, ...]
+    answer: int
+    say: str
+
+
+class LessonScript:
+    """An Ideas field as the voices read it."""
+
+    @staticmethod
+    def ideas(text: str) -> list[SpokenIdea]:
+        """Every idea of ``text``, in order.
+
+        Raises:
+            ToolError: a line of an idea opens with neither a speaker nor a word of the field.
+        """
+        found = []
+        lines, answer, say = None, -1, ""
+        for raw in strip_markup(text or "", keep_line_breaks=True).splitlines():
+            row = " ".join(raw.split())
+            if row.startswith("##"):
+                if lines is not None:
+                    found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+                lines, answer, say = [], -1, ""
+                continue
+            if not row or lines is None or row.startswith("~"):
+                continue
+            key = _KEY.fullmatch(row)
+            if key is not None and key[1] in IDEA_KEYS:
+                say = say or (key[2] if key[1] == "say" else "")
+                continue
+            spoken = _SPOKEN.fullmatch(row)
+            if spoken is None:
+                raise ToolError(
+                    f"Idea {len(found) + 1}: this line should open with its speaker and sex, "
+                    f"as A(f): or B(m): {row[:60]!r}"
+                )
+            if _ANSWER.search(row) and answer < 0:
+                answer = len(lines)
+            words = " ".join(_ANSWER.sub(r"\1", spoken[3]).split())
+            lines.append(SpokenLine(spoken[1], spoken[2], words))
+        if lines is not None:
+            found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+        return found
+
+
 class VoiceCast:
     """Who speaks in which voice, for one accent slot of one note."""
 
@@ -6245,14 +7690,42 @@ class VoiceCast:
         return voices[0]
 
 
+class LessonVoices:
+    """Who says what in a lesson, in one accent slot."""
+
+    @staticmethod
+    def lines(ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of every voiced line, in order."""
+        return [(cast.voice(line), line.text) for idea in ideas for line in idea.lines]
+
+    @classmethod
+    def sentences(cls, ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of every say sentence, in order."""
+        cls.lines(ideas, cast)  # the whole lesson is cast first, as its lines are
+        return [
+            (cast.voice(cls._speaker(idea)), idea.say)
+            for idea in ideas
+            if idea.say and idea.lines
+        ]
+
+    @staticmethod
+    def _speaker(idea: SpokenIdea) -> SpokenLine:
+        wanted = idea.say.lower()
+        for line in idea.lines:
+            if wanted in line.text.lower() or line.text.lower() in wanted:
+                return line
+        return idea.lines[idea.answer]
+
+
 class DialogueAudioParams(PersistedModel):
     """Options for the IELTS dialogue audio."""
 
     source_field: str = Field(
         "Script",
-        description="What to speak: the Script (lines), the Echo sentence (line), FollowUps (labelled).",
+        description="What to speak: the Script (lines), the Echo sentence (line), the Ideas (lesson, "
+        "sentences), FollowUps (labelled).",
     )
-    mode: str = Field("lines", description="lines, line or labelled.")
+    mode: str = Field("lines", description=", ".join(MODES) + ".")
     accent_slot: int = Field(
         1, ge=1, le=3, description="1: the note's Accent; 2 and 3: the next accents."
     )
@@ -6269,8 +7742,8 @@ class DialogueAudioTool(Tool):
     name: ClassVar[str] = "user:dialogue-audio"
     label: ClassVar[str] = "IELTS Dialogue Audio"
     description: ClassVar[str] = (
-        "One clip per Script line in the speakers' accent and sex, the Echo line, or an "
-        "exam's labelled parts."
+        "One clip per line of a Script or a lesson in the speakers' accent and sex, one per "
+        "sentence to write, or an exam's labelled parts."
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
@@ -6323,9 +7796,13 @@ class DialogueAudioTool(Tool):
             parts = (_DOT.sub(". ", _LABEL.sub("", _plain(p))) for p in source.split("||"))
             return [(EXAMINER, part) for part in parts if part]
         if mode not in MODES:
-            raise ToolError(f"unknown mode {mode!r}: lines, line or labelled")
+            raise ToolError(f"unknown mode {mode!r}: {', '.join(MODES)}")
         accent = _plain(_field(fields, ACCENT_FIELD)).upper()
         cast = VoiceCast(accent, int(params.get("accent_slot", 1) or 1))
+        if mode in ("lesson", "sentences"):
+            ideas = LessonScript.ideas(source)
+            read = LessonVoices.lines if mode == "lesson" else LessonVoices.sentences
+            return read(ideas, cast)
         if mode == "lines":
             return [(cast.voice(line), line.text) for line in DialogueScript.lines(source)]
         text = _plain(source)

@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note câu hỏi tạo các thẻ lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời thành tiếng bằng lời của mình, dùng các cụm từ khóa của câu trả lời), Shadow (nói theo một câu trả lời mẫu, từng phần một) và, với thẻ đề Part 2, Talk (một phút chuẩn bị, rồi nói hai phút theo đồng hồ của bài thi). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "quick_asks": [
     {
       "id": "say_it_better",
@@ -64,6 +64,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.2.1",
+      "en": [
+        "The audio tool it shares with IELTS Listening can now voice a whole lesson; Speaking's own cards and audio stay the same."
+      ],
+      "vi": [
+        "Công cụ tạo audio dùng chung với IELTS Listening giờ đọc được trọn một bài học; thẻ và audio của Speaking vẫn như cũ."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [
@@ -7145,7 +7154,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 ### dialogue-audio
 
 ```python
-# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
+# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas, one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
 """IELTS dialogue audio: a note's lines in the voices of their speakers, as HTML5 audio.
 
 Modes (``mode``):
@@ -7157,6 +7166,11 @@ Modes (``mode``):
   never spoken.
 * ``line``: the source field (the Echo sentence), one clip, in the voice of the Script line
   that holds it (else the first speaker's).
+* ``lesson``: every voiced line of the source field's ideas (the Ideas field), one clip each, in
+  order, as ``lines`` says a Script. One cast for the whole lesson, so a speaker keeps a voice.
+  The ``[[ ]]`` around an answer is never spoken, nor a ``~`` line between two ideas.
+* ``sentences``: each idea's ``say:`` sentence, one clip each, in the voice of the line of its
+  idea that holds it (else its line with the answer, else its first).
 * ``labelled``: each ``||`` part of the source field (a Speaking Exam's ``P1: ...`` lines), its
   label dropped, in the examiner's voice.
 
@@ -7164,10 +7178,10 @@ Each clip is ``ielts-<12 hex of sha1(voice and text)>.<ext>`` in the media folde
 then reused by every note that says the same words in the same voice. The field gets one
 ``<audio>`` element per clip, which the IELTS cards play in order (the Exam's back plays the
 clip of the line a question is marked on). ``when_field`` names a field a note must fill for
-the row to run: Gap for a clip note's rows, ExamCard for an exam note's.
+the row to run: Ideas for a lesson note's rows, ExamCard for an exam note's.
 
-The line rule is the IELTS exam markup's (its Script parser), restated: a user tool imports
-only Smart Notes' tool surface.
+The line rule is the IELTS exam markup's (its Script parser), and an idea's the cards' own
+(docs/samples/shared/lesson), restated: a user tool imports only Smart Notes' tool surface.
 """
 
 from __future__ import annotations
@@ -7212,10 +7226,14 @@ EXAMINER = "en-GB-OliverNeural"
 #: The fields of the IELTS Listening note type the modes read besides the source.
 ACCENT_FIELD = "Accent"
 SCRIPT_FIELD = "Script"
-MODES = ("lines", "line", "labelled")
+MODES = ("lines", "line", "labelled", "lesson", "sentences")
+#: The words that open a line of an idea which nobody speaks.
+IDEA_KEYS = ("answer", "also", "wrong", "trap", "say", "vi")
 
 _SPOKEN = re.compile(r"([A-Z])\(([fm])\):(.*)", re.DOTALL)
 _MARK = re.compile(r"\[Q(\d+)\]")
+_ANSWER = re.compile(r"\[\[(.*?)\]\]")
+_KEY = re.compile(r"([a-z]+):\s*(.*)")
 _LABEL = re.compile(r"^P[1-3]\s*:\s*")
 _DOT = re.compile(r"\s*·\s*")
 
@@ -7270,6 +7288,55 @@ class DialogueScript:
         return found
 
 
+@dataclass(frozen=True)
+class SpokenIdea:
+    """One idea of a lesson: its voiced lines, the one with the answer, and its say sentence."""
+
+    lines: tuple[SpokenLine, ...]
+    answer: int
+    say: str
+
+
+class LessonScript:
+    """An Ideas field as the voices read it."""
+
+    @staticmethod
+    def ideas(text: str) -> list[SpokenIdea]:
+        """Every idea of ``text``, in order.
+
+        Raises:
+            ToolError: a line of an idea opens with neither a speaker nor a word of the field.
+        """
+        found = []
+        lines, answer, say = None, -1, ""
+        for raw in strip_markup(text or "", keep_line_breaks=True).splitlines():
+            row = " ".join(raw.split())
+            if row.startswith("##"):
+                if lines is not None:
+                    found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+                lines, answer, say = [], -1, ""
+                continue
+            if not row or lines is None or row.startswith("~"):
+                continue
+            key = _KEY.fullmatch(row)
+            if key is not None and key[1] in IDEA_KEYS:
+                say = say or (key[2] if key[1] == "say" else "")
+                continue
+            spoken = _SPOKEN.fullmatch(row)
+            if spoken is None:
+                raise ToolError(
+                    f"Idea {len(found) + 1}: this line should open with its speaker and sex, "
+                    f"as A(f): or B(m): {row[:60]!r}"
+                )
+            if _ANSWER.search(row) and answer < 0:
+                answer = len(lines)
+            words = " ".join(_ANSWER.sub(r"\1", spoken[3]).split())
+            lines.append(SpokenLine(spoken[1], spoken[2], words))
+        if lines is not None:
+            found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+        return found
+
+
 class VoiceCast:
     """Who speaks in which voice, for one accent slot of one note."""
 
@@ -7303,14 +7370,42 @@ class VoiceCast:
         return voices[0]
 
 
+class LessonVoices:
+    """Who says what in a lesson, in one accent slot."""
+
+    @staticmethod
+    def lines(ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of every voiced line, in order."""
+        return [(cast.voice(line), line.text) for idea in ideas for line in idea.lines]
+
+    @classmethod
+    def sentences(cls, ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of every say sentence, in order."""
+        cls.lines(ideas, cast)  # the whole lesson is cast first, as its lines are
+        return [
+            (cast.voice(cls._speaker(idea)), idea.say)
+            for idea in ideas
+            if idea.say and idea.lines
+        ]
+
+    @staticmethod
+    def _speaker(idea: SpokenIdea) -> SpokenLine:
+        wanted = idea.say.lower()
+        for line in idea.lines:
+            if wanted in line.text.lower() or line.text.lower() in wanted:
+                return line
+        return idea.lines[idea.answer]
+
+
 class DialogueAudioParams(PersistedModel):
     """Options for the IELTS dialogue audio."""
 
     source_field: str = Field(
         "Script",
-        description="What to speak: the Script (lines), the Echo sentence (line), FollowUps (labelled).",
+        description="What to speak: the Script (lines), the Echo sentence (line), the Ideas (lesson, "
+        "sentences), FollowUps (labelled).",
     )
-    mode: str = Field("lines", description="lines, line or labelled.")
+    mode: str = Field("lines", description=", ".join(MODES) + ".")
     accent_slot: int = Field(
         1, ge=1, le=3, description="1: the note's Accent; 2 and 3: the next accents."
     )
@@ -7327,8 +7422,8 @@ class DialogueAudioTool(Tool):
     name: ClassVar[str] = "user:dialogue-audio"
     label: ClassVar[str] = "IELTS Dialogue Audio"
     description: ClassVar[str] = (
-        "One clip per Script line in the speakers' accent and sex, the Echo line, or an "
-        "exam's labelled parts."
+        "One clip per line of a Script or a lesson in the speakers' accent and sex, one per "
+        "sentence to write, or an exam's labelled parts."
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
@@ -7381,9 +7476,13 @@ class DialogueAudioTool(Tool):
             parts = (_DOT.sub(". ", _LABEL.sub("", _plain(p))) for p in source.split("||"))
             return [(EXAMINER, part) for part in parts if part]
         if mode not in MODES:
-            raise ToolError(f"unknown mode {mode!r}: lines, line or labelled")
+            raise ToolError(f"unknown mode {mode!r}: {', '.join(MODES)}")
         accent = _plain(_field(fields, ACCENT_FIELD)).upper()
         cast = VoiceCast(accent, int(params.get("accent_slot", 1) or 1))
+        if mode in ("lesson", "sentences"):
+            ideas = LessonScript.ideas(source)
+            read = LessonVoices.lines if mode == "lesson" else LessonVoices.sentences
+            return read(ideas, cast)
         if mode == "lines":
             return [(cast.voice(line), line.text) for line in DialogueScript.lines(source)]
         text = _plain(source)

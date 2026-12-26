@@ -317,7 +317,7 @@ window.ListeningLesson = (function () {
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas.map(function (idea, i) {
         return dictation ?
-          {label: "Sentence " + (i + 1), name: "sentence " + (i + 1), answer: idea.say, loose: true} :
+          {label: String(i + 1), name: "sentence " + (i + 1), answer: idea.say, loose: true} :
           {label: idea.label, name: idea.label, answer: idea.answer, accepts: idea.also,
             context: idea.gap};
       }),

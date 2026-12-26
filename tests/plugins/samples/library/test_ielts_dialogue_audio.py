@@ -12,16 +12,21 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from typing import ClassVar
 
 import pytest
 
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from tests.conftest import REPO_ROOT
-from tests.plugins.samples.library.ielts_page import IeltsSample, run_page
+from tests.plugins.samples.library.ielts_page import (
+    LESSON_PAGE,
+    IeltsSample,
+    run_page,
+)
 from tests.plugins.samples.sample.ielts.exam_markup.corpus import Corpus
 
 _SLUG = "dialogue-audio"
-#: A clip note's fields the rows read. Demo text, never shipped.
+#: The fields a Script's modes read. Demo text, never shipped.
 _FIELDS = {
     "Accent": "AU",
     "Script": (
@@ -31,6 +36,26 @@ _FIELDS = {
     "Echo": "It's on Thursdays now, at half past six.",
     "Gap": "Day of the class: ___",
 }
+#: A lesson note's ideas. Demo text, never shipped.
+_IDEAS = "<br>".join(
+    [
+        "~ B(m): Bankside Sports Centre, hello.",
+        "## Day | Day: ___ evenings",
+        "answer: Thursday",
+        "also: Thursdays",
+        "A(f): The class is on Mondays, isn't it?",
+        "B(m): It's moved. It's on <i>[[Thursdays]]</i> now.",
+        "~ A(f): Thursday suits me.",
+        "say: It's on Thursdays now.",
+        "trap: Monday was the old day.",
+        "## Cost | Cost: £___",
+        "answer: 45",
+        "A(f): [[Forty-five]] pounds, then?",
+        "B(m): That's right.",
+        "say: So it is forty-five pounds.",
+        "vi: Bốn mươi lăm bảng.",
+    ]
+)
 #: The script cases the tool refuses as the reference does: a line it cannot voice. The others
 #: (markers, a question marked twice, a speaker changing sex) are for the content check, and a
 #: blank part is no line at all, as on the cards (whose clip for a line is its place).
@@ -293,6 +318,78 @@ class TestTheVoices:
         ]
 
 
+class TestALesson:
+    """The modes that voice an Ideas field."""
+
+    _PARAMS: ClassVar[dict] = {"source_field": "Ideas", "accent_slot": 1}
+
+    def _speech(self, compiled, mode, ideas=_IDEAS, accent="AU"):
+        tool, _module = compiled
+        return tool.speech(
+            {**self._PARAMS, "mode": mode}, {"Accent": accent, "Ideas": ideas}
+        )
+
+    def test_every_voiced_line_in_order_without_the_marks(self, compiled):
+        assert self._speech(compiled, "lesson") == [
+            ("en-AU-NatashaNeural", "The class is on Mondays, isn't it?"),
+            ("en-AU-WilliamMultilingualNeural", "It's moved. It's on Thursdays now."),
+            ("en-AU-NatashaNeural", "Forty-five pounds, then?"),
+            ("en-AU-WilliamMultilingualNeural", "That's right."),
+        ]
+
+    def test_each_sentence_by_the_speaker_of_its_line(self, compiled):
+        # The first is in the staff's line; the second in none, so the line with the answer.
+        assert self._speech(compiled, "sentences") == [
+            ("en-AU-WilliamMultilingualNeural", "It's on Thursdays now."),
+            ("en-AU-NatashaNeural", "So it is forty-five pounds."),
+        ]
+
+    def test_the_words_and_voice_of_a_script_line_make_the_same_file(
+        self, compiled, tmp_path
+    ):
+        # A lesson built from clip notes finds the audio it already has.
+        tool, _module = compiled
+        script = {
+            "Accent": "AU",
+            "Script": "A(f): Hello there. || B(m): Hi, on Monday.",
+        }
+        ideas = (
+            "## Day<br>answer: Monday<br>A(f): Hello there.<br>B(m): Hi, on [[Monday]]."
+        )
+
+        lines, _said = _run(tool, {"mode": "lines"}, script, tmp_path)
+        lesson, unsaid = _run(
+            tool,
+            {**self._PARAMS, "mode": "lesson"},
+            {"Accent": "AU", "Ideas": ideas},
+            tmp_path,
+        )
+
+        assert lesson.result.text == lines.result.text and unsaid.said == []
+
+    def test_the_card_plays_as_many_clips_as_the_tool_makes(self, compiled):
+        (counts,) = run_page(
+            LESSON_PAGE,
+            IeltsSample("ielts-listening").side("Fill in", False, {"Ideas": _IDEAS}),
+            """
+            var ideas = window.ListeningLesson.read().ideas;
+            out.push([ideas.reduce(function (sum, i) {
+              return sum + i.lines.filter(function (l) { return !l.between; }).length;
+            }, 0), ideas.filter(function (i) { return i.say; }).length]);
+            """,
+        )
+
+        assert counts == [
+            len(self._speech(compiled, mode)) for mode in ("lesson", "sentences")
+        ]
+
+    def test_a_line_with_no_speaker_is_refused(self, compiled):
+        from omnia.plugins.intelligence.smart_notes.engine.tools import ToolError
+
+        with pytest.raises(ToolError, match="Idea 2"):
+            self._speech(compiled, "lesson", _IDEAS.replace("A(f): [[Forty", "[[Forty"))
+
+
 class TestARun:
     def test_it_writes_one_clip_per_line_once_and_returns_their_audio_tags(
         self, compiled, tmp_path
@@ -394,10 +491,10 @@ class TestTheRows:
             for field, row in rows.items()
         }
         assert made == {
-            "Audio": ("lines", 1),
-            "Audio 2": ("lines", 2),
-            "Audio 3": ("lines", 3),
-            "Echo audio": ("line", 1),
+            "Audio": ("lesson", 1),
+            "Audio 2": ("lesson", 2),
+            "Audio 3": ("lesson", 3),
+            "Echo audio": ("sentences", 1),
             "Exam audio": ("lines", 1),
         }
         assert all(
@@ -415,7 +512,7 @@ class TestTheRows:
             named = {rule.target_field, *(n for n, _k in rule_prerequisites(rule))}
             assert named <= fields, rule.target_field
 
-    def test_clip_rows_wait_for_a_gap_and_the_exam_row_for_examcard(self, rules):
+    def test_lesson_rows_wait_for_the_ideas_and_the_exam_row_for_examcard(self, rules):
         from omnia.plugins.intelligence.smart_notes.engine.rules import (
             blocking_prerequisites,
         )
@@ -426,29 +523,29 @@ class TestTheRows:
 
         # A note without an Accent still gets its audio (in UK voices).
         assert blocks == {
-            "Audio": ["Gap", "Script"],
-            "Audio 2": ["Gap", "Script"],
-            "Audio 3": ["Gap", "Script"],
-            "Echo audio": ["Echo"],
+            "Audio": ["Ideas"],
+            "Audio 2": ["Ideas"],
+            "Audio 3": ["Ideas"],
+            "Echo audio": ["Ideas"],
             "Exam audio": ["ExamCard", "Script"],
         }
 
     def test_each_audio_row_is_meant_for_its_kind_of_note(self, sample):
         rows = {row["field"]: row for row in sample.smart_notes_entry["fields"]}
 
-        # The marker each kind's cards are made from: Catch (Gap), Echo (Echo), Exam (ExamCard).
+        # The marker each kind's cards are made from.
         assert {field: row.get("applies_when") for field, row in rows.items()} == {
-            "Audio": "Gap",
-            "Audio 2": "Gap",
-            "Audio 3": "Gap",
-            "Echo audio": "Echo",
+            "Audio": "Ideas",
+            "Audio 2": "Ideas",
+            "Audio 3": "Ideas",
+            "Echo audio": "Ideas",
             "Exam audio": "ExamCard",
         }
 
     @pytest.mark.parametrize(
         ("kind", "made"),
         [
-            ("clip", ["Audio", "Audio 2", "Audio 3", "Echo audio"]),
+            ("lesson", ["Audio", "Audio 2", "Audio 3", "Echo audio"]),
             ("exam", ["Exam audio"]),
         ],
     )
@@ -456,21 +553,21 @@ class TestTheRows:
         self, sample, rules, kind, made
     ):
         fields = dict.fromkeys(sample.note_type.fields, "")
-        fields.update(Accent="UK", Script=_FIELDS["Script"])
-        if kind == "clip":
-            fields.update(Gap=_FIELDS["Gap"], Echo=_FIELDS["Echo"])
+        fields.update(Accent="UK")
+        if kind == "lesson":
+            fields.update(Ideas=_IDEAS)
         else:
-            fields.update(ExamCard="y")
+            fields.update(Script=_FIELDS["Script"], ExamCard="y")
 
         assert _gates(rules.values(), fields) == (made, [])
 
-    def test_a_clip_note_without_its_script_is_still_blocked(self, sample, rules):
+    def test_an_exam_note_without_its_script_is_still_blocked(self, sample, rules):
         fields = dict.fromkeys(sample.note_type.fields, "")
-        fields.update(Gap=_FIELDS["Gap"])
+        fields.update(ExamCard="y")
 
         _made, held = _gates(rules.values(), fields)
 
-        assert held == ["Audio", "Audio 2", "Audio 3"]
+        assert held == ["Exam audio"]
 
     def test_the_entry_names_no_deck_and_no_layout(self, sample):
         entry = sample.smart_notes_entry
@@ -481,7 +578,7 @@ class TestTheRows:
 
 class TestAnUpdatedInstallLosesItsStaleBlockedTags:
     """1.0.0 had no row conditions, so a full Generate tagged every exam note
-    ``omnia::gen::blocked`` on the clip rows (and every clip note on Exam audio). The update
+    ``omnia::gen::blocked`` on the clip rows (and every clip note, as lesson notes then were, on Exam audio). The update
     merges 1.0.1's rows over the stored ones, as the library merges any update, and the next
     Generate over those notes takes the tag off.
     """
