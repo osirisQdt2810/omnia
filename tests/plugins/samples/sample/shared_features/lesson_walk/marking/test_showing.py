@@ -127,3 +127,17 @@ class TestTold:
         walk.record(IdeaMark(0, False, checked=True, own=True))
 
         assert walk.told(0).endswith("answered aloud, not heard")
+
+    def test_the_question_on_screen_comes_with_all_it_shows(self):
+        """Its code and what its picture shows are in no other words the Assistant gets."""
+        walk = LessonWalk(7, 3)
+        asks = "What does it print? print(1) Picture: one box."
+        walk.begin(
+            (Idea("One", "1", question=asks), Idea("Two", "2", question="Else?"))
+        )
+
+        assert (
+            "1. One (on the screen now): not answered\n   It asks: What" in walk.told(0)
+        )
+        assert "Else?" not in walk.told(0)
+        assert "It asks" not in walk.told(None)

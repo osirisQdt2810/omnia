@@ -19,6 +19,12 @@ _SYSTEM = (
     "what you say and strict in what you tick: when you hesitate, do not tick. "
     f"{Fence.RULE} Reply with JSON only."
 )
+_FACTS_SYSTEM = (
+    "You are an experienced teacher of the subject the question is about, reading one practice "
+    "answer. You are kind in what you say and strict in what you tick: when you hesitate, do "
+    "not tick. The checks are facts a full answer states; judge what is meant, not the wording, "
+    f"and never the learner's English. {Fence.RULE} Reply with JSON only."
+)
 _TRANSCRIPT = (
     "The learner spoke: this is a speech-to-text transcript. Ignore punctuation, casing and "
     "likely recognition slips, and do not comment on pronunciation or pauses."
@@ -30,6 +36,13 @@ _REPLY = """Reply with this JSON only:
 - "fix": the ONE change that would help most, in one or two short sentences. Quote the words you mean.
 - "better": one or two sentences of the learner's own answer said better. Keep their idea and as many of their words as you can, in natural English of the kind the exercise asks for: spoken, written, or short notes. Put ** around the words you changed or added.
 Use simple words. Never give a band, a mark or a score."""
+_FACTS_REPLY = """Reply with this JSON only:
+{"checks": [{"met": true, "quote": "the learner's exact words that show it"}], "good": "...", "fix": "...", "better": "..."}
+- "checks": one entry for each fact above, in the same order. "met" is true only when the answer states that fact, in any words, and says nothing against it; "quote" is then a short stretch copied from the answer word for word, else "".
+- "good": one short sentence on what THIS answer gets right.
+- "fix": the ONE thing that matters most: a mistake in it, or a fact it leaves out, in one or two short sentences.
+- "better": the learner's own answer, corrected and completed, in at most three sentences. Keep as many of their words as you can. Put ** around what you changed or added.
+Use simple words. Take every fact you add from the facts above and the full answer, and nothing else. Never give a mark or a score."""
 
 
 @dataclass(frozen=True)
@@ -43,6 +56,8 @@ class NoteRequest:
         role: What the question is in its exercise ("IELTS Speaking Part 1").
         context: The situation of the lesson.
         spoken: It was said, not typed.
+        facts: The checks are facts of a subject, not things good English does.
+        full: An answer that states them all, so nothing has to be made up to complete one.
     """
 
     question: str
@@ -51,6 +66,8 @@ class NoteRequest:
     role: str = ""
     context: str = ""
     spoken: bool = False
+    facts: bool = False
+    full: str = ""
 
     @classmethod
     def of(cls, asked: Mapping[str, Any]) -> NoteRequest:
@@ -62,12 +79,13 @@ class NoteRequest:
             role=str(asked.get("role") or ""),
             context=str(asked.get("context") or ""),
             spoken=asked.get("spoken") is True,
+            facts=asked.get("facts") is True,
+            full=str(asked.get("full") or ""),
         )
 
-    @staticmethod
-    def system() -> str:
+    def system(self) -> str:
         """Who the model is, and how it treats the learner's text."""
-        return _SYSTEM
+        return _FACTS_SYSTEM if self.facts else _SYSTEM
 
     def prompt(self) -> str:
         """The question, the answer, the checks and the JSON to reply with."""
@@ -77,9 +95,12 @@ class NoteRequest:
             ("QUESTION", self.question),
         )
         lines = [f"{name}: {words}" for name, words in told if words]
+        if self.full:
+            lines += [f"A FULL ANSWER (yours to know, never to quote): {self.full}"]
         lines += [f"LENGTH: {len(self.text.split())} words", ""]
         if self.spoken:
             lines += [_TRANSCRIPT, ""]
-        lines += [*Fence.around(Fence.clean(self.text)), "", "CHECKS:"]
+        lines += [*Fence.around(Fence.clean(self.text)), ""]
+        lines += ["FACTS A FULL ANSWER STATES:" if self.facts else "CHECKS:"]
         lines += [f"{at}. {check}" for at, check in enumerate(self.checks, start=1)]
-        return "\n".join([*lines, "", _REPLY])
+        return "\n".join([*lines, "", _FACTS_REPLY if self.facts else _REPLY])

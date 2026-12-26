@@ -22,8 +22,10 @@ from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import
     StatusRecorder,
 )
 from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
-    superseded_media,
     to_store,
+)
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
 )
 
 logger = get_logger("smart_notes")
@@ -149,7 +151,7 @@ class GeneratedNoteWriter:
                 applied.kept.add(name)
                 continue
             try:
-                was = superseded_media(note[name])
+                before = note[name]
                 text = materialize(rule, result)
                 value = to_store(text, getattr(result, "kind", "text"))
             except Exception:
@@ -162,8 +164,7 @@ class GeneratedNoteWriter:
             note[name] = value
             # Only what the field STOPPED referencing: an identical regeneration can hand back
             # the same filename, which is then both the new reference and an old one.
-            now = set(superseded_media(value))
-            applied.superseded.extend(n for n in was if n not in now)
+            applied.superseded.extend(ReplacedMedia.between(before, value))
             applied.written[name] = text
         try:
             applied.marked = self._recorder.apply(

@@ -349,6 +349,7 @@ class TestPickingWithTheKeyboard:
             LESSON_PAGE,
             _SAMPLE.block("lesson-text"),
             _SAMPLE.block("lesson-attempt"),
+            _SAMPLE.block("lesson-keys"),
             _SAMPLE.block("lesson-core"),
             self._CARD.replace("KEYED", keyed),
             f"""pass(10); fire({on}, "keydown", {{key: {json.dumps(key)}}}); pass(10);""",
@@ -366,6 +367,7 @@ class TestPickingWithTheKeyboard:
             LESSON_PAGE,
             _SAMPLE.block("lesson-text"),
             _SAMPLE.block("lesson-attempt"),
+            _SAMPLE.block("lesson-keys"),
             _SAMPLE.block("lesson-core"),
             self._CARD.replace("KEYED", "false"),
             f"""pass(10); var one = {choice}; one.click = function () {{ out.push("clicked"); }};
@@ -481,6 +483,10 @@ class TestWithOmnia:
             "question": "",
             "role": "",
             "checks": [],
+            "facts": False,
+            "full": "",
+            "kind": "",
+            "near": 0,
         }
         given = state["given"]
         assert given.pop("elapsed_ms") >= 0
@@ -770,8 +776,10 @@ class TestTheSharedBlocks:
     #: to the page whole.
     _BUDGETS = {
         "lesson-text": 7_500,
+        "ielts-audio": 8_500,
         "lesson-attempt": 3_500,
-        "lesson-core": 44_500,
+        "lesson-keys": 5_500,
+        "lesson-core": 43_500,
         "lesson-playlist": 8_500,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
@@ -782,9 +790,10 @@ class TestTheSharedBlocks:
         "lesson-scenes": 36_000,
         "lesson-desk": 5_500,
         "lesson-free": 14_500,
+        "lesson-quiz": 27_500,
         "lesson-study": 3_000,
         "lesson-speaking": 21_000,
-        "lesson-figure": 2_500,
+        "lesson-figure": 3_000,
         "lesson-writing": 28_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,
@@ -792,7 +801,9 @@ class TestTheSharedBlocks:
         "lesson-desk-css": 7_500,
         "lesson-speaking-css": 6_000,
         "lesson-writing-css": 8_500,
+        "lesson-figure-css": 1_000,
         "lesson-places": 12_000,
+        "lesson-quiz-css": 7_500,
     }
 
     def test_every_copy_is_what_its_source_says(self):

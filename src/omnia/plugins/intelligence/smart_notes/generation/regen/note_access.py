@@ -19,6 +19,9 @@ from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import
     note_fields,
     note_type_name,
 )
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import (
@@ -193,6 +196,7 @@ class NoteAccess:
             )
             if applied.written or (applied.marked and status_alone):
                 anki_compat.update_note(note)
+                ReplacedMedia.trash(applied.superseded)
             return applied.written, applied.kept
 
         return self.on_main(write)

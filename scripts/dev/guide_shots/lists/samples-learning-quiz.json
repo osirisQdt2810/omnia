@@ -1,140 +1,668 @@
 {
   "guide": "samples/learning-quiz",
-  "samples": ["learning-quiz"],
+  "samples": [
+    "interview-prep"
+  ],
+  "media": [
+    "omnia-demo-tone.wav"
+  ],
+  "config": {
+    "sample_library": {}
+  },
   "notes": [
     {
-      "key": "pick",
+      "key": "round",
       "note_type": "Learning Quiz",
       "fields": {
-        "ID": "PY-01-001",
+        "ID": "PY-03-1",
         "Track": "Python",
-        "Module": "01 Lists",
-        "Seq": "1/4",
-        "Format": "PM",
-        "Grading": "choice",
-        "Prompt": "What does this print?",
-        "Code": "nums = [3, 1, 2]<br>nums.sort()<br>print(nums[0])",
-        "Options": "1 || 2 || 3 || None",
-        "AnswerKey": "A",
-        "OptionWhy": "sort() orders the list in place, so the smallest value is first. || 2 sits in the middle once the list is sorted. || 3 was first only before the sort. || sort() returns None, but print shows nums[0], not that result.",
-        "Explanation": "list.sort() changes the list itself and returns None.",
-        "QuizCard": "x"
-      }
-    },
-    {
-      "key": "typed",
-      "note_type": "Learning Quiz",
-      "fields": {
-        "ID": "PY-01-002",
-        "Track": "Python",
-        "Module": "01 Lists",
-        "Seq": "2/4",
-        "Format": "PT",
-        "Grading": "typed",
-        "Prompt": "How many items does this list hold?",
-        "Code": "row = [0] * 4<br>row.append(1)",
-        "Answer": "5",
-        "Explanation": "[0] * 4 makes four zeros, and append adds one more item.",
-        "QuizCard": "x"
-      }
-    },
-    {
-      "key": "order",
-      "note_type": "Learning Quiz",
-      "fields": {
-        "ID": "PY-01-003",
-        "Track": "Python",
-        "Module": "01 Lists",
-        "Seq": "3/4",
-        "Format": "PO",
-        "Grading": "order",
-        "Prompt": "Put the steps of reading a file line by line in order.",
-        "Options": "Open the file with open() || Loop over the file object || Strip each line || Close the file",
-        "Explanation": "A with block closes the file for you once the loop ends.",
-        "QuizCard": "x"
-      }
-    },
-    {
-      "key": "self",
-      "note_type": "Learning Quiz",
-      "fields": {
-        "ID": "PY-01-004",
-        "Track": "Python",
-        "Module": "01 Lists",
-        "Seq": "4/4",
-        "Format": "EW",
-        "Grading": "self",
-        "Prompt": "Why does changing b also change a after b = a?",
-        "Answer": "Both names point to the same list object; assignment copies the reference, not the list.",
-        "KeyPoints": "Assignment copies the reference || Both names share one list || Use a.copy() or list(a) for a separate list",
-        "SelfCard": "x"
+        "Module": "03 Dictionaries",
+        "Round": "1/2",
+        "Title": "How a dictionary finds a key",
+        "Context": "A contact list holds 100,000 names, and your program looks one of them up again and again.",
+        "Opening": "Picture a contact list with a hundred thousand names. || Your program needs one of them, hundreds of times a second. || Five questions show how a dictionary copes, and what it asks of your keys.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Ideas": "## Looking up | You look up one name among 100,000. What does a dictionary do?<br>* Works out the name's place and looks there<br>because: The place comes from the name itself.<br>- Reads the names one by one until the right one turns up<br>because: That is what a list does.<br>- Sorts the names first, then searches the sorted list<br>because: Nothing is sorted; no order is needed.<br>- Copies the names, then searches the copy instead<br>because: A copy would have to be read as well.<br>why: The work does not grow with the number of names.<br>recap: A dictionary goes to the key's place instead of searching for it.<br>## Writing twice | What does this print?<br>```python<br>ages = {<span class=\"s2\">\"Ana\"</span>: 31}<br>ages[\"Ana\"] = 32<br>print(len(ages))<br>```<br>answer: 1<br>why: Writing to a key that is there replaces its value.<br>recap: A key is there once; writing to it again replaces its value.<br>## Reading a value | What happens when you read `ages[&quot;Ana&quot;]`?<br>1. The hash of the key is worked out<br>2. The hash points to a slot<br>3. The key in that slot is compared<br>4. Its value is handed back<br>why: The comparison is needed because two keys can point to one slot.<br>recap: Hash, slot, compare, value.<br>## A missing key | What does `ages[&quot;Ben&quot;]` do when Ben is not there?<br>- Returns `None` and carries on<br>because: That is what `ages.get(&quot;Ben&quot;)` does.<br>- Adds Ben, with `None` for a value<br>because: Only writing adds a key.<br>* Raises `KeyError`<br>because: Square brackets promise a value, so a missing one is an error.<br>why: Use `get` where a missing key is normal.<br>recap: Square brackets raise, `get` returns None.<br>## What can be a key | Why can a list not be a key?<br>say: A key's place comes from its hash. A list can change, so its hash would change too, and the dictionary would look in the wrong place.<br>check: The place comes from the hash<br>check: A list can change<br>check: A changed key would be looked for in the wrong place<br>why: That is why Python gives lists no hash at all.<br>recap: A key must never change, so its hash never does.",
+        "Source": "original",
+        "Verified": "yes"
       }
     }
   ],
   "deck": {
-    "name": "Python::01 Lists",
-    "description": "<b>Goals:</b> make, sort and copy a list; know when two names share one list.<br><b>Lesson:</b> the official tutorial, section 5.1, about 15 minutes. Read it before the cards."
+    "name": "Python::03 Dictionaries"
   },
-  "enable": ["memory_stage", "answer_grading", "overdue_guard"],
+  "enable": [
+    "answer_grading"
+  ],
   "shots": [
     {
       "id": "01-install",
       "surface": "settings",
       "pane": "sample:learning-quiz",
       "steps": [
-        {"do": "js", "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"},
-        {"do": "wait", "ms": 800}
+        {
+          "do": "js",
+          "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
       ]
     },
     {
-      "id": "02-module",
-      "surface": "main",
-      "screen": "overview",
-      "cards": ["pick", "typed", "order", "self"],
-      "langs": ["en"]
-    },
-    {"id": "03-quiz-pick", "surface": "reviewer", "cards": ["pick"]},
-    {
-      "id": "04-feedback",
+      "id": "02-opening",
       "surface": "reviewer",
-      "cards": ["pick"],
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "click", "selector": ".lq-opt", "index": 2},
-        {"do": "wait", "ms": 3500}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
       ]
     },
     {
-      "id": "05-typed",
+      "id": "03-pick",
       "surface": "reviewer",
-      "cards": ["typed"],
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "js", "code": "document.querySelector('.lq-input').value = '5'"},
-        {"do": "click", "selector": ".lq-primary"},
-        {"do": "wait", "ms": 2500}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-question')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"one by one\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-stage",
+        "pad": 0
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
       ]
     },
-    {"id": "06-order", "surface": "reviewer", "cards": ["order"], "crop": "card", "langs": ["en"]},
     {
-      "id": "07-order-back",
+      "id": "04-value",
       "surface": "reviewer",
-      "cards": ["order"],
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "click", "selector": ".lq-opt", "index": 0},
-        {"do": "click", "selector": ".lq-opt", "index": 1},
-        {"do": "click", "selector": ".lq-opt", "index": 2},
-        {"do": "click", "selector": ".lq-opt", "index": 3},
-        {"do": "wait", "ms": 3500}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-question')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"Works out\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 215
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
       ]
     },
-    {"id": "08-self", "surface": "reviewer", "cards": ["self"]},
     {
-      "id": "09-self-back",
+      "id": "05-order",
       "surface": "reviewer",
-      "cards": ["self"],
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "show_answer"},
-        {"do": "click", "selector": ".lq-point", "index": 2},
-        {"do": "wait", "ms": 300}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-question')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"Works out\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"1\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"hash of the key\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"points to a slot\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0,
+        "height": 266
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "06-own-words",
+      "surface": "reviewer",
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Why can a list not be a key",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"its hash would change too\"}, {\"met\": true, \"quote\": \"A list can change\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You named both causes: the list changes, and its hash with it.\", \"fix\": \"Say what goes wrong then: where does the dictionary look?\", \"better\": \"A list can change after it was put in, so its hash would change too, **and the dictionary would look in the wrong place**.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-question')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"Works out\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"1\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"hash of the key\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"points to a slot\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"key in that slot\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"value is handed back\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"KeyError\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"A list can change after it was put in, so its hash would change too.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "07-result",
+      "surface": "reviewer",
+      "cards": [
+        "round"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Why can a list not be a key",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"its hash would change too\"}, {\"met\": true, \"quote\": \"A list can change\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You named both causes: the list changes, and its hash with it.\", \"fix\": \"Say what goes wrong then: where does the dictionary look?\", \"better\": \"A list can change after it was put in, so its hash would change too, **and the dictionary would look in the wrong place**.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-question')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"one by one\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"1\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"hash of the key\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"points to a slot\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"key in that slot\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"value is handed back\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"KeyError\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"A list can change after it was put in, so its hash would change too.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.getElementById('lc-back')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-body",
+        "pad": 0,
+        "height": 300
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
       ]
     }
   ]

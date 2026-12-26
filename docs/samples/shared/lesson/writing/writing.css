@@ -24,13 +24,9 @@
 .lc-sheet-of-task p + p { margin-top: 5px; }
 .lc-sheet-asks { font-weight: 650; }
 .lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
+.lc-writing .lc-larger { color: #4a2aa0; }
 /* a table wider than the sheet: the edge it goes on under is in shadow */
-.lc-figure { overflow-x: auto; cursor: zoom-in; background: linear-gradient(90deg, var(--lc-sheet-paper) 40%, transparent) 0 0 / 44px 100% no-repeat local, linear-gradient(270deg, var(--lc-sheet-paper) 40%, transparent) 100% 0 / 44px 100% no-repeat local, linear-gradient(90deg, rgba(20, 10, 40, .42), transparent) 0 0 / 16px 100% no-repeat, linear-gradient(270deg, rgba(20, 10, 40, .42), transparent) 100% 0 / 16px 100% no-repeat; }
-.lc-figure :is(svg, img) { display: block; width: 100%; height: auto; object-fit: contain; }
-.lc-large .lc-figure { overflow: visible; cursor: auto; }
-.lc-large .lc-figure :is(svg, img) { max-width: none; margin: 0 auto; }
-.lc .lc-larger { display: block; position: sticky; left: 0; min-height: 32px; margin: 4px 0 0 auto; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #4a2aa0; }
-.lc .lc-larger:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lc-figure { background: linear-gradient(90deg, var(--lc-sheet-paper) 40%, transparent) 0 0 / 44px 100% no-repeat local, linear-gradient(270deg, var(--lc-sheet-paper) 40%, transparent) 100% 0 / 44px 100% no-repeat local, linear-gradient(90deg, rgba(20, 10, 40, .42), transparent) 0 0 / 16px 100% no-repeat, linear-gradient(270deg, rgba(20, 10, 40, .42), transparent) 100% 0 / 16px 100% no-repeat; }
 .lc-figure table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .lc-figure :is(td, th) { padding: 3px 6px; border: 1px solid #cfc9dc; text-align: left; }
 .lc-parts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px; }

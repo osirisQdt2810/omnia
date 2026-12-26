@@ -4,8 +4,8 @@
 
 A lesson card holds a whole lesson: five gaps of one conversation, say, or the seven paragraphs of
 one text. You answer one idea at a time. Idea by Idea makes Omnia's reviewing features work on each
-idea the way they work on a whole card. It comes with the **IELTS (Academic)** and
-**Movie Listening** samples; on a film scene, an idea is a line.
+idea the way they work on a whole card. It comes with the **IELTS (Academic)**, **Interview Prep** and
+**Movie Listening** samples; in Learning Quiz an idea is a question, on a film scene a line.
 
 1. **Review a lesson card.** The first idea is asked and its audio plays. Type or pick your answer
    and press Enter. You see whether it was right, and Enter goes on to the next idea.
@@ -38,9 +38,11 @@ again and what moves on by itself are set there too.
 - **An answered idea is locked** until the card is shown again. You can look at it and replay it.
 - **Every time starts at the first idea,** also when the card comes back after Again.
   Only a lesson you leave half way, for the deck list or another card, goes on where you were.
+- **While a question is asked, the keys are the card's:** a number picks, a letter goes into the answer
+  box. Anki's own, such as E to edit, work again once it is answered; its buttons always do.
 - **With both Voice and Auto on, whichever is done first goes on.** Give Auto Flip's front enough
   time to speak, or switch Auto off.
-- **On a card that asks for your own words** (the IELTS Speaking lessons) no key can judge you:
+- **On a card that asks for your own words** (the IELTS Speaking lessons, an open question of Learning Quiz) no key can judge you:
   [Teacher's Note](../teacher-note/README.md) ticks each answer, or you do. The ticks give its grade.
 - **Speaking does not check your spelling.** The IELTS test does: type the answers when you want to
   practise that.

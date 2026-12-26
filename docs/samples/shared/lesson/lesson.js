@@ -2,16 +2,19 @@
    docs/samples/shared/lesson/lesson.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
    pycmd; with no Omnia the card works the same, and its last line says which button to press.
-   It has all of LessonText (text.js, copied before it);
+   It has all of LessonText (text.js, copied before it); its keyboard is LessonKeys (keys/keys.js);
    start(o) runs the card and returns the lesson its drawing uses. o:
      root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
+     boxed: Check hands in words alone: that an answer was said with nobody listening is lesson.aloud();
      written: answers are written: an empty box is no answer, never one said aloud, Shift+Enter
        starts a new line and Ctrl+Enter is Check too; paragraphs: so does Enter alone;
      held: the drawing times one long answer itself (draw.held() once it is asked);
@@ -26,6 +29,7 @@
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -61,6 +65,8 @@ window.LessonCard = (function () {
     b.addEventListener("click", function (ev) {
       if (ev.stopPropagation) ev.stopPropagation();
       run(ev);
+      /* A press of the mouse leaves the keyboard to the question, not to the button. */
+      if (ev.detail && document.activeElement === b) b.blur();
     });
     return b;
   };
@@ -85,24 +91,6 @@ window.LessonCard = (function () {
     return parent;
   };
 
-  /* One key listener for the page's life; it answers for the lesson on screen. */
-  function listen(lesson, root) {
-    window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
-    if (window.__lessonKeysBound) return;
-    window.__lessonKeysBound = true;
-    document.addEventListener("keydown", function (ev) {
-      var on = window.__lessonKeys;
-      var joined = ev.ctrlKey || ev.metaKey;
-      if (!on || !on.root.isConnected || ev.altKey || joined && ev.key !== "Enter") return;
-      var over = on.over();
-      if (ev.isComposing || !on.run(ev.key, ev.target, joined, ev.shiftKey)) return;
-      ev.preventDefault();
-      /* What is read over the card takes its key alone: Esc closes it, and never the microphone. */
-      if (over && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-      else ev.stopPropagation();
-    }, true);
-  }
-
   C.start = function (o) {
     var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
     var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
@@ -111,22 +99,31 @@ window.LessonCard = (function () {
     var asked = ideas.map(function (idea) {
       var from = offset(idea);
       return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-        options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+        options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
         words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-        checks: idea.checks || []};
+        checks: idea.checks || [], facts: !!idea.facts, full: idea.full || "", kind: idea.kind || "", near: idea.near || 0};
     });
     var state = T.open({key: o.id, showing: card ? card + ":" + facts.reps : "", ideas: ideas, print: T.sign(JSON.stringify(asked)), back: back});
     var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
-    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
-    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
     var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+
+    var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
+      asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
+      field: function () { return field; }, press: press, hide: hide, pick: pick, move: move,
+      draw: function (key) { return !!draw.key && draw.key(key); },
+      told: function (on) {
+        if (!omnia || !root.isConnected) return false;
+        post("focus", {held: on});
+        return true;
+      }});
 
     /* --- Omnia ----------------------------------------------------------------------- */
     function post(op, data, reply) {
@@ -152,7 +149,7 @@ window.LessonCard = (function () {
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
-        if (held) tell("focus", {held: true});
+        keys.hold();
         if (lost || !back && !moved && marks.some(Boolean)) {
           if (!lost) index = Math.max(0, unanswered());
           resume();
@@ -335,8 +332,9 @@ window.LessonCard = (function () {
         return C.fold(form, idea.loose) === C.fold(text, idea.loose);
       });
     }
-    /* nobody: its time ran out with nobody listening, so it may have been said aloud. */
-    function answer(text, option, expired, nobody) {
+    /* nobody: its time ran out with nobody listening, so it may have been said aloud; loud: the
+       learner says that it was. */
+    function answer(text, option, expired, nobody, loud) {
       var i = index, idea = ideas[i];
       if (full || opening || done(i)) return;
       var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
@@ -350,7 +348,8 @@ window.LessonCard = (function () {
       marks[i] = {right: right(idea, said, option), text: said, option: option,
         expired: expired, short: short};
       /* Said with nobody listening: the learner says how it went. */
-      var aloud = !!(idea.free || idea.words) && !said && !o.written && (!expired || !!nobody);
+      var aloud = !!(idea.free || idea.words) && !said && !o.written &&
+        (!!loud || expired && !!nobody || !expired && !o.boxed);
       if (o.given && (idea.free || idea.words)) Object.assign(marks[i], o.given(idea, said, aloud));
       if (omnia && idea.free && said) marks[i].pending = true;   /* until Omnia says who ticks it */
       at(i, true);
@@ -426,7 +425,7 @@ window.LessonCard = (function () {
       } else if (closing !== null) end();
       else if (full || done(index)) {
         next();
-      } else if (!o.written && (ideas[index].free || ideas[index].words)) {
+      } else if (!o.written && !o.boxed && (ideas[index].free || ideas[index].words)) {
         var said = written();
         if (said || phase === "ask" && !(hearing || speaking || checking)) answer(said, null, false);
       } else if (field && !written() && skip !== index) {
@@ -436,49 +435,20 @@ window.LessonCard = (function () {
         focus();
       } else if (field) answer(written(), null, false);
     }
-    lesson.key = function (key, target, joined, shifted) {
-      var tag = target && target.tagName || "";
-      if (joined && !o.written) return false;
-      if (lesson.over) {
-        if (key === "Escape") lesson.over();
-        return key === "Escape" || (key === "Enter" || key === " ") && tag !== "BUTTON";
-      }
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
-        if (key === "Escape") target.blur();
-        else if (key === "Enter" && target === field && (joined || !o.paragraphs && !(shifted && o.written))) press();
-        else return false;
-        return true;
-      }
-      if (key === "Escape") {
-        hide();
-        return true;
-      }
-      if (joined) return false;
-      if (key === "Enter" || key === " ") {
-        if (back || tag === "BUTTON" && root.contains(target)) return false;
-        /* Space goes on with what is being written: it is typed there, and never hands it in. */
-        if (key === " " && wrote()) {
-          writing.focus({preventScroll: true});
-          return false;
-        }
-        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
-        else press();
-        return true;
-      }
-      if (/^[1-9]$/.test(key)) {
-        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
-        answer("", key - 1, false);
-        return true;
-      }
-      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
-      var end = o.tabs || draw.aside ? ideas.length : ideas.length - 1;
-      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+    /* To the idea step places on, or the whole lesson after the last; whether there is one. */
+    function move(step) {
+      var end = o.tabs || draw.aside ? ideas.length : ideas.length - 1, to = (full ? ideas.length : index) + step;
       if (to < 0 || to > end || opening) return false;
       if (o.inOrder && to < ideas.length && !done(to) && to !== unanswered()) return false;
       if (to === ideas.length) whole();
       else open(to);
       return true;
-    };
+    }
+    function pick(option) {
+      if (!(ideas[index].options || [])[option]) return false;
+      answer("", option, false);
+      return true;
+    }
 
     /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
     function switches(r) {
@@ -528,9 +498,8 @@ window.LessonCard = (function () {
     var hintText = "";
     function paint() {
       hide();
-      if (held) tell("focus", {held: false});
-      held = false;
-      field = check = status = line = writing = null;
+      keys.clear();
+      field = check = status = line = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -554,18 +523,12 @@ window.LessonCard = (function () {
       sound();
       grade();
       focus();
+      keys.hold();
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
       if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
-    /* Whether the box on screen holds words. */
-    function wrote() { return !!writing && !!C.clean(writing.value); }
-    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
-    lesson.refocus = function () {
-      var to = writing || body.querySelector(".lc-wide");
-      if (to && C.live()) to.focus({preventScroll: true});
-    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -634,6 +597,10 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* With o.boxed: the learner says that it was said aloud, with nobody listening. */
+    lesson.aloud = function () { answer("", null, false, false, true); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.written = !!o.written;
     lesson.voice = function () { return voice; };
@@ -669,6 +636,7 @@ window.LessonCard = (function () {
     lesson.reading = function (on) {
       if (omnia) post("reading", {on: on});
       else pause(on);
+      keys.hold();
     };
     /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
@@ -734,20 +702,9 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
-       (else Anki would take a Space outside it for Enter, and a letter for a command). */
-    lesson.owns = function (box) {
-      writing = box;
-      box.addEventListener("focus", function () {
-        held = true;
-        tell("focus", {held: true});
-      });
-      box.addEventListener("blur", function () {
-        if (!held || wrote()) return;
-        tell("focus", {held: false});
-        held = false;
-      });
-    };
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words. */
+    lesson.owns = keys.own;
+    lesson.refocus = keys.refocus;
     /* The answer box with Check beside it; long: a box for a whole sentence; start: the words it
        opens with, which are no answer until something in them is changed. What is typed is kept
        with every key. */
@@ -985,7 +942,6 @@ window.LessonCard = (function () {
     }
     if (o.look === "auto") root.classList.add("lc-auto");
     if (back) root.classList.add("lc-turned");
-    listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
     switches({auto: T.auto()});

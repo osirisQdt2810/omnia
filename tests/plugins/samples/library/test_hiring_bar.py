@@ -78,11 +78,6 @@ def speaking() -> dict[str, dict]:
     return _templates("interview-speaking")
 
 
-@pytest.fixture(scope="module")
-def quiz() -> dict[str, dict]:
-    return _templates("learning-quiz")
-
-
 def _sides(templates: dict[str, dict]) -> list[tuple[str, str]]:
     return [
         (f"{n} {side}", t[side])
@@ -120,32 +115,6 @@ class TestTheChip:
     ):
         for name, source in _sides(speaking):
             fields = {**(_MOCK if name.startswith("Mock") else _SPEAKING), "Tags": tags}
-            assert _chips(run_in_page, source, fields) == shown, name
-
-    @pytest.mark.parametrize(
-        ("tags", "shown"),
-        [
-            ("bar::hire", [["lq-chip lq-bar lq-bar-hire", "Hire bar"]]),
-            ("bar::strong-hire bar::hire", [["lq-chip lq-bar lq-bar-strong-hire", "Strong-hire bar"]]),
-            ("verify", []),
-        ],
-    )  # fmt: skip
-    def test_every_quiz_side_shows_it_without_omnia(
-        self, run_in_page, quiz, tags, shown
-    ):
-        fields = {
-            "ID": "LQ-1",
-            "Format": "CQ",
-            "Prompt": "What is a cache?",
-            "Options": "A store || A queue",
-            "AnswerKey": "A",
-            "Answer": "A store",
-            "KeyPoints": "fast || small",
-            "QuizCard": "1",
-            "SelfCard": "1",
-            "Tags": tags,
-        }
-        for name, source in _sides(quiz):
             assert _chips(run_in_page, source, fields) == shown, name
 
     def test_it_sits_in_every_speaking_top_row_just_before_the_slot(self, speaking):

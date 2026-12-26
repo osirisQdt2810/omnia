@@ -140,6 +140,7 @@ class TestItsTabs:
             ("thread_view", "Conversation View"),
             ("step_through", "Step-through"),
             ("lesson_walk", "Idea by Idea"),
+            ("teacher_note", "Teacher's Note"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 
@@ -224,6 +225,7 @@ class TestTheSamplesPagePointsHere:
         assert added["link"] == {
             "pane": "samples:features",
             "tab": "thread_view",
+            "noteType": _VOCAB,
             "label": "Open Features",
         }
         rows = _rows(_form(panes.features_pane.payload(choices=_CHOICES)))

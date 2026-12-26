@@ -17,9 +17,6 @@ from tests.conftest import REPO_ROOT
 
 _ROOTS = ("omnia.plugins.samples.sample", "omnia.gui.samples.sample")
 _SHARED = "shared_features"
-#: Shared features one sample declares today, with the one that declares them next: IELTS Writing
-#: is IELTS's own, Interview Prep's free answers are the second sample's.
-_NEXT = {"teacher_note": "interview-prep"}
 
 
 @pytest.fixture(scope="module")
@@ -55,19 +52,10 @@ def test_a_feature_of_two_samples_is_shared_and_of_one_is_its_own(catalog):
     misplaced = {
         feature_id: (_owner(cls.__module__), sorted(declared[feature_id]))
         for feature_id, cls in registered_sample_features().items()
-        if (_owner(cls.__module__) == _SHARED)
-        != (len(declared[feature_id] | {_NEXT.get(feature_id, "")} - {""}) > 1)
+        if (_owner(cls.__module__) == _SHARED) != (len(declared[feature_id]) > 1)
     }
 
     assert misplaced == {}
-
-
-def test_a_feature_waiting_for_its_second_sample_is_off_the_list_once_it_has_it(
-    catalog,
-):
-    declared = _families(catalog)
-
-    assert {f for f, sample in _NEXT.items() if sample in declared[f]} == set()
 
 
 def test_no_samples_folder_imports_another():

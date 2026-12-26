@@ -30,6 +30,9 @@ from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import
     GeneratedNoteWriter,
     note_type_name,
 )
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 _BUTTON_LABEL = "✨"
 _BUTTON_TIP = Text(
@@ -238,6 +241,8 @@ class EditorGeneration:
             if nid:
                 anki_compat.update_note(note)
             self._reload_editor(editor)
+            if nid:
+                ReplacedMedia.trash(applied.superseded)
         if written:
             tooltip(
                 t(

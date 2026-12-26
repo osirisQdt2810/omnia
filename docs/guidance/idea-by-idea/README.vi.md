@@ -4,8 +4,9 @@
 
 Một thẻ bài học chứa cả một bài: chẳng hạn năm chỗ trống của một đoạn hội thoại, hay bảy đoạn của một bài
 đọc. Bạn trả lời lần lượt từng ý. Idea by Idea làm cho các tính năng ôn tập của Omnia chạy cho từng ý
-đúng như chúng chạy cho cả một thẻ. Tính năng này đi kèm hai mẫu **IELTS
-(Academic)** và **Movie Listening**; trên một cảnh phim, mỗi ý là một câu thoại.
+đúng như chúng chạy cho cả một thẻ. Tính năng này đi kèm các mẫu **IELTS
+(Academic)**, **Interview Prep** và **Movie Listening**; trong Learning Quiz mỗi ý là một câu hỏi, trên một
+cảnh phim là một câu thoại.
 
 1. **Ôn một thẻ bài học.** Ý đầu tiên được hỏi và audio của nó phát. Gõ hoặc chọn đáp án rồi nhấn
    Enter. Bạn thấy mình đúng hay sai, và Enter đi tiếp sang ý sau.
@@ -36,6 +37,8 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 - **Ý đã trả lời thì khóa lại** cho tới khi thẻ hiện lần sau. Bạn vẫn xem và nghe lại được.
 - **Lần nào cũng bắt đầu từ ý đầu tiên,** kể cả khi thẻ quay lại sau Again.
   Riêng bài đang làm dở mà bạn rời đi (ra danh sách bộ thẻ, sang thẻ khác) thì tiếp từ chỗ đang dở.
+- **Khi câu hỏi đang được hỏi, bàn phím là của thẻ:** số để chọn, chữ thì vào ô trả lời. Phím của Anki, như
+  E để sửa, dùng lại được khi đã trả lời; các nút của Anki thì lúc nào cũng dùng được.
 - **Khi bật cả Voice và Auto, bên nào xong trước thì đi tiếp trước.** Hãy cho mặt trước của Auto Flip đủ
   thời gian để nói, hoặc tắt Auto.
 - **Trên thẻ cần lời của chính bạn** (bài học IELTS Speaking) không đáp án nào chấm được:

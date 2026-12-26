@@ -139,6 +139,9 @@ class LessonWalk:
             lines.append(
                 f"{index + 1}. {idea.label}{here}: {self._came_to(index, idea)}"
             )
+            if here and idea.question:
+                # With its code, its steps and what its picture shows.
+                lines.append(f"   It asks: {idea.question}")
         return "\n".join(lines)
 
     def _came_to(self, index: int, idea: Idea) -> str:
@@ -146,13 +149,17 @@ class LessonWalk:
         if mark is None:
             return "not answered"
         how = "said" if mark.spoken else "answered"
-        given = f'the learner {how} "{mark.heard}"' if mark.heard else "no answer"
+        given = (
+            f'the learner {how} "{idea.in_words(mark.heard)}"'
+            if mark.heard
+            else "no answer"
+        )
         if mark.checked:
             return self._checked(idea, mark, given if mark.heard else "")
         if mark.right:
             return f"{given}, right"
         return (
-            f'{given}, wrong; the answer is "{idea.answer}"'
+            f'{given}, wrong; the answer is "{idea.in_words(idea.answer)}"'
             if idea.answer
             else f"{given}, wrong"
         )

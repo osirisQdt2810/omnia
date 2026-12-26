@@ -29,13 +29,14 @@ class TestTheShippedSamples:
             "thread_view",
             "step_through",
             "lesson_walk",
+            "teacher_note",
         ]
 
     @pytest.mark.parametrize(
         ("sample_id", "owned"),
         [
             ("ankivocabulary", ["wordweb_voice"]),
-            ("ielts", ["study_path", "band_estimate", "teacher_note"]),
+            ("ielts", ["study_path", "band_estimate"]),
             ("ielts-writing", []),
             ("interview-prep", ["study_path"]),
             ("interview-speaking", []),

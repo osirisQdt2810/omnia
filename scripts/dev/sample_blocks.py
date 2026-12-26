@@ -38,7 +38,9 @@ class SampleBlocks:
     SOURCES: ClassVar[dict[str, str]] = {
         "lesson-text": "lesson/text.js",
         "lesson-attempt": "lesson/attempt/attempt.js",
+        "lesson-keys": "lesson/keys/keys.js",
         "lesson-core": "lesson/lesson.js",
+        "ielts-audio": "lesson/playing/player.js",
         "lesson-playlist": "lesson/playing/playlist.js",
         "lesson-sound": "lesson/sound.js",
         "lesson-recording": "lesson/recording.js",
@@ -49,14 +51,17 @@ class SampleBlocks:
         "lesson-study": "lesson/study/study.js",
         "lesson-talk": "lesson/speaking/talk.js",
         "lesson-speaking": "lesson/speaking/speaking.js",
-        "lesson-figure": "lesson/writing/figure.js",
+        "lesson-quiz": "lesson/quiz/quiz.js",
+        "lesson-figure": "lesson/figure/figure.js",
         "lesson-writing": "lesson/writing/writing.js",
         "lesson-css": "lesson/lesson.css",
         "lesson-exam-css": "lesson/exam.css",
         "lesson-desk-css": "lesson/desk/desk.css",
         "lesson-free-css": "lesson/free/free.css",
         "lesson-study-css": "lesson/study/study.css",
+        "lesson-figure-css": "lesson/figure/figure.css",
         "lesson-speaking-css": "lesson/speaking/speaking.css",
+        "lesson-quiz-css": "lesson/quiz/quiz.css",
         "lesson-writing-css": "lesson/writing/writing.css",
     }
     #: The blocks drawn from pictures: each one's folder, the selector of a drawing named

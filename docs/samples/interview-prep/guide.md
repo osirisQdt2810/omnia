@@ -59,7 +59,7 @@ each part as it opens. [Its guide](../../guidance/step-through/README.md) has th
 
 ![One topic's journey: lessons, then interview practice, then the Mocks](images/journey.svg)
 
-You study a topic's Learning Quiz cards in **Seq** order: one story, a few new cards a day. Once
+You study a topic's Learning Quiz rounds in the order you added them: one story, a few a day. Once
 90 % of them have lasted 3 days, Study Path opens the Interview Speaking notes tagged with the same
 topic, a few a day, in teaching order. Each note opens one card at a time: **Ask** first, which
 Memory Stages asks as a choice, then from a hint, then in full as it grows; **Order** once Ask is
@@ -68,7 +68,7 @@ and when every section of the track is, the track's Mock.
 
 | When | What you see |
 |---|---|
-| Day 1 | The topic's first lessons, in **Seq** order |
+| Day 1 | The topic's first rounds, in order |
 | Days 3–4 | Its lessons are secure: its Ask cards arrive, asked as a choice of four |
 | Week 2 | Its Ask cards ask from a hint, then for the whole answer |
 | Weeks 3–6 | **Order**, then **Shadow**, then **Run**, each once the card before is secure |

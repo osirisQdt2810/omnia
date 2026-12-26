@@ -47,6 +47,17 @@ _PICKS = [
     }
 ]
 
+#: What a quiz asks besides words and options.
+_KEYED = [
+    {"label": "Rate", "kind": "number", "answer": "0.84", "near": 0.001},
+    {
+        "label": "Steps",
+        "kind": "order",
+        "options": ["Read it", "Open it"],
+        "answer": "2 1",
+    },
+]
+
 
 class _Marks(AnswerMarks):
     def __init__(self) -> None:
@@ -350,6 +361,24 @@ class TestAnswering:
 
         assert (mark["right"], mark["ease"], mark["grade"]) == (True, None, "")
 
+    @pytest.mark.parametrize(
+        ("right", "loose", "ease"),
+        [(False, False, 1), (True, False, 3), (False, True, 3)],
+    )
+    def test_a_wrong_word_is_again_however_many_letters_match(
+        self, env, right, loose, ease
+    ):
+        # A sentence written down is graded by its share, right or not.
+        env.page.ideas = [{"label": "Name", "answer": "KeyError", "loose": loose}]
+        env.show()
+        env.page.begin()
+
+        said = env.page.send("answer", index=0, text="KeyErr", right=right)
+
+        assert said["mark"]["ease"] == ease
+        env.back()
+        assert env.lesson._grader.grade(env.card, 3) == ease, "the log says the same"
+
     def test_an_answered_idea_is_locked(self, env):
         env.show()
         env.page.begin()
@@ -399,6 +428,48 @@ class TestTheSteps:
         assert env.page.marks[0]["right"] and env.page.marks[0]["heard"] == "two"
         assert env.marks.asked[0][0] is True
         assert CardSteps.of(env.card).aloud
+
+    @pytest.mark.parametrize("said", ["I don't know.", "không biết", "zero"])
+    def test_not_knowing_said_at_a_pick_is_no_answer(self, env, said):
+        env.page.ideas = _PICKS
+        env.show()
+        env.page.begin()
+        env.page.play_and_ask()
+
+        CardSteps.of(env.card).go_on(SpokenStep(said))
+
+        mark = env.page.marks[0]
+        assert (mark["heard"], mark["option"], mark["right"]) == ("", None, False)
+
+    def test_a_value_and_an_order_are_right_or_wrong_however_close(self, env):
+        env.page.ideas = _KEYED
+        env.show()
+        env.page.begin()
+        env.page.play_and_ask()
+        assert env.ctx.voice.expected(7).kind == "number"
+
+        CardSteps.of(env.card).go_on(SpokenStep("zero point eight three"))
+
+        assert env.page.marks[0]["heard"] == "0.83" and not env.page.marks[0]["right"]
+        env.page.index = 1
+        env.page.play_and_ask()
+        assert env.ctx.voice.expected(7).kind == "order"
+
+        CardSteps.of(env.card).go_on(SpokenStep("two one"))
+
+        assert env.page.marks[1]["heard"] == "2 1" and env.page.marks[1]["right"]
+        assert [right for right, _took in env.marks.asked] == [False, True]
+        assert '"Open it, then Read it", right' in CardSteps.progress_of(env.card)
+
+    def test_a_value_typed_is_graded_as_a_pick_too(self, env):
+        env.page.ideas = _KEYED
+        env.show()
+        env.page.begin()
+
+        said = env.page.send("answer", index=0, text="0.83", right=False)
+
+        assert said["mark"]["grade"] == "Again"
+        assert env.marks.asked == [(False, 0)]
 
     def test_an_idea_answered_by_hand_was_not_answered_aloud(self, env):
         env.show()

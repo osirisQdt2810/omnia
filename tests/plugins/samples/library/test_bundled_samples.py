@@ -1214,9 +1214,11 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
         ("ielts-speaking", "Model audio 3"): "Ideas 3",
         ("ielts-speaking", "Prompt audio"): "ExamCard",
         ("ielts-speaking", "Parts audio"): "Parts",
+        # The notes of versions 1.x have no opening.
+        ("learning-quiz", "Opening audio"): "Opening",
     }
 
-    def test_exactly_the_ielts_rows_declare_one(self, catalog):
+    def test_exactly_these_rows_declare_one(self, catalog):
         declared = {
             (sample.id, row["field"]): row["applies_when"]
             for sample in catalog.samples(include_hidden=True)
@@ -1256,7 +1258,7 @@ class TestTheShippedQuickAsks:
             # Two of its questions are about what the learner has just said.
             ("ielts-speaking", ["study_this", "why_wrong", "examiner"]),
             ("interview-speaking", ["follow_up"]),
-            ("learning-quiz", ["quiz_me"]),
+            ("learning-quiz", ["study_this", "why_wrong", "quiz_me"]),
         ],
     )
     def test_the_study_samples_ship_four_and_keep_all_that_stay_true(
@@ -1362,7 +1364,7 @@ class TestSettingsBlocks:
     #: The sides that have something to tune; every other side has no block.
     _TUNED = {
         "interview-speaking": {"Order front", "Run front", "Mock front"},
-        "learning-quiz": {"Quiz front"},
+        "learning-quiz": {"Lesson front"},
     }
 
     @staticmethod
@@ -1385,7 +1387,11 @@ class TestSettingsBlocks:
                 continue
             assert len(blocks) == 1 and scripts[0] is blocks[0], name
             defined = set(self._KEY.findall(blocks[0]))
-            used = set(re.findall(r"\bCFG\.([A-Z_]+)", "".join(scripts[1:])))
+            # A shared block is handed the settings as cfg, or asks for one by its name.
+            reads = r"\b(?:CFG|cfg)\.([A-Z_]+)|\bsetting\(\"([A-Z_]+)\""
+            used = {
+                key for pair in re.findall(reads, "".join(scripts[1:])) for key in pair
+            } - {""}
             assert defined and used == defined, name
 
     def test_no_former_delay_is_left_a_literal(self):

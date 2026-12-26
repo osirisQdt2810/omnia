@@ -4,7 +4,8 @@
 
 Có những thẻ bài học yêu cầu bạn trả lời bằng lời của mình: nhà bạn ở đâu, nơi đó ra sao? Không đáp án nào
 chấm được câu đó. Với Teacher's Note, một model AI đọc từng câu trả lời và nhận xét sau vài giây. Tính
-năng này đi kèm mẫu **IELTS (Academic)** và bật sẵn cho các bài học Speaking và Writing.
+năng này đi kèm hai mẫu **IELTS (Academic)** và **Interview Prep**, bật sẵn cho các bài học Speaking, Writing
+và cho Learning Quiz.
 
 1. **Thiết lập một model văn bản** nếu bạn chưa có: [Cài đặt AI](../ai-settings/README.vi.md).
 2. **Trả lời một câu hỏi trên thẻ bài học,** nói với [Voice Answer](../voice-answer/README.vi.md) hoặc gõ.
@@ -38,8 +39,7 @@ nguyên, và Auto Flip chờ bạn.
 
 ### Cài đặt
 
-Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **Teacher's Note**,
-rồi **IELTS Speaking** hoặc **IELTS Writing**. Mỗi [note type](../glossary/README.vi.md#note-type) có cài đặt riêng:
+*Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Teacher's Note**. Mỗi [note type](../glossary/README.vi.md#note-type) có cài đặt riêng:
 
 - **Nhận xét của giáo viên cho câu trả lời tự do**: bật hoặc tắt.
 - **Model viết nhận xét** (model văn bản mặc định của Omnia): model nhanh dùng dễ chịu hơn; model trên máy
@@ -73,5 +73,5 @@ rồi **IELTS Speaking** hoặc **IELTS Writing**. Mỗi [note type](../glossary
 ## Ở đâu
 
 - Dưới mỗi câu trả lời trên thẻ bài học cần lời của bạn, và ở mặt sau của thẻ.
-- *Tools → Omnia* → **Mẫu** → **IELTS (Academic)** → **Teacher's Note**. Trang của **IELTS Speaking**
-  và **IELTS Writing** có nút mở nó.
+- *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Teacher's Note**. Trang của mỗi mẫu
+  dùng nó có một nút mở thẳng tới đây.

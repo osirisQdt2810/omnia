@@ -4,7 +4,8 @@
 
 Some lesson cards ask you to answer in your own words: where do you live, and what is it like? No answer key can
 mark that. With Teacher's Note, an AI model reads each answer and says how it went, a few seconds after
-you give it. It comes with the **IELTS (Academic)** sample and is on for its Speaking and Writing lessons.
+you give it. It comes with the **IELTS (Academic)** and **Interview Prep** samples and is on for the Speaking
+and Writing lessons and for Learning Quiz.
 
 1. **Set up a text model** if you have none yet: [AI settings](../ai-settings/README.md).
 2. **Answer a question on a lesson card,** aloud with [Voice Answer](../voice-answer/README.md) or typed.
@@ -19,7 +20,8 @@ you give it. It comes with the **IELTS (Academic)** sample and is on for its Spe
 5. **Go on.** The strong answer is there at once: you never have to wait for the note.
 
 The ticks grade the answer, by the card's own bands in [Answer Grading](../answer-grading/README.md): on
-these lessons all three are Good, two are Hard, fewer are Again. The lesson gets its lowest
+the IELTS lessons all three are Good, two are Hard, fewer are Again. On Learning Quiz the ticks are the key
+facts of the answer, and your English is not judged. The lesson gets its lowest
 question's grade ([Idea by Idea](../idea-by-idea/README.md)).
 
 Example: to *Do you live in a flat or a house?* you say *I live in flat*. The note ticks *Answers the
@@ -38,8 +40,7 @@ stands, and Auto Flip waits for you.
 
 ### Settings
 
-They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELTS (Academic)** →
-**Teacher's Note**, then **IELTS Speaking** or **IELTS Writing**. Each [note type](../glossary/README.md#note-type) has its own:
+*Tools → Omnia* → **Features** (right of **Samples & study**) → **Teacher's Note**. Each [note type](../glossary/README.md#note-type) has its own:
 
 - **A teacher's note on free answers**: on or off.
 - **Model that writes the note** (Omnia's default text model): a quick one is pleasant to work with; one on
@@ -75,5 +76,5 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELT
 ## Where
 
 - Under each answer on a lesson card that asks for your own words, and on its back.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **Teacher's Note**. The pages of **IELTS Speaking**
-  and **IELTS Writing** have a button that opens it.
+- *Tools → Omnia* → **Features** (right of **Samples & study**) → **Teacher's Note**. The page of each
+  sample that uses it has a button that opens it.

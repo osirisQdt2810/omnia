@@ -15,7 +15,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps, SpokenStep
-from omnia.core.reviewer.voice_input import Expectation
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
@@ -234,8 +233,9 @@ class IdeaSteps(CardSteps):
         card_id = int(card.id)
         # An idea that is picked is hinted with every option, never with the right one.
         self._ctx.answers.accepted.declare(card_id, idea.options or idea.answers)
-        if len(idea.options) > 1:
-            self._ctx.voice.expect(card_id, Expectation("choice", idea.options))
+        expects = idea.expects
+        if expects is not None:
+            self._ctx.voice.expect(card_id, expects)
         else:
             self._ctx.voice.forget(card_id)
 

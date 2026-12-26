@@ -21,12 +21,16 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
 * ``hold {card_id, index, on}``: a long answer begins, heard until it is said to be over;
 * ``reading {card_id, on}``: something is read over the card: nothing is timed or heard meanwhile;
 * ``switch {card_id, what, on}``: the card's Voice or Auto switch was pressed;
-* ``focus {held}`` and ``typing {card_id}``: the box has the keyboard;
+* ``focus {held}``: whether the keyboard is the page's: a question is asked, a box has the keyboard,
+  or something is open over the card, on either side; and ``typing {card_id}``: the first key in a box;
 * ``finish {card_id}``: the last idea is done, and the page turns the card over next.
 
 An idea of ``begin`` has a key (``answer``, ``accepts``, ``options``), or is said again word for word
 (``words``), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
-idea and the ``checks`` a good answer meets (:mod:`.answers`).
+idea and the ``checks`` a good answer meets (:mod:`.answers`), which are ``facts`` it must state, all of
+them in its ``full`` answer. Its
+``kind`` may be ``number`` (one value, ``near`` how far from it still counts) or ``order`` (its
+``options`` are lines, its ``answer`` their right places: "3 1 2").
 
 Everything is per showing: a card shown again (Again, Undo) starts at its first idea. One left half
 way (the deck list, another card) goes on when the same showing comes back. Turned over early, the
@@ -545,7 +549,8 @@ class LessonReviewer:
         }
 
     def on_focus(self, data: dict[str, Any], context: Any) -> Reply:
-        """The answer box has the keyboard, or gave it up: Anki's typing keys are its own."""
+        """The page has the keyboard, or gave it up: Anki's own typing keys are off meanwhile, or
+        they would take a number, Space or a letter before the page."""
         reviewer = getattr(anki_compat.main_window(), "reviewer", None)
         if reviewer is None or context is not reviewer:
             return _refused("not from the reviewer")  # i18n: keep

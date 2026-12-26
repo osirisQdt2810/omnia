@@ -19,6 +19,22 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-27 — The keyboard of the lesson cards is the card's while a question is asked
+
+- **What:** `lesson/keys/keys.js` (taken out of `lesson.js`) owns the keys of every lesson card: a number picks, Enter and Space are the main button, R replays, any other sign goes into the box on screen wherever the focus was. It has Anki's typing keys held (`focus {held}`, `hold_reviewer_typing_keys`) while a question is asked, a box holds words or something is open over the card, on either side, and only while the page has the keyboard.
+- **Why:** Anki's shortcuts take 1 to 4, Space and letters before the page, so the numbers printed beside options did nothing, and a value typed beside its box was taken for commands.
+- **Also:** "I don't know" said at a pick or an open question of facts is no answer at once; a wrong typed word is Again, whatever share of its letters matched.
+- **How to verify:** `pytest tests/plugins/samples/library/test_lesson_study.py`; then 2 on a pick of Learning Quiz and on a Main idea card, in Anki.
+- **Notes / rollback:** Anki's E, M, *, - and the like rest while a question is asked; its buttons and Ctrl keys do not.
+
+## 2026-12-26 — Learning Quiz 2.0.0: a note is a round of a lesson
+
+- **What:** one card, *Lesson*, asks up to six questions of a lesson: a pick (each option with its reason), a typed value, an order of lines, or an open question whose key facts are ticked by Teacher's Note or the learner. The lowest question grades the card. Interview Prep 1.6.0 carries it. `lesson_walk` learnt two kinds of answer (`number`, `order`) and checks that are `facts`; `teacher_note` has its second sample, so its settings moved to the Features pane.
+- **Why:** 13 formats asked one by one had no lesson around them: no situation, no link to the question before, codes and counters on the card.
+- **Files:** `docs/samples/shared/lesson/{quiz/,playing/player.js,lesson.js}`, `docs/samples/{learning-quiz,interview-prep}/`; `shared_features/lesson_walk/{marking/idea.py,reviewer/{judge,steps,answers}.py}`, `shared_features/teacher_note/asking/request.py`; `scripts/dev/sample_blocks.py`.
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples`; `python -m scripts.dev.sample_blocks --check`; then a Lesson card by hand, with Voice, and with Auto.
+- **Notes / rollback:** ADR-161. 7 fields and 1 template are added, so the next sync is a full one; the Quiz and Self templates and their styling stay in installed collections. The fields only those cards read are no longer created on a fresh install.
+
 ## 2026-12-26 — IELTS Writing 2.0.0: one question, planned, framed, fixed and drafted part by part
 
 - **What:** a note is one question (a Task 1 figure or a Task 2 essay) and makes Plan, Frame, Fix and Draft for its task; the question stays in view. Answers are written (`written`, `paragraphs` in `lesson.js`: an empty box is no answer, Ctrl+Enter checks a paragraph), ticked by Teacher's Note or the learner. Fix's corrections are data (`fix: old -> new | why`), drawn as the teacher's pen. The figure is as wide as its sheet and opens large (`writing/figure.js`, on `LessonStudy.show`). The page counts what needs no judge (copied words, figures in an overview, length): such a part is Hard at most, on the page and in `lesson_walk` (`short`, `unmet`, the `count` op). A lesson card drawn again or left half way goes on, for every skill: `lesson/attempt/attempt.js` keeps the marks and every box, `LessonReviewer.leave` keeps the walk by showing. Study Path's Exam waits for Plan cards. The Exam card is unchanged.

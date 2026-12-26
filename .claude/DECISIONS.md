@@ -6809,3 +6809,32 @@ IELTS Speaking becomes lessons too: one topic, or one cue card with its discussi
 - Marking by the key phrases used: rejected; it rewards reciting, which examiners mark down.
 - One template per exercise with the part read from the note: rejected; the pause that ends an answer, the time to think and the deck differ by part, and all are set per card.
 - Judging inside Voice Answer: rejected; a base plugin knows no sample.
+
+## ADR-161: A quiz note is a round of a lesson, and an answer may be a value, an order or facts (extends ADR-153, ADR-159)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+Learning Quiz asked one question a note, in 13 formats. A question arrived with no lesson around it, and the card carried codes and counters instead of a situation. The IELTS lessons show how a lesson is asked idea by idea, but their engine knew only words, picks and free answers in English. A technical lesson also asks for one value (0.84, 42/50 and 84 % are the same), for lines in order, and for an explanation whose facts matter and whose English does not. Lessons run from one question to 28.
+
+### Decision
+- **A note is a round of at most six questions of one lesson,** on one card, *Lesson*. A longer lesson is several notes; `Round` says which, and `before:` lines bring what the earlier rounds taught. One wrong answer brings the whole round back: the lowest question grades the card, as in every lesson.
+- **One field, `Ideas`, holds every kind of question.** The kind is read from what stands under the question: options, `answer:`, numbered lines, or `say:` with `check:`. Code stands between two lines of three backticks, pictures in a field of their own (`Figures`), so Anki still sees that they are used.
+- **`lesson_walk` ideas have a `kind`.** `number` (with `near`) and `order` are read from speech by core's own readers (`voice_input.Expectation`) and are right or wrong, however close, through `AnswerMarks.choice`. Typed letters close to a key earn part of a grade elsewhere; 0.83 for 0.84 must not.
+- **Checks may be `facts`.** The page says so for each idea, and Teacher's Note then asks another prompt: judge what is meant, never the English, and take what it adds from the note's full answer. The rule that a tick needs a quote stays.
+- **The card says only what is so.** "Each built on the last" needs a `linked: yes` in the note. An empty box is no answer: "I don't know" and "I said it aloud" are buttons of their own (`boxed`, `lesson.aloud()`).
+- **Voice and Auto are set up and off** until their switch on the card is pressed: a quiz is read and thought about.
+- **The note type ships only what the new card reads.** An update removes nothing, so installed copies keep the old fields and the Quiz and Self cards; their styling stays in the sample for them.
+- **The IELTS audio player becomes a source under `shared/lesson/playing/`,** the name of its block unchanged, so a sample outside IELTS carries the same copy. What opens large over a card (`shared/lesson/figure/`) leaves Writing's folder the same way, and opens code too.
+
+### Consequences
+- (+) Interview Speaking can use `facts` and the open question as they are.
+- (+) `teacher_note` has its second sample; the named exception in `test_independence` is gone and its settings are on the Features pane.
+- (−) A round of six at 90 % right comes back about every second time. The maintainer chose that.
+- (−) The hiring bar chip of 1.4.0 is not on the new card.
+
+### Alternatives considered
+- All rounds of a lesson in one note, a card and fields for each: rejected; five sets of fields for the few long lessons, and 28 questions in one field to edit.
+- A field for each kind of content (Options, Answer, Code…), as before: rejected; six questions would need six of each.
+- Grading a round by its share right: rejected by the maintainer; one rule for every lesson.

@@ -600,7 +600,8 @@ class SamplePanes:
 
     def _link(self, sample: Sample, feature: type[SampleFeature]) -> dict[str, Any]:
         """The row of a feature ``sample`` uses that is drawn elsewhere: ``{"id", "name",
-        "description", "link": {"pane", "tab", "label"}}``, where its button leads."""
+        "description", "link": {"pane", "tab", "noteType", "label"}}``, where its button leads,
+        and the note type it came for ("": none, a bundle's own page)."""
         home = self._places.home(feature, sample)
         place: str
         if home is None:
@@ -614,6 +615,7 @@ class SamplePanes:
             "link": {
                 "pane": pane,
                 "tab": feature.id,
+                "noteType": "" if sample.is_bundle else self.update_target(sample),
                 "label": t("Open {title}", "Mở {title}", title=place),
             },
         }

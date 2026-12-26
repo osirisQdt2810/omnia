@@ -17,15 +17,23 @@
   The card itself points out a part mostly copied from the question, figures in an overview and a part far too short, and
   grades such a part Hard at most. Press a figure to see it large. The Exam stays whole, and your old cards stay
   as they are.
+- **Learning Quiz: a card is a round of a lesson.** Up to six questions, asked in order: pick an option,
+  type a value, put lines in order, or answer in your own words. A teacher opens the round, every option says
+  why it is right or wrong, and what you learned stays beside the next question. One wrong answer brings the
+  whole round back. Your old Quiz and Self cards stay as they are.
 - **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come
-  back, the parts you handed in and the words you were typing are still there, in all four IELTS skills.
-- **Teacher's Note.** On the Speaking and Writing cards an AI model reads each answer: it ticks what the
-  answer does, says one thing to fix and gives your own words back, better. You can change every tick.
+  back, the parts you handed in and the words you were typing are still there, in the four IELTS skills and Learning Quiz.
+  Their number keys pick, and what you type goes into the answer box even after a click beside it.
+- **Teacher's Note.** On the Speaking and Writing cards and on Learning Quiz's open questions an AI model reads
+  each answer: it ticks what the answer does, says one thing to fix and gives your own words back, better. You can
+  change every tick.
   Without a model you tick them yourself. Each note type, and each card, can have a model of its own.
 - **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
+- **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the
+  media folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file now goes to Anki's media trash (*Tools → Check Media* can bring it back).
 - **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
   word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.

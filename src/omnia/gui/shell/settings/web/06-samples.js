@@ -2,9 +2,10 @@
    * Settings page — a sample's pane (decision item 11, ADR-040): where the sample stands in this
    * collection, the buttons that status calls for, and its note type features: its own, each a
    * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`), then
-   * a row per feature it uses that is drawn elsewhere, opening that place. Its study guide is read in place from its header's Guide (06-guide), and a feature's guide from
-   * the feature's Details. A button's questions are Qt dialogs: Python runs them on a later turn
-   * (`sample-action`) and draws the pane again when they end (`showSample`).
+   * a row per feature it uses that is drawn elsewhere, opening that place on this sample's note
+   * type. Its study guide is read in place from its header's Guide (06-guide), and a feature's
+   * guide from the feature's Details. A button's questions are Qt dialogs: Python runs them on a
+   * later turn (`sample-action`) and draws the pane again when they end (`showSample`).
    */
 
   // The sample pane open now: its id, its pane, and each feature's form and saver.
@@ -178,7 +179,7 @@
   /**
    * A feature the sample uses that is drawn elsewhere, the one place its settings are: its name,
    * its line, and a button that opens that place.
-   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, label}.
+   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, noteType, label}.
    * @return {!Element}
    */
   function featureLink(feature) {
@@ -191,10 +192,23 @@
     const open = el("button", "omnia-btn", feature.link.label);
     open.type = "button";
     open.addEventListener("click", function () {
-      goTo(feature.link.pane, "", feature.link.tab);
+      goTo(feature.link.pane, "", feature.link.tab, function () { showNoteTypeOf(feature.link); });
     });
     row.appendChild(open);
     return row;
+  }
+
+  /**
+   * Put the note type a link came for on screen, where its feature is drawn.
+   * @param {!Object} link pane, tab, noteType ("" for none).
+   */
+  function showNoteTypeOf(link) {
+    const pane = paneOf(link.pane);
+    const items = pane && link.noteType ? pane.querySelectorAll(".omnia-map-item") : [];
+    Array.prototype.forEach.call(items, function (item) {
+      const place = item.closest('[data-tab="' + link.tab + '"], [data-feature="' + link.tab + '"]');
+      if (place && item.getAttribute("data-name") === link.noteType) { item.click(); }
+    });
   }
 
   /**

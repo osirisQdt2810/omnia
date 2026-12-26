@@ -1,7 +1,7 @@
-"""Writing a refresh's changes into the collection as ONE undo step (:class:`DerivedWriter`).
+"""Writing some of a refresh's changes into the collection as ONE undo step (:class:`DerivedWriter`).
 
 Run inside a ``CollectionOp``, so the Browser and the reviewer redraw when it is done, and
-Edit → Undo takes the whole refresh back at once, under its own name.
+Edit → Undo takes them back at once, under the refresh's own name.
 
 The pass read the notes minutes before: a note deleted meanwhile, or a field that no longer
 holds what was read (the learner edited it, a batch wrote it), is left alone and counted as
@@ -20,6 +20,9 @@ from omnia.core.system import anki_compat
 from omnia.plugins.intelligence.smart_notes.generation.derived.changes import (
     FieldChange,
 )
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 
 class DerivedWriter:
@@ -36,6 +39,8 @@ class DerivedWriter:
         self.written = 0
         self.notes = 0
         self.stale = 0
+        #: The media files no longer named once :meth:`write` has landed, for the caller to trash.
+        self.replaced: list[str] = []
 
     def write(self, col: Any) -> Any:
         """Write every change whose field still holds what was read; return the ``OpChanges``.
@@ -44,6 +49,7 @@ class DerivedWriter:
         """
         notes = []
         self.written = self.stale = 0
+        self.replaced = []
         for note_id, changes in self._by_note().items():
             note = anki_compat.get_note_or_none(note_id, col)
             if note is None:
@@ -53,10 +59,14 @@ class DerivedWriter:
             for change in changes:
                 if change.field in note and str(note[change.field]) == change.before:
                     note[change.field] = change.value
+                    self.replaced += ReplacedMedia.between(change.before, change.value)
                     self.written += 1
                     touched = True
                 else:
                     self.stale += 1
+                    # A sound made for it is on the disk already, and nothing will name it.
+                    now = str(note[change.field]) if change.field in note else ""
+                    self.replaced += ReplacedMedia.between(change.value, now)
             if touched:
                 notes.append(note)
         self.notes = len(notes)

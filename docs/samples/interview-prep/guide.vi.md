@@ -59,7 +59,7 @@ từng phần khi phần đó hiện ra. [Hướng dẫn của nó](../../guidan
 
 ![Hành trình của một chủ đề: bài học, rồi luyện phỏng vấn, rồi các thẻ Mock](images/journey.vi.svg)
 
-Bạn học các thẻ Learning Quiz của một chủ đề theo thứ tự **Seq**: một câu chuyện, vài thẻ mới mỗi
+Bạn học các vòng Learning Quiz của một chủ đề theo thứ tự bạn thêm vào: một câu chuyện, vài vòng mỗi
 ngày. Khi 90 % số thẻ đó đã bền 3 ngày, Study Path mở các note Interview Speaking gắn cùng tag chủ
 đề, vài note mỗi ngày, theo thứ tự dạy. Mỗi note mở lần lượt từng thẻ: **Ask** trước, được Memory
 Stages hỏi dạng chọn đáp án, rồi từ gợi ý, rồi cả câu khi bạn nhớ chắc hơn; **Order** khi Ask đã
@@ -68,7 +68,7 @@ mở, và khi mọi phần của nhánh đã vững thì đến Mock của nhán
 
 | Khi nào | Bạn thấy gì |
 |---|---|
-| Ngày 1 | Các bài học đầu tiên của chủ đề, theo thứ tự **Seq** |
+| Ngày 1 | Các vòng đầu tiên của chủ đề, theo thứ tự |
 | Ngày 3–4 | Bài học đã vững: các thẻ Ask của chủ đề tới, hỏi dạng chọn một trong bốn |
 | Tuần 2 | Thẻ Ask hỏi từ gợi ý, rồi hỏi cả câu trả lời |
 | Tuần 3–6 | **Order**, rồi **Shadow**, rồi **Run**, mỗi thẻ mở khi thẻ trước đã vững |
