@@ -213,7 +213,14 @@ class CardSteps(ABC):
     @classmethod
     def any_unmarked(cls, card: Any) -> bool:
         """:meth:`unmarked`, of whoever asked ``card`` in steps; False: nobody did."""
-        return any(steps.unmarked(card) for steps in cls._published())
+        for steps in cls._published():
+            try:
+                if steps.unmarked(card):
+                    return True
+            # Another feature's bug must not keep the card from moving on.
+            except Exception:
+                logger.exception("card steps: %s could not say", steps.owner)
+        return False
 
     # --- following it ---------------------------------------------------------------------
     @classmethod

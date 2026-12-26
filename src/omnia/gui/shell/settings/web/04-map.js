@@ -314,8 +314,9 @@
 
   /**
    * The same map inside a note type's entry, by its card templates. Only the cards whose own
-   * settings differ from what they opened with are read back, so an entry nobody touched in it
-   * stays untouched.
+   * settings were ever read as something else than they opened with are read back: an entry
+   * nobody touched in it stays untouched, and a card put back the way it was is saved as such
+   * (a kept save does not draw the form again).
    * @param {!Object} field The field payload: `noteTypes`, one row per card template.
    * @return {{node: !Element, read: function(): *}}
    */
@@ -327,12 +328,16 @@
         "Note type này không có thẻ đó: được giữ nguyên."),
     }}));
     const before = map.read().entries;
+    const moved = {};
     return {
       node: map.node,
       read: function () {
         const now = map.read();
         Object.keys(now.entries).forEach(function (name) {
-          if (JSON.stringify(now.entries[name]) === JSON.stringify(before[name])) {
+          if (JSON.stringify(now.entries[name]) !== JSON.stringify(before[name])) {
+            moved[name] = true;
+          }
+          if (!moved[name]) {
             delete now.entries[name];
           }
         });
