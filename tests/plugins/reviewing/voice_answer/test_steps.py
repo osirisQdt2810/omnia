@@ -142,6 +142,16 @@ class TestAskingAStep:
         (spoken,) = asked.steps.turns
         assert (spoken.heard, spoken.right, int(spoken.graded)) == ("", False, 1)
 
+    def test_the_asker_hears_of_a_microphone_that_closed_with_no_answer(self, asked):
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        asked.space.listener.ready()
+        assert asked.steps.closed == 0
+
+        asked.controller.cancel()  # Esc
+
+        assert asked.steps.closed == 1 and asked.steps.turns == []
+
     def test_a_pick_says_which_option_and_leaves_the_verdict_to_the_asker(self, asked):
         asked.choose("true", "false", "not given")
         asked.rev.fire(SETTLE_MS)

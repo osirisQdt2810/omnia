@@ -128,6 +128,9 @@ class IdeaSteps(CardSteps):
     def listening(self, *, again: bool = False) -> None:
         anki_compat.reviewer_eval(LessonPage.listening(self._index, again=again))
 
+    def deaf(self) -> None:
+        anki_compat.reviewer_eval(LessonPage.deaf(self._index))
+
     def counting(self, seconds: int) -> None:
         anki_compat.reviewer_eval(LessonPage.tick(seconds))
 

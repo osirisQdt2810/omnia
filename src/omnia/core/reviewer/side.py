@@ -125,6 +125,9 @@ class CardSteps(ABC):
     def listening(self, *, again: bool = False) -> None:  # noqa: B027 - optional
         """The microphone is open and hears; ``again``: for a wrong answer said once more."""
 
+    def deaf(self) -> None:  # noqa: B027 - optional, a no-op
+        """The microphone hears no more, and nothing was answered."""
+
     def counting(self, seconds: int) -> None:  # noqa: B027 - optional, a no-op
         """``seconds`` are left before the step is turned by time (0: no timer runs)."""
 

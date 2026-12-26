@@ -33,6 +33,11 @@ class LessonPage:
         return cls.take("again" if again else "listening", index=index)
 
     @classmethod
+    def deaf(cls, index: int) -> str:
+        """The microphone hears idea ``index`` no more, and nothing was answered."""
+        return cls.take("deaf", index=index)
+
+    @classmethod
     def mark(cls, mark: IdeaMark) -> str:
         """An idea was answered aloud: its verdict and grade."""
         return cls.take("mark", **mark.payload())

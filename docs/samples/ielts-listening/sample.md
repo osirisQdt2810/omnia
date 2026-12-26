@@ -827,7 +827,7 @@ window.IELTSAudio = (function () {
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | mark |
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | deaf | mark |
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
@@ -1567,6 +1567,9 @@ window.LessonCard = (function () {
       if (back || !root.isConnected) return;
       if (d.type === "listening") {
         hearing = here;
+        sound();
+      } else if (d.type === "deaf") {
+        if (here) hearing = again = false;
         sound();
       } else if (d.type === "mark" && ideas[d.index]) {
         if (!marks[d.index]) {
@@ -2495,7 +2498,7 @@ window.IELTSAudio = (function () {
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
-   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | mark |
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | deaf | mark |
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
@@ -3235,6 +3238,9 @@ window.LessonCard = (function () {
       if (back || !root.isConnected) return;
       if (d.type === "listening") {
         hearing = here;
+        sound();
+      } else if (d.type === "deaf") {
+        if (here) hearing = again = false;
         sound();
       } else if (d.type === "mark" && ideas[d.index]) {
         if (!marks[d.index]) {

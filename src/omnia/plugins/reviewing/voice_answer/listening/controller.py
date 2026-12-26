@@ -658,6 +658,9 @@ class VoiceController:
         self._reset()
 
     def _reset(self) -> None:
+        steps = CardSteps.of(self._bridge.current_card())
+        if self._phase != IDLE and steps is not None and steps.side is not None:
+            steps.deaf()
         self._phase = IDLE
         self._busy = False
         self._card_id = None

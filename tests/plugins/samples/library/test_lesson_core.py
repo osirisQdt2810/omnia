@@ -508,16 +508,20 @@ class TestWithOmnia:
             pass(3000); hear();
             tell({type: "listening", index: 0});
             var mic = text(".lc-say");
+            tell({type: "deaf", index: 0});
+            var shut = text(".lc-say");
+            tell({type: "listening", index: 0});
             tell({type: "mark", index: 0, right: false, heard: "grey", option: null,
                   ease: 1, grade: "Again", percent: 40});
             var verdict = text(".lc-verdict");
             tell({type: "again", index: 0});
-            out.push({hint: hint, mic: mic, verdict: verdict, again: text(".lc-say"),
+            out.push({hint: hint, mic: mic, shut: shut, verdict: verdict, again: text(".lc-say"),
                       ops: ops(), box: document.querySelector(".lc-field")});
             """,
         )
 
         assert state["hint"] == "Say it, or type" and state["mic"] == "Listening"
+        assert state["shut"] == ""  # it closed with no answer: nothing says it hears
         assert state["verdict"] == "✗ greenAgain · 40%You said grey"
         assert state["again"] == "Say it again: green"
         assert state["ops"][-1] == "shown" and "answer" not in state["ops"]

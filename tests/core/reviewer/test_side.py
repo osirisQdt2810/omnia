@@ -29,6 +29,7 @@ class FakeSteps(CardSteps):
         self.turns: list[Optional[SpokenStep]] = []
         self.seconds: list[int] = []
         self.heard: list[bool] = []
+        self.closed = 0
         self.asked_now = 0
         self.right: Optional[bool] = None
         self.context_text = ""
@@ -56,6 +57,9 @@ class FakeSteps(CardSteps):
 
     def ask_now(self) -> None:
         self.asked_now += 1
+
+    def deaf(self) -> None:
+        self.closed += 1
 
     def listening(self, *, again: bool = False) -> None:
         self.heard.append(again)
