@@ -512,6 +512,17 @@ class TestByItself:
         assert score.endswith("11 of 14 words")
         assert advice == "Suggested button: Hard"
 
+    @pytest.mark.parametrize("name", ["listen", "subs"])
+    def test_on_a_phone_a_scene_played_says_how_to_grade_it(self, name):
+        off, on, again = _run(
+            f"""mode("{name}"); film().ended = true; at(9); out.push(text("#mv-score"));
+               click(".mv-switch", 1); out.push(text("#mv-score"), text(".mv-left"));
+               line(0); out.pop(); out.push(text("#mv-score"));"""
+        )
+
+        assert (off, again) == ("", "")
+        assert on == "No line was checked: grade how well you followed the scene."
+
     def test_a_scene_that_only_plays_turns_over_in_time(self):
         assert (
             _run(
@@ -629,15 +640,36 @@ class TestWithOmnia:
         assert marks == 0
 
     def test_a_box_focused_before_omnia_answered_still_has_the_keyboard(self):
-        (focused,) = _run(
-            """var reply = null, was = pycmd;
-               pycmd = function (msg, cb) { was(msg, function (r) { if (/begin/.test(msg)) reply = function () { cb(r); }; else if (cb) cb(r); }); };
-               mode("dict"); fire(document.querySelector(".mv-field"), "focus"); reply();
-               out.push(last("focus"));""",
-            before=_omnia(),
+        before, after = run_page(
+            _PAGE,
+            _side(),
+            'mode("dict");',  # so the next scene met opens on Dictation, its box focused
+            _omnia(),
+            """window.omniaCard.reps = 1;
+               var answer = null, now = pycmd;
+               pycmd = function (msg, cb) {
+                 now(msg, function (r) {
+                   if (!answer && /"op":"begin"/.test(msg)) answer = function () { cb(r); };
+                   else if (cb) cb(r);
+                 });
+               };""",
+            _side(),
+            """pass(2000); fire(document.querySelector(".mv-field"), "focus");
+               out.push(told("focus")); answer(); out.push(told("focus"));""",
         )
 
-        assert focused == {"held": True, "card_id": 77}
+        assert before == []
+        assert after == [{"held": True, "card_id": 77}]
+
+    def test_the_cue_follows_the_voice_switch(self):
+        said = _run(
+            """mode("shadow"); heard(); out.push(text(".mv-say"));
+               click(".mv-switch", 0); out.push(text(".mv-say"));
+               click(".mv-switch", 0); out.push(text(".mv-say"));""",
+            before=_omnia(auto=True),
+        )
+
+        assert said == ["Your turn: say it", "", "Your turn: say it"]
 
     def test_heard_by_nobody_a_line_is_not_waited_for_long(self):
         (lit,) = _run(
@@ -778,13 +810,55 @@ class TestTheBack:
 
         assert said.startswith("No line was checked") and advice is None
 
-    def test_the_weaker_exercise_decides(self):
+    _DICTATED = """mode("dict"); enter("when is lunch served"); enter();
+        enter("the boat leaves at noon on sundays"); enter(); enter("i am 20 b free b");"""
+    _FILLED = """mode("fill"); enter("x"); enter(); enter("x"); enter(); enter("x");"""
+
+    def test_one_wrong_line_elsewhere_does_not_spoil_a_finished_exercise(self):
         results, advice, *_ = self._back(
-            self._DICTATE + 'mode("fill"); line(0); enter("nonsense");'
+            self._DICTATED + 'mode("fill"); line(0); enter("nonsense");'
         )
 
-        assert results[1] == "Fill in: 0% right0 of 3 lines, 2 lines not answered"
+        assert results == [
+            "Dictation: 100% right14 of 14 words",
+            "Fill in: 0% right0 of 3 lines, 2 lines not answered",
+        ]
+        assert advice == "Suggested button: Good"
+
+    def test_of_two_finished_the_weakest_decides(self):
+        _results, advice, *_ = self._back(self._DICTATED + self._FILLED)
+
         assert advice == "Suggested button: Again"
+
+    def test_of_none_finished_the_weakest_started_decides(self):
+        _results, advice, *_ = self._back(
+            """mode("dict"); enter("when is lunch served"); enter();
+               enter("the boat leaves at noon on sundays"); mode("fill"); line(0); enter("x");"""
+        )
+
+        assert advice == "Suggested button: Again"
+
+    @pytest.mark.parametrize(
+        ("besides", "advice"),
+        [(_DICTATED, "Suggested button: Good"), ("", "Suggested button: Again")],
+    )
+    def test_shadowing_decides_only_when_it_is_the_only_one_finished(
+        self, besides, advice
+    ):
+        spoken = """mode("shadow"); [0, 1, 2].forEach(function (i) {
+            line(i); heard();
+            tell({type: "mark", index: i, right: false, heard: "x"}); });"""
+        results, advised = run_page(
+            _PAGE,
+            _omnia(voice=True),
+            _side(),
+            besides + spoken,
+            _side(back=True),
+            'out.push(all(".mv-result"), text(".mv-advice"));',
+        )
+
+        assert "Shadowing: 0% right0 of 14 words" in results
+        assert advised == advice
 
     def test_nothing_answered_nothing_is_suggested(self):
         (said,), advice, *_ = self._back('mode("subs");')

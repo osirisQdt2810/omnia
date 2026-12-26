@@ -670,7 +670,10 @@
   /* Off the line on screen: its clocks, and Omnia's microphone and timer. */
   function leave() {
     hold();
-    if (phase === "over") tell("away");
+    if (phase === "over") {
+      tell("away");
+      if (!LIVE) empty($("mv-score"));
+    }
     closing = false;
     turn += 1;
     timers.forEach(clearTimeout);
@@ -724,7 +727,12 @@
   function sceneOver() {
     phase = "over";
     if (omnia) ask();
-    else if (LIVE) countDown(CFG.ASK_SECONDS);
+    else timeOver();
+  }
+  /* Auto by the page itself; a phone's page cannot turn the card, so it says how to grade it. */
+  function timeOver() {
+    if (LIVE) countDown(CFG.ASK_SECONDS);
+    else if (auto) drawScore();
   }
   function show() {
     phase = "shown";
@@ -857,13 +865,13 @@
     if (!omnia) {
       remember("auto", on ? "1" : "0");
       switches({auto: on});
-      if (phase && (phase !== "over" || LIVE)) countDown(phase === "shown" ? CFG.ANSWER_SECONDS : CFG.ASK_SECONDS);
+      if (phase === "over") timeOver();
+      else if (phase) countDown(phase === "shown" ? CFG.ANSWER_SECONDS : CFG.ASK_SECONDS);
       return;
     }
     tell("switch", {what: what, on: on}, function (r) {
       if (!r || !live) return;
       switches(r);
-      tellState();
       if (phase !== "ask") return;
       if (voice || auto) {   /* theirs now: the page's own pause ends */
         timers.forEach(clearTimeout);
@@ -1025,15 +1033,23 @@
         if (ok) right += 1;
       });
     });
-    return {name: name, done: done, of: of, right: right, all: all, share: all ? right / all : 0};
+    var finished = places(name).every(function (i) { return kept[i]; });
+    return {name: name, finished: finished, done: done, of: of, right: right, all: all, share: all ? right / all : 0};
+  }
+  /* What the suggestion follows: the weakest exercise finished, or with none the weakest one started.
+     Shadowing has its text on screen, so it counts only when there is no other. */
+  function weakest(results) {
+    var some = results.filter(function (r) { return r.finished; });
+    if (!some.length) some = results;
+    var hidden = some.filter(function (r) { return r.name !== "shadow"; });
+    return Math.min.apply(null, (hidden.length ? hidden : some).map(function (r) { return r.share; }));
   }
   function drawScore() {
-    var box = $("mv-score"), worst = 1;
+    var box = $("mv-score");
     empty(box);
     var results = ["dict", "fill", "shadow"].map(result).filter(function (r) { return r.done; });
     results.forEach(function (r) {
       var title = MODES.filter(function (m) { return m[0] === r.name; })[0][1];
-      worst = Math.min(worst, r.share);
       var p = el(box, "p", "mv-result"), missed = r.of - r.done;
       el(p, "b", "", title + ": " + Math.round(r.share * 100) + "% right");
       el(p, "span", "", r.right + " of " + r.all + (r.name === "fill" ? " lines" : " words") + (missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
@@ -1042,7 +1058,7 @@
       el(box, "p", "mv-result", "No line was checked: grade how well you followed the scene.");
       return;
     }
-    var name = worst >= CFG.GOOD_FROM ? "Good" : worst >= CFG.HARD_FROM ? "Hard" : "Again";
+    var worst = weakest(results), name = worst >= CFG.GOOD_FROM ? "Good" : worst >= CFG.HARD_FROM ? "Hard" : "Again";
     var advice = el(box, "p", "mv-advice", "Suggested button: ");
     el(advice, "b", "", name);
   }

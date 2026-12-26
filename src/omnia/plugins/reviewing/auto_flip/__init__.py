@@ -321,7 +321,7 @@ class AutoFlipPlugin(FeaturePlugin):
         if web is not None:
             web.remove(self.id)  # drop the media watcher asset + pycmd handlers
         self._audio.media_busy = False
-        self._held_question = self._held_answer = None
+        self._held_question = self._held_answer = self._left_grade = None
         self._controls.remove()
         for hook_name, callback in self._subs:
             anki_compat.unsubscribe_hook(hook_name, callback)

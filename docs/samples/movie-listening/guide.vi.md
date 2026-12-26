@@ -54,15 +54,16 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 ## Lưu ý
 
 - **Câu đã trả lời được khóa** cho đến khi thẻ quay lại. Bạn vẫn xem và phát lại được.
-- **Bạn tự chấm thẻ.** Gợi ý là Good từ 90% đúng, Hard từ 70%, còn lại là Again, theo bài bạn làm yếu hơn; câu
-  chưa trả lời tính là sai. Auto cũng không nhấn nút nào ở mặt sau.
+- **Bạn tự chấm thẻ.** Gợi ý là Good từ 90% đúng, Hard từ 70%, còn lại là Again, theo bài yếu nhất bạn đã làm xong
+  (Shadowing chỉ được tính khi không có bài nào khác làm xong); nếu chưa xong bài nào, câu chưa trả lời tính là sai. Auto cũng không nhấn nút nào ở mặt sau.
 - **Gạch chân chấm chấm dưới một từ** là ước lượng: chưa có mốc giờ cho từng từ của câu đó.
 - **⚠ Check this line** là điều kiểm tra âm thanh tìm thấy khi thêm phim. Hãy nghe, sửa câu, rồi xóa trống field
   **Check**.
 - **Sửa một câu trong trình soạn thảo** (E): field **Lines** có mỗi câu một dòng, *bắt đầu - kết thúc | English |
   Tiếng Việt*. Giữ nguyên các dấu gạch đứng và mốc giờ.
 - **Tự đặt tên cảnh** ở field **Scene**: *3 / 24 | On the bridge | Two friends say goodbye.*
-- **Trên điện thoại** mọi thứ đều chạy trừ Voice. Auto cũng chạy ở đó, với 15 giây để trả lời và 5 giây để đọc.
+- **Trên điện thoại** mọi thứ đều chạy trừ Voice. Auto cũng chạy ở đó, với 15 giây để trả lời và 5 giây để đọc; sau
+  **Listen first** và **Subtitles**, bạn tự lật thẻ.
   Video cần AnkiDroid hoặc iPhone đời mới; hãy thêm phim ở dạng **Chỉ âm thanh** nếu máy bạn không phát được.
 - **Phim của bạn chỉ dành cho bạn.** Đừng chia sẻ deck làm từ phim bạn không có quyền chia sẻ.
 

@@ -6641,7 +6641,7 @@ A film scene is one card with dozens of lines and five modes, three of which ask
 ### Decision
 - **`lesson_walk` serves two samples**, so it lives in `shared_features/` (ADR-108), with the same id and stored settings.
 - **One card may hold several exercises.** The page's `begin` names the one on screen (`exercise`) and may ask nothing (`ideas: []`, a mode to watch or listen in). Marks are kept per exercise and name it: two exercises may ask the very same lines.
-- **`grade: "learner"`** in `begin`: the ideas are judged and never grade the card. The page's back shows the share right and suggests a button; a line not answered counts as missed.
+- **`grade: "learner"`** in `begin`: the ideas are judged and never grade the card. The page's back shows the share right and suggests a button, from the weakest exercise finished (Shadowing, whose text is on screen, only when it is alone); with none finished, a line not answered counts as missed.
 - **Auto Flip learns one general thing**, `leave_grade(card_id)` on its runtime service: a card its learner grades is timed, its back never, and Grading Status says so. A step's own answer is still timed.
 - **`CardSteps.timed_only`**: a step that asks for no answer (a scene played to its end) is timed and not listened to. The page reports it as `ask` with no index.
 - **The `shadowing` feature is folded into this**, with its guide and the `movie:*` DOM events of ADR-151. Voice on the card hears a line said after the actor by Voice Answer's settings.

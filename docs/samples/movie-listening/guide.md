@@ -56,7 +56,8 @@ Start with 1 or 2 new scenes a day.
 
 - **An answered line is locked** until the card comes back. You can look at it and play it again.
 - **You grade the card.** The suggestion is Good from 90% right, Hard from 70%, else Again; it follows your
-  weaker exercise, and a line you did not answer counts as missed. Auto does not press a button on the
+  weakest exercise you finished (Shadowing only if you finished no other); with none finished, a line you did not
+  answer counts as missed. Auto does not press a button on the
   back either.
 - **A dotted line under a word** is an estimate: nobody timed that line's words.
 - **⚠ Check this line** is what the sound check found when the film was added. Listen, correct the line, then
@@ -64,7 +65,8 @@ Start with 1 or 2 new scenes a day.
 - **Correct a line in the editor** (E): the **Lines** field has one row a line, *start - end | English |
   Vietnamese*. Keep the bars and the times.
 - **Name a scene yourself** in the **Scene** field: *3 / 24 | On the bridge | Two friends say goodbye.*
-- **On a phone** everything works but Voice. Auto runs there too, with 15 seconds to answer and 5 to read. Video
+- **On a phone** everything works but Voice. Auto runs there too, with 15 seconds to answer and 5 to read; after
+  **Listen first** and **Subtitles**, turn the card yourself. Video
   needs AnkiDroid or a recent iPhone; add the film as **Sound only** when yours does not play it.
 - **Your films are yours alone.** Do not share a deck made from a film you have no right to share.
 

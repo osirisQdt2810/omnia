@@ -1538,6 +1538,14 @@ class TestAGradeLeftToTheLearner:
         assert plugin._status(card).presses == 3
         plugin.on_disable(ctx)
 
+    def test_switched_off_it_forgets_whose_card_that_was(self, monkeypatch):
+        _card, plugin, ctx, _schedule, _calls, runtime = self._enabled(monkeypatch)
+        runtime.leave_grade(7)
+
+        plugin.on_disable(ctx)
+
+        assert plugin._left_grade is None
+
 
 class TestSemiAutoFlipMode:
     """It flips the question on its timer; the learner moves on from the answer."""
