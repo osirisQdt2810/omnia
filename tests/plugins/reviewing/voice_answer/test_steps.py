@@ -121,6 +121,29 @@ class TestAskingAStep:
         assert asked.steps.heard == [False]  # told the microphone was open
         assert asked.rev.state == "question"  # the card itself never turned
 
+    def test_it_is_told_when_speech_begins_and_when_it_is_written_down(self, asked):
+        """An open microphone is neither: the card's own clock starts with the first word."""
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        asked.space.listener.ready()
+        assert asked.steps.phases == []
+
+        asked.space.stt.text = "Saturday"
+        asked.space.listener.emit(SPEECH_STARTED, 400)
+        assert asked.steps.phases == ["speaking"]
+        asked.space.listener.emit(TURN_ENDED, 1500)
+
+        assert asked.steps.phases == ["speaking", "checking"]
+        assert asked.steps.turns[0].right
+
+    def test_a_silent_listen_is_never_checked(self, asked):
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        for _ in range(MAX_SILENT_RETRIES + 1):
+            asked.space.listener.emit(NO_SPEECH, 6000)
+
+        assert asked.steps.phases == []
+
     @pytest.mark.parametrize("heard", ["Saturday", "Sat"])
     def test_any_accepted_form_is_right(self, asked, heard):
         asked.ask("Saturday", "Sat")

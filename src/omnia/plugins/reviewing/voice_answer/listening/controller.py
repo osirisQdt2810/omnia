@@ -363,6 +363,9 @@ class VoiceController:
         self._phase = TRANSCRIBING
         take = self._take
         self._push(TRANSCRIBING, t("Transcribing…", "Đang chép lời…"))
+        steps = CardSteps.of(self._bridge.current_card())
+        if steps is not None:
+            steps.checking()
         self._recorder.stop(lambda data, error: self._on_recorded(take, data, error))
         self._bridge.single_shot(STOP_WATCHDOG_MS, lambda: self._watchdog(take))
 
