@@ -126,6 +126,8 @@ class TurnDetector:
         # Before speech: how long the sound was at the start level or above, and its peak.
         self._loud = 0
         self.peak_db = SILENCE_DB
+        # Whether the activity judged another way than its own when loudness was last measured.
+        self._fell_back = False
         # Speaking: when speech began and how long the current silence is.
         self.speech_at: Optional[int] = None
         self._silence = 0
@@ -285,7 +287,14 @@ class TurnDetector:
         self.activity.room(frame)
 
     def _measure(self, frame: FrameFeatures) -> None:
-        """Before speech: how long the sound reached the start level, and how loud it got."""
+        """Before speech: how long the sound reached the start level, and how loud it got.
+
+        Anew once the activity gives its model up: its start level is another from then on, and
+        what reached the model's says nothing about it.
+        """
+        if bool(self.activity.fell_back) != self._fell_back:
+            self._fell_back = not self._fell_back
+            self._loud, self.peak_db = 0, SILENCE_DB
         if frame.level_db >= self.start_db():
             self._loud += self._frame_ms
         self.peak_db = max(self.peak_db, frame.level_db)

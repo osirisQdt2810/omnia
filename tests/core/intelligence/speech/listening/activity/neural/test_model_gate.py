@@ -13,6 +13,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     NoiseHandling,
 )
 from omnia.core.intelligence.speech.listening.features import FrameFeatures
+from omnia.core.intelligence.speech.listening.turn import NO_SPEECH, TurnDetector
 from tests.core.intelligence.speech.listening.activity.neural.fakes import FakeDetector
 
 ROOM = -60.0
@@ -54,6 +55,18 @@ class TestTheModel:
 
     def test_a_quiet_frame_is_never_voice(self):
         assert not any(_judge(_gate(FakeDetector()), 30, level=-58.0))
+
+    def test_a_soft_word_over_the_microphones_own_hiss_is_voice(self):
+        """A few decibels above the room: loudness alone would miss it."""
+        hiss, word = -50.0, -46.0
+        heard = _gate(FakeDetector())
+        frames = [f for _ in range(30) for f in heard.judged(_frame(word))]
+
+        assert all(heard.voiced(frame, hiss, holding=False) for frame in frames)
+        assert heard.start_db(hiss) < word
+
+    def test_without_the_model_a_voice_stands_out_from_the_room(self):
+        assert _gate(None).start_db(-50.0) > -46.0
 
     def test_speech_goes_on_a_little_less_sure_than_it_starts(self):
         def said(holding):
@@ -175,3 +188,24 @@ class TestWithoutTheModel:
         gate.close()
 
         assert detector.tracks[0].closed == 1
+
+
+class TestAListenWhoseModelStops:
+    def test_a_click_in_a_quiet_room_is_still_no_speech(self):
+        """Room frames that reached the model's own low start level say nothing once loudness
+        decides: they must not add up to a loud take."""
+        detector = FakeDetector(lambda _n: 0.05)
+        turn = TurnDetector(
+            Endpointing(
+                start_timeout_ms=6000,
+                noise=NoiseHandling(mode=NEURAL, detector=detector),
+            )
+        )
+        events = []
+        for at in range(0, 6100, 20):
+            if at == 3500 and detector.tracks:
+                detector.tracks[0].broken = "it stopped"
+            click = 4000 <= at < 4100
+            events += turn.hear(_frame(-20.0 if click else -42.0))
+
+        assert [event.kind for event in events] == [NO_SPEECH]

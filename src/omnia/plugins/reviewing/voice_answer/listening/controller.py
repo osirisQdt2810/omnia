@@ -39,6 +39,7 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.stt.upload import TakeUpload
 from omnia.core.intelligence.speech.listening.pipelines import TranscriptionSpeed
 from omnia.core.language.i18n import message_of, shortcut_label, t, tr
 from omnia.core.reviewer.answer_events import AcceptedAnswers
@@ -183,6 +184,8 @@ class VoiceController:
         self._acceptance: Optional[Acceptance] = None
         # When the take's answer began, in seconds from listening (hands-free only).
         self._latency_s: Optional[float] = None
+        # When speech began in the take, in milliseconds of its listen (hands-free only).
+        self._speech_at: Optional[int] = None
         self._voice_input = voice_input
         self._on_take = on_take
         self._tiers = CheckTiers(
@@ -322,6 +325,7 @@ class VoiceController:
         self._take += 1
         # Pressed: the press itself starts the answer, so there is no latency to measure.
         self._latency_s = None
+        self._speech_at = None
         self._phase = RECORDING
         self._card_id = int(card.id)
         self._language = self._card.language(card)
@@ -376,6 +380,8 @@ class VoiceController:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
         self._recording = data
+        if self._speech_at is not None:
+            TakeUpload.shared().speech_began(data, self._speech_at / 1000)
         card = self._take_card()
         hint = self._card.hint(card) if card is not None else NoHint(HintCard())
         pin = self._card.speech_pin(card)

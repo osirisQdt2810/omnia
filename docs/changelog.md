@@ -26,6 +26,15 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **A sample's features are about that sample alone.** On a sample's page each feature shows the
   settings of its own note type as one list: no *For every note type* part and no other note types.
+- **The back of a card no longer listens to a quiet room.** It now tells a voice from noise as the
+  question does (*How noise is handled*, AI included), so a breath or a click opens no recording,
+  and a speech model repeating itself (*chop chop chop*) is not taken for your answer.
+- **Transcribing no longer hangs for ten seconds.** A speech model unsure of a sound gives its best guess once
+  instead of trying up to six times.
+- **Faster and surer transcripts when you think before you speak.** The wait before your first word is no
+  longer sent to the speech model, which could stall on it for ten seconds.
+- **AI noise handling hears soft words.** A word a little above the microphone's own hiss counts once
+  the model is sure it is speech.
 - **Voice Answer keeps every answer.** With a second Anki open on the same computer, closing it could
   delete the answer you were saying (*Nothing was recorded*). Recordings now have a folder of their own.
 - **Nothing heard: it listens again at once.** The wait in between (3 s) is gone;

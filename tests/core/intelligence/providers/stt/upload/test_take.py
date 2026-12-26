@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import math
 import wave
+from array import array
 
 import pytest
 
@@ -52,6 +53,26 @@ class TestTakeUpload:
         assert prepared.lead == pytest.approx(1.4, abs=0.02)
         assert prepared.seconds == pytest.approx(5.7, abs=0.01)
         assert len(prepared.data) < len(take) / 20
+
+    def test_the_wait_before_speech_goes_when_the_listen_says_where_it_began(self):
+        rate = 16000
+        quiet, word = [20, -20], [6000, -6000]
+        samples = [9000] * 160 + quiet * (rate * 2) + word * (rate // 4) + quiet * rate
+        out = io.BytesIO()
+        with wave.open(out, "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(rate)
+            handle.writeframes(array("h", samples).tobytes())
+        take = out.getvalue()
+
+        whole, told = TakeUpload(), TakeUpload()
+        told.speech_began(take, 4.0)
+
+        # The click at the start alone keeps the wait after it.
+        assert whole.prepare(take).lead == 0.0
+        assert told.prepare(take).lead == pytest.approx(3.4, abs=0.01)
+        assert told.prepare(take).seconds == whole.prepare(take).seconds
 
     def test_as_wav_for_a_server_that_reads_no_flac(self):
         take = _wav(44100, 1, before=1.0, speech=0.5, after=2.0)
