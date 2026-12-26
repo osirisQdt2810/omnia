@@ -59,6 +59,7 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Optional, Union
 
+from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import text_of
 from omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering import (
     order_rule_levels,
@@ -81,6 +82,8 @@ if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
         PipelineResult,
     )
+
+logger = get_logger("smart_notes")
 
 _Materializer = Callable[["SmartNotesFieldRule", "GenerationResult"], str]
 
@@ -155,6 +158,7 @@ class NoteRun:
         allow_empty_fields: bool = False,
         force_overwrite: bool = False,
         overwrite_scope: str = ALWAYS,
+        keep_filled: bool = False,
         materialize: Optional[_Materializer] = None,
     ) -> None:
         if force_overwrite:
@@ -165,6 +169,8 @@ class NoteRun:
         # Deciding to refresh filled fields (force_overwrite / the per-field flag) is a separate
         # question from whose work may be destroyed doing it.
         self._overwrite_scope = overwrite_scope
+        # Nobody asked for these fields by name, so an empty answer does not empty a filled one.
+        self._keep_filled = keep_filled
         self._materialize = materialize
         self._levels = order_rule_levels(rules)
         # Each rule's position in ``order_rules``' one-at-a-time order. Levels are a DIFFERENT
@@ -328,6 +334,18 @@ class NoteRun:
             # A media result with no materializer: no reference to chain or compare, so it is
             # reported but not counted as a change its followers would re-read stale.
             self._results.append((position, (rule, result)))
+            return
+        if (
+            self._keep_filled
+            and _visible(before)
+            and not _visible(value)
+            and not chain_is_free(rule.tools)
+        ):
+            logger.info(
+                "smart_notes: note %s: the new %s came back empty; the old one is kept",
+                self.note_id,
+                rule.target_field,
+            )
             return
         changed = _visible(value) != _visible(before)
         self.working[rule.target_field] = value

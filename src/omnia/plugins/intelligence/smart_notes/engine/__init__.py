@@ -67,6 +67,7 @@ from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
     validate_brace_syntax,
 )
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
+    answer_to_html,
     convert_markdown_to_html,
 )
 from omnia.plugins.intelligence.smart_notes.engine.note_run import NoteRun
@@ -137,6 +138,7 @@ __all__ = [
     "ToolRequest",
     "WavePlanner",
     "WaveTask",
+    "answer_to_html",
     "applies_to_deck",
     "blocking_prerequisites",
     "compile_field_rule",
