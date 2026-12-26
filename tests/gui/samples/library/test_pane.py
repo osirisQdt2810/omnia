@@ -510,9 +510,12 @@ class TestItsFeatures:
             note_types=names, fields_by_note_type={name: () for name in names}
         )
 
-        path, band = panes.payload(catalog.get("ielts"), choices=choices)["features"]
+        path, band, teacher = panes.payload(catalog.get("ielts"), choices=choices)[
+            "features"
+        ]
 
         assert (path["id"], band["id"]) == ("study_path", "band_estimate")
+        assert teacher["id"] == "teacher_note"
         *_settings, rows = band["fields"]
         assert rows["fixed"] is True
         skills = {
@@ -527,9 +530,7 @@ class TestItsFeatures:
     ):
         panes = _panes(catalog, tmp_path)
 
-        every = panes.payload(catalog.get("ielts-speaking"))["features"]
-        (own,) = [f for f in every if "link" not in f]
-        blocks = [f for f in every if "link" in f]
+        blocks = panes.payload(catalog.get("ielts-speaking"))["features"]
 
         assert [(f["id"], f["link"]) for f in blocks] == [
             (
@@ -538,15 +539,14 @@ class TestItsFeatures:
             )
             for feature_id, pane, label in (
                 ("lesson_walk", "samples:features", "Open Features"),
+                ("teacher_note", "sample:ielts", "Open IELTS (Academic)"),
                 ("thread_view", "samples:features", "Open Features"),
                 ("step_through", "samples:features", "Open Features"),
                 ("band_estimate", "sample:ielts", "Open IELTS (Academic)"),
             )
         ]
         assert not any("fields" in f for f in blocks)
-        assert all(f["name"] and f["description"] for f in every)
-        # Only Speaking has a teacher's note yet, so its page draws it.
-        assert own["id"] == "teacher_note" and "fields" in own
+        assert all(f["name"] and f["description"] for f in blocks)
 
     def test_the_path_a_bundle_gives_its_member_is_on_the_bundles_page(
         self, catalog, tmp_path
@@ -566,11 +566,10 @@ class TestItsFeatures:
         assert models["ielts"].features == (
             ("study_path", "Study Path"),
             ("band_estimate", "Band Estimate"),
-        )
-        assert models["movie-listening"].features == (("add_film", "Add a Film"),)
-        assert models["ielts-speaking"].features == (
             ("teacher_note", "Teacher's Note"),
         )
+        assert models["movie-listening"].features == (("add_film", "Add a Film"),)
+        assert models["ielts-speaking"].features == ()
         assert models["ielts-reading"].features == ()
         assert models["ielts-speaking"].bundle_pane == "sample:ielts"
         assert models["ielts"].bundle_pane == ""

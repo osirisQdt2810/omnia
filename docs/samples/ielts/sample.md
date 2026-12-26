@@ -78,11 +78,11 @@
       "version": "1.1.0",
       "en": [
         "IELTS Writing 1.1.0 and IELTS Speaking 1.1.0: the Exam card's back can estimate your band with AI, criterion by criterion, with up to three things to fix. It never grades the card.",
-        "For Speaking, turn on Voice Answer: the microphone opens for each answer of the test. Switch the estimate off per note type under Note type features: Band Estimate."
+        "For Speaking, turn on Voice Answer: the microphone opens for each answer of the test. Switch the estimate off per note type in Band Estimate, on this sample's page."
       ],
       "vi": [
         "IELTS Writing 1.1.0 và IELTS Speaking 1.1.0: mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI, từng tiêu chí một, kèm tối đa ba điểm cần sửa. Nó không bao giờ chấm thẻ.",
-        "Với Speaking, hãy bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi. Tắt ước lượng theo từng note type ở Tính năng của note type: Band Estimate."
+        "Với Speaking, hãy bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi. Tắt ước lượng theo từng note type trong Band Estimate, ở trang của mẫu này."
       ]
     },
     {

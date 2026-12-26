@@ -120,11 +120,11 @@
       "version": "1.1.0",
       "en": [
         "The Exam card's back can estimate your band with AI: a band for each criterion, why, and up to three things to fix. Rate yourself, then press Estimate my band.",
-        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, under Note type features: Band Estimate."
+        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, in Band Estimate on the IELTS (Academic) page."
       ],
       "vi": [
         "Mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI: band cho từng tiêu chí, lý do, và tối đa ba điểm cần sửa. Hãy tự chấm, rồi bấm Ước lượng band.",
-        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, ở Tính năng của note type: Band Estimate."
+        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, trong Band Estimate ở trang IELTS (Academic)."
       ]
     },
     {

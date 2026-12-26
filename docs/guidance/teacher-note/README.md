@@ -39,7 +39,7 @@ stands, and Auto Flip waits for you.
 ### Settings
 
 They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELTS (Academic)** →
-**IELTS Speaking** or **IELTS Writing** → **Teacher's Note**. Each [note type](../glossary/README.md#note-type) has its own:
+**Teacher's Note**, then **IELTS Speaking** or **IELTS Writing**. Each [note type](../glossary/README.md#note-type) has its own:
 
 - **A teacher's note on free answers**: on or off.
 - **Model that writes the note** (Omnia's default text model): a quick one is pleasant to work with; one on
@@ -75,4 +75,5 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **IELT
 ## Where
 
 - Under each answer on a lesson card that asks for your own words, and on its back.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **IELTS Speaking** or **IELTS Writing** → **Teacher's Note**.
+- *Tools → Omnia* → **Samples** → **IELTS (Academic)** → **Teacher's Note**. The pages of **IELTS Speaking**
+  and **IELTS Writing** have a button that opens it.

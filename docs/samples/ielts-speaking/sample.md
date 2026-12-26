@@ -152,12 +152,12 @@
       "en": [
         "The Exam card's back can estimate your band with AI, for all but Pronunciation: a band for each criterion, why, and up to three things to fix. Rate yourself, then press Estimate my band.",
         "It needs Voice Answer on: the microphone opens for each answer of the test, and Voice Answer's speech model writes it down.",
-        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, under Note type features: Band Estimate."
+        "It is an estimate, not an official score, and never grades the card. Switch it off, or pick its model, in Band Estimate on the IELTS (Academic) page."
       ],
       "vi": [
         "Mặt sau thẻ Exam có thể ước lượng band của bạn bằng AI, trừ Pronunciation: band cho từng tiêu chí, lý do, và tối đa ba điểm cần sửa. Hãy tự chấm, rồi bấm Ước lượng band.",
         "Cần bật Voice Answer: micro mở ở mỗi câu trả lời của bài thi, và model giọng nói của Voice Answer chép lại câu đó.",
-        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, ở Tính năng của note type: Band Estimate."
+        "Đó là ước lượng, không phải điểm chính thức, và không bao giờ chấm thẻ. Tắt nó, hoặc chọn model cho nó, trong Band Estimate ở trang IELTS (Academic)."
       ]
     },
     {

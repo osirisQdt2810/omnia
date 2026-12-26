@@ -426,14 +426,13 @@ thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
 
    ![Draft 1: phần thứ hai, phần đầu đã nằm bên trái](images/12-draft-1.png)
 5. **Plan 2**: cũng vậy cho bài luận. Quyết định câu trả lời trước: mọi đoạn đều phải dẫn đến nó.
-   - Mặt trước: *More and more cities are closing their centres to private cars. Do the advantages of this outweigh the
-     disadvantages?* Bạn ghi *cities without cars, two sides*. **Fix**: hãy quyết định câu trả lời ngay bây giờ.
+   - Mặt trước: *Do the advantages of this outweigh the disadvantages?* Bạn chỉ ghi chủ đề và *two sides*. **Fix**: hãy quyết định câu trả lời ngay bây giờ.
    - Mặt sau: bốn đoạn của bạn trong vài từ, cạnh dàn ý của giáo viên.
 
    ![Plan 2: một dàn ý chưa có câu trả lời](images/13-plan-2.png)
 6. **Frame 2**: những câu làm trụ cho bài luận: một quan điểm rõ, mặt bên kia.
    - Mặt trước: *Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.*
-   - Mặt sau: *Although this makes life harder for some shopkeepers…*, cạnh câu của bạn.
+   - Mặt sau: *…I believe the benefits for health and public space outweigh these drawbacks*, cạnh câu của bạn.
 
    ![Frame 2: khung câu nằm trên ô viết](images/14-frame-2.png)
 7. **Fix 2**: các câu từ bài luận của một học viên khác.
@@ -443,8 +442,8 @@ thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
 
    ![Fix 2: câu cần sửa nằm sẵn trong ô](images/15-fix-2.png)
 8. **Draft 2**: cả bài luận, từng đoạn một.
-   - Mặt trước: bạn viết *Nowadays more and more cities are closing their centres to private cars. This essay will
-     discuss…*: ✗ Again. Thẻ chỉ ra những từ chép lại từ đề, nhận xét cho biết nên viết gì thay vào.
+   - Mặt trước: câu đầu của bạn lặp lại đề, câu sau là *This essay will discuss the advantages and disadvantages*:
+     ✗ Again. Thẻ chỉ ra những từ chép lại từ đề, nhận xét cho biết nên viết gì thay vào.
    - Mặt sau: *Again: 1 not yet (Introduction) · 3 good*, rồi bài luận cạnh bài của giáo viên.
 
    ![Draft 2: từ chép lại, chưa có câu trả lời, và cách viết hay hơn](images/16-draft-2.png)

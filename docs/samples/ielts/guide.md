@@ -437,14 +437,14 @@ the grade of your lowest one. The **(i)** beside the title says how to study tha
 
    ![Draft 1: the second part, the first one already on the left](images/12-draft-1.png)
 5. **Plan 2**: the same for an essay. Decide your answer first: every paragraph has to lead to it.
-   - Front: *More and more cities are closing their centres to private cars. Do the advantages of this outweigh the
-     disadvantages?* You note *cities without cars, two sides*. **Fix**: decide your answer now.
+   - Front: *Do the advantages of this outweigh the disadvantages?* You note the topic and *two sides*, no more.
+     **Fix**: decide your answer now.
    - Back: your four paragraphs in a few words beside the teacher's.
 
    ![Plan 2: a plan with no answer yet](images/13-plan-2.png)
 6. **Frame 2**: the sentences an essay stands on: a clear view, the other side.
    - Front: *Although this [harms whom / costs what], I believe the benefits for [what] outweigh these drawbacks.*
-   - Back: *Although this makes life harder for some shopkeepers…*, beside yours.
+   - Back: *…I believe the benefits for health and public space outweigh these drawbacks*, beside yours.
 
    ![Frame 2: the pattern above the box](images/14-frame-2.png)
 7. **Fix 2**: sentences from another student's essay.
@@ -454,8 +454,8 @@ the grade of your lowest one. The **(i)** beside the title says how to study tha
 
    ![Fix 2: the sentence to correct is in the box](images/15-fix-2.png)
 8. **Draft 2**: the whole essay, paragraph by paragraph.
-   - Front: you write *Nowadays more and more cities are closing their centres to private cars. This essay will
-     discuss…*: ✗ Again. The card shows the words copied from the question, the note what to write instead.
+   - Front: your first sentence repeats the question, and the second one is *This essay will discuss the advantages and
+     disadvantages*: ✗ Again. The card shows the words copied from the question, the note what to write instead.
    - Back: *Again: 1 not yet (Introduction) · 3 good*, then the essay beside the teacher's.
 
    ![Draft 2: copied words, no answer, and a better version](images/16-draft-2.png)
