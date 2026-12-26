@@ -2253,35 +2253,40 @@ function names() {
         )
 
         assert listed_ == ["Talk 2"] and added == "Add a card…"
+        own = {"enabled": True, "model": "", "provider": "", "mode": ""}
         assert sent["entries"]["Speaking"]["cards"] == {
-            "entries": {
-                "Ask 1": {"enabled": True, "model": "", "provider": "", "mode": ""}
-            },
+            "entries": {"Talk 2": {**own, "enabled": False}, "Ask 1": own},
             "removed": [],
         }
 
-    def test_a_card_nobody_touched_is_not_sent(self, run_in_page, cards_payload):
-        (sent,) = self._run(run_in_page, cards_payload, "touch(); out.push(saved());")
-
-        assert sent["entries"]["Speaking"]["cards"] == {"entries": {}, "removed": []}
-
-    def test_a_card_put_back_the_way_it_was_is_saved_so(
+    def test_every_listed_card_is_read_back_as_it_stands(
         self, run_in_page, cards_payload
     ):
-        """The first change is stored by then, and the form was not drawn again."""
-        on, off, untouched = self._run(
+        """Python drops those stored already; the page cannot know what a save has changed."""
+        on, off, taken, back = self._run(
             run_in_page,
             cards_payload,
-            "const box = cards().querySelector('.omnia-ctl--switch').querySelector('input');"
-            "box.checked = true; fire(box, 'change'); out.push(saved());"
-            "box.checked = false; fire(box, 'change'); out.push(saved());"
-            "touch(); out.push(saved());",
+            "const turn = function (on) {"
+            "  const box = cards().querySelector('.omnia-ctl--switch').querySelector('input');"
+            "  box.checked = on; fire(box, 'change'); out.push(saved());"
+            "};"
+            "turn(true); turn(false);"
+            "fire(cards().querySelector('.omnia-map-remove'), 'click'); out.push(saved());"
+            "const box = cards().querySelector('.omnia-map-add-input');"
+            "box.value = 'Talk 2'; fire(box, 'input'); fire(box, 'keydown', {key: 'Enter'});"
+            "out.push(saved());",
         )
 
-        def talk(sent):
-            return sent["entries"]["Speaking"]["cards"]["entries"]["Talk 2"]["enabled"]
+        def read(sent):
+            cards = sent["entries"]["Speaking"]["cards"]
+            return cards["entries"].get("Talk 2", {}).get("enabled"), cards["removed"]
 
-        assert (talk(on), talk(off), talk(untouched)) == (True, False, False)
+        assert [read(sent) for sent in (on, off, taken, back)] == [
+            (True, []),
+            (False, []),
+            (None, ["Talk 2"]),
+            (False, []),
+        ]
 
     def test_a_card_can_go_back_to_the_note_types(self, run_in_page, cards_payload):
         (sent,) = self._run(

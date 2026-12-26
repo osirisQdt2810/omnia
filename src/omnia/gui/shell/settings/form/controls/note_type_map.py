@@ -209,13 +209,41 @@ class NoteTypeMap:
             table[name] = entry
         return table
 
+    def changed(self, stored: Any, posted: Any) -> dict[str, Any]:
+        """``posted`` without what is stored already: the page reads back every listed entry,
+        and one nobody touched must not be written out in full."""
+        table = stored if isinstance(stored, Mapping) else {}
+        edit = posted if isinstance(posted, Mapping) else {}
+        entries = edit.get("entries")
+        return {
+            "entries": {
+                name: values
+                for name, values in (
+                    entries.items() if isinstance(entries, Mapping) else ()
+                )
+                if not self._is_stored(table.get(name), values)
+            },
+            "removed": [name for name in _names(edit.get("removed")) if name in table],
+        }
+
+    def changes(self, stored: Any, posted: Any) -> bool:
+        """Whether ``posted`` says anything the ``stored`` table does not."""
+        return any(self.changed(stored, posted).values())
+
+    def _is_stored(self, entry: Any, values: Any) -> bool:
+        if not isinstance(entry, Mapping) or not isinstance(values, Mapping):
+            return False
+        shown = self.values(entry)
+        return all(shown.get(key) == value for key, value in values.items())
+
     def _merge_values(self, entry: dict[str, Any], values: Mapping[str, Any]) -> None:
         """Write the posted ``values`` of the declared keys into ``entry`` (one setup)."""
         for field in self._field.entry_fields:
             if field.kind == CARDS and field.key in values:
-                entry[field.key] = NoteTypeMap(field).merged(
-                    entry.get(field.key), values[field.key]
-                )
+                cards = NoteTypeMap(field)
+                stored, edit = entry.get(field.key), values[field.key]
+                if cards.changes(stored, edit):
+                    entry[field.key] = cards.merged(stored, cards.changed(stored, edit))
             elif field.key in values:
                 _put(entry, field, values[field.key])
             for half in field.halves:

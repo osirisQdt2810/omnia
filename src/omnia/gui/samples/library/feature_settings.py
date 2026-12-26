@@ -46,7 +46,11 @@ from omnia.gui.shell.settings.form import (
     panel_payload,
 )
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
-from omnia.gui.shell.settings.form.controls.note_type_map import KIND, NoteTypeMap
+from omnia.gui.shell.settings.form.controls.note_type_map import (
+    CARDS,
+    KIND,
+    NoteTypeMap,
+)
 from omnia.plugins.samples.sample import (
     FeatureDeclarations,
     SampleFeature,
@@ -78,10 +82,6 @@ OWN_ENTRIES = Text(
 #: The key a bundle member's switch is posted under: this, then its note type's name. A config
 #: key never holds a colon, so it cannot meet a setting's key.
 MEMBER_KEY = "note_types:"
-
-
-#: What a card map reads back when no card's row was added, changed or taken out.
-_UNTOUCHED: dict[str, Any] = {"entries": {}, "removed": []}
 
 
 @dataclass(frozen=True)
@@ -481,11 +481,19 @@ class FeatureSettings:
         if shown is None:
             return dict(row)
         changed = {
-            k: v
-            for k, v in row.items()
-            if k in shown and v != shown[k] and v != _UNTOUCHED
+            k: v for k, v in row.items() if k in shown and self._moved(k, shown[k], v)
         }
         return {**changed, ENABLED_KEY: row.get(ENABLED_KEY)} if changed else {}
+
+    def _moved(self, key: str, shown: Any, value: Any) -> bool:
+        """Whether the posted ``value`` of an entry's ``key`` differs from what is stored."""
+        cards = next(
+            (f for f in self._map.entry_fields if f.key == key and f.kind == CARDS),
+            None,
+        )
+        if cards is not None:
+            return NoteTypeMap(cards).changes(shown, value)
+        return bool(value != shown)
 
     def _shown(self, entry: Mapping[str, Any]) -> dict[str, Any]:
         """``entry``'s drawn keys, a model choice's other halves with them."""
