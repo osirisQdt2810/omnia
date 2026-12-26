@@ -2,6 +2,9 @@
 
 ## New in 0.9.0
 
+- **Voice Answer: more words to say, judged more loosely.** When you say one more item in Round 1 or
+  Round 2, another form of the word counts (*disturbed* for *disturb*), whatever **Reduce words to
+  their stem** says. The card's own answer stays as strict as you set it.
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.

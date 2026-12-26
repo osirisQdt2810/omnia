@@ -1003,6 +1003,27 @@ class TestItems:
 
         assert rig.bridge.default_answers == 1
 
+    @pytest.mark.parametrize("stem", [True, False])
+    def test_another_form_of_an_item_counts_whatever_the_cards_stem_says(self, stem):
+        rig = _items_rig(stem=stem)
+        rig.bridge.card = FakeCard(fields={"Word": "upset", "Synonyms": "disturb"})
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Disturbed.")
+
+        assert rig.bridge.default_answers == 1
+
+    @pytest.mark.parametrize("stem", [True, False])
+    def test_with_word_forms_off_only_the_item_itself_counts(self, stem):
+        rig = _items_rig(stem=stem, done_word_forms=False, match_strategy="exact")
+        rig.bridge.card = FakeCard(fields={"Word": "upset", "Synonyms": "disturb"})
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Disturbed.")
+        assert rig.bridge.default_answers == 0
+
     def test_the_acoustic_check_corrects_a_take_to_its_closest_item(self):
         scored = []
 

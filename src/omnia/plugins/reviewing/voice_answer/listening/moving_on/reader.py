@@ -166,11 +166,15 @@ class BackReader:
     def _read_rounds(self, card: Any, plan: BackPlan) -> None:
         """Both rounds of ``card``'s back; one whose fields hold no items is skipped."""
         settings = self._card.settings(card)
-        self._done = self._done_of(card, plan.done, settings.done_items)
+        self._done = self._done_of(
+            card, plan.done, settings.done_items, settings.done_word_forms
+        )
         self._second = None
         if plan.second is None:
             return
-        second = self._done_of(card, plan.second.done, settings.done2_items)
+        second = self._done_of(
+            card, plan.second.done, settings.done2_items, settings.done2_word_forms
+        )
         if not second.items:
             return
         if self._done.items:
@@ -194,10 +198,13 @@ class BackReader:
             stay=plan.stay,
         )
 
-    def _done_of(self, card: Any, done: DoneSetup, listed: Any) -> DoneSetup:
+    def _done_of(
+        self, card: Any, done: DoneSetup, listed: Any, forms: Any
+    ) -> DoneSetup:
         """``done``, moving on as well when a take says an item of ``card``'s note in the
-        fields ``listed`` (the setting's value); ``done`` itself when there are none, or they
-        cannot be read."""
+        fields ``listed`` (the setting's value), another form of a word counting while the
+        round's ``forms`` is on; ``done`` itself when there are none, or they cannot be read.
+        """
         if not done.enabled:
             return done
         # Read here, on the Qt thread: a take is heard with it off it.
@@ -232,7 +239,7 @@ class BackReader:
             answers,
             self._checker.using(settings),
             language,
-            stem=settings.stem is not False,
+            stem=forms is not False,
             word_match=float(settings.word_match),
             sound_rule=settings.sound_rule,
             acoustic=self._acoustic(card, language),

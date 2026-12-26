@@ -626,17 +626,20 @@ thúc bằng thêm một từ nói thành tiếng.
    mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
    của bạn. Thẻ gập lại ghi *Synonyms · 3 mục*; thẻ mở ra kết thúc bằng *ví dụ* và các mục nó đọc
    được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*).
-3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
+3. **Dạng khác cũng được.** **Dạng khác của từ cũng tính** (mặc định bật)<!-- setting: voice_answer.done_word_forms -->
+   nhận *disturbed* cho mục *disturb*. Nó chỉ dành cho các mục: đáp án của thẻ vẫn theo **Đưa về từ
+   gốc**, nên vẫn chặt được.
+4. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
-4. **Đặt số lần thử.** **Số lần thử tối đa** (mặc định 3, *Không giới hạn* khi là 0)<!-- setting: voice_answer.done_tries -->
+5. **Đặt số lần thử.** **Số lần thử tối đa** (mặc định 3, *Không giới hạn* khi là 0)<!-- setting: voice_answer.done_tries -->
    đếm các từ không phải mục nào, kể cả khi gõ; im lặng hay tiếng ồn không tính là một lần thử.
    Sau lần cuối, mặt sau đưa ra đáp án, mục đầu tiên của note, rồi qua thẻ: tooltip ghi *Đáp án
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
    ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 3 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
-5. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
+6. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
    tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt đầu
    nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi field đã
    liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
@@ -649,7 +652,7 @@ thúc bằng thêm một từ nói thành tiếng.
    **Ẩn** đang tắt, dấu không làm thẻ thay đổi gì. Field xuất hiện ở nhiều chỗ thì chỉ có một nút, các
    chỗ còn lại ẩn và hiện theo. Nếu có dòng *Không ẩn được Synonyms*, field đó do một script hoặc mặt
    trước của thẻ hiện ra, nên nó vẫn hiện.
-6. **Ẩn cả những gì làm lộ chúng.** Thẻ có thể lặp lại một từ ở chỗ khác: dòng *≈* của AnkiVocabulary
+7. **Ẩn cả những gì làm lộ chúng.** Thẻ có thể lặp lại một từ ở chỗ khác: dòng *≈* của AnkiVocabulary
    hiện lại một từ trong Synonyms. Mở thẻ của field: dưới **Phần đáp án**, mục **Ẩn kèm** liệt kê những gì
    ẩn và hiện cùng field đó (mục này hiện ra khi đã tick **Ẩn**). Bấm **Thêm** rồi chọn phần của thẻ; mỗi
    phần được gọi bằng đúng chữ nó hiện trên thẻ. Mẫu AnkiVocabulary đã chọn sẵn hai dòng của word2mean:
@@ -680,7 +683,8 @@ thẻ tiếp theo.
    định)<!-- setting: voice_answer.done2_when -->: khi lượt đầu hết số lần thử, mặt sau đưa ra đáp án
    rồi sang lượt 2. Chọn *Khi nói đúng một mục* thì lúc đó thẻ qua luôn.
 4. **Đặt phần còn lại như ở lượt đầu.** **Ẩn** với số giây của nó, **Số lần thử tối đa**
-   (mặc định 3)<!-- setting: voice_answer.done2_tries --> và **“done” cũng qua thẻ** (mặc định
+   (mặc định 3)<!-- setting: voice_answer.done2_tries -->, **Dạng khác của từ cũng tính** (mặc định
+   bật)<!-- setting: voice_answer.done2_word_forms --> và **“done” cũng qua thẻ** (mặc định
    bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2. Cách nghe và nói (Thủ công hay
    Tự động, độ to, giọng nói hay bàn phím, **Đọc thành tiếng cùng các mục**) dùng chung cho cả hai lượt,
    ở tab **Lượt 1**.

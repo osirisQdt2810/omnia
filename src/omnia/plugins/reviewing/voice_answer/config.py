@@ -497,6 +497,8 @@ class VoiceAnswerSettings(PersistedModel):
     done_hide_seconds: int = back_fields.HIDE_SECONDS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
+    # A new key (ADR-010): an older build ignores it and follows ``stem``.
+    done_word_forms: bool = back_fields.WORD_FORMS
     done_word_too: bool = back_fields.WORD_TOO
     # Round 2, one more round of items (ADR-143). New keys (ADR-010): an older build ignores
     # them and moves on after the first.
@@ -506,6 +508,7 @@ class VoiceAnswerSettings(PersistedModel):
     done2_hide_items: bool = second_round.HIDE_ITEMS
     done2_hide_seconds: int = second_round.HIDE_SECONDS
     done2_tries: int = second_round.TRIES
+    done2_word_forms: bool = second_round.WORD_FORMS
     done2_word_too: bool = second_round.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
     done_aloud: bool = aloud_fields.ALOUD
