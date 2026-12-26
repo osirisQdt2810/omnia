@@ -6,6 +6,11 @@
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
   and *True or False*; both have an *Exam* card laid out like the computer test.
+- **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short
+  silence follows, and the conversation plays whole, from its first line to its last. A phone call
+  rings and sounds like a phone call, a lecture like its hall. *Full conversation* plays the whole
+  recording and marks the line being said. For lessons you already have, clear their audio fields and
+  generate them again.
 - **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
   already have: they go on to the next part, and turn the card after the last. **Voice** and
   **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.

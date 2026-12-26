@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note bài học chứa trọn một đoạn hội thoại, chia theo từng ý, và tạo hai thẻ lần lượt mở ra: Fill in (nghe từng đoạn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Dictation (nghe một câu của mỗi đoạn và chép lại đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.0.0",
+  "version": "2.1.0",
   "quick_asks": [
     {
       "id": "explain_trap",
@@ -61,6 +61,21 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.1.0",
+      "en": [
+        "A lesson now opens as the test does: a narrator says who is speaking and what to do, a short silence follows, then the conversation plays from its first line to its last. Press the play button or Enter to skip the narrator.",
+        "It sounds like what it is: a phone call rings and has the sound of the line, a lecture its hall. A tag such as scene::phone or scene::room on the note changes it.",
+        "Dictation plays each part of the conversation, then the sentence to write; the play button repeats the sentence. Full conversation plays the whole recording and marks the line being said.",
+        "Lessons you have still play. To hear the narrator and every line, clear their audio fields and generate them again."
+      ],
+      "vi": [
+        "Bài học giờ mở ra như bài thi thật: người dẫn nói ai đang nói chuyện và bạn cần làm gì, im lặng một chút, rồi hội thoại phát từ câu đầu đến câu cuối. Nhấn nút phát hoặc Enter để bỏ qua người dẫn.",
+        "Âm thanh đúng với tình huống: cuộc gọi có tiếng chuông và tiếng đường dây, bài giảng có tiếng hội trường. Tag như scene::phone hoặc scene::room trên note sẽ đổi điều này.",
+        "Dictation phát từng đoạn hội thoại, rồi phát lại câu cần viết; nút phát lặp lại câu đó. Full conversation phát trọn bản ghi và đánh dấu câu đang nói.",
+        "Các bài bạn đang có vẫn phát được. Để nghe người dẫn và mọi câu, hãy xóa các trường audio của chúng rồi tạo lại."
+      ]
+    },
     {
       "version": "2.0.0",
       "en": [
@@ -338,7 +353,8 @@
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
     LOOK: "dark",               // "auto": light when Anki is light
-    READ_SECONDS: 3,            // time to read the title and the task before the first audio
+    NARRATOR_PAUSE_SECONDS: 2.5, // the silence between the narrator and the conversation
+    READ_SECONDS: 3,            // with no narrator: time to read before the first audio
     AUTO_QUESTION_SECONDS: 15,  // Auto without Omnia: the answer shows after this long,
     AUTO_ANSWER_SECONDS: 5,     // and the next part comes this long after it
     AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
@@ -351,12 +367,12 @@
 <div class="lc lc-listening" id="lc" lang="en" data-omnia-walk="fill" data-topic="{{Topic}}">
   <header class="lc-hero">
     <div class="lc-scene"></div>
-    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}</span><h1>{{Title}}</h1><p>{{Context}}</p><p class="lc-task" id="lc-task">{{Task}}</p></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task">{{Task}}</p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-ai">AI voice</span><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-ai"> · AI voices</span><span class="ie-hide" id="ie-band"></span></p></details>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-part">{{Part}}</div><div id="ie-d-context">{{Context}}</div><div id="ie-d-task">{{Task}}</div><div id="ie-d-accent">{{Accent}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
 <div id="avAud" hidden><span data-aud="a1">{{Audio}}</span><span data-aud="a2">{{Audio 2}}</span><span data-aud="a3">{{Audio 3}}</span></div>
 <script>
@@ -821,8 +837,12 @@ window.IELTSAudio = (function () {
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -1042,7 +1062,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -1111,7 +1131,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -1128,7 +1148,7 @@ window.LessonCard = (function () {
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -1144,6 +1164,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -1233,11 +1254,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -1355,9 +1378,12 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -1399,18 +1425,34 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
       sound();
+    };
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -1427,6 +1469,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -1624,6 +1671,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -1638,144 +1686,507 @@ window.LessonCard = (function () {
 /* lesson-core:end */
 </script>
 <script>
-/* lesson-listening:begin */
-/* A listening lesson: the Ideas field and the audio read once, drawn as Fill in or Dictation.
-   Written in docs/samples/shared/lesson/listening.js: edit it there. It uses the kit
-   (IELTSKit), the player (IELTSAudio) and LessonCard, which come before it. An idea:
+/* lesson-sound:begin */
+/* The sound around a recording made of clips: the pause after the narrator, the ring of a phone,
+   and how a voice sounds where it is heard. Written in docs/samples/shared/lesson/sound.js: edit
+   it there. A note's tag scene::<kind> says where its people are; with none, its own words do
+   (scene()). The kinds:
+     phone     one speaker is at the other end of the line, whoever speaks first, or the letter in
+               scene::phone::b; it rings once, unless scene::phone::quiet
+     lecture   a hall        tour   a large space        room   a small room
+     anything else (radio, none): the voices as they were recorded.
+   dress() gives a clip its sound: made here from the clip, as loud as it was, and only in Anki on
+   a computer. Elsewhere, or when anything fails, the clip plays as it is. A recording holds its
+   own sound and is never dressed. */
+window.LessonSound = (function () {
+  var S = {}, RATE = 24000, KEPT = 80;
+  /* Each room: how long it rings on (s), how much of it is heard, its brightness (Hz). */
+  var ROOMS = {room: [0.28, 0.16, 5200], tour: [0.5, 0.17, 4200], lecture: [0.95, 0.2, 3600]};
+
+  /* {kind, far}: far is the letter of the speaker on the line, "" for whoever speaks first. */
+  S.scene = function (tags, words, part) {
+    var set = /(?:^|\s)scene::([a-z]+)(?:::([a-z]+))?(?=\s|$)/i.exec(tags || "");
+    if (set) {
+      var more = (set[2] || "").toLowerCase();
+      return {kind: set[1].toLowerCase(), far: more.length === 1 ? more.toUpperCase() : "",
+        rings: more !== "quiet"};
+    }
+    var kind = /\b(radio|podcast)\b/i.test(words) ? "radio" :
+      /\b(phon(e|es|ed|ing)|telephon\w+|calls|calling|caller)\b/i.test(words) ? "phone" :
+      /\blectur/i.test(words) || part === "4" ? "lecture" :
+      /\b(tour|guide|ranger)\b/i.test(words) ? "tour" :
+      part === "2" || part === "3" ? "room" : "";
+    return {kind: kind, far: "", rings: true};
+  };
+
+  /* A clip made here: long seconds of wave(second), from -1 to 1. */
+  function made(long, wave) {
+    var rate = 8000, n = Math.round(rate * long), bytes = "", i;
+    function number(value, size) {
+      for (var b = 0; b < size; b++) bytes += String.fromCharCode(value >>> (8 * b) & 255);
+    }
+    bytes += "RIFF"; number(36 + n, 4);
+    bytes += "WAVEfmt "; number(16, 4); number(1, 2); number(1, 2); number(rate, 4); number(rate, 4);
+    number(1, 2); number(8, 2);
+    bytes += "data"; number(n, 4);
+    for (i = 0; i < n; i++) bytes += String.fromCharCode(Math.round(128 + 127 * wave(i / rate)));
+    return {file: "", start: null, end: null, url: "data:audio/wav;base64," + btoa(bytes)};
+  }
+  S.silence = function (long) { return made(long, function () { return 0; }); };
+  /* One ring as the caller hears it: a long tone in America, a double one elsewhere. */
+  S.ring = function (accent) {
+    var long = /^(US|CA)$/i.test(accent || ""), tones = long ? [440, 480] : [400, 450];
+    var bursts = long ? [[0, 1.5]] : [[0, 0.4], [0.6, 1]];
+    return made(long ? 2.1 : 1.6, function (t) {
+      var on = bursts.filter(function (b) { return t >= b[0] && t < b[1]; })[0];
+      if (!on) return 0;
+      var edge = Math.min(1, (t - on[0]) / 0.02, (on[1] - t) / 0.02);
+      return 0.07 * edge * (Math.sin(6.2832 * tones[0] * t) + Math.sin(6.2832 * tones[1] * t));
+    });
+  };
+
+  /* The kind of sound a line's voice has, or "": only the far speaker is on the phone. */
+  S.of = function (scene, letter, far) {
+    if (scene.kind === "phone") return letter === (scene.far || far) ? "phone" : "";
+    return ROOMS[scene.kind] ? scene.kind : "";
+  };
+  function able() {
+    return typeof pycmd === "function" && typeof fetch === "function" && window.URL &&
+      window.URL.createObjectURL && window.Blob && window.OfflineAudioContext;
+  }
+  /* list: [{clip, how}], in the order they will play: each clip's url becomes its dressed one
+     as soon as that is ready. */
+  S.dress = function (list) {
+    if (!able()) return;
+    var kept = window.__lessonSounds = window.__lessonSounds || {names: [], urls: {}};
+    list.filter(function (one) { return one.how; }).reduce(function (before, one) {
+      var name = one.how + " " + one.clip.file;
+      return before.then(function () {
+        return kept.urls[name] || render(one.clip.file, one.how).then(function (url) {
+          kept.urls[name] = url;
+          kept.names.push(name);
+          if (kept.names.length > KEPT) {
+            var old = kept.names.shift();
+            window.URL.revokeObjectURL(kept.urls[old]);
+            delete kept.urls[old];
+          }
+          return url;
+        });
+      }).then(function (url) { one.clip.url = url; }, function () { /* it plays as it is */ });
+    }, Promise.resolve());
+  };
+  function render(file, how) {
+    return fetch(file).then(function (got) {
+      if (!got.ok) throw new Error("no " + file);
+      return got.arrayBuffer();
+    }).then(function (bytes) {
+      return new window.OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
+    }).then(function (dry) {
+      var c = new window.OfflineAudioContext(1, dry.length + Math.round(0.3 * RATE), RATE);
+      var from = c.createBufferSource();
+      from.buffer = dry;
+      (how === "phone" ? line : room)(c, from, how);
+      from.start();
+      return c.startRendering().then(function (wet) {
+        return window.URL.createObjectURL(wav(wet.getChannelData(0), loud(dry.getChannelData(0))));
+      });
+    });
+  }
+  function through(c, from, nodes) {
+    nodes.concat(c.destination).reduce(function (a, b) {
+      a.connect(b);
+      return b;
+    }, from);
+  }
+  function filter(c, type, hz, q, gain) {
+    var f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = hz;
+    f.Q.value = q || 0.7;
+    if (gain) f.gain.value = gain;
+    return f;
+  }
+  /* The same noise each time, so a room never changes between two lines. */
+  function noise(c, long, shape) {
+    var n = Math.round(long * RATE), buffer = c.createBuffer(1, n, RATE), data = buffer.getChannelData(0);
+    for (var i = 0, s = 7; i < n; i++) {
+      s = s * 16807 % 2147483647;
+      data[i] = (s / 1073741824 - 1) * shape(i / RATE);
+    }
+    return buffer;
+  }
+  /* A phone line: the voice between 300 and 3400 Hz, a little pressed. */
+  function line(c, from) {
+    var press = c.createWaveShaper(), curve = new Float32Array(257);
+    for (var i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 2.2) / Math.tanh(2.2);
+    press.curve = curve;
+    through(c, from, [filter(c, "highpass", 320), filter(c, "highpass", 320), filter(c, "peaking", 1700, 0.9, 5),
+      press, filter(c, "lowpass", 3300), filter(c, "lowpass", 3300)]);
+  }
+  /* A room: the voice as it was, and the room answering it. */
+  function room(c, from, how) {
+    var long = ROOMS[how][0], wet = c.createGain(), echo = c.createConvolver();
+    echo.buffer = noise(c, long, function (t) { return t < 0.012 ? 0 : Math.pow(10, -3 * t / long); });
+    wet.gain.value = ROOMS[how][1];
+    through(c, from, []);
+    through(c, from, [echo, filter(c, "highpass", 250), filter(c, "lowpass", ROOMS[how][2]), wet]);
+  }
+  function loud(data) {
+    for (var sum = 0, i = 0; i < data.length; i++) sum += data[i] * data[i];
+    return Math.sqrt(sum / Math.max(1, data.length));
+  }
+  /* data as a 16-bit WAV as loud as want, never clipped. */
+  function wav(data, want) {
+    var most = 0, n = data.length, view = new DataView(new ArrayBuffer(44 + 2 * n)), i;
+    for (i = 0; i < n; i++) most = Math.max(most, Math.abs(data[i]));
+    var gain = Math.min(want / (loud(data) || 1), 0.98 / (most || 1));
+    function text(at, s) { for (var j = 0; j < s.length; j++) view.setUint8(at + j, s.charCodeAt(j)); }
+    text(0, "RIFF"); view.setUint32(4, 36 + 2 * n, true); text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, RATE, true); view.setUint32(28, 2 * RATE, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, 2 * n, true);
+    for (i = 0; i < n; i++) view.setInt16(44 + 2 * i, Math.round(32767 * gain * data[i]), true);
+    return new window.Blob([view], {type: "audio/wav"});
+  }
+  return S;
+})();
+/* lesson-sound:end */
+</script>
+<script>
+/* lesson-recording:begin */
+/* A listening lesson's recording, first word to last: what the Ideas field says is heard, and the
+   sound of it in an audio field. Written in docs/samples/shared/lesson/recording.js: edit it
+   there. It uses the kit (IELTSKit), the player (IELTSAudio), LessonCard and LessonSound. Ideas:
+     narrator: You will hear a woman phoning a sports centre.    above the first idea, read out
+     narrator: Complete the form. Write one word for each answer.    before it; the last line is
+                                        the task. With none, the Context and the Task are read.
+     ~ B(m): Bankside Sports Centre, hello.     a linking line: heard, never asked about
      ## Day | Day: ___ morning          the tab and the line of the sheet
      answer: Saturday                   also: other forms the test accepts, split by ||
      B(m): I was hoping for Friday.     a voiced line: the speaker's letter and sex
      A(f): There's space on [[Saturday]].     [[ ]]: the words that say the answer
-     ~ B(m): Saturday it is, then.      between two ideas: shown in the whole conversation only
+     ~ B(m): Saturday it is, then.      it leads into the next idea and is heard with it; after
+                                        the last idea, the lines that close the conversation
      trap: ...   say: the sentence Dictation asks (an idea without one is left out there)   vi: ...
    The Speakers field names the letters: A = Staff || B = Visitor.
-   Audio, Audio 2 and Audio 3 each hold one clip per voiced line, one per idea, or one recording
-   whose Cues (Cues 2, Cues 3) time the ideas: 1@00:12.4-00:21.0 || 1s@00:15.0-00:17.2, "s" the
-   say sentence. Echo audio holds one clip per say sentence. */
-window.ListeningLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, L = {};
-  var KEYS = ["answer", "also", "wrong", "trap", "say", "vi"];
+   Audio, Audio 2 and Audio 3 each hold one of:
+     one clip per line, the narrator's first, then every line in order;
+     one recording whose Cues (Cues 2, Cues 3) say when each line starts: n1@0 and n2@00:05 for the
+       narrator, 0.1@00:12.4 for the first line above the first idea, 1.2@00:21 for the second
+       line of idea 1 (an end may follow: 1.2@00:21-00:25), 1s@00:15-00:17.2 for its say sentence;
+     what older notes hold: one clip per line but for the narrator and the ~ lines, one per idea,
+       or a recording whose Cues time only the ideas, 1@00:12.4-00:21.
+   Echo audio holds Dictation's own task read out (or not), then one clip per say sentence. */
+window.LessonRecording = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, R = {};
+  var KEYS = ["narrator", "answer", "also", "wrong", "trap", "say", "vi"];
   var SPOKEN = /^([A-Z])\(([fm])\):\s*(.+)$/;
-  var CUE = /^(\d+)(s?)\s*@\s*([\d:.]+)\s*-\s*([\d:.]+)$/;
+  var CUE = /^(n?\d+(?:\.\d+)?s?)\s*@\s*([\d:.]+)(?:\s*-\s*([\d:.]+))?$/;
 
   function field(name) { return document.getElementById("ie-d-" + name); }
   function seconds(stamp) {
     return stamp.split(":").reduce(function (sum, part) { return sum * 60 + parseFloat(part); }, 0);
   }
-  /* {before, ideas, problems}: every line {who, text, between}; what does not read is told. */
-  L.read = function () {
+  /* {narrator: [text], ideas, problems}: every line is {who, letter, text, between, key}, key its
+     name in Cues; an idea's heard lines are its own and those that lead into it. */
+  R.read = function () {
     var found = C.parse(field("ideas"), KEYS), names = {}, problems = [];
     C.parts(K.raw("speakers")).forEach(function (part) {
       var pair = /^([A-Z])\s*=\s*(.+)$/.exec(part);
       if (pair) names[pair[1]] = pair[2].trim();
     });
-    function line(row, where) {
-      var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !where;
-      if (!spoken && !between) {
-        problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
-          row.text + "\u201d");
-      }
-      return {who: spoken ? names[spoken[1]] || spoken[1] : "", between: between,
-        text: spoken ? spoken[3] : row.text};
+    function block(rows, at, where) {
+      var said = 0;
+      return rows.map(function (row) {
+        var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !at;
+        if (!spoken && !between) {
+          problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
+            row.text + "\u201d");
+        }
+        return {who: spoken ? names[spoken[1]] || spoken[1] : "", letter: spoken ? spoken[1] : "",
+          between: between, text: spoken ? spoken[3] : row.text,
+          key: spoken ? at + "." + (said += 1) : ""};
+      });
     }
     function one(idea, key) { return (idea.values[key] || [""])[0]; }
+    var before = block(found.before, 0, "");
     var ideas = found.ideas.map(function (idea, i) {
       var name = idea.label || "Idea " + (i + 1);
       if (!one(idea, "answer")) problems.push(name + ": it has no answer: line");
       return {at: i, label: name, gap: idea.rest || name, answer: one(idea, "answer"),
         also: C.parts(one(idea, "also")), trap: one(idea, "trap"), say: one(idea, "say"),
-        vi: one(idea, "vi"),
-        lines: idea.lines.map(function (row) { return line(row, name); })};
+        vi: one(idea, "vi"), lines: block(idea.lines, i + 1, name)};
     });
     if (!ideas.length) problems.push("Ideas has no idea: each one opens with ## and its name");
-    return {ideas: ideas, problems: problems,
-      before: found.before.map(function (row) { return line(row, ""); })};
+    var leads = before;
+    ideas.forEach(function (idea, i) {
+      var last = idea.lines.length;
+      while (i < ideas.length - 1 && last && idea.lines[last - 1].between) last -= 1;
+      idea.heard = leads.concat(idea.lines.slice(0, last));
+      leads = idea.lines.slice(last);
+    });
+    var narrator = (found.values.narrator || []).filter(Boolean);
+    if (!narrator.length) narrator = [K.raw("context"), K.raw("task")].filter(Boolean);
+    return {narrator: narrator, ideas: ideas, problems: problems};
   };
-  /* The times of one recording: {"1": [start, end], "1s": [start, end]}. */
-  L.cues = function (text) {
+  /* The ideas a card asks, each heard from where the last one ended: what leads to an idea that
+     is left out is heard with the next one, and what follows the last, with the last. */
+  R.asked = function (ideas, wanted) {
+    var out = [], left = [];
+    ideas.forEach(function (idea) {
+      var all = left.concat([idea.at]);
+      if (wanted(idea)) {
+        out.push(Object.assign({}, idea, {parts: all}));
+        left = [];
+      } else left = all;
+    });
+    if (out.length) out[out.length - 1].parts = out[out.length - 1].parts.concat(left);
+    out.forEach(function (idea) {
+      idea.heard = idea.parts.reduce(function (sum, at) { return sum.concat(ideas[at].heard); }, []);
+    });
+    return out;
+  };
+
+  /* The times of one recording: {"1.2": [start, end or null], "1s": [start, end]}. */
+  R.cues = function (text) {
     var times = {};
     C.parts(text).forEach(function (part) {
       var cue = CUE.exec(part);
-      if (cue) times[cue[1] + cue[2]] = [seconds(cue[3]), seconds(cue[4])];
+      if (cue) times[cue[1]] = [seconds(cue[2]), cue[3] ? seconds(cue[3]) : null];
     });
     return times;
   };
-  function voiced(idea) { return idea.lines.filter(function (l) { return !l.between; }); }
-  function stretch(file, time) {
-    return {file: file, start: time[0], end: time[1], url: file + "#t=" + time[0] + "," + time[1]};
+  function stretch(file, start, end, lines) {
+    return {file: file, start: start, end: end, lines: lines || [],
+      url: file + "#t=" + start + (end === null ? "" : "," + end)};
   }
-  /* The clips of each idea in one audio field (role), or why it cannot be played: {clips: [[clip]],
-     problem}. say: the field's say sentences are wanted, not the ideas' lines. */
-  L.clips = function (role, cues, ideas, say) {
-    var clips = A.clips(role), times = L.cues(cues), out = [], at = 0;
-    if (!clips.length) return {clips: [], problem: ""};
-    if (clips.length === 1 && Object.keys(times).length) {
-      out = ideas.map(function (idea) {
-        var time = times[idea.at + 1 + (say ? "s" : "")];
-        return time ? [stretch(clips[0].file, time)] : [];
+  function told(text, n, all) {
+    return {who: "Narrator", letter: "", text: text, key: "n" + (n + 1),
+      narrator: all > 1 && n === all - 1 ? "task" : "scene"};
+  }
+  function spoken(line) { return line.key; }
+  function voiced(line) { return line.key && !line.between; }
+  function count(ideas, which) {
+    return ideas.reduce(function (sum, idea) { return sum + idea.heard.filter(which).length; }, 0);
+  }
+
+  /* The sound of an audio field (role): {opening: [clip], parts: [[clip]] (one list per idea
+     read), whole (its first line to its last is there), made ("clips" or "recording"), problem}.
+     A clip is the player's, with lines: [{at (s, in its file), line}]. */
+  R.sound = function (role, cues, read) {
+    var clips = A.clips(role), times = R.cues(cues), ideas = read.ideas;
+    var none = {opening: [], parts: [], whole: false, made: "", problem: ""};
+    if (!clips.length || !ideas.length) return none;
+    if (clips.length === 1 && Object.keys(times).length) return timed(clips[0].file, times, read);
+    var said = count(ideas, voiced), all = count(ideas, spoken), n = read.narrator.length, at = 0;
+    function each(which) {
+      return ideas.map(function (idea) {
+        return idea.heard.filter(which).map(function (line) {
+          return Object.assign(clips[at++], {lines: [{at: 0, line: line}]});
+        });
       });
-      return {clips: out, problem: out.some(function (c) { return !c.length; }) ?
-        "Cues does not time every idea" : ""};
     }
-    var lines = ideas.reduce(function (sum, idea) { return sum + voiced(idea).length; }, 0);
-    if (!say && clips.length === lines) {
-      out = ideas.map(function (idea) { return clips.slice(at, at += voiced(idea).length); });
-      return {clips: out, problem: ""};
+    if (clips.length === n + all) {
+      var opening = clips.slice(0, n).map(function (clip, i) {
+        return Object.assign(clip, {lines: [{at: 0, line: told(read.narrator[i], i, n)}]});
+      });
+      at = n;
+      return {opening: opening, parts: each(spoken), whole: true, made: "clips", problem: ""};
+    }
+    if (clips.length === all) {
+      return {opening: [], parts: each(spoken), whole: true, made: "clips", problem: ""};
+    }
+    if (clips.length === said) {
+      return {opening: [], parts: each(voiced), whole: false, made: "clips", problem: ""};
     }
     if (clips.length === ideas.length) {
-      return {clips: clips.map(function (clip) { return [clip]; }), problem: ""};
+      return {opening: [], whole: false, made: "clips", problem: "",
+        parts: clips.map(function (clip) { return [Object.assign(clip, {lines: []})]; })};
     }
-    return {clips: [], problem: "It holds " + clips.length + " clips for " + ideas.length +
-      (say ? " sentences" : " ideas and " + lines + " lines") + ": make it again"};
+    none.problem = "It holds " + clips.length + " clips for " + (n + all) + " lines: make it again";
+    return none;
+  };
+  function timed(file, times, read) {
+    var ideas = read.ideas;
+    function starts(lines) {
+      return lines.filter(function (line) { return times[line.key]; }).map(function (line) {
+        return {at: times[line.key][0], line: line};
+      });
+    }
+    var marks = ideas.map(function (idea) { return starts(idea.heard); });
+    var parts = ideas.map(function (idea, i) {
+      var own = times[i + 1], next = marks[i + 1], from = marks[i];
+      if (!from.length) return own ? [stretch(file, own[0], own[1])] : [];
+      return [stretch(file, from[0].at, next && next.length ? next[0].at :
+        times[from[from.length - 1].line.key][1], from)];
+    });
+    var words = starts(read.narrator.map(function (text, i) {
+      return told(text, i, read.narrator.length);
+    }));
+    var opens = words.length && marks[0] && marks[0].length;
+    return {opening: opens ? [stretch(file, words[0].at, marks[0][0].at, words)] : [],
+      parts: parts, made: "recording", whole: marks.every(function (m) { return m.length; }),
+      problem: parts.some(function (p) { return !p.length; }) ? "Cues does not time every idea" : ""};
+  }
+  /* The say sentences of ideas: {task: clip or null, clips: [clip], problem}: stretches of the
+     recording where Cues times them all, else Echo audio's clips. */
+  R.sentences = function (role, cues, ideas) {
+    var file = A.clips(role), times = R.cues(cues);
+    var cut = ideas.map(function (idea) { return times[idea.at + 1 + "s"]; });
+    var clips = A.clips("echo"), more = clips.length - ideas.length, task = more === 1 ? clips[0] : null;
+    if (file.length === 1 && cut.every(Boolean)) {
+      return {task: task, problem: "", clips: cut.map(function (time) {
+        return stretch(file[0].file, time[0], time[1]);
+      })};
+    }
+    if (!clips.length || more === 0 || more === 1) {
+      return {task: task, clips: clips.slice(task ? 1 : 0), problem: ""};
+    }
+    return {task: null, clips: [], problem: "It holds " + clips.length + " clips for " +
+      ideas.length + " sentences: make it again"};
+  };
+  /* What a clip says of the situation, without the task it may go on to; null when it says none. */
+  R.situation = function (clip) {
+    var task = clip.lines.filter(function (mark) { return mark.line.narrator === "task"; })[0];
+    if (!task) return clip;
+    if (task === clip.lines[0]) return null;
+    return stretch(clip.file, clip.start, task.at, clip.lines.filter(function (mark) { return mark !== task; }));
+  };
+  /* Stretches of one recording that follow each other, as one: heard with no gap. The narrator's
+     stays apart, to be skipped. */
+  R.joined = function (items) {
+    return items.reduce(function (out, item) {
+      var last = out[out.length - 1], a = last && last.clip, b = item.clip;
+      if (a && a.end !== null && a.end === b.start && a.file === b.file && last.intro === item.intro) {
+        out[out.length - 1] = Object.assign({}, last,
+          {clip: stretch(a.file, a.start, b.end, a.lines.concat(b.lines))});
+      } else out.push(item);
+      return out;
+    }, []);
   };
   /* Which of Audio, Audio 2 and Audio 3 this showing plays: Audio the first three times, then
      each in turn. */
-  L.slot = function () {
+  R.slot = function () {
     var facts = window.omniaCard, reps = facts && facts.reps || 0;
     return reps < 3 ? 0 : reps % 3;
   };
+  return R;
+})();
+/* lesson-recording:end */
+</script>
+<script>
+/* lesson-listening:begin */
+/* A listening lesson drawn as Fill in or Dictation, and played as the test plays it: the narrator
+   says who is speaking and what to do, a short silence, then the conversation from its first line
+   to its last, an idea at a time, each from where the last one ended. Written in
+   docs/samples/shared/lesson/listening.js: edit it there. It uses the kit (IELTSKit), the player
+   (IELTSAudio), LessonCard, LessonSound and LessonRecording (which says what the fields hold),
+   which come before it.
+   The narrator belongs to the first idea and is heard once a showing: the title, the situation
+   and the task light up as they are read, and the play control or Enter skips to the
+   conversation. Dictation plays an idea's part of the conversation, then its sentence once more;
+   the play control repeats that sentence alone. */
+window.ListeningLesson = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, S = window.LessonSound;
+  var R = window.LessonRecording, L = {};
+
+  L.read = function () { return R.read(); };
+  function setting(cfg, name, fallback) { return typeof cfg[name] === "number" ? cfg[name] : fallback; }
 
   /* o: exercise ("fill" or "dictation"), and the card's settings, cfg. */
   L.start = function (o) {
     var root = document.getElementById("lc"), cfg = o.cfg, dictation = o.exercise === "dictation";
-    if (!root || !K || !A || !C) return null;
-    var read = L.read(), problems = read.problems;
-    var ideas = dictation ? read.ideas.filter(function (i) { return i.say; }) : read.ideas;
+    if (!root || !K || !A || !C || !S || !R) return null;
+    var read = R.read(), problems = read.problems;
+    var ideas = R.asked(read.ideas, function (idea) { return !dictation || idea.say; });
     if (dictation && read.ideas.length && !ideas.length) {
       problems.push("No idea has a say: line, the sentence to write");
     }
     var sound = audio(), lesson = null, playing = null;
+    var parts = ideas.map(function (idea) {
+      return idea.parts.reduce(function (all, at) { return all.concat(sound.parts[at] || []); }, []);
+    });
+    var sounds = parts.some(function (part) { return part.length; }) || sound.says.length > 0;
 
     /* This showing's audio: the first field, from its slot on, that can be played. */
     function audio() {
-      var slot = L.slot(), first = null;
+      var slot = R.slot(), first = null, says = null;
       for (var n = 0; n < 3; n++) {
-        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at];
-        var cues = K.raw(["cues", "cues2", "cues3"][at]), found = null;
-        if (!dictation || Object.keys(L.cues(cues)).some(function (k) { return /s$/.test(k); })) {
-          found = L.clips(role, cues, ideas, dictation);
-          if (found.clips.length) return found;
+        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at], cues = K.raw(["cues", "cues2", "cues3"][at]);
+        var found = R.sound(role, cues, read);
+        if (dictation) {
+          says = R.sentences(role, cues, ideas);
+          /* Echo audio speaks in the voices of Audio. */
+          if (at && !(found.made === "recording" && says.clips[0] && says.clips[0].start !== null)) continue;
         }
-        first = first || found && found.problem && found;
+        if (found.parts.length) return with_(found, says);
+        first = first || found.problem && found;
       }
-      if (dictation) {
-        var echo = L.clips("echo", "", ideas, true);
-        if (echo.clips.length || echo.problem) return echo;
-      }
-      return first || {clips: [], problem: ""};
+      says = dictation ? R.sentences("a1", K.raw("cues"), ideas) : null;
+      return with_(first && !(says && says.clips.length) ? first : {opening: [], parts: [], problem: ""}, says);
+    }
+    function with_(found, says) {
+      found.says = says ? says.clips : [];
+      found.task = says && says.task;
+      found.problem = found.problem || says && says.problem || "";
+      return found;
     }
     if (sound.problem) problems.push("Audio: " + sound.problem);
-    else if (ideas.length && !sound.clips.length) {
-      problems.push("No audio yet: make it with Smart Notes.");
-    }
+    else if (ideas.length && !sounds) problems.push("No audio yet: make it with Smart Notes.");
     problems.forEach(function (text) {
       C.el(root.querySelector(".lc-problems"), "p", "", text);
     });
-    A.aiVoice(document.getElementById("ie-ai"),
-      [].concat.apply([], sound.clips));
+    A.aiVoice(document.getElementById("ie-ai"), sound.opening.concat.apply(sound.says, parts));
     if (!ideas.length) return null;
 
-    var media = document.getElementById("dynPlayer"), now = null;
+    /* --- what is played, in order: [{clip, idea, intro}] ------------------------------------- */
+    var scene = S.scene(K.raw("tags"), [K.raw("context"), K.raw("speakers"), K.raw("task")].join(" "),
+      K.raw("part"));
+    var far = ((ideas[0].heard.filter(function (line) { return line.key; })[0]) || {}).letter;
+    var opening = opens(), introduced = !opening.length, written = {};
+    function item(clip, idea, intro) { return {clip: clip, idea: idea, intro: !!intro}; }
+    function say(clip, who, narrator) {
+      return Object.assign({}, clip, {lines: [{at: 0, line: {who: who, narrator: narrator || ""}}]});
+    }
+    /* The narrator, the silence after them, and a phone's ring. Dictation has a task of its own. */
+    function opens() {
+      var words = sound.opening.slice(), pause = setting(cfg, "NARRATOR_PAUSE_SECONDS", 2.5);
+      if (dictation) {
+        words = words.map(R.situation).filter(Boolean);
+        if (sound.task) words.push(say(sound.task, "Narrator", "task"));
+      }
+      if (!words.length) return [];
+      var out = words.map(function (clip) { return item(clip, 0, true); });
+      if (sound.made === "recording" && !dictation) return out;   /* it holds its own silence */
+      out.push(item(say(S.silence(pause), "The recording starts now"), 0, true));
+      if (sound.whole && scene.kind === "phone" && scene.rings) {
+        out.push(item(say(S.ring(K.raw("accent")), "Phone"), 0));
+      }
+      return out;
+    }
+    if (sound.made === "clips") {
+      S.dress([].concat.apply([], parts).map(function (clip) {
+        var line = clip.lines[0];
+        return {clip: clip, how: line ? S.of(scene, line.line.letter, far) : ""};
+      }));
+    }
+    /* how: "" as the idea is reached, "again" replayed, "on" from there to the last line, "all"
+       the whole recording. */
+    function list(i, how) {
+      var on = how === "on" || how === "all";
+      var out = how === "all" || !i && !introduced ? opening.slice() : [];
+      for (var j = i; j < (on ? ideas.length : i + 1); j++) {
+        var only = dictation && how === "again" && written[j];
+        if (!only) out = out.concat(parts[j].map(function (clip) { return item(clip, j); }));
+        if (!on && sound.says[j]) {
+          if (!only && parts[j].length) out.push(item(say(S.silence(1), "Now write this sentence"), j));
+          out.push(Object.assign(item(say(sound.says[j], "The sentence to write"), j), {says: true}));
+        }
+      }
+      return on ? R.joined(out) : out;
+    }
+
+    var media = document.getElementById("dynPlayer"), now = null, rows = [], filled = {};
     if (media) {
       media.addEventListener("playing", function () { if (now) lesson.sounding(); });
       /* A file that cannot be played: the idea is asked all the same. The player tries a second
@@ -1785,42 +2196,79 @@ window.ListeningLesson = (function () {
         setTimeout(function () {
           if (!failed || now !== failed || !media.error) return;
           C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " +
-            failed.clip.file);
-          failed.skip();
+            failed.item.clip.file);
+          failed.over();
         }, 1500);
       });
-      media.addEventListener("timeupdate", function () {
-        if (!now || !lesson) return;
-        var clip = now.clip, from = clip.start || 0;
-        var long = (clip.end === null ? media.duration : clip.end) - from;
-        var share = long > 0 ? Math.max(0, Math.min(1, (media.currentTime - from) / long)) : 0;
-        lesson.progress((now.at + share) / now.of, now.who);
+      media.addEventListener("timeupdate", function () { if (now && lesson) follow(); });
+    }
+    /* Where the sound is: the bar, who is speaking, the words that light up. */
+    function follow(first) {
+      var clip = now.item.clip, from = clip.start || 0;
+      var time = first ? from : Math.max(media.currentTime || 0, from);
+      var long = (clip.end === null || clip.end === undefined ? media.duration : clip.end) - from;
+      var share = long > 0 ? Math.max(0, Math.min(1, (time - from) / long)) : 0;
+      var line = clip.lines.filter(function (mark) { return mark.at <= time + 0.05; }).pop();
+      line = line ? line.line : (clip.lines[0] || {}).line || {who: "Playing"};
+      lesson.progress((now.at + share) / now.of, line.who);
+      light(now.item.intro ? line.narrator : "");
+      follows(line);
+    }
+    function light(what) {
+      root.classList.toggle("lc-told", !!what);
+      ["scene", "task"].forEach(function (one) { root.classList.toggle("lc-told-" + one, what === one); });
+    }
+    /* The line being said, marked in the whole conversation. */
+    function follows(line) {
+      if (now.said === line) return;
+      now.said = line;
+      if (now.all && line.key) {
+        ideas.forEach(function (idea, i) {
+          if (idea.heard.indexOf(line) < 0) return;
+          lesson.reached(i);
+          if (filled[i]) filled[i]();
+        });
+      }
+      rows.forEach(function (row) {
+        var on = row.line === line;
+        row.node.classList.toggle("lc-saying", on);
+        if (on && now.all && row.node.scrollIntoView) row.node.scrollIntoView({block: "nearest"});
       });
     }
-    var player = !sound.clips.length ? null : {
-      play: function (i, done) {
-        var clips = sound.clips[i] || [], idea = ideas[i];
-        var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
-        function over() {
-          player.stop();
+    function quiet() {
+      if (playing) playing.stop();
+      playing = now = null;
+      light("");
+      rows.forEach(function (row) { row.node.classList.remove("lc-saying"); });
+      if (lesson) lesson.introducing(false);
+    }
+    function play(items, done, all) {
+      quiet();
+      playing = A.play(items.map(function (one) { return one.clip; }), {
+        started: function (at) {
+          var one = items[at];
+          now = {item: one, at: at, of: items.length, all: all, over: function () {
+            quiet();
+            done();
+          }, skip: function () {
+            introduced = true;
+            play(items.slice(items.findIndex(function (next) { return !next.intro; })), done, all);
+          }};
+          if (!one.intro) introduced = true;
+          if (one.says) written[one.idea] = true;
+          lesson.introducing(one.intro);
+          follow(true);
+        },
+        done: function () {
+          quiet();
           done();
         }
-        playing = A.play(clips, {
-          started: function (at, clip) {
-            now = {clip: clip, at: at, of: clips.length, skip: over,
-              who: lines[at] ? lines[at].who : "Playing"};
-            lesson.progress(at / clips.length, now.who);
-          },
-          done: function () {
-            now = null;
-            done();
-          }
-        });
-      },
-      stop: function () {
-        if (playing) playing.stop();
-        playing = now = null;
-      },
+      });
+    }
+    var player = !sounds ? null : {
+      play: function (i, done, how) { play(list(i, how), done, how === "on" || how === "all"); },
+      skip: function () { if (now) now.skip(); },
+      stop: quiet,
       pause: function () { if (media) media.pause(); },
       resume: function () {
         var going = media && media.play();
@@ -1829,45 +2277,44 @@ window.ListeningLesson = (function () {
     };
 
     /* --- the lines, with what is not answered yet hidden ------------------------------------- */
-    /* The words that answer the ideas still open, but for idea i. */
-    function others(i) {
-      var words = [];
-      if (!dictation) {
-        ideas.forEach(function (idea, j) {
-          if (j !== i && !lesson.done(j)) words = words.concat(idea.answer, idea.also);
-        });
-      }
-      return words;
+    /* The words that answer the ideas still open. */
+    function open() {
+      return dictation ? [] : [].concat.apply([], ideas.map(function (idea, i) {
+        return lesson.done(i) ? [] : forms(idea);
+      }));
     }
+    function forms(idea) { return [idea.answer].concat(idea.also); }
     /* Whether a line gives idea away: it says its answer, or the sentence to write. */
     function tells(idea, text) {
       if (dictation) {
         var a = C.fold(C.plain(text), true), b = C.fold(idea.say, true);
         return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
       }
-      return C.pieces(text, [idea.answer].concat(idea.also)).some(function (p) { return p.key; });
+      return C.pieces(text, forms(idea)).some(function (p) { return p.key; });
     }
-    /* One line in parent. open: its idea is answered (its answer is marked); hide: blur it. */
-    function draw(parent, line, i, open, hide) {
+    /* One line in parent, its row returned; hide: all of it blurred. Its [[ ]] are the answer of
+       the idea it is written under, which it may lead on from: marked once that is answered. */
+    function draw(parent, line, hide) {
       var row = C.el(parent, "p", "lc-spoken" + (line.between ? " lc-between" : ""));
       if (line.who) C.el(row, "b", "", line.who + " ");
-      if (hide) {
-        C.blur(row, line.text);
-        return;
+      if (hide) C.blur(row, line.text);
+      else if (dictation) C.words(row, [{text: C.plain(line.text)}], true);
+      else {
+        var under = ideas[parseInt(line.key, 10) - 1], seen = under && lesson.done(under.at);
+        C.pieces(line.text, seen ? forms(under) : open()).forEach(function (p) {
+          if (p.key) C.words(row, [p], seen);
+          else C.words(row, C.pieces(p.text, open()), false);
+        });
       }
-      if (open && !dictation) {
-        C.words(row, C.pieces(line.text, [ideas[i].answer].concat(ideas[i].also)), true);
-        return;
-      }
-      C.words(row, C.pieces(C.plain(line.text), others(i)), false);
+      return row;
     }
-    /* Idea i's lines; all: with the lines that lead on to the next idea. */
-    function lines(parent, i, all) {
-      var idea = ideas[i], open = lesson.done(i);
-      var known = voiced(idea).some(function (l) { return tells(idea, l.text); });
-      idea.lines.forEach(function (line) {
-        if (line.between && !all) return;
-        draw(parent, line, i, open, !open && (!known || tells(idea, line.text)));
+    /* What is heard for idea i, what is not answered yet hidden: [{line, node}]. */
+    function lines(parent, i) {
+      var idea = ideas[i], done = lesson.done(i);
+      var known = idea.heard.some(function (l) { return !l.between && tells(idea, l.text); });
+      return idea.heard.map(function (line) {
+        var hide = !done && (tells(idea, line.text) || !known && !line.between);
+        return {line: line, node: draw(parent, line, hide)};
       });
     }
     function peek(box, i) {
@@ -1875,7 +2322,7 @@ window.ListeningLesson = (function () {
         C.el(box, "p", "", "Listen once first.");
         return;
       }
-      lines(box, i, false);
+      lines(box, i);
       if (lesson.done(i) && ideas[i].vi) translated(box, ideas[i].vi);
     }
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
@@ -1886,20 +2333,30 @@ window.ListeningLesson = (function () {
         if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
+    /* The whole conversation: it plays from the start, or from the part that is pressed. */
     function whole(box) {
-      function between(line) { draw(box, line, -1, false, false); }
-      read.before.forEach(between);
+      rows = [];
+      filled = {};
+      if (player) lesson.playRow(box);
       ideas.forEach(function (idea, i) {
         var row = C.button(box, "lc-part", "", function () { if (player) lesson.play(i); });
         var m = lesson.mark(i);
         C.el(row, "small", m ? (m.right ? "lc-ok" : "lc-no") : "",
           (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + (dictation ? "Sentence " + (i + 1) : idea.label));
         var side = C.el(row, "span");
-        if (!lesson.heard(i)) C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
-        else lines(side, i, true);
-        if (m && !m.right) {
-          C.el(side, "p", "lc-yours", m.text ?
-            (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+        function fill() {
+          C.clear(side);
+          delete filled[i];
+          rows = rows.concat(lines(side, i));
+          if (m && !m.right) {
+            C.el(side, "p", "lc-yours", m.text ?
+              (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+          }
+        }
+        if (lesson.heard(i)) fill();
+        else {
+          C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
+          filled[i] = fill;
         }
       });
     }
@@ -1970,7 +2427,9 @@ window.ListeningLesson = (function () {
     }
 
     lesson = C.start({
-      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK, readSeconds: cfg.READ_SECONDS,
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      /* The narrator says what there is to read. */
+      readSeconds: opening.length ? 0 : cfg.READ_SECONDS,
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas.map(function (idea, i) {
         return dictation ?
@@ -1998,7 +2457,7 @@ window.ListeningLesson = (function () {
 /* lesson-listening:end */
 </script>
 <script>
-/* Fill in: each idea's lines play, then its gap is typed or said. */
+/* Fill in: each idea's part of the conversation plays, then its gap is typed or said. */
 if (window.ListeningLesson) window.ListeningLesson.start({exercise: "fill", cfg: CFG});
 </script>
 {{/Ideas}}
@@ -2016,7 +2475,8 @@ if (window.ListeningLesson) window.ListeningLesson.start({exercise: "fill", cfg:
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
     LOOK: "dark",               // "auto": light when Anki is light
-    READ_SECONDS: 3,            // time to read the title and the task before the first audio
+    NARRATOR_PAUSE_SECONDS: 2.5, // the silence between the narrator and the conversation
+    READ_SECONDS: 3,            // with no narrator: time to read before the first audio
     RIGHT_SHARE: 0.9,           // a sentence is right from this share of its words
     AUTO_QUESTION_SECONDS: 30,  // Auto without Omnia: the answer shows after this long,
     AUTO_ANSWER_SECONDS: 8,     // and the next part comes this long after it
@@ -2030,12 +2490,12 @@ if (window.ListeningLesson) window.ListeningLesson.start({exercise: "fill", cfg:
 <div class="lc lc-listening" id="lc" lang="en" data-omnia-walk="dictation" data-topic="{{Topic}}">
   <header class="lc-hero">
     <div class="lc-scene"></div>
-    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}: Dictation</span><h1>{{Title}}</h1><p>{{Context}}</p><p class="lc-task" id="lc-task">Listen and write each sentence exactly.</p></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Listening{{#Part}} Part {{Part}}{{/Part}}: Dictation</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task">Listen to the recording. After each part you will hear one sentence again. Write it down, word for word.</p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-ai">AI voice</span><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-ai"> · AI voices</span><span class="ie-hide" id="ie-band"></span></p></details>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-part">{{Part}}</div><div id="ie-d-context">{{Context}}</div><div id="ie-d-task">{{Task}}</div><div id="ie-d-accent">{{Accent}}</div><div id="ie-d-ideas">{{Ideas}}</div><div id="ie-d-speakers">{{Speakers}}</div><div id="ie-d-cues">{{Cues}}</div><div id="ie-d-cues2">{{Cues 2}}</div><div id="ie-d-cues3">{{Cues 3}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
 <div id="avAud" hidden><span data-aud="a1">{{Audio}}</span><span data-aud="a2">{{Audio 2}}</span><span data-aud="a3">{{Audio 3}}</span><span data-aud="echo">{{Echo audio}}</span></div>
 <script>
@@ -2500,8 +2960,12 @@ window.IELTSAudio = (function () {
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -2721,7 +3185,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -2790,7 +3254,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -2807,7 +3271,7 @@ window.LessonCard = (function () {
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -2823,6 +3287,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -2912,11 +3377,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -3034,9 +3501,12 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -3078,18 +3548,34 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
       sound();
+    };
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -3106,6 +3592,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -3303,6 +3794,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -3317,144 +3809,507 @@ window.LessonCard = (function () {
 /* lesson-core:end */
 </script>
 <script>
-/* lesson-listening:begin */
-/* A listening lesson: the Ideas field and the audio read once, drawn as Fill in or Dictation.
-   Written in docs/samples/shared/lesson/listening.js: edit it there. It uses the kit
-   (IELTSKit), the player (IELTSAudio) and LessonCard, which come before it. An idea:
+/* lesson-sound:begin */
+/* The sound around a recording made of clips: the pause after the narrator, the ring of a phone,
+   and how a voice sounds where it is heard. Written in docs/samples/shared/lesson/sound.js: edit
+   it there. A note's tag scene::<kind> says where its people are; with none, its own words do
+   (scene()). The kinds:
+     phone     one speaker is at the other end of the line, whoever speaks first, or the letter in
+               scene::phone::b; it rings once, unless scene::phone::quiet
+     lecture   a hall        tour   a large space        room   a small room
+     anything else (radio, none): the voices as they were recorded.
+   dress() gives a clip its sound: made here from the clip, as loud as it was, and only in Anki on
+   a computer. Elsewhere, or when anything fails, the clip plays as it is. A recording holds its
+   own sound and is never dressed. */
+window.LessonSound = (function () {
+  var S = {}, RATE = 24000, KEPT = 80;
+  /* Each room: how long it rings on (s), how much of it is heard, its brightness (Hz). */
+  var ROOMS = {room: [0.28, 0.16, 5200], tour: [0.5, 0.17, 4200], lecture: [0.95, 0.2, 3600]};
+
+  /* {kind, far}: far is the letter of the speaker on the line, "" for whoever speaks first. */
+  S.scene = function (tags, words, part) {
+    var set = /(?:^|\s)scene::([a-z]+)(?:::([a-z]+))?(?=\s|$)/i.exec(tags || "");
+    if (set) {
+      var more = (set[2] || "").toLowerCase();
+      return {kind: set[1].toLowerCase(), far: more.length === 1 ? more.toUpperCase() : "",
+        rings: more !== "quiet"};
+    }
+    var kind = /\b(radio|podcast)\b/i.test(words) ? "radio" :
+      /\b(phon(e|es|ed|ing)|telephon\w+|calls|calling|caller)\b/i.test(words) ? "phone" :
+      /\blectur/i.test(words) || part === "4" ? "lecture" :
+      /\b(tour|guide|ranger)\b/i.test(words) ? "tour" :
+      part === "2" || part === "3" ? "room" : "";
+    return {kind: kind, far: "", rings: true};
+  };
+
+  /* A clip made here: long seconds of wave(second), from -1 to 1. */
+  function made(long, wave) {
+    var rate = 8000, n = Math.round(rate * long), bytes = "", i;
+    function number(value, size) {
+      for (var b = 0; b < size; b++) bytes += String.fromCharCode(value >>> (8 * b) & 255);
+    }
+    bytes += "RIFF"; number(36 + n, 4);
+    bytes += "WAVEfmt "; number(16, 4); number(1, 2); number(1, 2); number(rate, 4); number(rate, 4);
+    number(1, 2); number(8, 2);
+    bytes += "data"; number(n, 4);
+    for (i = 0; i < n; i++) bytes += String.fromCharCode(Math.round(128 + 127 * wave(i / rate)));
+    return {file: "", start: null, end: null, url: "data:audio/wav;base64," + btoa(bytes)};
+  }
+  S.silence = function (long) { return made(long, function () { return 0; }); };
+  /* One ring as the caller hears it: a long tone in America, a double one elsewhere. */
+  S.ring = function (accent) {
+    var long = /^(US|CA)$/i.test(accent || ""), tones = long ? [440, 480] : [400, 450];
+    var bursts = long ? [[0, 1.5]] : [[0, 0.4], [0.6, 1]];
+    return made(long ? 2.1 : 1.6, function (t) {
+      var on = bursts.filter(function (b) { return t >= b[0] && t < b[1]; })[0];
+      if (!on) return 0;
+      var edge = Math.min(1, (t - on[0]) / 0.02, (on[1] - t) / 0.02);
+      return 0.07 * edge * (Math.sin(6.2832 * tones[0] * t) + Math.sin(6.2832 * tones[1] * t));
+    });
+  };
+
+  /* The kind of sound a line's voice has, or "": only the far speaker is on the phone. */
+  S.of = function (scene, letter, far) {
+    if (scene.kind === "phone") return letter === (scene.far || far) ? "phone" : "";
+    return ROOMS[scene.kind] ? scene.kind : "";
+  };
+  function able() {
+    return typeof pycmd === "function" && typeof fetch === "function" && window.URL &&
+      window.URL.createObjectURL && window.Blob && window.OfflineAudioContext;
+  }
+  /* list: [{clip, how}], in the order they will play: each clip's url becomes its dressed one
+     as soon as that is ready. */
+  S.dress = function (list) {
+    if (!able()) return;
+    var kept = window.__lessonSounds = window.__lessonSounds || {names: [], urls: {}};
+    list.filter(function (one) { return one.how; }).reduce(function (before, one) {
+      var name = one.how + " " + one.clip.file;
+      return before.then(function () {
+        return kept.urls[name] || render(one.clip.file, one.how).then(function (url) {
+          kept.urls[name] = url;
+          kept.names.push(name);
+          if (kept.names.length > KEPT) {
+            var old = kept.names.shift();
+            window.URL.revokeObjectURL(kept.urls[old]);
+            delete kept.urls[old];
+          }
+          return url;
+        });
+      }).then(function (url) { one.clip.url = url; }, function () { /* it plays as it is */ });
+    }, Promise.resolve());
+  };
+  function render(file, how) {
+    return fetch(file).then(function (got) {
+      if (!got.ok) throw new Error("no " + file);
+      return got.arrayBuffer();
+    }).then(function (bytes) {
+      return new window.OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
+    }).then(function (dry) {
+      var c = new window.OfflineAudioContext(1, dry.length + Math.round(0.3 * RATE), RATE);
+      var from = c.createBufferSource();
+      from.buffer = dry;
+      (how === "phone" ? line : room)(c, from, how);
+      from.start();
+      return c.startRendering().then(function (wet) {
+        return window.URL.createObjectURL(wav(wet.getChannelData(0), loud(dry.getChannelData(0))));
+      });
+    });
+  }
+  function through(c, from, nodes) {
+    nodes.concat(c.destination).reduce(function (a, b) {
+      a.connect(b);
+      return b;
+    }, from);
+  }
+  function filter(c, type, hz, q, gain) {
+    var f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = hz;
+    f.Q.value = q || 0.7;
+    if (gain) f.gain.value = gain;
+    return f;
+  }
+  /* The same noise each time, so a room never changes between two lines. */
+  function noise(c, long, shape) {
+    var n = Math.round(long * RATE), buffer = c.createBuffer(1, n, RATE), data = buffer.getChannelData(0);
+    for (var i = 0, s = 7; i < n; i++) {
+      s = s * 16807 % 2147483647;
+      data[i] = (s / 1073741824 - 1) * shape(i / RATE);
+    }
+    return buffer;
+  }
+  /* A phone line: the voice between 300 and 3400 Hz, a little pressed. */
+  function line(c, from) {
+    var press = c.createWaveShaper(), curve = new Float32Array(257);
+    for (var i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 2.2) / Math.tanh(2.2);
+    press.curve = curve;
+    through(c, from, [filter(c, "highpass", 320), filter(c, "highpass", 320), filter(c, "peaking", 1700, 0.9, 5),
+      press, filter(c, "lowpass", 3300), filter(c, "lowpass", 3300)]);
+  }
+  /* A room: the voice as it was, and the room answering it. */
+  function room(c, from, how) {
+    var long = ROOMS[how][0], wet = c.createGain(), echo = c.createConvolver();
+    echo.buffer = noise(c, long, function (t) { return t < 0.012 ? 0 : Math.pow(10, -3 * t / long); });
+    wet.gain.value = ROOMS[how][1];
+    through(c, from, []);
+    through(c, from, [echo, filter(c, "highpass", 250), filter(c, "lowpass", ROOMS[how][2]), wet]);
+  }
+  function loud(data) {
+    for (var sum = 0, i = 0; i < data.length; i++) sum += data[i] * data[i];
+    return Math.sqrt(sum / Math.max(1, data.length));
+  }
+  /* data as a 16-bit WAV as loud as want, never clipped. */
+  function wav(data, want) {
+    var most = 0, n = data.length, view = new DataView(new ArrayBuffer(44 + 2 * n)), i;
+    for (i = 0; i < n; i++) most = Math.max(most, Math.abs(data[i]));
+    var gain = Math.min(want / (loud(data) || 1), 0.98 / (most || 1));
+    function text(at, s) { for (var j = 0; j < s.length; j++) view.setUint8(at + j, s.charCodeAt(j)); }
+    text(0, "RIFF"); view.setUint32(4, 36 + 2 * n, true); text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, RATE, true); view.setUint32(28, 2 * RATE, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, 2 * n, true);
+    for (i = 0; i < n; i++) view.setInt16(44 + 2 * i, Math.round(32767 * gain * data[i]), true);
+    return new window.Blob([view], {type: "audio/wav"});
+  }
+  return S;
+})();
+/* lesson-sound:end */
+</script>
+<script>
+/* lesson-recording:begin */
+/* A listening lesson's recording, first word to last: what the Ideas field says is heard, and the
+   sound of it in an audio field. Written in docs/samples/shared/lesson/recording.js: edit it
+   there. It uses the kit (IELTSKit), the player (IELTSAudio), LessonCard and LessonSound. Ideas:
+     narrator: You will hear a woman phoning a sports centre.    above the first idea, read out
+     narrator: Complete the form. Write one word for each answer.    before it; the last line is
+                                        the task. With none, the Context and the Task are read.
+     ~ B(m): Bankside Sports Centre, hello.     a linking line: heard, never asked about
      ## Day | Day: ___ morning          the tab and the line of the sheet
      answer: Saturday                   also: other forms the test accepts, split by ||
      B(m): I was hoping for Friday.     a voiced line: the speaker's letter and sex
      A(f): There's space on [[Saturday]].     [[ ]]: the words that say the answer
-     ~ B(m): Saturday it is, then.      between two ideas: shown in the whole conversation only
+     ~ B(m): Saturday it is, then.      it leads into the next idea and is heard with it; after
+                                        the last idea, the lines that close the conversation
      trap: ...   say: the sentence Dictation asks (an idea without one is left out there)   vi: ...
    The Speakers field names the letters: A = Staff || B = Visitor.
-   Audio, Audio 2 and Audio 3 each hold one clip per voiced line, one per idea, or one recording
-   whose Cues (Cues 2, Cues 3) time the ideas: 1@00:12.4-00:21.0 || 1s@00:15.0-00:17.2, "s" the
-   say sentence. Echo audio holds one clip per say sentence. */
-window.ListeningLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, L = {};
-  var KEYS = ["answer", "also", "wrong", "trap", "say", "vi"];
+   Audio, Audio 2 and Audio 3 each hold one of:
+     one clip per line, the narrator's first, then every line in order;
+     one recording whose Cues (Cues 2, Cues 3) say when each line starts: n1@0 and n2@00:05 for the
+       narrator, 0.1@00:12.4 for the first line above the first idea, 1.2@00:21 for the second
+       line of idea 1 (an end may follow: 1.2@00:21-00:25), 1s@00:15-00:17.2 for its say sentence;
+     what older notes hold: one clip per line but for the narrator and the ~ lines, one per idea,
+       or a recording whose Cues time only the ideas, 1@00:12.4-00:21.
+   Echo audio holds Dictation's own task read out (or not), then one clip per say sentence. */
+window.LessonRecording = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, R = {};
+  var KEYS = ["narrator", "answer", "also", "wrong", "trap", "say", "vi"];
   var SPOKEN = /^([A-Z])\(([fm])\):\s*(.+)$/;
-  var CUE = /^(\d+)(s?)\s*@\s*([\d:.]+)\s*-\s*([\d:.]+)$/;
+  var CUE = /^(n?\d+(?:\.\d+)?s?)\s*@\s*([\d:.]+)(?:\s*-\s*([\d:.]+))?$/;
 
   function field(name) { return document.getElementById("ie-d-" + name); }
   function seconds(stamp) {
     return stamp.split(":").reduce(function (sum, part) { return sum * 60 + parseFloat(part); }, 0);
   }
-  /* {before, ideas, problems}: every line {who, text, between}; what does not read is told. */
-  L.read = function () {
+  /* {narrator: [text], ideas, problems}: every line is {who, letter, text, between, key}, key its
+     name in Cues; an idea's heard lines are its own and those that lead into it. */
+  R.read = function () {
     var found = C.parse(field("ideas"), KEYS), names = {}, problems = [];
     C.parts(K.raw("speakers")).forEach(function (part) {
       var pair = /^([A-Z])\s*=\s*(.+)$/.exec(part);
       if (pair) names[pair[1]] = pair[2].trim();
     });
-    function line(row, where) {
-      var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !where;
-      if (!spoken && !between) {
-        problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
-          row.text + "\u201d");
-      }
-      return {who: spoken ? names[spoken[1]] || spoken[1] : "", between: between,
-        text: spoken ? spoken[3] : row.text};
+    function block(rows, at, where) {
+      var said = 0;
+      return rows.map(function (row) {
+        var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !at;
+        if (!spoken && !between) {
+          problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
+            row.text + "\u201d");
+        }
+        return {who: spoken ? names[spoken[1]] || spoken[1] : "", letter: spoken ? spoken[1] : "",
+          between: between, text: spoken ? spoken[3] : row.text,
+          key: spoken ? at + "." + (said += 1) : ""};
+      });
     }
     function one(idea, key) { return (idea.values[key] || [""])[0]; }
+    var before = block(found.before, 0, "");
     var ideas = found.ideas.map(function (idea, i) {
       var name = idea.label || "Idea " + (i + 1);
       if (!one(idea, "answer")) problems.push(name + ": it has no answer: line");
       return {at: i, label: name, gap: idea.rest || name, answer: one(idea, "answer"),
         also: C.parts(one(idea, "also")), trap: one(idea, "trap"), say: one(idea, "say"),
-        vi: one(idea, "vi"),
-        lines: idea.lines.map(function (row) { return line(row, name); })};
+        vi: one(idea, "vi"), lines: block(idea.lines, i + 1, name)};
     });
     if (!ideas.length) problems.push("Ideas has no idea: each one opens with ## and its name");
-    return {ideas: ideas, problems: problems,
-      before: found.before.map(function (row) { return line(row, ""); })};
+    var leads = before;
+    ideas.forEach(function (idea, i) {
+      var last = idea.lines.length;
+      while (i < ideas.length - 1 && last && idea.lines[last - 1].between) last -= 1;
+      idea.heard = leads.concat(idea.lines.slice(0, last));
+      leads = idea.lines.slice(last);
+    });
+    var narrator = (found.values.narrator || []).filter(Boolean);
+    if (!narrator.length) narrator = [K.raw("context"), K.raw("task")].filter(Boolean);
+    return {narrator: narrator, ideas: ideas, problems: problems};
   };
-  /* The times of one recording: {"1": [start, end], "1s": [start, end]}. */
-  L.cues = function (text) {
+  /* The ideas a card asks, each heard from where the last one ended: what leads to an idea that
+     is left out is heard with the next one, and what follows the last, with the last. */
+  R.asked = function (ideas, wanted) {
+    var out = [], left = [];
+    ideas.forEach(function (idea) {
+      var all = left.concat([idea.at]);
+      if (wanted(idea)) {
+        out.push(Object.assign({}, idea, {parts: all}));
+        left = [];
+      } else left = all;
+    });
+    if (out.length) out[out.length - 1].parts = out[out.length - 1].parts.concat(left);
+    out.forEach(function (idea) {
+      idea.heard = idea.parts.reduce(function (sum, at) { return sum.concat(ideas[at].heard); }, []);
+    });
+    return out;
+  };
+
+  /* The times of one recording: {"1.2": [start, end or null], "1s": [start, end]}. */
+  R.cues = function (text) {
     var times = {};
     C.parts(text).forEach(function (part) {
       var cue = CUE.exec(part);
-      if (cue) times[cue[1] + cue[2]] = [seconds(cue[3]), seconds(cue[4])];
+      if (cue) times[cue[1]] = [seconds(cue[2]), cue[3] ? seconds(cue[3]) : null];
     });
     return times;
   };
-  function voiced(idea) { return idea.lines.filter(function (l) { return !l.between; }); }
-  function stretch(file, time) {
-    return {file: file, start: time[0], end: time[1], url: file + "#t=" + time[0] + "," + time[1]};
+  function stretch(file, start, end, lines) {
+    return {file: file, start: start, end: end, lines: lines || [],
+      url: file + "#t=" + start + (end === null ? "" : "," + end)};
   }
-  /* The clips of each idea in one audio field (role), or why it cannot be played: {clips: [[clip]],
-     problem}. say: the field's say sentences are wanted, not the ideas' lines. */
-  L.clips = function (role, cues, ideas, say) {
-    var clips = A.clips(role), times = L.cues(cues), out = [], at = 0;
-    if (!clips.length) return {clips: [], problem: ""};
-    if (clips.length === 1 && Object.keys(times).length) {
-      out = ideas.map(function (idea) {
-        var time = times[idea.at + 1 + (say ? "s" : "")];
-        return time ? [stretch(clips[0].file, time)] : [];
+  function told(text, n, all) {
+    return {who: "Narrator", letter: "", text: text, key: "n" + (n + 1),
+      narrator: all > 1 && n === all - 1 ? "task" : "scene"};
+  }
+  function spoken(line) { return line.key; }
+  function voiced(line) { return line.key && !line.between; }
+  function count(ideas, which) {
+    return ideas.reduce(function (sum, idea) { return sum + idea.heard.filter(which).length; }, 0);
+  }
+
+  /* The sound of an audio field (role): {opening: [clip], parts: [[clip]] (one list per idea
+     read), whole (its first line to its last is there), made ("clips" or "recording"), problem}.
+     A clip is the player's, with lines: [{at (s, in its file), line}]. */
+  R.sound = function (role, cues, read) {
+    var clips = A.clips(role), times = R.cues(cues), ideas = read.ideas;
+    var none = {opening: [], parts: [], whole: false, made: "", problem: ""};
+    if (!clips.length || !ideas.length) return none;
+    if (clips.length === 1 && Object.keys(times).length) return timed(clips[0].file, times, read);
+    var said = count(ideas, voiced), all = count(ideas, spoken), n = read.narrator.length, at = 0;
+    function each(which) {
+      return ideas.map(function (idea) {
+        return idea.heard.filter(which).map(function (line) {
+          return Object.assign(clips[at++], {lines: [{at: 0, line: line}]});
+        });
       });
-      return {clips: out, problem: out.some(function (c) { return !c.length; }) ?
-        "Cues does not time every idea" : ""};
     }
-    var lines = ideas.reduce(function (sum, idea) { return sum + voiced(idea).length; }, 0);
-    if (!say && clips.length === lines) {
-      out = ideas.map(function (idea) { return clips.slice(at, at += voiced(idea).length); });
-      return {clips: out, problem: ""};
+    if (clips.length === n + all) {
+      var opening = clips.slice(0, n).map(function (clip, i) {
+        return Object.assign(clip, {lines: [{at: 0, line: told(read.narrator[i], i, n)}]});
+      });
+      at = n;
+      return {opening: opening, parts: each(spoken), whole: true, made: "clips", problem: ""};
+    }
+    if (clips.length === all) {
+      return {opening: [], parts: each(spoken), whole: true, made: "clips", problem: ""};
+    }
+    if (clips.length === said) {
+      return {opening: [], parts: each(voiced), whole: false, made: "clips", problem: ""};
     }
     if (clips.length === ideas.length) {
-      return {clips: clips.map(function (clip) { return [clip]; }), problem: ""};
+      return {opening: [], whole: false, made: "clips", problem: "",
+        parts: clips.map(function (clip) { return [Object.assign(clip, {lines: []})]; })};
     }
-    return {clips: [], problem: "It holds " + clips.length + " clips for " + ideas.length +
-      (say ? " sentences" : " ideas and " + lines + " lines") + ": make it again"};
+    none.problem = "It holds " + clips.length + " clips for " + (n + all) + " lines: make it again";
+    return none;
+  };
+  function timed(file, times, read) {
+    var ideas = read.ideas;
+    function starts(lines) {
+      return lines.filter(function (line) { return times[line.key]; }).map(function (line) {
+        return {at: times[line.key][0], line: line};
+      });
+    }
+    var marks = ideas.map(function (idea) { return starts(idea.heard); });
+    var parts = ideas.map(function (idea, i) {
+      var own = times[i + 1], next = marks[i + 1], from = marks[i];
+      if (!from.length) return own ? [stretch(file, own[0], own[1])] : [];
+      return [stretch(file, from[0].at, next && next.length ? next[0].at :
+        times[from[from.length - 1].line.key][1], from)];
+    });
+    var words = starts(read.narrator.map(function (text, i) {
+      return told(text, i, read.narrator.length);
+    }));
+    var opens = words.length && marks[0] && marks[0].length;
+    return {opening: opens ? [stretch(file, words[0].at, marks[0][0].at, words)] : [],
+      parts: parts, made: "recording", whole: marks.every(function (m) { return m.length; }),
+      problem: parts.some(function (p) { return !p.length; }) ? "Cues does not time every idea" : ""};
+  }
+  /* The say sentences of ideas: {task: clip or null, clips: [clip], problem}: stretches of the
+     recording where Cues times them all, else Echo audio's clips. */
+  R.sentences = function (role, cues, ideas) {
+    var file = A.clips(role), times = R.cues(cues);
+    var cut = ideas.map(function (idea) { return times[idea.at + 1 + "s"]; });
+    var clips = A.clips("echo"), more = clips.length - ideas.length, task = more === 1 ? clips[0] : null;
+    if (file.length === 1 && cut.every(Boolean)) {
+      return {task: task, problem: "", clips: cut.map(function (time) {
+        return stretch(file[0].file, time[0], time[1]);
+      })};
+    }
+    if (!clips.length || more === 0 || more === 1) {
+      return {task: task, clips: clips.slice(task ? 1 : 0), problem: ""};
+    }
+    return {task: null, clips: [], problem: "It holds " + clips.length + " clips for " +
+      ideas.length + " sentences: make it again"};
+  };
+  /* What a clip says of the situation, without the task it may go on to; null when it says none. */
+  R.situation = function (clip) {
+    var task = clip.lines.filter(function (mark) { return mark.line.narrator === "task"; })[0];
+    if (!task) return clip;
+    if (task === clip.lines[0]) return null;
+    return stretch(clip.file, clip.start, task.at, clip.lines.filter(function (mark) { return mark !== task; }));
+  };
+  /* Stretches of one recording that follow each other, as one: heard with no gap. The narrator's
+     stays apart, to be skipped. */
+  R.joined = function (items) {
+    return items.reduce(function (out, item) {
+      var last = out[out.length - 1], a = last && last.clip, b = item.clip;
+      if (a && a.end !== null && a.end === b.start && a.file === b.file && last.intro === item.intro) {
+        out[out.length - 1] = Object.assign({}, last,
+          {clip: stretch(a.file, a.start, b.end, a.lines.concat(b.lines))});
+      } else out.push(item);
+      return out;
+    }, []);
   };
   /* Which of Audio, Audio 2 and Audio 3 this showing plays: Audio the first three times, then
      each in turn. */
-  L.slot = function () {
+  R.slot = function () {
     var facts = window.omniaCard, reps = facts && facts.reps || 0;
     return reps < 3 ? 0 : reps % 3;
   };
+  return R;
+})();
+/* lesson-recording:end */
+</script>
+<script>
+/* lesson-listening:begin */
+/* A listening lesson drawn as Fill in or Dictation, and played as the test plays it: the narrator
+   says who is speaking and what to do, a short silence, then the conversation from its first line
+   to its last, an idea at a time, each from where the last one ended. Written in
+   docs/samples/shared/lesson/listening.js: edit it there. It uses the kit (IELTSKit), the player
+   (IELTSAudio), LessonCard, LessonSound and LessonRecording (which says what the fields hold),
+   which come before it.
+   The narrator belongs to the first idea and is heard once a showing: the title, the situation
+   and the task light up as they are read, and the play control or Enter skips to the
+   conversation. Dictation plays an idea's part of the conversation, then its sentence once more;
+   the play control repeats that sentence alone. */
+window.ListeningLesson = (function () {
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, S = window.LessonSound;
+  var R = window.LessonRecording, L = {};
+
+  L.read = function () { return R.read(); };
+  function setting(cfg, name, fallback) { return typeof cfg[name] === "number" ? cfg[name] : fallback; }
 
   /* o: exercise ("fill" or "dictation"), and the card's settings, cfg. */
   L.start = function (o) {
     var root = document.getElementById("lc"), cfg = o.cfg, dictation = o.exercise === "dictation";
-    if (!root || !K || !A || !C) return null;
-    var read = L.read(), problems = read.problems;
-    var ideas = dictation ? read.ideas.filter(function (i) { return i.say; }) : read.ideas;
+    if (!root || !K || !A || !C || !S || !R) return null;
+    var read = R.read(), problems = read.problems;
+    var ideas = R.asked(read.ideas, function (idea) { return !dictation || idea.say; });
     if (dictation && read.ideas.length && !ideas.length) {
       problems.push("No idea has a say: line, the sentence to write");
     }
     var sound = audio(), lesson = null, playing = null;
+    var parts = ideas.map(function (idea) {
+      return idea.parts.reduce(function (all, at) { return all.concat(sound.parts[at] || []); }, []);
+    });
+    var sounds = parts.some(function (part) { return part.length; }) || sound.says.length > 0;
 
     /* This showing's audio: the first field, from its slot on, that can be played. */
     function audio() {
-      var slot = L.slot(), first = null;
+      var slot = R.slot(), first = null, says = null;
       for (var n = 0; n < 3; n++) {
-        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at];
-        var cues = K.raw(["cues", "cues2", "cues3"][at]), found = null;
-        if (!dictation || Object.keys(L.cues(cues)).some(function (k) { return /s$/.test(k); })) {
-          found = L.clips(role, cues, ideas, dictation);
-          if (found.clips.length) return found;
+        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at], cues = K.raw(["cues", "cues2", "cues3"][at]);
+        var found = R.sound(role, cues, read);
+        if (dictation) {
+          says = R.sentences(role, cues, ideas);
+          /* Echo audio speaks in the voices of Audio. */
+          if (at && !(found.made === "recording" && says.clips[0] && says.clips[0].start !== null)) continue;
         }
-        first = first || found && found.problem && found;
+        if (found.parts.length) return with_(found, says);
+        first = first || found.problem && found;
       }
-      if (dictation) {
-        var echo = L.clips("echo", "", ideas, true);
-        if (echo.clips.length || echo.problem) return echo;
-      }
-      return first || {clips: [], problem: ""};
+      says = dictation ? R.sentences("a1", K.raw("cues"), ideas) : null;
+      return with_(first && !(says && says.clips.length) ? first : {opening: [], parts: [], problem: ""}, says);
+    }
+    function with_(found, says) {
+      found.says = says ? says.clips : [];
+      found.task = says && says.task;
+      found.problem = found.problem || says && says.problem || "";
+      return found;
     }
     if (sound.problem) problems.push("Audio: " + sound.problem);
-    else if (ideas.length && !sound.clips.length) {
-      problems.push("No audio yet: make it with Smart Notes.");
-    }
+    else if (ideas.length && !sounds) problems.push("No audio yet: make it with Smart Notes.");
     problems.forEach(function (text) {
       C.el(root.querySelector(".lc-problems"), "p", "", text);
     });
-    A.aiVoice(document.getElementById("ie-ai"),
-      [].concat.apply([], sound.clips));
+    A.aiVoice(document.getElementById("ie-ai"), sound.opening.concat.apply(sound.says, parts));
     if (!ideas.length) return null;
 
-    var media = document.getElementById("dynPlayer"), now = null;
+    /* --- what is played, in order: [{clip, idea, intro}] ------------------------------------- */
+    var scene = S.scene(K.raw("tags"), [K.raw("context"), K.raw("speakers"), K.raw("task")].join(" "),
+      K.raw("part"));
+    var far = ((ideas[0].heard.filter(function (line) { return line.key; })[0]) || {}).letter;
+    var opening = opens(), introduced = !opening.length, written = {};
+    function item(clip, idea, intro) { return {clip: clip, idea: idea, intro: !!intro}; }
+    function say(clip, who, narrator) {
+      return Object.assign({}, clip, {lines: [{at: 0, line: {who: who, narrator: narrator || ""}}]});
+    }
+    /* The narrator, the silence after them, and a phone's ring. Dictation has a task of its own. */
+    function opens() {
+      var words = sound.opening.slice(), pause = setting(cfg, "NARRATOR_PAUSE_SECONDS", 2.5);
+      if (dictation) {
+        words = words.map(R.situation).filter(Boolean);
+        if (sound.task) words.push(say(sound.task, "Narrator", "task"));
+      }
+      if (!words.length) return [];
+      var out = words.map(function (clip) { return item(clip, 0, true); });
+      if (sound.made === "recording" && !dictation) return out;   /* it holds its own silence */
+      out.push(item(say(S.silence(pause), "The recording starts now"), 0, true));
+      if (sound.whole && scene.kind === "phone" && scene.rings) {
+        out.push(item(say(S.ring(K.raw("accent")), "Phone"), 0));
+      }
+      return out;
+    }
+    if (sound.made === "clips") {
+      S.dress([].concat.apply([], parts).map(function (clip) {
+        var line = clip.lines[0];
+        return {clip: clip, how: line ? S.of(scene, line.line.letter, far) : ""};
+      }));
+    }
+    /* how: "" as the idea is reached, "again" replayed, "on" from there to the last line, "all"
+       the whole recording. */
+    function list(i, how) {
+      var on = how === "on" || how === "all";
+      var out = how === "all" || !i && !introduced ? opening.slice() : [];
+      for (var j = i; j < (on ? ideas.length : i + 1); j++) {
+        var only = dictation && how === "again" && written[j];
+        if (!only) out = out.concat(parts[j].map(function (clip) { return item(clip, j); }));
+        if (!on && sound.says[j]) {
+          if (!only && parts[j].length) out.push(item(say(S.silence(1), "Now write this sentence"), j));
+          out.push(Object.assign(item(say(sound.says[j], "The sentence to write"), j), {says: true}));
+        }
+      }
+      return on ? R.joined(out) : out;
+    }
+
+    var media = document.getElementById("dynPlayer"), now = null, rows = [], filled = {};
     if (media) {
       media.addEventListener("playing", function () { if (now) lesson.sounding(); });
       /* A file that cannot be played: the idea is asked all the same. The player tries a second
@@ -3464,42 +4319,79 @@ window.ListeningLesson = (function () {
         setTimeout(function () {
           if (!failed || now !== failed || !media.error) return;
           C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " +
-            failed.clip.file);
-          failed.skip();
+            failed.item.clip.file);
+          failed.over();
         }, 1500);
       });
-      media.addEventListener("timeupdate", function () {
-        if (!now || !lesson) return;
-        var clip = now.clip, from = clip.start || 0;
-        var long = (clip.end === null ? media.duration : clip.end) - from;
-        var share = long > 0 ? Math.max(0, Math.min(1, (media.currentTime - from) / long)) : 0;
-        lesson.progress((now.at + share) / now.of, now.who);
+      media.addEventListener("timeupdate", function () { if (now && lesson) follow(); });
+    }
+    /* Where the sound is: the bar, who is speaking, the words that light up. */
+    function follow(first) {
+      var clip = now.item.clip, from = clip.start || 0;
+      var time = first ? from : Math.max(media.currentTime || 0, from);
+      var long = (clip.end === null || clip.end === undefined ? media.duration : clip.end) - from;
+      var share = long > 0 ? Math.max(0, Math.min(1, (time - from) / long)) : 0;
+      var line = clip.lines.filter(function (mark) { return mark.at <= time + 0.05; }).pop();
+      line = line ? line.line : (clip.lines[0] || {}).line || {who: "Playing"};
+      lesson.progress((now.at + share) / now.of, line.who);
+      light(now.item.intro ? line.narrator : "");
+      follows(line);
+    }
+    function light(what) {
+      root.classList.toggle("lc-told", !!what);
+      ["scene", "task"].forEach(function (one) { root.classList.toggle("lc-told-" + one, what === one); });
+    }
+    /* The line being said, marked in the whole conversation. */
+    function follows(line) {
+      if (now.said === line) return;
+      now.said = line;
+      if (now.all && line.key) {
+        ideas.forEach(function (idea, i) {
+          if (idea.heard.indexOf(line) < 0) return;
+          lesson.reached(i);
+          if (filled[i]) filled[i]();
+        });
+      }
+      rows.forEach(function (row) {
+        var on = row.line === line;
+        row.node.classList.toggle("lc-saying", on);
+        if (on && now.all && row.node.scrollIntoView) row.node.scrollIntoView({block: "nearest"});
       });
     }
-    var player = !sound.clips.length ? null : {
-      play: function (i, done) {
-        var clips = sound.clips[i] || [], idea = ideas[i];
-        var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
-        function over() {
-          player.stop();
+    function quiet() {
+      if (playing) playing.stop();
+      playing = now = null;
+      light("");
+      rows.forEach(function (row) { row.node.classList.remove("lc-saying"); });
+      if (lesson) lesson.introducing(false);
+    }
+    function play(items, done, all) {
+      quiet();
+      playing = A.play(items.map(function (one) { return one.clip; }), {
+        started: function (at) {
+          var one = items[at];
+          now = {item: one, at: at, of: items.length, all: all, over: function () {
+            quiet();
+            done();
+          }, skip: function () {
+            introduced = true;
+            play(items.slice(items.findIndex(function (next) { return !next.intro; })), done, all);
+          }};
+          if (!one.intro) introduced = true;
+          if (one.says) written[one.idea] = true;
+          lesson.introducing(one.intro);
+          follow(true);
+        },
+        done: function () {
+          quiet();
           done();
         }
-        playing = A.play(clips, {
-          started: function (at, clip) {
-            now = {clip: clip, at: at, of: clips.length, skip: over,
-              who: lines[at] ? lines[at].who : "Playing"};
-            lesson.progress(at / clips.length, now.who);
-          },
-          done: function () {
-            now = null;
-            done();
-          }
-        });
-      },
-      stop: function () {
-        if (playing) playing.stop();
-        playing = now = null;
-      },
+      });
+    }
+    var player = !sounds ? null : {
+      play: function (i, done, how) { play(list(i, how), done, how === "on" || how === "all"); },
+      skip: function () { if (now) now.skip(); },
+      stop: quiet,
       pause: function () { if (media) media.pause(); },
       resume: function () {
         var going = media && media.play();
@@ -3508,45 +4400,44 @@ window.ListeningLesson = (function () {
     };
 
     /* --- the lines, with what is not answered yet hidden ------------------------------------- */
-    /* The words that answer the ideas still open, but for idea i. */
-    function others(i) {
-      var words = [];
-      if (!dictation) {
-        ideas.forEach(function (idea, j) {
-          if (j !== i && !lesson.done(j)) words = words.concat(idea.answer, idea.also);
-        });
-      }
-      return words;
+    /* The words that answer the ideas still open. */
+    function open() {
+      return dictation ? [] : [].concat.apply([], ideas.map(function (idea, i) {
+        return lesson.done(i) ? [] : forms(idea);
+      }));
     }
+    function forms(idea) { return [idea.answer].concat(idea.also); }
     /* Whether a line gives idea away: it says its answer, or the sentence to write. */
     function tells(idea, text) {
       if (dictation) {
         var a = C.fold(C.plain(text), true), b = C.fold(idea.say, true);
         return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
       }
-      return C.pieces(text, [idea.answer].concat(idea.also)).some(function (p) { return p.key; });
+      return C.pieces(text, forms(idea)).some(function (p) { return p.key; });
     }
-    /* One line in parent. open: its idea is answered (its answer is marked); hide: blur it. */
-    function draw(parent, line, i, open, hide) {
+    /* One line in parent, its row returned; hide: all of it blurred. Its [[ ]] are the answer of
+       the idea it is written under, which it may lead on from: marked once that is answered. */
+    function draw(parent, line, hide) {
       var row = C.el(parent, "p", "lc-spoken" + (line.between ? " lc-between" : ""));
       if (line.who) C.el(row, "b", "", line.who + " ");
-      if (hide) {
-        C.blur(row, line.text);
-        return;
+      if (hide) C.blur(row, line.text);
+      else if (dictation) C.words(row, [{text: C.plain(line.text)}], true);
+      else {
+        var under = ideas[parseInt(line.key, 10) - 1], seen = under && lesson.done(under.at);
+        C.pieces(line.text, seen ? forms(under) : open()).forEach(function (p) {
+          if (p.key) C.words(row, [p], seen);
+          else C.words(row, C.pieces(p.text, open()), false);
+        });
       }
-      if (open && !dictation) {
-        C.words(row, C.pieces(line.text, [ideas[i].answer].concat(ideas[i].also)), true);
-        return;
-      }
-      C.words(row, C.pieces(C.plain(line.text), others(i)), false);
+      return row;
     }
-    /* Idea i's lines; all: with the lines that lead on to the next idea. */
-    function lines(parent, i, all) {
-      var idea = ideas[i], open = lesson.done(i);
-      var known = voiced(idea).some(function (l) { return tells(idea, l.text); });
-      idea.lines.forEach(function (line) {
-        if (line.between && !all) return;
-        draw(parent, line, i, open, !open && (!known || tells(idea, line.text)));
+    /* What is heard for idea i, what is not answered yet hidden: [{line, node}]. */
+    function lines(parent, i) {
+      var idea = ideas[i], done = lesson.done(i);
+      var known = idea.heard.some(function (l) { return !l.between && tells(idea, l.text); });
+      return idea.heard.map(function (line) {
+        var hide = !done && (tells(idea, line.text) || !known && !line.between);
+        return {line: line, node: draw(parent, line, hide)};
       });
     }
     function peek(box, i) {
@@ -3554,7 +4445,7 @@ window.ListeningLesson = (function () {
         C.el(box, "p", "", "Listen once first.");
         return;
       }
-      lines(box, i, false);
+      lines(box, i);
       if (lesson.done(i) && ideas[i].vi) translated(box, ideas[i].vi);
     }
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
@@ -3565,20 +4456,30 @@ window.ListeningLesson = (function () {
         if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
+    /* The whole conversation: it plays from the start, or from the part that is pressed. */
     function whole(box) {
-      function between(line) { draw(box, line, -1, false, false); }
-      read.before.forEach(between);
+      rows = [];
+      filled = {};
+      if (player) lesson.playRow(box);
       ideas.forEach(function (idea, i) {
         var row = C.button(box, "lc-part", "", function () { if (player) lesson.play(i); });
         var m = lesson.mark(i);
         C.el(row, "small", m ? (m.right ? "lc-ok" : "lc-no") : "",
           (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + (dictation ? "Sentence " + (i + 1) : idea.label));
         var side = C.el(row, "span");
-        if (!lesson.heard(i)) C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
-        else lines(side, i, true);
-        if (m && !m.right) {
-          C.el(side, "p", "lc-yours", m.text ?
-            (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+        function fill() {
+          C.clear(side);
+          delete filled[i];
+          rows = rows.concat(lines(side, i));
+          if (m && !m.right) {
+            C.el(side, "p", "lc-yours", m.text ?
+              (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+          }
+        }
+        if (lesson.heard(i)) fill();
+        else {
+          C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
+          filled[i] = fill;
         }
       });
     }
@@ -3649,7 +4550,9 @@ window.ListeningLesson = (function () {
     }
 
     lesson = C.start({
-      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK, readSeconds: cfg.READ_SECONDS,
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      /* The narrator says what there is to read. */
+      readSeconds: opening.length ? 0 : cfg.READ_SECONDS,
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas.map(function (idea, i) {
         return dictation ?
@@ -3677,7 +4580,8 @@ window.ListeningLesson = (function () {
 /* lesson-listening:end */
 </script>
 <script>
-/* Dictation: one sentence of each idea plays, then it is written word for word. */
+/* Dictation: each idea's part of the conversation plays, then one sentence of it again, which is
+   written word for word. */
 if (window.ListeningLesson) window.ListeningLesson.start({exercise: "dictation", cfg: CFG});
 </script>
 {{/Ideas}}
@@ -3697,6 +4601,7 @@ if (window.ListeningLesson) window.ListeningLesson.start({exercise: "dictation",
     LOOK: "dark",              // "auto": light when Anki is light
     MINUTES: 10,               // the time when ExamCard holds no number of minutes
     READ_SECONDS: 30,          // time to read the questions before the recording starts
+    NARRATOR_PAUSE_SECONDS: 2.5, // the silence between the narrator and the conversation
     CHECK_SECONDS: 30,         // time to check your answers after it ends; then it is handed in
     AMBER_MINUTES: 5,          // the clock turns amber with this much time left,
     AMBER_SHARE: 0.25,         // or this share of the time, whichever is less
@@ -3709,7 +4614,7 @@ if (window.ListeningLesson) window.ListeningLesson.start({exercise: "dictation",
 </script>
 {{#ExamCard}}
 <div class="ie ie-listening ie-exam ie-x ie-on-right" id="ie-exam" lang="en" data-topic="{{Topic}}">
-  <div class="ie-strip"><div class="lc-scene"></div><h1>{{#Title}}{{Title}}{{/Title}}{{^Title}}{{Context}}{{/Title}}</h1><span>Listening{{#Part}} Part {{Part}}{{/Part}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span></div>
+  <div class="ie-strip"><div class="lc-scene"></div><h1>{{#Title}}{{Title}}{{/Title}}{{^Title}}{{Context}}{{/Title}}</h1><span>Listening{{#Part}} Part {{Part}}{{/Part}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span>{{#Title}}<div class="ie-row ie-hide" id="ie-row"><p class="ie-situation">{{Context}}</p></div>{{/Title}}</div>
   <div class="ie-once"><i id="ie-once"></i></div>
   <div class="ie-stage"><button type="button" class="ie-play" id="ie-play" data-aud="exam">▶ Play now</button><span class="ie-phase" id="ie-phase"></span></div>
   <div class="ie-problem ie-hide" id="ie-noaudio"></div>
@@ -3723,9 +4628,9 @@ if (window.ListeningLesson) window.ListeningLesson.start({exercise: "dictation",
   </div>
   <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div><button type="button" class="ie-btn" id="ie-flag">Flag</button><button type="button" class="ie-btn ie-primary" id="ie-finish">Finish</button></div>
   <div class="ie-result" id="ie-result"></div>
-  <div class="ie-foot"><span id="ie-how">The recording plays once · select text to highlight it · keys 1–4 pick, ← → move</span><span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
+  <div class="ie-foot"><span id="ie-how">The recording plays once · select text to highlight it · keys 1–4 pick, ← → move</span></div>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-examcard">{{ExamCard}}</div><div id="ie-d-sheet">{{Sheet}}</div><div id="ie-d-answers">{{Answers}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-examcard">{{ExamCard}}</div><div id="ie-d-sheet">{{Sheet}}</div><div id="ie-d-answers">{{Answers}}</div><div id="ie-d-script">{{Script}}</div><div id="ie-d-part">{{Part}}</div><div id="ie-d-context">{{Context}}</div><div id="ie-d-accent">{{Accent}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
 <div id="avAud" hidden><span data-aud="exam">{{Exam audio}}</span></div>
 <script>
@@ -5150,11 +6055,18 @@ window.IELTSListening = (function () {
       };
     });
   };
+  /* How many lines the narrator opens the Script with: N(f): You will hear ... */
+  L.narrated = function (lines) {
+    var n = 0;
+    while (lines[n] && lines[n].who === "N") n += 1;
+    return n;
+  };
   /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
   L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
+    var told = L.narrated(lines);
+    return lines.map(function (line, i) {
+      var row = K.el(box, "div", "ie-sline" + (i < told ? " ie-narrator" : ""));
+      K.el(row, "span", "ie-who", i < told ? "Narrator" : line.who);
       K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
       return row;
     });
@@ -5217,28 +6129,221 @@ window.IELTSListeningExam = (function () {
 /* ielts-listening-exam:end */
 </script>
 <script>
+/* lesson-sound:begin */
+/* The sound around a recording made of clips: the pause after the narrator, the ring of a phone,
+   and how a voice sounds where it is heard. Written in docs/samples/shared/lesson/sound.js: edit
+   it there. A note's tag scene::<kind> says where its people are; with none, its own words do
+   (scene()). The kinds:
+     phone     one speaker is at the other end of the line, whoever speaks first, or the letter in
+               scene::phone::b; it rings once, unless scene::phone::quiet
+     lecture   a hall        tour   a large space        room   a small room
+     anything else (radio, none): the voices as they were recorded.
+   dress() gives a clip its sound: made here from the clip, as loud as it was, and only in Anki on
+   a computer. Elsewhere, or when anything fails, the clip plays as it is. A recording holds its
+   own sound and is never dressed. */
+window.LessonSound = (function () {
+  var S = {}, RATE = 24000, KEPT = 80;
+  /* Each room: how long it rings on (s), how much of it is heard, its brightness (Hz). */
+  var ROOMS = {room: [0.28, 0.16, 5200], tour: [0.5, 0.17, 4200], lecture: [0.95, 0.2, 3600]};
+
+  /* {kind, far}: far is the letter of the speaker on the line, "" for whoever speaks first. */
+  S.scene = function (tags, words, part) {
+    var set = /(?:^|\s)scene::([a-z]+)(?:::([a-z]+))?(?=\s|$)/i.exec(tags || "");
+    if (set) {
+      var more = (set[2] || "").toLowerCase();
+      return {kind: set[1].toLowerCase(), far: more.length === 1 ? more.toUpperCase() : "",
+        rings: more !== "quiet"};
+    }
+    var kind = /\b(radio|podcast)\b/i.test(words) ? "radio" :
+      /\b(phon(e|es|ed|ing)|telephon\w+|calls|calling|caller)\b/i.test(words) ? "phone" :
+      /\blectur/i.test(words) || part === "4" ? "lecture" :
+      /\b(tour|guide|ranger)\b/i.test(words) ? "tour" :
+      part === "2" || part === "3" ? "room" : "";
+    return {kind: kind, far: "", rings: true};
+  };
+
+  /* A clip made here: long seconds of wave(second), from -1 to 1. */
+  function made(long, wave) {
+    var rate = 8000, n = Math.round(rate * long), bytes = "", i;
+    function number(value, size) {
+      for (var b = 0; b < size; b++) bytes += String.fromCharCode(value >>> (8 * b) & 255);
+    }
+    bytes += "RIFF"; number(36 + n, 4);
+    bytes += "WAVEfmt "; number(16, 4); number(1, 2); number(1, 2); number(rate, 4); number(rate, 4);
+    number(1, 2); number(8, 2);
+    bytes += "data"; number(n, 4);
+    for (i = 0; i < n; i++) bytes += String.fromCharCode(Math.round(128 + 127 * wave(i / rate)));
+    return {file: "", start: null, end: null, url: "data:audio/wav;base64," + btoa(bytes)};
+  }
+  S.silence = function (long) { return made(long, function () { return 0; }); };
+  /* One ring as the caller hears it: a long tone in America, a double one elsewhere. */
+  S.ring = function (accent) {
+    var long = /^(US|CA)$/i.test(accent || ""), tones = long ? [440, 480] : [400, 450];
+    var bursts = long ? [[0, 1.5]] : [[0, 0.4], [0.6, 1]];
+    return made(long ? 2.1 : 1.6, function (t) {
+      var on = bursts.filter(function (b) { return t >= b[0] && t < b[1]; })[0];
+      if (!on) return 0;
+      var edge = Math.min(1, (t - on[0]) / 0.02, (on[1] - t) / 0.02);
+      return 0.07 * edge * (Math.sin(6.2832 * tones[0] * t) + Math.sin(6.2832 * tones[1] * t));
+    });
+  };
+
+  /* The kind of sound a line's voice has, or "": only the far speaker is on the phone. */
+  S.of = function (scene, letter, far) {
+    if (scene.kind === "phone") return letter === (scene.far || far) ? "phone" : "";
+    return ROOMS[scene.kind] ? scene.kind : "";
+  };
+  function able() {
+    return typeof pycmd === "function" && typeof fetch === "function" && window.URL &&
+      window.URL.createObjectURL && window.Blob && window.OfflineAudioContext;
+  }
+  /* list: [{clip, how}], in the order they will play: each clip's url becomes its dressed one
+     as soon as that is ready. */
+  S.dress = function (list) {
+    if (!able()) return;
+    var kept = window.__lessonSounds = window.__lessonSounds || {names: [], urls: {}};
+    list.filter(function (one) { return one.how; }).reduce(function (before, one) {
+      var name = one.how + " " + one.clip.file;
+      return before.then(function () {
+        return kept.urls[name] || render(one.clip.file, one.how).then(function (url) {
+          kept.urls[name] = url;
+          kept.names.push(name);
+          if (kept.names.length > KEPT) {
+            var old = kept.names.shift();
+            window.URL.revokeObjectURL(kept.urls[old]);
+            delete kept.urls[old];
+          }
+          return url;
+        });
+      }).then(function (url) { one.clip.url = url; }, function () { /* it plays as it is */ });
+    }, Promise.resolve());
+  };
+  function render(file, how) {
+    return fetch(file).then(function (got) {
+      if (!got.ok) throw new Error("no " + file);
+      return got.arrayBuffer();
+    }).then(function (bytes) {
+      return new window.OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
+    }).then(function (dry) {
+      var c = new window.OfflineAudioContext(1, dry.length + Math.round(0.3 * RATE), RATE);
+      var from = c.createBufferSource();
+      from.buffer = dry;
+      (how === "phone" ? line : room)(c, from, how);
+      from.start();
+      return c.startRendering().then(function (wet) {
+        return window.URL.createObjectURL(wav(wet.getChannelData(0), loud(dry.getChannelData(0))));
+      });
+    });
+  }
+  function through(c, from, nodes) {
+    nodes.concat(c.destination).reduce(function (a, b) {
+      a.connect(b);
+      return b;
+    }, from);
+  }
+  function filter(c, type, hz, q, gain) {
+    var f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = hz;
+    f.Q.value = q || 0.7;
+    if (gain) f.gain.value = gain;
+    return f;
+  }
+  /* The same noise each time, so a room never changes between two lines. */
+  function noise(c, long, shape) {
+    var n = Math.round(long * RATE), buffer = c.createBuffer(1, n, RATE), data = buffer.getChannelData(0);
+    for (var i = 0, s = 7; i < n; i++) {
+      s = s * 16807 % 2147483647;
+      data[i] = (s / 1073741824 - 1) * shape(i / RATE);
+    }
+    return buffer;
+  }
+  /* A phone line: the voice between 300 and 3400 Hz, a little pressed. */
+  function line(c, from) {
+    var press = c.createWaveShaper(), curve = new Float32Array(257);
+    for (var i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 2.2) / Math.tanh(2.2);
+    press.curve = curve;
+    through(c, from, [filter(c, "highpass", 320), filter(c, "highpass", 320), filter(c, "peaking", 1700, 0.9, 5),
+      press, filter(c, "lowpass", 3300), filter(c, "lowpass", 3300)]);
+  }
+  /* A room: the voice as it was, and the room answering it. */
+  function room(c, from, how) {
+    var long = ROOMS[how][0], wet = c.createGain(), echo = c.createConvolver();
+    echo.buffer = noise(c, long, function (t) { return t < 0.012 ? 0 : Math.pow(10, -3 * t / long); });
+    wet.gain.value = ROOMS[how][1];
+    through(c, from, []);
+    through(c, from, [echo, filter(c, "highpass", 250), filter(c, "lowpass", ROOMS[how][2]), wet]);
+  }
+  function loud(data) {
+    for (var sum = 0, i = 0; i < data.length; i++) sum += data[i] * data[i];
+    return Math.sqrt(sum / Math.max(1, data.length));
+  }
+  /* data as a 16-bit WAV as loud as want, never clipped. */
+  function wav(data, want) {
+    var most = 0, n = data.length, view = new DataView(new ArrayBuffer(44 + 2 * n)), i;
+    for (i = 0; i < n; i++) most = Math.max(most, Math.abs(data[i]));
+    var gain = Math.min(want / (loud(data) || 1), 0.98 / (most || 1));
+    function text(at, s) { for (var j = 0; j < s.length; j++) view.setUint8(at + j, s.charCodeAt(j)); }
+    text(0, "RIFF"); view.setUint32(4, 36 + 2 * n, true); text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, RATE, true); view.setUint32(28, 2 * RATE, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, 2 * n, true);
+    for (i = 0; i < n; i++) view.setInt16(44 + 2 * i, Math.round(32767 * gain * data[i]), true);
+    return new window.Blob([view], {type: "audio/wav"});
+  }
+  return S;
+})();
+/* lesson-sound:end */
+</script>
+<script>
 /* Listening Exam front: one part of the computer-delivered test. CFG.READ_SECONDS to read the
-   questions, then the Exam audio plays once, in order (▶ starts it early; R does nothing),
+   questions, then the Exam audio plays once, in order (▶ or P starts it early; R does nothing),
    then CFG.CHECK_SECONDS to check, and the paper is handed in; Finish hands it in at any
    time. The clock counts down ExamCard's minutes. Handing in marks the paper, reports the
    score to Omnia's Answer Grading and turns the card over; without Omnia, Check marks it here
-   and you grade yourself. A map or plan (Figure) sits beside the questions (tabs on a phone). */
+   and you grade yourself. A map or plan (Figure) sits beside the questions (tabs on a phone).
+   A Script that opens with the narrator, N(f): You will hear ..., is run as the test runs it:
+   the situation is read out as the card opens, then comes the time to read, then their last line
+   (Now listen carefully ...), CFG.NARRATOR_PAUSE_SECONDS of silence, and the recording. Its audio
+   holds one clip per line of the Script, or two stretches of one recording: what is read out at
+   the opening, and the rest. */
 (function () {
   var K = window.IELTSKit, S = window.IELTSShell, M = window.IELTSMarkup, P = window.IELTSPaper;
   var A = window.IELTSAudio, X = window.IELTSListeningExam, root = document.getElementById("ie-exam");
-  if (!K || !S || !M || !P || !A || !X || !root) return;
+  var Q = window.LessonSound, L = window.IELTSListening;
+  if (!K || !S || !M || !P || !A || !X || !Q || !L || !root) return;
   var paperBox = document.getElementById("ie-paper"), result = document.getElementById("ie-result");
   var how = document.getElementById("ie-how"), nav = document.getElementById("ie-nav");
   var range = document.getElementById("ie-range"), phase = document.getElementById("ie-phase");
   var play = document.getElementById("ie-play"), noAudio = document.getElementById("ie-noaudio");
   var read = X.read(), clips = A.clips("exam"), tab = S.tabs(root);
-  var paper = null, navigator = null, sitting = null, stage = "read", timer = null, player = null;
+  var paper = null, navigator = null, sitting = null, stage = "tell", timer = null, player = null;
   if (!document.getElementById("ie-left").querySelector(".ie-figure")) root.classList.add("ie-single");
   if (CFG.LOOK === "auto") root.classList.add("ie-auto");
   tab("right");
   S.highlight([document.getElementById("ie-left"), document.getElementById("ie-right")]);
-  A.aiVoice(document.getElementById("ie-ai"), clips);
   A.once();
+  var opening = [], situation = document.getElementById("ie-row");
+  (function () {
+    var lines = L.lines(K.html("script")), told = L.narrated(lines);
+    var each = clips.length === lines.length;
+    if (!told || !each && clips.length !== 2) return;
+    root.classList.add("ie-narrated");
+    if (situation) situation.classList.remove("ie-hide");
+    var cut = each ? Math.max(1, told - 1) : 1, said = each ? clips.slice(told) : [];
+    opening = clips.slice(0, cut);
+    if (!each) {
+      clips = clips.slice(cut);
+      return;
+    }
+    var scene = Q.scene(K.raw("tags"), K.raw("context"), K.raw("part")), between = [];
+    Q.dress(said.map(function (clip, i) {
+      return {clip: clip, how: Q.of(scene, lines[told + i].who, lines[told].who)};
+    }));
+    between.push(Q.silence(CFG.NARRATOR_PAUSE_SECONDS));
+    if (scene.kind === "phone" && scene.rings) between.push(Q.ring(K.raw("accent")));
+    clips = clips.slice(cut, told).concat(between, said);
+  })();
   if (read.error) {
     X.problem(document.getElementById("ie-problem"), read.error);
     paperBox.innerHTML = K.html("sheet");
@@ -5295,10 +6400,38 @@ window.IELTSListeningExam = (function () {
     var share = long > 0 ? Math.min(1, (media.currentTime - now.from) / long) : 0;
     document.getElementById("ie-once").style.width = (now.at + share) / clips.length * 100 + "%";
   });
-  /* The three stages: read, listen (the recording, once), check (then hand in). */
+  /* The stages: tell (the narrator opens), read, listen (the recording, once), check (then hand
+     in). The play control goes on to the next one. */
   function phaseClock(seconds, prefix, up) {
     phase.classList.remove("ie-amber", "ie-time-up");
     timer = K.clock(phase, seconds, {prefix: prefix, up: up});
+  }
+  function told(on) {
+    root.classList.toggle("ie-told", on);
+    play.textContent = on ? "Skip" : "▶ Play now";
+  }
+  function tell() {
+    if (!opening.length) {
+      reading();
+      return;
+    }
+    told(true);
+    phase.textContent = "The narrator tells you what you will hear";
+    player = A.play(opening, {
+      started: function (i) { root.classList.toggle("ie-told-read", i > 0); },
+      done: reading
+    });
+  }
+  function reading() {
+    if (stage !== "tell") return;
+    stage = "read";
+    if (player) player.stop();
+    told(false);
+    phaseClock(CFG.READ_SECONDS, "Read the questions · ", listen);
+  }
+  function onward() {
+    if (stage === "tell") reading();
+    else listen();
   }
   function listen() {
     if (stage !== "read") return;
@@ -5327,8 +6460,8 @@ window.IELTSListeningExam = (function () {
   document.getElementById("ie-flag").addEventListener("click", function () {
     if (paper) paper.flag();
   });
-  play.addEventListener("click", listen);
-  phaseClock(CFG.READ_SECONDS, "Read the questions · ", listen);
+  play.addEventListener("click", onward);
+  tell();
   function paint() {
     if (!sitting || !paper) return;
     sitting.changed();
@@ -5342,6 +6475,10 @@ window.IELTSListeningExam = (function () {
     if (/^[1-4]$/.test(key)) return paper.pick(Number(key) - 1);
     if (key === "ArrowRight") return paper.move(1);
     if (key === "ArrowLeft") return paper.move(-1);
+    if ((key === "p" || key === "P") && (stage === "tell" || stage === "read")) {
+      onward();
+      return true;
+    }
     return false;
   });
   paint();
@@ -5380,7 +6517,7 @@ window.IELTSListeningExam = (function () {
     </div>
   </div>
   <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div></div>
-  <div class="ie-foot"><span id="ie-how">Click a question to see the line that answers it; ▶ plays it.</span><span class="ie-spacer"></span><span class="ie-chip ie-ai ie-hide" id="ie-ai">AI voice</span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
+  <div class="ie-foot"><span id="ie-how">Click a question to see the line that answers it; ▶ plays it.</span><details><summary>About this part</summary>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-ai"> · AI voices</span> <span class="ie-hide" id="ie-band"></span></details></div>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-sheet">{{Sheet}}</div><div id="ie-d-answers">{{Answers}}</div><div id="ie-d-script">{{Script}}</div><div id="ie-d-cues">{{Cues}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
@@ -6807,11 +7944,18 @@ window.IELTSListening = (function () {
       };
     });
   };
+  /* How many lines the narrator opens the Script with: N(f): You will hear ... */
+  L.narrated = function (lines) {
+    var n = 0;
+    while (lines[n] && lines[n].who === "N") n += 1;
+    return n;
+  };
   /* The lines drawn in box, one row each: the speaker, then the words. The rows, in order. */
   L.script = function (box, lines) {
-    return lines.map(function (line) {
-      var row = K.el(box, "div", "ie-sline");
-      K.el(row, "span", "ie-who", line.who);
+    var told = L.narrated(lines);
+    return lines.map(function (line, i) {
+      var row = K.el(box, "div", "ie-sline" + (i < told ? " ie-narrator" : ""));
+      K.el(row, "span", "ie-who", i < told ? "Narrator" : line.who);
       K.el(row, "span", "ie-said ie-text").innerHTML = line.html;
       return row;
     });
@@ -7289,7 +8433,12 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
 .lc-kind { display: block; font-size: 14px; font-weight: 600; }
 .lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
-.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-title .lc-task { font-weight: 650; margin-top: 8px; }
+/* while the narrator reads: what is being read is lit, the rest waits */
+.lc-title h1, .lc-situation, .lc-task { transition: opacity .3s, background .3s, box-shadow .3s; }
+.lc-told-scene .lc-task, .lc-told-task h1, .lc-told-task .lc-situation { opacity: .5; }
+.lc-situation, .lc-task { width: fit-content; border-radius: 4px; }
+.lc-told-scene .lc-situation, .lc-told-task .lc-task { background: color-mix(in srgb, var(--lc-a) 42%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-a) 42%, transparent); }
 .lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
 .lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
 .lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
@@ -7313,6 +8462,7 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
 
 /* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc:not(.lc-turned) .lc-body { border-radius: 0 0 20px 20px; overflow: clip; }
 .lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
 .lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
 .lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
@@ -7337,6 +8487,7 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
 .lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
 .lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.lc-skip i { width: 20px; height: 20px; margin: 0; border: 0; background: var(--lc-on); clip-path: polygon(0 0, 74% 46%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 54%, 0 100%); }
 .lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .lc-line { flex: 1; }
 .lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
@@ -7376,7 +8527,9 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .lc-part > small.lc-no { color: var(--lc-no); }
 .lc-spoken b { font-weight: 650; }
 .lc-between { color: var(--lc-soft); }
-.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-whole > .lc-play { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--lc-bg); }
+.lc-whole .lc-spoken { padding: 1px 8px; margin-inline: -8px; border-radius: 7px; }
+.lc-whole .lc-saying { color: var(--lc-ink); background: var(--lc-raise); box-shadow: inset 3px 0 0 var(--lc-a); }
 .lc-yours { font-size: 15px; color: var(--lc-no); }
 .lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
 .lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
@@ -7428,14 +8581,16 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .lc-more .lc-say { margin-left: 0; }
 .lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
 .lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
-.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
-.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
-.lc-foot .lc-id { margin-left: auto; }
+/* where the lesson is from: closed, and on the back only */
+.lc-foot { display: none; padding: 8px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-turned .lc-foot { display: block; }
+.lc-foot summary { cursor: pointer; }
+.lc-foot #ie-band::before { content: " \00b7 "; }
 
 /* a phone: one column, a lower scene, the questions docked under the passage */
 @media (max-width: 720px) {
   .card:has(.lc) { padding: 0; }
-  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after, .lc:not(.lc-turned) .lc-body { border-radius: 0; }
   .lc { font-size: 16px; }
   .lc-hero { min-height: 176px; }
   .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
@@ -7444,7 +8599,6 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
   .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
   .lc-play { margin: 14px 0; }
   .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
-  .lc-whole > .lc-spoken { padding-left: 10px; }
   .lc-score small { margin-left: 0; flex-basis: 100%; }
   .lc-text { font-size: 17px; padding-bottom: 18px; }
   .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
@@ -7493,6 +8647,11 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
 .ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
 .ie-strip span { font-size: 15px; }
+.ie-row { flex-basis: 100%; }
+.ie-strip .ie-situation { width: fit-content; margin: 2px 0 6px; font-size: 16px; border-radius: 4px; transition: background .3s, box-shadow .3s; }
+.ie-told:not(.ie-told-read) .ie-situation { background: color-mix(in srgb, var(--ie-a) 42%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ie-a) 42%, transparent); }
+.ie-told:not(.ie-told-read) .ie-pane-right { opacity: .55; }
+.ie-x .ie-pane-right { transition: opacity .3s; }
 .ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
 .ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
 .ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
@@ -7536,6 +8695,7 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
 .ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
 .ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.ie-x .ie-foot summary { cursor: pointer; }
 /* the review: the score, then the passage or the script beside each question */
 .ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
 .ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
@@ -7545,6 +8705,8 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .ie-x .ie-bandline { flex-basis: 100%; }
 .ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
 .ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-narrated .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 316px)); }
+.ie-told .ie-stage .ie-play { color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
 .ie-x .ie-results { gap: 8px; margin: 0; }
 .ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
 .ie-x .ie-res:hover { background: var(--ie-chip); }
@@ -7556,16 +8718,17 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 .ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
 .ie-x .ie-script { gap: 6px; margin: 0; }
 .ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-narrator { color: var(--ie-ink-2); font-size: 15px; }
 .ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
 @media (max-width: 720px) {
   .card:has(.ie-x) { padding: 0; }
   .ie.ie-x { border-radius: 0; }
-  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane, .ie-narrated .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
   .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
   .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .ie-x .ie-nav-q { flex: none; }
 }
-.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-narrated .ie-stage ~ .ie-split .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
 /* lesson-exam-css:end */
 ```
 
@@ -7574,7 +8737,7 @@ mark.ie-trap { background: var(--ie-warn-bg); color: var(--ie-warn); border-radi
 ### dialogue-audio
 
 ```python
-# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas, one clip per line, each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
+# omnia-user-tool: {"prompt": "Voice an IELTS Listening note with Edge voices: the Script, or a lesson's Ideas from the narrator's introduction to the last line, one clip per line, the narrator in a voice of their own and each speaker in the voice of the note's Accent (Audio 2 and Audio 3: the next accents) and of their sex; the Echo sentence, or each say: sentence of the Ideas, in the voice of the line that holds it; or a Speaking Exam's labelled parts in the examiner's voice. Never speak a [Qn] marker."}
 """IELTS dialogue audio: a note's lines in the voices of their speakers, as HTML5 audio.
 
 Modes (``mode``):
@@ -7583,14 +8746,18 @@ Modes (``mode``):
   A speaker's voice is of their sex, in the accent of ``accent_slot``: 1 is the note's Accent,
   2 and 3 the next ones of UK, AU, US, CA, NZ (Audio 2, Audio 3). A second speaker of the same
   sex takes the next accent's voice, so two people never sound alike. ``[Qn]`` markers are
-  never spoken.
+  never spoken. A Script may open with the narrator, ``N(f): You will hear ...``: those lines
+  are in the narrator's voice.
 * ``line``: the source field (the Echo sentence), one clip, in the voice of the Script line
   that holds it (else the first speaker's).
-* ``lesson``: every voiced line of the source field's ideas (the Ideas field), one clip each, in
-  order, as ``lines`` says a Script. One cast for the whole lesson, so a speaker keeps a voice.
-  The ``[[ ]]`` around an answer is never spoken, nor a ``~`` line between two ideas.
-* ``sentences``: each idea's ``say:`` sentence, one clip each, in the voice of the line of its
-  idea that holds it (else its line with the answer, else its first).
+* ``lesson``: the whole of the source field (the Ideas field), one clip each, in order: the
+  ``narrator:`` lines above the first idea (else the note's Context and Task), then every line
+  from the first to the last, the ``~`` lines that lead from one idea to the next included. One
+  cast for the whole lesson, so a speaker keeps a voice. The ``[[ ]]`` around an answer is never
+  spoken, nor a ``~`` line with no speaker.
+* ``sentences``: the narrator's task for them, then each idea's ``say:`` sentence, one clip each,
+  in the voice of the line of its idea that holds it (else its line with the answer, else its
+  first).
 * ``labelled``: each ``||`` part of the source field (a Speaking Exam's ``P1: ...`` lines), its
   label dropped, in the examiner's voice.
 
@@ -7611,6 +8778,7 @@ import os
 import re
 import uuid
 from dataclasses import dataclass
+from itertools import takewhile
 from typing import ClassVar
 
 from pydantic import Field
@@ -7643,18 +8811,29 @@ VOICES = {
 }
 #: The Speaking examiner.
 EXAMINER = "en-GB-OliverNeural"
+#: Who reads the situation and the task, as the test's announcer does: nobody of the cast.
+NARRATOR = "en-GB-SoniaNeural"
+#: The letter the narrator's lines open with in a Script: N(f): You will hear ...
+NARRATOR_LETTER = "N"
+#: What Dictation asks, read out before its sentences (the card shows the same words).
+SENTENCES_TASK = (
+    "Listen to the recording. After each part you will hear one sentence again. "
+    "Write it down, word for word."
+)
 #: The fields of the IELTS Listening note type the modes read besides the source.
 ACCENT_FIELD = "Accent"
 SCRIPT_FIELD = "Script"
+SCENE_FIELDS = ("Context", "Task")
 MODES = ("lines", "line", "labelled", "lesson", "sentences")
 #: The words that open a line of an idea which nobody speaks.
-IDEA_KEYS = ("answer", "also", "wrong", "trap", "say", "vi")
+IDEA_KEYS = ("narrator", "answer", "also", "wrong", "trap", "say", "vi")
 
 _SPOKEN = re.compile(r"([A-Z])\(([fm])\):(.*)", re.DOTALL)
 _MARK = re.compile(r"\[Q(\d+)\]")
 _ANSWER = re.compile(r"\[\[(.*?)\]\]")
 _KEY = re.compile(r"([a-z]+):\s*(.*)")
 _LABEL = re.compile(r"^P[1-3]\s*:\s*")
+_CAPITALS = re.compile(r"\b[A-Z]{2,}(?:[ /]+[A-Z]+)*\b")
 _DOT = re.compile(r"\s*·\s*")
 
 
@@ -7672,13 +8851,21 @@ def _field(fields, name):
     return ""
 
 
+def _read_out(text: str) -> str:
+    """An instruction as a narrator says it: ONE WORD AND/OR A NUMBER, not letter by letter."""
+    return _CAPITALS.sub(lambda m: m[0].lower(), text).replace("and/or", "and or")
+
+
 @dataclass(frozen=True)
 class SpokenLine:
-    """One line of a Script: its speaker's letter and sex, and its words (markers dropped)."""
+    """One line of a Script: its speaker's letter and sex, and its words (markers dropped).
+    ``between``: it leads from one idea of a lesson to the next, and is part of neither's
+    question."""
 
     speaker: str
     sex: str
     text: str
+    between: bool = False
 
 
 class DialogueScript:
@@ -7710,51 +8897,68 @@ class DialogueScript:
 
 @dataclass(frozen=True)
 class SpokenIdea:
-    """One idea of a lesson: its voiced lines, the one with the answer, and its say sentence."""
+    """One idea of a lesson: its lines, the one with the answer, and its say sentence."""
 
     lines: tuple[SpokenLine, ...]
     answer: int
     say: str
 
+    def voiced(self) -> list[SpokenLine]:
+        """The lines that are its own, not the ones that lead on from it."""
+        return [line for line in self.lines if not line.between]
 
+
+@dataclass(frozen=True)
 class LessonScript:
-    """An Ideas field as the voices read it."""
+    """An Ideas field as the voices read it: what the narrator says, the lines above the first
+    idea, then the ideas."""
 
-    @staticmethod
-    def ideas(text: str) -> list[SpokenIdea]:
-        """Every idea of ``text``, in order.
+    narrator: tuple[str, ...]
+    before: tuple[SpokenLine, ...]
+    ideas: tuple[SpokenIdea, ...]
+
+    @classmethod
+    def read(cls, text: str) -> LessonScript:
+        """The lesson in ``text``.
 
         Raises:
             ToolError: a line of an idea opens with neither a speaker nor a word of the field.
         """
-        found = []
+        narrator, before, ideas = [], [], []
         lines, answer, say = None, -1, ""
         for raw in strip_markup(text or "", keep_line_breaks=True).splitlines():
             row = " ".join(raw.split())
             if row.startswith("##"):
                 if lines is not None:
-                    found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+                    ideas.append(SpokenIdea(tuple(lines), max(answer, 0), say))
                 lines, answer, say = [], -1, ""
-                continue
-            if not row or lines is None or row.startswith("~"):
                 continue
             key = _KEY.fullmatch(row)
             if key is not None and key[1] in IDEA_KEYS:
+                if key[1] == "narrator" and lines is None and key[2]:
+                    narrator.append(key[2])
                 say = say or (key[2] if key[1] == "say" else "")
                 continue
-            spoken = _SPOKEN.fullmatch(row)
+            between = row.startswith("~") or lines is None
+            spoken = _SPOKEN.fullmatch(row.lstrip("~* "))
             if spoken is None:
+                if between or not row:
+                    continue  # a remark, spoken by nobody
                 raise ToolError(
-                    f"Idea {len(found) + 1}: this line should open with its speaker and sex, "
+                    f"Idea {len(ideas) + 1}: this line should open with its speaker and sex, "
                     f"as A(f): or B(m): {row[:60]!r}"
                 )
-            if _ANSWER.search(row) and answer < 0:
-                answer = len(lines)
             words = " ".join(_ANSWER.sub(r"\1", spoken[3]).split())
-            lines.append(SpokenLine(spoken[1], spoken[2], words))
+            line = SpokenLine(spoken[1], spoken[2], words, between)
+            if lines is None:
+                before.append(line)
+                continue
+            if _ANSWER.search(row) and answer < 0 and not between:
+                answer = sum(not other.between for other in lines)
+            lines.append(line)
         if lines is not None:
-            found.append(SpokenIdea(tuple(lines), max(answer, 0), say))
-        return found
+            ideas.append(SpokenIdea(tuple(lines), max(answer, 0), say))
+        return cls(tuple(narrator), tuple(before), tuple(ideas))
 
 
 class VoiceCast:
@@ -7793,28 +8997,43 @@ class VoiceCast:
 class LessonVoices:
     """Who says what in a lesson, in one accent slot."""
 
-    @staticmethod
-    def lines(ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
-        """``[(voice, text)]`` of every voiced line, in order."""
-        return [(cast.voice(line), line.text) for idea in ideas for line in idea.lines]
+    def __init__(self, script: LessonScript, cast: VoiceCast) -> None:
+        self._script = script
+        self._cast = cast
+        # The ideas' own lines cast the voices, so a line that leads from one to the next never
+        # changes who sounds like whom.
+        for idea in script.ideas:
+            for line in idea.voiced():
+                cast.voice(line)
 
-    @classmethod
-    def sentences(cls, ideas: list[SpokenIdea], cast: VoiceCast) -> list[tuple[str, str]]:
-        """``[(voice, text)]`` of every say sentence, in order."""
-        cls.lines(ideas, cast)  # the whole lesson is cast first, as its lines are
+    def lines(self, scene: list[str]) -> list[tuple[str, str]]:
+        """``[(voice, text)]`` of the whole recording: the narrator (``scene`` when the field
+        has no line of theirs), then every line, first to last."""
+        if not self._script.ideas:
+            return []
+        told = self._script.narrator or scene
+        spoken = [*self._script.before, *(l for i in self._script.ideas for l in i.lines)]
         return [
-            (cast.voice(cls._speaker(idea)), idea.say)
-            for idea in ideas
-            if idea.say and idea.lines
+            *((NARRATOR, _read_out(text)) for text in told if text),
+            *((self._cast.voice(line), line.text) for line in spoken),
         ]
+
+    def sentences(self) -> list[tuple[str, str]]:
+        """``[(voice, text)]``: the task, then every say sentence, in order."""
+        said = [
+            (self._cast.voice(self._speaker(idea)), idea.say)
+            for idea in self._script.ideas
+            if idea.say and idea.voiced()
+        ]
+        return [(NARRATOR, SENTENCES_TASK), *said] if said else []
 
     @staticmethod
     def _speaker(idea: SpokenIdea) -> SpokenLine:
-        wanted = idea.say.lower()
-        for line in idea.lines:
+        wanted, voiced = idea.say.lower(), idea.voiced()
+        for line in voiced:
             if wanted in line.text.lower() or line.text.lower() in wanted:
                 return line
-        return idea.lines[idea.answer]
+        return voiced[idea.answer]
 
 
 class DialogueAudioParams(PersistedModel):
@@ -7842,8 +9061,8 @@ class DialogueAudioTool(Tool):
     name: ClassVar[str] = "user:dialogue-audio"
     label: ClassVar[str] = "IELTS Dialogue Audio"
     description: ClassVar[str] = (
-        "One clip per line of a Script or a lesson in the speakers' accent and sex, one per "
-        "sentence to write, or an exam's labelled parts."
+        "One clip per line of a Script or a lesson, the narrator's first, in the speakers' accent "
+        "and sex; one per sentence to write; or an exam's labelled parts."
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = False
@@ -7864,6 +9083,8 @@ class DialogueAudioTool(Tool):
             names.append(ACCENT_FIELD)
         if mode == "line":
             names.append(SCRIPT_FIELD)
+        if mode == "lesson":
+            names.extend(SCENE_FIELDS)
         names.append(str(params.get("when_field", "") or "").strip())
         return list(dict.fromkeys(name for name in names if name))
 
@@ -7900,11 +9121,17 @@ class DialogueAudioTool(Tool):
         accent = _plain(_field(fields, ACCENT_FIELD)).upper()
         cast = VoiceCast(accent, int(params.get("accent_slot", 1) or 1))
         if mode in ("lesson", "sentences"):
-            ideas = LessonScript.ideas(source)
-            read = LessonVoices.lines if mode == "lesson" else LessonVoices.sentences
-            return read(ideas, cast)
+            voices = LessonVoices(LessonScript.read(source), cast)
+            if mode == "sentences":
+                return voices.sentences()
+            return voices.lines([_plain(_field(fields, name)) for name in SCENE_FIELDS])
         if mode == "lines":
-            return [(cast.voice(line), line.text) for line in DialogueScript.lines(source)]
+            lines = DialogueScript.lines(source)
+            told = list(takewhile(lambda line: line.speaker == NARRATOR_LETTER, lines))
+            return [
+                *((NARRATOR, _read_out(line.text)) for line in told),
+                *((cast.voice(line), line.text) for line in lines[len(told) :]),
+            ]
         text = _plain(source)
         if not text:
             return []

@@ -695,6 +695,8 @@ class TestTheSharedBlocks:
     #: to the page whole.
     _BUDGETS = {
         "lesson-core": 40_000,
+        "lesson-sound": 9_000,
+        "lesson-recording": 13_000,
         "lesson-listening": 18_000,
         "lesson-reading": 16_000,
         "lesson-css": 19_000,
@@ -730,5 +732,5 @@ class TestTheSharedBlocks:
         ]
 
     def test_the_card_never_says_omnia_or_anki_or_a_bridge_op_it_does_not_check(self):
-        for name in ("lesson-listening", "lesson-reading"):
+        for name in ("lesson-recording", "lesson-listening", "lesson-reading"):
             assert "pycmd" not in SampleBlocks().blocks()[name], name

@@ -14,6 +14,16 @@
      "auto": false,
      "field": "Accent",
      "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Task",
+     "kind": "soft"
     }
    ],
    "enabled": true,
@@ -51,6 +61,16 @@
      "auto": false,
      "field": "Accent",
      "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Task",
+     "kind": "soft"
     }
    ],
    "enabled": true,
@@ -87,6 +107,16 @@
     {
      "auto": false,
      "field": "Accent",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Context",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Task",
      "kind": "soft"
     }
    ],

@@ -10,7 +10,8 @@ idea the way they work on a whole card. It comes with the **IELTS (Academic)** s
    and press Enter. You see whether it was right, and Enter goes on to the next idea.
 2. **Switch on what you want, on the card itself:**
    - **Voice** is [Voice Answer](../voice-answer/README.md) for this card: when an idea's audio ends,
-     the microphone opens (hands-free), or waits for your press.
+     the microphone opens (hands-free), or waits for your press. A narrator who opens the lesson is
+     part of the first idea's audio, so nothing listens or counts down until the idea has been heard.
    - **Auto** is [Auto Flip](../auto-flip/README.md) for this card: when the question's time is up,
      what is in the box is judged and the answer shows; when the answer's time is up, the next idea
      is asked. The seconds left stand in the switch.

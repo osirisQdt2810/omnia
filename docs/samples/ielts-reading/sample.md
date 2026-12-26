@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Academic Reading trong một note type. Một note bài học chứa trọn một bài đọc và tạo ba thẻ lần lượt mở ra: Main idea (tiêu đề hợp với từng đoạn), Find the sentence (câu nào nói cùng ý bằng lời khác) và True or False (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.0.0",
+  "version": "2.0.1",
   "quick_asks": [
     {
       "id": "why_heading",
@@ -62,6 +62,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.0.1",
+      "en": [
+        "The line about the note (its ID, its source) is off the question: open About this lesson at the bottom of the back."
+      ],
+      "vi": [
+        "Dòng thông tin của note (ID, nguồn) không còn ở mặt hỏi: mở About this lesson ở cuối mặt sau để xem."
+      ]
+    },
     {
       "version": "2.0.0",
       "en": [
@@ -297,7 +306,7 @@
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -567,8 +576,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -788,7 +801,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -857,7 +870,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -874,7 +887,7 @@ window.LessonCard = (function () {
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -890,6 +903,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -979,11 +993,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -1101,9 +1117,12 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -1145,18 +1164,34 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
       sound();
+    };
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -1173,6 +1208,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -1370,6 +1410,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -1702,7 +1743,7 @@ if (window.ReadingLesson) window.ReadingLesson.start({exercise: "idea", cfg: CFG
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -1972,8 +2013,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -2193,7 +2238,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -2262,7 +2307,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -2279,7 +2324,7 @@ window.LessonCard = (function () {
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -2295,6 +2340,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -2384,11 +2430,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -2506,9 +2554,12 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -2550,18 +2601,34 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
       sound();
+    };
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -2578,6 +2645,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -2775,6 +2847,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -3107,7 +3180,7 @@ if (window.ReadingLesson) window.ReadingLesson.start({exercise: "find", cfg: CFG
     <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
   </header>
   <div class="lc-problems"></div>
-  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
+  <details class="lc-foot"><summary>About this lesson</summary><p>{{ID}}{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}}<span class="ie-hide" id="ie-band"></span></p></details>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
@@ -3377,8 +3450,12 @@ window.IELTSKit.band(document.getElementById("ie-band"));
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -3598,7 +3675,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -3667,7 +3744,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -3684,7 +3761,7 @@ window.LessonCard = (function () {
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -3700,6 +3777,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -3789,11 +3867,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -3911,9 +3991,12 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) lesson.progress(0, state.heard[index] && playing < 0 ? "Replay" : "Listen");
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -3955,18 +4038,34 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
       sound();
+    };
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -3983,6 +4082,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -4180,6 +4284,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);
@@ -7660,7 +7765,12 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
 .lc-kind { display: block; font-size: 14px; font-weight: 600; }
 .lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
-.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-title .lc-task { font-weight: 650; margin-top: 8px; }
+/* while the narrator reads: what is being read is lit, the rest waits */
+.lc-title h1, .lc-situation, .lc-task { transition: opacity .3s, background .3s, box-shadow .3s; }
+.lc-told-scene .lc-task, .lc-told-task h1, .lc-told-task .lc-situation { opacity: .5; }
+.lc-situation, .lc-task { width: fit-content; border-radius: 4px; }
+.lc-told-scene .lc-situation, .lc-told-task .lc-task { background: color-mix(in srgb, var(--lc-a) 42%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-a) 42%, transparent); }
 .lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
 .lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
 .lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
@@ -7684,6 +7794,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
 
 /* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc:not(.lc-turned) .lc-body { border-radius: 0 0 20px 20px; overflow: clip; }
 .lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
 .lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
 .lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
@@ -7708,6 +7819,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
 .lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
 .lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.lc-skip i { width: 20px; height: 20px; margin: 0; border: 0; background: var(--lc-on); clip-path: polygon(0 0, 74% 46%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 54%, 0 100%); }
 .lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .lc-line { flex: 1; }
 .lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
@@ -7747,7 +7859,9 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-part > small.lc-no { color: var(--lc-no); }
 .lc-spoken b { font-weight: 650; }
 .lc-between { color: var(--lc-soft); }
-.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-whole > .lc-play { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--lc-bg); }
+.lc-whole .lc-spoken { padding: 1px 8px; margin-inline: -8px; border-radius: 7px; }
+.lc-whole .lc-saying { color: var(--lc-ink); background: var(--lc-raise); box-shadow: inset 3px 0 0 var(--lc-a); }
 .lc-yours { font-size: 15px; color: var(--lc-no); }
 .lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
 .lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
@@ -7799,14 +7913,16 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .lc-more .lc-say { margin-left: 0; }
 .lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
 .lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
-.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
-.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
-.lc-foot .lc-id { margin-left: auto; }
+/* where the lesson is from: closed, and on the back only */
+.lc-foot { display: none; padding: 8px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-turned .lc-foot { display: block; }
+.lc-foot summary { cursor: pointer; }
+.lc-foot #ie-band::before { content: " \00b7 "; }
 
 /* a phone: one column, a lower scene, the questions docked under the passage */
 @media (max-width: 720px) {
   .card:has(.lc) { padding: 0; }
-  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after, .lc:not(.lc-turned) .lc-body { border-radius: 0; }
   .lc { font-size: 16px; }
   .lc-hero { min-height: 176px; }
   .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
@@ -7815,7 +7931,6 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
   .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
   .lc-play { margin: 14px 0; }
   .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
-  .lc-whole > .lc-spoken { padding-left: 10px; }
   .lc-score small { margin-left: 0; flex-basis: 100%; }
   .lc-text { font-size: 17px; padding-bottom: 18px; }
   .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
@@ -7864,6 +7979,11 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
 .ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
 .ie-strip span { font-size: 15px; }
+.ie-row { flex-basis: 100%; }
+.ie-strip .ie-situation { width: fit-content; margin: 2px 0 6px; font-size: 16px; border-radius: 4px; transition: background .3s, box-shadow .3s; }
+.ie-told:not(.ie-told-read) .ie-situation { background: color-mix(in srgb, var(--ie-a) 42%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ie-a) 42%, transparent); }
+.ie-told:not(.ie-told-read) .ie-pane-right { opacity: .55; }
+.ie-x .ie-pane-right { transition: opacity .3s; }
 .ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
 .ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
 .ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
@@ -7907,6 +8027,7 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
 .ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
 .ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.ie-x .ie-foot summary { cursor: pointer; }
 /* the review: the score, then the passage or the script beside each question */
 .ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
 .ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
@@ -7916,6 +8037,8 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x .ie-bandline { flex-basis: 100%; }
 .ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
 .ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-narrated .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 316px)); }
+.ie-told .ie-stage .ie-play { color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
 .ie-x .ie-results { gap: 8px; margin: 0; }
 .ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
 .ie-x .ie-res:hover { background: var(--ie-chip); }
@@ -7927,15 +8050,16 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
 .ie-x .ie-script { gap: 6px; margin: 0; }
 .ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-narrator { color: var(--ie-ink-2); font-size: 15px; }
 .ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
 @media (max-width: 720px) {
   .card:has(.ie-x) { padding: 0; }
   .ie.ie-x { border-radius: 0; }
-  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane, .ie-narrated .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
   .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
   .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .ie-x .ie-nav-q { flex: none; }
 }
-.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-narrated .ie-stage ~ .ie-split .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
 /* lesson-exam-css:end */
 ```

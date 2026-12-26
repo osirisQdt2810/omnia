@@ -10,7 +10,8 @@ Một thẻ bài học chứa cả một bài: chẳng hạn năm chỗ trống 
    Enter. Bạn thấy mình đúng hay sai, và Enter đi tiếp sang ý sau.
 2. **Bật thứ bạn muốn, ngay trên thẻ:**
    - **Voice** là [Voice Answer](../voice-answer/README.vi.md) cho thẻ này: khi audio của một ý phát xong,
-     micro tự mở (rảnh tay), hoặc chờ bạn bấm.
+     micro tự mở (rảnh tay), hoặc chờ bạn bấm. Người dẫn mở đầu bài là một phần audio của ý đầu tiên,
+     nên không có gì nghe hay đếm giờ cho đến khi ý đó phát xong.
    - **Auto** là [Auto Flip](../auto-flip/README.vi.md) cho thẻ này: hết giờ câu hỏi thì những gì có
      trong ô được chấm và đáp án hiện ra; hết giờ đáp án thì ý kế tiếp được hỏi. Số giây còn lại hiện
      trong công tắc.
