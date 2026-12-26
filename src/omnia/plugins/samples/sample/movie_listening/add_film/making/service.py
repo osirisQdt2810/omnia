@@ -46,7 +46,8 @@ logger = get_logger("add_film")
 
 #: Where the running service is kept, so the stop finds the one that started.
 RUNNING = "add_film.service"
-MENU = Text("Add a film…", "Thêm phim…")
+#: Its entry in Anki's Tools menu, which holds other add-ons' too: it says whose it is.
+MENU = Text("Omnia: Add a film…", "Omnia: Thêm phim…")
 
 
 class AddFilmService:
@@ -84,7 +85,7 @@ class AddFilmService:
         return found if isinstance(found, AddFilmService) else None
 
     def start(self) -> None:
-        """Offer Add a film… in Anki's Tools menu."""
+        """Offer Omnia: Add a film… in Anki's Tools menu."""
         self._action = anki_compat.add_tools_menu_action(MENU, lambda _on: self.open())
         services.provide(RUNNING, self)
 

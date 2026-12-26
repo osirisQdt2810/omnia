@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import message_of, tr
+from omnia.core.language.i18n import language, message_of, tr
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.shared_features.teacher_note.asking import (
     NoteReply,
@@ -21,6 +21,7 @@ from omnia.plugins.samples.sample.shared_features.teacher_note.asking import (
 )
 from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
     ModelChoice,
+    NoteStyle,
     TeacherNoteNoteType,
 )
 
@@ -41,7 +42,7 @@ class NoteWriter:
 
     Args:
         ctx: Where the text models come from.
-        scope: Where the feature is on, with each note type's model.
+        scope: Where the feature is on, with each note type's model and wording.
     """
 
     def __init__(self, ctx: PluginContext, scope: FeatureScope) -> None:
@@ -75,7 +76,7 @@ class NoteWriter:
         done: Callable[[Mapping[str, Any]], None],
     ) -> None:
         """Have the note on ``asked`` written; ``done`` gets it, or ``{"error": why}``."""
-        request = NoteRequest.of(asked)
+        request = NoteRequest.of(asked, self._style(card))
         model = self._model(card)
         if model is None:
             done({"error": ""})
@@ -116,10 +117,21 @@ class NoteWriter:
         )
 
     def _choice(self, card: Any) -> Optional[ModelChoice]:
+        entry = self._entry(card)
+        if entry is None:
+            return None
+        return entry.choice_for(anki_compat.card_template_name(card))
+
+    def _style(self, card: Any) -> NoteStyle:
+        entry = self._entry(card)
+        if entry is None:
+            return NoteStyle()
+        return entry.style_for(anki_compat.card_template_name(card), language())
+
+    def _entry(self, card: Any) -> Optional[TeacherNoteNoteType]:
+        """The settings of ``card``'s note type; None where the feature is off."""
         note_type = anki_compat.card_note_type_name(card)
         if not self._scope.applies_to(note_type):
             return None
         entry = self._scope.entry_for(note_type)
-        if not isinstance(entry, TeacherNoteNoteType):
-            return None
-        return entry.choice_for(anki_compat.card_template_name(card))
+        return entry if isinstance(entry, TeacherNoteNoteType) else None

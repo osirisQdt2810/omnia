@@ -5,20 +5,24 @@
   :class:`TeacherNote` on a free answer, and its grade.
 - ``words``: :class:`WordsSaid`, an answer said again compared word by word.
 - ``showing``: :class:`LessonWalk`, the ideas and marks of one showing of the card.
-- ``lowest``: :class:`LessonMark`, the card's grade: its lowest idea's.
+- ``grade``: :class:`LessonMark`, the card's grade: its lowest idea's, their average, or by the
+  share right.
 
 Pure: no ``aqt``/``anki`` import.
 """
 
-from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.idea import Idea
-from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.lowest import (
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.grade import (
+    AVERAGE,
+    SHARE,
     LessonMark,
 )
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.idea import Idea
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.mark import (
     IdeaMark,
     TeacherNote,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.showing import (
+    LOWEST,
     LessonWalk,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.words import (
@@ -26,6 +30,9 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.words impo
 )
 
 __all__ = [
+    "AVERAGE",
+    "LOWEST",
+    "SHARE",
     "Idea",
     "IdeaMark",
     "LessonMark",

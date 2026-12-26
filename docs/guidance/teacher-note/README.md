@@ -12,7 +12,7 @@ and Writing lessons and for Learning Quiz.
 3. **Read the note** under your answer:
    - **the ticks**: what a good answer to this question does, and whether yours does it;
    - **Good**: what worked;
-   - **Fix**: the one thing to change first;
+   - **Fix**: what to change first: one thing, or up to three;
    - **Better**: your own answer again, with what is new in a colour of its own.
 
    ![A typed answer with its ticks and the note](images/01-note.png)
@@ -40,15 +40,24 @@ stands, and Auto Flip waits for you.
 
 ### Settings
 
-*Tools → Omnia* → **Features** (right of **Samples & study**) → **Teacher's Note**. Each [note type](../glossary/README.md#note-type) has its own:
+*Tools → Omnia* → **Features** (right of **Samples & study**) → **Teacher's Note**. Each
+[note type](../glossary/README.md#note-type) has its own:
 
 - **A teacher's note on free answers**: on or off.
 - **Model that writes the note** (Omnia's default text model): a quick one is pleasant to work with; one on
   your own computer keeps your words there.
-- **Cards with their own model**: a card that needs a stronger model, or no note at all. Example: a small
-  model for Ask 1, a bigger one for the two-minute Talk 2, or for Draft 2's paragraphs.
+- **Language of the note**: **English** (at first), **Vietnamese**, or **Omnia's own**, the language of its
+  windows. **Better** stays in English: it is your answer.
+- **Things to fix**: **One thing** (at first), which is easier to act on, or **Up to three**, the most useful first.
+- **Cards with their own settings**: a card that needs a stronger model, more to fix, or no note at all.
+  Example: a small model for Ask 1; a bigger one and up to three things for the two-minute Talk 2.
+- **Your own words in “Better”** (30%, under **Fine tuning**): **Better** is shown only when at least this share
+  of it is yours. Lower it if **Better** is often missing after short answers.
 
-![Teacher's Note's settings: the switch, the model, and the cards that have their own](images/02-models.png)
+**Set in other features**, folded under the form, shows Omnia's default text model and the bands that turn ticks
+into a grade, each with **Open**.
+
+![Teacher's Note's settings: the switch, the model, the language and how much it names to fix](images/02-models.png)
 
 ## Watch out
 
@@ -77,4 +86,4 @@ stands, and Auto Flip waits for you.
 
 - Under each answer on a lesson card that asks for your own words, and on its back.
 - *Tools → Omnia* → **Features** (right of **Samples & study**) → **Teacher's Note**. The page of each
-  sample that uses it has a button that opens it.
+  sample that uses it lists it, with **Open**.

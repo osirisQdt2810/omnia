@@ -27,6 +27,13 @@ _SYSTEM = (
 )
 
 
+_TALK_SYSTEM = (
+    "You translate a podcast from English into Vietnamese. Write what a Vietnamese speaker would "
+    "say when talking to a friend about it: natural and short. Keep names. Translate each line by "
+    "itself, even when a sentence runs over several lines."
+)
+
+
 class TextGenerator(Protocol):
     """What a text model does here."""
 
@@ -39,6 +46,7 @@ class LineTranslator:
     Args:
         model: The text model.
         film: The film's name, for the model to know who is speaking.
+        talk: Whether it is a podcast: people talking, with nothing to see.
         check: Called between two requests; raises to stop (the learner cancelled).
     """
 
@@ -47,10 +55,12 @@ class LineTranslator:
         model: TextGenerator,
         film: str = "",
         *,
+        talk: bool = False,
         check: Callable[[], None] = lambda: None,
     ) -> None:
         self._model = model
         self._film = film
+        self._talk = talk
         self._check = check
 
     def translate(
@@ -79,13 +89,16 @@ class LineTranslator:
 
     def _ask(self, lines: Sequence[FilmLine], batch: Sequence[int]) -> dict[int, str]:
         self._check()
-        reply = self._model.generate_text(self._prompt(lines, batch), system=_SYSTEM)
+        reply = self._model.generate_text(
+            self._prompt(lines, batch), system=_TALK_SYSTEM if self._talk else _SYSTEM
+        )
         return self.read(reply, batch)
 
     def _prompt(self, lines: Sequence[FilmLine], batch: Sequence[int]) -> str:
         before = lines[max(0, batch[0] - _BEFORE) : batch[0]]
         rows = {str(index + 1): lines[index].text for index in batch}
-        parts = [f"Film: {self._film}"] if self._film else []
+        label = "Podcast episode" if self._talk else "Film"
+        parts = [f"{label}: {self._film}"] if self._film else []
         if before:
             parts.append(
                 "Said just before (do not translate):\n"

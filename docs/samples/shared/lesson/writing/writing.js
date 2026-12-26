@@ -145,8 +145,9 @@ window.WritingLesson = (function () {
   /* What can be counted in an answer, true whoever judges it: most of it copied from the task in one
      run (names, years and fixed phrases are nobody's own, so a shorter run is left alone), figures where none belong, and a
      length far from the part's own. {facts: [said on the card], unmet: [the checks each one
-     answers], short}: with one of them the answer is Hard at most, whoever ticks it. */
-  W.counted = function (idea, text, task, exercise) {
+     answers], short}: with one of them the answer is Hard at most, whoever ticks it. share(name,
+     by default): how much of the words, or of the length, counts. */
+  W.counted = function (idea, text, task, exercise, share) {
     var found = {facts: [], unmet: [], short: false};
     function fact(says, check) {
       found.facts.push(says);
@@ -164,7 +165,7 @@ window.WritingLesson = (function () {
           if (to - from > best.length && kept.indexOf(run) < 0) best = words.slice(from, to);
         }
       });
-      if (best.length >= words.length * 0.6) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
+      if (best.length >= words.length * share("copied", 0.6)) fact("Copied from the task: \u201c" + best.join(" ") + "\u201d. Examiners do not count copied words.", /own words/i);
     }
     if (idea.role === "overview" && !figures(C.plain(idea.say), task).length) {
       var all = figures(text, task);
@@ -172,7 +173,7 @@ window.WritingLesson = (function () {
     }
     if (exercise === "draft") {
       var count = W.count(text);
-      if (count < idea.words * 0.6) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
+      if (count < idea.words * share("short", 0.6)) fact(count + (count === 1 ? " word." : " words.") + " A part like this one has about " + idea.words + ".");
     }
     return found;
   };
@@ -347,7 +348,7 @@ window.WritingLesson = (function () {
       counted();
     }
     function facts(parent, i) {
-      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise);
+      var counts = W.counted(note.ideas[i], lesson.mark(i).text, task, exercise, lesson.share);
       counts.facts.forEach(function (fact) { C.el(parent, "p", "lc-fact", fact); });
       if (counts.short) C.el(parent, "p", "lc-fact", "So this " + unit + " is Hard at most, whatever is ticked.");
     }
@@ -439,7 +440,7 @@ window.WritingLesson = (function () {
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, written: true, paragraphs: exercise === "draft",
       readSeconds: table.seconds(cfg.READ_SECONDS), questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise); },
+      counted: function (i, text) { return W.counted(note.ideas[i], text, task, exercise, lesson.share); },
       draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: best, soon: table.soon, aside: desk,
         score: taken(function (parent) { F.score(parent, lesson, function (i) { return note.ideas[i].label; }, unit); }),
         turn: function (state) { if (turn) turn(state); }},

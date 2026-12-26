@@ -5,7 +5,7 @@ note, or by the learner. Whoever writes such notes publishes a service, found by
 feature imports another), with ``writes(card) -> bool`` and ``ask(card, request, done)``. The
 request says the question, the learner's words and the checks (``facts``: facts to
 state, ``full``: an answer that states them all); ``done`` gets ``{ticks, good, fix,
-better, error}`` on the main thread, once. With nobody there, or nobody for this card, the learner
+better, error}`` (``more``: other things to fix) on the main thread, once. With nobody there, or nobody for this card, the learner
 ticks their own answer: the card works the same. A note never holds the lesson up: it may come
 once the learner is at another idea, or the card is turned over, until the card is graded.
 

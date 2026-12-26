@@ -423,6 +423,8 @@
     showGuideLink: showGuideLink,
     // A framed page's link to another pane (Smart Notes' to the AI settings).
     openPane: function (id) { goTo(id, ""); },
+    // A row that leads to where its setting is changed (04-leads, 06-samples).
+    openLead: openLead,
     // A shortcut recorded by the Qt side for the open pane's form.
     setShortcut: setShortcut,
     // A feature's state, re-stated by Python after a toggle or a save.

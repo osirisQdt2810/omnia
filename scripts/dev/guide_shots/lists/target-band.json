@@ -1,0 +1,53 @@
+{
+  "guide": "target-band",
+  "samples": [
+    "ielts"
+  ],
+  "enable": [
+    "answer_grading"
+  ],
+  "config": {
+    "target_band": {
+      "target": "6.5",
+      "note_types": {
+        "IELTS Writing": {
+          "enabled": true,
+          "band": "6"
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-settings",
+      "surface": "settings",
+      "pane": "sample:ielts",
+      "langs": [
+        "en",
+        "vi"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-sample-feature[data-feature=\"target_band\"] .omnia-map-item')"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-sample-feature[data-feature=\"target_band\"] .omnia-map-item[data-name=\"IELTS Writing\"]"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur(); document.querySelector('.omnia-sample-feature[data-feature=\"target_band\"]').scrollIntoView({block:'start'});"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-sample-feature[data-feature=\"target_band\"]",
+        "pad": 10
+      }
+    }
+  ]
+}

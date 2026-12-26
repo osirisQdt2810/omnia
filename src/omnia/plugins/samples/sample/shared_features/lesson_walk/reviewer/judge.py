@@ -20,6 +20,8 @@ from omnia.core.reviewer.side import SpokenStep
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
     IdeaMark,
+    LessonMark,
+    LessonWalk,
     TeacherNote,
     WordsSaid,
 )
@@ -37,6 +39,11 @@ _RIGHT_SHARE = 0.9
 
 class IdeaJudge:
     """Judges and grades the answers of a lesson's ideas."""
+
+    @classmethod
+    def of_card(cls, card: Any, walk: LessonWalk) -> LessonMark:
+        """What ``walk`` grades ``card`` at, by that card's own bands."""
+        return LessonMark(walk, lambda share: cls._share(card, share))
 
     def by_hand(
         self, card: Any, idea: Idea, index: int, data: Mapping[str, Any]

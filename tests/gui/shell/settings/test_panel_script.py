@@ -2254,6 +2254,7 @@ function names() {
 
         assert listed_ == ["Talk 2"] and added == "Add a card…"
         own = {"enabled": True, "model": "", "provider": "", "mode": ""}
+        own.update(language="", fixes="")
         assert sent["entries"]["Speaking"]["cards"] == {
             "entries": {"Talk 2": {**own, "enabled": False}, "Ask 1": own},
             "removed": [],

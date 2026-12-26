@@ -14,9 +14,9 @@
 - **IELTS Writing: a card is a whole question.** A note is one essay question, or one Task 1 figure, and the
   question stays in view while you work on the parts of its answer. *Plan* them in a few words, write the key
   sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
-  The card itself points out a part mostly copied from the question, figures in an overview and a part far too short, and
-  grades such a part Hard at most. Press a figure to see it large. The Exam stays whole, and your old cards stay
-  as they are.
+  The card itself points out a part mostly copied from the question, figures in an overview and a part far too
+  short, and grades such a part Hard at most. Press a figure to see it large. The Exam stays whole, and your old
+  cards stay as they are.
 - **Learning Quiz: a card is a round of a lesson.** Up to six questions, asked in order: pick an option,
   type a value, put lines in order, or answer in your own words. A teacher opens the round, every option says
   why it is right or wrong, and what you learned stays beside the next question. One wrong answer brings the
@@ -29,19 +29,34 @@
   in their number can be waited for together: *opens after every Question card*. One you suspend is not waited for.
 - **An update says when no card is made.** Before you update a sample, the summary no longer announces new cards
   for your notes when the new cards need fields your notes do not have yet.
-- **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come
-  back, the parts you handed in and the words you were typing are still there, in the four IELTS skills, Learning Quiz and
-  Interview Speaking. Their number keys pick, and what you type goes into the answer box even after a click beside it.
-- **Teacher's Note.** On the Speaking, Writing and Interview cards and on Learning Quiz's open questions an AI model reads
-  each answer: it ticks what the answer does, says one thing to fix and gives your own words back, better. You can
-  change every tick.
-  Without a model you tick them yourself. Each note type, and each card, can have a model of its own.
+- **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come back,
+  the parts you handed in and the words you were typing are still there, in the four IELTS skills, Learning Quiz and
+  Interview Speaking. Their number keys pick, and what you type goes into the answer box even after a click beside
+  it.
+- **Teacher's Note.** On the Speaking, Writing and Interview cards and on Learning Quiz's open questions an AI model
+  reads each answer: it ticks what the answer does, says one thing to fix and gives your own words back, better. You
+  can change every tick. Without a model you tick them yourself. Each note type, and each card, can have a model of
+  its own.
+- **Lesson cards are yours to set.** For each note type, **Idea by Idea** lets you choose what grades the card (the
+  lowest idea, the average, or the share right) and whether what the teacher says first plays every time. **Teacher's
+  Note** can write in Vietnamese and name up to three things to fix. The limits that decide what you are told, such
+  as when an answer is too short, are there too, under **Fine tuning**.
+- **Add a Film takes podcasts.** Pick a sound file: it is cut into parts at the end of a sentence, and its card shows
+  a wave that fills as you listen. In Anki's Tools menu the entry now reads *Omnia: Add a film…*.
+- **Target Band.** Set the IELTS band you aim for once, or one for each skill: the Exam cards say what it needs, and
+  grade Writing and Speaking against it. It was 7.5 for everyone.
+- **See what a sample uses, and where it is set.** A sample's page lists every feature it uses, on or off, with
+  **Open**. Under a feature's settings, **Set in other features** shows what Voice Answer, Auto Flip and the others
+  are set to for that note type, and takes you there. Each sample's page opens with two lines on what you do with
+  it, and has a drawing of its own.
 - **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
-- **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the
-  media folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file now goes to Anki's media trash (*Tools → Check Media* can bring it back).
+- **Audio Speed leaves the Tools menu.** Its seven entries are gone; its shortcuts work as before.
+- **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the media
+  folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file
+  now goes to Anki's media trash (*Tools → Check Media* can bring it back).
 - **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
   word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.

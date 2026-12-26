@@ -1,4 +1,4 @@
-"""Audio Speed's tooltips and Tools-menu entries read in the interface language."""
+"""Audio Speed's tooltips and shortcuts read in the interface language."""
 
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ class TestDescribeInVietnamese:
         )
 
 
-class TestTheMenuEntries:
-    def test_they_are_added_as_pairs_the_menu_relabels(self, monkeypatch):
+class TestTheShortcuts:
+    def test_their_names_are_pairs(self, monkeypatch):
         from omnia.core.system import anki_compat
         from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
         from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
@@ -63,8 +63,7 @@ class TestTheMenuEntries:
         ctx = type("Ctx", (), {"settings": AudioSpeedSettings(), "web": None})()
         AudioSpeedPlugin().on_enable(ctx)
 
-        # Pairs, not resolved strings: the Tools menu shows them in the language of the
-        # moment it opens (anki_compat.relabel_tools_menu_actions).
+        # Pairs, not resolved strings: another add-on's clash message names them.
         shown = [i18n.tr(label) for label in labels]
         assert shown[0] == "Omnia · Âm thanh: tăng tốc"
         assert "Omnia · Âm thanh: giảm tốc (mặt sau)" in shown

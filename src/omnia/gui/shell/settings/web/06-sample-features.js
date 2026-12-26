@@ -53,6 +53,7 @@
     const fields = feature.fields || [];
     const form = buildForm(container, fields);
     const names = namesOf(fields);
+    followFace(panel, container, form);
     open.tabs[feature.id] = autoApply(form, {
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
@@ -79,6 +80,19 @@
         refuse(open.pane, reason);
         showTab(open.pane, feature.id);
       },
+    });
+  }
+
+  /**
+   * Keep the face at the head of a tab as the note type on screen is set, and the settings above it.
+   * @param {!Element} panel The tab's panel.
+   * @param {!Element} container Its form.
+   * @param {!Object} form That form (`buildForm`).
+   */
+  function followFace(panel, container, form) {
+    const map = container.querySelector(".omnia-map");
+    followForm(panel.querySelector(".omnia-face"), container, function () {
+      return Object.assign({}, formValues(form), map && map.omniaShown ? map.omniaShown() : {});
     });
   }
 

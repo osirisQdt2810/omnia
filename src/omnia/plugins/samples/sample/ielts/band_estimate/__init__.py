@@ -24,6 +24,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.language.i18n import Text
+from omnia.plugins.samples.sample.elsewhere import (
+    DEFAULT_MODELS,
+    SettingElsewhere,
+)
 from omnia.plugins.samples.sample.feature import SampleFeature
 from omnia.plugins.samples.sample.ielts.band_estimate.config import (
     BandEstimateNoteType,
@@ -42,6 +46,30 @@ class BandEstimateFeature(SampleFeature):
     """Shows an AI band estimate beside the learner's own bands; never grades."""
 
     name = "Band Estimate"
+    brief = Text(
+        "Estimates your band on the Exam card.",
+        "Ước lượng band của bạn ở thẻ Exam.",
+    )
+    elsewhere = (
+        SettingElsewhere(
+            DEFAULT_MODELS,
+            "stt",
+            Text(
+                "Writes down what you say in a Speaking test.",
+                "Chép lại lời bạn nói trong bài Speaking.",
+            ),
+            name=Text("Speech model", "Model giọng nói"),
+        ),
+        SettingElsewhere(
+            DEFAULT_MODELS,
+            "text",
+            Text(
+                "Estimates the band, unless you choose another above.",
+                "Ước lượng band, trừ khi bạn chọn model khác ở trên.",
+            ),
+            name=Text("Text model", "Model văn bản"),
+        ),
+    )
     guide = "band-estimate"
     description = Text(
         "The back of a Writing or Speaking Exam card can show an AI estimate of your band, "

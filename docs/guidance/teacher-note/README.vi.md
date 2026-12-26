@@ -12,7 +12,7 @@ và cho Learning Quiz.
 3. **Đọc nhận xét** dưới câu trả lời:
    - **các dấu**: một câu trả lời tốt cho câu hỏi này cần làm gì, và câu của bạn đã làm được chưa;
    - **Good**: điểm tốt;
-   - **Fix**: điều nên sửa đầu tiên;
+   - **Fix**: điều nên sửa đầu tiên: một điều, hoặc tối đa ba;
    - **Better**: chính câu của bạn nói lại hay hơn, phần mới có màu riêng.
 
    ![Một câu trả lời đã gõ với các dấu và nhận xét](images/01-note.png)
@@ -20,7 +20,8 @@ và cho Learning Quiz.
 5. **Đi tiếp.** Câu trả lời mẫu có ngay: bạn không bao giờ phải chờ nhận xét.
 
 Các dấu chấm câu trả lời theo ngưỡng của thẻ trong [Answer Grading](../answer-grading/README.vi.md): ở các
-bài học này, đủ ba dấu là Good, hai dấu là Hard, ít hơn là Again. Cả bài nhận điểm của câu thấp nhất
+bài học IELTS, đủ ba dấu là Good, hai dấu là Hard, ít hơn là Again. Ở Learning Quiz, các dấu là những ý chính
+của câu trả lời, và tiếng Anh của bạn không bị chấm. Cả bài nhận điểm của câu thấp nhất
 ([Idea by Idea](../idea-by-idea/README.vi.md)).
 
 Ví dụ: với *Do you live in a flat or a house?* bạn nói *I live in flat*. Nhận xét đánh dấu *Answers the
@@ -44,10 +45,18 @@ nguyên, và Auto Flip chờ bạn.
 - **Nhận xét của giáo viên cho câu trả lời tự do**: bật hoặc tắt.
 - **Model viết nhận xét** (model văn bản mặc định của Omnia): model nhanh dùng dễ chịu hơn; model trên máy
   bạn thì giữ lời của bạn ở lại máy.
-- **Thẻ có model riêng**: thẻ cần model mạnh hơn, hoặc không cần nhận xét. Ví dụ: model nhỏ cho Ask 1,
-  model lớn hơn cho bài nói hai phút Talk 2, hoặc cho các đoạn văn của Draft 2.
+- **Ngôn ngữ của nhận xét**: **Tiếng Anh** (ban đầu), **Tiếng Việt**, hoặc **Theo Omnia**, tức ngôn ngữ của các
+  cửa sổ Omnia. **Better** luôn là tiếng Anh: đó là câu trả lời của bạn.
+- **Điều cần sửa**: **Một điều** (ban đầu), dễ làm theo hơn, hoặc **Tối đa ba**, điều hữu ích nhất trước.
+- **Thẻ có cài đặt riêng**: thẻ cần model mạnh hơn, cần nêu nhiều điều hơn, hoặc không cần nhận xét. Ví dụ:
+  model nhỏ cho Ask 1; model lớn hơn và tối đa ba điều cho bài nói hai phút Talk 2.
+- **Lời của bạn trong “Better”** (30%, trong **Tinh chỉnh**): **Better** chỉ hiện khi ít nhất tỉ lệ này là lời
+  của bạn. Hạ xuống nếu **Better** hay thiếu sau các câu ngắn.
 
-![Cài đặt của Teacher's Note: công tắc, model, và các thẻ có model riêng](images/02-models.vi.png)
+**Đặt ở tính năng khác**, gập lại dưới các cài đặt, hiện model văn bản mặc định của Omnia và các ngưỡng đổi dấu
+thành điểm, mỗi dòng có nút **Mở**.
+
+![Cài đặt của Teacher's Note: công tắc, model, ngôn ngữ và số điều cần sửa](images/02-models.vi.png)
 
 ## Lưu ý
 
@@ -74,4 +83,4 @@ nguyên, và Auto Flip chờ bạn.
 
 - Dưới mỗi câu trả lời trên thẻ bài học cần lời của bạn, và ở mặt sau của thẻ.
 - *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Teacher's Note**. Trang của mỗi mẫu
-  dùng nó có một nút mở thẳng tới đây.
+  dùng nó liệt kê nó, kèm nút **Mở**.

@@ -164,6 +164,61 @@ def env(monkeypatch, gui_hooks):
     LessonReviewer.detach(ctx, "lesson_walk")
 
 
+class TestTheNoteTypesSettings:
+    """Each value of Idea by Idea's settings changes what a card does."""
+
+    @staticmethod
+    def _set(env, **values) -> None:
+        entry = LessonWalkNoteType(enabled=True, **values)
+        env.lesson._scope = FeatureScope(LessonWalkSettings(), {"Dialogues": entry})
+
+    @pytest.mark.parametrize(
+        ("opening", "reps", "plays"),
+        [
+            ("always", 3, True),
+            ("first", 0, True),
+            ("first", 3, False),
+            ("never", 0, False),
+        ],
+    )
+    def test_whether_the_opening_plays(self, env, opening, reps, plays):
+        self._set(env, opening=opening)
+        env.card.reps = reps
+        env.show()
+
+        assert env.page.begin()["opening"] is plays
+
+    @pytest.mark.parametrize(
+        ("by", "final"), [("lowest", 1), ("average", 2), ("share", 1)]
+    )
+    def test_what_grades_the_card(self, env, by, final):
+        """Name missed, Day and Time right (Good): Again, or their average, 7 of 12."""
+        self._set(env, grade_by=by)
+        env.marks.typed = lambda _card, expected, text, *, loose=False: MeasuredEase(
+            3 if text else 1, float(bool(text)), GradeSource.TYPED
+        )
+        env.marks.share = lambda _card, share: MeasuredEase(
+            1 if share < 0.7 else 3, share, GradeSource.CHOICE
+        )
+        env.show()
+        env.page.begin()
+        for text in ("", "Monday", "7.30"):
+            env.page.index = len(env.page.marks)
+            env.page.box = text
+            env.page.check()
+
+        reply = env.page.send("finish")
+
+        assert reply["card"]["by"] == by
+        assert env.ctx.ease.decide(env.card, 4, ease_max=4).final == final
+
+    def test_the_page_counts_by_the_shares_that_are_set(self, env):
+        self._set(env, short_share=0.4)
+        env.show()
+
+        assert env.page.begin()["tuning"] == {"short": 0.4}
+
+
 class TestWhichCards:
     def test_a_marked_template_of_its_note_type_is_claimed(self, env):
         assert env.ctx.answers.askers.asker_of(env.card) == "lesson_walk"
@@ -191,6 +246,8 @@ class TestBeginning:
             "voice": False,
             "auto": True,
             "teacher": False,
+            "opening": True,
+            "tuning": {},
             "marks": [],
         }
 

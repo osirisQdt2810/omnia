@@ -39,6 +39,7 @@ from omnia.gui.shell.settings.categories import (
 )
 from omnia.gui.shell.settings.category_tabs import CategorySettings
 from omnia.gui.shell.settings.document import SAVE_BEFORE_CLOSE, build_settings_html
+from omnia.gui.shell.settings.faces import Faces
 from omnia.gui.shell.settings.form import stored_values
 from omnia.gui.shell.settings.form.controls.shortcut_capture import (
     describe_shortcut,
@@ -317,6 +318,7 @@ class SettingsDialog(WebDialog):
             status_line=self._status_line(plugin.id),
             style=feature_style(plugin.id, plugin.group),
             note_type_count=count,
+            face=Faces.feature(plugin.id),
         )
 
     def _status_line(self, plugin_id: str) -> str:

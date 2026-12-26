@@ -1,0 +1,105 @@
+/* Rows that show what is set in another place and lead there (04-leads.js), and the drawing at the
+   head of a sample's or a sample feature's page. One grid for every row of a list: what it is, whose,
+   what it is now, the way there. Everywhere the same; what differs from page to page is the face. */
+.omnia-leads-fold { margin-top: 20px; }
+.omnia-leads-fold[hidden], .omnia-leads[hidden] { display: none; }
+.omnia-leads-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 2px;
+  border: 0; border-radius: 6px; background: none; cursor: pointer;
+  font: inherit; font-weight: 650; text-align: left; color: var(--fg);
+}
+.omnia-leads-head:hover { background: var(--hover); }
+.omnia-leads-head:focus-visible, .omnia-lead-go:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.omnia-leads-count { margin-left: -3px; font-weight: 400; color: var(--fg-muted); }
+.omnia-lead-icon { display: inline-flex; }
+.omnia-lead-icon svg {
+  width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.omnia-leads-head > .omnia-lead-icon {
+  width: 14px; height: 14px; color: var(--fg-muted); transition: transform var(--dur) var(--ease);
+}
+.omnia-leads-fold[data-open="true"] > .omnia-leads-head > .omnia-lead-icon { transform: rotate(90deg); }
+
+.omnia-leads {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; margin: 0; padding: 0;
+  list-style: none; background: var(--surface); border: 1px solid var(--group-line);
+  border-radius: var(--r-group);
+}
+.omnia-leads[data-owned="false"] { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* Its cells stand in the list's own grid (no `subgrid`: the QtWebEngine floor has none), so the
+   space between columns is the cells' own, and the hairline runs through. */
+.omnia-lead { display: contents; }
+.omnia-lead > * { display: flex; align-items: center; min-width: 0; min-height: 48px; padding: 9px 8px; }
+.omnia-lead > :first-child { padding-left: 14px; }
+.omnia-lead > :last-child { padding-right: 14px; }
+.omnia-lead + .omnia-lead > * { border-top: 1px solid var(--hairline); }
+.omnia-lead-what { gap: 11px; }
+.omnia-lead-words { min-width: 0; }
+.omnia-lead-name { font-weight: 600; }
+.omnia-lead-line { margin-top: 1px; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-leads-fold .omnia-leads[data-owned="false"] .omnia-lead-line {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.omnia-lead-tile {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 26px; height: 26px; border-radius: 7px; color: #fff; background: var(--hue);
+}
+.omnia-lead-tile .omnia-lead-icon { width: 16px; height: 16px; }
+.omnia-lead-owner {
+  gap: 7px; font-size: var(--t-help); color: var(--fg-muted);
+}
+.omnia-lead-owner .omnia-lead-tile { width: 18px; height: 18px; border-radius: 5px; }
+.omnia-lead-owner .omnia-lead-icon { width: 12px; height: 12px; }
+.omnia-lead-whose small { display: block; font-size: var(--t-cap); color: var(--warn); }
+.omnia-lead-words .omnia-lead-owner { display: none; align-items: center; margin-top: 4px; }
+.omnia-lead > .omnia-lead-now { flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+.omnia-lead-value { display: inline-flex; align-items: baseline; gap: 6px; max-width: 190px; }
+.omnia-lead-value b {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.omnia-lead-value small { flex: none; font-size: var(--t-help); color: var(--fg-muted); }
+/* A word and a mark, never a thing that looks as if it could be switched. */
+.omnia-lead-on { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ok); }
+.omnia-lead-on .omnia-lead-icon { width: 13px; height: 13px; }
+.omnia-lead-on svg { stroke-width: 2.8; }
+.omnia-lead-off { color: var(--fg-muted); }
+.omnia-lead-go { height: 28px; padding: 0 10px; }
+
+/* Under a note type map it is on the map's own surface: no box inside the box. */
+.omnia-map-foot > .omnia-leads-fold { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--hairline); }
+.omnia-map-foot .omnia-leads { border: 0; background: none; border-radius: 0; }
+.omnia-map-foot .omnia-lead > :first-child { padding-left: 2px; }
+.omnia-map-foot .omnia-lead > :last-child { padding-right: 0; }
+
+/* Under a form of a sample's page it is a list like the others on that page. */
+.omnia-sample-feature > .omnia-map-foot > .omnia-leads-fold { margin-top: 10px; padding-top: 0; border-top: 0; }
+.omnia-sample-feature > .omnia-map-foot .omnia-leads {
+  background: var(--surface); border: 1px solid var(--group-line); border-radius: var(--r-group);
+}
+.omnia-sample-feature > .omnia-map-foot .omnia-lead > :first-child { padding-left: 14px; }
+.omnia-sample-feature > .omnia-map-foot .omnia-lead > :last-child { padding-right: 14px; }
+
+/* The face: small, at the right of the page's own words, never in the way of its settings. */
+.omnia-face { flex: none; width: 200px; height: 76px; }
+.omnia-face svg { display: block; width: 100%; height: 100%; }
+/* The buttons stand over the drawing and as far left as they need; the page's words end where the
+   drawing begins, however wide the buttons are. */
+.omnia-pane-head[data-faced] { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
+.omnia-pane-head > .omnia-face { grid-column: 4; justify-self: end; align-self: start; margin-top: 8px; }
+.omnia-pane-head[data-faced] > .omnia-pane-desc { grid-column: 2 / 4; }
+.omnia-pane-head[data-faced] > .omnia-pane-actions { grid-column: 3 / 5; justify-content: flex-end; }
+
+/* Beside a feature's name on a sample's page: smaller, as its words are. */
+.omnia-sample-feature-head > .omnia-face { width: 150px; height: 57px; margin: 0 6px; }
+
+/* The narrow window: whose setting it is goes under what it does. */
+@media (max-width: 880px) {
+  .omnia-face { width: 150px; height: 57px; }
+  .omnia-leads[data-owned="true"] { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .omnia-lead > .omnia-lead-owner { display: none; }
+  .omnia-lead-words .omnia-lead-owner { display: flex; }
+  .omnia-lead-value { max-width: 130px; }
+}
+}

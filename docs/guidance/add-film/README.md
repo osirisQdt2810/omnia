@@ -2,7 +2,7 @@
 
 ## How to use
 
-Turn a video you have into a deck of scenes to study. Only the video is needed:
+Turn a video or a podcast you have into a deck of scenes to study. Only the file is needed:
 a subtitle is optional. Every clip's sound is checked before anything is added. It comes with the **Movie
 Listening** sample, and each scene is a [note](../glossary/README.md#note) of its
 [note type](../glossary/README.md#note-type).
@@ -11,9 +11,9 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
 2. **Choose the models**, on the same pane, under **Add a Film**: the **Model that hears the film** and the
    **Model that translates**, which also names the scenes. With an English and a Vietnamese subtitle you
    need neither, and the scenes then only have a number.
-3. **Press Add a film…** there, or in Anki's *Tools* menu. The first time, press **Install** in the window:
+3. **Press Add a film…** there, or *Omnia: Add a film…* in Anki's *Tools* menu. The first time, press **Install** in the window:
    Omnia needs its audio codec to read films.
-4. **Press Choose a video…** Omnia reads what is in it and fills the rest in:
+4. **Press Choose a video or podcast…** Omnia reads what is in it and fills the rest in:
    - **English lines:** the subtitle beside the film or inside it. With none, or if you prefer, *A speech
      model listens* and writes them.
    - **Vietnamese lines:** a subtitle, or *A text model translates*, or *None*.
@@ -28,6 +28,22 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
    ![The scenes made, each with what the sound check found](images/02-review.png)
 7. **Press Add scenes.** The film is now a deck of its own: *Movie Listening::(its name)*, or under the deck you
    chose in the settings below. One Undo takes it all back.
+
+### A podcast
+
+Choose its sound file: *mp3*, *m4a*, *m4b*, *wav*, *ogg*, *opus* or *flac*. The steps are the same, and the window
+speaks of an episode and its parts:
+
+- **There is no picture to choose.** The card shows a wave in its place, which fills as you listen.
+- **It is cut where a sentence ends,** into parts of about 35 to 75 seconds: people in a podcast talk on with hardly
+  a pause.
+- **A transcript helps.** An *.srt* or *.vtt* file beside it, with the same name, is used as a subtitle is.
+
+Example: a 30-minute episode gives about 40 cards and 9 MB.
+
+![The window with a podcast: an episode, no picture to choose, and Make the parts](images/03-podcast.png)
+
+![A podcast's card: the wave stands for the picture](images/04-podcast-card.png)
 
 ### What the sound check looks at
 
@@ -77,7 +93,7 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **Movi
 
 ## Where
 
-- *Tools* → **Add a film…**
+- *Tools* → **Omnia: Add a film…**
 - *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**, with the settings of
   **Add a Film** below it.
 

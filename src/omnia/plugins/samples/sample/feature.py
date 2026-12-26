@@ -14,6 +14,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.plugins.samples.sample.elsewhere import SettingElsewhere
+
 if TYPE_CHECKING:
     from omnia.core.components.config.base import PersistedModel
     from omnia.core.plugin import PluginContext
@@ -40,6 +42,11 @@ class SampleFeature(ABC):
         legacy_plugin_id: The plugin id it used to be, whose stored ``[plugins.<id>] enabled``
             is still read as the default of the sample's own note types (ADR-010). ``""`` for
             a feature that never was a plugin.
+        brief: What it does, in a few words, where the features of a note type are listed (a
+            ``Text`` pair).
+        elsewhere: The settings of other features it leans on, in the order a learner looks for
+            them; its form lists them and leads to each.
+        card_mark: What the front of a card it works on contains; ``""``: any card.
         button: The label of the one button the feature adds to its sample's pane once the
             sample is installed (a ``Text`` pair), which calls :meth:`press`; ``""`` for none.
     """
@@ -52,6 +59,9 @@ class SampleFeature(ABC):
     config_model: ClassVar[type[PersistedModel]]
     note_type_model: ClassVar[type[PersistedModel]]
     legacy_plugin_id: ClassVar[str] = ""
+    brief: ClassVar[str] = ""
+    elsewhere: ClassVar[tuple[SettingElsewhere, ...]] = ()
+    card_mark: ClassVar[str] = ""
     button: ClassVar[str] = ""
 
     @abstractmethod

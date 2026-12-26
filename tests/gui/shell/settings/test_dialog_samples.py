@@ -16,6 +16,7 @@ install_gui_stubs()
 
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.gui.samples.library import actions as sample_actions  # noqa: E402
+from omnia.gui.samples.library.leads import CardFronts  # noqa: E402
 from omnia.gui.samples.library.pane import SamplePanes  # noqa: E402
 from omnia.gui.shell.kit.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.shell.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
@@ -36,6 +37,9 @@ class _Reader:
     @staticmethod
     def same_name(_sample, _names):
         return None
+
+    def fronts(self, name):
+        return CardFronts()
 
     @staticmethod
     def names_of(_name):
@@ -133,7 +137,7 @@ class TestOpeningASample:
         assert answer["sample"]["status"]["label"] == "Another note type uses this name"
         assert answer["sample"]["actions"] == []  # installed with Interview Prep
         assert answer["sample"]["partOf"]["id"] == "interview-prep"
-        assert answer["sample"]["features"][0]["id"] == "lesson_walk"
+        assert answer["sample"]["used"][0]["target"]["tab"] == "lesson_walk"
         assert dialog.titles == ["Omnia — Interview Speaking"]
         assert profile["omnia.settings.pane"] == "sample:interview-speaking"
 

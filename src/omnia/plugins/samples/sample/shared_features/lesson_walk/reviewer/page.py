@@ -48,12 +48,11 @@ class LessonPage:
         return cls.take("checking", index=index)
 
     @classmethod
-    def note(cls, mark: IdeaMark, exercise: str = "", line: str = "") -> str:
+    def note(cls, mark: IdeaMark, exercise: str = "", **result: Any) -> str:
         """A teacher's note on an answer given before: its ticks, its grade and the note;
-        ``line``: how the lesson went, once it is over."""
+        ``result``: how the lesson went, once it is over (``line``, ``card``)."""
         named = {"exercise": exercise} if exercise else {}
-        told = {"line": line} if line else {}
-        return cls.take("note", **mark.payload(), **named, **told)
+        return cls.take("note", **mark.payload(), **named, **result)
 
     @classmethod
     def mark(cls, mark: IdeaMark, exercise: str = "") -> str:

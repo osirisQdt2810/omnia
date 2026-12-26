@@ -71,12 +71,12 @@ from omnia.plugins.samples.sample.movie_listening.add_film.translating.translato
 
 logger = get_logger("add_film")
 
-READING = Text("Reading the film's sound", "Đang đọc âm thanh của phim")
+READING = Text("Reading the sound", "Đang đọc âm thanh")
 HEARING = Text("The speech model is listening", "Model giọng nói đang nghe")
 TIMING = Text("Checking the subtitle's times", "Đang kiểm tra mốc giờ của phụ đề")
 TRANSLATING = Text("Writing the Vietnamese lines", "Đang viết các câu tiếng Việt")
-NAMING = Text("Naming the scenes", "Đang đặt tên cho các cảnh")
-CUTTING = Text("Cutting the clips", "Đang cắt các đoạn phim")
+NAMING = Text("Writing the titles", "Đang viết tiêu đề")
+CUTTING = Text("Cutting the clips", "Đang cắt các đoạn")
 CHECKING = Text("Checking each clip's sound", "Đang kiểm tra âm thanh từng đoạn")
 
 NO_LINES = Text(
@@ -95,7 +95,7 @@ MOVED = Text(
 )
 NOT_COMPARED = Text(
     "The clips were not compared with the subtitle ({reason}): only their sound was checked.",
-    "Các đoạn phim chưa được so với phụ đề ({reason}): chỉ mới kiểm tra âm thanh.",
+    "Các đoạn chưa được so với phụ đề ({reason}): chỉ mới kiểm tra âm thanh.",
 )
 NO_SPEECH_MODEL = Text("no speech model", "chưa có model giọng nói")
 SWITCHED_OFF = Text("switched off", "đã tắt")
@@ -118,8 +118,8 @@ SOME_NOT_TRANSLATED = Text(
     "{count} câu chưa có tiếng Việt.",
 )
 NOT_NAMED = Text(
-    "The scenes have no title ({error}): their cards only show their number.",
-    "Các cảnh chưa có tên ({error}): thẻ chỉ hiện số thứ tự của cảnh.",
+    "No titles were written ({error}): the cards only show their number.",
+    "Chưa viết được tiêu đề ({error}): thẻ chỉ hiện số thứ tự.",
 )
 FROM_FILE = "Subtitle: {name}"
 FROM_TRACK = "Subtitle inside the film"
@@ -194,7 +194,8 @@ class FilmJob:
         if not lines:
             raise ProviderError(NO_LINES)
         lines = self._vietnamese(lines, draft.remarks)
-        scenes = SceneCutter().cut(lines, self._request.until)
+        cutter = SceneCutter.of_talk() if self._request.talk else SceneCutter()
+        scenes = cutter.cut(lines, self._request.until)
         scenes = self._named(scenes, draft.remarks)
         clips = self._cut(scenes, draft.folder)
         draft.scenes = self._checked(scenes, clips, draft)
@@ -332,7 +333,10 @@ class FilmJob:
                 raise ProviderError(Text("no text model", "chưa có model văn bản"))
             self._progress(TRANSLATING, 0, len(lines))
             lines = LineTranslator(
-                self._llm, self._request.name, check=self._check
+                self._llm,
+                self._request.name,
+                talk=self._request.talk,
+                check=self._check,
             ).translate(
                 lines, lambda done, total: self._progress(TRANSLATING, done, total)
             )
@@ -352,7 +356,13 @@ class FilmJob:
             return scenes
         self._progress(NAMING, 0, len(scenes))
         try:
-            return SceneNamer(self._llm, self._request.name, check=self._check).name(
+            namer = SceneNamer(
+                self._llm,
+                self._request.name,
+                talk=self._request.talk,
+                check=self._check,
+            )
+            return namer.name(
                 scenes, lambda done, total: self._progress(NAMING, done, total)
             )
         # A number is still a name: said, not fatal.

@@ -21,8 +21,6 @@ from omnia.plugins.samples.sample.shared_features.teacher_note.asking.request im
     NoteRequest,
 )
 
-#: The share of a better version's words that are the learner's own.
-OWN_SHARE = 0.3
 _WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
 #: What stands for words left out of a quote.
 _LEFT_OUT = re.compile(r"\.\.\.|…")
@@ -39,9 +37,10 @@ class NoteReply:
     Attributes:
         ticks: Each check met or not; None when they cannot be believed.
         good: What was good.
-        fix: The one thing to fix.
+        fix: The one thing to fix, or the first of them.
         better: The learner's answer said better, the changed words between ``**``.
         error: Why :attr:`ticks` is None (a ``Text``), or ``""``.
+        more: The other things to fix, where the note may name several.
     """
 
     ticks: Optional[tuple[bool, ...]]
@@ -49,6 +48,7 @@ class NoteReply:
     fix: str
     better: str
     error: str = ""
+    more: tuple[str, ...] = ()
 
     @classmethod
     def parse(cls, reply: str, request: NoteRequest) -> NoteReply:
@@ -69,13 +69,22 @@ class NoteReply:
         ticks = [cls._tick(row, request.text) for row in rows]
         believed = None not in ticks
         better = JsonReply.line(data.get("better"))
+        fix, *more = cls._fixes(data.get("fix"), request.style.fixes) or [""]
         return cls(
             tuple(tick is True for tick in ticks) if believed else None,
             JsonReply.line(data.get("good")),
-            JsonReply.line(data.get("fix")),
-            better if cls._reuses(better, request.text) else "",
+            fix,
+            better if cls._reuses(better, request) else "",
             "" if believed else _UNPROVEN,
+            tuple(more),
         )
+
+    @staticmethod
+    def _fixes(said: Any, most: int) -> list[str]:
+        """What to fix, one line each, no more than ``most``: a model may name one where a list
+        was asked for, and a list where one was."""
+        lines = map(JsonReply.line, said if isinstance(said, list) else [said])
+        return [line for line in lines if line][:most]
 
     @staticmethod
     def _tick(row: Any, own: str) -> Optional[bool]:
@@ -90,19 +99,21 @@ class NoteReply:
         return True if found else None
 
     @staticmethod
-    def _reuses(better: str, own: str) -> bool:
+    def _reuses(better: str, request: NoteRequest) -> bool:
         words = [word.lower() for word in _WORD.findall(better)]
-        said = {word.lower() for word in _WORD.findall(own)}
+        said = {word.lower() for word in _WORD.findall(request.text)}
         return bool(words) and (
-            sum(word in said for word in words) >= OWN_SHARE * len(words)
+            sum(word in said for word in words) >= request.style.own_words * len(words)
         )
 
     def payload(self) -> dict[str, Any]:
-        """As whoever asked reads it: ``{ticks, good, fix, better, error}``."""
+        """As whoever asked reads it: ``{ticks, good, fix, better, error}``, and ``more``
+        when there is more to fix."""
         return {
             "ticks": list(self.ticks) if self.ticks is not None else None,
             "good": self.good,
             "fix": self.fix,
             "better": self.better,
             "error": self.error,
+            **({"more": list(self.more)} if self.more else {}),
         }

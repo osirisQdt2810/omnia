@@ -32,6 +32,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.language.i18n import Text
+from omnia.plugins.samples.sample.elsewhere import (
+    SettingElsewhere,
+)
 from omnia.plugins.samples.sample.feature import SampleFeature
 from omnia.plugins.samples.sample.registry import (
     register_sample_feature,
@@ -42,6 +45,9 @@ from omnia.plugins.samples.sample.shared_features.step_through.config import (
 )
 from omnia.plugins.samples.sample.shared_features.step_through.reviewer import (
     StepReviewer,
+)
+from omnia.plugins.samples.sample.shared_features.step_through.reviewer.walk import (
+    MARKER,
 )
 
 if TYPE_CHECKING:
@@ -66,6 +72,21 @@ class StepThroughFeature(SampleFeature):
         "Ôn một thẻ Interview Speaking có câu trả lời chia Parts: trả lời phần 1, nhấn → "
         "(hoặc nói “next”), rồi tới phần sau.",
     )
+    brief = Text(
+        "Asks a long answer part by part, on cards made before 2.0.",
+        "Hỏi câu trả lời dài theo từng phần, trên thẻ làm trước bản 2.0.",
+    )
+    elsewhere = (
+        SettingElsewhere(
+            "voice_answer",
+            "mode",
+            Text(
+                "So you can say a part, and the word that moves on.",
+                "Để bạn nói một phần, và từ để sang phần sau.",
+            ),
+        ),
+    )
+    card_mark = MARKER
     guide = "step-through"
     config_model = StepThroughSettings
     note_type_model = StepThroughNoteType

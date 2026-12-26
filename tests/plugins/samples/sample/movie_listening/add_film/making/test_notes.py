@@ -193,3 +193,7 @@ class TestNames:
 
     def test_sound_alone_is_an_audio_element(self):
         assert FilmNotes.clip_html("a b.mp3").startswith('<audio src="a b.mp3"')
+
+    def test_a_podcasts_says_so_to_its_card(self):
+        assert 'data-kind="podcast"' in FilmNotes.clip_html("a.mp3", talk=True)
+        assert "data-kind" not in FilmNotes.clip_html("a.mp3")

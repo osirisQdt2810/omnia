@@ -94,7 +94,7 @@ practice note waits. A few days later the three lessons are secure: the note at 
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Interview Prep** or **IELTS (Academic)**: the course's map, and
-  its Study Path settings under **Note type features**.
+  its Study Path settings on this page.
 - Search for *Study Path* in *Tools → Omnia* finds it on each course's page.
 - **Note types with settings of their own**, at the end of **Interview Prep**'s Study Path settings: a
   [note type](../glossary/README.md#note-type) you added to Study Path or gave a role before. Switch it

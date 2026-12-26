@@ -459,7 +459,8 @@ def _swap_row(name: str, key: str, row: Any, allowed: set[str]) -> dict[str, Any
 class SampleFeatureDecl:
     """One sample feature the sample's note type is meant to run with (ADR-040).
 
-    Read from the manifest's ``features`` object, ``{feature id: {default_on, note_type}}``.
+    Read from the manifest's ``features`` object, ``{feature id: {default_on, note_type,
+    unused}}``.
     Only the SHAPE is checked here: whether the id names a feature this build has, and whether
     the field names name the sample's fields, is the library's to check (an unknown feature is
     left unoffered, never a reason to refuse the sample). A key a newer Omnia adds inside one
@@ -481,6 +482,9 @@ class SampleFeatureDecl:
         members: A bundle's entry defaults, by member sample id.
         defaults: A bundle's own feature-wide defaults, as written (a key this build does not
             know rides along, ADR-010); empty: its members share the feature's settings.
+        unused: The entry's settings that change nothing on the sample's cards (a film scene
+            has no opening), and the settings elsewhere that do not matter there
+            (``"voice_answer.match_coverage"``): its form does not draw them.
     """
 
     feature_id: str
@@ -488,6 +492,7 @@ class SampleFeatureDecl:
     note_type: Mapping[str, Any] = field(default_factory=dict)
     members: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     defaults: Mapping[str, Any] = field(default_factory=dict)
+    unused: tuple[str, ...] = ()
 
     def for_member(self, member_id: str) -> SampleFeatureDecl:
         """The declaration as it reads on member ``member_id``'s note type."""
@@ -532,6 +537,13 @@ class SampleFeatureDecl:
                 raise ManifestError(
                     f"feature {feature_id!r}: 'defaults' must be an object"
                 )
+            unused = body.get("unused", [])
+            if not isinstance(unused, list) or not all(
+                isinstance(key, str) for key in unused
+            ):
+                raise ManifestError(
+                    f"feature {feature_id!r}: 'unused' must be a list of setting names"
+                )
             declared.append(
                 cls(
                     feature_id,
@@ -539,6 +551,7 @@ class SampleFeatureDecl:
                     dict(note_type),
                     {str(k): dict(v) for k, v in members.items()},
                     dict(defaults),
+                    tuple(unused),
                 )
             )
         return tuple(declared)
