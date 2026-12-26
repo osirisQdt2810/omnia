@@ -993,6 +993,8 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
   computer, and one that is not connected now is replaced by the system default.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
+- **A card asked in steps** (a lesson card, [Idea by Idea](../idea-by-idea/README.md)) is answered step by
+  step, each heard, said again and moved on from by these same settings. Auto Flip is not held there.
 - **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key
   phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers keep their grade** is ticked

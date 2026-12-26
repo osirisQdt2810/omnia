@@ -1,0 +1,54 @@
+"""``scripts.dev.sample_blocks``: the blocks samples share, written once and copied."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from scripts.dev.sample_blocks import SampleBlocks
+
+_SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff' width='50%'/>\n</svg>\n"
+
+
+@pytest.fixture
+def samples(tmp_path: Path) -> Path:
+    """A folder of two samples carrying blocks, and the shared sources."""
+    shared = tmp_path / "shared" / "lesson"
+    (shared / "scenes").mkdir(parents=True)
+    for source in SampleBlocks.SOURCES.values():
+        (tmp_path / "shared" / source).write_text(f"new {source}\n", encoding="utf-8")
+    (shared / "scenes" / "city.svg").write_text(_SVG, encoding="utf-8")
+    for name, body in {
+        "one": "before\n/* lesson-core:begin */\nold\n/* lesson-core:end */\nafter\n",
+        "two": "/* lesson-scenes:begin */\n/* lesson-scenes:end */\n",
+    }.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "sample.md").write_text(body, encoding="utf-8")
+    return tmp_path
+
+
+class TestSampleBlocks:
+    def test_it_says_which_copies_are_out_of_date_then_writes_them(self, samples):
+        blocks = SampleBlocks(samples)
+
+        assert blocks.stale() == ["one: lesson-core", "two: lesson-scenes"]
+        assert [path.parent.name for path in blocks.write()] == ["one", "two"]
+        assert blocks.stale() == [] and blocks.write() == []
+
+    def test_only_what_is_between_the_markers_changes(self, samples):
+        SampleBlocks(samples).write()
+
+        assert (samples / "one" / "sample.md").read_text(encoding="utf-8") == (
+            "before\n/* lesson-core:begin */\nnew lesson/lesson.js\n"
+            "/* lesson-core:end */\nafter\n"
+        )
+
+    def test_a_scene_becomes_a_rule_for_its_topic(self, samples):
+        rule = SampleBlocks(samples).blocks()["lesson-scenes"].splitlines()[-1]
+
+        assert rule.startswith(
+            '[data-topic~="city" i] .lc-scene { background-image: url("'
+        )
+        assert "%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cpath" in rule
+        assert "fill='%23fff' width='50%25'" in rule and rule.count('"') == 4

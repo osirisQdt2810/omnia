@@ -24,7 +24,11 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.items import ItemReader, ItemSource
-from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictJudge
+from omnia.core.reviewer.side import CardSteps
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
+    VerdictJudge,
+)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     Cue,
     DoneSetup,
@@ -133,12 +137,27 @@ class BackReader:
             else BackPlan()
         )
         self._plan = plan
-        self._action = plan.action(self._judge.judge(self._result_for(card)))
+        self._action = plan.action(self._verdict(card))
         self._read_rounds(card, plan)
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
         self._speaker.warm(self._cue.asking)
         return plan
+
+    def _verdict(self, card: Any) -> Optional[str]:
+        """The verdict the plan follows: the card's first answer's; on the back of a card asked
+        in steps, right only when every step was answered right aloud."""
+        all_right = CardSteps.all_right(card)
+        if all_right is None:
+            return self._judge.judge(self._result_for(card))
+        return CORRECT if all_right else None
+
+    def hears(self, card: Any) -> None:
+        """The microphone hears now: a step of ``card`` is told, and whether it is for the answer
+        said again."""
+        steps = CardSteps.of(card)
+        if steps is not None:
+            steps.listening(again=self._action == SAY_AGAIN)
 
     def forget(self) -> None:
         """Work the back out again on the next press (the tries ran out)."""

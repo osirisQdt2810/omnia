@@ -37,15 +37,32 @@ transcript):
 
 ### Trong Anki
 
-**IELTS Listening** là note type. Một note đoạn nghe (một hai câu trong một cuộc trò chuyện, có
-một chỗ trống) tạo hai thẻ, **Catch** rồi **Echo**; một note bài thi (cả một part của đề) tạo một
-thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
+**IELTS Listening** là note type. Một note bài học (một đoạn hội thoại, thường có năm đáp án) tạo
+hai thẻ, **Fill in** rồi **Dictation**; một note bài thi (cả một part của đề) tạo một thẻ
+**Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
 
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
-| **Catch** | thẻ mới từ mỗi note đoạn nghe, rồi theo ngày đến hạn | nghe đoạn ngắn, gõ những từ còn thiếu |
-| **Echo** | khi thẻ Catch của nó đã [vững](../../guidance/memory-stages/terms.md#secure) | nghe một câu, nói lại đúng từng từ |
+| **Fill in** | thẻ mới từ mỗi note bài học, rồi theo ngày đến hạn | nghe từng ý, viết những từ còn thiếu |
+| **Dictation** | khi thẻ Fill in của nó đã [vững](../../guidance/memory-stages/terms.md#secure) | nghe một câu của mỗi ý, chép lại đúng từng từ |
 | **Exam** | khi Study Path mở nó | làm cả một part: câu hỏi, bản ghi phát một lần, được chấm sẵn |
+
+Điền **Title**, **Context** (tình huống), **Task** (yêu cầu), **Speakers** (`A = Staff || B =
+Visitor`), **Topic** (hình của bài: booking, travel, home, campus, health, city, nature, science,
+history, arts, work hoặc technology) và **Ideas**, mỗi đáp án một khối:
+
+```text
+  ## Name | Name: Helen ___
+  answer: Marlowe
+  A(f): Could I take your name, please?
+  B(m): It's for my wife, Helen [[Marlowe]]. [[M, A, R, L, O, W, E]].
+  trap: The final E is easy to miss when he spells it.
+  say: It's for my wife, Helen Marlowe.
+  vi: Tên vợ tôi là Helen Marlowe.
+```
+
+Những từ nói ra đáp án đặt trong `[[ ]]`. Dòng bắt đầu bằng `~` nối hai ý và không bao giờ được
+hỏi. `also:` chứa các cách viết khác mà bài thi chấp nhận.
 
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **IELTS (Academic)** rồi bấm **Cài**:
    nó mang về bốn note type (IELTS Listening, Reading, Writing và Speaking) cùng các thẻ. Bật
@@ -53,13 +70,15 @@ thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
    và cho **Grading Status** hiện nhãn. Lúc cài, mỗi thẻ đã có sẵn cách chấm, giọng nói, cách
    lật và thứ tự của nó trong Memory Stages, và Study Path đã bật cho cả bốn kỹ năng. Rồi, một
    lần, trong Anki:
-   - **Deck:** `IELTS::1 Listening::1 Learning` với `01 Part 1` đến `04 Part 4` bên trong, và
-     `IELTS::1 Listening::2 Exam`; hai deck giai đoạn như thế cho `IELTS::2 Reading`,
+   - **Deck:** `IELTS::1 Listening::1 Learning` với một deck cho mỗi kiểu luyện bên trong, `1 Fill
+     in` và `2 Dictation`, và `IELTS::1 Listening::2 Exam`; hai deck giai đoạn như thế cho
+     `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
      `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) và `IELTS::4 Speaking` (`01 Part 1` đến
-     `03 Part 3`). Study Path đọc các tên này: thẻ bài học ở `1 Learning`, thẻ Exam ở `2 Exam`.
+     `03 Part 3`). Đặt deck cho từng loại thẻ ở *Browse → Cards… → Options → Deck Override…*.
+     Study Path đọc các tên này: thẻ bài học ở `1 Learning`, thẻ Exam ở `2 Exam`.
    - **Tùy chọn deck:** một preset *IELTS · Learning* cho mọi deck `1 Learning`: bật FSRS, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 ngày, thẻ mới theo thứ tự vị trí
-     tăng dần, ôn trước; số thẻ mới mỗi ngày trên từng deck (*This deck*): Listening 8, Reading 7,
+     tăng dần, ôn trước; số thẻ mới mỗi ngày trên từng deck (*This deck*): Listening 3, Reading 2,
      Writing 4, Speaking 10. Một preset *IELTS · Exam* cho mọi deck `2 Exam`: retention 0.85,
      step 10m, maximum interval 21 ngày, 999 thẻ mới (Study Path mở chúng).
    - **Tag:** mỗi note mang phần nó luyện, `topic::listening::p1` đến `p4`; một note Exam mang
@@ -70,64 +89,62 @@ thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của bạn.
      accent), Echo audio và Exam audio.
 
    ![Khung IELTS (Academic): bốn kỹ năng đã cài](images/01-install.vi.png)
-2. **Catch**: nghe một đoạn trao đổi ngắn và viết những từ còn thiếu, đúng chính tả như bài thi
-   đòi hỏi. Bối cảnh hiện trước, dòng có chỗ trống hiện sau hai giây, rồi đến đoạn nghe; R phát
-   lại. Memory Stages hỏi nó bằng cách chọn giữa các bẫy khi còn mới, rồi với chữ cái đầu và
-   cuối, rồi gõ hẳn; khi bạn đã gõ được, đoạn nghe đôi khi đến bằng một accent khác.
-   - Mặt trước: *A caller asks about a pottery course at a community centre.* · *Cost for the
-     term: £___* · ONE WORD AND/OR A NUMBER. Bạn nghe *It's eighteen… sorry, eighty pounds* và
-     gõ `80`.
-   - Mặt sau: ✓ 80, chỗ trống được điền *80* màu xanh, lời của đoạn nghe, *Trap: he starts to
-     say eighteen, then corrects it to eighty*, một nút ▶ cho mỗi accent (accent bạn vừa nghe
-     được viền), rồi **VI** và **Source**.
+2. **Fill in**: thẻ mở ra với tên bài, tình huống và yêu cầu; ba giây sau ý đầu tiên phát lên. Gõ
+   những từ còn thiếu rồi nhấn Enter để kiểm tra, Enter lần nữa để sang ý kế. Các tab chuyển giữa
+   các ý; rê chuột vào một tab (màn hình cảm ứng: chạm giữ) để xem lời thoại của nó: đáp án bị làm
+   mờ cho đến khi bạn trả lời. R phát lại một ý.
+   - Mặt trước: *Booking a kayak tour*. Bạn nghe *Friday's full, I'm afraid. There's space on
+     Saturday* và viết `Friday` vào *Day: ___ morning*. ✗ Saturday · You wrote Friday, kèm cái
+     bẫy: *Friday comes first, but it is already full.* Ý đó giờ đã khóa.
+   - Mặt sau: *3 of 5 · Missed: Day, Bring*, rồi cả đoạn hội thoại với mọi đáp án được đánh dấu.
 
-   ![Catch, mặt sau: đáp án điền màu xanh, lời và cái bẫy](images/02-catch-back.png)
-3. **Echo**: câu nói phát lên với chữ bị làm mờ; nói lại đúng từng từ. Voice Answer chỉ nghe ở
-   thẻ này: nó đọc kết quả, hỏi lại khi bạn sai (3 lần) và chuyển tiếp khi bạn đúng.
-   - Mặt trước: ▶ phát *Sorry, eighty pounds, and that includes the clay.* · *Say it back, word
-     for word.*
-   - Mặt sau: câu nói, ▶ Again, và câu ấy trong cuộc trò chuyện. Again nếu bạn không nói lại
-     được, Good nếu đúng từng từ, Easy nếu còn theo kịp tốc độ của nó.
+   ![Fill in: một ý sai, từ đúng nằm cạnh từ đã viết](images/02-fill-in.png)
+3. **Dictation**: một câu của mỗi ý phát lên; chép lại nó. Từng từ được kiểm tra: từ bạn bỏ sót có
+   màu đỏ. Chữ hoa và dấu câu không tính.
+   - Mặt trước: *Write sentence 2*. Bạn viết *Friday's full. There's space on Saturday*: ✗ 6
+     of 8 words, Hard, *I'm afraid* màu đỏ. Đúng khoảng chín trong mười từ là Good.
+   - Mặt sau: *4 of 5 · Missed: sentence 2*, rồi cả đoạn hội thoại.
 
-   ![Echo, mặt trước: câu nói bị làm mờ](images/03-echo-front.png)
+   ![Dictation: một câu được kiểm tra từng từ](images/03-dictation.png)
 4. **Exam**: một part, như bài thi trên máy tính: 30 giây đọc câu hỏi, bản ghi phát một lần
-   (**Play now** cho nó bắt đầu sớm), 30 giây soát lại, rồi bài được nộp, hoặc bấm **I'm done**.
-   Gõ vào các ô; phím 1–4 chọn chữ cái, ← → di chuyển, chạm vào một số để đánh dấu câu đó.
+   (**Play now** cho nó bắt đầu sớm), 30 giây soát lại, rồi bài được nộp, hoặc bấm **Finish**.
+   Gõ vào các ô; phím 1–4 chọn chữ cái, ← → di chuyển, **Flag** đánh dấu một câu để quay lại.
    - Mặt trước: Part 1 · POTTERY COURSE BOOKING: *Name: Daniel (1)*, *Day: (2) evenings*, *Cost
      for the term: £(3)*. Bạn viết Okafor, Wednesday, 18.
-   - Mặt sau: 2 / 3 right, Hard (Good từ 80 %, Hard từ 65 %); cả bài thi với tỷ lệ này được bao
-     nhiêu điểm và band 7.5 cần bao nhiêu; mỗi câu với đáp án và nút ▶ cho câu nói chứa nó (câu
-     3: 18 → 80); **Script** với các đáp án màu xanh.
+   - Mặt sau: 2 of 3 · Check 3, Hard (Good từ 80 %, Hard từ 65 %); cả bài thi với tỷ lệ này được
+     bao nhiêu điểm và band 7.5 cần bao nhiêu. Bấm một câu hỏi để làm sáng câu nói trả lời nó; ▶
+     phát câu nói đó.
 
-   ![Exam, mặt sau: mỗi câu với đáp án và câu nói của nó](images/04-listening-exam-back.png)
+   ![Exam, mặt sau: lời thoại bên cạnh từng câu hỏi và đáp án](images/04-listening-exam-back.png)
+
+**Voice và Auto, ở phía trên thẻ bài học,** bật [Voice Answer](../../guidance/voice-answer/README.vi.md)
+và [Auto Flip](../../guidance/auto-flip/README.vi.md) cho loại thẻ đó. Chúng làm cho từng ý đúng những gì
+chúng làm cho một thẻ: khi **Voice** bật, micro mở lúc audio của ý phát xong; khi **Auto** bật, đáp
+án hiện khi hết giờ, rồi ý kế tiếp đến. Bật cả hai thì bên nào xong trước sẽ chuyển trước. Chi
+tiết ở [Idea by Idea](../../guidance/idea-by-idea/README.vi.md).
 
 ### Thẻ mở ra thế nào
 
-**Trong một note, Memory Stages.** Echo bị khóa (suspended) cho đến khi thẻ Catch của nó vững:
-nó đã bền **10 ngày** và bạn vẫn nhớ ở mức **85 %**; tối đa 10 note mở mỗi ngày. Bản thân Catch
-được hỏi bằng cách chọn giữa các bẫy khi còn mới hoặc khi mức nhớ dưới 70 %, rồi với chữ cái đầu
-và cuối, rồi gõ hẳn từ 7 ngày và 85 %.
+**Trong một note, Memory Stages.** Dictation bị khóa (suspended) cho đến khi thẻ Fill in của nó
+vững: nó đã bền **10 ngày** và bạn vẫn nhớ ở mức **85 %**; tối đa 10 note mở mỗi ngày.
 
-**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Catch của phần nó
+**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Fill in của phần nó
 thuộc về (tag `topic::` của nó) đã bền **7 ngày** ở mức **85 %**; khi đó tối đa **2** thẻ Exam mở
 mỗi ngày, tính chung cả bốn kỹ năng. Bản đồ trong khung **IELTS (Academic)** cho biết mỗi phần đã
 đi được bao xa.
 
-Ví dụ: ngày 1 bạn thêm 40 note đoạn nghe Part 1 và hai note Exam Part 1, tất cả mang tag
-`topic::listening::p1`. Mỗi ngày đến tám thẻ Catch, ở dạng chọn; sang tuần 2 những thẻ đầu tiên
-hỏi với chữ cái đầu và cuối. Khoảng ngày 15, 32 trong 40 thẻ đã bền 7 ngày: thẻ Exam Part 1 đầu
-tiên mở ra, thẻ thứ hai mở hôm sau. Cũng khoảng lúc ấy, những thẻ Catch vững nhất đạt 10 ngày và
-thẻ Echo của chúng mở ra.
+Ví dụ: ngày 1 bạn thêm mười bài học Part 1 và hai note Exam Part 1, tất cả mang tag
+`topic::listening::p1`. Mỗi ngày đến hai ba thẻ Fill in. Khoảng ngày 18, tám trong mười thẻ đã bền
+7 ngày: thẻ Exam Part 1 đầu tiên mở ra, thẻ thứ hai mở hôm sau. Cũng khoảng lúc ấy, những thẻ Fill
+in vững nhất đạt 10 ngày và thẻ Dictation của chúng mở ra.
 
 ### Lưu ý
 
-- **Catch được chấm như bài thi chấm:** chữ hoa, chữ thường không tính (*thursday* thay cho
-  *Thursday* vẫn đúng), sai một chữ cái là Again, và đáp án đúng gõ ra khi có chữ cái đầu và cuối
-  gợi ý là Hard. Những cách viết bài thi cũng chấp nhận hiện ở mặt sau, không được chấm.
-- **Echo do Voice Answer chấm** chỉ khi bật **Grade spoken answers** của nó; nếu không, nút bạn
-  bấm quyết định.
-- **Auto Flip** là *Semi-auto: move on only* ở Catch và Echo, và tắt ở thẻ Exam: kết quả của nó
-  cần thời gian để đọc.
+- **Thẻ nhận điểm của ý thấp nhất.** Sai một trong năm đáp án là cả bài thành Again, và bài quay lại
+  từ ý đầu tiên.
+- **Fill in được chấm như bài thi chấm:** chữ hoa, chữ thường không tính (*saturday* thay cho
+  *Saturday* vẫn đúng), sai một chữ cái là Again. Nói đáp án thì không kiểm tra được chính tả.
+- **Ý đã trả lời thì khóa** cho đến khi thẻ quay lại: bạn xem lại và nghe lại được.
 - **Exam phát đúng tốc độ bài thi, một lần:** Audio Speed và R không có tác dụng ở đó.
 - **Nhãn AI voice** đánh dấu audio do Smart Notes tạo; thẻ chưa có audio sẽ báo như vậy.
 
@@ -141,15 +158,16 @@ trong [Trợ lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nha
 | Bạn thấy | Cách xử lý |
 |---|---|
 | *No audio yet* trên một thẻ | Tạo audio cho note bằng Smart Notes (bước 1). |
-| Thẻ Echo không bao giờ đến | Chúng chờ thẻ Catch của mình vững (10 ngày, 85 %). |
-| Thẻ Exam không bao giờ đến | Study Path đang giữ nó: bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Catch phải vững. Kiểm tra tag `topic::` của note. |
-| Đáp án Catch đúng mà bị Hard | Bạn gõ nó khi có chữ cái đầu và cuối gợi ý. |
+| *Audio: It holds … clips for …* | Có dòng được thêm hoặc bớt sau khi tạo audio: hãy tạo lại. |
+| *This line needs its speaker* | Mở đầu dòng đó của **Ideas** bằng `A(f):` hoặc `B(m):` (người nói, f hoặc m), hoặc bằng `~`. |
+| Thẻ Dictation hoặc Exam không bao giờ đến | Dictation chờ thẻ Fill in của nó (10 ngày, 85 %), Exam chờ phần của nó: xem bản đồ trong khung **IELTS (Academic)**, và tag `topic::` của note. |
 | Bản ghi của Exam không chạy | Bấm **Play now**. |
 | Memory Stages báo *“Audio 2” trống ở N %* | Không có gì sai: note bài thi không có Audio 2. |
 
 ## Đọc
 
-IELTS Reading luyện từng đoạn văn một, rồi cả bài đọc có tính giờ.
+IELTS Reading đi qua một bài đọc ba lần, mỗi lần cho một việc khác, rồi làm cả bài đọc có tính
+giờ.
 
 ### Cách học đọc
 
@@ -172,91 +190,105 @@ mỗi ngày để hiểu nội dung ngoài Anki: các bài viết về khoa họ
 
 ### Trong Anki
 
-**IELTS Reading** là note type. Một note đoạn văn (một đoạn của bài đọc, với tiêu đề, một câu
-paraphrase và một nhận định) tạo **Gist**, rồi **Spot**, rồi **Judge**; một note bài thi (cả bài
-đọc và câu hỏi) tạo một thẻ **Exam**. Cho các đoạn của cùng một bài chung một **Passage**, để
-Gist đưa ra các tiêu đề khác của bài đó.
+**IELTS Reading** là note type. Một note bài học (cả một bài đọc) tạo **Main idea**, rồi **Find the
+sentence**, rồi **True or False**; một note bài thi (bài đọc và câu hỏi) tạo một thẻ **Exam**.
 
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
-| **Gist** | thẻ mới từ mỗi note đoạn văn, rồi theo ngày đến hạn | chọn tiêu đề hợp với đoạn văn |
-| **Spot** | khi thẻ Gist của nó đã vững | chạm vào chỗ đoạn văn nói từng phần được gạch dưới |
-| **Judge** | khi thẻ Spot của nó đã vững | TRUE, FALSE hay NOT GIVEN (hoặc YES, NO, NOT GIVEN) |
+| **Main idea** | thẻ mới từ mỗi note bài học, rồi theo ngày đến hạn | chọn tiêu đề hợp với từng đoạn |
+| **Find the sentence** | khi thẻ Main idea của nó đã vững | bấm vào câu nói cùng ý bằng lời khác |
+| **True or False** | khi thẻ Find the sentence của nó đã vững | TRUE, FALSE hay NOT GIVEN (hoặc YES, NO, NOT GIVEN) |
 | **Exam** | khi Study Path mở nó | cả một bài đọc với đồng hồ 20 phút, được chấm sẵn |
 
-1. **Gist**: đoạn văn và *Which heading fits paragraph B?* Nói ý chính của nó trong vài từ, rồi
-   chọn: Memory Stages đưa tiêu đề của nó lẫn giữa các tiêu đề khác của bài, luôn ở dạng chọn.
-   Một đồng hồ mềm đếm 45 giây.
-   - Mặt trước: đoạn B của *Cooling cities with trees*: *For decades, the usual answer was to
-     paint roofs white. Recent studies, however, suggest that street trees do more…* Bốn tiêu
-     đề; bạn chọn *Trees outperform older solutions*.
-   - Mặt sau: tiêu đề, đoạn văn với câu chủ đề được đánh dấu, rồi **VI**.
+Điền **Title**, **Intro** (một câu về bài đọc), **Topic** (hình của bài, như ở phần Nghe) và
+**Ideas**, mỗi đoạn văn một khối, mỗi câu một dòng:
 
-   ![Gist, mặt trước: đoạn văn và bốn tiêu đề](images/05-gist-front.png)
-2. **Spot**: chạm vào những từ trong đoạn văn nói cùng ý với từng phần được gạch dưới. Chạm vào
-   từ khác thì mất một trong 2 lượt chạm dự phòng; **0 · I can't find it** là bỏ cuộc. Số cặp tìm
-   được trên tổng số là điểm.
-   - Mặt trước: *Tree-lined roads can be as much as five degrees less hot around noon*, hai phần
-     được gạch dưới. Bạn chạm *lined*: *streets lined with trees* chuyển xanh, 1 of 2 found.
-   - Mặt sau: *Tree-lined roads ⇄ streets lined with trees*, *as much as five degrees less hot ⇄
-     up to five degrees cooler*, mỗi cặp ✓ hoặc ✗.
+```text
+  ## A | Rain with nowhere to go
+  When heavy rain falls on a city, most of it has nowhere to go.
+  * Roofs, roads and car parks do not let water through, so it races into the drains.
+  key: Roofs, roads and car parks do not let water through
+  find: Hard surfaces send water quickly into the pipes.
+  pairs: hard surfaces = roofs, roads and car parks
+  judge: Hard surfaces cause rain to reach the drains quickly.
+  answer: TRUE
+  evidence: races into the drains
+  why: It goes in very fast.
+  word: overflow = to fill until the water spills over
+```
 
-   ![Spot, mặt trước: đã tìm được một cặp](images/06-spot-front.png)
-3. **Judge**: đoạn văn có nói vậy không? Chạm, hoặc bấm 1–3.
-   - Mặt trước: *The cooling effect of street trees was measured in only one country.* Bạn chọn
-     NOT GIVEN.
-   - Mặt sau: ✗ FALSE (you: NOT GIVEN), *Researchers in several countries* được đánh dấu, lý do,
-     và ý nghĩa của từng đáp án.
+`*` đánh dấu câu mà `find:` nói lại bằng lời khác. Trong `pairs:`, dùng `=` cho nghĩa giống nhau và
+`!=` cho nghĩa trái ngược. Với NOT GIVEN, `evidence:` chứa những chữ gần nhất. Tiêu đề thừa đặt
+trên đoạn đầu tiên, mỗi tiêu đề một dòng `spare: …`.
 
-   ![Judge, mặt sau: FALSE, với những chữ quyết định](images/07-judge-back.png)
+1. **Main idea**: cả bài đọc bên trái, mỗi đoạn một câu hỏi bên phải, và danh sách đó cũng là chỗ để
+   di chuyển. Chọn tiêu đề bằng cách bấm hoặc phím 1–9; các tiêu đề thừa không hợp với đoạn nào.
+   - Mặt trước: *Why cities are planting rain gardens*, đoạn A. Bạn chọn *More than a pretty bed*.
+   - Mặt sau: ✗ *Rain with nowhere to go* · You chose More than a pretty bed; câu mang ý chính được
+     đánh dấu trong bài.
+
+   ![Main idea: các tiêu đề bên cạnh bài đọc](images/05-main-idea.png)
+2. **Find the sentence**: mỗi câu hỏi nói lại một câu của bài đọc bằng lời khác, theo thứ tự xáo
+   trộn. Đọc để tìm nó, rồi bấm vào câu đó. Không có gì báo trước phải tìm ở đoạn nào.
+   - Mặt trước: *Experts tend to combine the two systems.* Bạn bấm câu 3 của đoạn D.
+   - Mặt sau: ✓ Sentence D3, và những chữ khớp nhau: *combine the two systems = use them alongside
+     ordinary drains*.
+
+   ![Find the sentence: câu đã tìm được và những chữ khớp nhau](images/06-find-the-sentence.png)
+3. **True or False**: bài đọc có nói vậy không? Bấm chọn, hoặc nhấn 1–3. Những chữ quyết định được
+   đánh dấu, kèm một dòng lý do. Rê chuột vào từ gạch chấm để xem nghĩa, hoặc vào chữ cái của đoạn
+   đã trả lời để xem bản dịch tiếng Việt.
+   - Mặt trước: *A rain garden is usually full of water.* Bạn chọn TRUE.
+   - Mặt sau: ✗ FALSE · You chose TRUE; *usually full of water*, but the text says *dry most of the
+     time*.
+
+   ![True or False: FALSE, với câu quyết định đáp án](images/07-true-or-false.png)
 4. **Exam**: cả một bài đọc như trên máy tính: bài đọc bên trái, câu hỏi bên phải (màn hình nhỏ
-   chia thành hai tab), đồng hồ lấy từ note (20 phút). Bôi chọn chữ để tô sáng, chạm một số để
-   đánh dấu câu; phím 1–4 chọn, ← → di chuyển. **Finish** chấm bài và lật thẻ.
-   - Mặt trước: *Cooling cities with trees*, ba đoạn; câu 1–2 ghép tiêu đề, câu 3 là TRUE / FALSE
-     / NOT GIVEN. Bạn trả lời ii, i và NOT GIVEN.
-   - Mặt sau: 2 / 3 right, Hard, thời gian của bạn cạnh lần trước; mỗi câu ✓ hoặc ✗ với đáp án,
-     lý do, và ⤷ tới những chữ trong bài.
+   chia thành hai tab), đồng hồ lấy từ note (20 phút). Bôi chọn chữ để tô sáng, bấm
+   **Flag** để quay lại một câu; phím 1–4 chọn, ← → di chuyển. **Finish** chấm bài và lật thẻ.
+   - Mặt trước: *Why cities are planting rain gardens*, bốn đoạn; câu 1–3 ghép tiêu đề, câu 4–6 là
+     TRUE / FALSE / NOT GIVEN, câu 7–8 điền một từ trong bài.
+   - Mặt sau: *5 of 8 · Check 3, 5, 8*, Again, và thời gian của bạn cạnh lần trước. Bấm một câu hỏi
+     để xem bài đọc trả lời nó ở đâu.
 
    ![Exam, mặt trước: bài đọc bên cạnh câu hỏi](images/08-reading-exam-front.png)
 
 ### Thẻ mở ra thế nào
 
-**Trong một note, Memory Stages.** Spot mở khi Gist đã vững (**10 ngày**, **85 %**), Judge khi
-Spot đã vững; tối đa 10 note mở mỗi ngày. Gist luôn ở dạng chọn: các tiêu đề sai lấy từ chính bài
-đọc đó.
+**Trong một note, Memory Stages.** Find the sentence mở khi Main idea đã vững (**10 ngày**,
+**85 %**), True or False khi Find the sentence đã vững; tối đa 10 note mở mỗi ngày.
 
-**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Gist của phần nó
-thuộc về (`topic::reading::headings`, `tfng` hoặc `ynng`) đã bền **7 ngày** ở mức **85 %**; tối
+**Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Main idea của phần
+nó thuộc về (`topic::reading::headings`, `tfng` hoặc `ynng`) đã bền **7 ngày** ở mức **85 %**; tối
 đa **2** thẻ Exam mở mỗi ngày, tính chung cả bốn kỹ năng.
 
-Ví dụ: tuần 1 bạn thêm hai bài đọc, 14 note đoạn văn mang tag `topic::reading::tfng`, và một thẻ
-Exam TRUE / FALSE / NOT GIVEN cùng tag. Mỗi ngày đến bảy thẻ Gist. Khoảng ngày 16, 12 trong 14
-thẻ đã bền 7 ngày: thẻ Exam mở ra. Ít lâu sau, Spot của mỗi đoạn mở, rồi đến Judge.
+Ví dụ: tuần 1 bạn thêm năm bài đọc mang tag `topic::reading::tfng`, và một thẻ Exam TRUE / FALSE /
+NOT GIVEN cùng tag. Mỗi ngày đến một hai thẻ Main idea. Khoảng ngày 16, bốn trong năm thẻ đã bền 7
+ngày: thẻ Exam mở ra. Ít lâu sau, Find the sentence của mỗi bài mở, rồi đến True or False.
 
 ### Lưu ý
 
-- **Trả lời bằng chạm hoặc phím:** Voice Answer và Auto Flip tắt cho note type này, và các thẻ
-  quiz tự lật.
-- **Trả lời chậm bị hạ một bậc:** chậm hơn 45 giây (Gist), 30 giây mỗi cặp (Spot) hoặc 60 giây
-  (Judge), đáp án đúng thành Hard. Thẻ Exam không bao giờ bị tính là chậm.
+- **Thẻ nhận điểm của câu thấp nhất,** và luôn bắt đầu lại từ câu 1.
+- **Trả lời chậm bị hạ một bậc:** chậm hơn 90 giây ở một câu, đáp án đúng thành Hard. Thẻ Exam không
+  bao giờ bị tính là chậm.
+- **Voice Answer tắt cho note type này.** Auto Flip chờ công tắc **Auto** trên thẻ: 45 giây mỗi câu, 8
+  giây để đọc đáp án.
 - **Exam được chấm theo tỷ lệ đúng:** Good từ 80 %, Hard từ 65 %.
 - **Thẻ Exam quay lại theo ngày đến hạn:** đọc lại và vượt thời gian mặt sau ghi.
-- **Memory Stages báo *“Heading” trống ở N/M note*:** không có gì sai, note bài thi không có
-  tiêu đề.
 
-**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Vì sao là tiêu đề này**, **Diễn đạt lại
-thế nào**, **Vì sao không phải đáp án khác** hoặc **Đố tôi về đoạn này**; mỗi thẻ chỉ hiện những
-câu hợp với nó.
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Vì sao là tiêu đề này**, **Diễn đạt cách
+khác**, **Đoạn này nói gì và không nói gì** hoặc **Đố tôi về bài đọc này**; mỗi thẻ chỉ hiện những
+câu hợp với nó. Ba câu đầu hỏi về phần bạn bôi chọn, nên hãy bôi chọn một đoạn hoặc một câu trước.
 
 ### Khi có gì đó không đúng
 
 | Bạn thấy | Cách xử lý |
 |---|---|
-| Gist không có tiêu đề nào để chọn | Bật Memory Stages, và cho các đoạn của bài chung một **Passage**. |
-| *This card needs Pairs whose text words are in the paragraph* | Phần sau dấu = trong **Pairs** phải là chính chữ của đoạn văn. |
-| *This card needs an Answer of …* | **Answer** chứa TRUE, FALSE hoặc NOT GIVEN (YES hoặc NO với thang ynng). |
+| *No paragraph of Ideas has … for this card* | **Ideas** thiếu thứ mà thẻ hỏi: một tiêu đề, một dòng `find:` với câu `*` của nó, hoặc một dòng `judge:`. |
+| *answer: should be …* | `answer:` chứa TRUE, FALSE hoặc NOT GIVEN (hoặc YES, NO, NOT GIVEN). |
+| Trả lời xong mà không có câu nào được đánh dấu | Chữ trong `key:` hoặc `evidence:` phải là chính chữ của bài đọc. |
 | Exam hiện một dòng và một thông báo thay cho câu hỏi | **Questions** có lỗi ở dòng đó: sửa nó; trong lúc chờ, tự chấm. |
-| Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Gist phải vững. |
+| Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Main idea phải vững. |
 
 ## Viết
 

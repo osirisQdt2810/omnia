@@ -104,6 +104,13 @@ run = "button"                 # "button" | "auto": as soon as the back shows
 # Per note type: { enabled, skill }, skill = "writing" | "speaking". On where a sample turned it on.
 note_types = {}                # e.g. { "IELTS Writing" = { enabled = false } }
 
+# Idea by Idea, a feature of the IELTS Listening and IELTS Reading samples (Sample Library → Note
+# type features): a lesson card's ideas timed, heard and graded one by one, by Auto Flip's, Voice
+# Answer's and Answer Grading's own settings.
+[lesson_walk]
+# Per note type: { enabled }. On where a sample turned it on.
+note_types = {}                # e.g. { "IELTS Listening" = { enabled = false } }
+
 [audio_speed]
 rate = 1.0                     # FRONT (question) side speed; the shortcuts write it back here
 answer_rate = 1.0              # BACK (answer) side speed — a word and a sentence rarely want the same

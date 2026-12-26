@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "changes": [
+    {
+      "version": "1.3.0",
+      "en": [
+        "IELTS Listening 2.0.0 and IELTS Reading 2.0.0: a note is a whole lesson, asked part by part on one card. Listening has Fill in and Dictation; Reading has Main idea, Find the sentence and True or False. Each kind has its own deck under 1 Learning.",
+        "The Voice and Auto switches on those cards turn Voice Answer and Auto Flip on for them, and both Exam cards have the new look.",
+        "Your old Listening and Reading cards stay as they are, and never hold an Exam back."
+      ],
+      "vi": [
+        "IELTS Listening 2.0.0 và IELTS Reading 2.0.0: một note là trọn một bài, được hỏi lần lượt từng ý trên một thẻ. Listening có Fill in và Dictation; Reading có Main idea, Find the sentence và True or False. Mỗi loại có deck riêng trong 1 Learning.",
+        "Công tắc Voice và Auto trên các thẻ đó bật Voice Answer và Auto Flip cho chúng, và cả hai thẻ Exam có giao diện mới.",
+        "Các thẻ Listening và Reading cũ của bạn giữ nguyên, và không bao giờ giữ thẻ Exam lại."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [
@@ -87,8 +100,8 @@
         "vi": "Nghe"
       },
       "help": {
-        "en": "What it is\n• Short clips to catch the words the test asks for, and whole parts of the Listening test.\nWhat it's for\n• Catch and Echo train one clip at a time; its Exam cards open once most Catch cards on what they test are secure.\nExample\n• Hear a caller book a room and write “Thursday”, then sit Part 1 with its recording played once.",
-        "vi": "Là gì\n• Các đoạn nghe ngắn để nghe ra đúng những từ bài thi hỏi, và cả các phần của bài thi Listening.\nĐể làm gì\n• Catch và Echo luyện từng đoạn nghe một; các thẻ Exam mở khi phần lớn thẻ Catch về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Nghe một người gọi điện đặt phòng và viết “Thursday”, rồi làm Part 1 với bản ghi âm chỉ phát một lần."
+        "en": "What it is\n• Whole conversations, asked part by part, and whole parts of the Listening test.\nWhat it's for\n• Fill in trains the words the test asks for, Dictation whole sentences; its Exam cards open once most Fill in cards on what they test are secure.\nExample\n• Hear a caller book a room and write “Thursday”, then sit Part 1 with its recording played once.",
+        "vi": "Là gì\n• Trọn các đoạn hội thoại, hỏi lần lượt từng ý, và cả các phần của bài thi Listening.\nĐể làm gì\n• Fill in luyện nghe ra những từ bài thi hỏi, Dictation luyện chép cả câu; các thẻ Exam mở khi phần lớn thẻ Fill in về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Nghe một người gọi điện đặt phòng và viết “Thursday”, rồi làm Part 1 với bản ghi âm chỉ phát một lần."
       }
     },
     "ielts-reading": {
@@ -97,8 +110,8 @@
         "vi": "Đọc"
       },
       "help": {
-        "en": "What it is\n• Paragraphs read for their heading, their wording and what they say, and whole passages.\nWhat it's for\n• Gist, Spot and Judge train one paragraph at a time; its Exam cards open once most Gist cards on what they test are secure.\nExample\n• Pick the heading of paragraph B, then judge “The bridge opened in 1890” TRUE, FALSE or NOT GIVEN.",
-        "vi": "Là gì\n• Các đoạn văn để đọc ra tiêu đề, cách diễn đạt và nội dung của chúng, và cả các bài đọc.\nĐể làm gì\n• Gist, Spot và Judge luyện từng đoạn văn một; các thẻ Exam mở khi phần lớn thẻ Gist về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Chọn tiêu đề cho đoạn B, rồi xét câu “The bridge opened in 1890” là TRUE, FALSE hay NOT GIVEN."
+        "en": "What it is\n• Whole passages, read for their main ideas, their wording and what they say, then on the clock.\nWhat it's for\n• Main idea, Find the sentence and True or False work through one passage; its Exam cards open once most Main idea cards on what they test are secure.\nExample\n• Pick the heading of each paragraph, then judge “The bridge opened in 1890” TRUE, FALSE or NOT GIVEN.",
+        "vi": "Là gì\n• Trọn các bài đọc, đọc để nắm ý chính, cách diễn đạt và nội dung, rồi làm có tính giờ.\nĐể làm gì\n• Main idea, Find the sentence và True or False luyện trên cùng một bài đọc; các thẻ Exam mở khi phần lớn thẻ Main idea về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Chọn tiêu đề cho từng đoạn, rồi xét câu “The bridge opened in 1890” là TRUE, FALSE hay NOT GIVEN."
       }
     },
     "ielts-writing": {
@@ -145,6 +158,8 @@
         "ielts-listening": {
           "role": "learn",
           "card_roles": {
+            "Dictation": "none",
+            "Catch": "none",
             "Echo": "none",
             "Exam": "mock"
           }
@@ -152,6 +167,9 @@
         "ielts-reading": {
           "role": "learn",
           "card_roles": {
+            "Find the sentence": "none",
+            "True or False": "none",
+            "Gist": "none",
             "Spot": "none",
             "Judge": "none",
             "Exam": "mock"

@@ -7,61 +7,76 @@
   "manifest_version": 1,
   "id": "ielts-reading",
   "title": "IELTS Reading",
-  "summary": "IELTS Academic Reading in one note type. A paragraph note makes three cards that open one after another: Gist (which heading fits the paragraph), Spot (tap the words that say what a statement says) and Judge (TRUE, FALSE or NOT GIVEN). An exam note makes one Exam card: a whole passage and its questions on a clock, laid out like the computer-delivered test, marked for you. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
+  "summary": "IELTS Academic Reading in one note type. A lesson note holds a whole passage and makes three cards that open one after another: Main idea (the heading that fits each paragraph), Find the sentence (which sentence says the same in other words) and True or False (TRUE, FALSE or NOT GIVEN). An exam note makes one Exam card: a whole passage and its questions on a clock, laid out like the computer-delivered test, marked for you. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
   "summaries": {
-    "vi": "IELTS Academic Reading trong một note type. Một note đoạn văn tạo ba thẻ lần lượt mở ra: Gist (tiêu đề nào hợp với đoạn văn), Spot (chạm vào những từ nói cùng ý với một câu) và Judge (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
+    "vi": "IELTS Academic Reading trong một note type. Một note bài học chứa trọn một bài đọc và tạo ba thẻ lần lượt mở ra: Main idea (tiêu đề hợp với từng đoạn), Find the sentence (câu nào nói cùng ý bằng lời khác) và True or False (TRUE, FALSE hay NOT GIVEN). Một note bài thi tạo một thẻ Exam: cả một bài đọc cùng các câu hỏi, có đồng hồ đếm giờ, trình bày như bài thi trên máy tính, và được chấm sẵn cho bạn. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.1.0",
+  "version": "2.0.0",
   "quick_asks": [
     {
       "id": "why_heading",
       "name": {
-        "en": "Why this heading",
-        "vi": "Vì sao là tiêu đề này"
+        "en": "Why this heading (select a paragraph)",
+        "vi": "Vì sao là tiêu đề này (bôi chọn một đoạn)"
       },
-      "text": "This is an IELTS Reading paragraph: {{Text}}. Its heading is “{{Heading}}”. In short bullets, tell me: the paragraph's main idea in one sentence of at most ten words; which sentence carries it and why; which words in the paragraph could pull a reader towards a wrong heading; and how to tell a main idea from a detail here. Keep it short: a list, not an essay.",
+      "text": "This is a paragraph of the IELTS Reading passage “{{Title}}”: {{Selection}}. In short bullets, tell me: its main idea in one sentence of at most ten words; which sentence carries it and why; which words in the paragraph could pull a reader towards a wrong heading; and how to tell a main idea from a detail here. Keep it short: a list, not an essay.",
       "cards": [
-        "Gist"
+        "Main idea"
       ]
     },
     {
       "id": "how_paraphrased",
       "name": {
-        "en": "How it is paraphrased",
-        "vi": "Diễn đạt lại thế nào"
+        "en": "Say it another way (select a sentence)",
+        "vi": "Diễn đạt cách khác (bôi chọn một câu)"
       },
-      "text": "The IELTS Reading paragraph says: {{Text}}. The paraphrase says: {{Paraphrase}}. For each matching pair of phrases, give a bullet with the two phrases, what changed (a synonym, another word form, active to passive, a general word for a precise one), and one more way to say the same thing. End with the change that is hardest to spot. Keep it short.",
+      "text": "This is a sentence of the IELTS Reading passage “{{Title}}”: {{Selection}}. Rewrite it in two ways, as an IELTS question would. For each, give a bullet with every pair of matching phrases and what changed (a synonym, another word form, active to passive, a general word for a precise one). End with the change that is hardest to spot. Keep it short.",
       "cards": [
-        "Spot"
+        "Find the sentence"
       ]
     },
     {
       "id": "why_answer",
       "name": {
-        "en": "Why not the other answers",
-        "vi": "Vì sao không phải đáp án khác"
+        "en": "What it says, and does not (select a paragraph)",
+        "vi": "Đoạn này nói gì và không nói gì (bôi chọn một đoạn)"
       },
-      "text": "In IELTS Reading, the statement is “{{Statement}}” and the answer is {{Answer}}. The paragraph: {{Text}}. The evidence: {{Evidence}}. In short bullets, tell me which words of the statement to check against the paragraph, why the answer is right, in one sentence, and why each of the other two answers is wrong. Then change the statement as little as possible to make each of those other answers right.",
+      "text": "This is a paragraph of the IELTS Reading passage “{{Title}}”: {{Selection}}. Write three short statements about it: one that is TRUE, one that is FALSE and one that is NOT GIVEN. After each, say in one sentence which words of the paragraph decide it, or what the paragraph never says. End with the difference between FALSE and NOT GIVEN in one sentence.",
       "cards": [
-        "Judge"
+        "True or False"
       ]
     },
     {
       "id": "quiz_me",
       "name": {
-        "en": "Quiz me on this paragraph",
-        "vi": "Đố tôi về đoạn này"
+        "en": "Quiz me on this passage",
+        "vi": "Đố tôi về bài đọc này"
       },
-      "text": "Quiz me on this IELTS Reading paragraph: {{Text}}. Write one new statement about it for me to judge TRUE, FALSE or NOT GIVEN, in other words than the paragraph's, and mix the three answers from one question to the next. Do not reuse this statement: {{Statement}}. Ask only that one question and do not give its solution. When I reply, tell me in one sentence whether I am right, and which words of the paragraph show it, then give the next one, a little harder.",
+      "text": "Quiz me on this IELTS Reading passage, its first paragraphs: {{Ideas}}. Write one new statement about it for me to judge TRUE, FALSE or NOT GIVEN, in other words than the passage's, and mix the three answers from one question to the next. Do not reuse a statement that follows judge: above. Ask only that one question and do not give its solution. When I reply, tell me in one sentence whether I am right, and which words of the passage show it, then give the next one, a little harder.",
       "cards": [
-        "Gist",
-        "Spot",
-        "Judge"
+        "Main idea",
+        "Find the sentence",
+        "True or False"
       ],
       "remember": false
     }
   ],
   "changes": [
+    {
+      "version": "2.0.0",
+      "en": [
+        "A note is now a whole passage. Its three new cards, Main idea, Find the sentence and True or False, show the passage on the left and every question on the right; after an answer the words that decide it are marked.",
+        "Auto on the card switches Auto Flip on for it: it works on each question as it does on a card. The card gets its lowest question's grade.",
+        "The Exam card has the new look: a question in its results shows its words and marks where the passage answers it.",
+        "Your old cards (Gist, Spot, Judge) stay as they are; new notes do not make them. Anki may announce new cards for your old notes: there are none. The next sync is a full one."
+      ],
+      "vi": [
+        "Một note giờ là trọn một bài đọc. Ba thẻ mới, Main idea, Find the sentence và True or False, hiện bài đọc bên trái và mọi câu hỏi bên phải; sau khi trả lời, những từ quyết định đáp án được đánh dấu.",
+        "Auto trên thẻ bật Auto Flip cho thẻ đó: nó chạy cho từng câu hỏi như với một thẻ. Thẻ nhận điểm của câu thấp nhất.",
+        "Thẻ Exam có giao diện mới: mỗi câu trong phần kết quả hiện lời của câu hỏi và đánh dấu chỗ bài đọc trả lời nó.",
+        "Các thẻ cũ của bạn (Gist, Spot, Judge) giữ nguyên; note mới không tạo chúng nữa. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [
@@ -97,35 +112,25 @@
     "unlock_retrievability": 0.85,
     "daily_unlock_cap": 10,
     "templates": {
-      "Gist": {
-        "answer_field": "Heading",
-        "group_field": "Passage",
-        "distinct_field": "Para",
-        "forms": {
-          "choice": true,
-          "cue": false,
-          "type": false
-        }
+      "Find the sentence": {
+        "unlocks_after": "Main idea"
       },
-      "Spot": {
-        "unlocks_after": "Gist"
-      },
-      "Judge": {
-        "unlocks_after": "Spot"
+      "True or False": {
+        "unlocks_after": "Find the sentence"
       }
     }
   },
   "settings": {
     "answer_grading": {
       "cards": {
-        "Gist": {
-          "choice_slow_seconds": 45
+        "Main idea": {
+          "choice_slow_seconds": 90
         },
-        "Spot": {
-          "choice_slow_seconds": 30
+        "Find the sentence": {
+          "choice_slow_seconds": 90
         },
-        "Judge": {
-          "choice_slow_seconds": 60
+        "True or False": {
+          "choice_slow_seconds": 90
         },
         "Exam": {
           "choice_good_from": 0.8,
@@ -140,23 +145,49 @@
       ]
     },
     "auto_flip": {
+      "cards": {
+        "Main idea": {
+          "mode": "auto",
+          "delay_question_seconds": 45,
+          "delay_answer_seconds": 8
+        },
+        "Find the sentence": {
+          "mode": "auto",
+          "delay_question_seconds": 45,
+          "delay_answer_seconds": 8
+        },
+        "True or False": {
+          "mode": "auto",
+          "delay_question_seconds": 45,
+          "delay_answer_seconds": 8
+        }
+      },
       "off": [
-        ""
+        "Main idea",
+        "Find the sentence",
+        "True or False",
+        "Exam"
       ]
     }
   },
   "recommended": [
     {
-      "card": "Gist, Spot, Judge",
-      "feature": "Memory Stages",
-      "setting": "On (set up by Install): Gist asks a pick among the passage's other headings; Spot opens after Gist, Judge after Spot. For this note type: secure at 10 days and 85%, 10 notes unlocked a day",
-      "why": "It asks Gist as a choice and opens each paragraph's next card once the one before is secure."
+      "card": "Main idea, Find the sentence, True or False",
+      "feature": "Idea by Idea",
+      "setting": "On (set up by Install)",
+      "why": "Auto Flip and Answer Grading then work on each question of the passage, and the card gets its lowest question's grade."
     },
     {
-      "card": "Gist, Spot, Judge",
+      "card": "Main idea, Find the sentence, True or False",
+      "feature": "Memory Stages",
+      "setting": "On (set up by Install): Find the sentence opens after Main idea, True or False after Find the sentence. For this note type: secure at 10 days and 85%, 10 notes unlocked a day",
+      "why": "You learn what a passage says before you look for its details."
+    },
+    {
+      "card": "Main idea, Find the sentence, True or False",
       "feature": "Answer Grading",
-      "setting": "On; Slower than 45 s on Gist, 30 s on Spot, 60 s on Judge",
-      "why": "Its Choice section grades the heading picked, the pairs found and the TRUE / FALSE / NOT GIVEN answer."
+      "setting": "On; Slower than 90 s on each",
+      "why": "Its Choice section grades each pick; about a minute and a half is what the test leaves for a question."
     },
     {
       "card": "Exam",
@@ -171,10 +202,10 @@
       "why": "Reading cards are answered by tap or key, at a desk."
     },
     {
-      "card": "All cards",
+      "card": "Main idea, Find the sentence, True or False",
       "feature": "Auto Flip",
-      "setting": "Off for this note type",
-      "why": "A passage needs its reading time; the quiz cards turn over by themselves."
+      "setting": "Set up but off until you press Auto on the card: 45 s and 8 s; off for the Exam card",
+      "why": "It shows a question's answer when its time is up, then goes on to the next question."
     },
     {
       "card": "All cards",
@@ -191,10 +222,18 @@
     {
       "card": "All cards",
       "feature": "Deck options",
-      "setting": "FSRS on, desired retention 0.85; Gist, Spot and Judge in IELTS::2 Reading::1 Learning, the Exam in IELTS::2 Reading::2 Exam",
-      "why": "The IELTS bundle's Study Path opens an Exam once most of its section's Gist cards are secure."
+      "setting": "FSRS on, desired retention 0.85; Main idea, Find the sentence and True or False in IELTS::2 Reading::1 Learning (1 Main idea, 2 Find the sentence, 3 True or False), the Exam in IELTS::2 Reading::2 Exam",
+      "why": "The IELTS bundle's Study Path opens an Exam once most of its section's Main idea cards are secure."
     }
-  ]
+  ],
+  "features": {
+    "lesson_walk": {
+      "default_on": true,
+      "note_type": {
+        "enabled": true
+      }
+    }
+  }
 }
 ```
 
@@ -228,7 +267,10 @@
     "Answers",
     "VI",
     "Source",
-    "Verified"
+    "Verified",
+    "Intro",
+    "Topic",
+    "Ideas"
   ],
   "sort_field": "ID"
 }
@@ -236,28 +278,28 @@
 
 ## Card templates
 
-### Gist
+### Main idea
 
 ```html front
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    SOFT_SECONDS: 45   // the clock turns amber after this long (the test leaves about a minute a question)
+    LOOK: "dark",               // "auto": light when Anki is light
+    AUTO_QUESTION_SECONDS: 45,  // Auto without Omnia: the answer shows after this long,
+    AUTO_ANSWER_SECONDS: 8      // and the next part comes this long after it
   };
   /* ===== end of settings ===== */
 </script>
-{{#Heading}}
-<div class="ie ie-reading" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">Matching headings</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  {{#Title}}<div class="ie-title">{{Title}}</div>{{/Title}}
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text">{{Text}}</div></div>
-  <div class="ie-ask">{{#Para}}Which heading fits paragraph {{Para}}?{{/Para}}{{^Para}}Which heading fits this paragraph?{{/Para}}</div>
-  <div class="ie-foot"><span>Say its main idea in a few words, then pick a heading or flip.</span><span class="ie-id">{{ID}}</span></div>
+{{#Ideas}}
+<div class="lc lc-reading" id="lc" lang="en" data-omnia-walk="idea" data-topic="{{Topic}}">
+  <header class="lc-hero">
+    <div class="lc-scene"></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
 /* ielts-kit:begin */
 /* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
@@ -511,1092 +553,1158 @@ window.IELTSKit.band(document.getElementById("ie-band"));
 /* ielts-kit:end */
 </script>
 <script>
-/* Gist front: the paragraph and a soft clock. With Omnia, Memory Stages draws the headings to
-   pick from (the passage's other headings) below the card and grades the pick. */
-(function () {
-  var K = window.IELTSKit, clock = document.getElementById("ie-clock");
-  if (K && clock) K.clock(clock, CFG.SOFT_SECONDS, {soft: true, prefix: "⏱ "});
-})();
-</script>
-{{/Heading}}
-```
+/* lesson-core:begin */
+/* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
+   docs/samples/shared/lesson/lesson.js and copied into the templates by
+   scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
+   pycmd; with no Omnia the card works the same, and its last line says which button to press.
+   parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
+   start(o) runs the card and returns the lesson its drawing uses. o:
+     root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
+     first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
+     ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
+     tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     unit: what an idea is called when its label is a number ("question");
+     judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
+     draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
+     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
+     it is heard.
+   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
+   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | deaf | mark |
+   again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
+   Anki fills it in, even inside a comment. */
+window.LessonCard = (function () {
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
-```html back
-<div class="ie ie-reading ie-back" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">Matching headings</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-label">{{#Para}}Paragraph {{Para}}: its heading{{/Para}}{{^Para}}Its heading{{/Para}}</div>
-  <div class="ie-answer">{{Heading}}</div>
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text" id="ie-text">{{Text}}</div></div>
-  {{#Why}}<div class="ie-why">{{Why}}</div>{{/Why}}
-  {{#VI}}<details class="ie-fold"><summary>VI</summary><div class="ie-fold-body">{{VI}}</div></details>{{/VI}}
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>The sentence that carries the main idea is marked.</span><span class="ie-id">{{ID}}</span></div>
-</div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-keysentence">{{KeySentence}}</div></div>
-<script>
-/* ielts-kit:begin */
-/* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
-   into every side of every IELTS card template, before any other IELTS script (a side shown
-   alone, in a preview or another app, still has it). It works without Omnia: every pycmd call
-   is behind typeof pycmd, and window.omniaCard (Omnia's card facts) is optional.
-   Fields are read from the side's hidden data block, one element per field with the id
-   ie-d-<name> (lower case): raw() is its text, html() its HTML (for a field whose lines or
-   inline tags matter). Never write a field reference inside a script: Anki fills it in, even
-   inside a comment. */
-window.IELTSKit = (function () {
-  var K = {onKey: null};
-  var STORE = "ielts.last";
-
-  K.live = function () {
-    return typeof pycmd === "function";
-  };
-  K.el = function (parent, tag, cls, text) {
+  C.live = function () { return typeof pycmd === "function"; };
+  C.el = function (parent, tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text) node.textContent = text;
     if (parent) parent.appendChild(node);
     return node;
   };
-  K.button = function (parent, cls, text, onClick) {
-    var b = K.el(parent, "button", cls, text);
+  /* A button of the card ("tappable": AnkiDroid leaves a tap on it to the card). */
+  C.button = function (parent, cls, text, run) {
+    var b = C.el(parent, "button", cls + " tappable", text);
     b.type = "button";
-    if (onClick) b.addEventListener("click", onClick);
+    b.addEventListener("click", function (ev) {
+      if (ev.stopPropagation) ev.stopPropagation();
+      run(ev);
+    });
     return b;
   };
-  /* A field's text, the editor's non-breaking spaces as plain ones. */
-  K.raw = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.textContent).replace(/\u00a0/g, " ").trim() : "";
-  };
-  /* A field's HTML as the browser holds it. A ">" in its text comes back as "&gt;"; it is put
-     back, so a flow-chart's " > " reads as stored. */
-  K.html = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.innerHTML || "").replace(/&gt;/g, ">") : "";
-  };
-  /* A || list field's parts, trimmed; blanks kept when keepBlank (an Exam's per-question list). */
-  K.parts = function (text, keepBlank) {
-    var parts = String(text || "").split("||").map(function (s) { return s.trim(); });
-    return keepBlank ? parts : parts.filter(Boolean);
-  };
-  /* What Omnia tells the template about the card on screen, or null (no Omnia, a preview). */
-  K.card = function () {
-    var m = window.omniaCard;
-    return m && m.card_id ? m : null;
-  };
-  /* Whose attempt it is: the card on screen, else the note (its ID field). */
-  K.key = function () {
-    var m = K.card();
-    return m ? "card:" + m.card_id : "note:" + K.raw("id");
-  };
-  /* The attempt goes from front to back in a window global (the reviewer keeps its page), with
-     sessionStorage for apps that load the back as a new page. */
-  K.save = function (state) {
-    window.__ieLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  };
-  K.load = function () {
-    var key = K.key(), state = window.__ieLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  };
-  /* What lasts between reviews on this device (an Exam's last time), keyed by the card. */
-  K.remember = function (name, value) {
-    var key = "ielts." + name + "." + K.key();
-    try {
-      var before = window.localStorage.getItem(key);
-      if (value !== undefined) window.localStorage.setItem(key, String(value));
-      return before;
-    } catch (e) { return null; }
-  };
-  /* The score to Omnia's answer events (Answer Grading grades the card from it), sent as the
-     compact quiz message whose name the caller passes. Omnia tells a card that runs its own
-     quiz by that name in the card's template, so the name stands only in a template that
-     reports, never in this kit (Memory Stages would leave a card that only shares the kit to
-     a quiz it does not have). The message names the card, so a late report never grades
-     another. done(ease) is told the grade Omnia gave (0: none). */
-  K.report = function (message, correct, total, elapsedMs, done) {
-    if (!K.live()) return false;
-    var m = K.card();
-    message += ":" + correct + ":" + total + ":" + Math.max(0, Math.round(elapsedMs)) +
-      (m ? ":" + m.card_id : "");
-    try {
-      pycmd(message, function (reply) {
-        if (done) done(reply && reply.ok ? reply.ease || 0 : 0);
-      });
-    } catch (e) { return false; }
-    return true;
-  };
-  /* Turn the card over after ms, unless it has left the screen (root). */
-  K.flip = function (root, ms) {
-    if (!K.live()) return;
-    setTimeout(function () {
-      if (root.isConnected) pycmd("ans");
-    }, ms || 0);
-  };
-  K.EASE = ["", "Again", "Hard", "Good", "Easy"];
-  /* m:ss of a duration in ms (negative: "+m:ss" over). */
-  K.fmt = function (ms) {
-    var over = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
-    var text = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-    return over ? "+" + text : text;
-  };
-  /* A countdown in el from seconds. Soft: past zero it counts on in amber ("+0:07"). Hard: amber
-     from amberMs left, then up() at zero. Stops when el leaves the screen. */
-  K.clock = function (el, seconds, opts) {
-    var o = opts || {}, started = Date.now(), total = seconds * 1000, stopped = false;
-    function tick() {
-      if (stopped || !el.isConnected) return;
-      var left = total - (Date.now() - started);
-      if (!o.soft && left <= 0) {
-        el.textContent = (o.prefix || "") + "0:00";
-        el.classList.add("ie-time-up");
-        stopped = true;
-        if (o.up) o.up();
-        return;
-      }
-      el.textContent = (o.prefix || "") + K.fmt(left);
-      el.classList.toggle("ie-amber", left <= (o.soft ? 0 : o.amberMs || 0));
-      setTimeout(tick, 1000);
-    }
-    tick();
-    return {
-      stop: function () { stopped = true; },
-      elapsed: function () { return Date.now() - started; }
-    };
-  };
-  /* Keys for the card in root: fn(key, event) returns true when it used the key. One listener
-     for the page's whole life (the reviewer keeps its page from card to card); it answers only
-     while root is on screen, and leaves a key typed into a box alone unless boxes is set. */
-  K.keys = function (root, fn, boxes) {
-    K.onKey = fn ? {root: root, fn: fn, boxes: !!boxes} : null;
-  };
-  if (!window.__ieKeysBound) {
-    window.__ieKeysBound = true;
-    document.addEventListener("keydown", function (ev) {
-      var hook = window.IELTSKit && window.IELTSKit.onKey;
-      var tag = ev.target && ev.target.tagName;
-      if (!hook || !hook.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!hook.boxes && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
-      if (hook.fn(ev.key, ev)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    }, true);
-  }
-  /* Answered aloud: Omnia's Voice Answer reads what was said against what the card declares
-     (kind "choice": options as shown) and posts an "omnia-voice" event, applied as a tap or a
-     key would be. One listener per page, pointed at the card on screen. */
-  K.voice = function (root, kind, options, apply) {
-    if (!K.live()) return;
-    var m = K.card(), card = m ? m.card_id : null, data = {kind: kind, options: options};
-    if (card) data.card_id = card;
-    try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
-    } catch (e) { return; }
-    window.ieVoice = function (d) {
-      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
-      if (root.isConnected && d.understood) apply(d);
-    };
-    if (!window.ieVoiceListening) {
-      window.ieVoiceListening = true;
-      document.addEventListener("omnia-voice", function (ev) {
-        if (window.ieVoice) window.ieVoice(ev.detail || {});
-      });
-    }
-  };
-  /* The band chip from a band::7.5 tag (none: no chip). */
-  K.band = function (chip) {
-    if (!chip) return;
-    var m = /(?:^|\s)band::(\d(?:\.5)?)(?=\s|$)/i.exec(K.raw("tags"));
-    if (m) {
-      chip.textContent = "band " + m[1];
-      chip.classList.remove("ie-hide");
-    }
-  };
-  /* Wrap the first stretch of root's text that reads needle (case, spacing and line breaks
-     aside) in <mark class=cls>, across inline tags; the first mark, or null when not found. */
-  K.mark = function (root, needle, cls) {
-    var want = String(needle || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
-    if (!want || !root) return null;
-    var flat = "", at = [];
-    (function walk(node) {
-      var kids = node.childNodes || [];
-      for (var i = 0; i < kids.length; i++) {
-        var kid = kids[i];
-        if (kid.nodeType === 3) {
-          var s = kid.nodeValue || "";
-          for (var j = 0; j < s.length; j++) {
-            var c = /[\s\u00a0]/.test(s.charAt(j)) ? " " : s.charAt(j).toLowerCase();
-            if (c.length !== 1) c = s.charAt(j);
-            if (c === " " && (!flat || flat.charAt(flat.length - 1) === " ")) continue;
-            flat += c;
-            at.push([kid, j]);
-          }
-        } else if (kid.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(kid.tagName)) {
-          walk(kid);
-        }
-      }
-    })(root);
-    var start = flat.indexOf(want);
-    if (start < 0) return null;
-    var runs = [];
-    for (var k = start; k < start + want.length; k++) {
-      var last = runs[runs.length - 1];
-      if (last && last.node === at[k][0]) last.to = at[k][1] + 1;
-      else runs.push({node: at[k][0], from: at[k][1], to: at[k][1] + 1});
-    }
-    var first = null;
-    runs.forEach(function (run) {
-      var text = run.node.nodeValue, parent = run.node.parentNode;
-      var mark = document.createElement("mark");
-      mark.className = cls;
-      mark.appendChild(document.createTextNode(text.slice(run.from, run.to)));
-      var before = text.slice(0, run.from), after = text.slice(run.to);
-      if (before) parent.insertBefore(document.createTextNode(before), run.node);
-      parent.insertBefore(mark, run.node);
-      if (after) parent.insertBefore(document.createTextNode(after), run.node);
-      parent.removeChild(run.node);
-      first = first || mark;
-    });
-    return first;
-  };
-  /* Undo mark(): every <mark class=cls> in root gives its text back. */
-  K.unmark = function (root, cls) {
-    var marks = root.querySelectorAll("mark." + cls);
-    for (var i = 0; i < marks.length; i++) {
-      var mark = marks[i], parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
-    }
-  };
-  /* Bring el into view, gently where the browser can. */
-  K.show = function (el) {
-    if (el && el.scrollIntoView) {
-      try {
-        el.scrollIntoView({block: "center", behavior: "smooth"});
-      } catch (e) { el.scrollIntoView(); }
-    }
-  };
-  return K;
-})();
-window.IELTSKit.band(document.getElementById("ie-band"));
-/* ielts-kit:end */
-</script>
-<script>
-/* Gist back: the key sentence marked in the paragraph. */
-(function () {
-  var K = window.IELTSKit, text = document.getElementById("ie-text");
-  if (K && text) K.mark(text, K.raw("keysentence"), "ie-keyline");
-})();
-</script>
-```
-
-### Spot
-
-```html front
-<script>
-  /* ===== Settings: edit these to tune this card ===== */
-  var CFG = {
-    SOFT_SECONDS: 30,     // the clock turns amber after this long
-    SPARE_TAPS: 2,        // taps on words that say none of it before the card ends
-    FLIP_AFTER_MS: 1500   // the card turns over this long after the last pair (or 0)
-  };
-  /* ===== end of settings ===== */
-</script>
-{{#Paraphrase}}
-<div class="ie ie-reading" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">Spot the paraphrase</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-focus" id="ie-phrase">{{Paraphrase}}</div>
-  <div class="ie-ask">Tap where the paragraph says each underlined part.</div>
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text" id="ie-text">{{Text}}</div></div>
-  <div class="ie-row" id="ie-row"><span class="ie-status" id="ie-status"></span></div>
-  <div class="ie-foot"><span id="ie-how">Tap the words · 0 = I can't find it</span><span class="ie-id">{{ID}}</span></div>
-</div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-pairs">{{Pairs}}</div></div>
-<script>
-/* ielts-kit:begin */
-/* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
-   into every side of every IELTS card template, before any other IELTS script (a side shown
-   alone, in a preview or another app, still has it). It works without Omnia: every pycmd call
-   is behind typeof pycmd, and window.omniaCard (Omnia's card facts) is optional.
-   Fields are read from the side's hidden data block, one element per field with the id
-   ie-d-<name> (lower case): raw() is its text, html() its HTML (for a field whose lines or
-   inline tags matter). Never write a field reference inside a script: Anki fills it in, even
-   inside a comment. */
-window.IELTSKit = (function () {
-  var K = {onKey: null};
-  var STORE = "ielts.last";
-
-  K.live = function () {
-    return typeof pycmd === "function";
-  };
-  K.el = function (parent, tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    if (parent) parent.appendChild(node);
+  C.clear = function (node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
     return node;
   };
-  K.button = function (parent, cls, text, onClick) {
-    var b = K.el(parent, "button", cls, text);
-    b.type = "button";
-    if (onClick) b.addEventListener("click", onClick);
-    return b;
+  C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
+  C.fold = function (text, loose) {
+    var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .toLowerCase();
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
-  /* A field's text, the editor's non-breaking spaces as plain ones. */
-  K.raw = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.textContent).replace(/\u00a0/g, " ").trim() : "";
+  /* A || list's parts. */
+  C.parts = function (text) {
+    return String(text || "").split("||").map(function (s) { return s.trim(); }).filter(Boolean);
   };
-  /* A field's HTML as the browser holds it. A ">" in its text comes back as "&gt;"; it is put
-     back, so a flow-chart's " > " reads as stored. */
-  K.html = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.innerHTML || "").replace(/&gt;/g, ">") : "";
+  /* A field's lines as text: one per <br>, <div>, <p> or <li>. */
+  C.rows = function (node) {
+    if (!node) return [];
+    var box = document.createElement("div");
+    box.innerHTML = String(node.innerHTML || "")
+      .replace(/<\/(div|p|li)>|<br[^>]*>|<(div|p|li)[^>]*>/gi, "\n");
+    return String(box.textContent).replace(/\u00a0/g, " ").split("\n")
+      .map(C.clean).filter(Boolean);
   };
-  /* A || list field's parts, trimmed; blanks kept when keepBlank (an Exam's per-question list). */
-  K.parts = function (text, keepBlank) {
-    var parts = String(text || "").split("||").map(function (s) { return s.trim(); });
-    return keepBlank ? parts : parts.filter(Boolean);
+  /* The idea blocks of a field: {before: [line], values, ideas: [{label, rest, lines, values}]}.
+     "## label | rest" opens an idea; "key: value" (key in keys, lower case) goes to values[key],
+     a list; every other line is {sign, text}, sign "~" (between ideas), "*" (the sentence that
+     counts) or "". What stands above the first idea is the lesson's own. */
+  C.parse = function (node, keys) {
+    var found = {before: [], values: {}, ideas: []}, now = null;
+    C.rows(node).forEach(function (row) {
+      var head = /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row), pair = /^([a-z]+):\s*(.*)$/.exec(row);
+      if (head) {
+        now = {label: head[1].trim(), rest: (head[2] || "").trim(), lines: [], values: {}};
+        found.ideas.push(now);
+      } else if (pair && keys.indexOf(pair[1]) >= 0) {
+        var values = (now || found).values;
+        (values[pair[1]] = values[pair[1]] || []).push(pair[2]);
+      } else {
+        var sign = /^[~*]/.test(row) ? row.charAt(0) : "";
+        (now ? now.lines : found.before).push({sign: sign, text: row.slice(sign.length).trim()});
+      }
+    });
+    return found;
   };
-  /* What Omnia tells the template about the card on screen, or null (no Omnia, a preview). */
-  K.card = function () {
-    var m = window.omniaCard;
-    return m && m.card_id ? m : null;
+  /* text cut into [{text, key}]: key where it says an answer. [[...]] marks such words; so does
+     every needle found as whole words, a longer form of it (Saturdays), and a needle's word
+     spelt out (M, A, R, L, O, W, E). */
+  C.pieces = function (text, needles) {
+    var plain = "", spans = [], words = {};
+    String(text).split(/\[\[(.*?)\]\]/).forEach(function (part, i) {
+      if (i % 2) spans.push([plain.length, plain.length + part.length]);
+      plain += part;
+    });
+    var low = plain.replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase();
+    needles.map(function (n) { return C.fold(n); }).filter(Boolean).forEach(function (needle) {
+      needle.split(" ").concat(needle.replace(/ /g, "")).forEach(function (w) { words[w] = 1; });
+      for (var at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, at + 1)) {
+        var end = at + needle.length;
+        if (at && LETTER.test(low.charAt(at - 1)) && LETTER.test(needle.charAt(0))) continue;
+        if (needle.length > 3) while (LETTER.test(low.charAt(end))) end++;
+        else if (LETTER.test(low.charAt(end))) continue;
+        spans.push([at, end]);
+      }
+    });
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
+      });
+      return all;
+    });
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], from = 0;
+    spans.forEach(function (span) {
+      if (span[1] <= from) return;
+      var start = Math.max(span[0], from);
+      if (start > from) out.push({text: plain.slice(from, start), key: false});
+      out.push({text: plain.slice(start, span[1]), key: true});
+      from = span[1];
+    });
+    if (from < plain.length) out.push({text: plain.slice(from), key: false});
+    return out;
   };
-  /* Whose attempt it is: the card on screen, else the note (its ID field). */
-  K.key = function () {
-    var m = K.card();
-    return m ? "card:" + m.card_id : "note:" + K.raw("id");
+  C.plain = function (text) { return String(text).replace(/\[\[|\]\]/g, ""); };
+  /* Words not shown yet, blurred: other letters stand in the page, so nothing gives them away. */
+  C.blur = function (parent, text) {
+    var node = C.el(parent, "span", "lc-blur", C.plain(text).replace(/[0-9A-Za-z\u00c0-\u1ef9]/g, "x"));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", "hidden until you answer");
+    return node;
   };
-  /* The attempt goes from front to back in a window global (the reviewer keeps its page), with
-     sessionStorage for apps that load the back as a new page. */
-  K.save = function (state) {
-    window.__ieLast = state;
+  /* Pieces drawn in parent: the answers marked, or blurred while not seen. */
+  C.words = function (parent, pieces, seen) {
+    pieces.forEach(function (p) {
+      if (!p.key) parent.appendChild(document.createTextNode(p.text));
+      else if (seen) C.el(parent, "mark", "", p.text);
+      else C.blur(parent, p.text);
+    });
+    return parent;
+  };
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
+  C.compare = function (key, said) {
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
+    function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
+    for (i = a.length; i >= 0; i--) {
+      t[i] = [];
+      for (j = b.length; j >= 0; j--) {
+        t[i][j] = i === a.length || j === b.length ? 0 :
+          a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+      }
+    }
+    var out = words.map(function (w) { return {text: w, got: false}; });
+    for (i = 0, j = 0; i < a.length && j < b.length;) {
+      if (a[i] === b[j]) {
+        out[i].got = true;
+        i++;
+        j++;
+      } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+      else j++;
+    }
+    return {words: out, got: t[0][0], of: Math.max(a.length, b.length)};
+  };
+  /* A list in an order of its own for seed, the same each time it is asked for. */
+  C.shuffled = function (list, seed) {
+    var out = list.slice(), s = seed % 2147483646 + 1;
+    for (var i = out.length - 1; i > 0; i--) {
+      s = s * 16807 % 2147483647;
+      var j = s % (i + 1), kept = out[i];
+      out[i] = out[j];
+      out[j] = kept;
+    }
+    return out;
+  };
+
+  function store(state) {
+    window.__lessonLast = state;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  };
-  K.load = function () {
-    var key = K.key(), state = window.__ieLast;
+  }
+  function stored(key) {
+    var state = window.__lessonLast;
     if (!state || state.key !== key) {
       try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
     }
     return state && state.key === key ? state : null;
-  };
-  /* What lasts between reviews on this device (an Exam's last time), keyed by the card. */
-  K.remember = function (name, value) {
-    var key = "ielts." + name + "." + K.key();
+  }
+  /* The page's own Auto, kept on this device; off until it is switched on. */
+  function kept(on) {
     try {
-      var before = window.localStorage.getItem(key);
-      if (value !== undefined) window.localStorage.setItem(key, String(value));
-      return before;
-    } catch (e) { return null; }
-  };
-  /* The score to Omnia's answer events (Answer Grading grades the card from it), sent as the
-     compact quiz message whose name the caller passes. Omnia tells a card that runs its own
-     quiz by that name in the card's template, so the name stands only in a template that
-     reports, never in this kit (Memory Stages would leave a card that only shares the kit to
-     a quiz it does not have). The message names the card, so a late report never grades
-     another. done(ease) is told the grade Omnia gave (0: none). */
-  K.report = function (message, correct, total, elapsedMs, done) {
-    if (!K.live()) return false;
-    var m = K.card();
-    message += ":" + correct + ":" + total + ":" + Math.max(0, Math.round(elapsedMs)) +
-      (m ? ":" + m.card_id : "");
-    try {
-      pycmd(message, function (reply) {
-        if (done) done(reply && reply.ok ? reply.ease || 0 : 0);
-      });
-    } catch (e) { return false; }
-    return true;
-  };
-  /* Turn the card over after ms, unless it has left the screen (root). */
-  K.flip = function (root, ms) {
-    if (!K.live()) return;
-    setTimeout(function () {
-      if (root.isConnected) pycmd("ans");
-    }, ms || 0);
-  };
-  K.EASE = ["", "Again", "Hard", "Good", "Easy"];
-  /* m:ss of a duration in ms (negative: "+m:ss" over). */
-  K.fmt = function (ms) {
-    var over = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
-    var text = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-    return over ? "+" + text : text;
-  };
-  /* A countdown in el from seconds. Soft: past zero it counts on in amber ("+0:07"). Hard: amber
-     from amberMs left, then up() at zero. Stops when el leaves the screen. */
-  K.clock = function (el, seconds, opts) {
-    var o = opts || {}, started = Date.now(), total = seconds * 1000, stopped = false;
-    function tick() {
-      if (stopped || !el.isConnected) return;
-      var left = total - (Date.now() - started);
-      if (!o.soft && left <= 0) {
-        el.textContent = (o.prefix || "") + "0:00";
-        el.classList.add("ie-time-up");
-        stopped = true;
-        if (o.up) o.up();
-        return;
-      }
-      el.textContent = (o.prefix || "") + K.fmt(left);
-      el.classList.toggle("ie-amber", left <= (o.soft ? 0 : o.amberMs || 0));
-      setTimeout(tick, 1000);
-    }
-    tick();
-    return {
-      stop: function () { stopped = true; },
-      elapsed: function () { return Date.now() - started; }
-    };
-  };
-  /* Keys for the card in root: fn(key, event) returns true when it used the key. One listener
-     for the page's whole life (the reviewer keeps its page from card to card); it answers only
-     while root is on screen, and leaves a key typed into a box alone unless boxes is set. */
-  K.keys = function (root, fn, boxes) {
-    K.onKey = fn ? {root: root, fn: fn, boxes: !!boxes} : null;
-  };
-  if (!window.__ieKeysBound) {
-    window.__ieKeysBound = true;
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
+  }
+  /* One key listener for the page's life; it answers for the lesson on screen. */
+  function listen(lesson, root) {
+    window.__lessonKeys = {root: root, run: lesson.key};
+    if (window.__lessonKeysBound) return;
+    window.__lessonKeysBound = true;
     document.addEventListener("keydown", function (ev) {
-      var hook = window.IELTSKit && window.IELTSKit.onKey;
-      var tag = ev.target && ev.target.tagName;
-      if (!hook || !hook.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!hook.boxes && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
-      if (hook.fn(ev.key, ev)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
+      var on = window.__lessonKeys;
+      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
     }, true);
   }
-  /* Answered aloud: Omnia's Voice Answer reads what was said against what the card declares
-     (kind "choice": options as shown) and posts an "omnia-voice" event, applied as a tap or a
-     key would be. One listener per page, pointed at the card on screen. */
-  K.voice = function (root, kind, options, apply) {
-    if (!K.live()) return;
-    var m = K.card(), card = m ? m.card_id : null, data = {kind: kind, options: options};
-    if (card) data.card_id = card;
-    try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
-    } catch (e) { return; }
-    window.ieVoice = function (d) {
-      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
-      if (root.isConnected && d.understood) apply(d);
-    };
-    if (!window.ieVoiceListening) {
-      window.ieVoiceListening = true;
-      document.addEventListener("omnia-voice", function (ev) {
-        if (window.ieVoice) window.ieVoice(ev.detail || {});
+
+  C.start = function (o) {
+    var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
+    var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
+    var card = facts && facts.card_id ? facts.card_id : null;
+    var state = back ? stored(o.id) : null;
+    if (!state || !state.marks || state.marks.length !== ideas.length) {
+      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {},
+        marks: ideas.map(function () { return null; })};
+    }
+    var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
+    /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var voice = false, auto = false, left = null, counting = null, buttons = {};
+    var lesson = {back: back, seed: state.seed, count: ideas.length};
+
+    /* --- Omnia ----------------------------------------------------------------------- */
+    function post(op, data, reply) {
+      if (typeof pycmd !== "function" || !card) return;
+      data.card_id = card;
+      pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}),
+        reply || function () { /* nothing to do */ });
+    }
+    function tell(op, data, reply) {
+      if (omnia && !back) post(op, data || {}, reply);
+    }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
+    function begin() {
+      post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
+        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
+      })}, function (r) {
+        if (!r || !r.ok || !root.isConnected) return;
+        omnia = r;
+        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        if (r.line) state.line = String(r.line);
+        switches(r);
+        if (held) tell("focus", {held: true});
+        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
+        if (back || at !== index || marks.some(Boolean)) {
+          index = at;
+          paint();
+        }
+        if (phase) heard();
       });
     }
-  };
-  /* The band chip from a band::7.5 tag (none: no chip). */
-  K.band = function (chip) {
-    if (!chip) return;
-    var m = /(?:^|\s)band::(\d(?:\.5)?)(?=\s|$)/i.exec(K.raw("tags"));
-    if (m) {
-      chip.textContent = "band " + m[1];
-      chip.classList.remove("ie-hide");
+
+    /* --- where the lesson stands -------------------------------------------------------- */
+    function done(i) { return back || !!marks[i]; }
+    function unanswered() { return marks.findIndex(function (m) { return !m; }); }
+    function firstMissed() {
+      return Math.max(0, marks.findIndex(function (m) { return m && !m.right; }));
     }
-  };
-  /* Wrap the first stretch of root's text that reads needle (case, spacing and line breaks
-     aside) in <mark class=cls>, across inline tags; the first mark, or null when not found. */
-  K.mark = function (root, needle, cls) {
-    var want = String(needle || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
-    if (!want || !root) return null;
-    var flat = "", at = [];
-    (function walk(node) {
-      var kids = node.childNodes || [];
-      for (var i = 0; i < kids.length; i++) {
-        var kid = kids[i];
-        if (kid.nodeType === 3) {
-          var s = kid.nodeValue || "";
-          for (var j = 0; j < s.length; j++) {
-            var c = /[\s\u00a0]/.test(s.charAt(j)) ? " " : s.charAt(j).toLowerCase();
-            if (c.length !== 1) c = s.charAt(j);
-            if (c === " " && (!flat || flat.charAt(flat.length - 1) === " ")) continue;
-            flat += c;
-            at.push([kid, j]);
-          }
-        } else if (kid.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(kid.tagName)) {
-          walk(kid);
-        }
-      }
-    })(root);
-    var start = flat.indexOf(want);
-    if (start < 0) return null;
-    var runs = [];
-    for (var k = start; k < start + want.length; k++) {
-      var last = runs[runs.length - 1];
-      if (last && last.node === at[k][0]) last.to = at[k][1] + 1;
-      else runs.push({node: at[k][0], from: at[k][1], to: at[k][1] + 1});
+    /* Off the idea on screen: its audio, its clock, Omnia's microphone and timer. */
+    function leave() {
+      turn += 1;
+      clearTimeout(waiting);
+      seconds(null);
+      if (player) player.stop();
+      playing = -1;
+      hearing = false;
+      if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
+      if (phase) tell("away");
+      phase = "";
     }
-    var first = null;
-    runs.forEach(function (run) {
-      var text = run.node.nodeValue, parent = run.node.parentNode;
-      var mark = document.createElement("mark");
-      mark.className = cls;
-      mark.appendChild(document.createTextNode(text.slice(run.from, run.to)));
-      var before = text.slice(0, run.from), after = text.slice(run.to);
-      if (before) parent.insertBefore(document.createTextNode(before), run.node);
-      parent.insertBefore(mark, run.node);
-      if (after) parent.insertBefore(document.createTextNode(after), run.node);
-      parent.removeChild(run.node);
-      first = first || mark;
-    });
-    return first;
-  };
-  /* Undo mark(): every <mark class=cls> in root gives its text back. */
-  K.unmark = function (root, cls) {
-    var marks = root.querySelectorAll("mark." + cls);
-    for (var i = 0; i < marks.length; i++) {
-      var mark = marks[i], parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
+    /* The idea on screen is heard: ask for its answer, or say that the answer is there. */
+    function heard() {
+      if (full || !root.isConnected) return;
+      phase = done(index) ? "shown" : "ask";
+      since = Date.now();
+      typed = false;
+      tell(phase, {index: index});
+      count();
     }
-  };
-  /* Bring el into view, gently where the browser can. */
-  K.show = function (el) {
-    if (el && el.scrollIntoView) {
-      try {
-        el.scrollIntoView({block: "center", behavior: "smooth"});
-      } catch (e) { el.scrollIntoView(); }
-    }
-  };
-  return K;
-})();
-window.IELTSKit.band(document.getElementById("ie-band"));
-/* ielts-kit:end */
-</script>
-<script>
-/* Spot: the statement's _underlined_ parts, the paragraph as words, and where each pair's text
-   words stand in it. The same block opens the Spot script of both sides. Pairs reads
-   "statement words = text words || ...", pair k for the k-th underlined part; a word matches
-   whatever its case and the punctuation around it. */
-window.IELTSSpot = (function () {
-  var K = window.IELTSKit, T = {};
-  function norm(word) {
-    return String(word).toLowerCase().replace(/^[^0-9a-z\u00c0-\u024f]+|[^0-9a-z\u00c0-\u024f]+$/g, "");
-  }
-  /* The statement in el, each _part_ underlined: the underlines, in order. */
-  T.phrase = function (el) {
-    var text = el.textContent, unders = [];
-    el.textContent = "";
-    text.split(/_([^_]+)_/).forEach(function (piece, i) {
-      if (i % 2) unders.push(K.el(el, "u", "ie-under", piece));
-      else if (piece) el.appendChild(document.createTextNode(piece));
-    });
-    return unders;
-  };
-  /* The paragraph in el as words to tap (its text; punctuation alone is not a word). */
-  T.words = function (el) {
-    var text = el.textContent, words = [];
-    el.textContent = "";
-    text.split(/(\s+)/).forEach(function (piece) {
-      if (!piece) return;
-      if (/^\s+$/.test(piece) || !norm(piece)) {
-        el.appendChild(document.createTextNode(/^\s+$/.test(piece) ? " " : piece));
+    /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
+    function run(i) {
+      leave();
+      var mine = turn;
+      if (!player) {
+        heard();
         return;
       }
-      words.push({el: K.el(el, "span", "ie-w", piece), norm: norm(piece)});
-    });
-    return words;
-  };
-  /* [{said, text, from, to}]: words[from..to) read the pair's text words; from -1 when the
-     paragraph does not hold them. */
-  T.pairs = function (words) {
-    return K.parts(K.raw("pairs")).map(function (pair) {
-      var at = pair.indexOf("="), said = at < 0 ? "" : pair.slice(0, at).trim();
-      var text = (at < 0 ? pair : pair.slice(at + 1)).trim(), from = -1;
-      var want = text.split(/\s+/).map(norm).filter(Boolean);
-      for (var i = 0; want.length && from < 0 && i + want.length <= words.length; i++) {
-        var j = 0;
-        while (j < want.length && words[i + j].norm === want[j]) j++;
-        if (j === want.length) from = i;
+      playing = i;
+      sounds = 0;
+      state.heard[i] = true;
+      sound();
+      player.play(i, function () {
+        if (mine !== turn || !root.isConnected) return;
+        playing = -1;
+        if (full) paint();
+        sound();
+        heard();
+      });
+    }
+    function open(i) {
+      moved = true;
+      leave();
+      index = i;
+      full = false;
+      again = false;
+      paint();
+      run(i);
+    }
+    function whole() {
+      moved = true;
+      leave();
+      full = true;
+      paint();
+    }
+    /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
+       screen for LOOK ms first. A press meanwhile goes on by itself. */
+    function goOn() {
+      var mine = turn, left = phase === "shown" ? LOOK - (Date.now() - since) : 0;
+      if (left <= 0) next();
+      else setTimeout(function () { if (mine === turn && root.isConnected) next(); }, left);
+    }
+    /* The next idea with no answer yet; after the last one the card turns over. */
+    function next() {
+      moved = true;
+      var i = unanswered();
+      if (!back && i >= 0) {
+        open(i);
+        return;
       }
-      return {said: said, text: text, from: from, to: from < 0 ? -1 : from + want.length};
-    });
-  };
-  /* Light pair k: its words in the paragraph and its underline, with cls. */
-  T.light = function (words, unders, pair, k, cls) {
-    for (var i = pair.from; i >= 0 && i < pair.to; i++) words[i].el.classList.add(cls);
-    if (unders[k]) unders[k].classList.add(cls);
-  };
-  return T;
-})();
-</script>
-<script>
-/* Spot front: tap the words of the paragraph that say what each underlined part says. A tap
-   inside a pair's words finds it; a tap on other words is a miss, and past CFG.SPARE_TAPS
-   misses (or 0, I can't find it) the card ends. Pairs found / pairs is the score Omnia's Answer
-   Grading grades; without Omnia the pairs show and you grade yourself. */
-(function () {
-  var K = window.IELTSKit, T = window.IELTSSpot, root = document.getElementById("ie-card");
-  var text = document.getElementById("ie-text"), phrase = document.getElementById("ie-phrase");
-  var status = document.getElementById("ie-status"), row = document.getElementById("ie-row");
-  var how = document.getElementById("ie-how");
-  if (!K || !T || !root || !text || !phrase || !status || !row || !how) return;
-  var unders = T.phrase(phrase), words = T.words(text), pairs = T.pairs(words);
-  var asked = pairs.filter(function (p) { return p.from >= 0; }).length, live = K.live();
-  var clock = K.clock(document.getElementById("ie-clock"), CFG.SOFT_SECONDS,
-    {soft: true, prefix: "⏱ "});
-  var state = {key: K.key(), found: pairs.map(function () { return false; }), misses: 0,
-    done: false};
-  var started = Date.now();
-  K.save(state);
-  if (!asked) {
-    clock.stop();
-    status.textContent = "This card needs Pairs whose text words are in the paragraph.";
-    how.textContent = "Flip when ready";
-    return;
-  }
-  function found() {
-    return state.found.filter(Boolean).length;
-  }
-  function paint() {
-    var spare = CFG.SPARE_TAPS - state.misses;
-    status.textContent = found() + " of " + asked + " found" +
-      (state.done ? "" : spare > 0 ? " · " + spare + (spare === 1 ? " spare tap" : " spare taps") :
-        " · no spare tap");
-  }
-  function owner(i) {
-    for (var k = 0; k < pairs.length; k++) {
-      if (pairs[k].from <= i && i < pairs[k].to) return k;
+      leave();
+      if (back || ended && C.live()) return;
+      ended = true;
+      if (!C.live()) {
+        full = !!draw.whole;
+        index = firstMissed();
+        paint();
+      } else if (!omnia) pycmd("ans");
+      else {
+        tell("finish", {}, function (r) {
+          state.line = r && r.line || "";
+          store(state);
+          if (root.isConnected) pycmd("ans");
+        });
+      }
     }
-    return -1;
-  }
-  function tap(i) {
-    if (state.done) return;
-    var k = owner(i);
-    if (k >= 0 && !state.found[k]) {
-      state.found[k] = true;
-      T.light(words, unders, pairs[k], k, "ie-found");
-    } else if (k < 0) {
-      words[i].el.classList.add("ie-miss");
-      state.misses += 1;
+
+    /* --- answers ------------------------------------------------------------------------ */
+    function right(idea, text, option) {
+      if (idea.options && idea.options.length) {
+        return option !== null && C.fold(idea.options[option]) === C.fold(idea.answer);
+      }
+      if (o.judge) return o.judge(idea, text);
+      return [idea.answer].concat(idea.accepts || []).some(function (form) {
+        return C.fold(form, idea.loose) === C.fold(text, idea.loose);
+      });
     }
-    K.save(state);
+    function answer(text, option, expired) {
+      var i = index, idea = ideas[i];
+      if (full || done(i)) return;
+      var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
+      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "";
+      phase = "";
+      leave();
+      moved = true;
+      state.heard[i] = true;
+      marks[i] = {right: right(idea, given, option), text: given, option: option,
+        expired: expired};
+      store(state);
+      paint();
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, r.ok === false);
+        /* A sentence is as right as its grade: letters are measured there, whole words here. */
+        var was = marks[i].right;
+        if (idea.loose && r.mark.ease) marks[i].right = r.mark.ease > 2;
+        store(state);
+        if (!root.isConnected || full || index !== i) return;
+        if (was === marks[i].right) grade();
+        else paint();
+      });
+      heard();
+    }
+    /* What Omnia says of idea i: its grade; for an answer it heard, right or wrong as well. */
+    function merge(i, m, verdict) {
+      if (!ideas[i]) return;
+      var was = marks[i] || {text: "", option: null, expired: false, right: false};
+      if (verdict) {
+        was.right = !!m.right;
+        was.said = m.option === null || m.option === undefined;
+        was.text = C.clean(m.heard);
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
+        if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
+      }
+      was.grade = m.grade || "";
+      was.percent = typeof m.percent === "number" ? m.percent : null;
+      marks[i] = was;
+      state.heard[i] = true;
+      store(state);
+    }
+    /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
+       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+    function press() {
+      if (Date.now() - pressed < 400) return;
+      pressed = Date.now();
+      if (full || done(index)) {
+        next();
+      } else if (field && !C.clean(field.value) && skip !== index) {
+        skip = index;
+        check.textContent = "Skip";
+        field.placeholder = "No answer yet";
+        focus();
+      } else if (field) answer(field.value, null, false);
+    }
+    lesson.key = function (key, target) {
+      var tag = target && target.tagName || "";
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+        if (key === "Escape") target.blur();
+        else if (key === "Enter" && target === field) press();
+        else return false;
+        return true;
+      }
+      if (key === "Escape") {
+        hide();
+        return true;
+      }
+      if (key === "Enter" || key === " ") {
+        if (back || tag === "BUTTON" && root.contains(target)) return false;
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
+        return true;
+      }
+      if (/^[1-9]$/.test(key)) {
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        answer("", key - 1, false);
+        return true;
+      }
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+      var end = o.tabs ? ideas.length : ideas.length - 1;
+      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to > end) return false;
+      if (to === ideas.length) whole();
+      else open(to);
+      return true;
+    };
+
+    /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
+    function switches(r) {
+      voice = !!r.voice;
+      auto = !!r.auto;
+      [["voice", voice], ["auto", auto]].forEach(function (pair) {
+        buttons[pair[0]].setAttribute("aria-pressed", String(pair[1]));
+        buttons[pair[0]].classList.toggle("lc-hide", back || pair[0] === "voice" && !omnia);
+      });
+      seconds(auto ? left : null);
+      if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+    }
+    function turnOn(what) {
+      var on = !(what === "voice" ? voice : auto);
+      if (omnia) {
+        tell("switch", {what: what, on: on}, function (r) {
+          if (r && r.ok && root.isConnected) switches(r);
+        });
+        return;
+      }
+      switches({voice: false, auto: kept(on)});
+      count();
+    }
+    /* The seconds left, in the Auto switch; null: none are counted. */
+    function seconds(n) {
+      clearTimeout(counting);
+      left = n;
+      buttons.left.textContent = n === null ? "" : n + " s";
+    }
+    /* With no Omnia the page times each idea itself: the question, then its answer. */
+    function count() {
+      if (omnia || back || !auto || !phase || paused || full) return;
+      (function tick(n) {
+        seconds(n);
+        counting = setTimeout(function () {
+          if (!root.isConnected) return;
+          if (n > 1) tick(n - 1);
+          else if (done(index)) next();
+          else answer(field ? field.value : "", null, true);
+        }, 1000);
+      })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
+    }
+
+    /* --- drawing ------------------------------------------------------------------------- */
+    var hintText = "";
+    function paint() {
+      hide();
+      if (held) tell("focus", {held: false});
+      held = false;
+      field = check = status = line = null;
+      tabs.forEach(function (b, i) {
+        var m = marks[i], now = full ? i === ideas.length : i === index;
+        b.classList.toggle("lc-ok", !!m && m.right);
+        b.classList.toggle("lc-no", !!m && !m.right);
+        if (now) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+        if (i < ideas.length) {
+          b.querySelector("span").textContent = m ? (m.right ? "\u2713 Correct" : "\u2717 Missed") :
+            back ? "Not answered" : "To do";
+        }
+        if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
+      });
+      C.clear(body);
+      if (ended) score(body);
+      if (full) draw.whole(C.el(body, "div", "lc-whole"), lesson);
+      else draw.stage(C.el(body, "div", "lc-stage"), lesson);
+      sound();
+      grade();
+      focus();
+    }
+    /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
+    function focus() {
+      if (field && C.live()) field.focus({preventScroll: true});
+    }
+    /* The play line and the microphone as they stand. */
+    function sound() {
+      var on = playing >= 0 && sounds > 0;
+      if (line) {
+        line.disc.classList.toggle("lc-on", on && !paused);
+        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
+        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+      }
+      if (!status) return;
+      status.classList.toggle("lc-mic", hearing || again);
+      status.textContent = again ? "Say it again: " + ideas[index].answer :
+        hearing ? "Listening" : "";
+    }
+    /* The grade Omnia gave the idea on screen, beside its verdict. */
+    function grade() {
+      var m = marks[index], box = body.querySelector(".lc-grade");
+      if (!box) return;
+      box.textContent = m && m.grade ? m.grade +
+        (m.percent === null ? "" : " \u00b7 " + m.percent + "%") : "";
+    }
+    /* How the lesson went: how many are right, which are not, and what that makes the card. */
+    function score(parent) {
+      var good = marks.filter(function (m) { return m && m.right; }).length;
+      function names(want) {
+        var some = ideas.filter(function (_, i) { return want(marks[i]); });
+        return (o.unit && some.length ? o.unit + (some.length > 1 ? "s " : " ") : "") +
+          some.map(function (idea) { return idea.label; }).join(", ");
+      }
+      var missed = names(function (m) { return m && !m.right; });
+      var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
+      if (!marks.some(Boolean)) {
+        C.el(row, "span", "", "Not answered here: grade yourself.");
+        return;
+      }
+      C.el(row, "b", "", good + " of " + ideas.length);
+      C.el(row, "span", "", [missed && "Missed: " + missed, open && "Not answered: " + open]
+        .filter(Boolean).join(" \u00b7 ") || "All correct");
+      C.el(row, "small", "", state.line || (good === ideas.length ?
+        "Every answer is right: press Good" : "Lowest result: press Again"));
+    }
+
+    /* --- what the drawing is made of -------------------------------------------------------- */
+    lesson.index = function () { return index; };
+    lesson.done = done;
+    lesson.mark = function (i) { return marks[i]; };
+    lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
+    lesson.open = open;
+    lesson.pick = function (option) { answer("", option, false); };
+    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    lesson.play = function (i) {
+      moved = true;
+      run(i);
+    };
+    lesson.replay = function () { lesson.play(index); };
+    lesson.playing = function (i) { return playing === i; };
+    /* The player: the audio really sounds now. An app may block it until a tap. */
+    lesson.sounding = function () {
+      if (playing < 0 || sounds) return;
+      sounds = Date.now();
+      sound();
+    };
+    /* How far the audio is (0-1) and who is speaking. */
+    lesson.progress = function (share, who) {
+      if (!line) return;
+      line.bar.style.width = Math.round(share * 100) + "%";
+      if (who) line.who.textContent = who;
+    };
+    /* The round play button, who is speaking, and how far it is. */
+    lesson.playRow = function (parent) {
+      var row = C.el(parent, "div", "lc-play");
+      var disc = C.button(row, "lc-disc", "", function () {
+        if (playing < 0 || !sounds) {
+          lesson.replay();
+          return;
+        }
+        if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        paused = !paused;
+        player[paused ? "pause" : "resume"]();
+        sound();
+      });
+      disc.setAttribute("data-aud", "lesson");
+      C.el(disc, "i");
+      var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
+      line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
+    };
+    /* The answer box with Check beside it; long: a box for a whole sentence. */
+    lesson.box = function (parent, hint, long) {
+      var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
+      field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
+      if (long) field.setAttribute("rows", "3");
+      else field.type = "text";
+      hintText = hint;
+      field.placeholder = voice ? "Say it, or type" : hint;
+      field.setAttribute("aria-label", "Your answer");
+      ["autocomplete", "autocapitalize", "autocorrect"].forEach(function (name) {
+        field.setAttribute(name, "off");
+      });
+      field.setAttribute("spellcheck", "false");
+      field.addEventListener("focus", function () {
+        held = true;
+        tell("focus", {held: true});
+      });
+      field.addEventListener("blur", function () {
+        if (held) tell("focus", {held: false});
+        held = false;
+      });
+      field.addEventListener("input", function () {
+        if (typed) return;
+        typed = true;
+        hearing = false;
+        check.textContent = "Check";
+        skip = -1;
+        sound();
+        tell("typing");
+      });
+      check = C.button(row, "lc-go", "Check", press);
+      lesson.status(parent);
+    };
+    /* Where the card says that it listens; one per stage. */
+    lesson.status = function (parent) {
+      status = C.el(parent, "p", "lc-say");
+      status.setAttribute("aria-live", "polite");
+    };
+    /* The verdict on idea i: key with a tick or a cross, and what was answered beside a miss. */
+    lesson.verdict = function (parent, i, key) {
+      var m = marks[i], p = C.el(parent, "p", "lc-verdict");
+      p.setAttribute("aria-live", "polite");
+      if (m) p.classList.add(m.right ? "lc-ok" : "lc-no");
+      C.el(p, "b", "", (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + key);
+      C.el(p, "span", "lc-grade");
+      if (!m) C.el(p, "small", "", "Not answered.");
+      else if (!m.text) C.el(p, "small", "", "No answer.");
+      else if (!m.right || C.fold(m.text) !== C.fold(key)) {
+        C.el(p, "small", "", (m.said ? "You said " : "You wrote ") + m.text);
+      }
+      return p;
+    };
+    /* The main button of an answered idea. */
+    lesson.next = function (parent) {
+      if (ended) return;
+      var b = C.button(parent, "lc-go lc-wide", unanswered() >= 0 ? "Next" : "See result", press);
+      if (C.live()) b.focus({preventScroll: true});
+      lesson.status(parent);
+    };
+
+    /* --- the panel that opens on hover, keyboard focus or a long press ------------------------ */
+    var body = C.el(null, "div", "lc-body"), panel = null, holding = null;
+    root.insertBefore(body, root.querySelector(".lc-foot"));
+    function hide() {
+      clearTimeout(holding);
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+    }
+    /* Show fill(panel) by target while it is pointed at; tap: a tap opens it as well. Returns
+       whether the last touch was a long press (its click then does nothing else). */
+    lesson.hint = function (target, fill, tap) {
+      var long = false;
+      function show() {
+        hide();
+        panel = C.el(root, "div", "lc-peek");
+        panel.setAttribute("role", "tooltip");
+        fill(panel);
+        if (!panel.firstChild) {
+          hide();
+          return;
+        }
+        var at = target.getBoundingClientRect(), box = root.getBoundingClientRect();
+        var edge = Math.max(12, box.width - panel.offsetWidth - 12);
+        panel.style.left = Math.max(12, Math.min(at.left - box.left, edge)) + "px";
+        panel.style.top = at.top - box.top + (at.height || 0) + 6 + "px";
+      }
+      function touch(ev) { return ev.pointerType === "touch"; }
+      target.addEventListener("pointerenter", function (ev) { if (!touch(ev)) show(); });
+      target.addEventListener("pointerleave", function (ev) {
+        clearTimeout(holding);
+        if (!touch(ev)) hide();
+      });
+      target.addEventListener("focus", function () { if (!long) show(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerdown", function (ev) {
+        long = false;
+        clearTimeout(holding);
+        if (!touch(ev)) return;
+        holding = setTimeout(function () {
+          long = true;
+          show();
+        }, 450);
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        target.addEventListener(type, function () { if (!long) clearTimeout(holding); });
+      });
+      target.addEventListener("contextmenu", function (ev) { if (long) ev.preventDefault(); });
+      if (tap) target.addEventListener("click", show);
+      return function () { return long; };
+    };
+    if (o.tabs) {
+      rail = C.el(null, "div", "lc-rail");
+      root.insertBefore(rail, body);
+      rail.setAttribute("role", "group");
+      rail.setAttribute("aria-label", "Parts of the lesson");
+      ideas.forEach(function (idea, i) {
+        var pressing = null, b = C.button(rail, "lc-tab", "", function () {
+          if (!pressing || !pressing()) open(i);
+        });
+        C.el(b, "b", "", idea.label);
+        C.el(b, "span");
+        pressing = lesson.hint(b, function (box) { draw.peek(box, i, lesson); });
+        tabs.push(b);
+      });
+      tabs.push(C.button(rail, "lc-tab lc-full", o.tabs, whole));
+    }
+    var corner = C.el(root.querySelector(".lc-hero") || root, "div", "lc-switches");
+    buttons.voice = C.button(corner, "lc-switch lc-hide", "Voice", function () { turnOn("voice"); });
+    buttons.voice.title = "Voice Answer on this card";
+    buttons.auto = C.button(corner, "lc-switch lc-hide", "Auto", function () { turnOn("auto"); });
+    buttons.auto.title = "Auto Flip on this card";
+    buttons.left = C.el(buttons.auto, "span", "lc-left");
+
+    /* --- what Omnia says ------------------------------------------------------------------- */
+    window.omniaLesson = {take: function (message) {
+      var d = message || {}, here = d.index === index && !full;
+      if (back || !root.isConnected) return;
+      if (d.type === "listening") {
+        hearing = here;
+        sound();
+      } else if (d.type === "deaf") {
+        if (here) hearing = again = false;
+        sound();
+      } else if (d.type === "mark" && ideas[d.index]) {
+        if (!marks[d.index]) {
+          if (here) {
+            phase = "";
+            leave();
+          }
+          moved = true;
+          merge(d.index, d, true);
+          paint();
+          if (here) heard();
+        } else {
+          merge(d.index, d, false);
+          grade();
+        }
+      } else if (d.type === "again") {
+        again = here;
+        hearing = false;
+        sound();
+      } else if (d.type === "tick") {
+        seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
+      } else if (d.type === "expire") {
+        if (here && !marks[index]) answer(field ? field.value : "", null, true);
+      } else if (d.type === "next") {
+        if (here) goOn();
+      } else if (d.type === "pause") {
+        paused = !!d.on;
+        if (playing >= 0) player[paused ? "pause" : "resume"]();
+        if (paused) clearTimeout(waiting);
+        else if (!moved && playing < 0 && !phase) read(1);
+        sound();
+      } else if (d.type === "enter") press();
+    }};
+
+    /* --- off it goes ------------------------------------------------------------------------ */
+    /* Seconds to read the title and the task, then the first idea. */
+    function read(n) {
+      if (!root.isConnected || moved || paused) return;
+      if (n <= 0) {
+        run(index);
+        return;
+      }
+      if (player) lesson.progress(0, "Starts in " + n);
+      waiting = setTimeout(function () { read(n - 1); }, 1000);
+    }
+    if (o.look === "auto") root.classList.add("lc-auto");
+    listen(lesson, root);
+    if (back) index = firstMissed();
+    else store(state);
+    switches({auto: kept()});
     paint();
-    if (found() === asked || state.misses > CFG.SPARE_TAPS) finish();
-  }
-  function finish() {
-    if (state.done) return;
-    state.done = true;
-    state.elapsed = Date.now() - started;
-    clock.stop();
-    K.keys(root, null);
-    root.classList.add("ie-done");
-    pairs.forEach(function (pair, k) {
-      if (pair.from >= 0 && !state.found[k]) T.light(words, unders, pair, k, "ie-missed");
-    });
-    paint();
-    how.textContent = live ? "" : "Flip to see the pairs, then grade yourself";
-    K.save(state);
-    K.report("omnia:answer:quiz", found(), asked, state.elapsed, function (ease) {
-      state.graded = ease;
-      K.save(state);
-    });
-    K.flip(root, CFG.FLIP_AFTER_MS);
-  }
-  words.forEach(function (word, i) {
-    word.el.addEventListener("click", function () { tap(i); });
-  });
-  K.button(row, "ie-btn", "0 · I can't find it", finish);
-  K.keys(root, function (key) {
-    if (key !== "0") return false;
-    finish();
-    return true;
-  });
-  paint();
+    if (card) begin();
+    if (!back) read(player ? o.readSeconds : 0);
+    return lesson;
+  };
+  return C;
 })();
+/* lesson-core:end */
 </script>
-{{/Paraphrase}}
+<script>
+/* lesson-reading:begin */
+/* A reading lesson: the Ideas field read once, drawn as Main idea, Find the sentence or True or
+   False: the whole passage on the left, the questions on the right, which are also the way
+   around. Written in docs/samples/shared/lesson/reading.js: edit it there. It uses the kit
+   (IELTSKit) and LessonCard, which come before it. A paragraph:
+     ## A | Rain with nowhere to go           its letter and its heading
+     When heavy rain falls on a city, ...     its sentences, one a line
+     * Roads and car parks do not let ...     the sentence find: says in other words
+     key: the sentence that carries the main idea
+     find: a sentence of the paragraph in other words
+     pairs: hard surfaces = roads and car parks || full != dry    the same, or the opposite
+     judge: a statement      answer: TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN)
+     evidence: the words that decide it, for NOT GIVEN the closest ones      why: one line
+     word: hollow = a low place in the ground      a word worth knowing      vi: ...
+   Above the first paragraph: spare: a heading that fits none; scale: ynng (else read from the
+   answers). A paragraph without key, find or judge is no question on that card. */
+window.ReadingLesson = (function () {
+  var K = window.IELTSKit, C = window.LessonCard, R = {};
+  var KEYS = ["key", "find", "pairs", "judge", "answer", "evidence", "why", "word", "vi", "spare",
+    "scale"];
+  var SCALES = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
+
+  function upper(text) { return C.clean(text).toUpperCase(); }
+  /* {paragraphs: [{letter, heading, sentences, star, ...}], spares, scale}. */
+  R.read = function () {
+    var found = C.parse(document.getElementById("ie-d-ideas"), KEYS);
+    function all(values, key) {
+      return (values[key] || []).reduce(function (list, v) { return list.concat(C.parts(v)); }, []);
+    }
+    var paragraphs = found.ideas.map(function (idea, i) {
+      function one(key) { return (idea.values[key] || [""])[0]; }
+      var star = idea.lines.findIndex(function (l) { return l.sign === "*"; });
+      return {letter: idea.label || String.fromCharCode(65 + i), heading: idea.rest, star: star,
+        sentences: idea.lines.map(function (l) { return l.text; }), key: one("key"),
+        find: one("find"), judge: one("judge"), answer: upper(one("answer")), why: one("why"),
+        evidence: one("evidence"), vi: one("vi"),
+        words: all(idea.values, "word").map(function (w) {
+          var at = w.indexOf("=");
+          return {word: w.slice(0, at).trim(), means: w.slice(at + 1).trim()};
+        }).filter(function (w) { return w.word && w.means; }),
+        pairs: all(idea.values, "pairs").map(function (p) {
+          var cut = /^(.*?)\s*(!?=)\s*(.*)$/.exec(p);
+          return cut && {asked: cut[1], same: cut[2] === "=", said: cut[3]};
+        }).filter(Boolean)};
+    });
+    var scale = ((found.values.scale || [""])[0] || "").toLowerCase();
+    if (!SCALES[scale]) {
+      scale = paragraphs.some(function (p) { return /^(YES|NO)$/.test(p.answer); }) ? "ynng" : "tfng";
+    }
+    return {paragraphs: paragraphs, spares: all(found.values, "spare"), scale: scale};
+  };
+  /* The place of the sentence that holds words, or -1. */
+  function holding(sentences, words) {
+    var want = C.fold(words, true);
+    return !want ? -1 : sentences.findIndex(function (s) {
+      var text = C.fold(s, true);
+      return text.indexOf(want) >= 0 || want.indexOf(text) >= 0;
+    });
+  }
+
+  /* The three exercises: which paragraphs ask, what, and which sentence answers. */
+  var EXERCISES = {
+    idea: {
+      kind: "Main idea", task: "Choose the heading that fits each paragraph.",
+      asks: function (p) { return p.heading; },
+      question: function (p) { return "Paragraph " + p.letter; },
+      at: function (p) { return holding(p.sentences, p.key); }
+    },
+    find: {
+      kind: "Find the sentence",
+      task: "Each line says a sentence of the passage in other words. Click that sentence.",
+      asks: function (p) { return p.find && p.star >= 0; },
+      question: function (p) { return p.find; },
+      at: function (p) { return p.star; }
+    },
+    judge: {
+      kind: "True, False, Not Given", task: "Do the statements agree with the passage?",
+      asks: function (p) { return p.judge; },
+      question: function (p) { return p.judge; },
+      at: function (p) { return holding(p.sentences, p.evidence); }
+    }
+  };
+
+  /* o: exercise ("idea", "find" or "judge"), and the card's settings, cfg. */
+  R.start = function (o) {
+    var root = document.getElementById("lc"), cfg = o.cfg, exercise = EXERCISES[o.exercise];
+    if (!root || !K || !C || !exercise) return null;
+    var read = R.read(), paragraphs = read.paragraphs, lesson = null;
+    var kind = document.getElementById("lc-kind"), task = document.getElementById("lc-task");
+    var views = o.exercise === "judge" && read.scale === "ynng";
+    kind.textContent = "Reading: " + (views ? "Yes, No, Not Given" : exercise.kind);
+    task.textContent = views ? "Do the statements agree with the writer's views?" : exercise.task;
+    var asked = [];
+    paragraphs.forEach(function (p, i) { if (exercise.asks(p)) asked.push(i); });
+    /* An order of the note's own, the same at each showing. Find the sentence asks in it: in the
+       passage's order, a question's number would say which paragraph to look in. */
+    var seed = K.raw("id").split("").reduce(function (sum, c) {
+      return (sum * 31 + c.charCodeAt(0)) % 1000003;
+    }, 7);
+    if (o.exercise === "find") asked = C.shuffled(asked, seed);
+    var choices = SCALES[read.scale], names = [], problems = [];
+    if (o.exercise === "judge") {
+      asked.forEach(function (i) {
+        if (choices.indexOf(paragraphs[i].answer) < 0) {
+          problems.push("Paragraph " + paragraphs[i].letter + ": answer: should be " +
+            choices.join(", "));
+        }
+      });
+    }
+    /* Find the sentence is answered by a sentence's place: A1, A2, B1... */
+    paragraphs.forEach(function (p) {
+      p.places = p.sentences.map(function (_, n) {
+        names.push(p.letter + (n + 1));
+        return names.length - 1;
+      });
+    });
+    if (!asked.length) {
+      problems.push("No paragraph of Ideas has " + {idea: "a heading", find:
+        "a find: line and its * sentence", judge: "a judge: line"}[o.exercise] + " for this card");
+    }
+    problems.forEach(function (text) {
+      C.el(root.querySelector(".lc-problems"), "p", "", text);
+    });
+    if (!asked.length) return null;
+
+    function key(p) {
+      return o.exercise === "idea" ? p.heading : o.exercise === "judge" ? p.answer :
+        p.letter + (p.star + 1);
+    }
+    var headings = [];
+    if (o.exercise === "idea") {
+      headings = C.shuffled(paragraphs.map(function (p) { return p.heading; }).filter(Boolean)
+        .concat(read.spares), seed);
+    }
+    var options = o.exercise === "idea" ? headings : o.exercise === "judge" ? choices : names;
+
+    /* --- the passage ------------------------------------------------------------------------ */
+    /* text in parent, the paragraph's words worth knowing given their meaning on hover (tap:
+       and on a tap; where a tap picks the sentence, a long press). */
+    function glossed(parent, text, p, tap) {
+      var low = C.fold(text);
+      var found = p.words.map(function (w) {
+        var word = C.fold(w.word), at = low.indexOf(word);
+        while (at > 0 && /[a-z]/.test(low.charAt(at - 1))) at = low.indexOf(word, at + 1);
+        var end = at + word.length;
+        while (/[a-z]/.test(low.charAt(end))) end++;
+        return {at: at, end: end, word: w};
+      }).filter(function (f) { return f.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
+      var from = 0;
+      found.forEach(function (f) {
+        if (f.at < from) return;
+        parent.appendChild(document.createTextNode(text.slice(from, f.at)));
+        var word = C.el(parent, "span", "lc-word tappable", text.slice(f.at, f.end));
+        word.setAttribute("tabindex", "0");
+        lesson.hint(word, function (box) {
+          C.el(box, "b", "", f.word.word + " ");
+          box.appendChild(document.createTextNode(f.word.means));
+        }, tap);
+        from = f.end;
+      });
+      parent.appendChild(document.createTextNode(text.slice(from)));
+    }
+    function passage(parent) {
+      var now = asked[lesson.index()], open = !lesson.done(lesson.index()), shown = null;
+      paragraphs.forEach(function (p, i) {
+        var q = asked.indexOf(i), done = q >= 0 && lesson.done(q), here = done && i === now;
+        var box = C.el(parent, "div", "lc-paragraph" + (here ? " lc-now" : ""));
+        var letter = C.el(box, "b", "lc-letter", p.letter);
+        if (done && p.vi) {
+          letter.setAttribute("tabindex", "0");
+          lesson.hint(letter, function (hint) {
+            C.el(hint, "p", "lc-vi", p.vi).setAttribute("lang", "vi");
+          }, true);
+        }
+        if (done && o.exercise === "idea") C.el(box, "span", "lc-heading", p.heading);
+        var text = C.el(box, "p"), marked = done ? exercise.at(p) : -1;
+        var m = lesson.mark(lesson.index());
+        p.sentences.forEach(function (sentence, n) {
+          if (n) text.appendChild(document.createTextNode(" "));
+          var cls = n === marked ? "lc-evidence" + (here ? "" : " lc-other") : "";
+          var yours = !open && m && !m.right && m.option === p.places[n] && o.exercise === "find";
+          var part = C.el(text, cls ? "mark" : "span", cls + (yours ? " lc-picked" : ""));
+          if (o.exercise === "find") C.el(part, "sup", "", String(n + 1));
+          glossed(part, sentence, p, o.exercise !== "find" || !open);
+          if (here && n === marked) shown = part;
+          if (o.exercise !== "find" || !open) return;
+          part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
+          part.addEventListener("click", function () { lesson.pick(p.places[n]); });
+        });
+        if (here && !shown) shown = text;
+      });
+      return shown;
+    }
+
+    /* --- the questions ---------------------------------------------------------------------- */
+    function pairs(parent, p) {
+      var question = C.fold(exercise.question(p));
+      p.pairs.forEach(function (pair) {
+        if (o.exercise === "idea" || question.indexOf(C.fold(pair.asked)) < 0) return;
+        var row = C.el(parent, "p", "lc-pair");
+        C.el(row, "span", "", pair.asked);
+        C.el(row, "i", "", pair.same ? "=" : "but the text says");
+        C.el(row, "span", "", pair.said);
+      });
+    }
+    function result(parent, i, p) {
+      var m = lesson.mark(i), good = m && m.right;
+      var said = o.exercise === "find" ? "Sentence " + key(p) : key(p);
+      C.el(parent, "span", "lc-result" + (m ? (good ? " lc-ok" : " lc-no") : ""),
+        (m ? (good ? "\u2713 " : "\u2717 ") : "") + said);
+      if (m && !good) {
+        C.el(parent, "span", "lc-result", m.text ? "You chose " + m.text : "No answer");
+      }
+    }
+    function question(list, q) {
+      var p = paragraphs[asked[q]], now = q === lesson.index(), done = lesson.done(q);
+      var item = C.el(list, "li", "lc-item" + (now ? " lc-now" : ""));
+      var head = C.button(item, "lc-head-q", "", function () { lesson.open(q); });
+      if (now) head.setAttribute("aria-current", "step");
+      C.el(head, "b", "", String(q + 1));
+      C.el(head, "span", "", exercise.question(p));
+      if (done) result(head, q, p);
+      if (!now) return item;
+      if (!done) {
+        if (o.exercise === "find") {
+          lesson.status(C.el(item, "div", "lc-more"));
+          return item;
+        }
+        var box = C.el(item, "div", o.exercise === "judge" ? "lc-three" : "lc-options");
+        options.forEach(function (text, n) {
+          var used = o.exercise === "idea" && asked.some(function (i, at) {
+            return lesson.done(at) && paragraphs[i].heading === text;
+          });
+          var b = C.button(box, "lc-option" + (used ? " lc-used" : ""), "",
+            function () { lesson.pick(n); });
+          if (n < 9) C.el(b, "kbd", "", String(n + 1));
+          C.el(b, "span", "", o.exercise === "judge" ?
+            text.charAt(0) + text.slice(1).toLowerCase() : text);
+        });
+        lesson.status(item);
+        return item;
+      }
+      var more = C.el(item, "div", "lc-more");
+      C.el(more, "span", "lc-grade");
+      if (o.exercise === "judge" && p.why) C.el(more, "p", "lc-why", p.why);
+      pairs(more, p);
+      lesson.next(more);
+      return item;
+    }
+    function stage(box) {
+      box.className = "lc-stage lc-spread";
+      var text = C.el(box, "div", "lc-text"), shown = passage(text);
+      var side = C.el(box, "div", "lc-questions"), list = C.el(side, "ol"), here = null;
+      asked.forEach(function (_, q) {
+        var item = question(list, q);
+        if (q === lesson.index()) here = item;
+      });
+      /* The question and its evidence, each brought into view in its own column. */
+      if (here && side.scrollHeight > side.clientHeight) {
+        side.scrollTop = Math.max(0, here.offsetTop - 12);
+      }
+      if (shown && shown.scrollIntoView && moved) {
+        shown.scrollIntoView({block: "nearest"});
+      }
+      moved = true;
+    }
+    var moved = false;
+
+    return C.start({
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
+      ideas: asked.map(function (i, q) {
+        var p = paragraphs[i];
+        return {label: String(q + 1), answer: key(p),
+          options: options, context: exercise.question(p)};
+      }),
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
+      draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
+    });
+  };
+  return R;
+})();
+/* lesson-reading:end */
+</script>
+<script>
+/* Main idea: the heading that fits each paragraph. */
+if (window.ReadingLesson) window.ReadingLesson.start({exercise: "idea", cfg: CFG});
+</script>
+{{/Ideas}}
 ```
 
 ```html back
-<div class="ie ie-reading ie-back" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">Spot the paraphrase</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-verdict" id="ie-verdict"></div>
-  <div class="ie-focus ie-small" id="ie-phrase">{{Paraphrase}}</div>
-  <div class="ie-pairs" id="ie-pairs"></div>
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text" id="ie-text">{{Text}}</div></div>
-  <div class="ie-grade" id="ie-grade"></div>
-  {{#VI}}<details class="ie-fold"><summary>VI</summary><div class="ie-fold-body">{{VI}}</div></details>{{/VI}}
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>Each pair says the same thing in other words.</span><span class="ie-id">{{ID}}</span></div>
-</div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-pairs">{{Pairs}}</div></div>
-<script>
-/* ielts-kit:begin */
-/* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
-   into every side of every IELTS card template, before any other IELTS script (a side shown
-   alone, in a preview or another app, still has it). It works without Omnia: every pycmd call
-   is behind typeof pycmd, and window.omniaCard (Omnia's card facts) is optional.
-   Fields are read from the side's hidden data block, one element per field with the id
-   ie-d-<name> (lower case): raw() is its text, html() its HTML (for a field whose lines or
-   inline tags matter). Never write a field reference inside a script: Anki fills it in, even
-   inside a comment. */
-window.IELTSKit = (function () {
-  var K = {onKey: null};
-  var STORE = "ielts.last";
-
-  K.live = function () {
-    return typeof pycmd === "function";
-  };
-  K.el = function (parent, tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text) node.textContent = text;
-    if (parent) parent.appendChild(node);
-    return node;
-  };
-  K.button = function (parent, cls, text, onClick) {
-    var b = K.el(parent, "button", cls, text);
-    b.type = "button";
-    if (onClick) b.addEventListener("click", onClick);
-    return b;
-  };
-  /* A field's text, the editor's non-breaking spaces as plain ones. */
-  K.raw = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.textContent).replace(/\u00a0/g, " ").trim() : "";
-  };
-  /* A field's HTML as the browser holds it. A ">" in its text comes back as "&gt;"; it is put
-     back, so a flow-chart's " > " reads as stored. */
-  K.html = function (name) {
-    var node = document.getElementById("ie-d-" + name);
-    return node ? String(node.innerHTML || "").replace(/&gt;/g, ">") : "";
-  };
-  /* A || list field's parts, trimmed; blanks kept when keepBlank (an Exam's per-question list). */
-  K.parts = function (text, keepBlank) {
-    var parts = String(text || "").split("||").map(function (s) { return s.trim(); });
-    return keepBlank ? parts : parts.filter(Boolean);
-  };
-  /* What Omnia tells the template about the card on screen, or null (no Omnia, a preview). */
-  K.card = function () {
-    var m = window.omniaCard;
-    return m && m.card_id ? m : null;
-  };
-  /* Whose attempt it is: the card on screen, else the note (its ID field). */
-  K.key = function () {
-    var m = K.card();
-    return m ? "card:" + m.card_id : "note:" + K.raw("id");
-  };
-  /* The attempt goes from front to back in a window global (the reviewer keeps its page), with
-     sessionStorage for apps that load the back as a new page. */
-  K.save = function (state) {
-    window.__ieLast = state;
-    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
-  };
-  K.load = function () {
-    var key = K.key(), state = window.__ieLast;
-    if (!state || state.key !== key) {
-      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
-    }
-    return state && state.key === key ? state : null;
-  };
-  /* What lasts between reviews on this device (an Exam's last time), keyed by the card. */
-  K.remember = function (name, value) {
-    var key = "ielts." + name + "." + K.key();
-    try {
-      var before = window.localStorage.getItem(key);
-      if (value !== undefined) window.localStorage.setItem(key, String(value));
-      return before;
-    } catch (e) { return null; }
-  };
-  /* The score to Omnia's answer events (Answer Grading grades the card from it), sent as the
-     compact quiz message whose name the caller passes. Omnia tells a card that runs its own
-     quiz by that name in the card's template, so the name stands only in a template that
-     reports, never in this kit (Memory Stages would leave a card that only shares the kit to
-     a quiz it does not have). The message names the card, so a late report never grades
-     another. done(ease) is told the grade Omnia gave (0: none). */
-  K.report = function (message, correct, total, elapsedMs, done) {
-    if (!K.live()) return false;
-    var m = K.card();
-    message += ":" + correct + ":" + total + ":" + Math.max(0, Math.round(elapsedMs)) +
-      (m ? ":" + m.card_id : "");
-    try {
-      pycmd(message, function (reply) {
-        if (done) done(reply && reply.ok ? reply.ease || 0 : 0);
-      });
-    } catch (e) { return false; }
-    return true;
-  };
-  /* Turn the card over after ms, unless it has left the screen (root). */
-  K.flip = function (root, ms) {
-    if (!K.live()) return;
-    setTimeout(function () {
-      if (root.isConnected) pycmd("ans");
-    }, ms || 0);
-  };
-  K.EASE = ["", "Again", "Hard", "Good", "Easy"];
-  /* m:ss of a duration in ms (negative: "+m:ss" over). */
-  K.fmt = function (ms) {
-    var over = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
-    var text = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
-    return over ? "+" + text : text;
-  };
-  /* A countdown in el from seconds. Soft: past zero it counts on in amber ("+0:07"). Hard: amber
-     from amberMs left, then up() at zero. Stops when el leaves the screen. */
-  K.clock = function (el, seconds, opts) {
-    var o = opts || {}, started = Date.now(), total = seconds * 1000, stopped = false;
-    function tick() {
-      if (stopped || !el.isConnected) return;
-      var left = total - (Date.now() - started);
-      if (!o.soft && left <= 0) {
-        el.textContent = (o.prefix || "") + "0:00";
-        el.classList.add("ie-time-up");
-        stopped = true;
-        if (o.up) o.up();
-        return;
-      }
-      el.textContent = (o.prefix || "") + K.fmt(left);
-      el.classList.toggle("ie-amber", left <= (o.soft ? 0 : o.amberMs || 0));
-      setTimeout(tick, 1000);
-    }
-    tick();
-    return {
-      stop: function () { stopped = true; },
-      elapsed: function () { return Date.now() - started; }
-    };
-  };
-  /* Keys for the card in root: fn(key, event) returns true when it used the key. One listener
-     for the page's whole life (the reviewer keeps its page from card to card); it answers only
-     while root is on screen, and leaves a key typed into a box alone unless boxes is set. */
-  K.keys = function (root, fn, boxes) {
-    K.onKey = fn ? {root: root, fn: fn, boxes: !!boxes} : null;
-  };
-  if (!window.__ieKeysBound) {
-    window.__ieKeysBound = true;
-    document.addEventListener("keydown", function (ev) {
-      var hook = window.IELTSKit && window.IELTSKit.onKey;
-      var tag = ev.target && ev.target.tagName;
-      if (!hook || !hook.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!hook.boxes && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
-      if (hook.fn(ev.key, ev)) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    }, true);
-  }
-  /* Answered aloud: Omnia's Voice Answer reads what was said against what the card declares
-     (kind "choice": options as shown) and posts an "omnia-voice" event, applied as a tap or a
-     key would be. One listener per page, pointed at the card on screen. */
-  K.voice = function (root, kind, options, apply) {
-    if (!K.live()) return;
-    var m = K.card(), card = m ? m.card_id : null, data = {kind: kind, options: options};
-    if (card) data.card_id = card;
-    try {
-      pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data}));
-    } catch (e) { return; }
-    window.ieVoice = function (d) {
-      if (card && d.card_id !== undefined && String(d.card_id) !== String(card)) return;
-      if (root.isConnected && d.understood) apply(d);
-    };
-    if (!window.ieVoiceListening) {
-      window.ieVoiceListening = true;
-      document.addEventListener("omnia-voice", function (ev) {
-        if (window.ieVoice) window.ieVoice(ev.detail || {});
-      });
-    }
-  };
-  /* The band chip from a band::7.5 tag (none: no chip). */
-  K.band = function (chip) {
-    if (!chip) return;
-    var m = /(?:^|\s)band::(\d(?:\.5)?)(?=\s|$)/i.exec(K.raw("tags"));
-    if (m) {
-      chip.textContent = "band " + m[1];
-      chip.classList.remove("ie-hide");
-    }
-  };
-  /* Wrap the first stretch of root's text that reads needle (case, spacing and line breaks
-     aside) in <mark class=cls>, across inline tags; the first mark, or null when not found. */
-  K.mark = function (root, needle, cls) {
-    var want = String(needle || "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
-    if (!want || !root) return null;
-    var flat = "", at = [];
-    (function walk(node) {
-      var kids = node.childNodes || [];
-      for (var i = 0; i < kids.length; i++) {
-        var kid = kids[i];
-        if (kid.nodeType === 3) {
-          var s = kid.nodeValue || "";
-          for (var j = 0; j < s.length; j++) {
-            var c = /[\s\u00a0]/.test(s.charAt(j)) ? " " : s.charAt(j).toLowerCase();
-            if (c.length !== 1) c = s.charAt(j);
-            if (c === " " && (!flat || flat.charAt(flat.length - 1) === " ")) continue;
-            flat += c;
-            at.push([kid, j]);
-          }
-        } else if (kid.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(kid.tagName)) {
-          walk(kid);
-        }
-      }
-    })(root);
-    var start = flat.indexOf(want);
-    if (start < 0) return null;
-    var runs = [];
-    for (var k = start; k < start + want.length; k++) {
-      var last = runs[runs.length - 1];
-      if (last && last.node === at[k][0]) last.to = at[k][1] + 1;
-      else runs.push({node: at[k][0], from: at[k][1], to: at[k][1] + 1});
-    }
-    var first = null;
-    runs.forEach(function (run) {
-      var text = run.node.nodeValue, parent = run.node.parentNode;
-      var mark = document.createElement("mark");
-      mark.className = cls;
-      mark.appendChild(document.createTextNode(text.slice(run.from, run.to)));
-      var before = text.slice(0, run.from), after = text.slice(run.to);
-      if (before) parent.insertBefore(document.createTextNode(before), run.node);
-      parent.insertBefore(mark, run.node);
-      if (after) parent.insertBefore(document.createTextNode(after), run.node);
-      parent.removeChild(run.node);
-      first = first || mark;
-    });
-    return first;
-  };
-  /* Undo mark(): every <mark class=cls> in root gives its text back. */
-  K.unmark = function (root, cls) {
-    var marks = root.querySelectorAll("mark." + cls);
-    for (var i = 0; i < marks.length; i++) {
-      var mark = marks[i], parent = mark.parentNode;
-      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-      parent.removeChild(mark);
-    }
-  };
-  /* Bring el into view, gently where the browser can. */
-  K.show = function (el) {
-    if (el && el.scrollIntoView) {
-      try {
-        el.scrollIntoView({block: "center", behavior: "smooth"});
-      } catch (e) { el.scrollIntoView(); }
-    }
-  };
-  return K;
-})();
-window.IELTSKit.band(document.getElementById("ie-band"));
-/* ielts-kit:end */
-</script>
-<script>
-/* Spot: the statement's _underlined_ parts, the paragraph as words, and where each pair's text
-   words stand in it. The same block opens the Spot script of both sides. Pairs reads
-   "statement words = text words || ...", pair k for the k-th underlined part; a word matches
-   whatever its case and the punctuation around it. */
-window.IELTSSpot = (function () {
-  var K = window.IELTSKit, T = {};
-  function norm(word) {
-    return String(word).toLowerCase().replace(/^[^0-9a-z\u00c0-\u024f]+|[^0-9a-z\u00c0-\u024f]+$/g, "");
-  }
-  /* The statement in el, each _part_ underlined: the underlines, in order. */
-  T.phrase = function (el) {
-    var text = el.textContent, unders = [];
-    el.textContent = "";
-    text.split(/_([^_]+)_/).forEach(function (piece, i) {
-      if (i % 2) unders.push(K.el(el, "u", "ie-under", piece));
-      else if (piece) el.appendChild(document.createTextNode(piece));
-    });
-    return unders;
-  };
-  /* The paragraph in el as words to tap (its text; punctuation alone is not a word). */
-  T.words = function (el) {
-    var text = el.textContent, words = [];
-    el.textContent = "";
-    text.split(/(\s+)/).forEach(function (piece) {
-      if (!piece) return;
-      if (/^\s+$/.test(piece) || !norm(piece)) {
-        el.appendChild(document.createTextNode(/^\s+$/.test(piece) ? " " : piece));
-        return;
-      }
-      words.push({el: K.el(el, "span", "ie-w", piece), norm: norm(piece)});
-    });
-    return words;
-  };
-  /* [{said, text, from, to}]: words[from..to) read the pair's text words; from -1 when the
-     paragraph does not hold them. */
-  T.pairs = function (words) {
-    return K.parts(K.raw("pairs")).map(function (pair) {
-      var at = pair.indexOf("="), said = at < 0 ? "" : pair.slice(0, at).trim();
-      var text = (at < 0 ? pair : pair.slice(at + 1)).trim(), from = -1;
-      var want = text.split(/\s+/).map(norm).filter(Boolean);
-      for (var i = 0; want.length && from < 0 && i + want.length <= words.length; i++) {
-        var j = 0;
-        while (j < want.length && words[i + j].norm === want[j]) j++;
-        if (j === want.length) from = i;
-      }
-      return {said: said, text: text, from: from, to: from < 0 ? -1 : from + want.length};
-    });
-  };
-  /* Light pair k: its words in the paragraph and its underline, with cls. */
-  T.light = function (words, unders, pair, k, cls) {
-    for (var i = pair.from; i >= 0 && i < pair.to; i++) words[i].el.classList.add(cls);
-    if (unders[k]) unders[k].classList.add(cls);
-  };
-  return T;
-})();
-</script>
-<script>
-/* Spot back: the pairs, the ones you found and the ones you missed, lit in the paragraph. */
-(function () {
-  var K = window.IELTSKit, T = window.IELTSSpot;
-  var text = document.getElementById("ie-text"), phrase = document.getElementById("ie-phrase");
-  var verdict = document.getElementById("ie-verdict"), list = document.getElementById("ie-pairs");
-  var grade = document.getElementById("ie-grade");
-  if (!K || !T || !text || !phrase || !verdict || !list || !grade) return;
-  var unders = T.phrase(phrase), words = T.words(text), pairs = T.pairs(words);
-  var state = K.load(), answered = !!(state && state.done);
-  var asked = pairs.filter(function (p) { return p.from >= 0; }).length, found = 0;
-  pairs.forEach(function (pair, k) {
-    var hit = answered && state.found[k];
-    if (hit) found += 1;
-    var item = K.el(list, "div", "ie-pair " + (!answered ? "" : hit ? "ie-ok" : "ie-bad"));
-    if (answered) K.el(item, "span", "ie-pair-mark", hit ? "✓" : "✗");
-    K.el(item, "span", "ie-pair-said", pair.said);
-    K.el(item, "span", "ie-pair-arrow", "⇄");
-    K.el(item, "span", "ie-pair-text", pair.text);
-    T.light(words, unders, pair, k, answered && !hit ? "ie-missed" : "ie-found");
-  });
-  verdict.textContent = answered ? found + " / " + asked + " found" : "Not answered here: grade yourself";
-  verdict.className = "ie-verdict " + (!answered ? "ie-none" : found === asked ? "ie-good" : "ie-wrong");
-  if (answered && state.graded) grade.textContent = "Omnia graded this card " + K.EASE[state.graded];
-})();
-</script>
+<div id="lc-back" hidden></div>
+{{FrontSide}}
 ```
 
-### Judge
+### Find the sentence
 
 ```html front
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    SOFT_SECONDS: 60,           // the clock turns amber after this long
-    FLIP_AFTER_RIGHT_MS: 900,   // a right answer turns the card over after this long
-    FLIP_AFTER_WRONG_MS: 2200   // a wrong one after this long, so you can read the answer
+    LOOK: "dark",               // "auto": light when Anki is light
+    AUTO_QUESTION_SECONDS: 45,  // Auto without Omnia: the answer shows after this long,
+    AUTO_ANSWER_SECONDS: 8      // and the next part comes this long after it
   };
   /* ===== end of settings ===== */
 </script>
-{{#Statement}}
-<div class="ie ie-reading" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind" id="ie-kind">True / False / Not given</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text">{{Text}}</div></div>
-  <div class="ie-statement">{{Statement}}</div>
-  <div class="ie-choices ie-wide" id="ie-choices"></div>
-  <div class="ie-result" id="ie-result"></div>
-  <div class="ie-foot"><span id="ie-how">Does the paragraph say this?</span><span class="ie-id">{{ID}}</span></div>
+{{#Ideas}}
+<div class="lc lc-reading" id="lc" lang="en" data-omnia-walk="find" data-topic="{{Topic}}">
+  <header class="lc-hero">
+    <div class="lc-scene"></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-scale">{{Scale}}</div><div id="ie-d-answer">{{Answer}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
 /* ielts-kit:begin */
 /* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
@@ -1850,127 +1958,1158 @@ window.IELTSKit.band(document.getElementById("ie-band"));
 /* ielts-kit:end */
 </script>
 <script>
-/* Judge: the three answers of the note's Scale (tfng or ynng), its Answer, and what each answer
-   means. The same block opens the Judge script of both sides. */
-window.IELTSJudge = (function () {
-  var K = window.IELTSKit, J = {};
-  var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
-  var RULES = {
-    tfng: {
-      "TRUE": "TRUE: the passage says the same thing, in other words.",
-      "FALSE": "FALSE: the passage says the opposite.",
-      "NOT GIVEN": "NOT GIVEN: the passage does not say, either way."
-    },
-    ynng: {
-      "YES": "YES: the writer's view agrees with the statement.",
-      "NO": "NO: the writer's view is the opposite.",
-      "NOT GIVEN": "NOT GIVEN: the writer gives no view on it."
+/* lesson-core:begin */
+/* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
+   docs/samples/shared/lesson/lesson.js and copied into the templates by
+   scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
+   pycmd; with no Omnia the card works the same, and its last line says which button to press.
+   parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
+   start(o) runs the card and returns the lesson its drawing uses. o:
+     root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
+     first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
+     ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
+     tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     unit: what an idea is called when its label is a number ("question");
+     judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
+     draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
+     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
+     it is heard.
+   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
+   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | deaf | mark |
+   again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
+   Anki fills it in, even inside a comment. */
+window.LessonCard = (function () {
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+
+  C.live = function () { return typeof pycmd === "function"; };
+  C.el = function (parent, tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+  /* A button of the card ("tappable": AnkiDroid leaves a tap on it to the card). */
+  C.button = function (parent, cls, text, run) {
+    var b = C.el(parent, "button", cls + " tappable", text);
+    b.type = "button";
+    b.addEventListener("click", function (ev) {
+      if (ev.stopPropagation) ev.stopPropagation();
+      run(ev);
+    });
+    return b;
+  };
+  C.clear = function (node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  };
+  C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
+  C.fold = function (text, loose) {
+    var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .toLowerCase();
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
+  };
+  /* A || list's parts. */
+  C.parts = function (text) {
+    return String(text || "").split("||").map(function (s) { return s.trim(); }).filter(Boolean);
+  };
+  /* A field's lines as text: one per <br>, <div>, <p> or <li>. */
+  C.rows = function (node) {
+    if (!node) return [];
+    var box = document.createElement("div");
+    box.innerHTML = String(node.innerHTML || "")
+      .replace(/<\/(div|p|li)>|<br[^>]*>|<(div|p|li)[^>]*>/gi, "\n");
+    return String(box.textContent).replace(/\u00a0/g, " ").split("\n")
+      .map(C.clean).filter(Boolean);
+  };
+  /* The idea blocks of a field: {before: [line], values, ideas: [{label, rest, lines, values}]}.
+     "## label | rest" opens an idea; "key: value" (key in keys, lower case) goes to values[key],
+     a list; every other line is {sign, text}, sign "~" (between ideas), "*" (the sentence that
+     counts) or "". What stands above the first idea is the lesson's own. */
+  C.parse = function (node, keys) {
+    var found = {before: [], values: {}, ideas: []}, now = null;
+    C.rows(node).forEach(function (row) {
+      var head = /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row), pair = /^([a-z]+):\s*(.*)$/.exec(row);
+      if (head) {
+        now = {label: head[1].trim(), rest: (head[2] || "").trim(), lines: [], values: {}};
+        found.ideas.push(now);
+      } else if (pair && keys.indexOf(pair[1]) >= 0) {
+        var values = (now || found).values;
+        (values[pair[1]] = values[pair[1]] || []).push(pair[2]);
+      } else {
+        var sign = /^[~*]/.test(row) ? row.charAt(0) : "";
+        (now ? now.lines : found.before).push({sign: sign, text: row.slice(sign.length).trim()});
+      }
+    });
+    return found;
+  };
+  /* text cut into [{text, key}]: key where it says an answer. [[...]] marks such words; so does
+     every needle found as whole words, a longer form of it (Saturdays), and a needle's word
+     spelt out (M, A, R, L, O, W, E). */
+  C.pieces = function (text, needles) {
+    var plain = "", spans = [], words = {};
+    String(text).split(/\[\[(.*?)\]\]/).forEach(function (part, i) {
+      if (i % 2) spans.push([plain.length, plain.length + part.length]);
+      plain += part;
+    });
+    var low = plain.replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase();
+    needles.map(function (n) { return C.fold(n); }).filter(Boolean).forEach(function (needle) {
+      needle.split(" ").concat(needle.replace(/ /g, "")).forEach(function (w) { words[w] = 1; });
+      for (var at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, at + 1)) {
+        var end = at + needle.length;
+        if (at && LETTER.test(low.charAt(at - 1)) && LETTER.test(needle.charAt(0))) continue;
+        if (needle.length > 3) while (LETTER.test(low.charAt(end))) end++;
+        else if (LETTER.test(low.charAt(end))) continue;
+        spans.push([at, end]);
+      }
+    });
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
+      });
+      return all;
+    });
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], from = 0;
+    spans.forEach(function (span) {
+      if (span[1] <= from) return;
+      var start = Math.max(span[0], from);
+      if (start > from) out.push({text: plain.slice(from, start), key: false});
+      out.push({text: plain.slice(start, span[1]), key: true});
+      from = span[1];
+    });
+    if (from < plain.length) out.push({text: plain.slice(from), key: false});
+    return out;
+  };
+  C.plain = function (text) { return String(text).replace(/\[\[|\]\]/g, ""); };
+  /* Words not shown yet, blurred: other letters stand in the page, so nothing gives them away. */
+  C.blur = function (parent, text) {
+    var node = C.el(parent, "span", "lc-blur", C.plain(text).replace(/[0-9A-Za-z\u00c0-\u1ef9]/g, "x"));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", "hidden until you answer");
+    return node;
+  };
+  /* Pieces drawn in parent: the answers marked, or blurred while not seen. */
+  C.words = function (parent, pieces, seen) {
+    pieces.forEach(function (p) {
+      if (!p.key) parent.appendChild(document.createTextNode(p.text));
+      else if (seen) C.el(parent, "mark", "", p.text);
+      else C.blur(parent, p.text);
+    });
+    return parent;
+  };
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
+  C.compare = function (key, said) {
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
     }
+    function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
+    for (i = a.length; i >= 0; i--) {
+      t[i] = [];
+      for (j = b.length; j >= 0; j--) {
+        t[i][j] = i === a.length || j === b.length ? 0 :
+          a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+      }
+    }
+    var out = words.map(function (w) { return {text: w, got: false}; });
+    for (i = 0, j = 0; i < a.length && j < b.length;) {
+      if (a[i] === b[j]) {
+        out[i].got = true;
+        i++;
+        j++;
+      } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+      else j++;
+    }
+    return {words: out, got: t[0][0], of: Math.max(a.length, b.length)};
   };
-  /* The scale: the Scale field, else YES or NO in the Answer says ynng. */
-  J.scale = function () {
-    var scale = K.raw("scale").toLowerCase();
-    if (WORDS[scale]) return scale;
-    return /^(YES|NO)$/.test(J.answer()) ? "ynng" : "tfng";
+  /* A list in an order of its own for seed, the same each time it is asked for. */
+  C.shuffled = function (list, seed) {
+    var out = list.slice(), s = seed % 2147483646 + 1;
+    for (var i = out.length - 1; i > 0; i--) {
+      s = s * 16807 % 2147483647;
+      var j = s % (i + 1), kept = out[i];
+      out[i] = out[j];
+      out[j] = kept;
+    }
+    return out;
   };
-  J.words = function () {
-    return WORDS[J.scale()];
+
+  function store(state) {
+    window.__lessonLast = state;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
+  }
+  function stored(key) {
+    var state = window.__lessonLast;
+    if (!state || state.key !== key) {
+      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
+    }
+    return state && state.key === key ? state : null;
+  }
+  /* The page's own Auto, kept on this device; off until it is switched on. */
+  function kept(on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
+  }
+  /* One key listener for the page's life; it answers for the lesson on screen. */
+  function listen(lesson, root) {
+    window.__lessonKeys = {root: root, run: lesson.key};
+    if (window.__lessonKeysBound) return;
+    window.__lessonKeysBound = true;
+    document.addEventListener("keydown", function (ev) {
+      var on = window.__lessonKeys;
+      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  }
+
+  C.start = function (o) {
+    var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
+    var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
+    var card = facts && facts.card_id ? facts.card_id : null;
+    var state = back ? stored(o.id) : null;
+    if (!state || !state.marks || state.marks.length !== ideas.length) {
+      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {},
+        marks: ideas.map(function () { return null; })};
+    }
+    var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
+    /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var voice = false, auto = false, left = null, counting = null, buttons = {};
+    var lesson = {back: back, seed: state.seed, count: ideas.length};
+
+    /* --- Omnia ----------------------------------------------------------------------- */
+    function post(op, data, reply) {
+      if (typeof pycmd !== "function" || !card) return;
+      data.card_id = card;
+      pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}),
+        reply || function () { /* nothing to do */ });
+    }
+    function tell(op, data, reply) {
+      if (omnia && !back) post(op, data || {}, reply);
+    }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
+    function begin() {
+      post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
+        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
+      })}, function (r) {
+        if (!r || !r.ok || !root.isConnected) return;
+        omnia = r;
+        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        if (r.line) state.line = String(r.line);
+        switches(r);
+        if (held) tell("focus", {held: true});
+        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
+        if (back || at !== index || marks.some(Boolean)) {
+          index = at;
+          paint();
+        }
+        if (phase) heard();
+      });
+    }
+
+    /* --- where the lesson stands -------------------------------------------------------- */
+    function done(i) { return back || !!marks[i]; }
+    function unanswered() { return marks.findIndex(function (m) { return !m; }); }
+    function firstMissed() {
+      return Math.max(0, marks.findIndex(function (m) { return m && !m.right; }));
+    }
+    /* Off the idea on screen: its audio, its clock, Omnia's microphone and timer. */
+    function leave() {
+      turn += 1;
+      clearTimeout(waiting);
+      seconds(null);
+      if (player) player.stop();
+      playing = -1;
+      hearing = false;
+      if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
+      if (phase) tell("away");
+      phase = "";
+    }
+    /* The idea on screen is heard: ask for its answer, or say that the answer is there. */
+    function heard() {
+      if (full || !root.isConnected) return;
+      phase = done(index) ? "shown" : "ask";
+      since = Date.now();
+      typed = false;
+      tell(phase, {index: index});
+      count();
+    }
+    /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
+    function run(i) {
+      leave();
+      var mine = turn;
+      if (!player) {
+        heard();
+        return;
+      }
+      playing = i;
+      sounds = 0;
+      state.heard[i] = true;
+      sound();
+      player.play(i, function () {
+        if (mine !== turn || !root.isConnected) return;
+        playing = -1;
+        if (full) paint();
+        sound();
+        heard();
+      });
+    }
+    function open(i) {
+      moved = true;
+      leave();
+      index = i;
+      full = false;
+      again = false;
+      paint();
+      run(i);
+    }
+    function whole() {
+      moved = true;
+      leave();
+      full = true;
+      paint();
+    }
+    /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
+       screen for LOOK ms first. A press meanwhile goes on by itself. */
+    function goOn() {
+      var mine = turn, left = phase === "shown" ? LOOK - (Date.now() - since) : 0;
+      if (left <= 0) next();
+      else setTimeout(function () { if (mine === turn && root.isConnected) next(); }, left);
+    }
+    /* The next idea with no answer yet; after the last one the card turns over. */
+    function next() {
+      moved = true;
+      var i = unanswered();
+      if (!back && i >= 0) {
+        open(i);
+        return;
+      }
+      leave();
+      if (back || ended && C.live()) return;
+      ended = true;
+      if (!C.live()) {
+        full = !!draw.whole;
+        index = firstMissed();
+        paint();
+      } else if (!omnia) pycmd("ans");
+      else {
+        tell("finish", {}, function (r) {
+          state.line = r && r.line || "";
+          store(state);
+          if (root.isConnected) pycmd("ans");
+        });
+      }
+    }
+
+    /* --- answers ------------------------------------------------------------------------ */
+    function right(idea, text, option) {
+      if (idea.options && idea.options.length) {
+        return option !== null && C.fold(idea.options[option]) === C.fold(idea.answer);
+      }
+      if (o.judge) return o.judge(idea, text);
+      return [idea.answer].concat(idea.accepts || []).some(function (form) {
+        return C.fold(form, idea.loose) === C.fold(text, idea.loose);
+      });
+    }
+    function answer(text, option, expired) {
+      var i = index, idea = ideas[i];
+      if (full || done(i)) return;
+      var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
+      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "";
+      phase = "";
+      leave();
+      moved = true;
+      state.heard[i] = true;
+      marks[i] = {right: right(idea, given, option), text: given, option: option,
+        expired: expired};
+      store(state);
+      paint();
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, r.ok === false);
+        /* A sentence is as right as its grade: letters are measured there, whole words here. */
+        var was = marks[i].right;
+        if (idea.loose && r.mark.ease) marks[i].right = r.mark.ease > 2;
+        store(state);
+        if (!root.isConnected || full || index !== i) return;
+        if (was === marks[i].right) grade();
+        else paint();
+      });
+      heard();
+    }
+    /* What Omnia says of idea i: its grade; for an answer it heard, right or wrong as well. */
+    function merge(i, m, verdict) {
+      if (!ideas[i]) return;
+      var was = marks[i] || {text: "", option: null, expired: false, right: false};
+      if (verdict) {
+        was.right = !!m.right;
+        was.said = m.option === null || m.option === undefined;
+        was.text = C.clean(m.heard);
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
+        if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
+      }
+      was.grade = m.grade || "";
+      was.percent = typeof m.percent === "number" ? m.percent : null;
+      marks[i] = was;
+      state.heard[i] = true;
+      store(state);
+    }
+    /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
+       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+    function press() {
+      if (Date.now() - pressed < 400) return;
+      pressed = Date.now();
+      if (full || done(index)) {
+        next();
+      } else if (field && !C.clean(field.value) && skip !== index) {
+        skip = index;
+        check.textContent = "Skip";
+        field.placeholder = "No answer yet";
+        focus();
+      } else if (field) answer(field.value, null, false);
+    }
+    lesson.key = function (key, target) {
+      var tag = target && target.tagName || "";
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+        if (key === "Escape") target.blur();
+        else if (key === "Enter" && target === field) press();
+        else return false;
+        return true;
+      }
+      if (key === "Escape") {
+        hide();
+        return true;
+      }
+      if (key === "Enter" || key === " ") {
+        if (back || tag === "BUTTON" && root.contains(target)) return false;
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
+        return true;
+      }
+      if (/^[1-9]$/.test(key)) {
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        answer("", key - 1, false);
+        return true;
+      }
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+      var end = o.tabs ? ideas.length : ideas.length - 1;
+      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to > end) return false;
+      if (to === ideas.length) whole();
+      else open(to);
+      return true;
+    };
+
+    /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
+    function switches(r) {
+      voice = !!r.voice;
+      auto = !!r.auto;
+      [["voice", voice], ["auto", auto]].forEach(function (pair) {
+        buttons[pair[0]].setAttribute("aria-pressed", String(pair[1]));
+        buttons[pair[0]].classList.toggle("lc-hide", back || pair[0] === "voice" && !omnia);
+      });
+      seconds(auto ? left : null);
+      if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+    }
+    function turnOn(what) {
+      var on = !(what === "voice" ? voice : auto);
+      if (omnia) {
+        tell("switch", {what: what, on: on}, function (r) {
+          if (r && r.ok && root.isConnected) switches(r);
+        });
+        return;
+      }
+      switches({voice: false, auto: kept(on)});
+      count();
+    }
+    /* The seconds left, in the Auto switch; null: none are counted. */
+    function seconds(n) {
+      clearTimeout(counting);
+      left = n;
+      buttons.left.textContent = n === null ? "" : n + " s";
+    }
+    /* With no Omnia the page times each idea itself: the question, then its answer. */
+    function count() {
+      if (omnia || back || !auto || !phase || paused || full) return;
+      (function tick(n) {
+        seconds(n);
+        counting = setTimeout(function () {
+          if (!root.isConnected) return;
+          if (n > 1) tick(n - 1);
+          else if (done(index)) next();
+          else answer(field ? field.value : "", null, true);
+        }, 1000);
+      })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
+    }
+
+    /* --- drawing ------------------------------------------------------------------------- */
+    var hintText = "";
+    function paint() {
+      hide();
+      if (held) tell("focus", {held: false});
+      held = false;
+      field = check = status = line = null;
+      tabs.forEach(function (b, i) {
+        var m = marks[i], now = full ? i === ideas.length : i === index;
+        b.classList.toggle("lc-ok", !!m && m.right);
+        b.classList.toggle("lc-no", !!m && !m.right);
+        if (now) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+        if (i < ideas.length) {
+          b.querySelector("span").textContent = m ? (m.right ? "\u2713 Correct" : "\u2717 Missed") :
+            back ? "Not answered" : "To do";
+        }
+        if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
+      });
+      C.clear(body);
+      if (ended) score(body);
+      if (full) draw.whole(C.el(body, "div", "lc-whole"), lesson);
+      else draw.stage(C.el(body, "div", "lc-stage"), lesson);
+      sound();
+      grade();
+      focus();
+    }
+    /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
+    function focus() {
+      if (field && C.live()) field.focus({preventScroll: true});
+    }
+    /* The play line and the microphone as they stand. */
+    function sound() {
+      var on = playing >= 0 && sounds > 0;
+      if (line) {
+        line.disc.classList.toggle("lc-on", on && !paused);
+        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
+        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+      }
+      if (!status) return;
+      status.classList.toggle("lc-mic", hearing || again);
+      status.textContent = again ? "Say it again: " + ideas[index].answer :
+        hearing ? "Listening" : "";
+    }
+    /* The grade Omnia gave the idea on screen, beside its verdict. */
+    function grade() {
+      var m = marks[index], box = body.querySelector(".lc-grade");
+      if (!box) return;
+      box.textContent = m && m.grade ? m.grade +
+        (m.percent === null ? "" : " \u00b7 " + m.percent + "%") : "";
+    }
+    /* How the lesson went: how many are right, which are not, and what that makes the card. */
+    function score(parent) {
+      var good = marks.filter(function (m) { return m && m.right; }).length;
+      function names(want) {
+        var some = ideas.filter(function (_, i) { return want(marks[i]); });
+        return (o.unit && some.length ? o.unit + (some.length > 1 ? "s " : " ") : "") +
+          some.map(function (idea) { return idea.label; }).join(", ");
+      }
+      var missed = names(function (m) { return m && !m.right; });
+      var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
+      if (!marks.some(Boolean)) {
+        C.el(row, "span", "", "Not answered here: grade yourself.");
+        return;
+      }
+      C.el(row, "b", "", good + " of " + ideas.length);
+      C.el(row, "span", "", [missed && "Missed: " + missed, open && "Not answered: " + open]
+        .filter(Boolean).join(" \u00b7 ") || "All correct");
+      C.el(row, "small", "", state.line || (good === ideas.length ?
+        "Every answer is right: press Good" : "Lowest result: press Again"));
+    }
+
+    /* --- what the drawing is made of -------------------------------------------------------- */
+    lesson.index = function () { return index; };
+    lesson.done = done;
+    lesson.mark = function (i) { return marks[i]; };
+    lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
+    lesson.open = open;
+    lesson.pick = function (option) { answer("", option, false); };
+    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    lesson.play = function (i) {
+      moved = true;
+      run(i);
+    };
+    lesson.replay = function () { lesson.play(index); };
+    lesson.playing = function (i) { return playing === i; };
+    /* The player: the audio really sounds now. An app may block it until a tap. */
+    lesson.sounding = function () {
+      if (playing < 0 || sounds) return;
+      sounds = Date.now();
+      sound();
+    };
+    /* How far the audio is (0-1) and who is speaking. */
+    lesson.progress = function (share, who) {
+      if (!line) return;
+      line.bar.style.width = Math.round(share * 100) + "%";
+      if (who) line.who.textContent = who;
+    };
+    /* The round play button, who is speaking, and how far it is. */
+    lesson.playRow = function (parent) {
+      var row = C.el(parent, "div", "lc-play");
+      var disc = C.button(row, "lc-disc", "", function () {
+        if (playing < 0 || !sounds) {
+          lesson.replay();
+          return;
+        }
+        if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        paused = !paused;
+        player[paused ? "pause" : "resume"]();
+        sound();
+      });
+      disc.setAttribute("data-aud", "lesson");
+      C.el(disc, "i");
+      var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
+      line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
+    };
+    /* The answer box with Check beside it; long: a box for a whole sentence. */
+    lesson.box = function (parent, hint, long) {
+      var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
+      field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
+      if (long) field.setAttribute("rows", "3");
+      else field.type = "text";
+      hintText = hint;
+      field.placeholder = voice ? "Say it, or type" : hint;
+      field.setAttribute("aria-label", "Your answer");
+      ["autocomplete", "autocapitalize", "autocorrect"].forEach(function (name) {
+        field.setAttribute(name, "off");
+      });
+      field.setAttribute("spellcheck", "false");
+      field.addEventListener("focus", function () {
+        held = true;
+        tell("focus", {held: true});
+      });
+      field.addEventListener("blur", function () {
+        if (held) tell("focus", {held: false});
+        held = false;
+      });
+      field.addEventListener("input", function () {
+        if (typed) return;
+        typed = true;
+        hearing = false;
+        check.textContent = "Check";
+        skip = -1;
+        sound();
+        tell("typing");
+      });
+      check = C.button(row, "lc-go", "Check", press);
+      lesson.status(parent);
+    };
+    /* Where the card says that it listens; one per stage. */
+    lesson.status = function (parent) {
+      status = C.el(parent, "p", "lc-say");
+      status.setAttribute("aria-live", "polite");
+    };
+    /* The verdict on idea i: key with a tick or a cross, and what was answered beside a miss. */
+    lesson.verdict = function (parent, i, key) {
+      var m = marks[i], p = C.el(parent, "p", "lc-verdict");
+      p.setAttribute("aria-live", "polite");
+      if (m) p.classList.add(m.right ? "lc-ok" : "lc-no");
+      C.el(p, "b", "", (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + key);
+      C.el(p, "span", "lc-grade");
+      if (!m) C.el(p, "small", "", "Not answered.");
+      else if (!m.text) C.el(p, "small", "", "No answer.");
+      else if (!m.right || C.fold(m.text) !== C.fold(key)) {
+        C.el(p, "small", "", (m.said ? "You said " : "You wrote ") + m.text);
+      }
+      return p;
+    };
+    /* The main button of an answered idea. */
+    lesson.next = function (parent) {
+      if (ended) return;
+      var b = C.button(parent, "lc-go lc-wide", unanswered() >= 0 ? "Next" : "See result", press);
+      if (C.live()) b.focus({preventScroll: true});
+      lesson.status(parent);
+    };
+
+    /* --- the panel that opens on hover, keyboard focus or a long press ------------------------ */
+    var body = C.el(null, "div", "lc-body"), panel = null, holding = null;
+    root.insertBefore(body, root.querySelector(".lc-foot"));
+    function hide() {
+      clearTimeout(holding);
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+    }
+    /* Show fill(panel) by target while it is pointed at; tap: a tap opens it as well. Returns
+       whether the last touch was a long press (its click then does nothing else). */
+    lesson.hint = function (target, fill, tap) {
+      var long = false;
+      function show() {
+        hide();
+        panel = C.el(root, "div", "lc-peek");
+        panel.setAttribute("role", "tooltip");
+        fill(panel);
+        if (!panel.firstChild) {
+          hide();
+          return;
+        }
+        var at = target.getBoundingClientRect(), box = root.getBoundingClientRect();
+        var edge = Math.max(12, box.width - panel.offsetWidth - 12);
+        panel.style.left = Math.max(12, Math.min(at.left - box.left, edge)) + "px";
+        panel.style.top = at.top - box.top + (at.height || 0) + 6 + "px";
+      }
+      function touch(ev) { return ev.pointerType === "touch"; }
+      target.addEventListener("pointerenter", function (ev) { if (!touch(ev)) show(); });
+      target.addEventListener("pointerleave", function (ev) {
+        clearTimeout(holding);
+        if (!touch(ev)) hide();
+      });
+      target.addEventListener("focus", function () { if (!long) show(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerdown", function (ev) {
+        long = false;
+        clearTimeout(holding);
+        if (!touch(ev)) return;
+        holding = setTimeout(function () {
+          long = true;
+          show();
+        }, 450);
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        target.addEventListener(type, function () { if (!long) clearTimeout(holding); });
+      });
+      target.addEventListener("contextmenu", function (ev) { if (long) ev.preventDefault(); });
+      if (tap) target.addEventListener("click", show);
+      return function () { return long; };
+    };
+    if (o.tabs) {
+      rail = C.el(null, "div", "lc-rail");
+      root.insertBefore(rail, body);
+      rail.setAttribute("role", "group");
+      rail.setAttribute("aria-label", "Parts of the lesson");
+      ideas.forEach(function (idea, i) {
+        var pressing = null, b = C.button(rail, "lc-tab", "", function () {
+          if (!pressing || !pressing()) open(i);
+        });
+        C.el(b, "b", "", idea.label);
+        C.el(b, "span");
+        pressing = lesson.hint(b, function (box) { draw.peek(box, i, lesson); });
+        tabs.push(b);
+      });
+      tabs.push(C.button(rail, "lc-tab lc-full", o.tabs, whole));
+    }
+    var corner = C.el(root.querySelector(".lc-hero") || root, "div", "lc-switches");
+    buttons.voice = C.button(corner, "lc-switch lc-hide", "Voice", function () { turnOn("voice"); });
+    buttons.voice.title = "Voice Answer on this card";
+    buttons.auto = C.button(corner, "lc-switch lc-hide", "Auto", function () { turnOn("auto"); });
+    buttons.auto.title = "Auto Flip on this card";
+    buttons.left = C.el(buttons.auto, "span", "lc-left");
+
+    /* --- what Omnia says ------------------------------------------------------------------- */
+    window.omniaLesson = {take: function (message) {
+      var d = message || {}, here = d.index === index && !full;
+      if (back || !root.isConnected) return;
+      if (d.type === "listening") {
+        hearing = here;
+        sound();
+      } else if (d.type === "deaf") {
+        if (here) hearing = again = false;
+        sound();
+      } else if (d.type === "mark" && ideas[d.index]) {
+        if (!marks[d.index]) {
+          if (here) {
+            phase = "";
+            leave();
+          }
+          moved = true;
+          merge(d.index, d, true);
+          paint();
+          if (here) heard();
+        } else {
+          merge(d.index, d, false);
+          grade();
+        }
+      } else if (d.type === "again") {
+        again = here;
+        hearing = false;
+        sound();
+      } else if (d.type === "tick") {
+        seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
+      } else if (d.type === "expire") {
+        if (here && !marks[index]) answer(field ? field.value : "", null, true);
+      } else if (d.type === "next") {
+        if (here) goOn();
+      } else if (d.type === "pause") {
+        paused = !!d.on;
+        if (playing >= 0) player[paused ? "pause" : "resume"]();
+        if (paused) clearTimeout(waiting);
+        else if (!moved && playing < 0 && !phase) read(1);
+        sound();
+      } else if (d.type === "enter") press();
+    }};
+
+    /* --- off it goes ------------------------------------------------------------------------ */
+    /* Seconds to read the title and the task, then the first idea. */
+    function read(n) {
+      if (!root.isConnected || moved || paused) return;
+      if (n <= 0) {
+        run(index);
+        return;
+      }
+      if (player) lesson.progress(0, "Starts in " + n);
+      waiting = setTimeout(function () { read(n - 1); }, 1000);
+    }
+    if (o.look === "auto") root.classList.add("lc-auto");
+    listen(lesson, root);
+    if (back) index = firstMissed();
+    else store(state);
+    switches({auto: kept()});
+    paint();
+    if (card) begin();
+    if (!back) read(player ? o.readSeconds : 0);
+    return lesson;
   };
-  /* The Answer, in capitals and single spaces. */
-  J.answer = function () {
-    return K.raw("answer").replace(/\s+/g, " ").toUpperCase();
-  };
-  J.rule = function (word) {
-    return RULES[J.scale()][word] || "";
-  };
-  J.kind = function () {
-    return J.scale() === "ynng" ? "Yes / No / Not given" : "True / False / Not given";
-  };
-  return J;
+  return C;
 })();
+/* lesson-core:end */
 </script>
 <script>
-/* Judge front: TRUE / FALSE / NOT GIVEN (or YES / NO / NOT GIVEN) by tap, key 1-3 or aloud
-   (Omnia's Voice Answer). The pick is reported as 1 or 0 of 1 for Answer Grading, and the card
-   turns over; without Omnia it says right or wrong, and you grade yourself on the back. */
-(function () {
-  var K = window.IELTSKit, J = window.IELTSJudge, root = document.getElementById("ie-card");
-  var box = document.getElementById("ie-choices"), result = document.getElementById("ie-result");
-  var how = document.getElementById("ie-how"), kind = document.getElementById("ie-kind");
-  if (!K || !J || !root || !box || !result || !how || !kind) return;
-  var words = J.words(), answer = J.answer(), live = K.live(), started = Date.now();
-  var state = {key: K.key(), done: false};
-  kind.textContent = J.kind();
-  K.save(state);
-  if (words.indexOf(answer) < 0) {
-    result.textContent = "This card needs an Answer of " + words.join(", ") + ".";
-    result.className = "ie-result ie-problem";
-    how.textContent = "Flip when ready";
-    return;
-  }
-  var clock = K.clock(document.getElementById("ie-clock"), CFG.SOFT_SECONDS,
-    {soft: true, prefix: "⏱ "});
-  var buttons = words.map(function (word, i) {
-    var b = K.button(box, "ie-choice", "", function () { pick(i); });
-    K.el(b, "span", "ie-key", String(i + 1));
-    K.el(b, "span", "ie-choice-text", word);
-    return b;
-  });
-  how.textContent = "Keys 1–3 pick";
-  K.keys(root, function (key) {
-    if (!/^[1-3]$/.test(key)) return false;
-    pick(Number(key) - 1);
-    return true;
-  });
-  K.voice(root, "choice", words, function (d) {
-    pick(d.dont_know ? -1 : d.index);
-  });
-  function pick(i) {
-    if (state.done) return;
-    var picked = i >= 0 && i < words.length ? words[i] : "", right = picked === answer;
-    state.done = true;
-    state.picked = picked;
-    state.right = right;
-    state.elapsed = Date.now() - started;
-    clock.stop();
-    K.keys(root, null);
-    buttons.forEach(function (b, j) {
-      b.disabled = true;
-      if (words[j] === answer) b.classList.add("ie-ok");
-      else if (j === i) b.classList.add("ie-bad");
+/* lesson-reading:begin */
+/* A reading lesson: the Ideas field read once, drawn as Main idea, Find the sentence or True or
+   False: the whole passage on the left, the questions on the right, which are also the way
+   around. Written in docs/samples/shared/lesson/reading.js: edit it there. It uses the kit
+   (IELTSKit) and LessonCard, which come before it. A paragraph:
+     ## A | Rain with nowhere to go           its letter and its heading
+     When heavy rain falls on a city, ...     its sentences, one a line
+     * Roads and car parks do not let ...     the sentence find: says in other words
+     key: the sentence that carries the main idea
+     find: a sentence of the paragraph in other words
+     pairs: hard surfaces = roads and car parks || full != dry    the same, or the opposite
+     judge: a statement      answer: TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN)
+     evidence: the words that decide it, for NOT GIVEN the closest ones      why: one line
+     word: hollow = a low place in the ground      a word worth knowing      vi: ...
+   Above the first paragraph: spare: a heading that fits none; scale: ynng (else read from the
+   answers). A paragraph without key, find or judge is no question on that card. */
+window.ReadingLesson = (function () {
+  var K = window.IELTSKit, C = window.LessonCard, R = {};
+  var KEYS = ["key", "find", "pairs", "judge", "answer", "evidence", "why", "word", "vi", "spare",
+    "scale"];
+  var SCALES = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
+
+  function upper(text) { return C.clean(text).toUpperCase(); }
+  /* {paragraphs: [{letter, heading, sentences, star, ...}], spares, scale}. */
+  R.read = function () {
+    var found = C.parse(document.getElementById("ie-d-ideas"), KEYS);
+    function all(values, key) {
+      return (values[key] || []).reduce(function (list, v) { return list.concat(C.parts(v)); }, []);
+    }
+    var paragraphs = found.ideas.map(function (idea, i) {
+      function one(key) { return (idea.values[key] || [""])[0]; }
+      var star = idea.lines.findIndex(function (l) { return l.sign === "*"; });
+      return {letter: idea.label || String.fromCharCode(65 + i), heading: idea.rest, star: star,
+        sentences: idea.lines.map(function (l) { return l.text; }), key: one("key"),
+        find: one("find"), judge: one("judge"), answer: upper(one("answer")), why: one("why"),
+        evidence: one("evidence"), vi: one("vi"),
+        words: all(idea.values, "word").map(function (w) {
+          var at = w.indexOf("=");
+          return {word: w.slice(0, at).trim(), means: w.slice(at + 1).trim()};
+        }).filter(function (w) { return w.word && w.means; }),
+        pairs: all(idea.values, "pairs").map(function (p) {
+          var cut = /^(.*?)\s*(!?=)\s*(.*)$/.exec(p);
+          return cut && {asked: cut[1], same: cut[2] === "=", said: cut[3]};
+        }).filter(Boolean)};
     });
-    result.textContent = right ? "✓ Right" : (picked ? "✗ " : "") + "The answer is " + answer;
-    result.className = "ie-result " + (right ? "ie-good" : "ie-wrong");
-    how.textContent = live ? "" : "Flip to see why, then grade yourself";
-    K.save(state);
-    K.report("omnia:answer:quiz", right ? 1 : 0, 1, state.elapsed, function (ease) {
-      state.graded = ease;
-      K.save(state);
+    var scale = ((found.values.scale || [""])[0] || "").toLowerCase();
+    if (!SCALES[scale]) {
+      scale = paragraphs.some(function (p) { return /^(YES|NO)$/.test(p.answer); }) ? "ynng" : "tfng";
+    }
+    return {paragraphs: paragraphs, spares: all(found.values, "spare"), scale: scale};
+  };
+  /* The place of the sentence that holds words, or -1. */
+  function holding(sentences, words) {
+    var want = C.fold(words, true);
+    return !want ? -1 : sentences.findIndex(function (s) {
+      var text = C.fold(s, true);
+      return text.indexOf(want) >= 0 || want.indexOf(text) >= 0;
     });
-    K.flip(root, right ? CFG.FLIP_AFTER_RIGHT_MS : CFG.FLIP_AFTER_WRONG_MS);
   }
+
+  /* The three exercises: which paragraphs ask, what, and which sentence answers. */
+  var EXERCISES = {
+    idea: {
+      kind: "Main idea", task: "Choose the heading that fits each paragraph.",
+      asks: function (p) { return p.heading; },
+      question: function (p) { return "Paragraph " + p.letter; },
+      at: function (p) { return holding(p.sentences, p.key); }
+    },
+    find: {
+      kind: "Find the sentence",
+      task: "Each line says a sentence of the passage in other words. Click that sentence.",
+      asks: function (p) { return p.find && p.star >= 0; },
+      question: function (p) { return p.find; },
+      at: function (p) { return p.star; }
+    },
+    judge: {
+      kind: "True, False, Not Given", task: "Do the statements agree with the passage?",
+      asks: function (p) { return p.judge; },
+      question: function (p) { return p.judge; },
+      at: function (p) { return holding(p.sentences, p.evidence); }
+    }
+  };
+
+  /* o: exercise ("idea", "find" or "judge"), and the card's settings, cfg. */
+  R.start = function (o) {
+    var root = document.getElementById("lc"), cfg = o.cfg, exercise = EXERCISES[o.exercise];
+    if (!root || !K || !C || !exercise) return null;
+    var read = R.read(), paragraphs = read.paragraphs, lesson = null;
+    var kind = document.getElementById("lc-kind"), task = document.getElementById("lc-task");
+    var views = o.exercise === "judge" && read.scale === "ynng";
+    kind.textContent = "Reading: " + (views ? "Yes, No, Not Given" : exercise.kind);
+    task.textContent = views ? "Do the statements agree with the writer's views?" : exercise.task;
+    var asked = [];
+    paragraphs.forEach(function (p, i) { if (exercise.asks(p)) asked.push(i); });
+    /* An order of the note's own, the same at each showing. Find the sentence asks in it: in the
+       passage's order, a question's number would say which paragraph to look in. */
+    var seed = K.raw("id").split("").reduce(function (sum, c) {
+      return (sum * 31 + c.charCodeAt(0)) % 1000003;
+    }, 7);
+    if (o.exercise === "find") asked = C.shuffled(asked, seed);
+    var choices = SCALES[read.scale], names = [], problems = [];
+    if (o.exercise === "judge") {
+      asked.forEach(function (i) {
+        if (choices.indexOf(paragraphs[i].answer) < 0) {
+          problems.push("Paragraph " + paragraphs[i].letter + ": answer: should be " +
+            choices.join(", "));
+        }
+      });
+    }
+    /* Find the sentence is answered by a sentence's place: A1, A2, B1... */
+    paragraphs.forEach(function (p) {
+      p.places = p.sentences.map(function (_, n) {
+        names.push(p.letter + (n + 1));
+        return names.length - 1;
+      });
+    });
+    if (!asked.length) {
+      problems.push("No paragraph of Ideas has " + {idea: "a heading", find:
+        "a find: line and its * sentence", judge: "a judge: line"}[o.exercise] + " for this card");
+    }
+    problems.forEach(function (text) {
+      C.el(root.querySelector(".lc-problems"), "p", "", text);
+    });
+    if (!asked.length) return null;
+
+    function key(p) {
+      return o.exercise === "idea" ? p.heading : o.exercise === "judge" ? p.answer :
+        p.letter + (p.star + 1);
+    }
+    var headings = [];
+    if (o.exercise === "idea") {
+      headings = C.shuffled(paragraphs.map(function (p) { return p.heading; }).filter(Boolean)
+        .concat(read.spares), seed);
+    }
+    var options = o.exercise === "idea" ? headings : o.exercise === "judge" ? choices : names;
+
+    /* --- the passage ------------------------------------------------------------------------ */
+    /* text in parent, the paragraph's words worth knowing given their meaning on hover (tap:
+       and on a tap; where a tap picks the sentence, a long press). */
+    function glossed(parent, text, p, tap) {
+      var low = C.fold(text);
+      var found = p.words.map(function (w) {
+        var word = C.fold(w.word), at = low.indexOf(word);
+        while (at > 0 && /[a-z]/.test(low.charAt(at - 1))) at = low.indexOf(word, at + 1);
+        var end = at + word.length;
+        while (/[a-z]/.test(low.charAt(end))) end++;
+        return {at: at, end: end, word: w};
+      }).filter(function (f) { return f.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
+      var from = 0;
+      found.forEach(function (f) {
+        if (f.at < from) return;
+        parent.appendChild(document.createTextNode(text.slice(from, f.at)));
+        var word = C.el(parent, "span", "lc-word tappable", text.slice(f.at, f.end));
+        word.setAttribute("tabindex", "0");
+        lesson.hint(word, function (box) {
+          C.el(box, "b", "", f.word.word + " ");
+          box.appendChild(document.createTextNode(f.word.means));
+        }, tap);
+        from = f.end;
+      });
+      parent.appendChild(document.createTextNode(text.slice(from)));
+    }
+    function passage(parent) {
+      var now = asked[lesson.index()], open = !lesson.done(lesson.index()), shown = null;
+      paragraphs.forEach(function (p, i) {
+        var q = asked.indexOf(i), done = q >= 0 && lesson.done(q), here = done && i === now;
+        var box = C.el(parent, "div", "lc-paragraph" + (here ? " lc-now" : ""));
+        var letter = C.el(box, "b", "lc-letter", p.letter);
+        if (done && p.vi) {
+          letter.setAttribute("tabindex", "0");
+          lesson.hint(letter, function (hint) {
+            C.el(hint, "p", "lc-vi", p.vi).setAttribute("lang", "vi");
+          }, true);
+        }
+        if (done && o.exercise === "idea") C.el(box, "span", "lc-heading", p.heading);
+        var text = C.el(box, "p"), marked = done ? exercise.at(p) : -1;
+        var m = lesson.mark(lesson.index());
+        p.sentences.forEach(function (sentence, n) {
+          if (n) text.appendChild(document.createTextNode(" "));
+          var cls = n === marked ? "lc-evidence" + (here ? "" : " lc-other") : "";
+          var yours = !open && m && !m.right && m.option === p.places[n] && o.exercise === "find";
+          var part = C.el(text, cls ? "mark" : "span", cls + (yours ? " lc-picked" : ""));
+          if (o.exercise === "find") C.el(part, "sup", "", String(n + 1));
+          glossed(part, sentence, p, o.exercise !== "find" || !open);
+          if (here && n === marked) shown = part;
+          if (o.exercise !== "find" || !open) return;
+          part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
+          part.addEventListener("click", function () { lesson.pick(p.places[n]); });
+        });
+        if (here && !shown) shown = text;
+      });
+      return shown;
+    }
+
+    /* --- the questions ---------------------------------------------------------------------- */
+    function pairs(parent, p) {
+      var question = C.fold(exercise.question(p));
+      p.pairs.forEach(function (pair) {
+        if (o.exercise === "idea" || question.indexOf(C.fold(pair.asked)) < 0) return;
+        var row = C.el(parent, "p", "lc-pair");
+        C.el(row, "span", "", pair.asked);
+        C.el(row, "i", "", pair.same ? "=" : "but the text says");
+        C.el(row, "span", "", pair.said);
+      });
+    }
+    function result(parent, i, p) {
+      var m = lesson.mark(i), good = m && m.right;
+      var said = o.exercise === "find" ? "Sentence " + key(p) : key(p);
+      C.el(parent, "span", "lc-result" + (m ? (good ? " lc-ok" : " lc-no") : ""),
+        (m ? (good ? "\u2713 " : "\u2717 ") : "") + said);
+      if (m && !good) {
+        C.el(parent, "span", "lc-result", m.text ? "You chose " + m.text : "No answer");
+      }
+    }
+    function question(list, q) {
+      var p = paragraphs[asked[q]], now = q === lesson.index(), done = lesson.done(q);
+      var item = C.el(list, "li", "lc-item" + (now ? " lc-now" : ""));
+      var head = C.button(item, "lc-head-q", "", function () { lesson.open(q); });
+      if (now) head.setAttribute("aria-current", "step");
+      C.el(head, "b", "", String(q + 1));
+      C.el(head, "span", "", exercise.question(p));
+      if (done) result(head, q, p);
+      if (!now) return item;
+      if (!done) {
+        if (o.exercise === "find") {
+          lesson.status(C.el(item, "div", "lc-more"));
+          return item;
+        }
+        var box = C.el(item, "div", o.exercise === "judge" ? "lc-three" : "lc-options");
+        options.forEach(function (text, n) {
+          var used = o.exercise === "idea" && asked.some(function (i, at) {
+            return lesson.done(at) && paragraphs[i].heading === text;
+          });
+          var b = C.button(box, "lc-option" + (used ? " lc-used" : ""), "",
+            function () { lesson.pick(n); });
+          if (n < 9) C.el(b, "kbd", "", String(n + 1));
+          C.el(b, "span", "", o.exercise === "judge" ?
+            text.charAt(0) + text.slice(1).toLowerCase() : text);
+        });
+        lesson.status(item);
+        return item;
+      }
+      var more = C.el(item, "div", "lc-more");
+      C.el(more, "span", "lc-grade");
+      if (o.exercise === "judge" && p.why) C.el(more, "p", "lc-why", p.why);
+      pairs(more, p);
+      lesson.next(more);
+      return item;
+    }
+    function stage(box) {
+      box.className = "lc-stage lc-spread";
+      var text = C.el(box, "div", "lc-text"), shown = passage(text);
+      var side = C.el(box, "div", "lc-questions"), list = C.el(side, "ol"), here = null;
+      asked.forEach(function (_, q) {
+        var item = question(list, q);
+        if (q === lesson.index()) here = item;
+      });
+      /* The question and its evidence, each brought into view in its own column. */
+      if (here && side.scrollHeight > side.clientHeight) {
+        side.scrollTop = Math.max(0, here.offsetTop - 12);
+      }
+      if (shown && shown.scrollIntoView && moved) {
+        shown.scrollIntoView({block: "nearest"});
+      }
+      moved = true;
+    }
+    var moved = false;
+
+    return C.start({
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
+      ideas: asked.map(function (i, q) {
+        var p = paragraphs[i];
+        return {label: String(q + 1), answer: key(p),
+          options: options, context: exercise.question(p)};
+      }),
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
+      draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
+    });
+  };
+  return R;
 })();
+/* lesson-reading:end */
 </script>
-{{/Statement}}
+<script>
+/* Find the sentence: which sentence says the same in other words. */
+if (window.ReadingLesson) window.ReadingLesson.start({exercise: "find", cfg: CFG});
+</script>
+{{/Ideas}}
 ```
 
 ```html back
-<div class="ie ie-reading ie-back" id="ie-card">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind" id="ie-kind">True / False / Not given</span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-verdict" id="ie-verdict"></div>
-  <div class="ie-statement ie-small">{{Statement}}</div>
-  <div class="ie-para"><span class="ie-letter">{{Para}}</span><div class="ie-passage ie-text" id="ie-text">{{Text}}</div></div>
-  {{#Why}}<div class="ie-why">{{Why}}</div>{{/Why}}
-  <div class="ie-rules" id="ie-rules"></div>
-  <div class="ie-grade" id="ie-grade"></div>
-  {{#VI}}<details class="ie-fold"><summary>VI</summary><div class="ie-fold-body">{{VI}}</div></details>{{/VI}}
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>The words that decide it are marked.</span><span class="ie-id">{{ID}}</span></div>
+<div id="lc-back" hidden></div>
+{{FrontSide}}
+```
+
+### True or False
+
+```html front
+<script>
+  /* ===== Settings: edit these to tune this card ===== */
+  var CFG = {
+    LOOK: "dark",               // "auto": light when Anki is light
+    AUTO_QUESTION_SECONDS: 45,  // Auto without Omnia: the answer shows after this long,
+    AUTO_ANSWER_SECONDS: 8      // and the next part comes this long after it
+  };
+  /* ===== end of settings ===== */
+</script>
+{{#Ideas}}
+<div class="lc lc-reading" id="lc" lang="en" data-omnia-walk="judge" data-topic="{{Topic}}">
+  <header class="lc-hero">
+    <div class="lc-scene"></div>
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Reading</span><h1>{{Title}}</h1><p>{{Intro}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <footer class="lc-foot"><span class="ie-hide" id="ie-band"></span>{{^Verified}}<span>Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="lc-id">{{ID}}</span></footer>
 </div>
-<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-scale">{{Scale}}</div><div id="ie-d-answer">{{Answer}}</div><div id="ie-d-evidence">{{Evidence}}</div></div>
+<div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-ideas">{{Ideas}}</div></div>
 <script>
 /* ielts-kit:begin */
 /* IELTS card kit: what every IELTS card side does the same way. Copy this block byte for byte
@@ -2224,67 +3363,1134 @@ window.IELTSKit.band(document.getElementById("ie-band"));
 /* ielts-kit:end */
 </script>
 <script>
-/* Judge: the three answers of the note's Scale (tfng or ynng), its Answer, and what each answer
-   means. The same block opens the Judge script of both sides. */
-window.IELTSJudge = (function () {
-  var K = window.IELTSKit, J = {};
-  var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
-  var RULES = {
-    tfng: {
-      "TRUE": "TRUE: the passage says the same thing, in other words.",
-      "FALSE": "FALSE: the passage says the opposite.",
-      "NOT GIVEN": "NOT GIVEN: the passage does not say, either way."
-    },
-    ynng: {
-      "YES": "YES: the writer's view agrees with the statement.",
-      "NO": "NO: the writer's view is the opposite.",
-      "NOT GIVEN": "NOT GIVEN: the writer gives no view on it."
+/* lesson-core:begin */
+/* A lesson on one card: its ideas asked one after another, by hand or with Omnia. Written in
+   docs/samples/shared/lesson/lesson.js and copied into the templates by
+   scripts/dev/sample_blocks.py: edit it there, never here. Every pycmd call is behind typeof
+   pycmd; with no Omnia the card works the same, and its last line says which button to press.
+   parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
+   start(o) runs the card and returns the lesson its drawing uses. o:
+     root, id (whose attempt it is), look ("auto" follows Anki's theme), readSeconds (before the
+     first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
+     ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
+     tabs: the last tab's name, or "" when the drawing has a list of its own to move by;
+     unit: what an idea is called when its label is a number ("question");
+     judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
+     draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
+     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
+     it is heard.
+   An answered idea is locked: it is looked at and heard again, never answered again. The back is
+   the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
+   card. The page says begin, ask (the idea's audio is over), shown (its answer is), away, typing,
+   focus, answer, switch and finish; it hears window.omniaLesson.take({type: listening | deaf | mark |
+   again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
+   Anki fills it in, even inside a comment. */
+window.LessonCard = (function () {
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+
+  C.live = function () { return typeof pycmd === "function"; };
+  C.el = function (parent, tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+  /* A button of the card ("tappable": AnkiDroid leaves a tap on it to the card). */
+  C.button = function (parent, cls, text, run) {
+    var b = C.el(parent, "button", cls + " tappable", text);
+    b.type = "button";
+    b.addEventListener("click", function (ev) {
+      if (ev.stopPropagation) ev.stopPropagation();
+      run(ev);
+    });
+    return b;
+  };
+  C.clear = function (node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  };
+  C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
+  C.fold = function (text, loose) {
+    var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+      .toLowerCase();
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
+  };
+  /* A || list's parts. */
+  C.parts = function (text) {
+    return String(text || "").split("||").map(function (s) { return s.trim(); }).filter(Boolean);
+  };
+  /* A field's lines as text: one per <br>, <div>, <p> or <li>. */
+  C.rows = function (node) {
+    if (!node) return [];
+    var box = document.createElement("div");
+    box.innerHTML = String(node.innerHTML || "")
+      .replace(/<\/(div|p|li)>|<br[^>]*>|<(div|p|li)[^>]*>/gi, "\n");
+    return String(box.textContent).replace(/\u00a0/g, " ").split("\n")
+      .map(C.clean).filter(Boolean);
+  };
+  /* The idea blocks of a field: {before: [line], values, ideas: [{label, rest, lines, values}]}.
+     "## label | rest" opens an idea; "key: value" (key in keys, lower case) goes to values[key],
+     a list; every other line is {sign, text}, sign "~" (between ideas), "*" (the sentence that
+     counts) or "". What stands above the first idea is the lesson's own. */
+  C.parse = function (node, keys) {
+    var found = {before: [], values: {}, ideas: []}, now = null;
+    C.rows(node).forEach(function (row) {
+      var head = /^##\s*([^|]*)(?:\|\s*(.*))?$/.exec(row), pair = /^([a-z]+):\s*(.*)$/.exec(row);
+      if (head) {
+        now = {label: head[1].trim(), rest: (head[2] || "").trim(), lines: [], values: {}};
+        found.ideas.push(now);
+      } else if (pair && keys.indexOf(pair[1]) >= 0) {
+        var values = (now || found).values;
+        (values[pair[1]] = values[pair[1]] || []).push(pair[2]);
+      } else {
+        var sign = /^[~*]/.test(row) ? row.charAt(0) : "";
+        (now ? now.lines : found.before).push({sign: sign, text: row.slice(sign.length).trim()});
+      }
+    });
+    return found;
+  };
+  /* text cut into [{text, key}]: key where it says an answer. [[...]] marks such words; so does
+     every needle found as whole words, a longer form of it (Saturdays), and a needle's word
+     spelt out (M, A, R, L, O, W, E). */
+  C.pieces = function (text, needles) {
+    var plain = "", spans = [], words = {};
+    String(text).split(/\[\[(.*?)\]\]/).forEach(function (part, i) {
+      if (i % 2) spans.push([plain.length, plain.length + part.length]);
+      plain += part;
+    });
+    var low = plain.replace(/[\u2018\u2019\u02bc]/g, "'").toLowerCase();
+    needles.map(function (n) { return C.fold(n); }).filter(Boolean).forEach(function (needle) {
+      needle.split(" ").concat(needle.replace(/ /g, "")).forEach(function (w) { words[w] = 1; });
+      for (var at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, at + 1)) {
+        var end = at + needle.length;
+        if (at && LETTER.test(low.charAt(at - 1)) && LETTER.test(needle.charAt(0))) continue;
+        if (needle.length > 3) while (LETTER.test(low.charAt(end))) end++;
+        else if (LETTER.test(low.charAt(end))) continue;
+        spans.push([at, end]);
+      }
+    });
+    var letters = /(^|[^0-9a-z'])([a-z](?:[\s,.\-\u2013]+[a-z](?![0-9a-z'])){2,})/g;
+    low.replace(letters, function (all, lead, run, start) {
+      var at = [];
+      run.replace(/[a-z]/g, function (letter, place) { at.push(start + lead.length + place); });
+      var spelt = run.replace(/[^a-z]/g, "");
+      Object.keys(words).forEach(function (word) {
+        var from = word.length > 2 ? spelt.indexOf(word) : -1;
+        if (from >= 0) spans.push([at[from], at[from + word.length - 1] + 1]);
+      });
+      return all;
+    });
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], from = 0;
+    spans.forEach(function (span) {
+      if (span[1] <= from) return;
+      var start = Math.max(span[0], from);
+      if (start > from) out.push({text: plain.slice(from, start), key: false});
+      out.push({text: plain.slice(start, span[1]), key: true});
+      from = span[1];
+    });
+    if (from < plain.length) out.push({text: plain.slice(from), key: false});
+    return out;
+  };
+  C.plain = function (text) { return String(text).replace(/\[\[|\]\]/g, ""); };
+  /* Words not shown yet, blurred: other letters stand in the page, so nothing gives them away. */
+  C.blur = function (parent, text) {
+    var node = C.el(parent, "span", "lc-blur", C.plain(text).replace(/[0-9A-Za-z\u00c0-\u1ef9]/g, "x"));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", "hidden until you answer");
+    return node;
+  };
+  /* Pieces drawn in parent: the answers marked, or blurred while not seen. */
+  C.words = function (parent, pieces, seen) {
+    pieces.forEach(function (p) {
+      if (!p.key) parent.appendChild(document.createTextNode(p.text));
+      else if (seen) C.el(parent, "mark", "", p.text);
+      else C.blur(parent, p.text);
+    });
+    return parent;
+  };
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
+  C.compare = function (key, said) {
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
     }
+    function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
+    for (i = a.length; i >= 0; i--) {
+      t[i] = [];
+      for (j = b.length; j >= 0; j--) {
+        t[i][j] = i === a.length || j === b.length ? 0 :
+          a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+      }
+    }
+    var out = words.map(function (w) { return {text: w, got: false}; });
+    for (i = 0, j = 0; i < a.length && j < b.length;) {
+      if (a[i] === b[j]) {
+        out[i].got = true;
+        i++;
+        j++;
+      } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+      else j++;
+    }
+    return {words: out, got: t[0][0], of: Math.max(a.length, b.length)};
   };
-  /* The scale: the Scale field, else YES or NO in the Answer says ynng. */
-  J.scale = function () {
-    var scale = K.raw("scale").toLowerCase();
-    if (WORDS[scale]) return scale;
-    return /^(YES|NO)$/.test(J.answer()) ? "ynng" : "tfng";
+  /* A list in an order of its own for seed, the same each time it is asked for. */
+  C.shuffled = function (list, seed) {
+    var out = list.slice(), s = seed % 2147483646 + 1;
+    for (var i = out.length - 1; i > 0; i--) {
+      s = s * 16807 % 2147483647;
+      var j = s % (i + 1), kept = out[i];
+      out[i] = out[j];
+      out[j] = kept;
+    }
+    return out;
   };
-  J.words = function () {
-    return WORDS[J.scale()];
+
+  function store(state) {
+    window.__lessonLast = state;
+    try { window.sessionStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* none */ }
+  }
+  function stored(key) {
+    var state = window.__lessonLast;
+    if (!state || state.key !== key) {
+      try { state = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { state = null; }
+    }
+    return state && state.key === key ? state : null;
+  }
+  /* The page's own Auto, kept on this device; off until it is switched on. */
+  function kept(on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
+  }
+  /* One key listener for the page's life; it answers for the lesson on screen. */
+  function listen(lesson, root) {
+    window.__lessonKeys = {root: root, run: lesson.key};
+    if (window.__lessonKeysBound) return;
+    window.__lessonKeysBound = true;
+    document.addEventListener("keydown", function (ev) {
+      var on = window.__lessonKeys;
+      if (!on || !on.root.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.isComposing || !on.run(ev.key, ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  }
+
+  C.start = function (o) {
+    var root = o.root, ideas = o.ideas, draw = o.draw, player = o.player || null;
+    var back = !!document.getElementById("lc-back"), facts = window.omniaCard;
+    var card = facts && facts.card_id ? facts.card_id : null;
+    var state = back ? stored(o.id) : null;
+    if (!state || !state.marks || state.marks.length !== ideas.length) {
+      state = {key: o.id, seed: Date.now() % 1000003, line: "", heard: {},
+        marks: ideas.map(function () { return null; })};
+    }
+    var marks = state.marks, omnia = null, index = 0, ended = back, full = back && !!draw.whole;
+    /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
+    var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
+    var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
+    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var voice = false, auto = false, left = null, counting = null, buttons = {};
+    var lesson = {back: back, seed: state.seed, count: ideas.length};
+
+    /* --- Omnia ----------------------------------------------------------------------- */
+    function post(op, data, reply) {
+      if (typeof pycmd !== "function" || !card) return;
+      data.card_id = card;
+      pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}),
+        reply || function () { /* nothing to do */ });
+    }
+    function tell(op, data, reply) {
+      if (omnia && !back) post(op, data || {}, reply);
+    }
+    /* The first of idea's options Omnia is told of: it takes MOST at a time, the answer among
+       them (a passage has more sentences than that). */
+    function offset(idea) {
+      var list = idea.options || [], at = list.indexOf(idea.answer);
+      return Math.max(0, Math.min(list.length - MOST, at - MOST / 2));
+    }
+    function begin() {
+      post("begin", {ideas: ideas.map(function (idea) {
+        var from = offset(idea);
+        return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
+          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || ""};
+      })}, function (r) {
+        if (!r || !r.ok || !root.isConnected) return;
+        omnia = r;
+        (r.marks || []).forEach(function (m) { if (m) merge(m.index, m, true); });
+        if (r.line) state.line = String(r.line);
+        switches(r);
+        if (held) tell("focus", {held: true});
+        var at = back ? firstMissed() : moved ? index : Math.max(0, unanswered());
+        if (back || at !== index || marks.some(Boolean)) {
+          index = at;
+          paint();
+        }
+        if (phase) heard();
+      });
+    }
+
+    /* --- where the lesson stands -------------------------------------------------------- */
+    function done(i) { return back || !!marks[i]; }
+    function unanswered() { return marks.findIndex(function (m) { return !m; }); }
+    function firstMissed() {
+      return Math.max(0, marks.findIndex(function (m) { return m && !m.right; }));
+    }
+    /* Off the idea on screen: its audio, its clock, Omnia's microphone and timer. */
+    function leave() {
+      turn += 1;
+      clearTimeout(waiting);
+      seconds(null);
+      if (player) player.stop();
+      playing = -1;
+      hearing = false;
+      if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
+      if (phase) tell("away");
+      phase = "";
+    }
+    /* The idea on screen is heard: ask for its answer, or say that the answer is there. */
+    function heard() {
+      if (full || !root.isConnected) return;
+      phase = done(index) ? "shown" : "ask";
+      since = Date.now();
+      typed = false;
+      tell(phase, {index: index});
+      count();
+    }
+    /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
+    function run(i) {
+      leave();
+      var mine = turn;
+      if (!player) {
+        heard();
+        return;
+      }
+      playing = i;
+      sounds = 0;
+      state.heard[i] = true;
+      sound();
+      player.play(i, function () {
+        if (mine !== turn || !root.isConnected) return;
+        playing = -1;
+        if (full) paint();
+        sound();
+        heard();
+      });
+    }
+    function open(i) {
+      moved = true;
+      leave();
+      index = i;
+      full = false;
+      again = false;
+      paint();
+      run(i);
+    }
+    function whole() {
+      moved = true;
+      leave();
+      full = true;
+      paint();
+    }
+    /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
+       screen for LOOK ms first. A press meanwhile goes on by itself. */
+    function goOn() {
+      var mine = turn, left = phase === "shown" ? LOOK - (Date.now() - since) : 0;
+      if (left <= 0) next();
+      else setTimeout(function () { if (mine === turn && root.isConnected) next(); }, left);
+    }
+    /* The next idea with no answer yet; after the last one the card turns over. */
+    function next() {
+      moved = true;
+      var i = unanswered();
+      if (!back && i >= 0) {
+        open(i);
+        return;
+      }
+      leave();
+      if (back || ended && C.live()) return;
+      ended = true;
+      if (!C.live()) {
+        full = !!draw.whole;
+        index = firstMissed();
+        paint();
+      } else if (!omnia) pycmd("ans");
+      else {
+        tell("finish", {}, function (r) {
+          state.line = r && r.line || "";
+          store(state);
+          if (root.isConnected) pycmd("ans");
+        });
+      }
+    }
+
+    /* --- answers ------------------------------------------------------------------------ */
+    function right(idea, text, option) {
+      if (idea.options && idea.options.length) {
+        return option !== null && C.fold(idea.options[option]) === C.fold(idea.answer);
+      }
+      if (o.judge) return o.judge(idea, text);
+      return [idea.answer].concat(idea.accepts || []).some(function (form) {
+        return C.fold(form, idea.loose) === C.fold(text, idea.loose);
+      });
+    }
+    function answer(text, option, expired) {
+      var i = index, idea = ideas[i];
+      if (full || done(i)) return;
+      var ms = (spent[i] || 0) + (phase === "ask" ? Date.now() - since : 0);
+      var given = option === null ? C.clean(text) : (idea.options || [])[option] || "";
+      phase = "";
+      leave();
+      moved = true;
+      state.heard[i] = true;
+      marks[i] = {right: right(idea, given, option), text: given, option: option,
+        expired: expired};
+      store(state);
+      paint();
+      var told = option === null ? -1 : option - offset(idea);
+      tell("answer", {index: i, text: given, option: told < 0 || told >= MOST ? null : told, right: marks[i].right,
+        elapsed_ms: Math.max(0, Math.round(ms)), expired: expired}, function (r) {
+        if (!r || !r.mark) return;
+        merge(i, r.mark, r.ok === false);
+        /* A sentence is as right as its grade: letters are measured there, whole words here. */
+        var was = marks[i].right;
+        if (idea.loose && r.mark.ease) marks[i].right = r.mark.ease > 2;
+        store(state);
+        if (!root.isConnected || full || index !== i) return;
+        if (was === marks[i].right) grade();
+        else paint();
+      });
+      heard();
+    }
+    /* What Omnia says of idea i: its grade; for an answer it heard, right or wrong as well. */
+    function merge(i, m, verdict) {
+      if (!ideas[i]) return;
+      var was = marks[i] || {text: "", option: null, expired: false, right: false};
+      if (verdict) {
+        was.right = !!m.right;
+        was.said = m.option === null || m.option === undefined;
+        was.text = C.clean(m.heard);
+        was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
+        if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
+      }
+      was.grade = m.grade || "";
+      was.percent = typeof m.percent === "number" ? m.percent : null;
+      marks[i] = was;
+      state.heard[i] = true;
+      store(state);
+    }
+    /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
+       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+    function press() {
+      if (Date.now() - pressed < 400) return;
+      pressed = Date.now();
+      if (full || done(index)) {
+        next();
+      } else if (field && !C.clean(field.value) && skip !== index) {
+        skip = index;
+        check.textContent = "Skip";
+        field.placeholder = "No answer yet";
+        focus();
+      } else if (field) answer(field.value, null, false);
+    }
+    lesson.key = function (key, target) {
+      var tag = target && target.tagName || "";
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) {
+        if (key === "Escape") target.blur();
+        else if (key === "Enter" && target === field) press();
+        else return false;
+        return true;
+      }
+      if (key === "Escape") {
+        hide();
+        return true;
+      }
+      if (key === "Enter" || key === " ") {
+        if (back || tag === "BUTTON" && root.contains(target)) return false;
+        if (target && target.classList && target.classList.contains("lc-choose")) target.click();
+        else press();
+        return true;
+      }
+      if (/^[1-9]$/.test(key)) {
+        if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
+        answer("", key - 1, false);
+        return true;
+      }
+      if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+      var end = o.tabs ? ideas.length : ideas.length - 1;
+      var to = (full ? ideas.length : index) + (key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to > end) return false;
+      if (to === ideas.length) whole();
+      else open(to);
+      return true;
+    };
+
+    /* --- Voice and Auto: Voice Answer and Auto Flip on this card ----------------------------- */
+    function switches(r) {
+      voice = !!r.voice;
+      auto = !!r.auto;
+      [["voice", voice], ["auto", auto]].forEach(function (pair) {
+        buttons[pair[0]].setAttribute("aria-pressed", String(pair[1]));
+        buttons[pair[0]].classList.toggle("lc-hide", back || pair[0] === "voice" && !omnia);
+      });
+      seconds(auto ? left : null);
+      if (field) field.placeholder = voice ? "Say it, or type" : hintText;
+    }
+    function turnOn(what) {
+      var on = !(what === "voice" ? voice : auto);
+      if (omnia) {
+        tell("switch", {what: what, on: on}, function (r) {
+          if (r && r.ok && root.isConnected) switches(r);
+        });
+        return;
+      }
+      switches({voice: false, auto: kept(on)});
+      count();
+    }
+    /* The seconds left, in the Auto switch; null: none are counted. */
+    function seconds(n) {
+      clearTimeout(counting);
+      left = n;
+      buttons.left.textContent = n === null ? "" : n + " s";
+    }
+    /* With no Omnia the page times each idea itself: the question, then its answer. */
+    function count() {
+      if (omnia || back || !auto || !phase || paused || full) return;
+      (function tick(n) {
+        seconds(n);
+        counting = setTimeout(function () {
+          if (!root.isConnected) return;
+          if (n > 1) tick(n - 1);
+          else if (done(index)) next();
+          else answer(field ? field.value : "", null, true);
+        }, 1000);
+      })(phase === "ask" ? o.questionSeconds : o.answerSeconds);
+    }
+
+    /* --- drawing ------------------------------------------------------------------------- */
+    var hintText = "";
+    function paint() {
+      hide();
+      if (held) tell("focus", {held: false});
+      held = false;
+      field = check = status = line = null;
+      tabs.forEach(function (b, i) {
+        var m = marks[i], now = full ? i === ideas.length : i === index;
+        b.classList.toggle("lc-ok", !!m && m.right);
+        b.classList.toggle("lc-no", !!m && !m.right);
+        if (now) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+        if (i < ideas.length) {
+          b.querySelector("span").textContent = m ? (m.right ? "\u2713 Correct" : "\u2717 Missed") :
+            back ? "Not answered" : "To do";
+        }
+        if (now) rail.scrollLeft = (b.offsetLeft || 0) - (rail.clientWidth - b.offsetWidth) / 2;
+      });
+      C.clear(body);
+      if (ended) score(body);
+      if (full) draw.whole(C.el(body, "div", "lc-whole"), lesson);
+      else draw.stage(C.el(body, "div", "lc-stage"), lesson);
+      sound();
+      grade();
+      focus();
+    }
+    /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
+    function focus() {
+      if (field && C.live()) field.focus({preventScroll: true});
+    }
+    /* The play line and the microphone as they stand. */
+    function sound() {
+      var on = playing >= 0 && sounds > 0;
+      if (line) {
+        line.disc.classList.toggle("lc-on", on && !paused);
+        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
+        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+      }
+      if (!status) return;
+      status.classList.toggle("lc-mic", hearing || again);
+      status.textContent = again ? "Say it again: " + ideas[index].answer :
+        hearing ? "Listening" : "";
+    }
+    /* The grade Omnia gave the idea on screen, beside its verdict. */
+    function grade() {
+      var m = marks[index], box = body.querySelector(".lc-grade");
+      if (!box) return;
+      box.textContent = m && m.grade ? m.grade +
+        (m.percent === null ? "" : " \u00b7 " + m.percent + "%") : "";
+    }
+    /* How the lesson went: how many are right, which are not, and what that makes the card. */
+    function score(parent) {
+      var good = marks.filter(function (m) { return m && m.right; }).length;
+      function names(want) {
+        var some = ideas.filter(function (_, i) { return want(marks[i]); });
+        return (o.unit && some.length ? o.unit + (some.length > 1 ? "s " : " ") : "") +
+          some.map(function (idea) { return idea.label; }).join(", ");
+      }
+      var missed = names(function (m) { return m && !m.right; });
+      var open = names(function (m) { return !m; }), row = C.el(parent, "div", "lc-score");
+      if (!marks.some(Boolean)) {
+        C.el(row, "span", "", "Not answered here: grade yourself.");
+        return;
+      }
+      C.el(row, "b", "", good + " of " + ideas.length);
+      C.el(row, "span", "", [missed && "Missed: " + missed, open && "Not answered: " + open]
+        .filter(Boolean).join(" \u00b7 ") || "All correct");
+      C.el(row, "small", "", state.line || (good === ideas.length ?
+        "Every answer is right: press Good" : "Lowest result: press Again"));
+    }
+
+    /* --- what the drawing is made of -------------------------------------------------------- */
+    lesson.index = function () { return index; };
+    lesson.done = done;
+    lesson.mark = function (i) { return marks[i]; };
+    lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
+    lesson.open = open;
+    lesson.pick = function (option) { answer("", option, false); };
+    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    lesson.play = function (i) {
+      moved = true;
+      run(i);
+    };
+    lesson.replay = function () { lesson.play(index); };
+    lesson.playing = function (i) { return playing === i; };
+    /* The player: the audio really sounds now. An app may block it until a tap. */
+    lesson.sounding = function () {
+      if (playing < 0 || sounds) return;
+      sounds = Date.now();
+      sound();
+    };
+    /* How far the audio is (0-1) and who is speaking. */
+    lesson.progress = function (share, who) {
+      if (!line) return;
+      line.bar.style.width = Math.round(share * 100) + "%";
+      if (who) line.who.textContent = who;
+    };
+    /* The round play button, who is speaking, and how far it is. */
+    lesson.playRow = function (parent) {
+      var row = C.el(parent, "div", "lc-play");
+      var disc = C.button(row, "lc-disc", "", function () {
+        if (playing < 0 || !sounds) {
+          lesson.replay();
+          return;
+        }
+        if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        paused = !paused;
+        player[paused ? "pause" : "resume"]();
+        sound();
+      });
+      disc.setAttribute("data-aud", "lesson");
+      C.el(disc, "i");
+      var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
+      line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
+    };
+    /* The answer box with Check beside it; long: a box for a whole sentence. */
+    lesson.box = function (parent, hint, long) {
+      var row = C.el(parent, "div", "lc-ask" + (long ? " lc-long" : ""));
+      field = C.el(row, long ? "textarea" : "input", "lc-field tappable");
+      if (long) field.setAttribute("rows", "3");
+      else field.type = "text";
+      hintText = hint;
+      field.placeholder = voice ? "Say it, or type" : hint;
+      field.setAttribute("aria-label", "Your answer");
+      ["autocomplete", "autocapitalize", "autocorrect"].forEach(function (name) {
+        field.setAttribute(name, "off");
+      });
+      field.setAttribute("spellcheck", "false");
+      field.addEventListener("focus", function () {
+        held = true;
+        tell("focus", {held: true});
+      });
+      field.addEventListener("blur", function () {
+        if (held) tell("focus", {held: false});
+        held = false;
+      });
+      field.addEventListener("input", function () {
+        if (typed) return;
+        typed = true;
+        hearing = false;
+        check.textContent = "Check";
+        skip = -1;
+        sound();
+        tell("typing");
+      });
+      check = C.button(row, "lc-go", "Check", press);
+      lesson.status(parent);
+    };
+    /* Where the card says that it listens; one per stage. */
+    lesson.status = function (parent) {
+      status = C.el(parent, "p", "lc-say");
+      status.setAttribute("aria-live", "polite");
+    };
+    /* The verdict on idea i: key with a tick or a cross, and what was answered beside a miss. */
+    lesson.verdict = function (parent, i, key) {
+      var m = marks[i], p = C.el(parent, "p", "lc-verdict");
+      p.setAttribute("aria-live", "polite");
+      if (m) p.classList.add(m.right ? "lc-ok" : "lc-no");
+      C.el(p, "b", "", (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + key);
+      C.el(p, "span", "lc-grade");
+      if (!m) C.el(p, "small", "", "Not answered.");
+      else if (!m.text) C.el(p, "small", "", "No answer.");
+      else if (!m.right || C.fold(m.text) !== C.fold(key)) {
+        C.el(p, "small", "", (m.said ? "You said " : "You wrote ") + m.text);
+      }
+      return p;
+    };
+    /* The main button of an answered idea. */
+    lesson.next = function (parent) {
+      if (ended) return;
+      var b = C.button(parent, "lc-go lc-wide", unanswered() >= 0 ? "Next" : "See result", press);
+      if (C.live()) b.focus({preventScroll: true});
+      lesson.status(parent);
+    };
+
+    /* --- the panel that opens on hover, keyboard focus or a long press ------------------------ */
+    var body = C.el(null, "div", "lc-body"), panel = null, holding = null;
+    root.insertBefore(body, root.querySelector(".lc-foot"));
+    function hide() {
+      clearTimeout(holding);
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+    }
+    /* Show fill(panel) by target while it is pointed at; tap: a tap opens it as well. Returns
+       whether the last touch was a long press (its click then does nothing else). */
+    lesson.hint = function (target, fill, tap) {
+      var long = false;
+      function show() {
+        hide();
+        panel = C.el(root, "div", "lc-peek");
+        panel.setAttribute("role", "tooltip");
+        fill(panel);
+        if (!panel.firstChild) {
+          hide();
+          return;
+        }
+        var at = target.getBoundingClientRect(), box = root.getBoundingClientRect();
+        var edge = Math.max(12, box.width - panel.offsetWidth - 12);
+        panel.style.left = Math.max(12, Math.min(at.left - box.left, edge)) + "px";
+        panel.style.top = at.top - box.top + (at.height || 0) + 6 + "px";
+      }
+      function touch(ev) { return ev.pointerType === "touch"; }
+      target.addEventListener("pointerenter", function (ev) { if (!touch(ev)) show(); });
+      target.addEventListener("pointerleave", function (ev) {
+        clearTimeout(holding);
+        if (!touch(ev)) hide();
+      });
+      target.addEventListener("focus", function () { if (!long) show(); });
+      target.addEventListener("blur", hide);
+      target.addEventListener("pointerdown", function (ev) {
+        long = false;
+        clearTimeout(holding);
+        if (!touch(ev)) return;
+        holding = setTimeout(function () {
+          long = true;
+          show();
+        }, 450);
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        target.addEventListener(type, function () { if (!long) clearTimeout(holding); });
+      });
+      target.addEventListener("contextmenu", function (ev) { if (long) ev.preventDefault(); });
+      if (tap) target.addEventListener("click", show);
+      return function () { return long; };
+    };
+    if (o.tabs) {
+      rail = C.el(null, "div", "lc-rail");
+      root.insertBefore(rail, body);
+      rail.setAttribute("role", "group");
+      rail.setAttribute("aria-label", "Parts of the lesson");
+      ideas.forEach(function (idea, i) {
+        var pressing = null, b = C.button(rail, "lc-tab", "", function () {
+          if (!pressing || !pressing()) open(i);
+        });
+        C.el(b, "b", "", idea.label);
+        C.el(b, "span");
+        pressing = lesson.hint(b, function (box) { draw.peek(box, i, lesson); });
+        tabs.push(b);
+      });
+      tabs.push(C.button(rail, "lc-tab lc-full", o.tabs, whole));
+    }
+    var corner = C.el(root.querySelector(".lc-hero") || root, "div", "lc-switches");
+    buttons.voice = C.button(corner, "lc-switch lc-hide", "Voice", function () { turnOn("voice"); });
+    buttons.voice.title = "Voice Answer on this card";
+    buttons.auto = C.button(corner, "lc-switch lc-hide", "Auto", function () { turnOn("auto"); });
+    buttons.auto.title = "Auto Flip on this card";
+    buttons.left = C.el(buttons.auto, "span", "lc-left");
+
+    /* --- what Omnia says ------------------------------------------------------------------- */
+    window.omniaLesson = {take: function (message) {
+      var d = message || {}, here = d.index === index && !full;
+      if (back || !root.isConnected) return;
+      if (d.type === "listening") {
+        hearing = here;
+        sound();
+      } else if (d.type === "deaf") {
+        if (here) hearing = again = false;
+        sound();
+      } else if (d.type === "mark" && ideas[d.index]) {
+        if (!marks[d.index]) {
+          if (here) {
+            phase = "";
+            leave();
+          }
+          moved = true;
+          merge(d.index, d, true);
+          paint();
+          if (here) heard();
+        } else {
+          merge(d.index, d, false);
+          grade();
+        }
+      } else if (d.type === "again") {
+        again = here;
+        hearing = false;
+        sound();
+      } else if (d.type === "tick") {
+        seconds(phase && typeof d.seconds === "number" && d.seconds > 0 ? d.seconds : null);
+      } else if (d.type === "expire") {
+        if (here && !marks[index]) answer(field ? field.value : "", null, true);
+      } else if (d.type === "next") {
+        if (here) goOn();
+      } else if (d.type === "pause") {
+        paused = !!d.on;
+        if (playing >= 0) player[paused ? "pause" : "resume"]();
+        if (paused) clearTimeout(waiting);
+        else if (!moved && playing < 0 && !phase) read(1);
+        sound();
+      } else if (d.type === "enter") press();
+    }};
+
+    /* --- off it goes ------------------------------------------------------------------------ */
+    /* Seconds to read the title and the task, then the first idea. */
+    function read(n) {
+      if (!root.isConnected || moved || paused) return;
+      if (n <= 0) {
+        run(index);
+        return;
+      }
+      if (player) lesson.progress(0, "Starts in " + n);
+      waiting = setTimeout(function () { read(n - 1); }, 1000);
+    }
+    if (o.look === "auto") root.classList.add("lc-auto");
+    listen(lesson, root);
+    if (back) index = firstMissed();
+    else store(state);
+    switches({auto: kept()});
+    paint();
+    if (card) begin();
+    if (!back) read(player ? o.readSeconds : 0);
+    return lesson;
   };
-  /* The Answer, in capitals and single spaces. */
-  J.answer = function () {
-    return K.raw("answer").replace(/\s+/g, " ").toUpperCase();
-  };
-  J.rule = function (word) {
-    return RULES[J.scale()][word] || "";
-  };
-  J.kind = function () {
-    return J.scale() === "ynng" ? "Yes / No / Not given" : "True / False / Not given";
-  };
-  return J;
+  return C;
 })();
+/* lesson-core:end */
 </script>
 <script>
-/* Judge back: your answer against the key, the evidence marked in the paragraph, why, and what
-   the answer (and a wrong pick) means. */
-(function () {
-  var K = window.IELTSKit, J = window.IELTSJudge;
-  var verdict = document.getElementById("ie-verdict"), rules = document.getElementById("ie-rules");
-  var grade = document.getElementById("ie-grade"), text = document.getElementById("ie-text");
-  var kind = document.getElementById("ie-kind");
-  if (!K || !J || !verdict || !rules || !grade || !text || !kind) return;
-  var answer = J.answer(), state = K.load(), answered = !!(state && state.done);
-  kind.textContent = J.kind();
-  if (!answered) verdict.textContent = "The answer: " + answer + " · grade yourself";
-  else if (state.right) verdict.textContent = "✓ " + answer;
-  else verdict.textContent = "✗ " + answer + (state.picked ? " (you: " + state.picked + ")" : "");
-  verdict.className = "ie-verdict " + (!answered ? "ie-none" : state.right ? "ie-good" : "ie-wrong");
-  [answer, answered && !state.right ? state.picked : ""].forEach(function (word) {
-    if (J.rule(word)) K.el(rules, "div", "ie-rule", J.rule(word));
-  });
-  K.mark(text, K.raw("evidence"), "ie-ev");
-  if (answered && state.graded) grade.textContent = "Omnia graded this card " + K.EASE[state.graded];
+/* lesson-reading:begin */
+/* A reading lesson: the Ideas field read once, drawn as Main idea, Find the sentence or True or
+   False: the whole passage on the left, the questions on the right, which are also the way
+   around. Written in docs/samples/shared/lesson/reading.js: edit it there. It uses the kit
+   (IELTSKit) and LessonCard, which come before it. A paragraph:
+     ## A | Rain with nowhere to go           its letter and its heading
+     When heavy rain falls on a city, ...     its sentences, one a line
+     * Roads and car parks do not let ...     the sentence find: says in other words
+     key: the sentence that carries the main idea
+     find: a sentence of the paragraph in other words
+     pairs: hard surfaces = roads and car parks || full != dry    the same, or the opposite
+     judge: a statement      answer: TRUE, FALSE or NOT GIVEN (or YES, NO, NOT GIVEN)
+     evidence: the words that decide it, for NOT GIVEN the closest ones      why: one line
+     word: hollow = a low place in the ground      a word worth knowing      vi: ...
+   Above the first paragraph: spare: a heading that fits none; scale: ynng (else read from the
+   answers). A paragraph without key, find or judge is no question on that card. */
+window.ReadingLesson = (function () {
+  var K = window.IELTSKit, C = window.LessonCard, R = {};
+  var KEYS = ["key", "find", "pairs", "judge", "answer", "evidence", "why", "word", "vi", "spare",
+    "scale"];
+  var SCALES = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
+
+  function upper(text) { return C.clean(text).toUpperCase(); }
+  /* {paragraphs: [{letter, heading, sentences, star, ...}], spares, scale}. */
+  R.read = function () {
+    var found = C.parse(document.getElementById("ie-d-ideas"), KEYS);
+    function all(values, key) {
+      return (values[key] || []).reduce(function (list, v) { return list.concat(C.parts(v)); }, []);
+    }
+    var paragraphs = found.ideas.map(function (idea, i) {
+      function one(key) { return (idea.values[key] || [""])[0]; }
+      var star = idea.lines.findIndex(function (l) { return l.sign === "*"; });
+      return {letter: idea.label || String.fromCharCode(65 + i), heading: idea.rest, star: star,
+        sentences: idea.lines.map(function (l) { return l.text; }), key: one("key"),
+        find: one("find"), judge: one("judge"), answer: upper(one("answer")), why: one("why"),
+        evidence: one("evidence"), vi: one("vi"),
+        words: all(idea.values, "word").map(function (w) {
+          var at = w.indexOf("=");
+          return {word: w.slice(0, at).trim(), means: w.slice(at + 1).trim()};
+        }).filter(function (w) { return w.word && w.means; }),
+        pairs: all(idea.values, "pairs").map(function (p) {
+          var cut = /^(.*?)\s*(!?=)\s*(.*)$/.exec(p);
+          return cut && {asked: cut[1], same: cut[2] === "=", said: cut[3]};
+        }).filter(Boolean)};
+    });
+    var scale = ((found.values.scale || [""])[0] || "").toLowerCase();
+    if (!SCALES[scale]) {
+      scale = paragraphs.some(function (p) { return /^(YES|NO)$/.test(p.answer); }) ? "ynng" : "tfng";
+    }
+    return {paragraphs: paragraphs, spares: all(found.values, "spare"), scale: scale};
+  };
+  /* The place of the sentence that holds words, or -1. */
+  function holding(sentences, words) {
+    var want = C.fold(words, true);
+    return !want ? -1 : sentences.findIndex(function (s) {
+      var text = C.fold(s, true);
+      return text.indexOf(want) >= 0 || want.indexOf(text) >= 0;
+    });
+  }
+
+  /* The three exercises: which paragraphs ask, what, and which sentence answers. */
+  var EXERCISES = {
+    idea: {
+      kind: "Main idea", task: "Choose the heading that fits each paragraph.",
+      asks: function (p) { return p.heading; },
+      question: function (p) { return "Paragraph " + p.letter; },
+      at: function (p) { return holding(p.sentences, p.key); }
+    },
+    find: {
+      kind: "Find the sentence",
+      task: "Each line says a sentence of the passage in other words. Click that sentence.",
+      asks: function (p) { return p.find && p.star >= 0; },
+      question: function (p) { return p.find; },
+      at: function (p) { return p.star; }
+    },
+    judge: {
+      kind: "True, False, Not Given", task: "Do the statements agree with the passage?",
+      asks: function (p) { return p.judge; },
+      question: function (p) { return p.judge; },
+      at: function (p) { return holding(p.sentences, p.evidence); }
+    }
+  };
+
+  /* o: exercise ("idea", "find" or "judge"), and the card's settings, cfg. */
+  R.start = function (o) {
+    var root = document.getElementById("lc"), cfg = o.cfg, exercise = EXERCISES[o.exercise];
+    if (!root || !K || !C || !exercise) return null;
+    var read = R.read(), paragraphs = read.paragraphs, lesson = null;
+    var kind = document.getElementById("lc-kind"), task = document.getElementById("lc-task");
+    var views = o.exercise === "judge" && read.scale === "ynng";
+    kind.textContent = "Reading: " + (views ? "Yes, No, Not Given" : exercise.kind);
+    task.textContent = views ? "Do the statements agree with the writer's views?" : exercise.task;
+    var asked = [];
+    paragraphs.forEach(function (p, i) { if (exercise.asks(p)) asked.push(i); });
+    /* An order of the note's own, the same at each showing. Find the sentence asks in it: in the
+       passage's order, a question's number would say which paragraph to look in. */
+    var seed = K.raw("id").split("").reduce(function (sum, c) {
+      return (sum * 31 + c.charCodeAt(0)) % 1000003;
+    }, 7);
+    if (o.exercise === "find") asked = C.shuffled(asked, seed);
+    var choices = SCALES[read.scale], names = [], problems = [];
+    if (o.exercise === "judge") {
+      asked.forEach(function (i) {
+        if (choices.indexOf(paragraphs[i].answer) < 0) {
+          problems.push("Paragraph " + paragraphs[i].letter + ": answer: should be " +
+            choices.join(", "));
+        }
+      });
+    }
+    /* Find the sentence is answered by a sentence's place: A1, A2, B1... */
+    paragraphs.forEach(function (p) {
+      p.places = p.sentences.map(function (_, n) {
+        names.push(p.letter + (n + 1));
+        return names.length - 1;
+      });
+    });
+    if (!asked.length) {
+      problems.push("No paragraph of Ideas has " + {idea: "a heading", find:
+        "a find: line and its * sentence", judge: "a judge: line"}[o.exercise] + " for this card");
+    }
+    problems.forEach(function (text) {
+      C.el(root.querySelector(".lc-problems"), "p", "", text);
+    });
+    if (!asked.length) return null;
+
+    function key(p) {
+      return o.exercise === "idea" ? p.heading : o.exercise === "judge" ? p.answer :
+        p.letter + (p.star + 1);
+    }
+    var headings = [];
+    if (o.exercise === "idea") {
+      headings = C.shuffled(paragraphs.map(function (p) { return p.heading; }).filter(Boolean)
+        .concat(read.spares), seed);
+    }
+    var options = o.exercise === "idea" ? headings : o.exercise === "judge" ? choices : names;
+
+    /* --- the passage ------------------------------------------------------------------------ */
+    /* text in parent, the paragraph's words worth knowing given their meaning on hover (tap:
+       and on a tap; where a tap picks the sentence, a long press). */
+    function glossed(parent, text, p, tap) {
+      var low = C.fold(text);
+      var found = p.words.map(function (w) {
+        var word = C.fold(w.word), at = low.indexOf(word);
+        while (at > 0 && /[a-z]/.test(low.charAt(at - 1))) at = low.indexOf(word, at + 1);
+        var end = at + word.length;
+        while (/[a-z]/.test(low.charAt(end))) end++;
+        return {at: at, end: end, word: w};
+      }).filter(function (f) { return f.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
+      var from = 0;
+      found.forEach(function (f) {
+        if (f.at < from) return;
+        parent.appendChild(document.createTextNode(text.slice(from, f.at)));
+        var word = C.el(parent, "span", "lc-word tappable", text.slice(f.at, f.end));
+        word.setAttribute("tabindex", "0");
+        lesson.hint(word, function (box) {
+          C.el(box, "b", "", f.word.word + " ");
+          box.appendChild(document.createTextNode(f.word.means));
+        }, tap);
+        from = f.end;
+      });
+      parent.appendChild(document.createTextNode(text.slice(from)));
+    }
+    function passage(parent) {
+      var now = asked[lesson.index()], open = !lesson.done(lesson.index()), shown = null;
+      paragraphs.forEach(function (p, i) {
+        var q = asked.indexOf(i), done = q >= 0 && lesson.done(q), here = done && i === now;
+        var box = C.el(parent, "div", "lc-paragraph" + (here ? " lc-now" : ""));
+        var letter = C.el(box, "b", "lc-letter", p.letter);
+        if (done && p.vi) {
+          letter.setAttribute("tabindex", "0");
+          lesson.hint(letter, function (hint) {
+            C.el(hint, "p", "lc-vi", p.vi).setAttribute("lang", "vi");
+          }, true);
+        }
+        if (done && o.exercise === "idea") C.el(box, "span", "lc-heading", p.heading);
+        var text = C.el(box, "p"), marked = done ? exercise.at(p) : -1;
+        var m = lesson.mark(lesson.index());
+        p.sentences.forEach(function (sentence, n) {
+          if (n) text.appendChild(document.createTextNode(" "));
+          var cls = n === marked ? "lc-evidence" + (here ? "" : " lc-other") : "";
+          var yours = !open && m && !m.right && m.option === p.places[n] && o.exercise === "find";
+          var part = C.el(text, cls ? "mark" : "span", cls + (yours ? " lc-picked" : ""));
+          if (o.exercise === "find") C.el(part, "sup", "", String(n + 1));
+          glossed(part, sentence, p, o.exercise !== "find" || !open);
+          if (here && n === marked) shown = part;
+          if (o.exercise !== "find" || !open) return;
+          part.classList.add("lc-choose", "tappable");
+          part.setAttribute("role", "button");
+          part.setAttribute("tabindex", "0");
+          part.addEventListener("click", function () { lesson.pick(p.places[n]); });
+        });
+        if (here && !shown) shown = text;
+      });
+      return shown;
+    }
+
+    /* --- the questions ---------------------------------------------------------------------- */
+    function pairs(parent, p) {
+      var question = C.fold(exercise.question(p));
+      p.pairs.forEach(function (pair) {
+        if (o.exercise === "idea" || question.indexOf(C.fold(pair.asked)) < 0) return;
+        var row = C.el(parent, "p", "lc-pair");
+        C.el(row, "span", "", pair.asked);
+        C.el(row, "i", "", pair.same ? "=" : "but the text says");
+        C.el(row, "span", "", pair.said);
+      });
+    }
+    function result(parent, i, p) {
+      var m = lesson.mark(i), good = m && m.right;
+      var said = o.exercise === "find" ? "Sentence " + key(p) : key(p);
+      C.el(parent, "span", "lc-result" + (m ? (good ? " lc-ok" : " lc-no") : ""),
+        (m ? (good ? "\u2713 " : "\u2717 ") : "") + said);
+      if (m && !good) {
+        C.el(parent, "span", "lc-result", m.text ? "You chose " + m.text : "No answer");
+      }
+    }
+    function question(list, q) {
+      var p = paragraphs[asked[q]], now = q === lesson.index(), done = lesson.done(q);
+      var item = C.el(list, "li", "lc-item" + (now ? " lc-now" : ""));
+      var head = C.button(item, "lc-head-q", "", function () { lesson.open(q); });
+      if (now) head.setAttribute("aria-current", "step");
+      C.el(head, "b", "", String(q + 1));
+      C.el(head, "span", "", exercise.question(p));
+      if (done) result(head, q, p);
+      if (!now) return item;
+      if (!done) {
+        if (o.exercise === "find") {
+          lesson.status(C.el(item, "div", "lc-more"));
+          return item;
+        }
+        var box = C.el(item, "div", o.exercise === "judge" ? "lc-three" : "lc-options");
+        options.forEach(function (text, n) {
+          var used = o.exercise === "idea" && asked.some(function (i, at) {
+            return lesson.done(at) && paragraphs[i].heading === text;
+          });
+          var b = C.button(box, "lc-option" + (used ? " lc-used" : ""), "",
+            function () { lesson.pick(n); });
+          if (n < 9) C.el(b, "kbd", "", String(n + 1));
+          C.el(b, "span", "", o.exercise === "judge" ?
+            text.charAt(0) + text.slice(1).toLowerCase() : text);
+        });
+        lesson.status(item);
+        return item;
+      }
+      var more = C.el(item, "div", "lc-more");
+      C.el(more, "span", "lc-grade");
+      if (o.exercise === "judge" && p.why) C.el(more, "p", "lc-why", p.why);
+      pairs(more, p);
+      lesson.next(more);
+      return item;
+    }
+    function stage(box) {
+      box.className = "lc-stage lc-spread";
+      var text = C.el(box, "div", "lc-text"), shown = passage(text);
+      var side = C.el(box, "div", "lc-questions"), list = C.el(side, "ol"), here = null;
+      asked.forEach(function (_, q) {
+        var item = question(list, q);
+        if (q === lesson.index()) here = item;
+      });
+      /* The question and its evidence, each brought into view in its own column. */
+      if (here && side.scrollHeight > side.clientHeight) {
+        side.scrollTop = Math.max(0, here.offsetTop - 12);
+      }
+      if (shown && shown.scrollIntoView && moved) {
+        shown.scrollIntoView({block: "nearest"});
+      }
+      moved = true;
+    }
+    var moved = false;
+
+    return C.start({
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
+      ideas: asked.map(function (i, q) {
+        var p = paragraphs[i];
+        return {label: String(q + 1), answer: key(p),
+          options: options, context: exercise.question(p)};
+      }),
+      /* A sentence is chosen in the passage: no number stands beside it to press. */
+      tabs: "", unit: "question", keyed: o.exercise !== "find",
+      draw: {stage: function (box, now) { lesson = now; stage(box); }, whole: null, peek: null}
+    });
+  };
+  return R;
 })();
+/* lesson-reading:end */
 </script>
+<script>
+/* True or False: does the passage say it, deny it, or not say? */
+if (window.ReadingLesson) window.ReadingLesson.start({exercise: "judge", cfg: CFG});
+</script>
+{{/Ideas}}
+```
+
+```html back
+<div id="lc-back" hidden></div>
+{{FrontSide}}
 ```
 
 ### Exam
@@ -2293,6 +4499,7 @@ window.IELTSJudge = (function () {
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
+    LOOK: "dark",              // "auto": light when Anki is light
     TARGET_BAND: 7.5,          // the band you aim for: the back says what it needs on this passage
     MINUTES: 20,               // the time when ExamCard holds no number of minutes
     AMBER_MINUTES: 5,          // the clock turns amber with this much time left,
@@ -2307,15 +4514,11 @@ window.IELTSJudge = (function () {
   /* ===== end of settings ===== */
 </script>
 {{#ExamCard}}
-<div class="ie ie-reading ie-exam ie-on-left" id="ie-exam">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">{{#Section}}Passage {{Section}}{{/Section}}{{^Section}}Passage{{/Section}}</span><span class="ie-chip ie-hide" id="ie-range"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
+<div class="ie ie-reading ie-exam ie-x ie-on-left" id="ie-exam" lang="en" data-topic="{{Topic}}">
+  <div class="ie-strip"><div class="lc-scene"></div><h1>{{Title}}</h1><span>Reading{{#Section}} Passage {{Section}}{{/Section}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span><span class="ie-chip ie-clock" id="ie-clock"></span></div>
   <div class="ie-tabs"><button type="button" class="ie-tab" data-pane="left">Passage</button><button type="button" class="ie-tab" data-pane="right">Questions</button></div>
   <div class="ie-split">
     <div class="ie-pane ie-pane-left" id="ie-left">
-      {{#Title}}<div class="ie-title">{{Title}}</div>{{/Title}}
       <div class="ie-blocks" id="ie-passage">{{Paragraphs}}</div>
     </div>
     <div class="ie-pane ie-pane-right" id="ie-right">
@@ -2324,9 +4527,9 @@ window.IELTSJudge = (function () {
       <div class="ie-paper" id="ie-paper"></div>
     </div>
   </div>
-  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div><button type="button" class="ie-btn ie-primary" id="ie-finish">Finish</button></div>
+  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div><button type="button" class="ie-btn" id="ie-flag">Flag</button><button type="button" class="ie-btn ie-primary" id="ie-finish">Finish</button></div>
   <div class="ie-result" id="ie-result"></div>
-  <div class="ie-foot"><span id="ie-how">Select text to highlight it · tap a question's number to flag it · keys 1–4 pick, ← → move</span><span class="ie-id">{{ID}}</span></div>
+  <div class="ie-foot"><span id="ie-how">Select text to highlight it · keys 1–4 pick, ← → move</span><span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-examcard">{{ExamCard}}</div><div id="ie-d-questions">{{Questions}}</div><div id="ie-d-answers">{{Answers}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
@@ -3224,7 +5427,7 @@ window.IELTSMarkup = (function () {
    letters), changed(n), focused(n), flagged(n, on).
    results(box, sheet, key, given, marks, extra) lists each question on the back: right or
    wrong, the answer given, the key; extra(row, n, index) adds a template's own (a jump to the
-   evidence, a play button). */
+   evidence, a play button). reveal(pane, el) scrolls a pane to el. */
 window.IELTSPaper = (function () {
   var K = window.IELTSKit, P = {};
   var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
@@ -3257,12 +5460,14 @@ window.IELTSPaper = (function () {
     }
     /* The question's number: a button that flags it for review. */
     function badge(parent, n) {
-      var b = K.button(parent, "ie-qn", String(n), function () {
+      function flag() {
         flags[n] = !flags[n];
         b.classList.toggle("ie-flagged", flags[n]);
         if (opts.flagged) opts.flagged(n, flags[n]);
-      });
+      }
+      var b = K.button(parent, "ie-qn", String(n), flag);
       b.title = "Flag for review";
+      b.ieFlag = flag;
       return b;
     }
     function add(n, control) {
@@ -3419,6 +5624,11 @@ window.IELTSPaper = (function () {
       },
       focus: focus,
       move: move,
+      /* Flag (or unflag) the question on screen, the first one before any was looked at. */
+      flag: function () {
+        var c = controls[current || numbers[0]];
+        if (c && !locked) c.badge.ieFlag();
+      },
       /* Keys 1-4: the i-th choice of the current question, when it is answered by buttons. */
       pick: function (i) {
         var c = controls[current];
@@ -3444,18 +5654,51 @@ window.IELTSPaper = (function () {
     };
   };
 
-  /* The back's list: one row per question, the key always, right or wrong once answered. */
+  /* Question n as the paper asks it, its own gap a line, any other gap of the line dots. */
+  function asked(sheet, n) {
+    var found = {text: "", options: []};
+    sheet.groups.forEach(function (g) {
+      g.lines.forEach(function (ln) {
+        if (ln.numbers.indexOf(n) < 0) return;
+        found.text = ln.parts.join(" \u00b7 ").replace(/\{(\d+)\}/g, function (gap, m) {
+          return parseInt(m, 10) !== n ? "\u2026" : LISTED.indexOf(g.kind) >= 0 || WORDS[g.kind] ? "" :
+            "_____";
+        }).trim();
+        found.options = ln.options && ln.options.length ? ln.options : g.options;
+      });
+    });
+    return found;
+  }
+  /* The words of the choices a letter key names, or "". */
+  function choice(options, key) {
+    var keys = key.split(/\s*,\s*/);
+    return options.filter(function (c) { return keys.indexOf(c.key) >= 0; })
+      .map(function (c) { return c.text; }).join(" \u00b7 ");
+  }
+  /* Bring el into view: inside pane when that scrolls (the page stays put), else in the page. */
+  P.reveal = function (pane, el) {
+    if (!el) return;
+    if (pane && pane.scrollHeight > pane.clientHeight + 1 && pane.getBoundingClientRect) {
+      pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top -
+        pane.clientHeight / 3;
+    } else K.show(el);
+  };
+  /* The back's list: one row per question with its words, the key always, right or wrong once
+     answered. */
   P.results = function (box, sheet, key, given, marks, extra) {
     var M = window.IELTSMarkup;
     M.sheet.numbers(sheet).forEach(function (n, index) {
       var answer = M.answers.answer(key, n), said = given ? given[n] || "" : "";
       var state = marks ? (marks[n] ? "ie-ok" : "ie-bad") : "ie-off";
-      var row = K.el(box, "div", "ie-res " + state);
+      var row = K.el(box, "div", "ie-res " + state), about = asked(sheet, n);
       K.el(row, "span", "ie-qn", String(n));
       if (marks) K.el(row, "span", "ie-res-mark", marks[n] ? "✓" : "✗");
       if (marks && !marks[n]) K.el(row, "span", "ie-res-you", said || "–");
       K.el(row, "span", "ie-res-key",
         (marks && !marks[n] ? "→ " : "") + (answer ? answer.text : ""));
+      var words = answer ? choice(about.options, answer.text) : "";
+      if (words) html(K.el(row, "span", "ie-res-opt"), words);
+      if (about.text) html(K.el(row, "div", "ie-res-ask"), about.text);
       if (extra) extra(row, n, index);
     });
   };
@@ -3725,6 +5968,7 @@ window.IELTSReading = (function () {
   var range = document.getElementById("ie-range");
   var read = R.read(), passage = R.passage(document.getElementById("ie-passage"), read.sheet);
   var tab = S.tabs(root), paper = null, navigator = null, sitting = null;
+  if (CFG.LOOK === "auto") root.classList.add("ie-auto");
   S.highlight([document.getElementById("ie-left"), document.getElementById("ie-right")]);
   if (read.error) {
     R.problem(document.getElementById("ie-problem"), read.error);
@@ -3744,7 +5988,7 @@ window.IELTSReading = (function () {
     root: root, minutes: parseFloat(K.raw("examcard")) || CFG.MINUTES,
     clock: document.getElementById("ie-clock"), amberMinutes: CFG.AMBER_MINUTES,
     amberShare: CFG.AMBER_SHARE, finishAtTimeUp: CFG.FINISH_AT_TIME_UP,
-    button: document.getElementById("ie-finish"), finishLabel: "Finish ▸", checkLabel: "Check",
+    button: document.getElementById("ie-finish"), finishLabel: "Finish", checkLabel: "Check",
     flipAfterMs: CFG.FLIP_AFTER_MS,
     collect: paper ? paper.given : null,
     score: paper ? function (given) {
@@ -3764,6 +6008,9 @@ window.IELTSReading = (function () {
         how.textContent = "Flip for the key and why, then grade yourself";
       }
     }
+  });
+  document.getElementById("ie-flag").addEventListener("click", function () {
+    if (paper) paper.flag();
   });
   function paint() {
     if (!sitting || !paper) return;
@@ -3790,6 +6037,7 @@ window.IELTSReading = (function () {
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
+    LOOK: "dark",       // "auto": light when Anki is light
     TARGET_BAND: 7.5,   // the band you aim for: the back says what it needs on this passage
     // Academic Reading: a raw score out of 40 and the band it is about (it varies a little
     // from test to test)
@@ -3798,20 +6046,20 @@ window.IELTSReading = (function () {
   };
   /* ===== end of settings ===== */
 </script>
-<div class="ie ie-reading ie-exam ie-back" id="ie-exam">
-  <div class="ie-top">
-    <span class="ie-chip ie-skill">Reading</span><span class="ie-chip ie-kind">{{#Section}}Passage {{Section}}{{/Section}}{{^Section}}Passage{{/Section}}</span><span class="ie-chip ie-hide" id="ie-range"></span>
-    <span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip ie-verify">verify</span>{{/Verified}}
-  </div>
-  <div class="ie-verdict" id="ie-verdict"></div>
-  <div class="ie-grade" id="ie-grade"></div>
-  <div class="ie-bandline" id="ie-bandline"></div>
+<div class="ie ie-reading ie-exam ie-x ie-back ie-on-right" id="ie-exam" lang="en" data-topic="{{Topic}}">
+  <div class="ie-strip"><div class="lc-scene"></div><h1>{{Title}}</h1><span>Reading{{#Section}} Passage {{Section}}{{/Section}}</span><span class="ie-hide" id="ie-range"></span><span class="ie-spacer"></span></div>
+  <div class="ie-sum"><div class="ie-verdict" id="ie-verdict"></div><div class="ie-tocheck" id="ie-tocheck"></div><div class="ie-grade" id="ie-grade"></div><div class="ie-bandline" id="ie-bandline"></div></div>
   <div class="ie-problem ie-hide" id="ie-problem"></div>
-  <div class="ie-results" id="ie-results"></div>
-  {{#Figure}}<div class="ie-figure">{{Figure}}</div>{{/Figure}}
-  <details class="ie-fold" id="ie-passage-fold"><summary>Passage</summary><div class="ie-fold-body">{{#Title}}<div class="ie-title">{{Title}}</div>{{/Title}}<div class="ie-blocks" id="ie-passage">{{Paragraphs}}</div></div></details>
-  {{#Source}}<details class="ie-fold"><summary>Source</summary><div class="ie-fold-body">{{Source}}{{#Verified}}<div class="ie-checked">checked: {{Verified}}</div>{{/Verified}}</div></details>{{/Source}}
-  <div class="ie-foot"><span>⤷ shows where the passage gives the answer.</span><span class="ie-id">{{ID}}</span></div>
+  <div class="ie-tabs"><button type="button" class="ie-tab" data-pane="left">Passage</button><button type="button" class="ie-tab" data-pane="right">Questions</button></div>
+  <div class="ie-split">
+    <div class="ie-pane ie-pane-left" id="ie-left"><div class="ie-blocks" id="ie-passage">{{Paragraphs}}</div></div>
+    <div class="ie-pane ie-pane-right" id="ie-right">
+      {{#Figure}}<div class="ie-figure">{{Figure}}</div>{{/Figure}}
+      <div class="ie-results" id="ie-results"></div>
+    </div>
+  </div>
+  <div class="ie-bar"><div class="ie-nav" id="ie-nav"></div></div>
+  <div class="ie-foot"><span id="ie-how">Click a question to see where the passage answers it.</span><span class="ie-spacer"></span><span class="ie-chip ie-band ie-hide" id="ie-band"></span>{{^Verified}}<span class="ie-chip">Not checked yet</span>{{/Verified}}{{#Source}}<span>Source: {{Source}}</span>{{/Source}}<span class="ie-id">{{ID}}</span></div>
 </div>
 <div class="ie-data"><div id="ie-d-id">{{ID}}</div><div id="ie-d-tags">{{Tags}}</div><div id="ie-d-questions">{{Questions}}</div><div id="ie-d-answers">{{Answers}}</div><div id="ie-d-evidence">{{Evidence}}</div><div id="ie-d-why">{{Why}}</div></div>
 <script>
@@ -4708,7 +6956,7 @@ window.IELTSMarkup = (function () {
    letters), changed(n), focused(n), flagged(n, on).
    results(box, sheet, key, given, marks, extra) lists each question on the back: right or
    wrong, the answer given, the key; extra(row, n, index) adds a template's own (a jump to the
-   evidence, a play button). */
+   evidence, a play button). reveal(pane, el) scrolls a pane to el. */
 window.IELTSPaper = (function () {
   var K = window.IELTSKit, P = {};
   var WORDS = {tfng: ["TRUE", "FALSE", "NOT GIVEN"], ynng: ["YES", "NO", "NOT GIVEN"]};
@@ -4741,12 +6989,14 @@ window.IELTSPaper = (function () {
     }
     /* The question's number: a button that flags it for review. */
     function badge(parent, n) {
-      var b = K.button(parent, "ie-qn", String(n), function () {
+      function flag() {
         flags[n] = !flags[n];
         b.classList.toggle("ie-flagged", flags[n]);
         if (opts.flagged) opts.flagged(n, flags[n]);
-      });
+      }
+      var b = K.button(parent, "ie-qn", String(n), flag);
       b.title = "Flag for review";
+      b.ieFlag = flag;
       return b;
     }
     function add(n, control) {
@@ -4903,6 +7153,11 @@ window.IELTSPaper = (function () {
       },
       focus: focus,
       move: move,
+      /* Flag (or unflag) the question on screen, the first one before any was looked at. */
+      flag: function () {
+        var c = controls[current || numbers[0]];
+        if (c && !locked) c.badge.ieFlag();
+      },
       /* Keys 1-4: the i-th choice of the current question, when it is answered by buttons. */
       pick: function (i) {
         var c = controls[current];
@@ -4928,18 +7183,51 @@ window.IELTSPaper = (function () {
     };
   };
 
-  /* The back's list: one row per question, the key always, right or wrong once answered. */
+  /* Question n as the paper asks it, its own gap a line, any other gap of the line dots. */
+  function asked(sheet, n) {
+    var found = {text: "", options: []};
+    sheet.groups.forEach(function (g) {
+      g.lines.forEach(function (ln) {
+        if (ln.numbers.indexOf(n) < 0) return;
+        found.text = ln.parts.join(" \u00b7 ").replace(/\{(\d+)\}/g, function (gap, m) {
+          return parseInt(m, 10) !== n ? "\u2026" : LISTED.indexOf(g.kind) >= 0 || WORDS[g.kind] ? "" :
+            "_____";
+        }).trim();
+        found.options = ln.options && ln.options.length ? ln.options : g.options;
+      });
+    });
+    return found;
+  }
+  /* The words of the choices a letter key names, or "". */
+  function choice(options, key) {
+    var keys = key.split(/\s*,\s*/);
+    return options.filter(function (c) { return keys.indexOf(c.key) >= 0; })
+      .map(function (c) { return c.text; }).join(" \u00b7 ");
+  }
+  /* Bring el into view: inside pane when that scrolls (the page stays put), else in the page. */
+  P.reveal = function (pane, el) {
+    if (!el) return;
+    if (pane && pane.scrollHeight > pane.clientHeight + 1 && pane.getBoundingClientRect) {
+      pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top -
+        pane.clientHeight / 3;
+    } else K.show(el);
+  };
+  /* The back's list: one row per question with its words, the key always, right or wrong once
+     answered. */
   P.results = function (box, sheet, key, given, marks, extra) {
     var M = window.IELTSMarkup;
     M.sheet.numbers(sheet).forEach(function (n, index) {
       var answer = M.answers.answer(key, n), said = given ? given[n] || "" : "";
       var state = marks ? (marks[n] ? "ie-ok" : "ie-bad") : "ie-off";
-      var row = K.el(box, "div", "ie-res " + state);
+      var row = K.el(box, "div", "ie-res " + state), about = asked(sheet, n);
       K.el(row, "span", "ie-qn", String(n));
       if (marks) K.el(row, "span", "ie-res-mark", marks[n] ? "✓" : "✗");
       if (marks && !marks[n]) K.el(row, "span", "ie-res-you", said || "–");
       K.el(row, "span", "ie-res-key",
         (marks && !marks[n] ? "→ " : "") + (answer ? answer.text : ""));
+      var words = answer ? choice(about.options, answer.text) : "";
+      if (words) html(K.el(row, "span", "ie-res-opt"), words);
+      if (about.text) html(K.el(row, "div", "ie-res-ask"), about.text);
       if (extra) extra(row, n, index);
     });
   };
@@ -5000,17 +7288,21 @@ window.IELTSReading = (function () {
 </script>
 <script>
 /* Reading Exam back: the score and the time beside the last one, about what band it is, each
-   question right or wrong with the key, its why, and a jump to where the passage gives it. A
-   card turned over before Finish is scored and reported here. */
+   question right or wrong with its words, the key and why; the passage beside them. A question
+   chosen marks where the passage gives its answer. A card turned over before Finish is scored
+   and reported here. */
 (function () {
   var K = window.IELTSKit, S = window.IELTSShell, M = window.IELTSMarkup;
   var P = window.IELTSPaper, R = window.IELTSReading;
   var verdict = document.getElementById("ie-verdict"), grade = document.getElementById("ie-grade");
   var bandline = document.getElementById("ie-bandline"), results = document.getElementById("ie-results");
-  var box = document.getElementById("ie-passage"), fold = document.getElementById("ie-passage-fold");
-  var range = document.getElementById("ie-range");
-  if (!K || !S || !M || !P || !R || !verdict || !grade || !bandline || !results || !box || !fold) return;
-  var read = R.read();
+  var box = document.getElementById("ie-passage"), range = document.getElementById("ie-range");
+  var root = document.getElementById("ie-exam"), tocheck = document.getElementById("ie-tocheck");
+  var left = document.getElementById("ie-left"), right = document.getElementById("ie-right");
+  if (!K || !S || !M || !P || !R || !verdict || !grade || !bandline || !results || !box) return;
+  if (CFG.LOOK === "auto") root.classList.add("ie-auto");
+  var tab = S.tabs(root), rows = {}, times = null, read = R.read();
+  tab("right");
   R.passage(box, read.sheet);
   if (read.error) {
     R.problem(document.getElementById("ie-problem"), read.error);
@@ -5033,9 +7325,8 @@ window.IELTSReading = (function () {
     graded: graded
   });
   if (state && state.marks) {
-    var times = S.times(state);
-    verdict.textContent = state.correct + " / " + state.total + " · " + K.fmt(times.now) +
-      (times.last !== null ? " (last time " + K.fmt(times.last) + ")" : "");
+    times = S.times(state);
+    verdict.textContent = state.correct + " of " + state.total;
     verdict.className = "ie-verdict " + (state.correct === state.total ? "ie-good" : "ie-wrong");
     bandline.textContent = band(state.correct, state.total);
     graded(state.graded);
@@ -5046,17 +7337,48 @@ window.IELTSReading = (function () {
   var evidence = K.parts(K.raw("evidence"), true), why = K.parts(K.raw("why"), true);
   P.results(results, read.sheet, read.key, state ? state.given : null, state ? state.marks : null,
     function (row, n, i) {
-      if (evidence[i]) {
-        K.button(row, "ie-jump", "⤷ jump to", function () { jump(evidence[i]); });
-      }
+      rows[n] = row;
       if (why[i]) K.el(row, "div", "ie-res-why", why[i]);
     });
-  /* Open the passage on the words that give the answer. */
-  function jump(words) {
-    fold.open = true;
+  /* The words of the passage that answer question n, marked; null when it names none. */
+  function find(n) {
     K.unmark(box, "ie-ev");
-    K.show(K.mark(box, words, "ie-ev"));
+    return K.mark(box, evidence[numbers.indexOf(n)] || "", "ie-ev");
   }
+  /* The questions to look at again, and the bar of numbers: one chosen shows where the passage answers it. */
+  var numbers = M.sheet.numbers(read.sheet), marks = state ? state.marks : null, current = null;
+  var wrong = marks ? numbers.filter(function (n) { return !marks[n]; }) : [];
+  var bar = S.navigator(document.getElementById("ie-nav"), numbers, choose);
+  var chips = document.querySelectorAll("#ie-nav .ie-nav-q");
+  numbers.forEach(function (n, i) {
+    if (marks) chips[i].classList.add(marks[n] ? "ie-ok" : "ie-bad");
+    rows[n].addEventListener("click", function () { choose(n); });
+  });
+  if (marks) {
+    tocheck.textContent = (wrong.length ? "Check " + wrong.join(", ") : "All correct") + " · " + K.fmt(times.now) +
+      (times.last !== null ? " (last time " + K.fmt(times.last) + ")" : "");
+  }
+  function show(n) {
+    if (current !== null) rows[current].classList.remove("ie-now");
+    current = n;
+    rows[n].classList.add("ie-now");
+    bar.paint({}, {}, n);
+    return find(n);
+  }
+  function choose(n) {
+    var at = show(n);
+    tab(at ? "left" : "right");
+    P.reveal(right, rows[n]);
+    P.reveal(left, at);
+  }
+  K.keys(root, function (key) {
+    var to = numbers.indexOf(current) + (key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0);
+    if (!/^Arrow(Left|Right)$/.test(key) || !numbers[to]) return false;
+    choose(numbers[to]);
+    return true;
+  });
+  var first = show(wrong.length ? wrong[0] : numbers[0]);
+  if (left.scrollHeight > left.clientHeight + 1) P.reveal(left, first);
   /* About what a whole test at this rate scores, and what the target band needs here. */
   function band(correct, of) {
     var raw = Math.round(correct / of * 40), reached = null, needs = null;
@@ -5284,4 +7606,336 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 .ie-pair-arrow { color: var(--ie-ink-3); }
 .ie-pair-text { font-family: var(--ie-serif); font-weight: 600; }
 .mobile .ie-passage { font-size: 16px; }
+
+/* lesson-scenes:begin */
+/* The scenes, one per topic (docs/samples/shared/lesson/scenes): a card whose
+   data-topic names none keeps its skill's own colours. */
+[data-topic~="arts" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232a0f2e'/%3E%3Cstop offset='1' stop-color='%234a1638'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b3263f'/%3E%3Cstop offset='1' stop-color='%235c1230'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='1' x2='.2' y2='1'%3E%3Cstop stop-color='%23fff1c4' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff1c4' stop-opacity='.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23c4744a'/%3E%3Cstop offset='1' stop-color='%234f2430'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M0 296H1200V420H0z' fill='url(%23f)'/%3E%3Cpath d='M1090 30L560 330H1010z' fill='url(%23b)'/%3E%3Cellipse cx='800' cy='330' rx='270' ry='30' fill='%23ffe6ae' opacity='.7'/%3E%3Cpath d='M0 0H400Q330 190 420 330H0z' fill='url(%23c)'/%3E%3Cpath d='M40 0h44Q70 210 70 330h-44Q30 200 40 0zM130 0h44Q160 210 160 330h-44Q120 200 130 0zM220 0h44Q250 210 250 330h-44Q210 200 220 0zM310 0h44Q340 210 340 330h-44Q300 200 310 0z' fill='%237d1a38' opacity='.8'/%3E%3Cpath d='M1200 0H1120Q1160 190 1110 330H1200z' fill='url(%23c)'/%3E%3Cpath d='M0 0H1200V34Q1100 74 1000 34T800 34 600 34 400 34 200 34 0 34z' fill='%23c9304a'/%3E%3Cpath d='M690 214L930 128 962 144 912 216z' fill='%231b0f22'/%3E%3Cpath d='M700 212L932 132l22 10-46 70z' fill='%236d4a58'/%3E%3Cpath d='M890 214l14-52' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M672 214h250q46 4 40 34t-60 26H672z' fill='%23120a18'/%3E%3Cpath d='M672 214h250q24 2 34 12H672z' fill='%238d6470'/%3E%3Crect x='654' y='236' width='40' height='14' fill='%23fff6e2'/%3E%3Crect x='654' y='250' width='40' height='8' fill='%23120a18'/%3E%3Cpath d='M690 274v50M806 274v52M930 268v56' stroke='%23120a18' stroke-width='9' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23120a18'%3E%3Ccircle cx='606' cy='190' r='15'/%3E%3Cpath d='M590 208q24-8 34 10l4 26 34-6 3 9-46 14-22 6-4 14h42v8h-14v50h-7v-50h-26v50h-7v-60z'/%3E%3C/g%3E%3Cpath d='M617 182q6 8 1 18M622 214l5 26' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="booking" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235a2430'/%3E%3Cstop offset='1' stop-color='%238a3a3a'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e39a5c'/%3E%3Cstop offset='1' stop-color='%238c4327'/%3E%3C/linearGradient%3E%3CradialGradient id='l'%3E%3Cstop stop-color='%23ffdf9e'/%3E%3Cstop offset='1' stop-color='%23ffdf9e' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M0 0H560V300H0z' fill='%234a1c2a'/%3E%3Crect x='560' y='0' width='14' height='300' fill='%236d2b33'/%3E%3Ccircle cx='1010' cy='150' r='260' fill='url(%23l)' opacity='.75'/%3E%3Crect x='636' y='90' width='274' height='134' fill='%23c57a48'/%3E%3Crect x='636' y='90' width='8' height='134' fill='%238f4a30'/%3E%3Cpath d='M650 104h34v30h-34zM692 104h34v30h-34zM734 104h34v30h-34zM776 104h34v30h-34zM818 104h34v30h-34zM860 104h34v30h-34zM650 142h34v30h-34zM692 142h34v30h-34zM734 142h34v30h-34zM776 142h34v30h-34zM818 142h34v30h-34zM860 142h34v30h-34zM650 180h34v30h-34zM692 180h34v30h-34zM734 180h34v30h-34zM776 180h34v30h-34zM818 180h34v30h-34zM860 180h34v30h-34z' fill='%236a2c2a'/%3E%3Cpath d='M668 112v9M752 112v9M794 150v9M878 112v9M668 188v9M710 150v9M836 188v9' stroke='%23ffd98c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cg fill='%23ffd98c'%3E%3Crect x='663' y='121' width='10' height='7'/%3E%3Crect x='747' y='121' width='10' height='7'/%3E%3Crect x='789' y='159' width='10' height='7'/%3E%3Crect x='873' y='121' width='10' height='7'/%3E%3Crect x='663' y='197' width='10' height='7'/%3E%3Crect x='705' y='159' width='10' height='7'/%3E%3Crect x='831' y='197' width='10' height='7'/%3E%3C/g%3E%3Crect x='420' y='258' width='780' height='18' fill='%23f2b57a'/%3E%3Crect x='420' y='276' width='780' height='144' fill='url(%23d)'/%3E%3Cpath d='M500 300h180v90H500zM720 300h180v90H720zM940 300h180v90H940z' fill='%237a3824' opacity='.45'/%3E%3Crect x='1003' y='170' width='12' height='84' fill='%233c1720'/%3E%3Cpath d='M985 258q24-16 48 0z' fill='%233c1720'/%3E%3Cpath d='M962 172l26-62h42l26 62z' fill='%23ffe6ae'/%3E%3Cpath d='M962 172l26-62h12l-14 62z' fill='%23e9a95f'/%3E%3Cpath d='M700 252a42 38 0 0 1 84 0z' fill='%23ffcf6b'/%3E%3Cpath d='M700 252a42 38 0 0 1 40-38q-22 14-20 38z' fill='%23c57a2e'/%3E%3Crect x='692' y='250' width='100' height='9' fill='%234a1c2a'/%3E%3Crect x='738' y='206' width='8' height='10' fill='%234a1c2a'/%3E%3Ccircle cx='742' cy='204' r='6' fill='%23ffe6ae'/%3E%3Cpath d='M560 258l60-8 34 6-52 8z' fill='%23fff1d6'/%3E%3Cpath d='M640 242l-34 14' stroke='%233c1720' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="campus" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb2c9'/%3E%3Cstop offset='1' stop-color='%23f6dcb0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e9b98a'/%3E%3Cstop offset='1' stop-color='%23c98562'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237c9a5c'/%3E%3Cstop offset='1' stop-color='%233c5a3d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1090' cy='110' r='44' fill='%23fff6da'/%3E%3Cpath d='M0 240Q240 190 480 230T1200 220V420H0z' fill='%239db48f'/%3E%3Cpath d='M0 296H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='560' y='186' width='520' height='114' fill='url(%23w)'/%3E%3Cpath d='M548 186l26-26h492l26 26z' fill='%238a4a40'/%3E%3Cpath d='M768 92h92v208h-92z' fill='%23f3cb9c'/%3E%3Cpath d='M768 92h28v208h-28z' fill='%23b1735a'/%3E%3Cpath d='M758 94l56-54 56 54z' fill='%238a4a40'/%3E%3Cpath d='M758 94l56-54v54z' fill='%236a3336'/%3E%3Ccircle cx='822' cy='124' r='18' fill='%23fffaf0'/%3E%3Cpath d='M822 124v-11M822 124h8' stroke='%236a3336' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cg fill='%235a3b46'%3E%3Crect x='584' y='206' width='20' height='34'/%3E%3Crect x='620' y='206' width='20' height='34'/%3E%3Crect x='656' y='206' width='20' height='34'/%3E%3Crect x='692' y='206' width='20' height='34'/%3E%3Crect x='728' y='206' width='20' height='34'/%3E%3Crect x='884' y='206' width='20' height='34'/%3E%3Crect x='920' y='206' width='20' height='34'/%3E%3Crect x='956' y='206' width='20' height='34'/%3E%3Crect x='992' y='206' width='20' height='34'/%3E%3Crect x='1028' y='206' width='20' height='34'/%3E%3Crect x='584' y='254' width='20' height='32'/%3E%3Crect x='620' y='254' width='20' height='32'/%3E%3Crect x='656' y='254' width='20' height='32'/%3E%3Crect x='692' y='254' width='20' height='32'/%3E%3Crect x='884' y='254' width='20' height='32'/%3E%3Crect x='920' y='254' width='20' height='32'/%3E%3Crect x='956' y='254' width='20' height='32'/%3E%3Crect x='992' y='254' width='20' height='32'/%3E%3Crect x='1028' y='254' width='20' height='32'/%3E%3C/g%3E%3Cpath d='M796 300v-44a20 20 0 0 1 40 0v44z' fill='%235a3b46'/%3E%3Cpath d='M796 300h40l110 120H640z' fill='%23f2ddb8'/%3E%3Crect x='500' y='236' width='12' height='66' fill='%235d4a3c'/%3E%3Ccircle cx='506' cy='204' r='46' fill='%234f7a4a'/%3E%3Ccircle cx='524' cy='192' r='30' fill='%2386ab62'/%3E%3Crect x='1128' y='240' width='12' height='62' fill='%235d4a3c'/%3E%3Ccircle cx='1134' cy='210' r='44' fill='%235f8a50'/%3E%3Ccircle cx='1150' cy='196' r='28' fill='%239cbc6c'/%3E%3Cg fill='%232d3a4a'%3E%3Ccircle cx='766' cy='318' r='8'/%3E%3Cpath d='M756 330h20l4 40h-8l-6 32-8-32h-8z'/%3E%3C/g%3E%3Cg fill='%23b5443a'%3E%3Ccircle cx='880' cy='330' r='9'/%3E%3Cpath d='M868 344h24l5 40h-10l-7 32-7-32h-10z'/%3E%3C/g%3E%3Cpath d='M776 330l10 8v20l-10-2z' fill='%23d98a4a'/%3E%3C/svg%3E"); }
+[data-topic~="city" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2328305e'/%3E%3Cstop offset='0.5' stop-color='%238a5c8f'/%3E%3Cstop offset='1' stop-color='%23ffb082'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e08f7d'/%3E%3Cstop offset='1' stop-color='%232a2850'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1070' cy='150' r='42' fill='%23ffe9bd'/%3E%3Cg fill='%235a4a80'%3E%3Crect x='40' y='170' width='90' height='120'/%3E%3Crect x='150' y='130' width='70' height='160'/%3E%3Crect x='240' y='190' width='110' height='100'/%3E%3Crect x='380' y='150' width='80' height='140'/%3E%3Crect x='480' y='200' width='100' height='90'/%3E%3Crect x='1010' y='190' width='80' height='100'/%3E%3Crect x='1110' y='160' width='90' height='130'/%3E%3C/g%3E%3Crect x='600' y='140' width='84' height='150' fill='%2333305e'/%3E%3Crect x='652' y='140' width='32' height='150' fill='%238a5a86'/%3E%3Crect x='700' y='96' width='70' height='194' fill='%2329264e'/%3E%3Crect x='743' y='96' width='27' height='194' fill='%23a5698a'/%3E%3Cpath d='M700 96l35-46 35 46z' fill='%2329264e'/%3E%3Cpath d='M735 50l35 46h-26z' fill='%23a5698a'/%3E%3Crect x='790' y='160' width='92' height='130' fill='%2333305e'/%3E%3Crect x='847' y='160' width='35' height='130' fill='%23b87488'/%3E%3Crect x='900' y='114' width='78' height='176' fill='%2329264e'/%3E%3Crect x='948' y='114' width='30' height='176' fill='%23c98288'/%3E%3Crect x='936' y='80' width='5' height='34' fill='%23c98288'/%3E%3Crect x='990' y='184' width='70' height='106' fill='%2333305e'/%3E%3Crect x='1033' y='184' width='27' height='106' fill='%23b87488'/%3E%3Cg fill='%23ffd98a'%3E%3Crect x='612' y='160' width='10' height='12'/%3E%3Crect x='630' y='160' width='10' height='12'/%3E%3Crect x='612' y='184' width='10' height='12'/%3E%3Crect x='630' y='208' width='10' height='12'/%3E%3Crect x='612' y='232' width='10' height='12'/%3E%3Crect x='712' y='118' width='10' height='12'/%3E%3Crect x='728' y='142' width='10' height='12'/%3E%3Crect x='712' y='166' width='10' height='12'/%3E%3Crect x='728' y='190' width='10' height='12'/%3E%3Crect x='712' y='214' width='10' height='12'/%3E%3Crect x='802' y='180' width='10' height='12'/%3E%3Crect x='820' y='204' width='10' height='12'/%3E%3Crect x='802' y='228' width='10' height='12'/%3E%3Crect x='912' y='136' width='10' height='12'/%3E%3Crect x='928' y='160' width='10' height='12'/%3E%3Crect x='912' y='184' width='10' height='12'/%3E%3Crect x='928' y='208' width='10' height='12'/%3E%3Crect x='1002' y='204' width='10' height='12'/%3E%3Crect x='1018' y='228' width='10' height='12'/%3E%3C/g%3E%3Crect x='0' y='288' width='1200' height='132' fill='url(%23w)'/%3E%3Cpath d='M620 306h60M716 316h44M800 306h70M906 320h60M1040 304h80M1020 326h110M1050 348h60' stroke='%23ffd2a0' stroke-width='5' fill='none' stroke-linecap='round' opacity='.55'/%3E%3Cpath d='M0 282H1200' stroke='%23201d40' stroke-width='10' fill='none' stroke-linecap='round'/%3E%3Cpath d='M330 282V196M560 282V196M330 200Q445 300 560 200M330 200Q250 290 150 280M560 200Q590 250 640 280' stroke='%23201d40' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M365 282V228M400 282V250M445 282V256M490 282V250M525 282V228' stroke='%23201d40' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M760 344h110l-18 26h-72z' fill='%23201d40'/%3E%3Cpath d='M790 344v-18h40l10 18z' fill='%23ffb082'/%3E%3C/svg%3E"); }
+[data-topic~="health" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff9a7a'/%3E%3Cstop offset='1' stop-color='%23ffd9a0'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7b48c'/%3E%3Cstop offset='1' stop-color='%234f8a92'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233f7a62'/%3E%3Cstop offset='1' stop-color='%231f4640'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='980' cy='176' r='54' fill='%23fff5d6'/%3E%3Cpath d='M0 210Q200 150 430 200T900 196T1200 190V260H0z' fill='%23c9707a'/%3E%3Cpath d='M0 232Q300 196 620 228T1200 220V270H0z' fill='%238f5470'/%3E%3Crect x='0' y='250' width='1200' height='90' fill='url(%23w)'/%3E%3Cpath d='M930 262h100M900 276h150M944 290h84M880 304h60' stroke='%23fff1cf' stroke-width='5' fill='none' stroke-linecap='round' opacity='.8'/%3E%3Cpath d='M0 330Q400 296 760 312T1200 300V420H0z' fill='url(%23g)'/%3E%3Cpath d='M300 420Q640 326 1200 326V346Q760 352 560 420z' fill='%23efc79a'/%3E%3Cg fill='none' stroke='%232a1b30' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M796 196l-16 48 28 26-10 48M780 244l-22 26-34-4M796 202l30 22 22-12M790 206l-26 20 4 22'/%3E%3C/g%3E%3Cpath d='M797 202l-13 36' stroke='%23ff6f59' stroke-width='22' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='803' cy='176' r='14' fill='%23d9946f'/%3E%3Cpath d='M788 180q-4-22 16-20 14 2 12 12-14-2-18 4-2 6-10 4z' fill='%232a1b30'/%3E%3Cg fill='none' stroke='%233a2238' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M910 210l-14 44 26 24-10 44M896 254l-20 24-30-4M910 216l28 20 20-10M904 218l-24 18 4 20'/%3E%3C/g%3E%3Cpath d='M911 215l-11 32' stroke='%23ffe08a' stroke-width='20' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='917' cy='190' r='13' fill='%23a9684e'/%3E%3Cpath d='M903 193q-3-20 15-18 13 2 11 11-13-2-16 4-2 5-10 3zM903 186l-15 8 4 7 12-6z' fill='%233a2238'/%3E%3Crect x='1106' y='190' width='13' height='140' fill='%233a2a30'/%3E%3Ccircle cx='1110' cy='164' r='56' fill='%232f6a56'/%3E%3Ccircle cx='1130' cy='146' r='38' fill='%236fa56f'/%3E%3Crect x='596' y='240' width='9' height='80' fill='%233a2a30'/%3E%3Ccircle cx='600' cy='226' r='34' fill='%232f6a56'/%3E%3Ccircle cx='612' cy='216' r='22' fill='%235b9468'/%3E%3C/svg%3E"); }
+[data-topic~="history" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a3a55'/%3E%3Cstop offset='0.5' stop-color='%23f08a5a'/%3E%3Cstop offset='1' stop-color='%23ffd592'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d98d58'/%3E%3Cstop offset='1' stop-color='%236a3340'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1030' cy='196' r='58' fill='%23fff2c8'/%3E%3Cpath d='M0 262L190 200 330 250 520 196 700 262 1200 250V420H0z' fill='%23b05a58'/%3E%3Cpath d='M0 292H1200V420H0z' fill='url(%23g)'/%3E%3Crect x='660' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='676' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='655' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='722' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='738' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='717' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='784' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='800' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='779' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='846' y='160' width='30' height='128' fill='%23a85f45'/%3E%3Crect x='862' y='160' width='14' height='128' fill='%23ffd9a3'/%3E%3Crect x='841' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='908' y='196' width='30' height='92' fill='%23a85f45'/%3E%3Crect x='924' y='196' width='14' height='92' fill='%23ffd9a3'/%3E%3Crect x='903' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Crect x='970' y='236' width='30' height='52' fill='%23a85f45'/%3E%3Crect x='986' y='236' width='14' height='52' fill='%23ffd9a3'/%3E%3Crect x='965' y='284' width='40' height='8' fill='%23e9b07c'/%3E%3Cpath d='M640 140h256v20H640z' fill='%23e9b07c'/%3E%3Cpath d='M640 150h256v10H640z' fill='%23a85f45'/%3E%3Cpath d='M632 140l136-54 60 24-6 10 78 20z' fill='%23c97a55'/%3E%3Cpath d='M768 86l60 24-6 10 78 20H780z' fill='%23ffd9a3'/%3E%3Cpath d='M903 196l10-9 12 5 14-6v10z' fill='%23ffd9a3'/%3E%3Cpath d='M965 236l14-7 22 7z' fill='%23ffd9a3'/%3E%3Crect x='620' y='290' width='410' height='12' fill='%23ffe0ae'/%3E%3Crect x='600' y='302' width='450' height='14' fill='%23a85f45'/%3E%3Cpath d='M600 316h450L900 372H380z' fill='%234f2436' opacity='.45'/%3E%3Crect x='1066' y='284' width='70' height='24' fill='%23c97a55'  transform='rotate(-7 1100 296)'/%3E%3Ccircle cx='1066' cy='300' r='14' fill='%23a85f45'/%3E%3Cg fill='%233c1a2b'%3E%3Ccircle cx='560' cy='300' r='8'/%3E%3Cpath d='M550 311h20l6 46h-32z'/%3E%3Ccircle cx='592' cy='312' r='6'/%3E%3Cpath d='M584 320h16l4 36h-24z'/%3E%3C/g%3E%3Cpath d='M1140 292q10-40 4-70M1144 222q-26-10-40 8M1144 222q-10-24-34-20M1144 222q24-14 40 2M1144 222q6-24 28-24' stroke='%233c1a2b' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="home" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231d2c55'/%3E%3Cstop offset='0.5' stop-color='%235a5a93'/%3E%3Cstop offset='1' stop-color='%23e79a83'/%3E%3C/linearGradient%3E%3CradialGradient id='w'%3E%3Cstop stop-color='%23ffdf94'/%3E%3Cstop offset='1' stop-color='%23ffdf94' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232e4a4c'/%3E%3Cstop offset='1' stop-color='%23142528'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1050' cy='120' r='30' fill='%23fff3d2'/%3E%3Cg fill='%23fff' fill-opacity='.8'%3E%3Crect x='640' y='60' width='3' height='3'/%3E%3Crect x='720' y='110' width='3' height='3'/%3E%3Crect x='930' y='70' width='3' height='3'/%3E%3Crect x='560' y='130' width='3' height='3'/%3E%3Crect x='1140' y='90' width='3' height='3'/%3E%3C/g%3E%3Cpath d='M0 270Q180 200 380 250T760 240T1200 250V420H0z' fill='%2339406d'/%3E%3Cpath d='M0 300H1200V420H0z' fill='url(%23g)'/%3E%3Ccircle cx='812' cy='250' r='190' fill='url(%23w)' opacity='.5'/%3E%3Cpath d='M700 186h210v124H700z' fill='%23f0c7a0'/%3E%3Cpath d='M700 186h70v124h-70z' fill='%239c6a72'/%3E%3Cpath d='M770 186l70-64 70 64z' fill='%23f0c7a0'/%3E%3Cpath d='M682 194l78-82h92l-78 82z' fill='%235b2f45'/%3E%3Cpath d='M852 112l74 80-12 8-68-72z' fill='%238c4756'/%3E%3Crect x='716' y='104' width='20' height='48' fill='%237a3c4c'/%3E%3Cg fill='%23ffe08e'%3E%3Crect x='716' y='214' width='36' height='36'/%3E%3Crect x='790' y='206' width='36' height='40'/%3E%3Crect x='856' y='206' width='36' height='40'/%3E%3C/g%3E%3Cpath d='M734 214v36M716 232h36M808 206v40M790 226h36M874 206v40M856 226h36' fill='none' stroke='%235b2f45' stroke-width='3'/%3E%3Crect x='822' y='258' width='34' height='52' fill='%235b2f45'/%3E%3Ccircle cx='848' cy='284' r='3' fill='%23ffe08e'/%3E%3Cpath d='M820 310h38l60 110H700z' fill='%23c99a7d' opacity='.55'/%3E%3Crect x='1012' y='220' width='14' height='92' fill='%232a2338'/%3E%3Ccircle cx='1018' cy='186' r='52' fill='%233d6a5c'/%3E%3Ccircle cx='1036' cy='172' r='34' fill='%236ea183'/%3E%3Ccircle cx='596' cy='262' r='34' fill='%2320393c'/%3E%3Ccircle cx='640' cy='276' r='28' fill='%232b4d4b'/%3E%3Cpath d='M930 300q40-26 80 0t80 0 80 0v14H930z' fill='%233d6a5c'/%3E%3Cpath d='M560 300v24M590 300v24M620 300v24M650 300v24M552 308h108' stroke='%23e8cdb8' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="nature" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236fb0b8'/%3E%3Cstop offset='1' stop-color='%23fbe6b4'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cfe2c0'/%3E%3Cstop offset='1' stop-color='%232f6f73'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1000' cy='130' r='42' fill='%23fffbe2'/%3E%3Cpath d='M260 262L470 110 560 180 700 84 900 262z' fill='%235d8f9a'/%3E%3Cpath d='M700 84L900 262H770L720 190 734 150zM470 110l90 70-20 40-50-50z' fill='%23a9c9b4'/%3E%3Cpath d='M700 84l34 36-18 12-18-10-24 16z' fill='%23fff'/%3E%3Cpath d='M0 250Q160 200 330 244T1200 236V300H0z' fill='%233f7a72'/%3E%3Crect x='0' y='284' width='1200' height='70' fill='url(%23w)'/%3E%3Cpath d='M930 296h130M960 310h90M900 322h70M560 304h80' stroke='%23fffbe2' stroke-width='4' fill='none' stroke-linecap='round' opacity='.7'/%3E%3Cpath d='M0 330Q300 296 620 330T1200 312V420H0z' fill='%231d4a45'/%3E%3Cg transform='translate(560 290) scale(1.1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(1070 286) scale(1.35)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%2317403d'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%233d7d62'/%3E%3C/g%3E%3Cg transform='translate(1140 300) scale(1)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232f6a58'/%3E%3C/g%3E%3Cg transform='translate(500 304) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%23123431'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%232a5f52'/%3E%3C/g%3E%3Cg fill='%233a231f'%3E%3Cpath d='M786 240q40-10 74 2l18-34 14-14 24 6 2 9-20 5-12 40-6 24-2 54h-9l-4-46-52-2-6 50h-9l-3-52q-14-10-14-30z'/%3E%3C/g%3E%3Cpath d='M890 196q-16-14-14-38M880 178l-16-12M900 194q10-18 24-34M912 176l16-4' stroke='%233a231f' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M862 240l18-34 12-10' stroke='%23c58a5c' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M700 420Q760 360 900 344T1200 350V420z' fill='%232f6a58'/%3E%3C/svg%3E"); }
+[data-topic~="science" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2310173f'/%3E%3Cstop offset='0.5' stop-color='%232f3f86'/%3E%3Cstop offset='1' stop-color='%23a57ab8'/%3E%3C/linearGradient%3E%3CradialGradient id='m'%3E%3Cstop stop-color='%23dfe6ff'/%3E%3Cstop offset='1' stop-color='%23dfe6ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='d' %3E%3Cstop offset='0' stop-color='%237d8bc4'/%3E%3Cstop offset='1' stop-color='%23f1f0ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' %3E%3Cstop offset='0' stop-color='%235663a3'/%3E%3Cstop offset='1' stop-color='%23cfd2f2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Cpath d='M543 199h3M1105 17h4M530 176h2M341 38h3M980 73h4M1133 36h2M46 197h2M855 81h2M817 50h2M304 168h4M279 43h2M30 63h2M359 52h3M662 60h2M392 186h2M804 86h2M759 116h2M318 77h2M699 87h2M712 26h3M747 88h4M666 57h4M987 190h2M136 75h2M752 113h2M1144 117h3M790 158h2M947 21h2M422 40h2M966 98h3M1094 74h4M241 160h3M625 19h4M206 63h3M1070 166h3M323 97h3M1136 33h3M668 88h2M180 170h2M653 133h2M119 30h4M85 70h3M532 126h4M318 24h2M1030 95h2M287 197h2' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' opacity='.85'/%3E%3Cpath d='M0 120Q500-30 1200 60V110Q560 20 0 190z' fill='%238d9be0' opacity='.16'/%3E%3Ccircle cx='1080' cy='120' r='120' fill='url(%23m)' opacity='.55'/%3E%3Ccircle cx='1080' cy='120' r='32' fill='%23fbfaff'/%3E%3Ccircle cx='1070' cy='114' r='6' fill='%23d5d7ee'/%3E%3Ccircle cx='1092' cy='130' r='8' fill='%23d5d7ee'/%3E%3Cpath d='M0 290Q220 210 460 270T900 250T1200 270V420H0z' fill='%2327306b'/%3E%3Cpath d='M300 420Q520 270 840 262T1200 330V420z' fill='%23161c47'/%3E%3Crect x='726' y='196' width='210' height='74' fill='url(%23b)'/%3E%3Crect x='718' y='188' width='226' height='12' fill='%23eceafe'/%3E%3Cpath d='M730 190a101 96 0 0 1 202 0z' fill='url(%23d)'/%3E%3Cpath d='M838 95l34 5q24 40 24 90h-44q2-54-14-95z' fill='%231a2050'/%3E%3Cpath d='M846 176l66-92 22 15-62 92z' fill='%23c9cdf0'/%3E%3Cpath d='M846 176l66-92 7 5-64 92z' fill='%236f7ab5'/%3E%3Cpath d='M908 80l32 21-5 8-32-21z' fill='%23fff'/%3E%3Crect x='816' y='224' width='32' height='46' fill='%231a2050'/%3E%3Cg fill='%23ffdf94'%3E%3Crect x='752' y='218' width='22' height='18'/%3E%3Crect x='886' y='218' width='22' height='18'/%3E%3C/g%3E%3Cg fill='%230d1233'%3E%3Ccircle cx='668' cy='262' r='8'/%3E%3Cpath d='M659 273h18l4 44h-26z'/%3E%3Cpath d='M676 280l24-18 4 5-24 20z'/%3E%3C/g%3E%3Cg transform='translate(560 350) scale(0.8)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3Cg transform='translate(1130 350) scale(0.9)'%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H-52L-20-4H-46L-18-50H-36z' fill='%230d1233'/%3E%3Cpath d='M0-110L36-50H18L46-4H20L52 40H8z' fill='%23232c63'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-topic~="technology" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%234a86c4'/%3E%3Cstop offset='0.5' stop-color='%23bfe0ea'/%3E%3Cstop offset='1' stop-color='%23ffe7b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237fb06a'/%3E%3Cstop offset='1' stop-color='%232f6650'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1060' cy='150' r='40' fill='%23fffbe0'/%3E%3Cpath d='M0 246Q240 170 520 236T1200 214V420H0z' fill='%238fb9a8'/%3E%3Cg transform='translate(610 176) scale(0.55)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(20)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cpath d='M0 290Q300 226 640 276T1200 258V420H0z' fill='%235f9a78'/%3E%3Cg transform='translate(820 116) scale(1)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(8)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(1000 170) scale(0.72)'%3E%3Cpath d='M-5 0h10l5 190h-20z' fill='%23c3d2e0'/%3E%3Cpath d='M1 0h4l5 190H1z' fill='%23fff'/%3E%3Cg transform='rotate(48)'%3E%3Cpath id='x' d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23fff'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(120)'/%3E%3Cpath d='M-5 0Q-12-50 0-112 8-50 5 0z' fill='%23dbe6f0' transform='rotate(240)'/%3E%3C/g%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/g%3E%3Cpath d='M0 342Q360 280 700 318T1200 306V420H0z' fill='url(%23g)'/%3E%3Cpath d='M600 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M692 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M613 301h117M638 330l22-58M676 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M650 330v20M692 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M746 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M838 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M759 301h117M784 330l22-58M822 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M796 330v20M838 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M892 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M984 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M905 301h117M930 330l22-58M968 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M942 330v20M984 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M1038 330l26-58h110l-14 58z' fill='%231d3f78'/%3E%3Cpath d='M1130 330l20-58h24l-14 58z' fill='%235f9ad6'/%3E%3Cpath d='M1051 301h117M1076 330l22-58M1114 330l18-58' stroke='%23a9cdf0' stroke-width='3'/%3E%3Cpath d='M1088 330v20M1130 330v20' stroke='%231b3350' stroke-width='6'/%3E%3Cpath d='M560 386h560' stroke='%23d7e8b0' stroke-width='4' fill='none' stroke-linecap='round' opacity='.5'/%3E%3Cg fill='%2323384a'%3E%3Ccircle cx='548' cy='304' r='8'/%3E%3Cpath d='M538 315h20l4 46h-28z'/%3E%3C/g%3E%3Cpath d='M540 303a9 9 0 0 1 17 0z' fill='%23ffb84a'/%3E%3C/svg%3E"); }
+[data-topic~="travel" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2333406f'/%3E%3Cstop offset='0.5' stop-color='%23b86a7b'/%3E%3Cstop offset='1' stop-color='%23ffc58a'/%3E%3C/linearGradient%3E%3ClinearGradient id='v' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235b3550'/%3E%3Cstop offset='1' stop-color='%232b1a33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Ccircle cx='1040' cy='168' r='46' fill='%23fff0c9'/%3E%3Cpath d='M0 250L170 130 300 220 440 110 620 260 760 150 900 250 1030 170 1200 260V420H0z' fill='%237a4f78'/%3E%3Cpath d='M440 110L620 260H520L456 170zM760 150L900 250H820L770 196zM170 130L300 220H226z' fill='%23c98290'/%3E%3Cpath d='M0 300Q200 240 420 290T820 280T1200 290V420H0z' fill='%234a2f55'/%3E%3Cpath d='M380 248H1200V420H380zM452 420V300a32 32 0 0 1 64 0V420zM538 420V300a32 32 0 0 1 64 0V420zM624 420V300a32 32 0 0 1 64 0V420zM710 420V300a32 32 0 0 1 64 0V420zM796 420V300a32 32 0 0 1 64 0V420zM882 420V300a32 32 0 0 1 64 0V420zM968 420V300a32 32 0 0 1 64 0V420zM1054 420V300a32 32 0 0 1 64 0V420zM1140 420V300a32 32 0 0 1 64 0V420z' fill='url(%23v)' fill-rule='evenodd'/%3E%3Crect x='380' y='244' width='820' height='8' fill='%23e39a86'/%3E%3Cpath d='M560 200h470q46 0 66 44H560z' fill='%23f4ece4'/%3E%3Cpath d='M560 226h528l8 18H560z' fill='%23d8553f'/%3E%3Cpath d='M560 200h12v44h-12z' fill='%23a59aa6'/%3E%3Cg fill='%2333406f'%3E%3Crect x='590' y='208' width='34' height='13'/%3E%3Crect x='636' y='208' width='34' height='13'/%3E%3Crect x='682' y='208' width='34' height='13'/%3E%3Crect x='728' y='208' width='34' height='13'/%3E%3Crect x='774' y='208' width='34' height='13'/%3E%3Crect x='820' y='208' width='34' height='13'/%3E%3Crect x='866' y='208' width='34' height='13'/%3E%3Crect x='912' y='208' width='34' height='13'/%3E%3Crect x='958' y='208' width='34' height='13'/%3E%3C/g%3E%3Cpath d='M1030 208q28 2 42 18h-42z' fill='%2333406f'/%3E%3Cpath d='M380 420Q420 330 380 252L300 262Q240 330 120 420z' fill='%232b1a33'/%3E%3Cpath d='M610 268v0M700 268v0M800 268v0M900 268v0M1000 268v0' stroke='%238d5a72' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+[data-topic~="work" i] .lc-scene { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232d4a63'/%3E%3Cstop offset='1' stop-color='%2346647a'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239fd0dc'/%3E%3Cstop offset='1' stop-color='%23ffe3b0'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d99a62'/%3E%3Cstop offset='1' stop-color='%238a5238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='1200' height='420' fill='url(%23s)'/%3E%3Crect x='560' y='40' width='560' height='214' fill='url(%23o)'/%3E%3Ccircle cx='1050' cy='110' r='34' fill='%23fffbe6'/%3E%3Cg fill='%237fa9b4'%3E%3Crect x='590' y='150' width='60' height='104'/%3E%3Crect x='664' y='120' width='54' height='134'/%3E%3Crect x='740' y='166' width='80' height='88'/%3E%3Crect x='842' y='110' width='52' height='144'/%3E%3Crect x='910' y='150' width='70' height='104'/%3E%3Crect x='1000' y='170' width='90' height='84'/%3E%3C/g%3E%3Cg fill='%23b8cdbd'%3E%3Crect x='632' y='150' width='18' height='104'/%3E%3Crect x='700' y='120' width='18' height='134'/%3E%3Crect x='796' y='166' width='24' height='88'/%3E%3Crect x='878' y='110' width='16' height='144'/%3E%3Crect x='956' y='150' width='24' height='104'/%3E%3Crect x='1062' y='170' width='28' height='84'/%3E%3C/g%3E%3Cpath d='M552 32h576v10H552zM552 250h576v10H552zM552 32h10v228h-10zM742 32h8v228h-8zM930 32h8v228h-8zM1118 32h10v228h-10z' fill='%23223647'/%3E%3Cpath d='M560 260L420 420H1000L1118 260z' fill='%23ffe3b0' opacity='.16'/%3E%3Crect x='500' y='296' width='620' height='14' fill='%23f3bd84'/%3E%3Crect x='500' y='310' width='620' height='16' fill='url(%23d)'/%3E%3Crect x='530' y='326' width='14' height='94' fill='%235d3527'/%3E%3Crect x='1076' y='326' width='14' height='94' fill='%235d3527'/%3E%3Cg fill='%231f2f42'%3E%3Ccircle cx='800' cy='186' r='21'/%3E%3Cpath d='M764 296q-6-76 36-80 42 4 38 80z'/%3E%3C/g%3E%3Cpath d='M776 178q6-24 30-18 18 4 16 24-22-14-46-6z' fill='%236b3a2c'/%3E%3Cpath d='M806 217q34 6 32 79h-16q2-50-16-79z' fill='%23e8734e'/%3E%3Cpath d='M826 244l36 40' stroke='%231f2f42' stroke-width='14' fill='none' stroke-linecap='round'/%3E%3Cpath d='M856 296l18-58h96l-14 58z' fill='%23dfe8ec'/%3E%3Cpath d='M870 296l16-50h72l-12 50z' fill='%238fa9b5'/%3E%3Crect x='840' y='293' width='120' height='6' fill='%23dfe8ec'/%3E%3Crect x='650' y='262' width='30' height='34' fill='%23fff6e4'/%3E%3Crect x='650' y='262' width='9' height='34' fill='%23c9b9a4'/%3E%3Cpath d='M680 270q14 2 12 12t-13 8' stroke='%23fff6e4' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1000 296v-10h70v10zM1006 286v-9h60v9zM998 277v-9h66v9z' fill='%23e8734e'/%3E%3Cpath d='M998 277v-9h66v9z' fill='%23f7d58c'/%3E%3Crect x='1010' y='252' width='0' height='0' fill='%23000'/%3E%3Cpath d='M600 296V200M600 204l-34-18' stroke='%23223647' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M548 172l34 16-16 26-34-18z' fill='%23f7d58c'/%3E%3C/svg%3E"); }
+/* lesson-scenes:end */
+
+/* lesson-css:begin */
+/* A lesson card: a scene with the title, the situation and the task on it, then the ideas. Dark
+   in both Anki themes, one colour per skill (.lc-listening coral, .lc-reading green);
+   CFG.LOOK "auto" (.lc-auto) follows Anki's theme. Written in
+   docs/samples/shared/lesson/lesson.css: edit it there. Every class starts with lc-. */
+.lc {
+  --lc-bg: #101012; --lc-panel: #1b1b1f; --lc-raise: #26262c; --lc-ink: #f6f3ef; --lc-soft: #b3aea8;
+  --lc-line: #3a3941; --lc-edge: #74717d; --lc-a: #ff6a4d; --lc-on: #1a0803; --lc-ok: #62dc99; --lc-no: #ff9a9a;
+  --lc-mark: #ffe27a; --lc-mark-ink: #17171a; --lc-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d);
+  --lc-serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif;
+  color-scheme: dark; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 20px;
+  background: var(--lc-bg); color: var(--lc-ink); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .6);
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; text-align: left;
+}
+.lc-reading {
+  --lc-bg: #111613; --lc-panel: #1a211d; --lc-raise: #243029; --lc-ink: #f1f4ee; --lc-soft: #adb8b0;
+  --lc-line: #344039; --lc-edge: #6d7d73; --lc-a: #7fd1a8; --lc-on: #06180f; --lc-ok: #8be0a4;
+  --lc-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6);
+}
+.card:has(.lc) { background: #0a0a0b; padding: 14px 10px; }
+.lc, .lc * { box-sizing: border-box; min-width: 0; }
+.lc button, .lc input, .lc textarea { font: inherit; color: inherit; margin: 0; text-align: left; }
+/* Anki draws every button of a card as its own: what it adds is taken off. */
+.lc button { cursor: pointer; box-shadow: none; background-image: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.lc p { margin: 0; }
+.lc :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.lc .lc-hide { display: none !important; }
+
+/* the scene: the title at the lower left, over the drawing */
+.lc-hero, .lc-scene, .lc-hero::after { border-radius: 20px 20px 0 0; }
+.lc-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 196px; color: #fff; background: var(--lc-sky); }
+.lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 25%; }
+.lc-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--lc-bg) 0, transparent 46%), linear-gradient(78deg, var(--lc-bg) 4%, color-mix(in srgb, var(--lc-bg) 74%, transparent) 36%, transparent 68%); }
+.lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
+.lc-kind { display: block; font-size: 14px; font-weight: 600; }
+.lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
+.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
+.lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
+.lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
+.lc-switch[aria-pressed="true"] { border-color: var(--lc-a); }
+.lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, var(--lc-on) 6px, transparent 6.5px) var(--lc-a); }
+.lc-left { font-size: 14px; font-variant-numeric: tabular-nums; }
+.lc-left:empty { display: none; }
+.lc-problems:empty { display: none; }
+.lc-problems { padding: 12px clamp(16px, 3vw, 30px) 0; color: #ffd27d; font-size: 15px; font-weight: 600; }
+
+/* the tabs */
+.lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc-tab:hover { background: var(--lc-raise); }
+.lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
+.lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }
+.lc-tab.lc-ok span { color: var(--lc-ok); }
+.lc-tab.lc-no span { color: var(--lc-no); }
+.lc-tab[aria-current] { background: var(--lc-raise); box-shadow: inset 0 0 0 2px var(--lc-a); }
+.lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
+
+/* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
+.lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
+.lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
+.lc-sheet { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.lc-sheet li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 12px; border-radius: 9px; color: var(--lc-soft); font-size: 16px; }
+.lc-sheet li > span:last-child { flex: 1; min-width: 9em; }
+.lc-name { flex: 0 0 92px; overflow-wrap: anywhere; }
+.lc-sheet .lc-now, .lc .lc-sentence.lc-now { color: var(--lc-ink); background: var(--lc-panel); box-shadow: inset 0 0 0 1.5px var(--lc-a); }
+.lc-gap { display: inline-block; min-width: 88px; font-weight: 650; border-bottom: 2px dashed var(--lc-edge); }
+.lc-gap.lc-ok { color: var(--lc-ok); border-color: var(--lc-ok); }
+.lc-gap.lc-no { color: var(--lc-no); border-color: var(--lc-no); }
+.lc-question { font-size: clamp(21px, 2.4vw, 25px); font-weight: 700; line-height: 1.35; }
+.lc-question em { font-style: normal; display: inline-block; min-width: 90px; text-align: center; border-bottom: 3px solid var(--lc-a); }
+.lc-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.lc-verdict b { font-size: clamp(21px, 2.4vw, 25px); line-height: 1.35; }
+.lc-verdict.lc-ok b { color: var(--lc-ok); }
+.lc-verdict.lc-no b { color: var(--lc-no); }
+.lc-verdict small { flex-basis: 100%; font-size: 16px; color: var(--lc-soft); }
+.lc-grade { font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-grade:empty, .lc-say:empty { display: none; }
+.lc-play { display: flex; align-items: center; gap: 16px; margin: 18px 0; }
+.lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
+.lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
+.lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.lc-line { flex: 1; }
+.lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
+.lc-track { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--lc-line); }
+.lc-track i { display: block; width: 0; height: 100%; background: var(--lc-a); transition: width .25s linear; }
+.lc-ask { display: flex; gap: 8px; }
+.lc .lc-field { flex: 1; min-height: 52px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--lc-edge); background: var(--lc-bg); font-size: 18px; }
+.lc-field::placeholder { color: var(--lc-soft); opacity: 1; }
+.lc .lc-field:focus { outline: 0; border-color: var(--lc-a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-a) 26%, transparent); }
+.lc-long { flex-direction: column; }
+.lc .lc-long .lc-field { flex: none; width: 100%; min-height: 104px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+.lc .lc-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--lc-a); color: var(--lc-on); font-weight: 700; text-align: center; }
+.lc-go:hover, .lc-disc:hover { filter: brightness(1.08); }
+.lc .lc-wide { width: 100%; margin-top: 18px; }
+.lc-why { font-size: 16px; }
+.lc-say { margin-top: 14px !important; font-size: 16px; font-weight: 600; color: var(--lc-a); }
+.lc-mic { display: flex; align-items: center; gap: 14px; }
+.lc-mic::before { content: ""; flex: none; width: 12px; height: 12px; margin: 6px; border-radius: 50%; background: var(--lc-a); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lc-a) 28%, transparent); }
+
+/* Dictation's sentences */
+.lc-sentences { display: grid; gap: 4px; align-content: start; }
+.lc .lc-sentence { display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc-sentence:hover { background: var(--lc-panel); }
+.lc-dots { letter-spacing: -.02em; word-spacing: .1em; overflow: hidden; }
+.lc-got { color: var(--lc-ink); }
+.lc-lost { color: var(--lc-no); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* the whole conversation, the score above it */
+.lc-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; padding: 16px clamp(16px, 3vw, 30px); border-top: 1px solid var(--lc-line); }
+.lc-score b { font-size: 28px; line-height: 1.2; }
+.lc-score small { margin-left: auto; font-size: 15px; color: var(--lc-soft); }
+.lc-whole { display: grid; gap: 4px; padding: 16px clamp(8px, 2vw, 20px) 24px; border-top: 1px solid var(--lc-line); }
+.lc .lc-part { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 2px 14px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; }
+.lc-part:hover { background: var(--lc-panel); }
+.lc-part > small { font-size: 14px; line-height: 1.8; color: var(--lc-soft); overflow-wrap: anywhere; }
+.lc-part > small.lc-ok { color: var(--lc-ok); }
+.lc-part > small.lc-no { color: var(--lc-no); }
+.lc-spoken b { font-weight: 650; }
+.lc-between { color: var(--lc-soft); }
+.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-yours { font-size: 15px; color: var(--lc-no); }
+.lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
+.lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
+
+/* the panel on hover */
+.lc-peek { position: absolute; z-index: 9; width: max-content; max-width: min(400px, calc(100% - 24px)); padding: 12px 16px; border-radius: 12px; background: var(--lc-ink); color: var(--lc-bg); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .8); font-size: 16px; line-height: 1.5; pointer-events: none; animation: lc-in .15s ease-out; }
+.lc-peek p + p { margin-top: 5px; }
+.lc .lc-peek mark { background: var(--lc-a); color: var(--lc-on); }
+.lc-peek .lc-vi:not(:first-child) { margin-top: 9px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--lc-bg) 22%, transparent); }
+@keyframes lc-in { from { opacity: 0; } }
+
+/* Reading: the passage, and the questions beside it, always in view */
+.lc-stage.lc-spread { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; background: linear-gradient(var(--lc-panel), var(--lc-panel)) right / 44.445% 100% no-repeat; }
+.lc-text { padding: 20px clamp(16px, 3.2vw, 36px) 30px; font: 18px/1.72 var(--lc-serif); color: #e6ebe4; }
+.lc-paragraph { position: relative; padding: 8px 0 8px 36px; scroll-margin: 20px; }
+.lc-letter { position: absolute; left: 0; top: 11px; width: 25px; height: 25px; border-radius: 50%; font: 700 15px/25px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; color: var(--lc-soft); }
+.lc-letter[tabindex] { cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
+.lc-now > .lc-letter { background: var(--lc-a); color: var(--lc-on); text-decoration: none; }
+.lc-heading { display: block; font: 650 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--lc-a); }
+.lc .lc-evidence { background: var(--lc-mark); color: var(--lc-mark-ink); font-weight: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; scroll-margin: 90px; }
+.lc .lc-evidence.lc-other { background: color-mix(in srgb, var(--lc-mark) 22%, transparent); color: inherit; }
+.lc-picked { text-decoration: underline var(--lc-no) 2px; text-underline-offset: 5px; }
+.lc-word { text-decoration: underline dotted var(--lc-a); text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: help; }
+.lc-evidence .lc-word { text-decoration-color: currentColor; }
+.lc-text sup { margin-right: 2px; font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; opacity: .62; }
+.lc-choose { cursor: pointer; border-radius: 4px; }
+.lc-choose:hover { background: color-mix(in srgb, var(--lc-a) 24%, transparent); }
+.lc-questions { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 10px clamp(16px, 2.4vw, 26px) 24px; background: var(--lc-panel); scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc-questions ol { list-style: none; margin: 0; padding: 0; }
+.lc-item { padding: 14px 0; border-bottom: 1px solid var(--lc-line); }
+.lc-item:last-child { border-bottom: 0; }
+.lc .lc-head-q { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 4px; width: 100%; min-height: 30px; padding: 0; border: 0; background: none; font-size: 16px; line-height: 1.5; }
+.lc-head-q > b { color: var(--lc-soft); font-variant-numeric: tabular-nums; }
+.lc-item.lc-now .lc-head-q { font-size: 18px; font-weight: 650; }
+.lc-item.lc-now .lc-head-q > b { color: var(--lc-a); }
+.lc-result { grid-column: 2; font-size: 15px; font-weight: 500; color: var(--lc-soft); }
+.lc-result.lc-ok, .lc-result.lc-no { font-weight: 650; }
+.lc-result.lc-ok { color: var(--lc-ok); }
+.lc-result.lc-no { color: var(--lc-no); }
+.lc-three, .lc-options { display: grid; gap: 8px; margin: 14px 0 4px 34px; }
+.lc-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lc .lc-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--lc-edge); border-radius: 10px; background: var(--lc-bg); font-size: 16px; line-height: 1.35; font-weight: 550; }
+.lc .lc-three .lc-option { justify-content: center; text-align: center; font-weight: 650; gap: 8px; }
+.lc-option:hover { border-color: var(--lc-a); background: var(--lc-raise); }
+.lc-option.lc-used { opacity: .58; }
+.lc-option kbd { flex: none; font: 600 13px/1 system-ui, sans-serif; color: var(--lc-soft); }
+.lc-item .lc-say { margin-left: 34px; }
+.lc-more { margin: 8px 0 4px 34px; font-size: 16px; }
+.lc-more .lc-say { margin-left: 0; }
+.lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
+.lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
+.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
+.lc-foot .lc-id { margin-left: auto; }
+
+/* a phone: one column, a lower scene, the questions docked under the passage */
+@media (max-width: 720px) {
+  .card:has(.lc) { padding: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc { font-size: 16px; }
+  .lc-hero { min-height: 176px; }
+  .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
+  .lc-title { padding-top: 64px; }
+  .lc-stage, .lc-stage.lc-spread { grid-template-columns: minmax(0, 1fr); background: none; }
+  .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
+  .lc-play { margin: 14px 0; }
+  .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
+  .lc-whole > .lc-spoken { padding-left: 10px; }
+  .lc-score small { margin-left: 0; flex-basis: 100%; }
+  .lc-text { font-size: 17px; padding-bottom: 18px; }
+  .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
+  .lc-item:not(.lc-now) { padding: 10px 0; }
+  .lc .lc-evidence, .lc-paragraph p { scroll-margin-bottom: 52vh; }
+  .lc-three, .lc-options, .lc-more, .lc-item .lc-say { margin-left: 0; }
+  .lc .lc-three .lc-option { padding-inline: 4px; font-size: 15px; }
+  .lc-option kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lc *, .lc *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* CFG.LOOK "auto": light when Anki is */
+.card:not(.nightMode):not(.night_mode):has(.lc-auto) { background: #f3f4f7; }
+.card:not(.nightMode):not(.night_mode) .lc-auto { --lc-bg: #ffffff; --lc-panel: #f6f4f2; --lc-raise: #ece9e6; --lc-ink: #17171a; --lc-soft: #5d5a62; --lc-line: #dcd9d6; --lc-edge: #8b8790; --lc-a: #d8401f; --lc-on: #ffffff; --lc-ok: #1b7f45; --lc-no: #c12f2f; color-scheme: light; }
+.card:not(.nightMode):not(.night_mode) .lc-reading.lc-auto { --lc-a: #1b7f55; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-text { color: #202420; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-hero { color: #17171a; }
+/* lesson-css:end */
+
+/* lesson-exam-css:begin */
+/* The Exam card of a skill with lesson cards, in their colours: a strip of the topic's scene with
+   the title and the clock, the two panes, the bar of numbers. Dark in both Anki themes; CFG.LOOK
+   "auto" (.ie-auto) keeps the shared look, light and night. Only .ie-x is touched: the blocks
+   every IELTS note type shares, and older cards, stay as they are. Written in
+   docs/samples/shared/lesson/exam.css: edit it there. */
+.ie-x { --ie-a: #ff6a4d; --ie-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d); }
+.ie-x.ie-reading { --ie-a: #7fd1a8; --ie-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6); }
+.ie-x:not(.ie-auto) {
+  --ie-bg: #0a0a0b; --ie-card: #101012; --ie-ink: #f6f3ef; --ie-ink-2: #c1bcb6; --ie-ink-3: #a29d98;
+  --ie-line: #3a3941; --ie-chip: #2a2a31; --ie-soft: #1b1b1f; --ie-accent: var(--ie-a); --ie-accent-ink: #1a0803;
+  --ie-ok: #62dc99; --ie-ok-bg: #14301f; --ie-bad: #ff9a9a; --ie-bad-bg: #3a1b1d; --ie-warn: #ffce6b; --ie-warn-bg: #362a10;
+  --ie-mark: #ffe27a; --ie-hl: rgba(255, 226, 122, .42); --ie-skill: var(--ie-a); --ie-skill-bg: #2a2a31;
+  color-scheme: dark;
+}
+.ie-x.ie-reading:not(.ie-auto) {
+  --ie-card: #111613; --ie-ink: #f1f4ee; --ie-ink-2: #bcc7bf; --ie-ink-3: #97a49b; --ie-line: #344039; --ie-chip: #28332c;
+  --ie-soft: #1a211d; --ie-accent-ink: #06180f; --ie-ok: #8be0a4; --ie-skill-bg: #28332c;
+}
+.card:has(.ie-x:not(.ie-auto)) { background: #0a0a0b; }
+.ie.ie-x { max-width: 1120px; padding: 0; overflow: hidden; color: var(--ie-ink); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ie-x * { box-sizing: border-box; }
+.ie-x button { margin: 0; box-shadow: none; }
+.ie-x :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.ie-x mark.ie-ev { color: #17171a; }
+.ie-strip { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 66px; padding: 10px clamp(16px, 2.6vw, 28px); color: #fff; background: var(--ie-sky); }
+.ie-strip .lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 34%; }
+.ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
+.ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
+.ie-strip span { font-size: 15px; }
+.ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+.ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
+.ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-phase { font-size: 16px; color: var(--ie-ink); }
+.ie-x .ie-play { min-height: 40px; padding: 4px 16px; font-size: 15px; color: var(--ie-accent-ink); background: var(--ie-a); border: 0; }
+.ie-x .ie-play.ie-on { display: none; }
+.ie-x .ie-play-small { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.ie-once { height: 5px; background: var(--ie-line); }
+.ie-once i { display: block; width: 0; height: 100%; background: var(--ie-a); transition: width .25s linear; }
+.ie-x > .ie-problem { margin: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-tabs { margin: 0; padding: 10px 14px; }
+.ie-x .ie-tab { min-height: 42px; font-size: 15px; text-align: center; }
+.ie-x .ie-split { gap: 0; border-block: 1px solid var(--ie-line); }
+.ie-x .ie-pane { position: relative; height: min(640px, calc(100vh - 214px)); min-height: 340px; max-height: none; padding: 20px clamp(16px, 2.6vw, 30px) 34px; scrollbar-width: thin; scrollbar-color: var(--ie-line) transparent; }
+.ie-x .ie-pane-left { flex-grow: 1.15; border-right: 1px solid var(--ie-line); }
+.ie-x .ie-pane-right { background: var(--ie-soft); }
+.ie-x .ie-passage { font: 18px/1.72 Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif; }
+.ie-x .ie-block { gap: 14px; margin-bottom: 16px; }
+.ie-x .ie-letter { color: var(--ie-ink-2); font-size: 15px; line-height: 31px; }
+.ie-x .ie-group { margin-bottom: 28px; }
+.ie-x .ie-group-head { font-size: 18px; font-weight: 700; }
+.ie-x .ie-instr { font-size: 15px; margin-bottom: 12px; }
+.ie-x .ie-wordbox, .ie-x .ie-list { background: none; padding: 10px 14px; }
+.ie-x .ie-qn { display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; min-width: 30px; height: 30px; font-size: 14px; border-radius: 7px; background: var(--ie-card); }
+.ie-x .ie-in, .ie-x .ie-sel { min-height: 42px; padding: 2px 10px; background: var(--ie-card); border-color: var(--ie-ink-3); }
+.ie-x .ie-choice { min-height: 42px; border-color: var(--ie-ink-3); background: var(--ie-card); font-size: 16px; }
+.ie-x .ie-key:only-child { padding: 0; background: none; color: inherit; font-size: 15px; font-weight: 650; }
+.ie-x .ie-choice.ie-picked { border-color: var(--ie-a); box-shadow: inset 0 0 0 1.5px var(--ie-a); }
+.ie-x .ie-choice.ie-picked .ie-key:only-child { background: none; color: var(--ie-a); }
+.ie-x .ie-bar { position: static; margin: 0; padding: 12px clamp(12px, 2.6vw, 28px); flex-wrap: wrap; border-top: 0; }
+.ie-x .ie-nav { gap: 7px; }
+.ie-x .ie-nav-q { min-width: 42px; height: 42px; font-size: 15px; border-radius: 9px; text-align: center; color: var(--ie-ink); }
+.ie-x .ie-nav-q.ie-nav-on { color: var(--ie-ink); background: var(--ie-chip); border-color: var(--ie-ink-3); }
+.ie-x .ie-nav-q.ie-nav-now { border-color: var(--ie-a); box-shadow: 0 0 0 1px var(--ie-a); }
+.ie-x .ie-nav-q.ie-nav-flag { background-image: linear-gradient(#ffce6b, #ffce6b); background-size: 100% 4px; background-repeat: no-repeat; }
+.ie-x .ie-nav-q.ie-nav-flag::before { content: none; }
+.ie-x .ie-nav-q.ie-ok { color: var(--ie-ok); border-color: var(--ie-ok); }
+.ie-x .ie-nav-q.ie-bad { color: var(--ie-bad); border-color: var(--ie-bad); }
+.ie-x .ie-btn { min-height: 44px; padding: 6px 18px; font-size: 16px; border-radius: 9px; color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
+.ie-x .ie-btn.ie-primary { font-weight: 700; color: var(--ie-accent-ink); background: var(--ie-a); border-color: var(--ie-a); }
+.ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
+.ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
+.ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+/* the review: the score, then the passage or the script beside each question */
+.ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
+.ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
+.ie-x .ie-sum > .ie-tocheck { font-size: 17px; color: var(--ie-ink); }
+.ie-x .ie-sum > .ie-verdict { padding: 0; background: none; font-size: 30px; line-height: 1.2; color: var(--ie-ink); }
+.ie-x .ie-sum > .ie-verdict.ie-none { font-size: 19px; }
+.ie-x .ie-bandline { flex-basis: 100%; }
+.ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
+.ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-x .ie-results { gap: 8px; margin: 0; }
+.ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
+.ie-x .ie-res:hover { background: var(--ie-chip); }
+.ie-x .ie-res.ie-now { border-color: var(--ie-a); background: var(--ie-card); }
+.ie-x .ie-res .ie-qn { order: -2; margin-right: 0; cursor: pointer; }
+.ie-x .ie-res-ask { order: -1; flex: 1 0 calc(100% - 46px); font-weight: 600; color: var(--ie-ink); }
+.ie-x .ie-res-mark, .ie-x .ie-off .ie-res-key { margin-left: 40px; }
+.ie-x .ie-res-opt { color: var(--ie-ink-2); }
+.ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
+.ie-x .ie-script { gap: 6px; margin: 0; }
+.ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
+@media (max-width: 720px) {
+  .card:has(.ie-x) { padding: 0; }
+  .ie.ie-x { border-radius: 0; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
+  .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .ie-x .ie-nav-q { flex: none; }
+}
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+/* lesson-exam-css:end */
 ```

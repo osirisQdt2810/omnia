@@ -32,7 +32,10 @@ from typing import TYPE_CHECKING, Any, Generic, Optional, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from omnia.core.components.config.note_types.overrides import NoteTypeOverrides
+from omnia.core.components.config.note_types.overrides import (
+    OVERRIDES_KEY,
+    NoteTypeOverrides,
+)
 from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
@@ -63,16 +66,17 @@ class NoteTypeSettings(Generic[M]):
     ) -> None:
         self._model = model
         scoped_only = self.scoped_only_keys(model)
-        self._section = {
-            key: value for key, value in section.items() if key not in scoped_only
-        }
+        own = {key: value for key, value in section.items() if key not in scoped_only}
         self._plugin_id = plugin_id
         self._base = (
-            self._parsed(self._section)
-            if base is None
-            else self._unscoped(base, scoped_only)
+            self._parsed(own) if base is None else self._unscoped(base, scoped_only)
         )
         self._known = self.overridable_keys(model)
+        self._read(own)
+
+    def _read(self, section: dict[str, Any]) -> None:
+        """Read the scopes ``section`` stores; what was built from the ones before is dropped."""
+        self._section = section
         self._overrides = NoteTypeOverrides.of_section(self._section)
         # The stored scopes (note type id, card) with at least one value this build reads.
         self._scopes = frozenset(
@@ -255,6 +259,47 @@ class NoteTypeSettings(Generic[M]):
             self._base,
             *(self.for_note_type(ntid, card) for ntid, card in sorted(self._scopes)),
         ]
+
+    # --- one card's switch, changed while the feature runs ---------------------------------
+    def switched(self, card: Any, on: bool) -> Optional[dict[str, Any]]:
+        """The override map with ``card``'s own template switched ``on`` or off, to store under
+        :data:`~.overrides.OVERRIDES_KEY`; None when it is so already.
+
+        A template with no settings of its own gets a full copy of what it reads, as saving its
+        form would (a switch belongs to a stored scope). Nothing is applied: :meth:`adopt`.
+        """
+        if self.enabled_on(card) == on:
+            return None
+        from omnia.core.system import anki_compat
+
+        note_type_id = anki_compat.card_note_type_id(card)
+        try:
+            template = anki_compat.card_template_name(card)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError):
+            return None
+        if note_type_id is None or not template:
+            return None
+        overrides = self._overrides
+        if not overrides.has(note_type_id, template):
+            read = self.for_card(card)
+            # The attribute, not ``.dict()``: a model may leave never-set keys out of that.
+            values = {key: getattr(read, key) for key in sorted(self._known)}
+            overrides = NoteTypeOverrides(
+                overrides.with_entry(
+                    note_type_id,
+                    anki_compat.card_note_type_name(card),
+                    values,
+                    known=self._known,
+                    card=template,
+                ),
+                run_unlisted=self._run_unlisted,
+            )
+        return overrides.with_enabled(note_type_id, on, card=template)
+
+    def adopt(self, overrides: Mapping[str, Any]) -> None:
+        """Read ``overrides`` (:meth:`switched`'s, once stored) from now on, in place: whoever
+        holds this object sees them without the feature being restarted."""
+        self._read({**self._section, OVERRIDES_KEY: dict(overrides)})
 
     def _unscoped(self, base: M, scoped_only: frozenset[str]) -> M:
         """``base`` with each scoped-only field at its default."""

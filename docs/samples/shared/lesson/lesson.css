@@ -1,0 +1,207 @@
+/* A lesson card: a scene with the title, the situation and the task on it, then the ideas. Dark
+   in both Anki themes, one colour per skill (.lc-listening coral, .lc-reading green);
+   CFG.LOOK "auto" (.lc-auto) follows Anki's theme. Written in
+   docs/samples/shared/lesson/lesson.css: edit it there. Every class starts with lc-. */
+.lc {
+  --lc-bg: #101012; --lc-panel: #1b1b1f; --lc-raise: #26262c; --lc-ink: #f6f3ef; --lc-soft: #b3aea8;
+  --lc-line: #3a3941; --lc-edge: #74717d; --lc-a: #ff6a4d; --lc-on: #1a0803; --lc-ok: #62dc99; --lc-no: #ff9a9a;
+  --lc-mark: #ffe27a; --lc-mark-ink: #17171a; --lc-sky: linear-gradient(120deg, #451a14, #a8432f 60%, #f08a5d);
+  --lc-serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, "Noto Serif", serif;
+  color-scheme: dark; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 20px;
+  background: var(--lc-bg); color: var(--lc-ink); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .6);
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; text-align: left;
+}
+.lc-reading {
+  --lc-bg: #111613; --lc-panel: #1a211d; --lc-raise: #243029; --lc-ink: #f1f4ee; --lc-soft: #adb8b0;
+  --lc-line: #344039; --lc-edge: #6d7d73; --lc-a: #7fd1a8; --lc-on: #06180f; --lc-ok: #8be0a4;
+  --lc-sky: linear-gradient(120deg, #12302a, #2c6a57 60%, #8fc7a6);
+}
+.card:has(.lc) { background: #0a0a0b; padding: 14px 10px; }
+.lc, .lc * { box-sizing: border-box; min-width: 0; }
+.lc button, .lc input, .lc textarea { font: inherit; color: inherit; margin: 0; text-align: left; }
+/* Anki draws every button of a card as its own: what it adds is taken off. */
+.lc button { cursor: pointer; box-shadow: none; background-image: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.lc p { margin: 0; }
+.lc :focus-visible { outline: 3px solid #6aa8ff; outline-offset: 2px; }
+.lc .lc-hide { display: none !important; }
+
+/* the scene: the title at the lower left, over the drawing */
+.lc-hero, .lc-scene, .lc-hero::after { border-radius: 20px 20px 0 0; }
+.lc-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 196px; color: #fff; background: var(--lc-sky); }
+.lc-scene { position: absolute; inset: 0; z-index: -2; background-repeat: no-repeat; background-size: cover; background-position: 74% 25%; }
+.lc-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--lc-bg) 0, transparent 46%), linear-gradient(78deg, var(--lc-bg) 4%, color-mix(in srgb, var(--lc-bg) 74%, transparent) 36%, transparent 68%); }
+.lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
+.lc-kind { display: block; font-size: 14px; font-weight: 600; }
+.lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
+.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
+.lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
+.lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
+.lc-switch[aria-pressed="true"] { border-color: var(--lc-a); }
+.lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, var(--lc-on) 6px, transparent 6.5px) var(--lc-a); }
+.lc-left { font-size: 14px; font-variant-numeric: tabular-nums; }
+.lc-left:empty { display: none; }
+.lc-problems:empty { display: none; }
+.lc-problems { padding: 12px clamp(16px, 3vw, 30px) 0; color: #ffd27d; font-size: 15px; font-weight: 600; }
+
+/* the tabs */
+.lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc-tab:hover { background: var(--lc-raise); }
+.lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
+.lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }
+.lc-tab.lc-ok span { color: var(--lc-ok); }
+.lc-tab.lc-no span { color: var(--lc-no); }
+.lc-tab[aria-current] { background: var(--lc-raise); box-shadow: inset 0 0 0 2px var(--lc-a); }
+.lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
+
+/* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
+.lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
+.lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
+.lc-sheet { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.lc-sheet li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 12px; border-radius: 9px; color: var(--lc-soft); font-size: 16px; }
+.lc-sheet li > span:last-child { flex: 1; min-width: 9em; }
+.lc-name { flex: 0 0 92px; overflow-wrap: anywhere; }
+.lc-sheet .lc-now, .lc .lc-sentence.lc-now { color: var(--lc-ink); background: var(--lc-panel); box-shadow: inset 0 0 0 1.5px var(--lc-a); }
+.lc-gap { display: inline-block; min-width: 88px; font-weight: 650; border-bottom: 2px dashed var(--lc-edge); }
+.lc-gap.lc-ok { color: var(--lc-ok); border-color: var(--lc-ok); }
+.lc-gap.lc-no { color: var(--lc-no); border-color: var(--lc-no); }
+.lc-question { font-size: clamp(21px, 2.4vw, 25px); font-weight: 700; line-height: 1.35; }
+.lc-question em { font-style: normal; display: inline-block; min-width: 90px; text-align: center; border-bottom: 3px solid var(--lc-a); }
+.lc-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.lc-verdict b { font-size: clamp(21px, 2.4vw, 25px); line-height: 1.35; }
+.lc-verdict.lc-ok b { color: var(--lc-ok); }
+.lc-verdict.lc-no b { color: var(--lc-no); }
+.lc-verdict small { flex-basis: 100%; font-size: 16px; color: var(--lc-soft); }
+.lc-grade { font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-grade:empty, .lc-say:empty { display: none; }
+.lc-play { display: flex; align-items: center; gap: 16px; margin: 18px 0; }
+.lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
+.lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
+.lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.lc-line { flex: 1; }
+.lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
+.lc-track { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--lc-line); }
+.lc-track i { display: block; width: 0; height: 100%; background: var(--lc-a); transition: width .25s linear; }
+.lc-ask { display: flex; gap: 8px; }
+.lc .lc-field { flex: 1; min-height: 52px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--lc-edge); background: var(--lc-bg); font-size: 18px; }
+.lc-field::placeholder { color: var(--lc-soft); opacity: 1; }
+.lc .lc-field:focus { outline: 0; border-color: var(--lc-a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc-a) 26%, transparent); }
+.lc-long { flex-direction: column; }
+.lc .lc-long .lc-field { flex: none; width: 100%; min-height: 104px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+.lc .lc-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--lc-a); color: var(--lc-on); font-weight: 700; text-align: center; }
+.lc-go:hover, .lc-disc:hover { filter: brightness(1.08); }
+.lc .lc-wide { width: 100%; margin-top: 18px; }
+.lc-why { font-size: 16px; }
+.lc-say { margin-top: 14px !important; font-size: 16px; font-weight: 600; color: var(--lc-a); }
+.lc-mic { display: flex; align-items: center; gap: 14px; }
+.lc-mic::before { content: ""; flex: none; width: 12px; height: 12px; margin: 6px; border-radius: 50%; background: var(--lc-a); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lc-a) 28%, transparent); }
+
+/* Dictation's sentences */
+.lc-sentences { display: grid; gap: 4px; align-content: start; }
+.lc .lc-sentence { display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc-sentence:hover { background: var(--lc-panel); }
+.lc-dots { letter-spacing: -.02em; word-spacing: .1em; overflow: hidden; }
+.lc-got { color: var(--lc-ink); }
+.lc-lost { color: var(--lc-no); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* the whole conversation, the score above it */
+.lc-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; padding: 16px clamp(16px, 3vw, 30px); border-top: 1px solid var(--lc-line); }
+.lc-score b { font-size: 28px; line-height: 1.2; }
+.lc-score small { margin-left: auto; font-size: 15px; color: var(--lc-soft); }
+.lc-whole { display: grid; gap: 4px; padding: 16px clamp(8px, 2vw, 20px) 24px; border-top: 1px solid var(--lc-line); }
+.lc .lc-part { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 2px 14px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; }
+.lc-part:hover { background: var(--lc-panel); }
+.lc-part > small { font-size: 14px; line-height: 1.8; color: var(--lc-soft); overflow-wrap: anywhere; }
+.lc-part > small.lc-ok { color: var(--lc-ok); }
+.lc-part > small.lc-no { color: var(--lc-no); }
+.lc-spoken b { font-weight: 650; }
+.lc-between { color: var(--lc-soft); }
+.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-yours { font-size: 15px; color: var(--lc-no); }
+.lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
+.lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
+
+/* the panel on hover */
+.lc-peek { position: absolute; z-index: 9; width: max-content; max-width: min(400px, calc(100% - 24px)); padding: 12px 16px; border-radius: 12px; background: var(--lc-ink); color: var(--lc-bg); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .8); font-size: 16px; line-height: 1.5; pointer-events: none; animation: lc-in .15s ease-out; }
+.lc-peek p + p { margin-top: 5px; }
+.lc .lc-peek mark { background: var(--lc-a); color: var(--lc-on); }
+.lc-peek .lc-vi:not(:first-child) { margin-top: 9px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--lc-bg) 22%, transparent); }
+@keyframes lc-in { from { opacity: 0; } }
+
+/* Reading: the passage, and the questions beside it, always in view */
+.lc-stage.lc-spread { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; background: linear-gradient(var(--lc-panel), var(--lc-panel)) right / 44.445% 100% no-repeat; }
+.lc-text { padding: 20px clamp(16px, 3.2vw, 36px) 30px; font: 18px/1.72 var(--lc-serif); color: #e6ebe4; }
+.lc-paragraph { position: relative; padding: 8px 0 8px 36px; scroll-margin: 20px; }
+.lc-letter { position: absolute; left: 0; top: 11px; width: 25px; height: 25px; border-radius: 50%; font: 700 15px/25px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; color: var(--lc-soft); }
+.lc-letter[tabindex] { cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
+.lc-now > .lc-letter { background: var(--lc-a); color: var(--lc-on); text-decoration: none; }
+.lc-heading { display: block; font: 650 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--lc-a); }
+.lc .lc-evidence { background: var(--lc-mark); color: var(--lc-mark-ink); font-weight: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; scroll-margin: 90px; }
+.lc .lc-evidence.lc-other { background: color-mix(in srgb, var(--lc-mark) 22%, transparent); color: inherit; }
+.lc-picked { text-decoration: underline var(--lc-no) 2px; text-underline-offset: 5px; }
+.lc-word { text-decoration: underline dotted var(--lc-a); text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: help; }
+.lc-evidence .lc-word { text-decoration-color: currentColor; }
+.lc-text sup { margin-right: 2px; font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; opacity: .62; }
+.lc-choose { cursor: pointer; border-radius: 4px; }
+.lc-choose:hover { background: color-mix(in srgb, var(--lc-a) 24%, transparent); }
+.lc-questions { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 10px clamp(16px, 2.4vw, 26px) 24px; background: var(--lc-panel); scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc-questions ol { list-style: none; margin: 0; padding: 0; }
+.lc-item { padding: 14px 0; border-bottom: 1px solid var(--lc-line); }
+.lc-item:last-child { border-bottom: 0; }
+.lc .lc-head-q { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 4px; width: 100%; min-height: 30px; padding: 0; border: 0; background: none; font-size: 16px; line-height: 1.5; }
+.lc-head-q > b { color: var(--lc-soft); font-variant-numeric: tabular-nums; }
+.lc-item.lc-now .lc-head-q { font-size: 18px; font-weight: 650; }
+.lc-item.lc-now .lc-head-q > b { color: var(--lc-a); }
+.lc-result { grid-column: 2; font-size: 15px; font-weight: 500; color: var(--lc-soft); }
+.lc-result.lc-ok, .lc-result.lc-no { font-weight: 650; }
+.lc-result.lc-ok { color: var(--lc-ok); }
+.lc-result.lc-no { color: var(--lc-no); }
+.lc-three, .lc-options { display: grid; gap: 8px; margin: 14px 0 4px 34px; }
+.lc-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lc .lc-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--lc-edge); border-radius: 10px; background: var(--lc-bg); font-size: 16px; line-height: 1.35; font-weight: 550; }
+.lc .lc-three .lc-option { justify-content: center; text-align: center; font-weight: 650; gap: 8px; }
+.lc-option:hover { border-color: var(--lc-a); background: var(--lc-raise); }
+.lc-option.lc-used { opacity: .58; }
+.lc-option kbd { flex: none; font: 600 13px/1 system-ui, sans-serif; color: var(--lc-soft); }
+.lc-item .lc-say { margin-left: 34px; }
+.lc-more { margin: 8px 0 4px 34px; font-size: 16px; }
+.lc-more .lc-say { margin-left: 0; }
+.lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
+.lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
+.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
+.lc-foot .lc-id { margin-left: auto; }
+
+/* a phone: one column, a lower scene, the questions docked under the passage */
+@media (max-width: 720px) {
+  .card:has(.lc) { padding: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc { font-size: 16px; }
+  .lc-hero { min-height: 176px; }
+  .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
+  .lc-title { padding-top: 64px; }
+  .lc-stage, .lc-stage.lc-spread { grid-template-columns: minmax(0, 1fr); background: none; }
+  .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
+  .lc-play { margin: 14px 0; }
+  .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
+  .lc-whole > .lc-spoken { padding-left: 10px; }
+  .lc-score small { margin-left: 0; flex-basis: 100%; }
+  .lc-text { font-size: 17px; padding-bottom: 18px; }
+  .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }
+  .lc-item:not(.lc-now) { padding: 10px 0; }
+  .lc .lc-evidence, .lc-paragraph p { scroll-margin-bottom: 52vh; }
+  .lc-three, .lc-options, .lc-more, .lc-item .lc-say { margin-left: 0; }
+  .lc .lc-three .lc-option { padding-inline: 4px; font-size: 15px; }
+  .lc-option kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lc *, .lc *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* CFG.LOOK "auto": light when Anki is */
+.card:not(.nightMode):not(.night_mode):has(.lc-auto) { background: #f3f4f7; }
+.card:not(.nightMode):not(.night_mode) .lc-auto { --lc-bg: #ffffff; --lc-panel: #f6f4f2; --lc-raise: #ece9e6; --lc-ink: #17171a; --lc-soft: #5d5a62; --lc-line: #dcd9d6; --lc-edge: #8b8790; --lc-a: #d8401f; --lc-on: #ffffff; --lc-ok: #1b7f45; --lc-no: #c12f2f; color-scheme: light; }
+.card:not(.nightMode):not(.night_mode) .lc-reading.lc-auto { --lc-a: #1b7f55; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-text { color: #202420; }
+.card:not(.nightMode):not(.night_mode) .lc-auto .lc-hero { color: #17171a; }

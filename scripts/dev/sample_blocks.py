@@ -1,0 +1,141 @@
+"""Write the script and style blocks samples share into every sample that carries them.
+
+A sample's document holds its card templates whole: there is no include, no shipped media, and a
+script Omnia injected would be missing on a phone. So a block several templates need is copied
+into each of them, between ``/* <name>:begin */`` and ``/* <name>:end */``. It is written once,
+under ``docs/samples/shared/<set>/`` (which is no sample: it has no ``sample.md``, and the
+add-on build leaves it out), and this tool copies it. A test runs :meth:`SampleBlocks.stale`, so
+a copy never differs from its source.
+
+``scenes/<topic>.svg`` become one style block: a rule per topic, the drawing inside it.
+
+Usage:
+    python -m scripts.dev.sample_blocks            # write every copy
+    python -m scripts.dev.sample_blocks --check    # say which copies are out of date
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+from typing import ClassVar
+
+from scripts import REPO_ROOT
+from scripts.console import Utf8Console
+
+
+class SampleBlocks:
+    """The shared blocks and the sample documents that carry copies of them.
+
+    Args:
+        samples_dir: The folder of the samples, with ``shared/`` beside them.
+    """
+
+    #: Each block's name and the file under ``shared/`` it is written in.
+    SOURCES: ClassVar[dict[str, str]] = {
+        "lesson-core": "lesson/lesson.js",
+        "lesson-listening": "lesson/listening.js",
+        "lesson-reading": "lesson/reading.js",
+        "lesson-css": "lesson/lesson.css",
+        "lesson-exam-css": "lesson/exam.css",
+    }
+    #: The block drawn from the pictures, and their folder.
+    SCENES = ("lesson-scenes", "lesson/scenes")
+
+    def __init__(self, samples_dir: Path = REPO_ROOT / "docs" / "samples") -> None:
+        self._samples = samples_dir
+        self._shared = samples_dir / "shared"
+
+    def blocks(self) -> dict[str, str]:
+        """``{name: text}`` of every shared block, markers left out."""
+        found = {
+            name: (self._shared / source).read_text(encoding="utf-8").strip()
+            for name, source in self.SOURCES.items()
+        }
+        name, folder = self.SCENES
+        found[name] = self._scenes(self._shared / folder)
+        return found
+
+    def stale(self) -> list[str]:
+        """``"<sample>: <block>"`` of every copy that is not what its source says."""
+        blocks = self.blocks()
+        return [
+            f"{path.parent.name}: {name}"
+            for path in self._documents()
+            for name, body in self._copies(path.read_text(encoding="utf-8"))
+            if body != blocks[name]
+        ]
+
+    def write(self) -> list[Path]:
+        """Bring every copy up to date; return the documents that changed."""
+        blocks, changed = self.blocks(), []
+        for path in self._documents():
+            before = path.read_text(encoding="utf-8")
+            after = before
+            for name, text in blocks.items():
+                after = self._pattern(name).sub(
+                    lambda m, text=text: f"{m[1]}\n{text}\n{m[3]}", after
+                )
+            if after != before:
+                path.write_text(after, encoding="utf-8", newline="\n")
+                changed.append(path)
+        return changed
+
+    def _documents(self) -> list[Path]:
+        return sorted(self._samples.glob("*/sample.md"))
+
+    def _copies(self, document: str) -> list[tuple[str, str]]:
+        names = [*self.SOURCES, self.SCENES[0]]
+        return [
+            (name, match[2].strip())
+            for name in names
+            for match in self._pattern(name).finditer(document)
+        ]
+
+    @staticmethod
+    def _pattern(name: str) -> re.Pattern[str]:
+        mark = re.escape(name)
+        return re.compile(rf"(/\* {mark}:begin \*/)(.*?)(/\* {mark}:end \*/)", re.S)
+
+    @classmethod
+    def _scenes(cls, folder: Path) -> str:
+        """A rule per drawing in ``folder``: the scene of a card whose topic is its name."""
+        rules = [
+            "/* The scenes, one per topic (docs/samples/shared/lesson/scenes): a card whose\n"
+            "   data-topic names none keeps its skill's own colours. */"
+        ]
+        for path in sorted(folder.glob("*.svg")):
+            rules.append(
+                f'[data-topic~="{path.stem}" i] .lc-scene '
+                f'{{ background-image: url("{cls.data_uri(path.read_text(encoding="utf-8"))}"); }}'
+            )
+        return "\n".join(rules)
+
+    @staticmethod
+    def data_uri(svg: str) -> str:
+        """``svg`` as a data URI for a double-quoted CSS ``url()``: only what must be escaped."""
+        text = re.sub(r">\s+<", "><", svg.strip()).replace('"', "'")
+        for char, code in (("%", "%25"), ("#", "%23"), ("<", "%3C"), (">", "%3E")):
+            text = text.replace(char, code)
+        return f"data:image/svg+xml,{text}"
+
+
+def main() -> None:
+    """Write the copies, or with ``--check`` only say which are out of date."""
+    Utf8Console.enable()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="change nothing")
+    blocks = SampleBlocks()
+    if parser.parse_args().check:
+        stale = blocks.stale()
+        for item in stale:
+            print(f"out of date: {item}")
+        sys.exit(1 if stale else 0)
+    for path in blocks.write():
+        print(f"updated {path.parent.name}")
+
+
+if __name__ == "__main__":
+    main()

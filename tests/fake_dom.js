@@ -84,6 +84,7 @@ Node.prototype.blur = function () {};
 Node.prototype.getBoundingClientRect = function () {
   return { left: this._left, top: 0, width: this._width, right: this._left + this._width };
 };
+Node.prototype.click = function () { fire(this, "click"); };
 Node.prototype.contains = function (o) { for (; o; o = o.parentNode) { if (o === this) { return true; } } return false; };
 Node.prototype.all = function () {
   var found = [];

@@ -114,6 +114,65 @@ function text(selector) { var n = document.querySelector(selector); return n ? n
 function all(selector) { return document.querySelectorAll(selector).map(function (n) { return n.textContent; }); }
 """
 
+#: What a lesson card's test plays the learner with, after :data:`PAGE`: timers that can be
+#: cancelled (``pass(ms)`` runs what falls due), what the player was asked to play (``played``,
+#: ``hear()`` ends every clip), the card on screen, and Omnia (``omnia(replies)``: each op's reply;
+#: ``sent`` holds ``[op, data]``, ``tell(message)`` is what it says to the page).
+LESSON_PAGE = r"""
+var queue = [], timerId = 1;
+setTimeout = function (fn, ms) { queue.push({id: timerId, fn: fn, at: clock + (ms || 0)}); return timerId++; };
+clearTimeout = function (id) { queue = queue.filter(function (t) { return t.id !== id; }); };
+function pass(ms) {
+  for (var end = clock + ms; ; ) {
+    var due = queue.filter(function (t) { return t.at <= end; })
+      .sort(function (a, b) { return a.at - b.at || a.id - b.id; })[0];
+    if (!due) break;
+    clock = Math.max(clock, due.at);
+    clearTimeout(due.id);
+    due.fn();
+  }
+  clock = end;
+}
+var played = [];
+Node.prototype.play = function () { played.push(this.src); return null; };
+Node.prototype.pause = function () {};
+Node.prototype.load = function () {};
+function clips() { return played.filter(function (s) { return s.indexOf("data:") !== 0; }); }
+function hear() {
+  var p = document.getElementById("dynPlayer");
+  for (var i = 0; i < 40 && p.onended; i++) p.onended();
+}
+pycmd = undefined;
+var sent = [];
+function omnia(replies) {
+  window.omniaCard = {card_id: 77, reps: 0};
+  pycmd = function (msg, cb) {
+    if (msg === "ans") { sent.push(["ans"]); return; }
+    var m = JSON.parse(msg.slice("omnia:".length));
+    if (m.plugin !== "lesson_walk") return;
+    sent.push([m.op, m.data]);
+    var reply = (replies || {})[m.op];
+    if (cb) cb(reply ? reply(m.data) : {ok: true, voice: false, auto: false, marks: []});
+  };
+}
+function ops() { return sent.map(function (s) { return s[0]; }); }
+function tell(message) { window.omniaLesson.take(message); }
+function click(selector, n) { fire(document.querySelectorAll(selector)[n || 0], "click"); }
+function pick(words) {
+  fire(byClass("lc-option").filter(function (b) {
+    return b.querySelector("span").textContent === words;
+  })[0], "click");
+}
+/* Type words in the answer box and press Check. */
+function write(words) {
+  var box = document.querySelector(".lc-field");
+  box.value = words;
+  fire(box, "input");
+  pass(400);
+  click(".lc-go");
+}
+"""
+
 
 def run_page(*chunks: str) -> list:
     """Run ``chunks`` in node after the fake page (:data:`PAGE`); return what they push on ``out``."""

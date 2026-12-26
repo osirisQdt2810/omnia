@@ -84,7 +84,9 @@ class TestTheSamplesShip:
         expected = {
             "samples/" + path.relative_to(AddonBuilder().samples_dir).as_posix()
             for path in AddonBuilder().samples_dir.rglob("*")
-            if path.is_file() and not AddonBuilder.should_skip(path)
+            if path.is_file()
+            and not AddonBuilder.should_skip(path)
+            and "shared" not in path.relative_to(AddonBuilder().samples_dir).parts
         }
 
         with zipfile.ZipFile(output) as archive:
@@ -92,6 +94,8 @@ class TestTheSamplesShip:
 
         assert "samples/ankivocabulary/sample.md" in expected
         assert expected <= names
+        # The source of the blocks they carry is for this repository alone.
+        assert not [name for name in names if name.startswith("samples/shared/")]
 
 
 class TestTheGuidesShip:

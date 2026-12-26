@@ -10,26 +10,21 @@
   ],
   "notes": [
     {
-      "key": "clip",
+      "key": "fill-in",
       "note_type": "IELTS Listening",
       "fields": {
-        "ID": "L1-05-3",
-        "Kind": "clip",
+        "ID": "L1-01",
+        "Kind": "lesson",
         "Part": "1",
-        "Context": "A caller asks about a pottery course at a community centre.",
+        "Title": "Booking a kayak tour",
+        "Context": "A visitor phones a boat house to book a morning tour.",
+        "Task": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+        "Speakers": "A = Staff || B = Visitor",
+        "Topic": "booking",
         "Accent": "UK",
-        "Script": "A(f): Is the pottery course paid by the week? || B(m): No, by the term. It's eighteen... sorry, eighty pounds, and that includes the clay.",
-        "Gap": "Cost for the term: £___",
-        "Answer": "80",
-        "Options": "18 || 8 || 88",
-        "Trap": "He starts to say eighteen, then corrects it to eighty.",
-        "Instruction": "ONE WORD AND/OR A NUMBER",
-        "Echo": "Sorry, eighty pounds, and that includes the clay.",
-        "Audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Audio 2": "<audio src=\"ielts-demo-accent-2.wav\" preload=\"none\"></audio><audio src=\"ielts-demo-accent-2.wav\" preload=\"none\"></audio>",
-        "Audio 3": "<audio src=\"ielts-demo-accent-3.wav\" preload=\"none\"></audio><audio src=\"ielts-demo-accent-3.wav\" preload=\"none\"></audio>",
-        "Echo audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "VI": "Học phí cả kỳ: 80 bảng, đã gồm đất sét.",
+        "Ideas": "~ A(f): Riverside Boat House, good morning.<br>## Name | Name: Helen ___<br>answer: Marlowe<br>A(f): Could I take your name, please?<br>B(m): It's for my wife, Helen [[Marlowe]]. [[M, A, R, L, O, W, E]].<br>trap: The final E is easy to miss when he spells it.<br>say: It's for my wife, Helen Marlowe.<br>vi: Tên vợ tôi là Helen Marlowe.<br>## Day | Day: ___ morning<br>answer: Saturday<br>also: Sat<br>B(m): I was hoping for Friday.<br>A(f): Friday's full, I'm afraid. There's space on [[Saturday]].<br>~ B(m): Saturday it is, then.<br>trap: Friday comes first, but it is already full.<br>say: Friday's full, I'm afraid. There's space on Saturday.<br>vi: Thứ Sáu kín chỗ rồi. Thứ Bảy còn chỗ.<br>## Price | Price: £___ per person<br>answer: 34<br>B(m): And it's forty pounds each?<br>A(f): [[Thirty-four]], actually. Forty was last summer's price.<br>trap: Forty was last summer's price.<br>say: Thirty-four, actually. Forty was last summer's price.<br>vi: Thực ra là ba mươi tư. Bốn mươi là giá hè năm ngoái.<br>## Meet at | Meet at: the ___<br>answer: bridge<br>B(m): So we meet at the car park?<br>A(f): People often go there by mistake. Come to the [[bridge]] instead.<br>trap: People often go to the car park by mistake.<br>say: Come to the bridge instead.<br>vi: Hãy đến chỗ cây cầu.<br>## Bring | Bring: a ___<br>answer: towel<br>B(m): Do I need to bring a life jacket?<br>A(f): No, we give you that. Just bring a [[towel]].<br>trap: Life jackets are provided.<br>say: No, we give you that. Just bring a towel.<br>vi: Không, chúng tôi có sẵn. Chỉ cần mang khăn.",
+        "Audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Echo audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
@@ -38,30 +33,25 @@
         "band::7.5"
       ],
       "templates": [
-        "Catch"
+        "Fill in"
       ]
     },
     {
-      "key": "clip-echo",
+      "key": "dictation",
       "note_type": "IELTS Listening",
       "fields": {
-        "ID": "L1-05-3",
-        "Kind": "clip",
+        "ID": "L1-01",
+        "Kind": "lesson",
         "Part": "1",
-        "Context": "A caller asks about a pottery course at a community centre.",
+        "Title": "Booking a kayak tour",
+        "Context": "A visitor phones a boat house to book a morning tour.",
+        "Task": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+        "Speakers": "A = Staff || B = Visitor",
+        "Topic": "booking",
         "Accent": "UK",
-        "Script": "A(f): Is the pottery course paid by the week? || B(m): No, by the term. It's eighteen... sorry, eighty pounds, and that includes the clay.",
-        "Gap": "Cost for the term: £___",
-        "Answer": "80",
-        "Options": "18 || 8 || 88",
-        "Trap": "He starts to say eighteen, then corrects it to eighty.",
-        "Instruction": "ONE WORD AND/OR A NUMBER",
-        "Echo": "Sorry, eighty pounds, and that includes the clay.",
-        "Audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Audio 2": "<audio src=\"ielts-demo-accent-2.wav\" preload=\"none\"></audio><audio src=\"ielts-demo-accent-2.wav\" preload=\"none\"></audio>",
-        "Audio 3": "<audio src=\"ielts-demo-accent-3.wav\" preload=\"none\"></audio><audio src=\"ielts-demo-accent-3.wav\" preload=\"none\"></audio>",
-        "Echo audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "VI": "Học phí cả kỳ: 80 bảng, đã gồm đất sét.",
+        "Ideas": "~ A(f): Riverside Boat House, good morning.<br>## Name | Name: Helen ___<br>answer: Marlowe<br>A(f): Could I take your name, please?<br>B(m): It's for my wife, Helen [[Marlowe]]. [[M, A, R, L, O, W, E]].<br>trap: The final E is easy to miss when he spells it.<br>say: It's for my wife, Helen Marlowe.<br>vi: Tên vợ tôi là Helen Marlowe.<br>## Day | Day: ___ morning<br>answer: Saturday<br>also: Sat<br>B(m): I was hoping for Friday.<br>A(f): Friday's full, I'm afraid. There's space on [[Saturday]].<br>~ B(m): Saturday it is, then.<br>trap: Friday comes first, but it is already full.<br>say: Friday's full, I'm afraid. There's space on Saturday.<br>vi: Thứ Sáu kín chỗ rồi. Thứ Bảy còn chỗ.<br>## Price | Price: £___ per person<br>answer: 34<br>B(m): And it's forty pounds each?<br>A(f): [[Thirty-four]], actually. Forty was last summer's price.<br>trap: Forty was last summer's price.<br>say: Thirty-four, actually. Forty was last summer's price.<br>vi: Thực ra là ba mươi tư. Bốn mươi là giá hè năm ngoái.<br>## Meet at | Meet at: the ___<br>answer: bridge<br>B(m): So we meet at the car park?<br>A(f): People often go there by mistake. Come to the [[bridge]] instead.<br>trap: People often go to the car park by mistake.<br>say: Come to the bridge instead.<br>vi: Hãy đến chỗ cây cầu.<br>## Bring | Bring: a ___<br>answer: towel<br>B(m): Do I need to bring a life jacket?<br>A(f): No, we give you that. Just bring a [[towel]].<br>trap: Life jackets are provided.<br>say: No, we give you that. Just bring a towel.<br>vi: Không, chúng tôi có sẵn. Chỉ cần mang khăn.",
+        "Audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Echo audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
@@ -70,7 +60,7 @@
         "band::7.5"
       ],
       "templates": [
-        "Echo"
+        "Dictation"
       ]
     },
     {
@@ -89,7 +79,9 @@
         "Answers": "Okafor || Wednesday / Wednesdays || 80",
         "Exam audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
-        "Verified": "yes"
+        "Verified": "yes",
+        "Title": "Booking a pottery course",
+        "Topic": "arts"
       },
       "tags": [
         "topic::listening::p1",
@@ -97,156 +89,69 @@
       ]
     },
     {
-      "key": "para-b",
+      "key": "main-idea",
       "note_type": "IELTS Reading",
       "fields": {
-        "ID": "RA-03-B",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "B",
-        "Text": "For decades, the usual answer was to paint roofs white. Recent studies, however, suggest that street trees do more. Researchers in several countries have found streets lined with trees up to five degrees cooler at midday than bare streets nearby.",
-        "Heading": "Trees outperform older solutions",
-        "Source": "original",
+        "ID": "RA-01",
+        "Kind": "lesson",
+        "Passage": "RA-90",
+        "Title": "Why cities are planting rain gardens",
+        "Intro": "Heavy rain floods city drains. Small planted hollows can hold some of it back.",
+        "Topic": "city",
+        "Ideas": "spare: The cost of clean rivers<br>spare: Digging up old drains<br>## A | Rain with nowhere to go<br>When heavy rain falls on a city, most of it has nowhere to go.<br>* Roofs, roads and car parks do not let water through, so it races into the drains.<br>In a strong storm the drains overflow.<br>key: Roofs, roads and car parks do not let water through<br>find: Hard surfaces send water quickly into the pipes.<br>pairs: hard surfaces = roofs, roads and car parks || reach the drains quickly = races into the drains || quickly into the pipes = races into the drains<br>judge: Hard surfaces cause rain to reach the drains quickly.<br>answer: TRUE<br>evidence: races into the drains<br>why: It goes in very fast.<br>word: overflow = to fill until the water spills over<br>vi: Khi mưa lớn đổ xuống thành phố, phần lớn nước không có chỗ thoát.<br>## B | A garden that drinks a storm<br>* A rain garden is a shallow, planted hollow that catches this water.<br>It holds the water for a few hours while it sinks into the soil.<br>It is not a pond: it stays dry most of the time.<br>key: holds the water for a few hours<br>find: A low, green dip in the ground collects the rain.<br>pairs: low, green dip in the ground = shallow, planted hollow || usually full of water != dry most of the time<br>judge: A rain garden is usually full of water.<br>answer: FALSE<br>evidence: it stays dry most of the time<br>why: The passage says the opposite: it is dry most of the time.<br>word: hollow = a low place in the ground<br>vi: Vườn mưa là một chỗ trũng nông, có trồng cây, để hứng nước này.<br>## C | More than a pretty bed<br>The plants do more than look attractive.<br>Their roots keep the soil open so that water can pass.<br>* The soil also traps oil and dirt before they reach a river.<br>key: do more than look attractive<br>find: Pollution is stopped on its way to the water.<br>pairs: stopped on its way to the water = traps oil and dirt before they reach a river<br>judge: Local plants clean the water better than foreign ones.<br>answer: NOT GIVEN<br>evidence: The soil also traps oil and dirt<br>why: The passage never compares local plants with foreign ones.<br>word: trap = to catch and hold<br>vi: Cây ở đây không chỉ để ngắm.<br>## D | Part of the answer, not all of it<br>Rain gardens are not a complete answer.<br>They need space, which is scarce in old centres, and someone must clear them.<br>* Most planners therefore use them alongside ordinary drains.<br>key: not a complete answer<br>find: Experts tend to combine the two systems.<br>pairs: combine the two systems = use them alongside ordinary drains || combine rain gardens with other systems = use them alongside ordinary drains<br>judge: Planners tend to combine rain gardens with other systems.<br>answer: TRUE<br>evidence: use them alongside ordinary drains<br>why: The two are used together.<br>word: scarce = not enough of it || alongside = together with<br>vi: Vườn mưa không phải là lời giải trọn vẹn.",
         "Verified": "yes",
-        "KeySentence": "Recent studies, however, suggest that street trees do more.",
-        "Paraphrase": "_Tree-lined roads_ can be _as much as five degrees less hot_ around noon.",
-        "Pairs": "Tree-lined roads = streets lined with trees || as much as five degrees less hot = up to five degrees cooler",
-        "Statement": "The cooling effect of street trees was measured in only one country.",
-        "Scale": "tfng",
-        "Answer": "FALSE",
-        "Evidence": "Researchers in several countries",
-        "Why": "The paragraph says several countries: the opposite of only one.",
-        "VI": "Ý chính: cây đường phố làm mát tốt hơn sơn mái trắng hay máy lạnh."
+        "Source": "original"
       },
       "tags": [
-        "topic::reading::headings",
+        "topic::reading::tfng",
         "band::7.5"
       ],
       "templates": [
-        "Gist"
+        "Main idea"
       ]
     },
     {
-      "key": "para-a",
+      "key": "find",
       "note_type": "IELTS Reading",
       "fields": {
-        "ID": "RA-03-A",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "A",
-        "Text": "On a summer afternoon, a city centre can be several degrees warmer than the countryside around it. Stone, brick and asphalt soak up heat during the day and release it slowly after dark, so the city never fully cools.",
-        "Heading": "Why cities stay warm at night",
-        "Source": "original",
-        "Verified": "yes"
-      },
-      "tags": [
-        "topic::reading::headings",
-        "band::7.5"
-      ],
-      "suspended": true
-    },
-    {
-      "key": "para-c",
-      "note_type": "IELTS Reading",
-      "fields": {
-        "ID": "RA-03-C",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "C",
-        "Text": "Trees are not a quick fix. A young tree takes ten to fifteen years to give real shade, and its roots can damage pipes if the species is poorly chosen. Some cities now plant fast-growing trees beside slower, longer-lived ones, so that one generation shades the street while the next grows.",
-        "Heading": "A slow remedy and how cities plan for it",
-        "Source": "original",
-        "Verified": "yes"
-      },
-      "tags": [
-        "topic::reading::headings",
-        "band::7.5"
-      ],
-      "suspended": true
-    },
-    {
-      "key": "para-d",
-      "note_type": "IELTS Reading",
-      "fields": {
-        "ID": "RA-03-D",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "D",
-        "Text": "Trees also bring costs that residents notice. Falling leaves block drains in autumn, and branches need regular cutting. Surveys show, however, that most residents accept these costs once they feel the difference on a hot day.",
-        "Heading": "Everyday costs that residents accept",
-        "Source": "original",
-        "Verified": "yes"
-      },
-      "tags": [
-        "topic::reading::headings",
-        "band::7.5"
-      ],
-      "suspended": true
-    },
-    {
-      "key": "spot",
-      "note_type": "IELTS Reading",
-      "fields": {
-        "ID": "RA-03-B",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "B",
-        "Text": "For decades, the usual answer was to paint roofs white. Recent studies, however, suggest that street trees do more. Researchers in several countries have found streets lined with trees up to five degrees cooler at midday than bare streets nearby.",
-        "Heading": "Trees outperform older solutions",
-        "Source": "original",
+        "ID": "RA-01",
+        "Kind": "lesson",
+        "Passage": "RA-90",
+        "Title": "Why cities are planting rain gardens",
+        "Intro": "Heavy rain floods city drains. Small planted hollows can hold some of it back.",
+        "Topic": "city",
+        "Ideas": "spare: The cost of clean rivers<br>spare: Digging up old drains<br>## A | Rain with nowhere to go<br>When heavy rain falls on a city, most of it has nowhere to go.<br>* Roofs, roads and car parks do not let water through, so it races into the drains.<br>In a strong storm the drains overflow.<br>key: Roofs, roads and car parks do not let water through<br>find: Hard surfaces send water quickly into the pipes.<br>pairs: hard surfaces = roofs, roads and car parks || reach the drains quickly = races into the drains || quickly into the pipes = races into the drains<br>judge: Hard surfaces cause rain to reach the drains quickly.<br>answer: TRUE<br>evidence: races into the drains<br>why: It goes in very fast.<br>word: overflow = to fill until the water spills over<br>vi: Khi mưa lớn đổ xuống thành phố, phần lớn nước không có chỗ thoát.<br>## B | A garden that drinks a storm<br>* A rain garden is a shallow, planted hollow that catches this water.<br>It holds the water for a few hours while it sinks into the soil.<br>It is not a pond: it stays dry most of the time.<br>key: holds the water for a few hours<br>find: A low, green dip in the ground collects the rain.<br>pairs: low, green dip in the ground = shallow, planted hollow || usually full of water != dry most of the time<br>judge: A rain garden is usually full of water.<br>answer: FALSE<br>evidence: it stays dry most of the time<br>why: The passage says the opposite: it is dry most of the time.<br>word: hollow = a low place in the ground<br>vi: Vườn mưa là một chỗ trũng nông, có trồng cây, để hứng nước này.<br>## C | More than a pretty bed<br>The plants do more than look attractive.<br>Their roots keep the soil open so that water can pass.<br>* The soil also traps oil and dirt before they reach a river.<br>key: do more than look attractive<br>find: Pollution is stopped on its way to the water.<br>pairs: stopped on its way to the water = traps oil and dirt before they reach a river<br>judge: Local plants clean the water better than foreign ones.<br>answer: NOT GIVEN<br>evidence: The soil also traps oil and dirt<br>why: The passage never compares local plants with foreign ones.<br>word: trap = to catch and hold<br>vi: Cây ở đây không chỉ để ngắm.<br>## D | Part of the answer, not all of it<br>Rain gardens are not a complete answer.<br>They need space, which is scarce in old centres, and someone must clear them.<br>* Most planners therefore use them alongside ordinary drains.<br>key: not a complete answer<br>find: Experts tend to combine the two systems.<br>pairs: combine the two systems = use them alongside ordinary drains || combine rain gardens with other systems = use them alongside ordinary drains<br>judge: Planners tend to combine rain gardens with other systems.<br>answer: TRUE<br>evidence: use them alongside ordinary drains<br>why: The two are used together.<br>word: scarce = not enough of it || alongside = together with<br>vi: Vườn mưa không phải là lời giải trọn vẹn.",
         "Verified": "yes",
-        "KeySentence": "Recent studies, however, suggest that street trees do more.",
-        "Paraphrase": "_Tree-lined roads_ can be _as much as five degrees less hot_ around noon.",
-        "Pairs": "Tree-lined roads = streets lined with trees || as much as five degrees less hot = up to five degrees cooler",
-        "Statement": "The cooling effect of street trees was measured in only one country.",
-        "Scale": "tfng",
-        "Answer": "FALSE",
-        "Evidence": "Researchers in several countries",
-        "Why": "The paragraph says several countries: the opposite of only one.",
-        "VI": "Ý chính: cây đường phố làm mát tốt hơn sơn mái trắng hay máy lạnh."
+        "Source": "original"
       },
       "tags": [
-        "topic::reading::headings",
+        "topic::reading::tfng",
         "band::7.5"
       ],
       "templates": [
-        "Spot"
+        "Find the sentence"
       ]
     },
     {
       "key": "judge",
       "note_type": "IELTS Reading",
       "fields": {
-        "ID": "RA-03-B",
-        "Kind": "paragraph",
-        "Passage": "RA-03",
-        "Title": "Cooling cities with trees",
-        "Para": "B",
-        "Text": "For decades, the usual answer was to paint roofs white. Recent studies, however, suggest that street trees do more. Researchers in several countries have found streets lined with trees up to five degrees cooler at midday than bare streets nearby.",
-        "Heading": "Trees outperform older solutions",
-        "Source": "original",
+        "ID": "RA-01",
+        "Kind": "lesson",
+        "Passage": "RA-90",
+        "Title": "Why cities are planting rain gardens",
+        "Intro": "Heavy rain floods city drains. Small planted hollows can hold some of it back.",
+        "Topic": "city",
+        "Ideas": "spare: The cost of clean rivers<br>spare: Digging up old drains<br>## A | Rain with nowhere to go<br>When heavy rain falls on a city, most of it has nowhere to go.<br>* Roofs, roads and car parks do not let water through, so it races into the drains.<br>In a strong storm the drains overflow.<br>key: Roofs, roads and car parks do not let water through<br>find: Hard surfaces send water quickly into the pipes.<br>pairs: hard surfaces = roofs, roads and car parks || reach the drains quickly = races into the drains || quickly into the pipes = races into the drains<br>judge: Hard surfaces cause rain to reach the drains quickly.<br>answer: TRUE<br>evidence: races into the drains<br>why: It goes in very fast.<br>word: overflow = to fill until the water spills over<br>vi: Khi mưa lớn đổ xuống thành phố, phần lớn nước không có chỗ thoát.<br>## B | A garden that drinks a storm<br>* A rain garden is a shallow, planted hollow that catches this water.<br>It holds the water for a few hours while it sinks into the soil.<br>It is not a pond: it stays dry most of the time.<br>key: holds the water for a few hours<br>find: A low, green dip in the ground collects the rain.<br>pairs: low, green dip in the ground = shallow, planted hollow || usually full of water != dry most of the time<br>judge: A rain garden is usually full of water.<br>answer: FALSE<br>evidence: it stays dry most of the time<br>why: The passage says the opposite: it is dry most of the time.<br>word: hollow = a low place in the ground<br>vi: Vườn mưa là một chỗ trũng nông, có trồng cây, để hứng nước này.<br>## C | More than a pretty bed<br>The plants do more than look attractive.<br>Their roots keep the soil open so that water can pass.<br>* The soil also traps oil and dirt before they reach a river.<br>key: do more than look attractive<br>find: Pollution is stopped on its way to the water.<br>pairs: stopped on its way to the water = traps oil and dirt before they reach a river<br>judge: Local plants clean the water better than foreign ones.<br>answer: NOT GIVEN<br>evidence: The soil also traps oil and dirt<br>why: The passage never compares local plants with foreign ones.<br>word: trap = to catch and hold<br>vi: Cây ở đây không chỉ để ngắm.<br>## D | Part of the answer, not all of it<br>Rain gardens are not a complete answer.<br>They need space, which is scarce in old centres, and someone must clear them.<br>* Most planners therefore use them alongside ordinary drains.<br>key: not a complete answer<br>find: Experts tend to combine the two systems.<br>pairs: combine the two systems = use them alongside ordinary drains || combine rain gardens with other systems = use them alongside ordinary drains<br>judge: Planners tend to combine rain gardens with other systems.<br>answer: TRUE<br>evidence: use them alongside ordinary drains<br>why: The two are used together.<br>word: scarce = not enough of it || alongside = together with<br>vi: Vườn mưa không phải là lời giải trọn vẹn.",
         "Verified": "yes",
-        "KeySentence": "Recent studies, however, suggest that street trees do more.",
-        "Paraphrase": "_Tree-lined roads_ can be _as much as five degrees less hot_ around noon.",
-        "Pairs": "Tree-lined roads = streets lined with trees || as much as five degrees less hot = up to five degrees cooler",
-        "Statement": "The cooling effect of street trees was measured in only one country.",
-        "Scale": "tfng",
-        "Answer": "FALSE",
-        "Evidence": "Researchers in several countries",
-        "Why": "The paragraph says several countries: the opposite of only one.",
-        "VI": "Ý chính: cây đường phố làm mát tốt hơn sơn mái trắng hay máy lạnh."
+        "Source": "original"
       },
       "tags": [
-        "topic::reading::headings",
+        "topic::reading::tfng",
         "band::7.5"
       ],
       "templates": [
-        "Judge"
+        "True or False"
       ]
     },
     {
@@ -254,18 +159,19 @@
       "note_type": "IELTS Reading",
       "fields": {
         "ID": "RX-01-1",
-        "Kind": "exam",
-        "Title": "Cooling cities with trees",
-        "ExamCard": "20",
         "Test": "RX-01",
+        "Kind": "exam",
+        "Title": "Why cities are planting rain gardens",
+        "Topic": "city",
+        "ExamCard": "20",
         "Section": "1",
-        "Paragraphs": "On a summer afternoon, a city centre can be several degrees warmer than the countryside around it, and it never fully cools at night. || For decades, the usual answer was to paint roofs white. Recent studies, however, suggest that street trees do more. Researchers in several countries have found streets lined with trees up to five degrees cooler at midday than bare streets nearby. || Trees are not a quick fix: a young tree takes ten to fifteen years to give real shade.",
-        "Questions": "## 1-2 | headings | Choose the correct heading for paragraphs A and B from the list below.<br>i Trees outperform older solutions | ii Why cities stay warm at night | iii A slow remedy<br>1 Paragraph A {1}<br>2 Paragraph B {2}<br>## 3 | tfng | Do the following statements agree with the information given in the passage?<br>3 Street trees were studied in only one country. {3}",
-        "Answers": "ii || i || FALSE",
-        "Evidence": " || || Researchers in several countries",
-        "Why": " || || The passage says several countries, the opposite of only one.",
-        "Source": "original",
-        "Verified": "yes"
+        "Paragraphs": "When heavy rain falls on a city, most of it has nowhere to go. Roofs, roads and car parks do not let water through, so it races into the drains. In a strong storm the drains overflow. || A rain garden is a shallow, planted hollow that catches this water. It holds the water for a few hours while it sinks into the soil. It is not a pond: it stays dry most of the time. || The plants do more than look attractive. Their roots keep the soil open so that water can pass. The soil also traps oil and dirt before they reach a river. || Rain gardens are not a complete answer. They need space, which is scarce in old centres, and someone must clear them. Most planners therefore use them alongside ordinary drains.",
+        "Questions": "## 1-3 | headings | Choose the correct heading for paragraphs A, B and D.<br>i A slow way to drink a storm | ii Why streets flood | iii Digging up old drains | iv What the garden cannot do alone<br>1 Paragraph A {1}<br>2 Paragraph B {2}<br>3 Paragraph D {3}<br>## 4-6 | tfng | Do the following statements agree with the information in the passage?<br>4 Hard surfaces cause rain to reach the drains quickly. {4}<br>5 A rain garden is usually full of water. {5}<br>6 Local plants clean the water better than foreign ones. {6}<br>## 7-8 | summary | Complete the sentences. Choose ONE WORD ONLY from the passage for each answer.<br>Roots keep the {7} open so that water can pass.<br>In old centres there is little {8} for rain gardens.",
+        "Answers": "ii || i || iv || TRUE || FALSE || NOT GIVEN || soil || space",
+        "Evidence": "it races into the drains || holds the water for a few hours || not a complete answer || races into the drains || it stays dry most of the time || The soil also traps oil and dirt || keep the soil open || They need space",
+        "Why": " || || || || The passage says the opposite. || It never compares them. || || ",
+        "Verified": "yes",
+        "Source": "original"
       },
       "tags": [
         "topic::reading::headings",
@@ -532,25 +438,38 @@
       }
     },
     {
-      "id": "02-catch-back",
+      "id": "02-fill-in",
       "surface": "reviewer",
       "cards": [
-        "clip"
+        "fill-in"
       ],
       "langs": [
         "en"
       ],
       "steps": [
         {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.lc-field').length > 0"
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Marlowe\"; document.querySelector('.lc-go').click();"
+        },
+        {
           "do": "wait",
-          "ms": 2600
+          "ms": 600
         },
         {
-          "do": "type",
-          "text": "80"
+          "do": "js",
+          "code": "document.querySelector('.lc-go').click();"
         },
         {
-          "do": "enter"
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Friday\"; document.querySelector('.lc-go').click();"
         },
         {
           "do": "wait",
@@ -558,11 +477,7 @@
         },
         {
           "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -570,27 +485,56 @@
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
-      "id": "03-echo-front",
+      "id": "03-dictation",
       "surface": "reviewer",
       "cards": [
-        "clip-echo"
+        "dictation"
       ],
       "langs": [
         "en"
       ],
       "steps": [
         {
-          "do": "wait",
-          "ms": 800
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.lc-field').length > 0"
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"It's for my wife, Helen Marlowe\"; document.querySelector('.lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"Friday's full. There's space on Saturday\"; document.querySelector('.lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -598,9 +542,14 @@
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc-stage",
+        "pad": 0
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
       "id": "04-listening-exam-back",
@@ -614,11 +563,11 @@
       "steps": [
         {
           "do": "wait_for",
-          "js": "document.querySelectorAll('.ie-paper .ie-in').length === 3"
+          "js": "document.querySelectorAll('.ie-paper .ie-in').length > 0"
         },
         {
           "do": "js",
-          "code": "var ins = document.querySelectorAll('.ie-paper .ie-in, .ie-paper .ie-sel');ins[0].value = \"Okafor\";ins[0].dispatchEvent(new Event(ins[0].tagName === 'SELECT' ? 'change' : 'input', {bubbles: true}));ins[1].value = \"Wednesday\";ins[1].dispatchEvent(new Event(ins[1].tagName === 'SELECT' ? 'change' : 'input', {bubbles: true}));ins[2].value = \"18\";ins[2].dispatchEvent(new Event(ins[2].tagName === 'SELECT' ? 'change' : 'input', {bubbles: true}));"
+          "code": "var ins = document.querySelectorAll('.ie-paper .ie-in, .ie-paper .ie-sel'); ['Okafor', 'Wednesday', '18'].forEach(function (v, i) { ins[i].value = v; ins[i].dispatchEvent(new Event('input', {bubbles: true})); });"
         },
         {
           "do": "click",
@@ -630,11 +579,7 @@
         },
         {
           "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -643,49 +588,19 @@
       ],
       "crop": {
         "selector": ".ie",
-        "pad": 12
-      }
-    },
-    {
-      "id": "05-gist-front",
-      "surface": "reviewer",
-      "cards": [
-        "para-b",
-        "para-a",
-        "para-c",
-        "para-d"
-      ],
-      "langs": [
-        "en"
-      ],
-      "steps": [
-        {
-          "do": "wait_for",
-          "js": "document.querySelectorAll('.omw-ov__option').length >= 3"
-        },
-        {
-          "do": "wait",
-          "ms": 800
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
-        },
-        {
-          "do": "wait",
-          "ms": 300
-        }
-      ],
-      "crop": "card",
+        "pad": 10
+      },
       "enable": [
-        "memory_stage"
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
       ]
     },
     {
-      "id": "06-spot-front",
+      "id": "05-main-idea",
       "surface": "reviewer",
       "cards": [
-        "spot"
+        "main-idea"
       ],
       "langs": [
         "en"
@@ -693,19 +608,15 @@
       "steps": [
         {
           "do": "wait_for",
-          "js": "document.querySelectorAll('#ie-text .ie-w').length > 10"
-        },
-        {
-          "do": "js",
-          "code": "Array.from(document.querySelectorAll(\"#ie-text .ie-w\")).filter(function (b) { return b.textContent.indexOf(\"lined\") >= 0; })[0].click()"
+          "js": "document.querySelectorAll('.lc-option').length > 0"
         },
         {
           "do": "wait",
-          "ms": 400
+          "ms": 600
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -713,12 +624,66 @@
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc-stage",
+        "pad": 0,
+        "height": 350
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
     },
     {
-      "id": "07-judge-back",
+      "id": "06-find-the-sentence",
+      "surface": "reviewer",
+      "cards": [
+        "find"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.lc-choose').length > 0"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-choose')).filter(function (b) { return b.textContent.indexOf('Most planners') >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "window.scrollTo(0, 0);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".lc-stage",
+        "pad": 0,
+        "height": 360
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "07-true-or-false",
       "surface": "reviewer",
       "cards": [
         "judge"
@@ -729,23 +694,35 @@
       "steps": [
         {
           "do": "wait_for",
-          "js": "document.querySelectorAll('#ie-choices .ie-choice').length === 3"
+          "js": "document.querySelectorAll('.lc-option').length > 0"
         },
         {
           "do": "js",
-          "code": "Array.from(document.querySelectorAll(\"#ie-choices .ie-choice\")).filter(function (b) { return b.textContent.indexOf(\"NOT GIVEN\") >= 0; })[0].click()"
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"True\") >= 0; })[0].click();"
         },
         {
           "do": "wait",
-          "ms": 3500
+          "ms": 600
         },
         {
           "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
+          "code": "document.querySelector('.lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "Array.from(document.querySelectorAll('.lc-option')).filter(function (b) { return b.textContent.indexOf(\"True\") >= 0; })[0].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -753,9 +730,14 @@
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc-stage",
+        "pad": 0,
+        "height": 330
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
     },
     {
       "id": "08-reading-exam-front",
@@ -769,19 +751,19 @@
       "steps": [
         {
           "do": "wait_for",
-          "js": "document.querySelectorAll('.ie-paper .ie-sel').length === 2"
+          "js": "document.querySelectorAll('.ie-paper .ie-sel').length > 0"
         },
         {
           "do": "js",
-          "code": "var ins = document.querySelectorAll('.ie-paper .ie-in, .ie-paper .ie-sel');ins[0].value = \"ii\";ins[0].dispatchEvent(new Event(ins[0].tagName === 'SELECT' ? 'change' : 'input', {bubbles: true}));"
+          "code": "var ins = document.querySelectorAll('.ie-paper .ie-in, .ie-paper .ie-sel'); ['ii', 'i', 'iii'].forEach(function (v, i) { ins[i].value = v; ins[i].dispatchEvent(new Event('change', {bubbles: true})); }); var c = document.querySelectorAll('.ie-choice'); c[0].click(); c[3].click();"
         },
         {
           "do": "wait",
-          "ms": 400
+          "ms": 500
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.64); transform-origin: top center; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
@@ -790,7 +772,7 @@
       ],
       "crop": {
         "selector": ".ie",
-        "pad": 12
+        "pad": 10
       }
     },
     {
@@ -1244,5 +1226,8 @@
         "pad": 12
       }
     }
-  ]
+  ],
+  "config": {
+    "sample_library": {}
+  }
 }

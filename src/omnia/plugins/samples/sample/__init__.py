@@ -15,7 +15,7 @@ hosts it, and the learner switches it on per note type in the library:
   Conversation View (the first sample feature) and Step-through;
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
-* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), and the exam markup;
+* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Idea by Idea, and the exam markup;
 * :mod:`.movie_listening` — the Movie Listening sample's: Add a Film and Shadowing (ADR-151).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
@@ -74,6 +74,9 @@ from omnia.plugins.samples.sample.movie_listening.add_film import (  # isort: sk
 from omnia.plugins.samples.sample.movie_listening.shadowing import (  # isort: skip
     ShadowingFeature,
 )
+from omnia.plugins.samples.sample.ielts.lesson_walk import (  # isort: skip
+    LessonWalkFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -83,6 +86,7 @@ __all__ = [
     "FeatureDeclarations",
     "FeatureScope",
     "FeatureScopeResolver",
+    "LessonWalkFeature",
     "SampleFeature",
     "SampleFeatureHost",
     "ShadowingFeature",

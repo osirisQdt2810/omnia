@@ -68,6 +68,9 @@ You review a listening deck hands-free:
   turns it over unfinished. Turn Auto Flip off for those decks.
 - **Voice Answer:** in its *Manual* mode the timer keeps running while you record. Its *Auto
   (hands-free)* mode holds the question until you have answered.
+- **A card asked in steps** (a lesson card, [Idea by Idea](../idea-by-idea/README.md)) is timed step by step:
+  the question's delay shows the step's answer, the answer's delay goes on to the next step. Voice Answer
+  does not hold it there: whichever is done first goes on.
 - **Pronunciation check:** while its panel is open, the answer is not graded by the timer.
 - **A deck changes only its delays.** A deck's gear menu changes its delays, or switches Auto Flip
   off there; a [note type, or one card of it](../glossary/README.md#note-type-settings), can have

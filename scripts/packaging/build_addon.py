@@ -9,7 +9,7 @@ data at the repo root (``vendor/``, ``config/``) and under ``docs/`` (``docs/sam
 * ``vendor/**`` under ``vendor/`` (shipped vendored deps),
 * ``config/*.example.toml`` under ``config/`` (tracked templates the add-on seeds from), and
 * ``docs/samples/**`` under ``samples/`` (the Sample Library's note types, Smart Notes setups,
-  user tools and study guides), and
+  user tools and study guides; not ``shared/``, the source of the blocks they carry), and
 * ``docs/guidance/**`` under ``guidance/`` (the user guides a settings card's Details button
   opens; ``core/language/guides/catalog.py``), and
 * ``knowledge/subrepos.json.gz``: the companion repositories' source and documents, packed from
@@ -146,7 +146,16 @@ class AddonBuilder:
                 # Only the tracked templates ship (live *.toml are excluded by is_live_toml).
                 count += self._add_tree(zf, self.config_dir, "config")
             if self.samples_dir.is_dir():
-                count += self._add_tree(zf, self.samples_dir, "samples")
+                shared = (self.samples_dir / "shared").rglob("*")
+                count += self._add_tree(
+                    zf,
+                    self.samples_dir,
+                    "samples",
+                    skip=frozenset(
+                        f"samples/{p.relative_to(self.samples_dir).as_posix()}"
+                        for p in shared
+                    ),
+                )
             if self.guidance_dir.is_dir():
                 count += self._add_tree(zf, self.guidance_dir, "guidance")
             bundle = self.knowledge.data()
@@ -171,8 +180,8 @@ class AddonBuilder:
             zf: The open zip archive.
             root: The directory whose contents are added.
             prefix: The archive-relative prefix (``""`` for the root, ``"vendor"`` etc.).
-            skip: Archive paths this tree must NOT write, because the caller writes them
-                itself. A zip can hold two members of one name and readers disagree about which
+            skip: Archive paths this tree must NOT write: they do not ship, or the caller
+                writes them itself. A zip can hold two members of one name and readers disagree about which
                 wins, so "write it twice and hope" is not an option.
 
         Returns:

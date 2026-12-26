@@ -95,6 +95,8 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 - **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template không
   được thấy. Ô gõ mà Memory Stages thêm vào là ô của Anki. Ô mà Memory Stages điền bằng cú bấm của
   bạn không được chấm như câu gõ.
+- **Thẻ hỏi theo từng bước** (thẻ bài học, **Idea by Idea**) được chấm từng câu
+  trả lời theo các dải này, kể cả ô gõ riêng của nó; thẻ nhận điểm thấp nhất.
 - **Auto Flip:** ở chế độ *Tự động*, nó lật thẻ trong lúc bạn đang gõ. **Đáp án hiện trong** bằng
   `0` có thể chấm trước khi điểm số kịp tới.
 - **Câu trả lời trống** được 0 điểm: nó rơi vào dải thấp nhất (mặc định là Hard).

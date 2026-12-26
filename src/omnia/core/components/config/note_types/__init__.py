@@ -1,5 +1,7 @@
 """Settings a note type, or a card of it, has of its own (ADR-090, ADR-098).
 
+- ``card_switch``: :class:`CardSwitch`, a feature's on/off switch for one card template, offered
+  to a card that draws it.
 - ``copying``: :class:`ScopeCopy`, one scope's own settings copied onto another scope.
 - ``completion``: :class:`OverrideCompletion`, which fills every stored scope with the settings
   it lacks, at what it reads today (the full-copy migration run at startup).
@@ -17,6 +19,7 @@
 Pure: no ``aqt``/``anki`` import.
 """
 
+from omnia.core.components.config.note_types.card_switch import CardSwitch
 from omnia.core.components.config.note_types.completion import OverrideCompletion
 from omnia.core.components.config.note_types.copying import Scope, ScopeCopy
 from omnia.core.components.config.note_types.overrides import (
@@ -33,6 +36,7 @@ __all__ = [
     "ENABLED_KEY",
     "OVERRIDES_KEY",
     "RUN_UNLISTED_KEY",
+    "CardSwitch",
     "NoteTypeOverrides",
     "NoteTypeSettings",
     "OverrideCompletion",

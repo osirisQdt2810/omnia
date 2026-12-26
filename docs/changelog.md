@@ -2,6 +2,13 @@
 
 ## New in 0.9.0
 
+- **IELTS Listening and Reading: one card is a whole lesson.** It opens with its title, what is
+  happening and what to do, then asks part by part, with the whole conversation or passage one
+  click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
+  and *True or False*; both have an *Exam* card laid out like the computer test.
+- **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
+  already have: they go on to the next part, and turn the card after the last. **Voice** and
+  **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.
 - **Voice Answer: more words to say, judged more loosely.** When you say one more item in Round 1 or
   Round 2, another form of the word counts (*disturbed* for *disturb*), whatever **Reduce words to
   their stem** says. The card's own answer stays as strict as you set it.
@@ -10,8 +17,9 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **Nothing heard: it listens again at once.** The wait in between (3 s) is gone;
   **When nothing is heard, listen again** is now a switch.
-- **Listening over the audio works with a wired headset on a USB adapter.** Omnia could not tell
-  such an adapter from speakers, so it always waited for the audio to end.
+- **Listening over the audio works with a wired headset on a USB adapter (Mac and
+  Linux).** Omnia could not tell such an adapter from speakers, so it always waited for the audio
+  to end.
 - **Voice Answer: each note type and card can have its own model that detects speech**, as it could
   for its Speech model and Scoring model.
 - **An endpoint's card only picks its models.** The *Try it on a picture…* row under the

@@ -29,8 +29,11 @@ Format for each entry:
 ### Done today
 - `feat/movie-listening`: the Movie Listening sample (one card per film scene, five tabs, works without Omnia), Add a Film (a video becomes a deck, a subtitle is optional, every clip's sound is checked) and Shadowing (the tab hears the learner through Voice Answer).
 
+- `feat/lesson-walk`: a card asked in steps. One core seam (`CardSteps`) says what turning means, so Auto Flip and Voice Answer run per step unchanged; Idea by Idea asks the IELTS lesson cards with it.
+
 ### Decisions made
 - ADR-151.
+- Steps turn with whatever is done first, the timer or the voice; a lesson card gets its lowest idea's grade (ADR to be written with the cards).
 
 ### Next up
 - Try a video clip on AnkiMobile and AnkiDroid; a whole film with a real omnia-infer speech model.

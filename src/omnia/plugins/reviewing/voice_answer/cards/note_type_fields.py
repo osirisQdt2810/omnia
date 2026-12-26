@@ -20,8 +20,11 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pydantic import Field
 
+from omnia.core.components.config.note_types import OverrideEntry
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, sections
@@ -29,6 +32,17 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
     NO_KEY_PHRASES,
+)
+
+#: What the Assistant is told of a note type's or a card's own settings: picked, never typed.
+_DESCRIBED = (
+    "answer_fields",
+    "key_phrases_field",
+    "stem",
+    "language",
+    "mode",
+    "hint_strength",
+    "grade_from_coverage",
 )
 
 #: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
@@ -217,3 +231,22 @@ LLM_FEEDBACK = Field(
         ),
     ),
 )
+
+
+class OwnSettings:
+    """What a note type and its cards have of their own, in words for the Assistant."""
+
+    @staticmethod
+    def described(scopes: Sequence[OverrideEntry]) -> str:
+        """The picked values (fields, switches, the language) of each stored scope."""
+        parts = []
+        for scope in scopes:
+            values = ", ".join(
+                f"{key}={str(scope.values[key])[:60]}"
+                for key in _DESCRIBED
+                if key in scope.values
+            )
+            where = f"card {scope.card}" if scope.card else "the note type"
+            where += " (off)" if scope.enabled is False else ""
+            parts.append(f"{where}: {values}" if values else where)
+        return "its own settings for " + "; ".join(parts)

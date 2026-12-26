@@ -2,7 +2,7 @@
 
 Each shared block sits between ``/* <name>:begin */`` and ``/* <name>:end */``; every copy of a
 block is the same, byte for byte (``IeltsSample.block`` fails when two differ). Reading is
-where they are authored: the kit on every side, the Exam
+where they are authored: the kit on every side with a script, the Exam
 shell, the markup twin and the answer paper on both Exam sides, the audio player on the Exam
 front, and the base, shell and paper styles. The player is exercised here on the page of the
 Reading Exam front (whose own notes have no audio), so the copy every member takes is tested.
@@ -181,7 +181,7 @@ class TestTheSharedBlocks:
     @pytest.mark.parametrize(
         ("name", "sides"),
         [
-            ("ielts-kit", 8),
+            ("ielts-kit", 5),
             ("ielts-shell", 2),
             ("ielts-markup", 2),
             ("ielts-paper", 2),
@@ -203,25 +203,26 @@ class TestTheSharedBlocks:
 
     @pytest.mark.parametrize(
         ("template", "reports"),
-        [("Gist", False), ("Spot", True), ("Judge", True), ("Exam", True)],
+        [("Main idea", False), ("True or False", False), ("Exam", True)],
     )
-    def test_the_quiz_cards_report_their_own_score(self, template, reports):
+    def test_only_the_exam_reports_a_score_of_its_own(self, template, reports):
         front, back = _SAMPLE.templates[template]
 
         assert reports_quiz(front + back) is reports
 
 
 #: The other members and how many of their sides (the stylesheet is one) carry each block:
-#: Listening plays audio on all six sides, and reads a question paper on its Exam's two;
+#: Listening plays audio on its two lesson fronts (their backs are the fronts again) and on
+#: both Exam sides, where it reads a question paper;
 #: Writing plays no audio and reads no question paper; Speaking plays audio on all eight sides
 #: and reads no question paper.
 _MEMBERS = {
     "ielts-listening": {
-        "ielts-kit": 6,
+        "ielts-kit": 4,
         "ielts-shell": 2,
         "ielts-markup": 2,
         "ielts-paper": 2,
-        "ielts-audio": 6,
+        "ielts-audio": 4,
         "ielts-base-css": 1,
         "ielts-shell-css": 1,
         "ielts-paper-css": 1,
@@ -260,12 +261,12 @@ class TestEveryMemberCopiesTheBlocks:
         assert len(sample.copies(name)) == sides
 
     @pytest.mark.parametrize("member", sorted(_MEMBERS))
-    def test_the_kit_comes_first_on_every_side(self, member):
+    def test_the_kit_comes_first_on_every_side_with_a_script(self, member):
         sample = IeltsSample(member)
 
         for side, source in sample.sides().items():
-            if side == "css":
-                continue
+            if side == "css" or "{{FrontSide}}" in source:
+                continue  # the front again, kit included
             scripts = [
                 body.strip()
                 for body in re.findall(r"<script\b[^>]*>(.*?)</script>", source, re.S)

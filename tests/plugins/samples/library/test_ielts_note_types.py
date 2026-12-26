@@ -48,6 +48,13 @@ _FIELDS = {
             "VI",
             "Source",
             "Verified",
+            "Title",
+            "Task",
+            "Speakers",
+            "Topic",
+            "Ideas",
+            "Cues 2",
+            "Cues 3",
         ),
     ),
     "ielts-reading": (
@@ -78,6 +85,9 @@ _FIELDS = {
             "VI",
             "Source",
             "Verified",
+            "Intro",
+            "Topic",
+            "Ideas",
         ),
     ),
     "ielts-writing": (
@@ -141,11 +151,15 @@ _FIELDS = {
 
 #: Each card, in card order, with the fields it needs (its front sits inside their sections).
 _MARKERS = {
-    "ielts-listening": {"Catch": ("Gap",), "Echo": ("Echo",), "Exam": ("ExamCard",)},
+    "ielts-listening": {
+        "Fill in": ("Ideas",),
+        "Dictation": ("Ideas",),
+        "Exam": ("ExamCard",),
+    },
     "ielts-reading": {
-        "Gist": ("Heading",),
-        "Spot": ("Paraphrase",),
-        "Judge": ("Statement",),
+        "Main idea": ("Ideas",),
+        "Find the sentence": ("Ideas",),
+        "True or False": ("Ideas",),
         "Exam": ("ExamCard",),
     },
     "ielts-writing": {
@@ -163,17 +177,17 @@ _MARKERS = {
     },
 }
 
-#: Which side of each card reports a quiz of its own. A card Memory Stages asks (Catch, Gist,
-#: Ask) or Voice Answer hears (Echo, Shadow, Talk) reports none: a second quiz would turn
-#: their grading off. Writing's self-checks report from the back (a list to untick); every
+#: Which side of each card reports a quiz of its own. A card Memory Stages asks (Ask) or Voice
+#: Answer hears (Shadow, Talk) reports none, nor does a lesson card, which tells Omnia of each
+#: idea: a second quiz would turn their grading off. Writing's self-checks report from the back (a list to untick); every
 #: Exam reports from both sides (turned over early, the back hands the paper in).
 _REPORTS = {
-    ("ielts-listening", "Catch"): (False, False),
-    ("ielts-listening", "Echo"): (False, False),
+    ("ielts-listening", "Fill in"): (False, False),
+    ("ielts-listening", "Dictation"): (False, False),
     ("ielts-listening", "Exam"): (True, True),
-    ("ielts-reading", "Gist"): (False, False),
-    ("ielts-reading", "Spot"): (True, False),
-    ("ielts-reading", "Judge"): (True, False),
+    ("ielts-reading", "Main idea"): (False, False),
+    ("ielts-reading", "Find the sentence"): (False, False),
+    ("ielts-reading", "True or False"): (False, False),
     ("ielts-reading", "Exam"): (True, True),
     ("ielts-writing", "Frame"): (False, True),
     ("ielts-writing", "Fix"): (False, True),
@@ -201,8 +215,8 @@ class TestTheFrozenFields:
     @pytest.mark.parametrize(
         ("sample_id", "count"),
         [
-            ("ielts-listening", 27),
-            ("ielts-reading", 25),
+            ("ielts-listening", 34),
+            ("ielts-reading", 28),
             ("ielts-writing", 26),
             ("ielts-speaking", 21),
         ],

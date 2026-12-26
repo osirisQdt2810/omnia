@@ -65,6 +65,9 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   chờ: đồng hồ lật nó khi chưa làm xong. Tắt Auto Flip cho các deck đó.
 - **Voice Answer:** ở chế độ *Thủ công* của nó, đồng hồ vẫn chạy trong lúc bạn ghi âm. Chế độ *Tự
   động (rảnh tay)* giữ câu hỏi lại cho tới khi bạn trả lời xong.
+- **Thẻ hỏi theo từng bước** (thẻ bài học, [Idea by Idea](../idea-by-idea/README.vi.md)) được tính giờ từng
+  bước: hết khoảng chờ câu hỏi thì hiện đáp án của bước đó, hết khoảng chờ đáp án thì sang bước sau. Ở đó
+  Voice Answer không giữ đồng hồ: bên nào xong trước thì đi tiếp.
 - **Pronunciation check:** khi bảng của nó đang mở, đáp án không bị đồng hồ chấm.
 - **Deck chỉ đổi khoảng chờ.** Menu bánh răng của deck đổi khoảng chờ của deck đó, hoặc tắt Auto
   Flip ở đó; một [note type, hoặc một thẻ của nó](../glossary/README.vi.md#cài-đặt-theo-note-type),

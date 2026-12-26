@@ -1201,10 +1201,10 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
     """
 
     _DECLARED = {
-        ("ielts-listening", "Audio"): "Gap",
-        ("ielts-listening", "Audio 2"): "Gap",
-        ("ielts-listening", "Audio 3"): "Gap",
-        ("ielts-listening", "Echo audio"): "Echo",
+        ("ielts-listening", "Audio"): "Ideas",
+        ("ielts-listening", "Audio 2"): "Ideas",
+        ("ielts-listening", "Audio 3"): "Ideas",
+        ("ielts-listening", "Echo audio"): "Ideas",
         ("ielts-listening", "Exam audio"): "ExamCard",
         ("ielts-speaking", "Answer audio"): "Answer",
         ("ielts-speaking", "Parts audio"): "Parts",
@@ -1405,13 +1405,28 @@ class TestEveryBundlesOwnDefaultsParse:
 
 #: IELTS's members in its order, and each one's Study Path card roles (ADR-128): the first card
 #: of each chain is a lesson (the note type's role, learn); the cards it opens play none, so a
-#: card Memory Stages has not opened yet never holds an Exam back; the Exam is the mock.
+#: card Memory Stages has not opened yet never holds an Exam back; the Exam is the mock. The
+#: cards a note type no longer makes (:data:`_KEPT_CARDS`) keep their role on installed copies.
 _IELTS_ROLES = {
-    "ielts-listening": {"Echo": "none", "Exam": "mock"},
-    "ielts-reading": {"Spot": "none", "Judge": "none", "Exam": "mock"},
+    "ielts-listening": {
+        "Dictation": "none",
+        "Catch": "none",
+        "Echo": "none",
+        "Exam": "mock",
+    },
+    "ielts-reading": {
+        "Find the sentence": "none",
+        "True or False": "none",
+        "Gist": "none",
+        "Spot": "none",
+        "Judge": "none",
+        "Exam": "mock",
+    },
     "ielts-writing": {"Fix": "none", "Draft": "none", "Exam": "mock"},
     "ielts-speaking": {"Shadow": "none", "Talk": "none", "Exam": "mock"},
 }
+#: Cards of earlier versions, which an update never deletes.
+_KEPT_CARDS = {"Catch", "Echo", "Gist", "Spot", "Judge"}
 
 
 class TestTheIeltsBundle:
@@ -1447,7 +1462,10 @@ class TestTheIeltsBundle:
                 "role": "learn",
                 "card_roles": card_roles,
             }
-            assert set(card_roles) < set(templates) and templates[-1] == "Exam"
+            assert (
+                set(card_roles) - _KEPT_CARDS < set(templates)
+                and templates[-1] == "Exam"
+            )
 
     def test_its_defaults_are_study_paths_own_and_the_bundles_only_case(self, catalog):
         settings = self._settings(catalog)
