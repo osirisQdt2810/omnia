@@ -178,7 +178,7 @@
   /**
    * A feature the sample uses that is drawn elsewhere, the one place its settings are: its name,
    * its line, and a button that opens that place.
-   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, label}.
+   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, noteType, label}.
    * @return {!Element}
    */
   function featureLink(feature) {
@@ -191,10 +191,23 @@
     const open = el("button", "omnia-btn", feature.link.label);
     open.type = "button";
     open.addEventListener("click", function () {
-      goTo(feature.link.pane, "", feature.link.tab);
+      goTo(feature.link.pane, "", feature.link.tab, function () { showNoteTypeOf(feature.link); });
     });
     row.appendChild(open);
     return row;
+  }
+
+  /**
+   * Put the note type a link came for on screen, where its feature is drawn.
+   * @param {!Object} link pane, tab, noteType ("" for none).
+   */
+  function showNoteTypeOf(link) {
+    const pane = paneOf(link.pane);
+    const items = pane && link.noteType ? pane.querySelectorAll(".omnia-map-item") : [];
+    Array.prototype.forEach.call(items, function (item) {
+      const place = item.closest('[data-tab="' + link.tab + '"], [data-feature="' + link.tab + '"]');
+      if (place && item.getAttribute("data-name") === link.noteType) { item.click(); }
+    });
   }
 
   /**

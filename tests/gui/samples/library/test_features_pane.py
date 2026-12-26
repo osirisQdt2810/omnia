@@ -225,6 +225,7 @@ class TestTheSamplesPagePointsHere:
         assert added["link"] == {
             "pane": "samples:features",
             "tab": "thread_view",
+            "noteType": _VOCAB,
             "label": "Open Features",
         }
         rows = _rows(_form(panes.features_pane.payload(choices=_CHOICES)))

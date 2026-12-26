@@ -380,18 +380,22 @@ class TestItsFeatures:
     def test_a_feature_drawn_elsewhere_is_a_row_that_opens_that_place(
         self, run_in_page, tmp_path
     ):
-        text, forms, sent = _run(
+        text, forms, sent, chosen = _run(
             run_in_page,
             "fire(navVocab, 'click');"
             "const away = body.querySelector('.omnia-sample-elsewhere');"
             "out.push(away.textContent, away.querySelectorAll('.omnia-config-fields').length);"
             "const target = make(main, 'section', {class: 'omnia-pane',"
             " 'data-pane': 'samples:features'}); target.hidden = true; make(target, 'h1', {});"
-            "['thread_view', 'lesson_walk'].forEach((id) => make(target, 'section',"
-            " {class: 'omnia-tab-panel', 'data-tab': id}));"
+            "const chosen = [];"
+            "['thread_view', 'lesson_walk'].forEach((id) => {"
+            " const panel = make(target, 'section', {class: 'omnia-tab-panel', 'data-tab': id});"
+            " ['IELTS Reading', 'Movie Listening'].forEach((name) => make(panel, 'button',"
+            " {class: 'omnia-map-item', 'data-name': name})"
+            ".click = () => chosen.push([id, name])); });"
             "fire(away.querySelector('.omnia-btn'), 'click');"
             "out.push([calls[calls.length - 1].data, target.hidden,"
-            " target.children.slice(1).map((p) => p.hidden)]);",
+            " target.children.slice(1).map((p) => p.hidden)], chosen);",
             sample=_shipped(tmp_path),
         )
 
@@ -399,6 +403,8 @@ class TestItsFeatures:
         assert forms == 0
         # Its tab is put on screen there.
         assert sent == [{"id": "samples:features"}, False, [True, False]]
+        # And the note type whose page it was, not the first of the list.
+        assert chosen == [["lesson_walk", "Movie Listening"]]
 
     def test_a_search_hit_on_its_own_feature_points_at_its_form(self, run_in_page):
         ((flashed, scrolled),) = _run(

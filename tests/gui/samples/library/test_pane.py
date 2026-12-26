@@ -535,7 +535,12 @@ class TestItsFeatures:
         assert [(f["id"], f["link"]) for f in blocks] == [
             (
                 feature_id,
-                {"pane": pane, "tab": feature_id, "label": label},
+                {
+                    "pane": pane,
+                    "tab": feature_id,
+                    "noteType": "IELTS Speaking",
+                    "label": label,
+                },
             )
             for feature_id, pane, label in (
                 ("lesson_walk", "samples:features", "Open Features"),
