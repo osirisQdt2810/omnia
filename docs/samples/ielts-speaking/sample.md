@@ -655,7 +655,7 @@
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{^Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 1 · Ask</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task">Answer each question aloud, two to four sentences. About 5 minutes.</p></div>
@@ -2339,6 +2339,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -2446,6 +2542,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -2595,7 +2717,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -2606,7 +2728,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -2646,15 +2768,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -2668,27 +2782,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -2710,33 +2825,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -2789,8 +2880,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -2804,25 +2896,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -2909,43 +2992,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -2954,21 +3031,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -2986,15 +3048,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -3039,7 +3105,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "ask", part: 1
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{^Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 1 · Shadow</span><h1>{{Title}}</h1><p class="lc-situation">You have answered these questions. Now hear how a strong speaker answers them.</p><p class="lc-task">Listen to each answer, then say it the same way. About 4 minutes.</p></div>
@@ -4723,6 +4789,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -4830,6 +4992,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -4979,7 +5167,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -4990,7 +5178,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -5030,15 +5218,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -5052,27 +5232,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -5094,33 +5275,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -5173,8 +5330,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -5188,25 +5346,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -5293,43 +5442,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -5338,21 +5481,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -5370,15 +5498,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -5423,7 +5555,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "shadow", part
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{^Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 1 · Talk</span><h1>{{Title}}</h1><p class="lc-situation">The same questions, now as in the test: no phrases, and no notes between the questions.</p><p class="lc-task">Listen and answer. The notes come at the end. About 3 minutes.</p></div>
@@ -7107,6 +7239,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -7214,6 +7442,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -7363,7 +7617,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -7374,7 +7628,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -7414,15 +7668,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -7436,27 +7682,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -7478,33 +7725,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -7557,8 +7780,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -7572,25 +7796,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -7677,43 +7892,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -7722,21 +7931,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -7754,15 +7948,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -7807,7 +8005,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "talk", part: 
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{#Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 2 · Ask</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task">Build the two-minute talk today, one point at a time. About 4 minutes.</p></div>
@@ -9491,6 +9689,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -9598,6 +9892,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -9747,7 +10067,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -9758,7 +10078,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -9798,15 +10118,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -9820,27 +10132,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -9862,33 +10175,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -9941,8 +10230,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -9956,25 +10246,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -10061,43 +10342,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -10106,21 +10381,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -10138,15 +10398,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -10191,7 +10455,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "ask", part: 2
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{#Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 2 · Shadow</span><h1>{{Title}}</h1><p class="lc-situation">You have built this talk yourself. Now hear how a strong speaker gives it.</p><p class="lc-task">Listen to each point, then say it the same way. About 4 minutes.</p></div>
@@ -11875,6 +12139,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -11982,6 +12342,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -12131,7 +12517,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -12142,7 +12528,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -12182,15 +12568,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -12204,27 +12582,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -12246,33 +12625,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -12325,8 +12680,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -12340,25 +12696,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -12445,43 +12792,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -12490,21 +12831,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -12522,15 +12848,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -12574,7 +12904,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "shadow", part
   /* ===== end of settings ===== */
 </script>
 {{#Ideas}}{{#Cue}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 2 · Talk</span><h1>{{Title}}</h1><p class="lc-situation">The examiner gives you a card, a pencil and some paper, as in the test.</p><p class="lc-task">Prepare for one minute, then talk for two. About 4 minutes.</p></div>
@@ -14258,6 +14588,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -14365,6 +14791,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -14662,7 +15114,7 @@ window.SpeakingTalk = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -14673,7 +15125,7 @@ window.SpeakingTalk = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -14713,15 +15165,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -14735,27 +15179,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -14777,33 +15222,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -14856,8 +15277,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -14871,25 +15293,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -14976,43 +15389,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -15021,21 +15428,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -15053,15 +15445,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -15106,7 +15502,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "talk", part: 
   /* ===== end of settings ===== */
 </script>
 {{#Ideas 3}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="ask">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 3 · Ask</span><h1>{{Title 3}}</h1><p class="lc-situation">{{Context 3}}</p><p class="lc-task">Give a view, a reason and an example each time. About 6 minutes.</p></div>
@@ -16790,6 +17186,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -16897,6 +17389,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -17046,7 +17564,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -17057,7 +17575,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -17097,15 +17615,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -17119,27 +17629,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -17161,33 +17672,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -17240,8 +17727,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -17255,25 +17743,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -17360,43 +17839,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -17405,21 +17878,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -17437,15 +17895,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -17490,7 +17952,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "ask", part: 3
   /* ===== end of settings ===== */
 </script>
 {{#Ideas 3}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="shadow">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 3 · Shadow</span><h1>{{Title 3}}</h1><p class="lc-situation">You have discussed these questions. Now hear how a strong speaker answers them.</p><p class="lc-task">Listen to each answer, then say it the same way. About 7 minutes.</p></div>
@@ -19174,6 +19636,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -19281,6 +19839,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -19430,7 +20014,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -19441,7 +20025,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -19481,15 +20065,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -19503,27 +20079,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -19545,33 +20122,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -19624,8 +20177,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -19639,25 +20193,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -19744,43 +20289,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -19789,21 +20328,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -19821,15 +20345,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -19874,7 +20402,7 @@ if (window.SpeakingLesson) window.SpeakingLesson.start({exercise: "shadow", part
   /* ===== end of settings ===== */
 </script>
 {{#Ideas 3}}
-<div class="lc lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
+<div class="lc lc-desk lc-speaking" id="lc" lang="en" data-omnia-walk="talk">
   <header class="lc-hero">
     <div class="lc-scene"><div class="lc-place lc-at-exam-room"><i class="lc-rec"></i></div><div class="lc-place lc-at-exam-room-evening"><i class="lc-rec"></i></div></div>
     <div class="lc-title"><span class="lc-kind">IELTS Speaking · Part 3 · Talk</span><h1>{{Title 3}}</h1><p class="lc-situation">The same discussion, now as in the test: no phrases, and no notes between the questions.</p><p class="lc-task">Listen, then give your view. The notes come at the end. About 5 minutes.</p></div>
@@ -21558,6 +22086,102 @@ window.LessonPlaylist = (function () {
 /* lesson-playlist:end */
 </script>
 <script>
+/* lesson-desk:begin */
+/* What a lesson does that somebody opens: an examiner, or a teacher. Written in
+   docs/samples/shared/lesson/desk/desk.js: edit it there. It comes after the player (IELTSAudio),
+   LessonCard and LessonPlaylist, and before the skill's own drawing, which uses it.
+   read(card, problems): the block of the Opening field headed by the card's name ("## Ask 1", then
+   one sentence a line), and its clips among those of Opening audio (one a sentence, every block's
+   in order). of(o): the opening on the card, lit as it is said, then a short silence before the
+   first question. The play control or Enter skips it.
+   Never write a field reference inside a script: Anki fills it in, even inside a comment. */
+window.LessonDesk = (function () {
+  var C = window.LessonCard, A = window.IELTSAudio, D = {};
+
+  D.read = function (card, problems) {
+    var before = 0, first = 0, lines = [];
+    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
+      var said = block.lines.map(function (line) { return line.text; });
+      if (C.fold(block.label) === C.fold(card)) {
+        first = before;
+        lines = said;
+      }
+      before += said.length;
+    });
+    if (!lines.length) problems.push("The Opening field has no \u201c## " + card + "\u201d: what is said first");
+    return {lines: lines, clips: A.clips("opening").slice(first, first + lines.length)};
+  };
+
+  /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
+     silence after it). */
+  D.of = function (o) {
+    var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
+    /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
+    desk.use = function (one) { lesson = one; };
+    /* Seconds to read the opening where nobody says it. */
+    desk.seconds = function (least) {
+      return words.length ? 0 : Math.max(least, Math.round(o.opening.lines.join(" ").split(" ").length / 2.5));
+    };
+    /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
+       puts after them. An item of an idea names it (idea). */
+    desk.list = window.LessonPlaylist.of({
+      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) light(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { desk.soon(n); },
+      stopped: function () { light(-1); }
+    });
+    /* The opening as items: none once it was heard. */
+    desk.items = function () {
+      var items = desk.list.told() ? [] : words.map(function (clip, line) {
+        return {clip: clip, who: o.who, intro: true, line: line, part: [line, words.length]};
+      });
+      if (items.length) items.push({wait: o.pause, who: o.who, intro: true, line: words.length});
+      return items;
+    };
+    desk.soon = function (n) {
+      if (soon) soon.textContent = o.first + " in " + n;
+    };
+    /* The sentence being said, in the words on the card. */
+    function light(at) {
+      spans.forEach(function (span, i) {
+        span.classList.toggle("lc-saying", i === at);
+        span.classList.toggle("lc-after", at >= 0 && i > at);
+      });
+    }
+
+    /* The opening in side: who says it, its sentences, then what to do, a line each. */
+    desk.opening = function (side, todo) {
+      if (words.length) lesson.playRow(side);
+      else C.el(side, "p", "lc-label", o.who);
+      var said = C.el(side, "p", "lc-said");
+      spans = o.opening.lines.map(function (text) {
+        var span = C.el(said, "span", "", text);
+        said.appendChild(document.createTextNode(" "));
+        return span;
+      });
+      var steps = C.el(side, "ol", "lc-todo");
+      todo.forEach(function (text) { C.el(steps, "li", "", text); });
+      soon = C.el(side, "p", "lc-soon", "\u00a0");
+    };
+    /* The two columns of a stage: the papers, and your turn. */
+    desk.sides = function (box) {
+      return {left: C.el(box, "div", "lc-left-side"), right: C.el(box, "div", "lc-right-side")};
+    };
+    /* Something else is drawn: the opening's words are gone. */
+    desk.over = function () {
+      spans = [];
+      soon = null;
+    };
+    return desk;
+  };
+  return D;
+})();
+/* lesson-desk:end */
+</script>
+<script>
 /* lesson-free:begin */
 /* Answers in the learner's own words, on a lesson card (LessonCard, before it): what one comes to
    with no Omnia, the ticks, the teacher's note and the turn to speak. Written in
@@ -21665,6 +22289,32 @@ window.LessonFree = (function () {
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
+  };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -21814,7 +22464,7 @@ window.LessonStudy = (function () {
 /* lesson-speaking:begin */
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonDesk, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -21825,7 +22475,7 @@ window.LessonStudy = (function () {
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, D = window.LessonDesk, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -21865,15 +22515,7 @@ window.SpeakingLesson = (function () {
   /* The note as this card reads it, and what is missing from it. o: as start's. */
   S.read = function (o) {
     var found = C.parse(document.getElementById("ie-d-ideas"), KEYS), problems = [];
-    var cue = K.parts(K.raw("cue")), opening = [], before = 0, mine = null;
-    C.parse(document.getElementById("ie-d-opening"), []).ideas.forEach(function (block) {
-      var lines = block.lines.map(function (line) { return line.text; });
-      if (C.fold(block.label) === C.fold(o.card)) {
-        mine = before;
-        opening = lines;
-      }
-      before += lines.length;
-    });
+    var cue = K.parts(K.raw("cue"));
     var ideas = found.ideas.map(function (block, i) {
       function one(name) { return (block.values[name] || [])[0] || ""; }
       return {at: i, label: block.label || String(i + 1), question: block.rest || block.label, link: one("link"),
@@ -21887,27 +22529,28 @@ window.SpeakingLesson = (function () {
     [["title", "Title"], ["context", "Context"]].forEach(function (pair) {
       if (!K.raw(pair[0])) problems.push("The " + pair[1] + " field is empty: it tells what this lesson is");
     });
-    if (!opening.length) problems.push("The Opening field has no \u201c## " + o.card + "\u201d: what is said first");
+    var opening = D.read(o.card, problems);
     if (o.part === 2 && cue.length < 2) problems.push("The Cue field needs the card and its points: a || b || c");
-    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, first: mine || 0, problems: problems};
+    return {ideas: ideas.slice(0, 20), cue: cue[0] || "", points: cue.slice(1), opening: opening, problems: problems};
   };
 
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !P || !F) return null;
+    if (!root || !K || !A || !C || !D || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
     var missing = [[opened.length, "opening"], [talk || asked.length, "question"], [models.length, "model"]]
       .filter(function (pair) { return !pair[0]; }).map(function (pair) { return pair[1]; });
     if (missing.length && note.ideas.length) problems.push("No audio yet (" + missing.join(", ") + "): make it with Smart Notes.");
-    var words = opened.slice(note.first, note.first + note.opening.length);
     problems.forEach(function (text) { C.el(root.querySelector(".lc-problems"), "p", "", text); });
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
+    var lesson = null, turn = null, left = null, clocks = null, heard = {}, hints = {};
+    var table = D.of({root: root, opening: note.opening, who: who, pause: cfg.OPENING_PAUSE_SECONDS,
+      first: talk ? "Your minute starts" : "First " + unit});
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -21929,33 +22572,9 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || tape.told() ? [] : words.map(function (one, line) {
-        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
-      });
-      if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
-      return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
+      return (i ? [] : table.items()).concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    var tape = P.of({
-      root: root, lesson: function () { return lesson; }, told: !words.length,
-      started: function (item, items) {
-        if (item.intro) line(item.line);
-        else if (items.length > 2) lesson.reached(item.idea);
-      },
-      counting: function (n) { say(n); },
-      stopped: function () { line(-1); }
-    });
-    var player = words.length || asked.length || models.length ? tape.player(list) : null;
-    /* The seconds left before the first question. */
-    function say(n) {
-      if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
-    }
-    /* The sentence being said, in the words on the card. */
-    function line(at) {
-      spans.forEach(function (span, i) {
-        span.classList.toggle("lc-saying", i === at);
-        span.classList.toggle("lc-after", at >= 0 && i > at);
-      });
-    }
+    var player = note.opening.clips.length || asked.length || models.length ? table.list.player(list) : null;
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
@@ -22008,8 +22627,9 @@ window.SpeakingLesson = (function () {
 
     /* --- your turn, at the right ----------------------------------------------------------------- */
     function sides(box) {
-      left = C.el(box, "div", "lc-left-side");
-      return C.el(box, "div", "lc-right-side");
+      var two = table.sides(box);
+      left = two.left;
+      return two.right;
     }
     function opening(box) {
       var side = sides(box);
@@ -22023,25 +22643,16 @@ window.SpeakingLesson = (function () {
           C.el(row, "small", "", part[2]);
         });
       }
-      if (words.length) lesson.playRow(side);
-      else C.el(side, "p", "lc-label", who);
-      var said = C.el(side, "p", "lc-said");
-      spans = note.opening.map(function (text) {
-        var span = C.el(said, "span", "", text);
-        said.appendChild(document.createTextNode(" "));
-        return span;
-      });
-      var steps = C.el(side, "ol", "lc-todo"), todo = TODO[o.exercise];
-      (todo[o.part] && !shadow ? todo[o.part] : todo).forEach(function (text) { C.el(steps, "li", "", text); });
-      soon = C.el(side, "p", "lc-soon", "\u00a0");
+      var todo = TODO[o.exercise];
+      table.opening(side, todo[o.part] && !shadow ? todo[o.part] : todo);
     }
     function heading(side, i, extra) {
       C.el(side, "p", "lc-label", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1) + " of " + note.ideas.length + (extra || ""));
     }
     function stage(box) {
       var side = sides(box), i = lesson.index(), idea = note.ideas[i];
-      spans = [];
-      soon = turn = null;
+      table.over();
+      turn = null;
       desk();
       if (talk) clocks.draw(side);
       else if (!lesson.done(i)) ask(side, i, idea);
@@ -22128,43 +22739,37 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
-      hinted = false;
+      hints = {};
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
-        var top = C.el(box, "div", "lc-pairs");
-        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
-          "What you have not answered yet stays hidden.");
-        C.button(top, "lc-fullb", "Back", function () {
-          var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
-          lesson.open(talk || open < 0 ? 0 : open);
-        });
+        F.halfway(box, lesson, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." : "");
       }
-      pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
+      F.pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.lines.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
       if (whole) {
-        pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
+        F.pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
-          said(at, 0, whole);
+          F.under(at, 0, lesson, hints);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
         if (!m && !lesson.back || quiet && !lesson.ended()) {
-          pair(box, function (at) {
+          F.pair(box, function (at) {
             C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
             if (m) F.mine(at, m);
           }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
-        pair(box, function (at) {
+        F.pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
           if (talk || !m) return;
           F.mine(at, m);
           if (!m.text && !m.own) F.small(at, "No answer");
-          said(at, i, m);
+          F.under(at, i, lesson, hints);
         }, function (at) {
           C.el(at, "p", "lc-label", "A strong answer");
           if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
@@ -22173,21 +22778,6 @@ window.SpeakingLesson = (function () {
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
-    }
-    /* Under the learner's own words: what they do, ticked, and what to change in them. */
-    function said(at, i, m) {
-      if (!m.free || !m.text && !m.own) return;
-      if (!(m.ticks || []).length && !m.pending) {
-        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
-        hinted = true;
-      }
-      if (!m.pending) F.checks(at, i, lesson);
-      F.note(at, m, lesson, {brief: true});
-    }
-    function pair(box, first, second) {
-      var row = C.el(box, "div", "lc-pairs");
-      first(C.el(row, "div"));
-      second(C.el(row, "div"));
     }
     function score(parent) {
       if (!talk) {
@@ -22205,15 +22795,19 @@ window.SpeakingLesson = (function () {
       clocks = window.SpeakingTalk.of({cfg: cfg, note: note, followUp: K.parts(K.raw("followups"))[0] || "", root: root,
         lesson: function () { return lesson; }});
     }
-    function taken(draw) { return function (box, now) { lesson = now; draw(box); }; }
-    var spoken = note.opening.join(" ").split(" ").length;
+    function taken(draw) {
+      return function (box, now) {
+        table.use(lesson = now);
+        draw(box);
+      };
+    }
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
       short: function () { return !!clocks && clocks.short(); },
-      readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
+      readSeconds: table.seconds(cfg.READ_SECONDS),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",
-      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: say,
+      draw: {opening: taken(opening), stage: taken(stage), whole: taken(whole), peek: peek, soon: table.soon,
         score: taken(score), aside: desk, held: function () { clocks.start(); },
         pause: function (on) { if (clocks) clocks.pause(on); },
         turn: function (state) { if (clocks) clocks.turn(state); else if (turn) turn(state); }},
@@ -24667,9 +25261,97 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 @media (max-width: 720px) { .lc-veil { padding: 10px; } .lc-how-words { padding: 16px 18px 6px; } .lc .lc-how .lc-go { margin: 10px 18px 14px; } }
 /* lesson-study-css:end */
 
+/* lesson-desk-css:begin */
+/* A lesson at a desk, somebody across it or beside you (.lc-desk): the head with its title at the
+   left and the place at the right, papers on the left, your turn on the right. The skill's own
+   sheet (.lc-speaking, .lc-writing) sets the colours and lies after this one. Written in
+   docs/samples/shared/lesson/desk/desk.css: edit it there. */
+
+/* the head: the title at the left, the place at the right */
+.lc-desk .lc-hero { min-height: 204px; overflow: hidden; color: var(--lc-ink); }
+.lc-desk .lc-hero::after { background: linear-gradient(90deg, var(--lc-bg) 34%, color-mix(in srgb, var(--lc-bg) 86%, transparent) 48%, transparent 60%); }
+.lc-desk .lc-scene { overflow: hidden; }
+.lc-place { position: absolute; top: 50%; right: -25%; width: 125%; min-height: 100%; aspect-ratio: 1500 / 260; transform: translateY(-50%); background-size: 100% 100%; }
+.lc-desk .lc-title { max-width: 640px; padding-top: 24px; }
+.lc-desk .lc-title h1 { font-size: clamp(26px, 3.5vw, 36px); }
+.lc-desk .lc-title .lc-task { margin-top: 3px; }
+.lc-desk :is(.lc-situation, .lc-task) { text-wrap: pretty; }
+.lc-desk .lc-kind { color: var(--lc-a); font-size: 15px; }
+.lc-desk .lc-problems { color: var(--lc-no); }
+.lc-desk .lc-switch { background: color-mix(in srgb, var(--lc-panel) 93%, transparent); color: var(--lc-ink); border-color: var(--lc-edge); }
+.lc-desk .lc-switch::before { background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) var(--lc-edge); }
+.lc-desk .lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, #fff 6px, transparent 6.5px) var(--lc-a); }
+
+/* the desk, and the papers on it */
+.lc-desk .lc-stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: 440px; }
+.lc-desk .lc-left-side { padding-top: 18px; }
+.lc-desk .lc-right-side { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
+.lc-desk .lc-play { margin: 0; }
+.lc .lc-desk .lc-disc, .lc-desk .lc-disc { width: 50px !important; height: 50px !important; }
+.lc-desk .lc-disc i { border-left-width: 14px; border-block-width: 9px; }
+.lc-paper { --lc-ok: #14713f; --lc-mid: #8a5200; --lc-no: #b42323; --lc-soft: #565b61; padding: 14px 10px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; box-shadow: 0 10px 26px -14px rgba(20, 10, 0, .65); }
+.lc-paper h2 { margin: 0; padding: 0 12px 6px; font-size: 18px; line-height: 1.35; }
+.lc .lc-fullb { width: fit-content; min-height: 42px; margin-top: 12px; padding: 0 16px; border: 1.5px solid var(--lc-edge); border-radius: 9px; background: var(--lc-panel); font-size: 15px; font-weight: 600; }
+
+/* the opening: what is said, what to do */
+.lc .lc-said { font: 500 clamp(20px, 2.2vw, 24px)/1.42 var(--lc-serif); }
+.lc-said .lc-after { color: var(--lc-soft); }
+.lc-said .lc-saying { text-decoration: underline 2px var(--lc-a); text-underline-offset: 6px; }
+.lc-todo { list-style: none; counter-reset: lc-n; margin: 2px 0 0; padding: 14px 0 0; border-top: 1px solid var(--lc-line); display: grid; gap: 9px; }
+.lc-todo li { counter-increment: lc-n; display: grid; grid-template-columns: 30px minmax(0, 1fr); font-size: 17px; }
+.lc-todo li::before { content: counter(lc-n); font-weight: 700; color: var(--lc-a); }
+.lc-soon { font-weight: 650; color: var(--lc-a); }
+
+/* the whole lesson */
+.lc-desk .lc-score { background: var(--lc-panel); }
+.lc-desk .lc-whole { gap: 0; padding: 6px clamp(16px, 3vw, 30px) 24px; background: var(--lc-panel); border-radius: 0 0 20px 20px; }
+.lc-desk .lc-whole > .lc-play { margin: 8px 0; background: var(--lc-panel); }
+.lc-desk mark { background: color-mix(in srgb, var(--lc-a) 22%, transparent); }
+.lc-desk .lc-peek mark { background: none; color: inherit; text-decoration: underline 2px; }
+
+@media (min-width: 721px) {
+  /* once the first question is there, the head makes room */
+  .lc-desk.lc-begun .lc-hero { min-height: 158px; }
+  .lc-desk.lc-begun .lc-title { padding-block: 12px; }
+  .lc-desk.lc-begun .lc-title h1 { font-size: 30px; margin: 0 0 3px; }
+  .lc-desk.lc-begun .lc-place { top: auto; bottom: 0; right: -7px; width: 912px; min-height: 0; transform: none; }
+  .lc-desk.lc-begun .lc-stage { min-height: 486px; }
+  .lc-desk:not(.lc-turned) .lc-left-side { border-radius: 0 0 0 20px; }
+}
+/* a narrower window: the words end where the desk begins, never over the drawing */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .lc-desk .lc-title { max-width: 60%; }
+  .lc-desk.lc-begun .lc-title { max-width: calc(100% - 372px); }
+  .lc-desk.lc-begun .lc-place { right: -107px; }
+}
+@media (max-width: 720px) {
+  .lc-desk .lc-hero { min-height: 0; }
+  .lc-desk .lc-scene { bottom: auto; height: 118px; }
+  .lc-desk .lc-hero::after { background: linear-gradient(to bottom, transparent 34px, var(--lc-bg) 122px); }
+  .lc-place { left: -251px; right: auto; width: 681px; height: 118px; min-height: 0; }
+  .lc-desk .lc-title { padding: 84px 16px 10px; }
+  .lc-desk .lc-situation, .lc-desk .lc-task { font-size: 16px; line-height: 1.4; }
+  .lc-desk .lc-switches { top: 8px; right: 8px; gap: 5px; }
+  .lc-desk .lc-switch { min-height: 40px; padding: 0 10px 0 8px; font-size: 14px; }
+  .lc-desk .lc-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .lc-desk .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
+  .lc-desk .lc-left-side { padding: 14px 16px; }
+  .lc-desk.lc-begun .lc-hero::after { background: none; }
+  .lc-desk.lc-begun .lc-title { padding: 8px 16px; }
+  .lc-desk.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
+  .lc-desk.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lc-desk.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
+  .lc .lc-said { font-size: 19px; }
+  .lc-todo { gap: 5px; padding-top: 10px; }
+  .lc-todo li { font-size: 16px; }
+  .lc-desk .lc-whole { border-radius: 0; }
+}
+/* lesson-desk-css:end */
+
 /* lesson-speaking-css:begin */
 /* A speaking lesson: across the examiner's desk, by day; CFG.LOOK "auto" has the evening while
-   Anki is dark. Written in docs/samples/shared/lesson/speaking/speaking.css: edit it there. */
+   Anki is dark. The desk itself is desk.css, before this one.
+   Written in docs/samples/shared/lesson/speaking/speaking.css: edit it there. */
 .lc-speaking {
   --lc-bg: #f3f7fa; --lc-panel: #ffffff; --lc-raise: #e4edf4; --lc-ink: #14222e; --lc-soft: #4d6070; --lc-line: #d3dee7;
   --lc-edge: #7a8c9b; --lc-a: #0b62b0; --lc-on: #ffffff; --lc-ok: #14713f; --lc-no: #b42323; --lc-mid: #8a5200;
@@ -24683,11 +25365,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 /* the shared look's light set is for the dark cards */
 .card:not(.nightMode):not(.night_mode) .lc-speaking.lc-auto { --lc-bg: #f3f7fa; --lc-panel: #ffffff; --lc-raise: #e4edf4; --lc-ink: #14222e; --lc-soft: #4d6070; --lc-line: #d3dee7; --lc-edge: #7a8c9b; --lc-a: #0b62b0; --lc-ok: #14713f; --lc-no: #b42323; }
 
-/* the head: the title at the left, the room at the right */
-.lc-speaking .lc-hero { min-height: 204px; overflow: hidden; color: var(--lc-ink); }
-.lc-speaking .lc-hero::after { background: linear-gradient(90deg, var(--lc-bg) 34%, color-mix(in srgb, var(--lc-bg) 86%, transparent) 48%, transparent 60%); }
-.lc-speaking .lc-scene { overflow: hidden; }
-.lc-place { position: absolute; top: 50%; right: -25%; width: 125%; min-height: 100%; aspect-ratio: 1500 / 260; transform: translateY(-50%); background-size: 100% 100%; }
+/* the exam room, by day and in the evening */
 .lc-at-exam-room-evening { display: none; }
 .nightMode .lc-auto .lc-at-exam-room-evening, .night_mode .lc-auto .lc-at-exam-room-evening { display: block; }
 .nightMode .lc-auto .lc-at-exam-room, .night_mode .lc-auto .lc-at-exam-room { display: none; }
@@ -24695,25 +25373,9 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .lc-rec { position: absolute; left: 51.87%; top: 70.8%; width: .8%; aspect-ratio: 1; border-radius: 50%; background: #e33b2e; opacity: 0; }
 .lc-hearing .lc-rec { opacity: 1; box-shadow: 0 0 8px 2px rgba(227, 59, 46, .7); animation: lc-lit 1s ease-in-out infinite alternate; }
 @keyframes lc-lit { to { opacity: .45; } }
-.lc-speaking .lc-title { max-width: 640px; padding-top: 24px; }
-.lc-speaking .lc-title h1 { font-size: clamp(26px, 3.5vw, 36px); }
-.lc-speaking .lc-title .lc-task { margin-top: 3px; }
-.lc-speaking :is(.lc-situation, .lc-task) { text-wrap: pretty; }
-.lc-speaking .lc-kind { color: var(--lc-a); font-size: 15px; }
-.lc-speaking .lc-problems { color: var(--lc-no); }
-.lc-speaking .lc-switch { background: color-mix(in srgb, var(--lc-panel) 93%, transparent); color: var(--lc-ink); border-color: var(--lc-edge); }
-.lc-speaking .lc-switch::before { background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) var(--lc-edge); }
-.lc-speaking .lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, #fff 6px, transparent 6.5px) var(--lc-a); }
 
 /* the desk, and the papers on it */
-.lc-speaking .lc-stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: 440px; }
-.lc-speaking .lc-left-side { padding-top: 18px; background: repeating-linear-gradient(178deg, var(--lc-wood) 0 46px, var(--lc-grain) 46px 47px, var(--lc-wood) 47px 118px, var(--lc-grain) 118px 119px); }
-.lc-speaking .lc-right-side { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
-.lc-speaking .lc-play { margin: 0; }
-.lc .lc-speaking .lc-disc, .lc-speaking .lc-disc { width: 50px !important; height: 50px !important; }
-.lc-speaking .lc-disc i { border-left-width: 14px; border-block-width: 9px; }
-.lc-paper { --lc-ok: #14713f; --lc-mid: #8a5200; --lc-no: #b42323; --lc-soft: #565b61; padding: 14px 10px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; box-shadow: 0 10px 26px -14px rgba(20, 10, 0, .65); }
-.lc-paper h2 { margin: 0; padding: 0 12px 6px; font-size: 18px; line-height: 1.35; }
+.lc-speaking .lc-left-side { background: repeating-linear-gradient(178deg, var(--lc-wood) 0 46px, var(--lc-grain) 46px 47px, var(--lc-wood) 47px 118px, var(--lc-grain) 118px 119px); }
 .lc-asked, .lc-where, .lc-cue ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .lc-asked li, .lc-where li { padding: 7px 12px; border-radius: 8px; font-size: 16px; }
 .lc-paper .lc-now { box-shadow: inset 0 0 0 2px #0b62b0; }
@@ -24730,16 +25392,6 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .lc-cue li { display: grid; grid-template-columns: 24px minmax(0, 1fr); padding: 5px 8px; margin-inline: -8px; border-radius: 4px; font-size: 17px; }
 .lc-cue .lc-sign { margin: 0; }
 .lc-cue .lc-now { background: #cfe3f5; box-shadow: none; font-weight: 650; }
-.lc .lc-fullb { width: fit-content; min-height: 42px; margin-top: 12px; padding: 0 16px; border: 1.5px solid var(--lc-edge); border-radius: 9px; background: var(--lc-panel); font-size: 15px; font-weight: 600; }
-
-/* the opening: what is said, what to do */
-.lc .lc-said { font: 500 clamp(20px, 2.2vw, 24px)/1.42 var(--lc-serif); }
-.lc-said .lc-after { color: var(--lc-soft); }
-.lc-said .lc-saying { text-decoration: underline 2px var(--lc-a); text-underline-offset: 6px; }
-.lc-todo { list-style: none; counter-reset: lc-n; margin: 2px 0 0; padding: 14px 0 0; border-top: 1px solid var(--lc-line); display: grid; gap: 9px; }
-.lc-todo li { counter-increment: lc-n; display: grid; grid-template-columns: 30px minmax(0, 1fr); font-size: 17px; }
-.lc-todo li::before { content: counter(lc-n); font-weight: 700; color: var(--lc-a); }
-.lc-soon { font-weight: 650; color: var(--lc-a); }
 
 /* the question, and what helps */
 .lc-link { font-size: 18px; color: var(--lc-soft); }
@@ -24758,54 +25410,16 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .lc-scale span:last-child { transform: translateX(-100%); }
 .lc-urge { font-weight: 650; }
 .lc-held span:nth-child(2) { flex: 1; }
-.lc-speaking .lc-score { background: var(--lc-panel); }
-.lc-speaking .lc-whole { gap: 0; padding: 6px clamp(16px, 3vw, 30px) 24px; background: var(--lc-panel); border-radius: 0 0 20px 20px; }
-.lc-speaking .lc-whole > .lc-play { margin: 8px 0; background: var(--lc-panel); }
-.lc-speaking mark { background: color-mix(in srgb, var(--lc-a) 22%, transparent); }
-.lc-speaking .lc-peek mark { background: none; color: inherit; text-decoration: underline 2px; }
 
 @media (min-width: 721px) {
-  /* once the first question is there, the head makes room */
-  .lc-speaking.lc-begun .lc-hero { min-height: 158px; }
-  .lc-speaking.lc-begun .lc-title { padding-block: 12px; }
-  .lc-speaking.lc-begun .lc-title h1 { font-size: 30px; margin: 0 0 3px; }
-  .lc-speaking.lc-begun .lc-place { top: auto; bottom: 0; right: -7px; width: 912px; min-height: 0; transform: none; }
-  .lc-speaking.lc-begun .lc-stage { min-height: 486px; }
-  .lc-speaking:not(.lc-turned) .lc-left-side { border-radius: 0 0 0 20px; }
   .lc-of { display: none; }
 }
-/* a narrower window: the words end where the desk begins, never over the examiner */
-@media (min-width: 721px) and (max-width: 1180px) {
-  .lc-speaking .lc-title { max-width: 60%; }
-  .lc-speaking.lc-begun .lc-title { max-width: calc(100% - 372px); }
-  .lc-speaking.lc-begun .lc-place { right: -107px; }
-}
 @media (max-width: 720px) {
-  .lc-speaking .lc-hero { min-height: 0; }
-  .lc-speaking .lc-scene { bottom: auto; height: 118px; }
-  .lc-speaking .lc-hero::after { background: linear-gradient(to bottom, transparent 34px, var(--lc-bg) 122px); }
-  .lc-place { left: -251px; right: auto; width: 681px; height: 118px; min-height: 0; }
-  .lc-speaking .lc-title { padding: 84px 16px 10px; }
-  .lc-speaking .lc-situation, .lc-speaking .lc-task { font-size: 16px; line-height: 1.4; }
-  .lc-speaking .lc-switches { top: 8px; right: 8px; gap: 5px; }
-  .lc-speaking .lc-switch { min-height: 40px; padding: 0 10px 0 8px; font-size: 14px; }
-  .lc-speaking .lc-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   /* a talk is given from its card: the card stays above the clock */
   .lc-begun[data-omnia-walk="talk"] .lc-stage:has(.lc-cue) .lc-right-side { order: 0; }
   .lc-begun[data-omnia-walk="talk"] .lc-cue { padding: 12px 18px; }
-  .lc-speaking .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
-  .lc-speaking .lc-left-side { padding: 14px 16px; }
-  .lc-speaking.lc-begun .lc-hero::after { background: none; }
-  .lc-speaking.lc-begun .lc-title { padding: 8px 16px; }
-  .lc-speaking.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
-  .lc-speaking.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lc-speaking.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
-  .lc .lc-said { font-size: 19px; }
-  .lc-todo { gap: 5px; padding-top: 10px; }
-  .lc-todo li { font-size: 16px; }
   .lc-scale span:nth-child(2) { display: none; }
   .lc-scale span:nth-child(3) { transform: translateX(-88%); }
-  .lc-speaking .lc-whole { border-radius: 0; }
 }
 /* lesson-speaking-css:end */
 ```

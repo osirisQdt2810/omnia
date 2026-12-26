@@ -778,13 +778,15 @@ class TestTheSharedBlocks:
         "lesson-css": 19_000,
         "lesson-exam-css": 10_000,
         "lesson-scenes": 36_000,
-        "lesson-free": 13_000,
+        "lesson-desk": 5_500,
+        "lesson-free": 14_500,
         "lesson-study": 2_000,
-        "lesson-speaking": 26_000,
+        "lesson-speaking": 21_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,
         "lesson-study-css": 2_000,
-        "lesson-speaking-css": 11_000,
+        "lesson-desk-css": 7_500,
+        "lesson-speaking-css": 6_000,
         "lesson-places": 12_000,
     }
 

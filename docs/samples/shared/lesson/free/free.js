@@ -105,6 +105,32 @@ window.LessonFree = (function () {
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
     if (why) F.small(parent, why);
   };
+  /* The whole lesson looked at before its end: what is still open is not shown, and the way back. */
+  F.halfway = function (parent, lesson, words) {
+    var top = C.el(parent, "div", "lc-pairs");
+    F.small(top, words || "What you have not answered yet stays hidden.");
+    C.button(top, "lc-fullb", "Back", function () {
+      lesson.open(Math.max(0, lesson.ideas.findIndex(function (_, i) { return !lesson.done(i); })));
+    });
+  };
+  /* The whole lesson, answer by answer: a row of two, the learner's side and the better one. */
+  F.pair = function (parent, first, second) {
+    var row = C.el(parent, "div", "lc-pairs");
+    first(C.el(row, "div"));
+    second(C.el(row, "div"));
+  };
+  /* There, under the learner's own words on idea i: what they do, ticked, and what to change in
+     them. hints: {} for each drawing: why the learner is to tick is said once. */
+  F.under = function (parent, i, lesson, hints) {
+    var m = lesson.mark(i);
+    if (!m || !m.free || !m.text && !m.own) return;
+    if (!(m.ticks || []).length && !m.pending) {
+      F.small(parent, hints.said ? "Tick this one too." : F.why(lesson, m));
+      hints.said = true;
+    }
+    if (!m.pending) F.checks(parent, i, lesson);
+    F.note(parent, m, lesson, {brief: true});
+  };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
     var box = C.el(parent, "div", "lc-model"), head = C.el(box, "p", "lc-label", label + " ");

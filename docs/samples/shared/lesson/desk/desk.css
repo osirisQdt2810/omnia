@@ -1,0 +1,84 @@
+/* A lesson at a desk, somebody across it or beside you (.lc-desk): the head with its title at the
+   left and the place at the right, papers on the left, your turn on the right. The skill's own
+   sheet (.lc-speaking, .lc-writing) sets the colours and lies after this one. Written in
+   docs/samples/shared/lesson/desk/desk.css: edit it there. */
+
+/* the head: the title at the left, the place at the right */
+.lc-desk .lc-hero { min-height: 204px; overflow: hidden; color: var(--lc-ink); }
+.lc-desk .lc-hero::after { background: linear-gradient(90deg, var(--lc-bg) 34%, color-mix(in srgb, var(--lc-bg) 86%, transparent) 48%, transparent 60%); }
+.lc-desk .lc-scene { overflow: hidden; }
+.lc-place { position: absolute; top: 50%; right: -25%; width: 125%; min-height: 100%; aspect-ratio: 1500 / 260; transform: translateY(-50%); background-size: 100% 100%; }
+.lc-desk .lc-title { max-width: 640px; padding-top: 24px; }
+.lc-desk .lc-title h1 { font-size: clamp(26px, 3.5vw, 36px); }
+.lc-desk .lc-title .lc-task { margin-top: 3px; }
+.lc-desk :is(.lc-situation, .lc-task) { text-wrap: pretty; }
+.lc-desk .lc-kind { color: var(--lc-a); font-size: 15px; }
+.lc-desk .lc-problems { color: var(--lc-no); }
+.lc-desk .lc-switch { background: color-mix(in srgb, var(--lc-panel) 93%, transparent); color: var(--lc-ink); border-color: var(--lc-edge); }
+.lc-desk .lc-switch::before { background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) var(--lc-edge); }
+.lc-desk .lc-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 21px 9px, #fff 6px, transparent 6.5px) var(--lc-a); }
+
+/* the desk, and the papers on it */
+.lc-desk .lc-stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: 440px; }
+.lc-desk .lc-left-side { padding-top: 18px; }
+.lc-desk .lc-right-side { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
+.lc-desk .lc-play { margin: 0; }
+.lc .lc-desk .lc-disc, .lc-desk .lc-disc { width: 50px !important; height: 50px !important; }
+.lc-desk .lc-disc i { border-left-width: 14px; border-block-width: 9px; }
+.lc-paper { --lc-ok: #14713f; --lc-mid: #8a5200; --lc-no: #b42323; --lc-soft: #565b61; padding: 14px 10px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; box-shadow: 0 10px 26px -14px rgba(20, 10, 0, .65); }
+.lc-paper h2 { margin: 0; padding: 0 12px 6px; font-size: 18px; line-height: 1.35; }
+.lc .lc-fullb { width: fit-content; min-height: 42px; margin-top: 12px; padding: 0 16px; border: 1.5px solid var(--lc-edge); border-radius: 9px; background: var(--lc-panel); font-size: 15px; font-weight: 600; }
+
+/* the opening: what is said, what to do */
+.lc .lc-said { font: 500 clamp(20px, 2.2vw, 24px)/1.42 var(--lc-serif); }
+.lc-said .lc-after { color: var(--lc-soft); }
+.lc-said .lc-saying { text-decoration: underline 2px var(--lc-a); text-underline-offset: 6px; }
+.lc-todo { list-style: none; counter-reset: lc-n; margin: 2px 0 0; padding: 14px 0 0; border-top: 1px solid var(--lc-line); display: grid; gap: 9px; }
+.lc-todo li { counter-increment: lc-n; display: grid; grid-template-columns: 30px minmax(0, 1fr); font-size: 17px; }
+.lc-todo li::before { content: counter(lc-n); font-weight: 700; color: var(--lc-a); }
+.lc-soon { font-weight: 650; color: var(--lc-a); }
+
+/* the whole lesson */
+.lc-desk .lc-score { background: var(--lc-panel); }
+.lc-desk .lc-whole { gap: 0; padding: 6px clamp(16px, 3vw, 30px) 24px; background: var(--lc-panel); border-radius: 0 0 20px 20px; }
+.lc-desk .lc-whole > .lc-play { margin: 8px 0; background: var(--lc-panel); }
+.lc-desk mark { background: color-mix(in srgb, var(--lc-a) 22%, transparent); }
+.lc-desk .lc-peek mark { background: none; color: inherit; text-decoration: underline 2px; }
+
+@media (min-width: 721px) {
+  /* once the first question is there, the head makes room */
+  .lc-desk.lc-begun .lc-hero { min-height: 158px; }
+  .lc-desk.lc-begun .lc-title { padding-block: 12px; }
+  .lc-desk.lc-begun .lc-title h1 { font-size: 30px; margin: 0 0 3px; }
+  .lc-desk.lc-begun .lc-place { top: auto; bottom: 0; right: -7px; width: 912px; min-height: 0; transform: none; }
+  .lc-desk.lc-begun .lc-stage { min-height: 486px; }
+  .lc-desk:not(.lc-turned) .lc-left-side { border-radius: 0 0 0 20px; }
+}
+/* a narrower window: the words end where the desk begins, never over the drawing */
+@media (min-width: 721px) and (max-width: 1180px) {
+  .lc-desk .lc-title { max-width: 60%; }
+  .lc-desk.lc-begun .lc-title { max-width: calc(100% - 372px); }
+  .lc-desk.lc-begun .lc-place { right: -107px; }
+}
+@media (max-width: 720px) {
+  .lc-desk .lc-hero { min-height: 0; }
+  .lc-desk .lc-scene { bottom: auto; height: 118px; }
+  .lc-desk .lc-hero::after { background: linear-gradient(to bottom, transparent 34px, var(--lc-bg) 122px); }
+  .lc-place { left: -251px; right: auto; width: 681px; height: 118px; min-height: 0; }
+  .lc-desk .lc-title { padding: 84px 16px 10px; }
+  .lc-desk .lc-situation, .lc-desk .lc-task { font-size: 16px; line-height: 1.4; }
+  .lc-desk .lc-switches { top: 8px; right: 8px; gap: 5px; }
+  .lc-desk .lc-switch { min-height: 40px; padding: 0 10px 0 8px; font-size: 14px; }
+  .lc-desk .lc-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .lc-desk .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
+  .lc-desk .lc-left-side { padding: 14px 16px; }
+  .lc-desk.lc-begun .lc-hero::after { background: none; }
+  .lc-desk.lc-begun .lc-title { padding: 8px 16px; }
+  .lc-desk.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
+  .lc-desk.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lc-desk.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
+  .lc .lc-said { font-size: 19px; }
+  .lc-todo { gap: 5px; padding-top: 10px; }
+  .lc-todo li { font-size: 16px; }
+  .lc-desk .lc-whole { border-radius: 0; }
+}
