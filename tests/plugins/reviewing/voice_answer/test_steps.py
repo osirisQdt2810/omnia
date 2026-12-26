@@ -257,6 +257,10 @@ class TestTheAnswerSide:
         ((clip, pause),) = said
         assert clip.endswith(".mp3") and "silence" in pause
 
+        asked.steps.show(asked.card, None)  # its audio is played again
+        asked.shown()
+        assert len(said) == 1
+
     @_with(move_on_when_right=True, done_enabled=False)
     @pytest.mark.parametrize(
         ("all_right", "action"), [(True, "move_on"), (False, "wait")]

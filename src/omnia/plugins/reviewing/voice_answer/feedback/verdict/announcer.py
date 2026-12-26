@@ -103,6 +103,8 @@ class VerdictAnnouncer:
         self._clips = clips
         self._tag = tag
         self._judge = VerdictJudge()
+        # The answer whose verdict was last said for a step.
+        self._announced: Any = None
         # The card's own list, still carrying the prepend until `restore` undoes it.
         self._pending: Optional[list[Any]] = None
         # The card the current queued sequence belongs to (for `on_js_message`'s lookup).
@@ -178,7 +180,12 @@ class VerdictAnnouncer:
 
     def announce(self, card: Any, play: Callable[[list[Any]], None]) -> None:
         """Say ``card``'s verdict now, with ``play``, where Anki shows no answer side: a step of
-        the card was answered. Nothing when there is none to say."""
+        the card was answered. Nothing when there is none to say, or it was said already (the
+        step is shown again)."""
+        result = self._result_for(card)
+        if result is not None and result is self._announced:
+            return
+        self._announced = result
         sounds: list[Any] = []
         self.answer_sounds(card, sounds)
         said = list(sounds)
