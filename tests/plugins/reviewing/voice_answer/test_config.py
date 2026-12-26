@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.speech.listening.endpointing import NoiseHandling
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -1645,6 +1646,31 @@ class TestTheModelsAScopeReads:
             own_sounds_scoring_model="wav2vec2-phonemes-large",
         )
         assert own.scoring_choice().provider == "custom:gpu"
+
+    def test_a_note_type_tells_speech_from_noise_with_its_own_model(self):
+        shared = {
+            "vad_provider": "custom:home",
+            "vad_model": "silero",
+            "vad_mode": "cpu",
+        }
+        every = NoiseHandling.from_settings(VoiceAnswerSettings(**shared))
+        own = NoiseHandling.from_settings(
+            VoiceAnswerSettings(
+                **shared, own_vad_provider="custom:gpu", own_vad_model="other"
+            )
+        )
+
+        assert (every.vad_provider, every.vad_model, every.vad_mode) == (
+            "custom:home",
+            "silero",
+            "cpu",
+        )
+        # The whole choice is its own: the shared model's mode does not leak into it.
+        assert (own.vad_provider, own.vad_model, own.vad_mode) == (
+            "custom:gpu",
+            "other",
+            "",
+        )
 
     def test_by_words_is_the_default(self):
         assert VoiceAnswerSettings().scoring_method == "words"

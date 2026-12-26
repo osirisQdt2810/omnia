@@ -192,6 +192,9 @@ class VoiceAnswerSettings(PersistedModel):
     vad_model: str = input_fields.VAD_MODEL
     vad_provider: str = input_fields.VAD_PROVIDER
     vad_mode: str = input_fields.VAD_MODE
+    own_vad_model: str = input_fields.OWN_VAD_MODEL
+    own_vad_provider: str = input_fields.OWN_VAD_PROVIDER
+    own_vad_mode: str = input_fields.OWN_VAD_MODE
     speech_threshold: float = input_fields.SPEECH_THRESHOLD_FIELD
     # New keys only (ADR-010): an older build ignores them and records as it always did. A
     # plain ``str`` with ``choices``; an unknown mode reads as Manual.
@@ -872,6 +875,14 @@ class VoiceAnswerSettings(PersistedModel):
         return AIChoice(
             self.own_speech_provider, self.own_speech_model, self.own_speech_mode
         )
+
+    def vad_choice(self) -> AIChoice:
+        """The voice-activity model: a note type's or card's own, else the shared one."""
+        if self.own_vad_provider:
+            return AIChoice(
+                self.own_vad_provider, self.own_vad_model, self.own_vad_mode
+            )
+        return AIChoice(self.vad_provider, self.vad_model, self.vad_mode)
 
     def scoring_choice(self) -> AIChoice:
         """The Scoring model of these settings' Scoring method: :meth:`sounds_choice` by

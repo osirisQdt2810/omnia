@@ -430,7 +430,7 @@ Pick this when the microphone starts an answer although you said nothing.
 2. **Pick the *AI* tab** of **How noise is handled**, on Voice Answer's page or on one note type's.
 3. **Download the model.** Press **Download a model…** under **Model that detects speech**. On your
    omnia-infer's card, open **Voice-activity model**, press **⬇ Download** on **Silero VAD** (2 MB),
-   pick it and **Save**.
+   pick it and **Save**. A note type or a card can use another one: pick it on its own page.
 4. **Review as usual.** Nothing else changes: say your answer after **Listening…**, or a moment before.
 
 - **How sure speech must be** is 50%. Raise it when a noise still starts an answer; lower it when a

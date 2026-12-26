@@ -425,6 +425,7 @@ Chọn cách này khi micro bắt đầu một câu trả lời dù bạn chưa 
 2. **Chọn tab *AI*** của **Cách xử lý tiếng ồn**, ở trang của Voice Answer hoặc của một note type.
 3. **Tải model.** Bấm **Tải model…** dưới **Model nhận biết giọng nói**. Trên thẻ omnia-infer của bạn,
    mở **Model nhận biết giọng nói**, bấm **⬇ Tải về** ở **Silero VAD** (2 MB), chọn nó rồi **Lưu**.
+   Một note type hoặc một thẻ có thể dùng model khác: chọn ở trang riêng của nó.
 4. **Ôn như bình thường.** Không có gì khác: nói câu trả lời sau khi thấy **Đang nghe…**, hoặc sớm
    hơn một chút cũng được.
 

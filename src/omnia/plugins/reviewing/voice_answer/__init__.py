@@ -899,7 +899,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """Microphone's level check, or the voice-activity model's download."""
         if key == "microphone":
             self._microphone.check_level(value, parent)
-        elif key == "vad_model":
+        elif key in ("vad_model", "own_vad_model"):
             ListeningModel.open_downloads(repo, parent)
 
     @staticmethod

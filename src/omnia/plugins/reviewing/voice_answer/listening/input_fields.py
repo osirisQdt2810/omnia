@@ -355,6 +355,38 @@ VAD_MODEL = Field(
 #: The other halves of the model choice above (its endpoint, and where it runs it).
 VAD_PROVIDER = Field("")
 VAD_MODE = Field("")
+#: This note type's or card's own voice-activity model, in place of the row above (ADR-115).
+OWN_VAD_MODEL = Field(
+    "",
+    per_note_type=True,
+    scoped_only=True,
+    stands_in_for="vad_model",
+    title=Text("Model that detects speech", "Model nhận biết giọng nói"),
+    renders_as="model_source",
+    model_kind="vad",
+    provider_key="own_vad_provider",
+    mode_key="own_vad_mode",
+    offers_default=True,
+    action_label=Text("Download a model…", "Tải model…"),
+    section=LISTENING,
+    requires=_NEURAL,
+    description=Help(
+        what=Text(
+            "The model that tells speech from noise, with AI, on this note type (or card).",
+            "Model phân biệt giọng nói với tiếng ồn, khi dùng AI, ở note type (hoặc thẻ) này.",
+        ),
+        why=Text(
+            "A note type can listen with its own model.",
+            "Một note type có thể nghe bằng model riêng của nó.",
+        ),
+        details=Text(
+            "“Same as every note type” uses the one on Voice Answer's own page.",
+            "“Như mọi note type” dùng model ở trang chung của Voice Answer.",
+        ),
+    ),
+)
+OWN_VAD_PROVIDER = Field("", per_note_type=True, scoped_only=True)
+OWN_VAD_MODE = Field("", per_note_type=True, scoped_only=True)
 SPEECH_THRESHOLD_FIELD = Field(
     SPEECH_THRESHOLD,
     per_note_type=True,

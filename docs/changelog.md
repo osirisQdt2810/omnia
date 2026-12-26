@@ -10,8 +10,8 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **Listening over the audio works with a wired headset on a USB adapter.** Omnia could not tell
   such an adapter from speakers, so it always waited for the audio to end.
-- **A shared model is picked where you are.** On a note type's or a card's page, the models every
-  note type shares (such as **Model that detects speech**) can now be picked there, for all of them.
+- **Voice Answer: each note type and card can have its own model that detects speech**, as it could
+  for its Speech model and Scoring model.
 - **An endpoint's card only picks its models.** The *Try it on a picture…* row under the
   Text-in-pictures model is gone.
 - **Add a Film: choose the deck films go under.** Pick it as **Deck new films go under**, in the
