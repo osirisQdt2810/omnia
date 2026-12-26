@@ -382,7 +382,8 @@ part of the answer, for Plan and Draft:
 
 After the `|` comes what the part is: `introduction`, `overview`, `details`, `body` or `conclusion`; it decides
 what the answer is checked for. `plan:` is the teacher's plan, `say:` the teacher's version, its useful
-phrases in `[[ ]]`. You can add `job:` (what this part has to do), `words:` (about how many) and `vi:`.
+phrases in `[[ ]]`. Together the `say:` lines need at least the words the test asks for: 150 in Task 1, 250 in
+Task 2. You can add `job:` (what this part has to do), `words:` (about how many) and `vi:`.
 **Sentences** has a block for each key sentence, for Frame and Fix:
 
 ```text
@@ -404,11 +405,15 @@ first part is yours; Enter skips the opening. The question stays on its sheet at
 teacher's own. An answered part is locked. At the end the card turns over: every part beside the teacher's, and
 the grade of your lowest one. The **(i)** beside the title says how to study that card.
 
+Press a figure to see it large; Esc closes it. What you write is kept as you type: when Anki draws the card again,
+or you leave for the deck list and come back, you go on where you were.
+
 - **[Teacher's Note](../../guidance/teacher-note/README.md)** sets the ticks and writes the note. It needs a
   text model set up in Omnia; without one you tick your answers yourself. You can change every tick.
 - **Counted by the card itself:** words copied from the question, figures in an overview, and a part that is
-  far too short. These lines never tick anything.
-- **Voice** and **Auto** are on the card and off. Voice hears a plan or a sentence said aloud. Auto gives you
+  far too short. With one of them the part is Hard at most, whatever is ticked, and the card says so.
+- **Voice** and **Auto** are on the card and off. Voice hears a plan or a sentence said aloud; on Fix the
+  sentence to correct then stands above the microphone. Auto gives you
   2 minutes for a part, then goes on. On Draft it is 5 minutes in Task 1 and 8 in Task 2; to change it, see
   **Question shown for** in Auto Flip.
 
@@ -512,14 +517,14 @@ you are on and what you wrote.
 | You see | What to do |
 |---|---|
 | *Tick each thing your answer does* | Do it, or have a teacher do it: set up a text model, and turn on [Teacher's Note](../../guidance/teacher-note/README.md) for IELTS Writing. |
-| *“Body 1” has no plan: line* (or say:, frame:, weak:, fix:) | Add that line to the block, in **Ideas** or **Sentences**. |
+| *“Body 1” has no plan: line* (or say:, frame:, weak:, fix:), or *The parts add up to 105 words…* | Add that line to the block, in **Ideas** or **Sentences**; or write longer `say:` lines. |
 | *its weak: line does not say “…”* | A `fix:` starts with words that are not in the weak sentence: copy them from it exactly. |
+| *This lesson starts again* | The note was edited, or Omnia restarted, while you wrote. Your words are still in the boxes: check each part once more. |
 | *No audio yet* on a card | Generate the note's **Opening audio** with Smart Notes. Until then, read the opening. |
 | A Task 1 note makes *Plan 2* | Its **Figure** is empty: add the chart. |
 | The Exam was not graded | Rate all four criteria. |
 | No **Estimate my band** on the Exam's back | Update the sample, then turn on **Estimate my band on the Exam card** for IELTS Writing in **Band Estimate**, on the **IELTS (Academic)** pane. |
-| *Too short to estimate* | Write at least half the task's word count. |
-| *No estimate:* and a reason | Check your connection and the model in **Band Estimate**, then press the button again. |
+| *Too short to estimate*, or *No estimate:* and a reason | Write at least half the task's word count; or check your connection and the model in **Band Estimate**. Then press the button again. |
 | An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Plan cards are still to secure. |
 
 ## Speaking

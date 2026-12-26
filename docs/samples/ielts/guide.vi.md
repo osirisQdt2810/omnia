@@ -371,7 +371,8 @@ Task 2. **Ideas** có một khối cho mỗi phần của bài, dùng cho Plan v
 
 Sau dấu `|` là loại của phần đó: `introduction`, `overview`, `details`, `body` hoặc `conclusion`; nó quyết định câu
 trả lời được xét những gì. `plan:` là dàn ý của giáo viên, `say:` là bản của giáo viên, các cụm từ hữu ích nằm trong
-`[[ ]]`. Bạn có thể thêm `job:` (phần này phải làm gì), `words:` (khoảng bao nhiêu từ) và `vi:`. **Sentences** có một
+`[[ ]]`. Các dòng `say:` cộng lại cần ít nhất số từ mà bài thi yêu cầu: 150 với Task 1, 250 với Task 2. Bạn có thể
+thêm `job:` (phần này phải làm gì), `words:` (khoảng bao nhiêu từ) và `vi:`. **Sentences** có một
 khối cho mỗi câu chính, dùng cho Frame và Fix:
 
 ```text
@@ -393,11 +394,15 @@ gì câu chữ của bạn làm được, một điều cần sửa (**Fix**), c
 viên. Phần đã trả lời thì khóa lại. Cuối cùng thẻ lật: từng phần của bạn cạnh bản của giáo viên, và điểm của phần
 thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
 
+Nhấn vào biểu đồ để xem nó thật lớn; Esc đóng lại. Bạn gõ đến đâu thẻ giữ đến đó: khi Anki vẽ lại thẻ, hoặc bạn ra
+danh sách bộ thẻ rồi quay lại, bạn viết tiếp từ chỗ đang dở.
+
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu và viết nhận xét. Nó cần một model văn bản đã
   thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời. Bạn đổi được mọi dấu.
-- **Thẻ tự đếm:** những từ chép lại từ đề, số liệu trong overview, và phần viết quá ngắn. Các dòng này không bao giờ
-  đánh dấu thay bạn.
-- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói. Auto cho bạn 2 phút mỗi
+- **Thẻ tự đếm:** những từ chép lại từ đề, số liệu trong overview, và phần viết quá ngắn. Có một
+  trong số đó thì phần ấy cao nhất là Hard, dù đánh dấu thế nào, và thẻ nói rõ điều này.
+- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói; ở Fix, câu cần sửa khi đó
+  nằm ngay trên micro. Auto cho bạn 2 phút mỗi
   phần rồi đi tiếp. Ở Draft là 5 phút với Task 1 và 8 phút với Task 2; muốn đổi thì xem **Câu hỏi hiện trong** ở
   Auto Flip.
 
@@ -500,14 +505,14 @@ làm và những gì bạn đã viết.
 | Bạn thấy | Cách xử lý |
 |---|---|
 | *Tick each thing your answer does* | Hãy đánh dấu, hoặc để giáo viên làm: thiết lập một model văn bản, rồi bật [Teacher's Note](../../guidance/teacher-note/README.vi.md) cho IELTS Writing. |
-| *“Body 1” has no plan: line* (hoặc say:, frame:, weak:, fix:) | Thêm dòng đó vào khối, trong **Ideas** hoặc **Sentences**. |
+| *“Body 1” has no plan: line* (hoặc say:, frame:, weak:, fix:), hoặc *The parts add up to 105 words…* | Thêm dòng đó vào khối, trong **Ideas** hoặc **Sentences**; hoặc viết các dòng `say:` dài hơn. |
 | *its weak: line does not say “…”* | Một dòng `fix:` bắt đầu bằng những từ không có trong câu yếu: hãy chép đúng từ câu đó. |
+| *This lesson starts again* | Note đã được sửa, hoặc Omnia khởi động lại, khi bạn đang viết. Chữ của bạn vẫn còn trong ô: hãy nhấn Check lại từng phần. |
 | *No audio yet* trên thẻ | Tạo **Opening audio** của note bằng Smart Notes. Trong lúc chờ, hãy đọc lời mở bài. |
 | Note Task 1 lại tạo *Plan 2* | **Figure** của nó trống: hãy thêm biểu đồ. |
 | Exam không được chấm | Chấm đủ cả bốn tiêu chí. |
 | Mặt sau của Exam không có **Ước lượng band** | Cập nhật mẫu, rồi bật **Ước lượng band ở thẻ Exam** cho IELTS Writing trong **Band Estimate**, ở khung **IELTS (Academic)**. |
-| *Quá ngắn để ước lượng* | Viết ít nhất một nửa số từ của đề. |
-| *Không ước lượng được:* kèm lý do | Kiểm tra kết nối và model trong **Band Estimate**, rồi bấm lại nút. |
+| *Quá ngắn để ước lượng*, hoặc *Không ước lượng được:* kèm lý do | Viết ít nhất một nửa số từ của đề; hoặc kiểm tra kết nối và model trong **Band Estimate**. Rồi bấm lại nút. |
 | Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Plan phải vững. |
 
 ## Nói

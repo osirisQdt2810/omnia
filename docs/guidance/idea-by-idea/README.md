@@ -37,6 +37,7 @@ again and what moves on by itself are set there too.
 
 - **An answered idea is locked** until the card is shown again. You can look at it and replay it.
 - **Every time starts at the first idea,** also when the card comes back after Again.
+  Only a lesson you leave half way, for the deck list or another card, goes on where you were.
 - **With both Voice and Auto on, whichever is done first goes on.** Give Auto Flip's front enough
   time to speak, or switch Auto off.
 - **On a card that asks for your own words** (the IELTS Speaking lessons, an open question of Learning Quiz) no key can judge you:
