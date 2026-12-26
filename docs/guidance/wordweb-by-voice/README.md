@@ -65,6 +65,5 @@ you say *robustness* ✓ (90%). The card shows `≈ 100% · ≠ 0% · ⟲ 90% �
 
 ## Where
 
-- Tools → Omnia → **Samples** → **AnkiVocabulary** → **Answer wordweb by voice**.
-- The same settings: Tools → Omnia → **Features** (right of **Samples & study**) → **Wordweb by
-  voice**.
+- Tools → Omnia → **Samples** → **AnkiVocabulary** → **Wordweb by voice**: **Answer wordweb by
+  voice** and its settings.

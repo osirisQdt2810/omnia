@@ -358,6 +358,10 @@
           "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); var t = tabs.filter(function (x) { return x.textContent.indexOf('Step-through') >= 0; })[0]; if (t) t.click();"
         },
         {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"step_through\"] .omnia-map-item[data-name=\"Interview Speaking\"]"
+        },
+        {
           "do": "wait",
           "ms": 600
         }

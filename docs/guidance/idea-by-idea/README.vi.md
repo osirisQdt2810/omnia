@@ -57,5 +57,5 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 ## Ở đâu
 
 - Công tắc **Voice** và **Auto** ở đầu thẻ bài học hoặc cảnh phim.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)** hoặc **Movie Listening**, hoặc **Tính năng** →
-  **Idea by Idea**: **Chạy theo từng ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).
+- *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Idea by Idea**: **Chạy
+  theo từng ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).

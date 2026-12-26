@@ -26,8 +26,7 @@ Quiz và Interview Speaking, được cài và cập nhật cùng nhau.
    **← Cài đặt** đưa khung về như cũ.
    ![Hướng dẫn học của Interview Prep, đọc trong khung của nó](images/03-guide.vi.png)
 4. **Xem tính năng của note type.** Trong **Tính năng của note type**, Interview Prep mang theo
-   **Study Path**, kèm các cài đặt của nó. **Chi tiết** mở hướng dẫn của nó. Khung riêng của
-   Interview Speaking có **Conversation View**.
+   **Study Path**, kèm các cài đặt của nó. **Chi tiết** mở hướng dẫn của nó.
    ![Tính năng của note type trong khung của Interview Prep: Study Path và khi nào thẻ được tính là vững](images/04-note-type-features.vi.png)
 
 Trạng thái của mẫu yêu cầu bạn làm gì:
@@ -40,13 +39,24 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 | **Có trong bộ sưu tập của bạn** | **Cập nhật**, hoặc **Đánh dấu đã cài** để không đổi gì |
 | **Một note type khác đang dùng tên này** | **Cài**, rồi cập nhật nó hoặc cài bản sao |
 
+Mỗi tính năng của note type chỉ có cài đặt ở một nơi:
+
+| Tính năng | Cài đặt nằm ở | Ví dụ |
+|---|---|---|
+| của riêng một mẫu | trang của mẫu đó | **Wordweb by voice** ở AnkiVocabulary, **Add a Film** ở Movie Listening |
+| chỉ các note type bên trong một mẫu dùng | trang của mẫu chứa chúng | **Band Estimate** ở IELTS (Academic) |
+| nhiều mẫu cùng dùng | **Tính năng** | **Conversation View**, **Step-through**, **Idea by Idea** |
+
+Trang của mẫu dùng một tính năng nằm ở nơi khác sẽ hiện tên của nó và một nút mở thẳng tới nơi đó.
+**Study Path** nằm ở **Tính năng**, và mỗi khóa học có lộ trình cũng có nó ở trang của mình.
+
 ### Thêm một tính năng cho note type khác
 
-1. **Bấm Tính năng**, ở bên phải tiêu đề **Mẫu & cách học**. Mỗi tính năng của note type có một
+1. **Bấm Tính năng**, ở bên phải tiêu đề **Mẫu & cách học**. Mỗi tính năng nhiều mẫu cùng dùng có một
    tab.
-   ![Khung Tính năng: mỗi tính năng một tab, các cài đặt của nó, rồi các note type đang dùng nó](images/05-features.vi.png)
+   ![Khung Tính năng: mỗi tính năng dùng chung một tab, các cài đặt của nó, rồi các note type đang dùng nó](images/05-features.vi.png)
 2. **Gõ note type vào Thêm note type…** dưới danh sách, rồi chọn nó. Ở đây chỉ có note type của
-   các mẫu đã cài. Trong khung riêng của một mẫu, tính năng chỉ dành cho note type của mẫu đó.
+   các mẫu đã cài. Tính năng riêng của một mẫu thì ở lại với mẫu đó.
 3. **Chọn field của nó ở bên phải.** Thay đổi được lưu ngay và áp dụng từ thẻ tiếp theo.
 
 ## Lưu ý
@@ -75,7 +85,7 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 - **Một mẫu có thể gồm nhiều note type** (Interview Prep gồm Learning Quiz và Interview
   Speaking): khung của nó cài và cập nhật chúng cùng lúc, và liệt kê chúng. Chúng không có trong danh
   sách Mẫu và không có nút Cài riêng: tìm kiếm sẽ thấy chúng, và khung riêng của từng note type
-  vẫn giữ hướng dẫn và tính năng note type của nó. Note type nào không kèm hướng dẫn (mỗi kỹ năng
+  vẫn giữ hướng dẫn và dẫn tới cài đặt của các tính năng nó dùng. Note type nào không kèm hướng dẫn (mỗi kỹ năng
   IELTS) thì hiện hướng dẫn của mẫu chứa nó, mở sẵn ở tab của chính nó.
 
 ## Khi có gì đó không đúng

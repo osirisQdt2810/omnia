@@ -61,5 +61,5 @@ again and what moves on by itself are set there too.
 ## Where
 
 - The **Voice** and **Auto** switches at the top of a lesson card or a film scene.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)** or **Movie Listening**, or **Features** → **Idea by Idea**: **Work idea
+- *Tools → Omnia* → **Features** (right of **Samples & study**) → **Idea by Idea**: **Work idea
   by idea**, on or off for each [note type](../glossary/README.md#note-type).

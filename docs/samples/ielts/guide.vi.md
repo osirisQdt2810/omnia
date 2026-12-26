@@ -429,8 +429,8 @@ mỗi thẻ đạt 10 ngày.
 - **Band của AI chỉ là ước lượng, không phải điểm chính thức,** và không bao giờ chấm thẻ. Hai
   model có thể lệch nhau nửa band trở lên: hãy dùng một model. AI không nhìn thấy biểu đồ của
   Task 1: nó đọc **Model** của note, và nếu note không có thì bỏ qua Task Achievement.
-  *Tools → Omnia* → **Tính năng** → **Band Estimate** có **Model ước lượng**, **Khi nào ước
-  lượng** (khi bạn bấm, hay khi mặt sau hiện ra) và các note type được áp dụng.
+  **Band Estimate**, ở khung **IELTS (Academic)**, có **Model ước lượng**, **Khi nào ước lượng**
+  (khi bạn bấm, hay khi mặt sau hiện ra) và công tắc riêng cho Writing và cho Speaking.
 - **Ở đây không có gì bị tính là chậm:** viết mất bao lâu thì mất bấy lâu. Voice Answer và Auto
   Flip tắt cho note type này.
 - **Memory Stages báo *“Twin” trống ở N % số note đã kiểm tra*:** không có gì sai, note khung câu
@@ -448,7 +448,7 @@ nó.
 | Mặt sau của Draft hiện bài mẫu của đề khác | Đó là đề song sinh: bài mẫu trả lời đề gốc. |
 | *This card needs an Outline of two lines or more* | Tách **Outline** bằng \|\|, mỗi đoạn một dòng. |
 | Exam không được chấm | Chấm đủ cả bốn tiêu chí. |
-| Mặt sau của Exam không có **Ước lượng band** | Cập nhật mẫu, rồi bật **Ước lượng band ở thẻ Exam** cho IELTS Writing trong **Tính năng** → **Band Estimate**. |
+| Mặt sau của Exam không có **Ước lượng band** | Cập nhật mẫu, rồi bật **Ước lượng band ở thẻ Exam** cho IELTS Writing trong **Band Estimate**, ở khung **IELTS (Academic)**. |
 | *Quá ngắn để ước lượng* | Viết ít nhất một nửa số từ của đề. |
 | *Không ước lượng được:* kèm lý do | Kiểm tra kết nối và model trong **Band Estimate**, rồi bấm lại nút. |
 | Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Frame và Plan phải vững. |
@@ -568,8 +568,8 @@ mọi phần Speaking đã bền 7 ngày.
   Writing; sửa TARGET_BAND ở đầu template mặt sau của nó.
 - **Micro mở trong lúc thi Exam** khi Voice Answer đang bật: model giọng nói của nó, có thể là
   model trực tuyến, chép lại mọi câu trả lời, kể cả khi bạn không bấm **Ước lượng band**. Muốn
-  dừng việc đó, tắt **Ước lượng band ở thẻ Exam** cho IELTS Speaking trong *Tools → Omnia* →
-  **Tính năng** → **Band Estimate**. Ước lượng đọc chữ, không nghe âm thanh: Pronunciation không
+  dừng việc đó, tắt **Ước lượng band ở thẻ Exam** cho IELTS Speaking trong **Band Estimate**, ở
+  khung **IELTS (Academic)**. Ước lượng đọc chữ, không nghe âm thanh: Pronunciation không
   được chấm, và Fluency là band kém chắc chắn nhất. Hãy ước lượng trước khi chấm thẻ: câu trả lời
   mất khi bạn rời thẻ.
 

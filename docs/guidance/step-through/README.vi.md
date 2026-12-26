@@ -47,7 +47,7 @@ phần trở lên, ngăn bằng `||`, hoặc, khi không có Parts, khi **Answer
 
 ### Cài đặt
 
-Nằm ở **Features → Step-through**, mỗi mục có một ⓘ:
+Nằm ở **Tính năng → Step-through**, mỗi mục có một ⓘ:
 
 - **Từ để sang phần sau** (next): nói ở cuối một phần để mở phần đó. “done” lúc nào cũng dùng được.
 - **Nhớ các phần còn yếu** (tắt): giữ điểm lần trước của từng phần trên thẻ, và lần sau hỏi phần
@@ -82,5 +82,5 @@ Nằm ở **Features → Step-through**, mỗi mục có một ⓘ:
 
 ## Ở đâu
 
-- Tools → Omnia → **Features** (bên phải **Samples & study**) → **Step-through**.
-- Cùng các cài đặt đó: Tools → Omnia → **Samples** → **Interview Speaking** → **Note type features**.
+- Tools → Omnia → **Tính năng** (bên phải **Mẫu & cách học**) → **Step-through**.
+  Trang của mỗi mẫu dùng nó có một nút mở thẳng tới đây.

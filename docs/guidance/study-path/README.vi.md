@@ -93,7 +93,7 @@ Ask của nó tới cùng các thẻ mới của bạn.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Mẫu** → **Interview Prep**: bản đồ, và các cài đặt của Study Path ở **Tính
-  năng của note type**.
+- *Tools → Omnia* → **Mẫu** → **Interview Prep** hoặc **IELTS (Academic)**: bản đồ của khóa học, và các
+  cài đặt Study Path của nó ở **Tính năng của note type**.
 - *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Study Path**: thêm nó cho một
   note type khác, cùng vai trò của thẻ.

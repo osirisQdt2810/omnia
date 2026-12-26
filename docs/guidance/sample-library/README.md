@@ -26,8 +26,7 @@ Learning Quiz and Interview Speaking, and installs and updates them together.
    **← Settings** brings the pane back.
    ![Interview Prep's study guide, read in its pane](images/03-guide.png)
 4. **Check its note type features.** Under **Note type features**, Interview Prep brings
-   **Study Path**, with its settings. **Details** opens its guide. Interview Speaking's own pane
-   holds **Conversation View**.
+   **Study Path**, with its settings. **Details** opens its guide.
    ![Note type features in Interview Prep's pane: Study Path and when its cards count as secure](images/04-note-type-features.png)
 
 What a sample's status asks of you:
@@ -40,14 +39,24 @@ What a sample's status asks of you:
 | **In your collection** | **Update**, or **Mark as installed** to change nothing |
 | **Another note type uses this name** | **Install**, then update it or install a copy |
 
+Each note type feature has its settings in one place:
+
+| A feature that… | Has its settings | For example |
+|---|---|---|
+| belongs to one sample | on that sample's page | **Wordweb by voice** on AnkiVocabulary, **Add a Film** on Movie Listening |
+| only the note types inside one sample use | on the page of the sample that holds them | **Band Estimate** on IELTS (Academic) |
+| several samples use | on **Features** | **Conversation View**, **Step-through**, **Idea by Idea** |
+
+A page that uses a feature kept elsewhere shows its name and a button that opens that place.
+**Study Path** is on **Features**, and each course with a path has it on its own page too.
+
 ### Add a feature to another note type
 
-1. **Press Features**, at the right of the **Samples & study** heading. Each note type feature has
-   a tab.
-   ![The Features pane: a tab per feature, its settings, then the note types it is on](images/05-features.png)
+1. **Press Features**, at the right of the **Samples & study** heading. Each feature that several
+   samples use has a tab.
+   ![The Features pane: a tab per shared feature, its settings, then the note types it is on](images/05-features.png)
 2. **Type the note type in Add a note type…** under the list, and pick it. Only the note
-   types of installed samples are offered. On a sample's own pane a feature is about that sample's
-   note type alone.
+   types of installed samples are offered. A feature of one sample stays with that sample.
 3. **Pick its fields on the right.** A change is saved at once and applies from the next card.
 
 ## Watch out
@@ -74,7 +83,7 @@ What a sample's status asks of you:
 - **A sample can hold several note types** (Interview Prep holds Learning Quiz and Interview
   Speaking): its pane installs and updates them together, and lists them. They are not in the
   Samples list and have no Install button of their own: search finds them, and their panes keep
-  their guides and their own note type features. One that ships no guide (each IELTS skill)
+  their guides and lead to the settings of the features they use. One that ships no guide (each IELTS skill)
   shows its sample's guide, opened on its own tab.
 
 ## When something looks wrong

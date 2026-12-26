@@ -93,7 +93,7 @@ practice note waits. A few days later the three lessons are secure: the note at 
 
 ## Where
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: the map, and Study Path's settings under
-  **Note type features**.
+- *Tools → Omnia* → **Samples** → **Interview Prep** or **IELTS (Academic)**: the course's map, and
+  its Study Path settings under **Note type features**.
 - *Tools → Omnia* → **Features** (right of **Samples & study**) → **Study Path**: add it to
   another note type, with the role of its cards.
