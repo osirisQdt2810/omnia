@@ -49,9 +49,13 @@ hai thẻ, **Fill in** rồi **Dictation**; một note bài thi (cả một part
 
 Điền **Title**, **Context** (tình huống), **Task** (yêu cầu), **Speakers** (`A = Staff || B =
 Visitor`), **Topic** (hình của bài: booking, travel, home, campus, health, city, nature, science,
-history, arts, work hoặc technology) và **Ideas**, mỗi đáp án một khối:
+history, arts, work hoặc technology) và **Ideas**: lời người dẫn, rồi cả đoạn hội thoại từ câu đầu
+đến câu cuối, mỗi đáp án một khối:
 
 ```text
+  narrator: You will hear a man phoning a boat house to book a tour.
+  narrator: Complete the form. Write one word and/or a number for each answer.
+  ~ A(f): Riverside Boat House, good morning.
   ## Name | Name: Helen ___
   answer: Marlowe
   A(f): Could I take your name, please?
@@ -59,10 +63,18 @@ history, arts, work hoặc technology) và **Ideas**, mỗi đáp án một kh�
   trap: The final E is easy to miss when he spells it.
   say: It's for my wife, Helen Marlowe.
   vi: Tên vợ tôi là Helen Marlowe.
+  ~ A(f): Lovely name. And which day would you like?
 ```
 
-Những từ nói ra đáp án đặt trong `[[ ]]`. Dòng bắt đầu bằng `~` nối hai ý và không bao giờ được
-hỏi. `also:` chứa các cách viết khác mà bài thi chấp nhận.
+Những từ nói ra đáp án đặt trong `[[ ]]`. Dòng bắt đầu bằng `~` được nghe nhưng không bao giờ được
+hỏi: nó mở đầu cuộc nói chuyện, dẫn vào ý kế tiếp, hoặc kết thúc. `also:` chứa các cách viết khác mà
+bài thi chấp nhận. Nếu không có dòng `narrator:`, Context và Task sẽ được đọc lên.
+
+**Người nói ở đâu thì nghe đúng như ở đó.** Thẻ nhận ra điều này từ Context: với cuộc gọi, máy
+đổ chuông một lần và người nhấc máy ở đầu dây bên kia; bài giảng có tiếng hội trường, chuyến tham quan
+có tiếng căn phòng lớn. Muốn tự chọn, hãy gắn tag cho note: `scene::phone`, `scene::lecture`,
+`scene::tour`, `scene::room`, hoặc `scene::none` để giữ nguyên giọng. `scene::phone::b` đặt B ở đầu dây
+bên kia. Bạn nghe được điều này trong Anki trên máy tính.
 
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **IELTS (Academic)** rồi bấm **Cài**:
    nó mang về bốn note type (IELTS Listening, Reading, Writing và Speaking) cùng các thẻ. Bật
@@ -85,30 +97,38 @@ hỏi. `also:` chứa các cách viết khác mà bài thi chấp nhận.
      part nó kiểm tra, và một bài thi trọn bộ mang `topic::listening`. Tag `band::7.5` hiện mục
      tiêu của bạn trên thẻ.
    - **Audio:** trong Browse, chọn các note IELTS Listening, bấm chuột phải → **✨ Omnia ·
-     Generate Smart Fields…**: Audio, Audio 2 và Audio 3 (mỗi câu bằng giọng người nói, theo ba
-     accent), Echo audio và Exam audio.
+     Generate Smart Fields…**: Audio, Audio 2 và Audio 3 (người dẫn, rồi mọi câu bằng giọng người
+     nói, theo ba accent), Echo audio và Exam audio. Note có audio từ phiên bản trước vẫn phát được,
+     nhưng không có người dẫn và các câu nối: hãy xóa các trường audio của chúng trước để tạo lại.
 
    ![Khung IELTS (Academic): bốn kỹ năng đã cài](images/01-install.vi.png)
-2. **Fill in**: thẻ mở ra với tên bài, tình huống và yêu cầu; ba giây sau ý đầu tiên phát lên. Gõ
-   những từ còn thiếu rồi nhấn Enter để kiểm tra, Enter lần nữa để sang ý kế. Các tab chuyển giữa
-   các ý; rê chuột vào một tab (màn hình cảm ứng: chạm giữ) để xem lời thoại của nó: đáp án bị làm
-   mờ cho đến khi bạn trả lời. R phát lại một ý.
+2. **Fill in**: thẻ mở ra như bài thi thật. Người dẫn đọc tình huống và yêu cầu, phần đang đọc sáng
+   lên trên thẻ; sau một khoảng lặng ngắn, hội thoại bắt đầu từ câu đầu tiên. Nút phát hoặc Enter bỏ
+   qua người dẫn. Gõ những từ còn thiếu rồi nhấn Enter để kiểm tra, Enter lần nữa để sang ý kế: nó
+   phát tiếp từ đúng chỗ ý trước dừng. Các tab chuyển giữa các ý; rê chuột vào một tab (màn hình cảm
+   ứng: chạm giữ) để xem lời thoại của nó: đáp án bị làm mờ cho đến khi bạn trả lời. R phát lại một
+   ý. **Full conversation** phát trọn bản ghi và đánh dấu câu đang nói; nhấn vào một ý ở đó để phát
+   tiếp từ ý ấy.
    - Mặt trước: *Booking a kayak tour*. Bạn nghe *Friday's full, I'm afraid. There's space on
      Saturday* và viết `Friday` vào *Day: ___ morning*. ✗ Saturday · You wrote Friday, kèm cái
      bẫy: *Friday comes first, but it is already full.* Ý đó giờ đã khóa.
    - Mặt sau: *3 of 5 · Missed: Day, Bring*, rồi cả đoạn hội thoại với mọi đáp án được đánh dấu.
 
    ![Fill in: một ý sai, từ đúng nằm cạnh từ đã viết](images/02-fill-in.png)
-3. **Dictation**: một câu của mỗi ý phát lên; chép lại nó. Từng từ được kiểm tra: từ bạn bỏ sót có
-   màu đỏ. Chữ hoa và dấu câu không tính.
+3. **Dictation**: từng đoạn hội thoại phát lên, rồi một câu trong đó phát lại lần nữa: hãy chép câu
+   ấy. Nút phát lặp lại câu đó bao nhiêu lần tùy bạn. Từng từ được kiểm tra: từ bạn bỏ sót có màu đỏ.
+   Chữ hoa và dấu câu không tính.
    - Mặt trước: *Write sentence 2*. Bạn viết *Friday's full. There's space on Saturday*: ✗ 6
      of 8 words, Hard, *I'm afraid* màu đỏ. Đúng khoảng chín trong mười từ là Good.
    - Mặt sau: *4 of 5 · Missed: sentence 2*, rồi cả đoạn hội thoại.
 
    ![Dictation: một câu được kiểm tra từng từ](images/03-dictation.png)
 4. **Exam**: một part, như bài thi trên máy tính: 30 giây đọc câu hỏi, bản ghi phát một lần
-   (**Play now** cho nó bắt đầu sớm), 30 giây soát lại, rồi bài được nộp, hoặc bấm **Finish**.
-   Gõ vào các ô; phím 1–4 chọn chữ cái, ← → di chuyển, **Flag** đánh dấu một câu để quay lại.
+   (**Play now** hoặc P cho nó bắt đầu sớm), 30 giây soát lại, rồi bài được nộp, hoặc bấm **Finish**.
+   Gõ vào các ô; phím 1–4 chọn chữ cái, ← → di chuyển, **Flag** đánh dấu một câu để quay lại. Để
+   người dẫn mở đầu bài thi của riêng bạn, hãy bắt đầu **Script** bằng
+   `N(f): You will hear … || N(f): First, look at questions 1 to 10. || N(f): Now listen carefully.`:
+   dòng cuối được đọc sau thời gian đọc câu hỏi, ngay trước bản ghi.
    - Mặt trước: Part 1 · POTTERY COURSE BOOKING: *Name: Daniel (1)*, *Day: (2) evenings*, *Cost
      for the term: £(3)*. Bạn viết Okafor, Wednesday, 18.
    - Mặt sau: 2 of 3 · Check 3, Hard (Good từ 80 %, Hard từ 65 %); cả bài thi với tỷ lệ này được
@@ -146,7 +166,8 @@ in vững nhất đạt 10 ngày và thẻ Dictation của chúng mở ra.
   *Saturday* vẫn đúng), sai một chữ cái là Again. Nói đáp án thì không kiểm tra được chính tả.
 - **Ý đã trả lời thì khóa** cho đến khi thẻ quay lại: bạn xem lại và nghe lại được.
 - **Exam phát đúng tốc độ bài thi, một lần:** Audio Speed và R không có tác dụng ở đó.
-- **Nhãn AI voice** đánh dấu audio do Smart Notes tạo; thẻ chưa có audio sẽ báo như vậy.
+- **About this lesson**, ở cuối mặt sau, ghi ID và nguồn của note, và cho biết khi giọng đọc do AI
+  tạo.
 
 **💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Bẫy nằm ở đâu**, **Nói nhanh nghe thế
 nào**, **Cụm từ nên giữ** hoặc **Đố tôi một bẫy tương tự**; mỗi thẻ chỉ hiện những câu hợp với
@@ -158,7 +179,9 @@ trong [Trợ lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nha
 | Bạn thấy | Cách xử lý |
 |---|---|
 | *No audio yet* trên một thẻ | Tạo audio cho note bằng Smart Notes (bước 1). |
-| *Audio: It holds … clips for …* | Có dòng được thêm hoặc bớt sau khi tạo audio: hãy tạo lại. |
+| *Audio: It holds … clips for …* | Có dòng được thêm hoặc bớt sau khi tạo audio: xóa trường đó rồi tạo lại. |
+| Không có người dẫn, hoặc hội thoại nhảy câu | Audio là của phiên bản trước: xóa các trường audio rồi tạo lại. |
+| Cuộc gọi nghe không như qua đường dây, hoặc bài nói lại nghe như vậy | Gắn cho note một tag `scene::`, như `scene::phone` hoặc `scene::none`. |
 | *This line needs its speaker* | Mở đầu dòng đó của **Ideas** bằng `A(f):` hoặc `B(m):` (người nói, f hoặc m), hoặc bằng `~`. |
 | Thẻ Dictation hoặc Exam không bao giờ đến | Dictation chờ thẻ Fill in của nó (10 ngày, 85 %), Exam chờ phần của nó: xem bản đồ trong khung **IELTS (Academic)**, và tag `topic::` của note. |
 | Bản ghi của Exam không chạy | Bấm **Play now**. |

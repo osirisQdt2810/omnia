@@ -6627,3 +6627,31 @@ A clip or a paragraph was a note, so a card opened on a fragment with no title. 
 - Parallel `||` lists: adding an idea means editing nine fields.
 - Media files: no shipped sample installs any.
 - Injected scripts: they break phones.
+
+---
+
+## ADR-154: A Listening lesson is heard whole, and the card makes the sound of its place (extends ADR-153)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+The lines between two ideas had no sound and nobody set the scene, so a lesson opened in its middle and the learner had to guess who was speaking to whom about what. The real test has a narrator, a short silence and the whole recording, and a phone call that sounds like one.
+
+### Decision
+- **A lesson's audio runs from the narrator to the last line.** An idea is heard from where the last one ended: a linking line belongs to the idea it leads into, the closing lines to the last. A learner who comes back to an idea hears that stretch.
+- **The narrator and the silence are part of the first idea's audio,** once a showing, skipped by the play control or Enter. ADR-152 is unchanged: nothing listens or counts until the idea has been heard.
+- **The narrator is text of the note, not a field:** `narrator:` lines above the first idea (else the Context and the Task), and `N(f):` lines at the start of an exam's Script.
+- **An audio field holds one clip per line, or one recording with a cue per line** (`n1`, `0.1`, `1.2`, `1s`). Older forms are told apart by their count and still play.
+- **Where people are is a tag,** `scene::phone`, `scene::lecture` and so on, else read from the note's words. The card renders the line or the room from the clip (`OfflineAudioContext`), as loud as it was, and plays the plain clip whenever that fails. A recording carries its own sound.
+- **A clip that cannot be played is passed over** by the shared player, and said once.
+
+### Consequences
+- (+) No new field and so no full sync; the names of clips that exist do not change; any text-to-speech voice works.
+- (−) The sound of the place is made in Anki on a computer only: a phone plays the plain clips.
+- (−) Lessons that exist need their audio made again to have the narrator and the linking lines.
+
+### Alternatives considered
+- Fields for the narrator and the scene: rejected, they cost every learner a full sync.
+- Effects in the audio tool: rejected, they need a decoder (compiled code) and would rename every clip.
+- Routing the player through a live audio context: rejected, a context the app holds back would silence the card.

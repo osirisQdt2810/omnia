@@ -33,7 +33,12 @@
 .lc-title { padding: 54px clamp(16px, 3vw, 30px) 14px; max-width: 800px; }
 .lc-kind { display: block; font-size: 14px; font-weight: 600; }
 .lc-title h1 { font-size: clamp(27px, 4.2vw, 40px); line-height: 1.08; font-weight: 800; letter-spacing: -.022em; margin: 3px 0 7px; text-wrap: balance; }
-.lc-title .lc-task { font-weight: 650; margin-top: 3px; }
+.lc-title .lc-task { font-weight: 650; margin-top: 8px; }
+/* while the narrator reads: what is being read is lit, the rest waits */
+.lc-title h1, .lc-situation, .lc-task { transition: opacity .3s, background .3s, box-shadow .3s; }
+.lc-told-scene .lc-task, .lc-told-task h1, .lc-told-task .lc-situation { opacity: .5; }
+.lc-situation, .lc-task { width: fit-content; border-radius: 4px; }
+.lc-told-scene .lc-situation, .lc-told-task .lc-task { background: color-mix(in srgb, var(--lc-a) 42%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lc-a) 42%, transparent); }
 .lc-switches { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; }
 .lc .lc-switch { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .38); background: rgba(8, 8, 10, .62); color: #fff; font-size: 15px; font-weight: 600; }
 .lc-switch::before { content: ""; flex: none; width: 30px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6px, transparent 6.5px) rgba(255, 255, 255, .28); }
@@ -46,8 +51,8 @@
 
 /* the tabs */
 .lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
-.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
-.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc .lc-tab { flex: 1 0 108px; min-width: min-content; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: break-word; }
 .lc-tab:hover { background: var(--lc-raise); }
 .lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
 .lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }
@@ -57,6 +62,7 @@
 .lc .lc-full { flex: 0 0 auto; padding-inline: 16px; font-weight: 600; font-size: 15px; color: var(--lc-ink); }
 
 /* two columns: the sheet, and the idea on screen, which is the larger and the brighter */
+.lc:not(.lc-turned) .lc-body { border-radius: 0 0 20px 20px; overflow: clip; }
 .lc-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-top: 1px solid var(--lc-line); }
 .lc-left-side, .lc-right-side { padding: 22px clamp(16px, 3vw, 30px) 26px; }
 .lc-right-side { border-left: 1px solid var(--lc-line); background: var(--lc-panel); }
@@ -81,6 +87,7 @@
 .lc .lc-disc { flex: none; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--lc-a); display: grid; place-items: center; }
 .lc-disc i { width: 0; height: 0; margin-left: 4px; border-left: 17px solid var(--lc-on); border-block: 11px solid transparent; }
 .lc-disc.lc-on i { width: 17px; height: 20px; margin: 0; border: 0; background: linear-gradient(90deg, var(--lc-on) 6px, transparent 6px 11px, var(--lc-on) 11px); }
+.lc-disc.lc-skip i { width: 20px; height: 20px; margin: 0; border: 0; background: var(--lc-on); clip-path: polygon(0 0, 74% 46%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 54%, 0 100%); }
 .lc-disc.avTap { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .lc-line { flex: 1; }
 .lc-who { display: block; min-height: 23px; font-size: 15px; color: var(--lc-soft); }
@@ -120,7 +127,9 @@
 .lc-part > small.lc-no { color: var(--lc-no); }
 .lc-spoken b { font-weight: 650; }
 .lc-between { color: var(--lc-soft); }
-.lc-whole > .lc-spoken { padding: 4px 10px 4px 136px; }
+.lc-whole > .lc-play { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--lc-bg); }
+.lc-whole .lc-spoken { padding: 1px 8px; margin-inline: -8px; border-radius: 7px; }
+.lc-whole .lc-saying { color: var(--lc-ink); background: var(--lc-raise); box-shadow: inset 3px 0 0 var(--lc-a); }
 .lc-yours { font-size: 15px; color: var(--lc-no); }
 .lc mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lc-a) 34%, transparent); color: inherit; font-weight: 650; }
 .lc-blur { filter: blur(5px); user-select: none; -webkit-user-select: none; }
@@ -172,14 +181,16 @@
 .lc-more .lc-say { margin-left: 0; }
 .lc-pair { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin-top: 8px !important; }
 .lc-pair i { font-style: normal; font-weight: 650; color: var(--lc-a); }
-.lc-foot { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
-.lc-foot .ie-chip { font-size: 14px; font-weight: 400; padding: 0; background: none; color: inherit; letter-spacing: 0; }
-.lc-foot .lc-id { margin-left: auto; }
+/* where the lesson is from: closed, and on the back only */
+.lc-foot { display: none; padding: 8px clamp(16px, 3vw, 30px) 12px; border-top: 1px solid var(--lc-line); font-size: 14px; color: var(--lc-soft); }
+.lc-turned .lc-foot { display: block; }
+.lc-foot summary { cursor: pointer; }
+.lc-foot #ie-band::before { content: " \00b7 "; }
 
 /* a phone: one column, a lower scene, the questions docked under the passage */
 @media (max-width: 720px) {
   .card:has(.lc) { padding: 0; }
-  .lc, .lc-hero, .lc-scene, .lc-hero::after { border-radius: 0; }
+  .lc, .lc-hero, .lc-scene, .lc-hero::after, .lc:not(.lc-turned) .lc-body { border-radius: 0; }
   .lc { font-size: 16px; }
   .lc-hero { min-height: 176px; }
   .lc-hero::after { background: linear-gradient(to top, var(--lc-bg) 0, color-mix(in srgb, var(--lc-bg) 62%, transparent) 52%, transparent 92%); }
@@ -188,7 +199,6 @@
   .lc-stage .lc-right-side { order: -1; border-left: 0; border-bottom: 1px solid var(--lc-line); padding-block: 18px 22px; }
   .lc-play { margin: 14px 0; }
   .lc .lc-part { grid-template-columns: minmax(0, 1fr); }
-  .lc-whole > .lc-spoken { padding-left: 10px; }
   .lc-score small { margin-left: 0; flex-basis: 100%; }
   .lc-text { font-size: 17px; padding-bottom: 18px; }
   .lc-questions { top: auto; bottom: 0; z-index: 3; max-height: 45vh; border-top: 2px solid var(--lc-a); box-shadow: 0 -16px 30px -12px rgba(0, 0, 0, .8); }

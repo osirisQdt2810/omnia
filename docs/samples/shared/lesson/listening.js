@@ -1,185 +1,194 @@
-/* A listening lesson: the Ideas field and the audio read once, drawn as Fill in or Dictation.
-   Written in docs/samples/shared/lesson/listening.js: edit it there. It uses the kit
-   (IELTSKit), the player (IELTSAudio) and LessonCard, which come before it. An idea:
-     ## Day | Day: ___ morning          the tab and the line of the sheet
-     answer: Saturday                   also: other forms the test accepts, split by ||
-     B(m): I was hoping for Friday.     a voiced line: the speaker's letter and sex
-     A(f): There's space on [[Saturday]].     [[ ]]: the words that say the answer
-     ~ B(m): Saturday it is, then.      between two ideas: shown in the whole conversation only
-     trap: ...   say: the sentence Dictation asks (an idea without one is left out there)   vi: ...
-   The Speakers field names the letters: A = Staff || B = Visitor.
-   Audio, Audio 2 and Audio 3 each hold one clip per voiced line, one per idea, or one recording
-   whose Cues (Cues 2, Cues 3) time the ideas: 1@00:12.4-00:21.0 || 1s@00:15.0-00:17.2, "s" the
-   say sentence. Echo audio holds one clip per say sentence. */
+/* A listening lesson drawn as Fill in or Dictation, and played as the test plays it: the narrator
+   says who is speaking and what to do, a short silence, then the conversation from its first line
+   to its last, an idea at a time, each from where the last one ended. Written in
+   docs/samples/shared/lesson/listening.js: edit it there. It uses the kit (IELTSKit), the player
+   (IELTSAudio), LessonCard, LessonSound and LessonRecording (which says what the fields hold),
+   which come before it.
+   The narrator belongs to the first idea and is heard once a showing: the title, the situation
+   and the task light up as they are read, and the play control or Enter skips to the
+   conversation. Dictation plays an idea's part of the conversation, then its sentence once more;
+   the play control repeats that sentence alone. */
 window.ListeningLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, L = {};
-  var KEYS = ["answer", "also", "wrong", "trap", "say", "vi"];
-  var SPOKEN = /^([A-Z])\(([fm])\):\s*(.+)$/;
-  var CUE = /^(\d+)(s?)\s*@\s*([\d:.]+)\s*-\s*([\d:.]+)$/;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, S = window.LessonSound;
+  var R = window.LessonRecording, L = {};
 
-  function field(name) { return document.getElementById("ie-d-" + name); }
-  function seconds(stamp) {
-    return stamp.split(":").reduce(function (sum, part) { return sum * 60 + parseFloat(part); }, 0);
-  }
-  /* {before, ideas, problems}: every line {who, text, between}; what does not read is told. */
-  L.read = function () {
-    var found = C.parse(field("ideas"), KEYS), names = {}, problems = [];
-    C.parts(K.raw("speakers")).forEach(function (part) {
-      var pair = /^([A-Z])\s*=\s*(.+)$/.exec(part);
-      if (pair) names[pair[1]] = pair[2].trim();
-    });
-    function line(row, where) {
-      var spoken = SPOKEN.exec(row.text), between = row.sign === "~" || !where;
-      if (!spoken && !between) {
-        problems.push(where + ": this line needs its speaker, as A(f): or B(m): \u201c" +
-          row.text + "\u201d");
-      }
-      return {who: spoken ? names[spoken[1]] || spoken[1] : "", between: between,
-        text: spoken ? spoken[3] : row.text};
-    }
-    function one(idea, key) { return (idea.values[key] || [""])[0]; }
-    var ideas = found.ideas.map(function (idea, i) {
-      var name = idea.label || "Idea " + (i + 1);
-      if (!one(idea, "answer")) problems.push(name + ": it has no answer: line");
-      return {at: i, label: name, gap: idea.rest || name, answer: one(idea, "answer"),
-        also: C.parts(one(idea, "also")), trap: one(idea, "trap"), say: one(idea, "say"),
-        vi: one(idea, "vi"),
-        lines: idea.lines.map(function (row) { return line(row, name); })};
-    });
-    if (!ideas.length) problems.push("Ideas has no idea: each one opens with ## and its name");
-    return {ideas: ideas, problems: problems,
-      before: found.before.map(function (row) { return line(row, ""); })};
-  };
-  /* The times of one recording: {"1": [start, end], "1s": [start, end]}. */
-  L.cues = function (text) {
-    var times = {};
-    C.parts(text).forEach(function (part) {
-      var cue = CUE.exec(part);
-      if (cue) times[cue[1] + cue[2]] = [seconds(cue[3]), seconds(cue[4])];
-    });
-    return times;
-  };
-  function voiced(idea) { return idea.lines.filter(function (l) { return !l.between; }); }
-  function stretch(file, time) {
-    return {file: file, start: time[0], end: time[1], url: file + "#t=" + time[0] + "," + time[1]};
-  }
-  /* The clips of each idea in one audio field (role), or why it cannot be played: {clips: [[clip]],
-     problem}. say: the field's say sentences are wanted, not the ideas' lines. */
-  L.clips = function (role, cues, ideas, say) {
-    var clips = A.clips(role), times = L.cues(cues), out = [], at = 0;
-    if (!clips.length) return {clips: [], problem: ""};
-    if (clips.length === 1 && Object.keys(times).length) {
-      out = ideas.map(function (idea) {
-        var time = times[idea.at + 1 + (say ? "s" : "")];
-        return time ? [stretch(clips[0].file, time)] : [];
-      });
-      return {clips: out, problem: out.some(function (c) { return !c.length; }) ?
-        "Cues does not time every idea" : ""};
-    }
-    var lines = ideas.reduce(function (sum, idea) { return sum + voiced(idea).length; }, 0);
-    if (!say && clips.length === lines) {
-      out = ideas.map(function (idea) { return clips.slice(at, at += voiced(idea).length); });
-      return {clips: out, problem: ""};
-    }
-    if (clips.length === ideas.length) {
-      return {clips: clips.map(function (clip) { return [clip]; }), problem: ""};
-    }
-    return {clips: [], problem: "It holds " + clips.length + " clips for " + ideas.length +
-      (say ? " sentences" : " ideas and " + lines + " lines") + ": make it again"};
-  };
-  /* Which of Audio, Audio 2 and Audio 3 this showing plays: Audio the first three times, then
-     each in turn. */
-  L.slot = function () {
-    var facts = window.omniaCard, reps = facts && facts.reps || 0;
-    return reps < 3 ? 0 : reps % 3;
-  };
+  L.read = function () { return R.read(); };
+  function setting(cfg, name, fallback) { return typeof cfg[name] === "number" ? cfg[name] : fallback; }
 
   /* o: exercise ("fill" or "dictation"), and the card's settings, cfg. */
   L.start = function (o) {
     var root = document.getElementById("lc"), cfg = o.cfg, dictation = o.exercise === "dictation";
-    if (!root || !K || !A || !C) return null;
-    var read = L.read(), problems = read.problems;
-    var ideas = dictation ? read.ideas.filter(function (i) { return i.say; }) : read.ideas;
+    if (!root || !K || !A || !C || !S || !R) return null;
+    var read = R.read(), problems = read.problems;
+    var ideas = R.asked(read.ideas, function (idea) { return !dictation || idea.say; });
     if (dictation && read.ideas.length && !ideas.length) {
       problems.push("No idea has a say: line, the sentence to write");
     }
     var sound = audio(), lesson = null, playing = null;
+    var parts = ideas.map(function (idea) {
+      return idea.parts.reduce(function (all, at) { return all.concat(sound.parts[at] || []); }, []);
+    });
+    var sounds = parts.some(function (part) { return part.length; }) || sound.says.length > 0;
 
     /* This showing's audio: the first field, from its slot on, that can be played. */
     function audio() {
-      var slot = L.slot(), first = null;
+      var slot = R.slot(), first = null, says = null;
       for (var n = 0; n < 3; n++) {
-        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at];
-        var cues = K.raw(["cues", "cues2", "cues3"][at]), found = null;
-        if (!dictation || Object.keys(L.cues(cues)).some(function (k) { return /s$/.test(k); })) {
-          found = L.clips(role, cues, ideas, dictation);
-          if (found.clips.length) return found;
+        var at = (slot + n) % 3, role = ["a1", "a2", "a3"][at], cues = K.raw(["cues", "cues2", "cues3"][at]);
+        var found = R.sound(role, cues, read);
+        if (dictation) {
+          says = R.sentences(role, cues, ideas);
+          /* Echo audio speaks in the voices of Audio. */
+          if (at && !(found.made === "recording" && says.clips[0] && says.clips[0].start !== null)) continue;
         }
-        first = first || found && found.problem && found;
+        if (found.parts.length) return with_(found, says);
+        first = first || found.problem && found;
       }
-      if (dictation) {
-        var echo = L.clips("echo", "", ideas, true);
-        if (echo.clips.length || echo.problem) return echo;
-      }
-      return first || {clips: [], problem: ""};
+      says = dictation ? R.sentences("a1", K.raw("cues"), ideas) : null;
+      return with_(first && !(says && says.clips.length) ? first : {opening: [], parts: [], problem: ""}, says);
+    }
+    function with_(found, says) {
+      found.says = says ? says.clips : [];
+      found.task = says && says.task;
+      found.problem = found.problem || says && says.problem || "";
+      return found;
     }
     if (sound.problem) problems.push("Audio: " + sound.problem);
-    else if (ideas.length && !sound.clips.length) {
-      problems.push("No audio yet: make it with Smart Notes.");
-    }
+    else if (ideas.length && !sounds) problems.push("No audio yet: make it with Smart Notes.");
     problems.forEach(function (text) {
       C.el(root.querySelector(".lc-problems"), "p", "", text);
     });
-    A.aiVoice(document.getElementById("ie-ai"),
-      [].concat.apply([], sound.clips));
+    A.aiVoice(document.getElementById("ie-ai"), [].concat.apply(sound.opening.concat(sound.says), parts));
     if (!ideas.length) return null;
 
-    var media = document.getElementById("dynPlayer"), now = null;
+    /* --- what is played, in order: [{clip, idea, intro}] ------------------------------------- */
+    var scene = S.scene(K.raw("tags"), [K.raw("context"), K.raw("speakers"), K.raw("task")].join(" "),
+      K.raw("part"));
+    var far = ((ideas[0].heard.filter(function (line) { return line.key; })[0]) || {}).letter;
+    var opening = opens(), written = {};
+    /* On the back the learner looks for a line again: the narrator is in the whole recording only. */
+    var introduced = !opening.length || !!document.getElementById("lc-back");
+    function item(clip, idea, intro) { return {clip: clip, idea: idea, intro: !!intro}; }
+    function say(clip, who, narrator) {
+      return Object.assign({}, clip, {lines: [{at: 0, line: {who: who, narrator: narrator || ""}}]});
+    }
+    /* The narrator, the silence after them, and a phone's ring. Dictation has a task of its own. */
+    function opens() {
+      var words = sound.opening.slice(), pause = setting(cfg, "NARRATOR_PAUSE_SECONDS", 2.5);
+      if (dictation) {
+        words = words.map(R.situation).filter(Boolean);
+        if (sound.task) words.push(say(sound.task, "Narrator", "task"));
+      }
+      if (!words.length) return [];
+      var out = words.map(function (clip) { return item(clip, 0, true); });
+      if (sound.made === "recording" && !dictation) return out;   /* it holds its own silence */
+      out.push(item(say(S.silence(pause), "The recording starts now"), 0, true));
+      if (sound.whole && scene.kind === "phone" && scene.rings) {
+        out.push(item(say(S.ring(K.raw("accent")), "Phone"), 0));
+      }
+      return out;
+    }
+    if (sound.made === "clips") {
+      S.dress([].concat.apply([], parts).map(function (clip) {
+        var line = clip.lines[0];
+        return {clip: clip, how: line ? S.of(scene, line.line.letter, far) : ""};
+      }));
+    }
+    /* how: "" as the idea is reached, "again" replayed, "on" from there to the last line, "all"
+       the whole recording. */
+    function list(i, how) {
+      var on = how === "on" || how === "all";
+      var out = how === "all" || !i && !introduced ? opening.slice() : [];
+      for (var j = i; j < (on ? ideas.length : i + 1); j++) {
+        var only = dictation && how === "again" && written[j];
+        if (!only) out = out.concat(parts[j].map(function (clip) { return item(clip, j); }));
+        if (!on && sound.says[j]) {
+          if (!only && parts[j].length) out.push(item(say(S.silence(1), "Now write this sentence"), j));
+          out.push(Object.assign(item(say(sound.says[j], "The sentence to write"), j), {says: true}));
+        }
+      }
+      return on ? R.joined(out) : out;
+    }
+
+    var media = document.getElementById("dynPlayer"), now = null, rows = [], filled = {}, broken = {};
     if (media) {
       media.addEventListener("playing", function () { if (now) lesson.sounding(); });
-      /* A file that cannot be played: the idea is asked all the same. The player tries a second
-         address first, so a failure counts once nothing plays a while later. */
-      media.addEventListener("error", function () {
-        var failed = now;
-        setTimeout(function () {
-          if (!failed || now !== failed || !media.error) return;
-          C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " +
-            failed.clip.file);
-          failed.skip();
-        }, 1500);
-      });
-      media.addEventListener("timeupdate", function () {
-        if (!now || !lesson) return;
-        var clip = now.clip, from = clip.start || 0;
-        var long = (clip.end === null ? media.duration : clip.end) - from;
-        var share = long > 0 ? Math.max(0, Math.min(1, (media.currentTime - from) / long)) : 0;
-        lesson.progress((now.at + share) / now.of, now.who);
+      media.addEventListener("timeupdate", function () { if (now && lesson) follow(); });
+    }
+    /* Where the sound is: the bar, who is speaking, the words that light up. */
+    function follow(first) {
+      var clip = now.item.clip, from = clip.start || 0;
+      var time = first ? from : Math.max(media.currentTime || 0, from);
+      var long = (clip.end === null || clip.end === undefined ? media.duration : clip.end) - from;
+      var share = long > 0 ? Math.max(0, Math.min(1, (time - from) / long)) : 0;
+      var line = clip.lines.filter(function (mark) { return mark.at <= time + 0.05; }).pop();
+      line = line ? line.line : (clip.lines[0] || {}).line || {who: "Playing"};
+      var end = now.span && (now.span[1] === null ? media.duration : now.span[1]);
+      lesson.progress(end ? (time - now.span[0]) / (end - now.span[0]) : (now.at + share) / now.of, line.who);
+      light(now.item.intro ? line.narrator : "");
+      follows(line);
+    }
+    function light(what) {
+      ["scene", "task"].forEach(function (one) { root.classList.toggle("lc-told-" + one, what === one); });
+    }
+    /* The line being said, marked in the whole conversation. */
+    function follows(line) {
+      if (now.said === line) return;
+      now.said = line;
+      if (now.all && line.key) {
+        ideas.forEach(function (idea, i) {
+          if (idea.heard.indexOf(line) < 0) return;
+          lesson.reached(i);
+          if (filled[i]) filled[i]();
+        });
+      }
+      rows.forEach(function (row) {
+        var on = row.line === line;
+        row.node.classList.toggle("lc-saying", on);
+        if (on && now.all && row.node.scrollIntoView) row.node.scrollIntoView({block: "nearest"});
       });
     }
-    var player = !sound.clips.length ? null : {
-      play: function (i, done) {
-        var clips = sound.clips[i] || [], idea = ideas[i];
-        var lines = clips.length === voiced(idea).length ? voiced(idea) : [];
-        function over() {
-          player.stop();
+    function quiet() {
+      if (playing) playing.stop();
+      playing = now = null;
+      light("");
+      rows.forEach(function (row) { row.node.classList.remove("lc-saying"); });
+      if (lesson) lesson.introducing(false);
+    }
+    function play(items, done, all) {
+      quiet();
+      /* Stretches of one recording: the bar is its time. */
+      var span = items.length && items.every(function (one) {
+        return one.clip.file === items[0].clip.file && one.clip.start !== null;
+      }) ? [items[0].clip.start, items[items.length - 1].clip.end] : null;
+      playing = A.play(items.map(function (one) { return one.clip; }), {
+        started: function (at) {
+          var one = items[at];
+          now = {item: one, at: at, of: items.length, span: span, all: all, skip: function () {
+            introduced = true;
+            play(items.filter(function (next) { return !next.intro; }), done, all);
+          }};
+          if (!one.intro) introduced = true;
+          if (one.says) written[one.idea] = true;
+          lesson.introducing(one.intro);
+          follow(true);
+        },
+        /* The rest is heard all the same, and the idea asked. */
+        failed: function (_, clip) {
+          if (broken[clip.file]) return;
+          broken[clip.file] = true;
+          C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
+        },
+        done: function () {
+          quiet();
           done();
         }
-        playing = A.play(clips, {
-          started: function (at, clip) {
-            now = {clip: clip, at: at, of: clips.length, skip: over,
-              who: lines[at] ? lines[at].who : "Playing"};
-            lesson.progress(at / clips.length, now.who);
-          },
-          done: function () {
-            now = null;
-            done();
-          }
-        });
-      },
-      stop: function () {
-        if (playing) playing.stop();
-        playing = now = null;
-      },
+      });
+    }
+    var player = !sounds ? null : {
+      play: function (i, done, how) { play(list(i, how), done, how === "on" || how === "all"); },
+      skip: function () { if (now) now.skip(); },
+      stop: quiet,
       pause: function () { if (media) media.pause(); },
       resume: function () {
         var going = media && media.play();
@@ -188,45 +197,44 @@ window.ListeningLesson = (function () {
     };
 
     /* --- the lines, with what is not answered yet hidden ------------------------------------- */
-    /* The words that answer the ideas still open, but for idea i. */
-    function others(i) {
-      var words = [];
-      if (!dictation) {
-        ideas.forEach(function (idea, j) {
-          if (j !== i && !lesson.done(j)) words = words.concat(idea.answer, idea.also);
-        });
-      }
-      return words;
+    /* The words that answer the ideas still open. */
+    function open() {
+      return dictation ? [] : [].concat.apply([], ideas.map(function (idea, i) {
+        return lesson.done(i) ? [] : forms(idea);
+      }));
     }
+    function forms(idea) { return [idea.answer].concat(idea.also); }
     /* Whether a line gives idea away: it says its answer, or the sentence to write. */
     function tells(idea, text) {
       if (dictation) {
         var a = C.fold(C.plain(text), true), b = C.fold(idea.say, true);
         return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
       }
-      return C.pieces(text, [idea.answer].concat(idea.also)).some(function (p) { return p.key; });
+      return C.pieces(text, forms(idea)).some(function (p) { return p.key; });
     }
-    /* One line in parent. open: its idea is answered (its answer is marked); hide: blur it. */
-    function draw(parent, line, i, open, hide) {
+    /* One line in parent, its row returned; hide: all of it blurred. Its [[ ]] are the answer of
+       the idea it is written under, which it may lead on from: marked once that is answered. */
+    function draw(parent, line, hide) {
       var row = C.el(parent, "p", "lc-spoken" + (line.between ? " lc-between" : ""));
       if (line.who) C.el(row, "b", "", line.who + " ");
-      if (hide) {
-        C.blur(row, line.text);
-        return;
+      if (hide) C.blur(row, line.text);
+      else if (dictation) C.words(row, [{text: C.plain(line.text)}], true);
+      else {
+        var under = ideas[parseInt(line.key, 10) - 1], seen = under && lesson.done(under.at);
+        C.pieces(line.text, seen ? forms(under) : open()).forEach(function (p) {
+          if (p.key) C.words(row, [p], seen);
+          else C.words(row, C.pieces(p.text, open()), false);
+        });
       }
-      if (open && !dictation) {
-        C.words(row, C.pieces(line.text, [ideas[i].answer].concat(ideas[i].also)), true);
-        return;
-      }
-      C.words(row, C.pieces(C.plain(line.text), others(i)), false);
+      return row;
     }
-    /* Idea i's lines; all: with the lines that lead on to the next idea. */
-    function lines(parent, i, all) {
-      var idea = ideas[i], open = lesson.done(i);
-      var known = voiced(idea).some(function (l) { return tells(idea, l.text); });
-      idea.lines.forEach(function (line) {
-        if (line.between && !all) return;
-        draw(parent, line, i, open, !open && (!known || tells(idea, line.text)));
+    /* What is heard for idea i, what is not answered yet hidden: [{line, node}]. */
+    function lines(parent, i) {
+      var idea = ideas[i], done = lesson.done(i);
+      var known = idea.heard.some(function (l) { return !l.between && tells(idea, l.text); });
+      return idea.heard.map(function (line) {
+        var hide = !done && (tells(idea, line.text) || !known && !line.between);
+        return {line: line, node: draw(parent, line, hide)};
       });
     }
     function peek(box, i) {
@@ -234,7 +242,7 @@ window.ListeningLesson = (function () {
         C.el(box, "p", "", "Listen once first.");
         return;
       }
-      lines(box, i, false);
+      lines(box, i);
       if (lesson.done(i) && ideas[i].vi) translated(box, ideas[i].vi);
     }
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
@@ -245,20 +253,30 @@ window.ListeningLesson = (function () {
         if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
+    /* The whole conversation: it plays from the start, or from the part that is pressed. */
     function whole(box) {
-      function between(line) { draw(box, line, -1, false, false); }
-      read.before.forEach(between);
+      rows = [];
+      filled = {};
+      if (player) lesson.playRow(box);
       ideas.forEach(function (idea, i) {
         var row = C.button(box, "lc-part", "", function () { if (player) lesson.play(i); });
         var m = lesson.mark(i);
         C.el(row, "small", m ? (m.right ? "lc-ok" : "lc-no") : "",
           (m ? (m.right ? "\u2713 " : "\u2717 ") : "") + (dictation ? "Sentence " + (i + 1) : idea.label));
         var side = C.el(row, "span");
-        if (!lesson.heard(i)) C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
-        else lines(side, i, true);
-        if (m && !m.right) {
-          C.el(side, "p", "lc-yours", m.text ?
-            (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+        function fill() {
+          C.clear(side);
+          delete filled[i];
+          rows = rows.concat(lines(side, i));
+          if (m && !m.right) {
+            C.el(side, "p", "lc-yours", m.text ?
+              (m.said ? "You said " : "You wrote ") + m.text : "No answer.");
+          }
+        }
+        if (lesson.heard(i)) fill();
+        else {
+          C.el(side, "p", "lc-spoken lc-between", "Listen once first.");
+          filled[i] = fill;
         }
       });
     }
@@ -329,7 +347,9 @@ window.ListeningLesson = (function () {
     }
 
     lesson = C.start({
-      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK, readSeconds: cfg.READ_SECONDS,
+      root: root, id: K.key() + ":" + o.exercise, look: cfg.LOOK,
+      /* The narrator says what there is to read. */
+      readSeconds: opening.length ? 0 : cfg.READ_SECONDS,
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas.map(function (idea, i) {
         return dictation ?
