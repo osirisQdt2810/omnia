@@ -638,12 +638,12 @@ thúc bằng thêm một từ nói thành tiếng.
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
-   ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 4 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
+   ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 3 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
 6. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
    tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt đầu
    nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi field đã
    liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
-   tick (**4** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
+   tick (**3** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
    mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ
    tiếp theo cũng hiện lại chúng.
 

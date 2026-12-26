@@ -85,13 +85,13 @@ class _Clocked:
 
 
 class TestTheyShowByThemselves:
-    def test_four_seconds_after_the_first_bar_whatever_bars_follow(self):
+    def test_three_seconds_after_the_first_bar_whatever_bars_follow(self):
         rig = _Clocked()
         rig.blocks.fold(_done())
         rig.blocks.fold(_done())  # a miss: the next bar does not start the clock again
 
         [(ms, time_up)] = rig.timers
-        assert ms == 4000
+        assert ms == 3000
         time_up()
 
         assert rig.ran == ["fold", "fold", "unfold"]

@@ -918,7 +918,7 @@ class TestHidingTheItems:
         rig.show_answer()
         rig.settle()
 
-        rig.bridge.fire_timers(4000)
+        rig.bridge.fire_timers(3000)
         rig.say("timid")  # a miss: it listens again
 
         assert rig.done.phase == LISTENING and rig.listener.starts == 2
@@ -928,7 +928,7 @@ class TestHidingTheItems:
         rig = _hiding_rig()
         rig.show_answer()
         rig.settle()
-        rig.bridge.fire_timers(4000)
+        rig.bridge.fire_timers(3000)
 
         rig.show_answer()
         rig.settle()
