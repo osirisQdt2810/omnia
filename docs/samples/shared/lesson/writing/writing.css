@@ -1,0 +1,87 @@
+/* A writing lesson: white paper and a red pen; CFG.LOOK "auto" has the evening while Anki is dark.
+   The desk itself is desk.css, before this one. Written in
+   docs/samples/shared/lesson/writing/writing.css: edit it there. */
+.lc-writing {
+  --lc-bg: #e9e6f1; --lc-panel: #ffffff; --lc-raise: #ddd7ea; --lc-ink: #1c1728; --lc-soft: #575068; --lc-line: #d5cfe2;
+  --lc-edge: #837a96; --lc-a: #5b35b5; --lc-on: #ffffff; --lc-ok: #14713f; --lc-no: #b42323; --lc-mid: #8a5200;
+  --lc-red: #c01f1f; --lc-sky: #cfc5e4; --lc-sheet: #ffffff; --lc-sheet-paper: #ffffff; color-scheme: light;
+}
+.nightMode .lc-writing.lc-auto, .night_mode .lc-writing.lc-auto {
+  --lc-bg: #15121d; --lc-panel: #1f1a2b; --lc-raise: #2c263b; --lc-ink: #f3f0fa; --lc-soft: #b5adc7; --lc-line: #3a3350;
+  --lc-edge: #7c7295; --lc-a: #b79dff; --lc-on: #1a0d3a; --lc-ok: #74dba6; --lc-no: #ff9f9f; --lc-mid: #ffcf80;
+  --lc-red: #ff9b92; --lc-sky: #2f2845; --lc-sheet: #15121d; --lc-sheet-paper: #e9e6df; color-scheme: dark;
+}
+/* the shared look's light set is for the dark cards */
+.card:not(.nightMode):not(.night_mode) .lc-writing.lc-auto { --lc-bg: #e9e6f1; --lc-panel: #ffffff; --lc-raise: #ddd7ea; --lc-ink: #1c1728; --lc-soft: #575068; --lc-line: #d5cfe2; --lc-edge: #837a96; --lc-a: #5b35b5; --lc-ok: #14713f; --lc-no: #b42323; }
+.nightMode .lc-auto .lc-at-writing-desk, .night_mode .lc-auto .lc-at-writing-desk { filter: brightness(.5) saturate(.9); }
+
+/* the sheet with the task, which stays while the right side is read, and the text under it */
+.lc-kept { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; margin: -18px -12px 0; padding: 18px 12px 16px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
+.lc-sheet-of-task { padding: 16px 20px; }
+.lc-sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; font-weight: 600; color: var(--lc-soft); }
+.lc-sheet-of-task p { font-size: 16px; }
+.lc-sheet-of-task p + p { margin-top: 5px; }
+.lc-sheet-asks { font-weight: 650; }
+.lc-sheet-of-task .lc-figure { margin-top: 8px; color-scheme: light; }
+.lc-figure svg, .lc-figure img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.lc-figure table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lc-figure :is(td, th) { padding: 3px 6px; border: 1px solid #cfc9dc; text-align: left; }
+.lc-parts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 1px; }
+.lc-parts li { padding: 6px 12px; border-radius: 8px; font-size: 16px; color: var(--lc-soft); }
+.lc-parts b { font-weight: 500; }
+.lc-parts .lc-now { color: var(--lc-ink); background: var(--lc-panel); box-shadow: inset 0 0 0 2px var(--lc-a); }
+.lc-parts .lc-now b { font-weight: 650; }
+.lc-so-far { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 2px; font: 16px/1.5 var(--lc-serif); color: var(--lc-ink); }
+
+/* your turn: the part's job, the frame, the box */
+.lc-writing .lc-question { font-size: 25px; }
+.lc-writing .lc-job { font-size: 17px; }
+.lc-frame { padding: 9px 14px; border-left: 3px solid var(--lc-a); background: color-mix(in srgb, var(--lc-a) 7%, transparent); font: 18px/1.5 var(--lc-serif); }
+.lc-frame em { font-style: normal; color: var(--lc-a); }
+.lc .lc-turn .lc-written { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
+.lc .lc-turn .lc-written .lc-field { grid-column: 1 / -1; min-height: 104px; font: 18px/1.55 var(--lc-serif); }
+.lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: 190px; }
+.lc-written .lc-small:empty { display: block; }
+.lc-writing .lc-play { margin-bottom: 2px; }
+
+/* the teacher's pen */
+.lc-writing .lc-note { padding: 2px 0 2px 14px; border-left: 3px solid var(--lc-red); border-radius: 0; background: none; }
+.lc-writing .lc-note :is(dt, strong) { color: var(--lc-red); }
+.lc .lc-pen { font-size: 18px; }
+.lc-pen del { color: var(--lc-red); text-decoration: line-through 2px; }
+.lc-pen ins { color: var(--lc-ok); font-weight: 650; text-decoration: none; }
+.lc-writing .lc-peek :is(del, ins) { color: inherit; }
+.lc-writing .lc-peek ins { font-weight: 700; text-decoration: none; }
+.lc-fact { font-size: 15px; font-weight: 600; color: var(--lc-mid); }
+.lc[data-omnia-walk="fix"] .lc-checks { flex-direction: column; }
+.lc-task-again { font-size: 16px; }
+.lc-pairs .lc-figure { width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 3px; background: var(--lc-sheet-paper); color: #1b1a1f; color-scheme: light; }
+.lc-pairs .lc-figure :is(svg, img) { width: 340px; max-width: 100%; max-height: 190px; }
+.lc-pairs .lc-fact { margin-top: 6px; }
+
+@media (hover: none) { .lc-keys { display: none; } }
+@media (max-width: 720px) {
+  /* the question first, then the box: one screen, with the keyboard's half left free */
+  .lc-writing.lc-begun .lc-right-side { order: 0; border-bottom: 0; }
+  .lc-writing .lc-left-side { border-bottom: 1px solid var(--lc-line); }
+  .lc-writing.lc-begun .lc-left-side { padding: 8px 8px 6px; }
+  .lc-kept { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
+  .lc-begun .lc-kept { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 6px; }
+  .lc-begun .lc-sheet-of-task { grid-column: 1 / -1; }
+  .lc-writing.lc-begun .lc-title h1 { max-width: none; padding-right: 150px; }
+  .lc-writing.lc-begun .lc-kind { max-width: calc(100% - 100px); }
+  .lc-begun .lc-sheet-head { display: none; }
+  .lc-begun .lc-stage .lc-sheet-of-task { padding: 8px 12px; }
+  .lc-begun .lc-sheet-of-task p { font-size: 15px; line-height: 1.36; }
+  .lc-begun .lc-sheet-of-task p + p { margin-top: 3px; }
+  .lc-begun .lc-stage .lc-figure :is(svg, img) { max-height: 150px; }
+  .lc-begun .lc-parts { display: flex; overflow-x: auto; margin: 0; scrollbar-width: none; }
+  .lc-begun .lc-parts li { flex: none; padding: 3px 9px; font-size: 15px; }
+  .lc-begun .lc-so-far { display: none; }
+  .lc .lc-kept > .lc-fullb { min-height: 34px; margin: 0; padding: 0 12px; font-size: 14px; }
+  .lc-writing .lc-right-side { gap: 8px; padding-top: 10px; }
+  .lc-writing .lc-question { font-size: 20px; }
+  .lc-frame { padding: 6px 12px; font-size: 16px; }
+  .lc .lc-turn .lc-written .lc-field { min-height: 84px; }
+  .lc[data-omnia-walk="draft"] .lc-turn .lc-written .lc-field { min-height: 130px; }
+}

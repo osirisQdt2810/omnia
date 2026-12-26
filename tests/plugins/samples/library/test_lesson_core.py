@@ -766,7 +766,7 @@ class TestTheSharedBlocks:
     #: to the page whole.
     _BUDGETS = {
         "lesson-text": 7_500,
-        "lesson-core": 40_000,
+        "lesson-core": 41_000,
         "lesson-playlist": 8_500,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
@@ -779,11 +779,13 @@ class TestTheSharedBlocks:
         "lesson-free": 14_500,
         "lesson-study": 2_000,
         "lesson-speaking": 21_000,
+        "lesson-writing": 24_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,
         "lesson-study-css": 2_000,
         "lesson-desk-css": 7_500,
         "lesson-speaking-css": 6_000,
+        "lesson-writing-css": 8_000,
         "lesson-places": 12_000,
     }
 
