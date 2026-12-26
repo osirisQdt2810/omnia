@@ -31,6 +31,9 @@ from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
+    TeacherNoteSettings,
+)
 from tests.gui.model_menu_page import MENU_STEPS
 from tests.gui.shell.settings.map_settings import MapSettings
 
@@ -2202,6 +2205,75 @@ function touch() {
   fire(box, "change");
 }
 """
+
+
+@pytest.fixture
+def cards_payload() -> dict:
+    """Teacher's Note: a model for the note type, and one for a card of it."""
+    return panel_payload(
+        plugin_id="teacher_note",
+        name="Teacher's Note",
+        fields=schema_from_model(TeacherNoteSettings),
+        values={
+            "note_types": {
+                "Speaking": {"enabled": True, "cards": {"Talk 2": {"enabled": False}}}
+            }
+        },
+        choices=CollectionChoices(
+            note_types=("Speaking",),
+            fields_by_note_type={"Speaking": ("ID",)},
+            templates_by_note_type={"Speaking": ("Ask 1", "Talk 2")},
+        ),
+    )
+
+
+class TestTheCardsOfANoteType:
+    """A map inside a note type's entry: its cards with settings of their own."""
+
+    _CARDS = """
+function cards() { return fields.querySelector(".omnia-ctl--card_map"); }
+function names() {
+  return cards().querySelectorAll(".omnia-map-name").map(function (n) { return n.textContent; });
+}
+"""
+
+    def _run(self, run_in_page, payload, check: str):
+        return run_in_page(_PAGE, _script(), _MAP, self._CARDS, _open(payload), check)
+
+    def test_the_cards_with_their_own_are_listed_and_another_can_be_added(
+        self, run_in_page, cards_payload
+    ):
+        listed_, added, sent = self._run(
+            run_in_page,
+            cards_payload,
+            "out.push(names());"
+            "const box = cards().querySelector('.omnia-map-add-input');"
+            "out.push(box.placeholder); box.value = 'Ask 1'; fire(box, 'input');"
+            "fire(box, 'keydown', {key: 'Enter'}); out.push(saved());",
+        )
+
+        assert listed_ == ["Talk 2"] and added == "Add a card…"
+        assert sent["entries"]["Speaking"]["cards"] == {
+            "entries": {
+                "Ask 1": {"enabled": True, "model": "", "provider": "", "mode": ""}
+            },
+            "removed": [],
+        }
+
+    def test_a_card_nobody_touched_is_not_sent(self, run_in_page, cards_payload):
+        (sent,) = self._run(run_in_page, cards_payload, "touch(); out.push(saved());")
+
+        assert sent["entries"]["Speaking"]["cards"] == {"entries": {}, "removed": []}
+
+    def test_a_card_can_go_back_to_the_note_types(self, run_in_page, cards_payload):
+        (sent,) = self._run(
+            run_in_page,
+            cards_payload,
+            "fire(cards().querySelector('.omnia-map-remove'), 'click');"
+            "out.push(saved());",
+        )
+
+        assert sent["entries"]["Speaking"]["cards"]["removed"] == ["Talk 2"]
 
 
 class TestThePerNoteTypeMap:

@@ -95,6 +95,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
 - **Idea by Idea**: Times and hears each idea of a lesson card, or each line of a film scene, on its own.
+- **Teacher's Note**: An AI model says how your own-words answer on a lesson card went, and what to fix first.
 - **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.

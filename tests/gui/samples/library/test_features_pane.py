@@ -145,6 +145,7 @@ class TestItsTabs:
             ("band_estimate", "Band Estimate"),
             ("add_film", "Add a Film"),
             ("lesson_walk", "Idea by Idea"),
+            ("teacher_note", "Teacher's Note"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 

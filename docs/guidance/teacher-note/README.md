@@ -1,0 +1,70 @@
+# Teacher's Note
+
+## How to use
+
+Some lesson cards ask you to answer in your own words: where do you live, and what is it like? No answer key can
+mark that. With Teacher's Note, an AI model reads each answer and says how it went, a few seconds after
+you give it. It comes with the **IELTS (Academic)** sample and is on for its Speaking lessons.
+
+1. **Set up a text model** if you have none yet: [AI settings](../ai-settings/README.md).
+2. **Answer a question on a lesson card,** aloud with [Voice Answer](../voice-answer/README.md) or typed.
+3. **Read the note** under your answer:
+   - **the ticks**: what a good answer to this question does, and whether yours does it;
+   - **Good**: what worked;
+   - **Fix**: the one thing to change first;
+   - **Better**: your own answer again, with what is new in green.
+
+   ![A typed answer with its ticks, the note, and a strong answer under it](images/01-note.png)
+4. **Change a tick you do not agree with.** Click it. Your ticks count, not the model's.
+5. **Go on.** The strong answer is there at once: you never have to wait for the note.
+
+The ticks grade the answer, by the card's own bands in [Answer Grading](../answer-grading/README.md): on
+the Speaking lessons all three are Good, two are Hard, fewer are Again. The lesson gets its lowest
+question's grade ([Idea by Idea](../idea-by-idea/README.md)).
+
+Example: to *Do you live in a flat or a house?* you say *I live in flat*. The note ticks *Answers the
+question first*, not *Adds a reason or a detail*. **Fix**: say one thing about it. **Better**: *I live in **a**
+flat, **right above a bakery**.*
+
+### Without a model
+
+You tick the answer yourself, beside the strong one. The rest of the card works the same.
+
+### Settings
+
+They are on *Tools → Omnia* → **Features** → **Teacher's Note**, for each
+[note type](../glossary/README.md#note-type):
+
+- **A teacher's note on free answers**: on or off.
+- **Model that writes the note** (Omnia's default text model): a quick one is pleasant to work with; one on
+  your own computer keeps your words there.
+- **Cards with their own model**: a card that needs a stronger model, or no note at all. Example: a small
+  model for Ask 1, a bigger one for the two-minute Talk 2.
+
+![Teacher's Note's settings: the switch, the model, and the cards that have their own](images/02-models.png)
+
+## Watch out
+
+- **Your answers are sent to the model you choose,** one request for each answer.
+- **It reads words, not sound.** Said aloud, your answer is judged from what Voice Answer wrote down:
+  nothing is said about your pronunciation.
+- **It never gives a band.** For an estimate of a whole test, use
+  [Band Estimate](../band-estimate/README.md).
+- **A model can be wrong.** A tick must be backed by words you really said; when one is not, the note leaves
+  all the ticks to you.
+- **Leave the card before the note comes** and you never see it. After the last question the card waits for it,
+  five seconds at most.
+
+## When something looks wrong
+
+| You see | What to do |
+|---|---|
+| *You tick it yourself here* | No model is set up, or the note is off for this card: see **Settings** above |
+| *The model ticked something your answer does not say, so the ticks are yours to set.* | Set the ticks yourself; if it happens often, choose a stronger model |
+| No note, and a reason | Check your connection and the model in [AI settings](../ai-settings/README.md) |
+| The note takes long | Choose a faster model for this note type or this card |
+
+## Where
+
+- Under each answer on a lesson card that asks for your own words, and on its back.
+- *Tools → Omnia* → **Features** → **Teacher's Note**.
