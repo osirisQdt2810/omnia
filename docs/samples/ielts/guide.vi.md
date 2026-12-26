@@ -630,7 +630,7 @@ phần Speaking đã bền 7 ngày.
 ### Lưu ý
 
 - **Thẻ nhận điểm của câu thấp nhất,** và lần sau bắt đầu lại từ câu đầu tiên.
-- **Câu chưa được đánh dấu thì chưa có điểm.** Khi mọi câu còn lại đều Good, thẻ nhờ bạn đánh dấu câu đó,
+- **Câu chưa được đánh dấu thì chưa có điểm.** Khi không câu nào khác là Again, thẻ nhờ bạn đánh dấu câu đó,
   hoặc tự nhấn một nút; Auto sẽ chờ.
 - **Trên điện thoại, hoặc khi không có gì nghe,** bạn trả lời thành tiếng rồi tự đánh dấu. Cuối bài, thẻ cho
   biết nên nhấn nút nào.

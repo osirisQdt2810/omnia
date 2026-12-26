@@ -190,8 +190,6 @@
   },
   {
    "applies_when": "Parts",
-   "audio_split": "items",
-   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -206,15 +204,19 @@
    "overwrite": false,
    "prompt": "{{Parts}}",
    "prompt_locked": true,
-   "provider": "edge_tts",
+   "provider": "",
    "tools": [
     {
-     "params": {},
-     "tool": "ai"
+     "params": {
+      "mode": "parts",
+      "provider": "edge_tts",
+      "source_field": "Parts"
+     },
+     "tool": "user:speaking-audio"
     }
    ],
-   "type": "tts",
-   "voice": "en-GB-HollieNeural"
+   "type": "text",
+   "voice": ""
   }
  ],
  "node_positions": {},

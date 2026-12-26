@@ -183,13 +183,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);

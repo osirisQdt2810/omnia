@@ -450,6 +450,23 @@ class TestShadow:
         assert checks == 3 and sent is True
 
 
+class TestTheBackOfShadow:
+    def test_the_words_that_were_lost_are_marked_there_too(self):
+        lost, own = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            _TEACHER,
+            _side("Shadow 1"),
+            """open(); tell({type: "mark", index: 0, right: false, grade: "Hard", percent: 81, spoken: true,
+              heard: "a bit of everything it depends on my mood calm while I cook and something loud when I run"});""",
+            _side("Shadow 1", back=True),
+            """var row = document.querySelectorAll(".lc-pairs")[1];
+            out.push(all(".lc-pairs .lc-lost")); out.push(words(".lc-pairs .lc-mine"));""",
+        )
+
+        assert lost == ["really.", "something"] and own.startswith("“a bit of")
+
+
 class TestTalkInPartsOneAndThree:
     def test_the_question_is_heard_never_written(self):
         first, shown, left = _run(
@@ -498,7 +515,8 @@ class TestTheNotesAtTheEndOfTalk:
 
         assert own[0] == ["Fix", "Better"] and own[1] == 3
         assert "One detail more." in own[2] and "above all at night" in own[2]
-        # The strong answer keeps what is said of it, and nothing of the learner's.
+        # The strong answer has its name, keeps what is said of it, and nothing of the learner's.
+        assert other.startswith("A strong answer")
         assert "One detail more." not in other
         assert "Two small scenes say more than a list of names." in other
         assert score.startswith("Hard:1 nearly there (question 1) · 2 good")
@@ -537,6 +555,11 @@ class TestTheScoreLine:
                 ["Good", "", "Good"],
                 "Not graded yet:1 to tick (question 2) · 2 good"
                 "Tick it, or press a button yourself",
+            ),
+            (
+                ["Hard", "", "Good"],
+                "Not graded yet:1 nearly there (question 1) · 1 to tick (question 2)"
+                " · 1 goodTick it, or press a button yourself",
             ),
             (
                 ["Good", "", "Again"],

@@ -971,7 +971,7 @@ class TestTheDialogueAudioCopy:
         assert list(_sample().tools) == ["dialogue-audio", "speaking-audio"]
         assert _sample().tools["dialogue-audio"] == listening.tools["dialogue-audio"]
 
-    def test_the_exam_rows_are_as_they_were(self, rules):
+    def test_the_exam_rows_speak_through_the_tools(self, rules):
         rows = {row["field"]: row for row in _sample().smart_notes_entry["fields"]}
 
         assert [t["params"] for t in rows["Prompt audio"]["tools"]] == [
@@ -982,13 +982,14 @@ class TestTheDialogueAudioCopy:
                 "when_field": "ExamCard",
             },
         ]
-        parts = rows["Parts audio"]
-        assert (parts["type"], parts["audio_tag"], parts["audio_split"]) == (
-            "tts",
-            "html5",
-            "items",
+        # By the lessons' tool: an update keeps the voice stored on a row, which would then be
+        # the examiner's own; a tool's voice is an option of the tool.
+        (parts,) = rows["Parts audio"]["tools"]
+        assert parts["tool"] == "user:speaking-audio"
+        assert (parts["params"]["mode"], parts["params"]["source_field"]) == (
+            "parts",
+            "Parts",
         )
-        assert parts["voice"] == "en-GB-HollieNeural"
         assert not any(row["overwrite"] for row in rows.values())
 
     def test_no_rule_names_a_missing_field_and_each_waits_for_its_words(self, rules):
@@ -1074,7 +1075,7 @@ class TestTheDialogueAudioCopy:
 
         assert result.produced is not None
         assert result.produced.text.count("<audio ") == len(said)
-        assert speech.said == [("en-GB-OliverNeural", text) for text in said]
+        assert speech.said == [(_EXAMINER, text) for text in said]
 
 
 class TestTheLessonsVoices:
@@ -1105,13 +1106,68 @@ class TestTheLessonsVoices:
     def test_no_two_roles_of_a_card_have_one_voice_and_each_is_offered(self, tool):
         """A learner must never hear the examiner answer her own question."""
         lesson = tool.params_model()
-        rows = {row["field"]: row for row in _sample().smart_notes_entry["fields"]}
-        with_exam = (_EXAM_EXAMINER, rows["Parts audio"]["voice"])
-        with_lesson = (lesson.examiner, lesson.teacher, lesson.speaker)
+        roles = {lesson.examiner, lesson.teacher, lesson.speaker}
 
-        assert len(set(with_lesson)) == 3 and len(set(with_exam)) == 2
-        offered = {voice.voice for voice in MORE_VOICES}
-        assert {*with_lesson, *with_exam} <= offered
+        assert len(roles) == 3 and roles <= {voice.voice for voice in MORE_VOICES}
+        # One examiner throughout: the Exam's is the lessons' (TestTheDialogueAudioCopy).
+        assert lesson.examiner == _EXAMINER
+
+    def test_an_exams_answers_are_the_strong_speakers_one_clip_a_part(self, tool):
+        said = self._said(
+            tool, "parts", "Parts", {"Parts": "I do. || <b>It</b> depends. ||"}
+        )
+
+        assert said == [
+            ("en-US-AvaNeural", "I do."),
+            ("en-US-AvaNeural", "It depends."),
+        ]
+
+    def test_after_an_update_the_voice_an_older_row_kept_is_not_used(
+        self, tool, tmp_path
+    ):
+        from omnia.plugins.intelligence.smart_notes.config import (
+            SmartNotesSettings,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.tools import ToolContext
+        from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
+            GenerationPipeline,
+        )
+        from omnia.plugins.samples.library.install.smart_notes_entry import (
+            SmartNotesEntryMerge,
+        )
+
+        old = {
+            "field": "Parts audio",
+            "type": "tts",
+            "audio_split": "items",
+            "audio_tag": "html5",
+            "provider": "edge_tts",
+            "voice": _EXAMINER,
+            "tools": [{"tool": "ai", "params": {}}],
+        }
+        stored = {"note_types": [{"note_type": "Speaking", "fields": [old]}]}
+        merge = SmartNotesEntryMerge(_sample().smart_notes_entry)
+        settings = SmartNotesSettings.parse_obj(merge.merge(stored, "Speaking").blob)
+        (row,) = [f for f in settings.note_types[0].fields if f.field == "Parts audio"]
+        speech = _Speech()
+        ctx = ToolContext(
+            providers=_Providers(speech),
+            detector=None,
+            logger=logging.getLogger("test"),
+            media_dir=lambda: str(tmp_path),
+        )
+
+        made = GenerationPipeline(ctx).run(
+            compile_field_rule(row, ""), _note({"Parts": "I do. || It depends."})
+        )
+
+        assert row.voice == _EXAMINER
+        assert made.produced.kind == "text"
+        assert made.produced.text.count("<audio ") == 2
+        assert {voice for voice, _text in speech.said} == {"en-US-AvaNeural"}
 
     def test_the_examiner_opens_and_the_teacher_opens_shadow(self, tool):
         said = self._said(tool, "openings", "Opening", TOPIC)
@@ -1184,8 +1240,6 @@ class TestTheLessonsVoices:
 
 #: The examiner's voice, a woman's: she is drawn as one.
 _EXAMINER = "en-GB-HollieNeural"
-#: The Exam's, in the tool it shares with Listening.
-_EXAM_EXAMINER = "en-GB-OliverNeural"
 
 
 class _Speech:

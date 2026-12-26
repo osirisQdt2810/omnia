@@ -100,13 +100,13 @@
         "A note is now a whole lesson: a topic, or a Part 2 card with its Part 3 discussion. The examiner opens it, then asks one question after another, always on the topic and the situation shown at the top.",
         "Ask, Shadow and Talk have a card for each part of the test. After each answer you see what it did, one thing to fix, a better version of your own words and a strong answer; Talk keeps all of it for the end.",
         "Voice and Auto on the card switch Voice Answer and Auto Flip on for it. With a text model set up in Omnia, Teacher's Note ticks your answers; you can change every tick, or tick them yourself. The (i) beside the title says how to study the card.",
-        "Your old cards stay as they are; new notes do not make them, and their audio is no longer generated. Anki may announce new cards for your old notes: there are none. The next sync is a full one."
+        "Your old cards stay as they are; new notes do not make them, and their audio is no longer generated. Anki may announce new cards for your old notes: there are none. The next sync is a full one. Exams get the lessons' voices too; one you already have keeps its old ones until you clear its audio fields and generate them again."
       ],
       "vi": [
         "Một note giờ là trọn một bài: một chủ đề, hoặc một thẻ đề Part 2 cùng phần thảo luận Part 3. Giám khảo mở bài, rồi hỏi lần lượt từng câu, luôn theo chủ đề và tình huống ghi ở đầu thẻ.",
         "Ask, Shadow và Talk có thẻ riêng cho từng phần của bài thi. Sau mỗi câu trả lời bạn thấy câu đó đã làm được gì, một điều cần sửa, cách nói hay hơn từ chính lời của bạn và một câu trả lời mẫu; Talk để tất cả đến cuối.",
         "Voice và Auto trên thẻ bật Voice Answer và Auto Flip cho thẻ đó. Khi Omnia đã có model văn bản, Teacher's Note đánh dấu câu trả lời của bạn; bạn đổi được từng dấu, hoặc tự đánh dấu. Nút (i) cạnh tên bài cho biết cách học thẻ này.",
-        "Các thẻ cũ của bạn giữ nguyên; note mới không tạo chúng nữa và audio của chúng không còn được tạo. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần."
+        "Các thẻ cũ của bạn giữ nguyên; note mới không tạo chúng nữa và audio của chúng không còn được tạo. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần. Thẻ Exam cũng dùng giọng của các bài học; bài thi bạn đã có giữ giọng cũ cho đến khi bạn xóa các field audio của nó rồi tạo lại."
       ]
     },
     {
@@ -2368,13 +2368,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -2857,7 +2858,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -4669,13 +4672,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -5158,7 +5162,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -6970,13 +6976,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -7459,7 +7466,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -9271,13 +9280,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -9760,7 +9770,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -11572,13 +11584,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -12061,7 +12074,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -13872,13 +13887,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -14509,7 +14525,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -16321,13 +16339,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -16810,7 +16829,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -18622,13 +18643,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -19111,7 +19133,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -20923,13 +20947,14 @@ window.LessonFree = (function () {
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
-     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
+     one not answered is Again beside any other, and one not ticked leaves it to the learner while
+     none is Again: it may be the lowest. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
-    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
     C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
@@ -21412,7 +21437,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
@@ -24132,7 +24159,7 @@ VOICES = {
     "NZ": {"f": "en-NZ-MollyNeural", "m": "en-NZ-MitchellNeural"},
 }
 #: The Speaking examiner.
-EXAMINER = "en-GB-OliverNeural"
+EXAMINER = "en-GB-HollieNeural"
 #: Who reads the situation and the task, as the test's announcer does: nobody of the cast, so none
 #: of VOICES (Edge serves two British voices, and both are in it).
 NARRATOR = "en-IE-EmilyNeural"
@@ -24486,7 +24513,7 @@ class DialogueAudioTool(Tool):
 ### speaking-audio
 
 ```python
-# omnia-user-tool: {"prompt": "Voice an IELTS Speaking lesson with Edge voices, one clip each and in order: every sentence of its Opening (the examiner's, and the teacher's under a Shadow heading), every question of its Ideas with the line that leads to it, or every strong answer (its say: line). The [[ ]] around a key phrase is never spoken."}
+# omnia-user-tool: {"prompt": "Voice an IELTS Speaking lesson with Edge voices, one clip each and in order: every sentence of its Opening (the examiner's, and the teacher's under a Shadow heading), every question of its Ideas with the line that leads to it, or every strong answer (its say: line, or an Exam's Parts). The [[ ]] around a key phrase is never spoken."}
 """IELTS speaking lesson audio: the examiner, the teacher and the strong answers, as HTML5 audio.
 
 Modes (``mode``), each one clip per thing it reads, in the field's order, as the lesson cards
@@ -24497,6 +24524,7 @@ count them:
 * ``questions``: every idea's question (``## label | question``), with its ``link:`` line before
   it, in the examiner's voice. The first idea follows the opening, so its link is not said.
 * ``answers``: every idea's ``say:`` line, in the voice of a strong speaker.
+* ``parts``: an Exam's Parts, ``a || b``: its strong answers, in that same voice.
 
 Each clip is ``ielts-<12 hex of sha1(voice and text)>.<ext>`` in the media folder: made once,
 then reused by every note that says the same words in the same voice (the examiner's greeting).
@@ -24529,7 +24557,7 @@ from omnia.plugins.intelligence.smart_notes.engine.tools import (
     register_tool,
 )
 
-MODES = ("openings", "questions", "answers")
+MODES = ("openings", "questions", "answers", "parts")
 #: The card whose opening the teacher says, not the examiner.
 TEACHERS = "shadow"
 
@@ -24625,6 +24653,10 @@ class SpeakingAudioTool(Tool):
             raise ToolError(f"unknown mode {options.mode!r}: {', '.join(MODES)}")
         wanted = options.source_field.strip().lower()
         text = next((v for k, v in fields.items() if k.strip().lower() == wanted), "")
+        if options.mode == "parts":
+            plain = strip_markup(str(text or ""), keep_line_breaks=False)
+            parts = (" ".join(part.split()) for part in plain.split("||"))
+            return [(options.speaker, part) for part in parts if part]
         blocks = LessonText(str(text or "")).blocks
         if options.mode == "openings":
             return [

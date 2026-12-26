@@ -420,7 +420,9 @@ window.SpeakingLesson = (function () {
           if (!m.text && !m.own) F.small(at, "No answer");
           said(at, i, m);
         }, function (at) {
-          F.rich(C.el(at, "p", "lc-strong"), idea.say);
+          C.el(at, "p", "lc-label", "A strong answer");
+          if (shadow && m && m.text) F.words(at, C.plain(idea.say), m.text);
+          else F.rich(C.el(at, "p", "lc-strong"), idea.say);
           if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });

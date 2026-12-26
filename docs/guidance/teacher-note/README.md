@@ -29,7 +29,7 @@ flat, **right above a bakery**.*
 ### Without a model
 
 You tick the answer yourself, beside the strong one, there or on the back. The rest of the card works the
-same. While an answer has no ticks and all the others are Good, the card has no grade: the button you press
+same. While an answer has no ticks and no other is Again, the card has no grade: the button you press
 stands, and Auto Flip waits for you.
 
 ### Settings

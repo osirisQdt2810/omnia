@@ -90,17 +90,17 @@ class TestAnAnswerNobodyHasTicked:
         return LessonMark(walk)
 
     @pytest.mark.parametrize("pending", [False, True])
-    def test_may_be_the_lowest_so_a_good_lesson_is_the_learners_to_grade(self, pending):
-        mark = self._walk(3, None, 3, pending=pending)
+    @pytest.mark.parametrize(("low", "name"), [(3, "Good"), (2, "Hard")])
+    def test_may_be_the_lowest_so_the_lesson_is_the_learners(self, pending, low, name):
+        mark = self._walk(3, None, low, pending=pending)
 
         assert mark.lowest() is None and mark.waits
-        assert mark.line() == "Name Good · Day not graded · Time Good"
+        assert mark.line() == f"Name Good · Day not graded · Time {name}"
 
-    @pytest.mark.parametrize("low", [1, 2])
-    def test_beside_a_lower_one_that_one_decides(self, low):
-        mark = self._walk(3, None, low)
+    def test_beside_again_nothing_can_be_lower(self):
+        mark = self._walk(3, None, 1)
 
-        assert mark.lowest()[0] == "Time" and int(mark.lowest()[1]) == low
+        assert mark.lowest()[0] == "Time" and int(mark.lowest()[1]) == 1
         assert not mark.waits
 
     def test_with_nothing_ticked_at_all_it_waits_too(self):

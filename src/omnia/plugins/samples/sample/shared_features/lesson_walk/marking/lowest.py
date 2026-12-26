@@ -4,7 +4,7 @@ Each idea is graded as a card's one answer is; the card gets the lowest of those
 idea that failed brings the whole lesson back. An idea nothing graded is left out. A card turned
 over early counts its unanswered ideas as Again, but only when at least one idea was graded: with
 nothing graded at all, the learner's own press stands. So it does while an answer still waits for
-its ticks and every other one is Good: that answer may yet be the lowest.
+its ticks and none is Again: that answer may yet be the lowest.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -20,9 +20,6 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.mark impor
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.showing import (
     LessonWalk,
 )
-
-#: Good: an answer with no ticks yet may still come out below it.
-_GOOD = 3
 
 
 class LessonMark:
@@ -60,7 +57,7 @@ class LessonMark:
         if missing is not None and int(ease) > EASE_MIN:
             # Not reached is not recalled: the grade is read off what the others were.
             ease, index = MeasuredEase(EASE_MIN, 0.0, ease.source), missing
-        elif int(ease) >= _GOOD and any(mark.unticked for mark in self._walk.marks):
+        elif int(ease) > EASE_MIN and any(m.unticked for m in self._walk.marks):
             return None
         return self._walk.ideas[index].label, ease
 

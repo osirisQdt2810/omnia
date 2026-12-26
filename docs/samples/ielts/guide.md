@@ -642,7 +642,7 @@ Speaking section's Ask cards have lasted 7 days.
 ### Watch out
 
 - **The card gets its lowest question's grade,** and comes back from the first question.
-- **An answer with no ticks has no grade.** When every other one is Good, the card asks you to tick it, or to
+- **An answer with no ticks has no grade.** Unless another one is Again, the card asks you to tick it, or to
   press a button yourself; Auto waits.
 - **On a phone, or with nothing listening,** you answer aloud and tick the answer yourself. The card says
   which button to press at the end.

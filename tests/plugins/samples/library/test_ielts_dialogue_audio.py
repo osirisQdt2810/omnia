@@ -296,12 +296,12 @@ class TestTheVoices:
         speech = tool.speech({"mode": "labelled", "source_field": "FollowUps"}, fields)
 
         assert speech == [
-            ("en-GB-OliverNeural", "Where do you live?"),
+            ("en-GB-HollieNeural", "Where do you live?"),
             (
-                "en-GB-OliverNeural",
+                "en-GB-HollieNeural",
                 "Describe a park you like. where it is. why you go there",
             ),
-            ("en-GB-OliverNeural", "Should cities have more parks?"),
+            ("en-GB-HollieNeural", "Should cities have more parks?"),
         ]
 
     def test_its_accents_rotate_as_the_cards_name_them(self, compiled):

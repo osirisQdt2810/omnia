@@ -29,7 +29,7 @@ question first*, nhưng không đánh dấu *Adds a reason or a detail*. **Fix**
 ### Khi chưa có model
 
 Bạn tự đánh dấu câu trả lời, bên cạnh câu mẫu, ngay lúc đó hoặc ở mặt sau. Mọi phần khác của thẻ vẫn như
-vậy. Khi còn một câu chưa được đánh dấu mà mọi câu khác đều Good, thẻ chưa có điểm: nút bạn nhấn được giữ
+vậy. Khi còn một câu chưa được đánh dấu mà không câu nào là Again, thẻ chưa có điểm: nút bạn nhấn được giữ
 nguyên, và Auto Flip chờ bạn.
 
 ### Cài đặt

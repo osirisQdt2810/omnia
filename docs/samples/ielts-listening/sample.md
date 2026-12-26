@@ -9266,7 +9266,7 @@ VOICES = {
     "NZ": {"f": "en-NZ-MollyNeural", "m": "en-NZ-MitchellNeural"},
 }
 #: The Speaking examiner.
-EXAMINER = "en-GB-OliverNeural"
+EXAMINER = "en-GB-HollieNeural"
 #: Who reads the situation and the task, as the test's announcer does: nobody of the cast, so none
 #: of VOICES (Edge serves two British voices, and both are in it).
 NARRATOR = "en-IE-EmilyNeural"
