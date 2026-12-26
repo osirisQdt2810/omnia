@@ -8,6 +8,8 @@
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
+- **Listening over the audio works with a wired headset on a USB adapter.** Omnia could not tell
+  such an adapter from speakers, so it always waited for the audio to end.
 - **A shared model is picked where you are.** On a note type's or a card's page, the models every
   note type shares (such as **Model that detects speech**) can now be picked there, for all of them.
 - **An endpoint's card only picks its models.** The *Try it on a picture…* row under the

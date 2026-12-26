@@ -56,6 +56,52 @@ class TestWhereTheSoundGoes:
         assert Headphones.kind(output, source) == kind
 
 
+class TestAWiredHeadsetOnAUsbAdapter:
+    """The adapter's output names no headphones; its own microphone does."""
+
+    _OUTPUT = AudioEndpoint(
+        "XY12 USB Audio", uid="AppleUSBAudioEngine:Generic:XY12 USB Audio:0A1B:1"
+    )
+
+    @pytest.mark.parametrize(
+        ("name", "uid", "kind"),
+        [
+            (
+                "Headset",
+                "AppleUSBAudioEngine:Generic:XY12 USB Audio:0A1B:2",
+                HEADPHONES,
+            ),
+            # A speakerphone's microphone says nothing of the kind.
+            (
+                "Conference Mic",
+                "AppleUSBAudioEngine:Generic:XY12 USB Audio:0A1B:2",
+                UNKNOWN,
+            ),
+            # A headset on another unit is not what the sound goes to.
+            (
+                "Headset",
+                "AppleUSBAudioEngine:Generic:Other Audio:9F9F:2",
+                UNKNOWN,
+            ),
+            ("Headset", "", UNKNOWN),
+        ],
+    )
+    def test_the_units_own_microphone_tells(self, name, uid, kind):
+        microphone = AudioEndpoint(name, uid=uid)
+
+        assert Headphones.kind(self._OUTPUT, "", [microphone]) == kind
+
+    def test_on_linux_the_two_ends_share_the_units_name(self):
+        output = AudioEndpoint(
+            "XY12", uid="alsa_output.usb-Generic_XY12-00.analog-stereo"
+        )
+        headset = AudioEndpoint(
+            "XY12 Headset", uid="alsa_input.usb-Generic_XY12-00.mono-fallback"
+        )
+
+        assert Headphones.kind(output, "", [headset]) == HEADPHONES
+
+
 class TestWhetherItMayListenOver:
     def test_headphones_with_a_separate_microphone_may(self):
         assert Headphones.blocker(HEADPHONES, "", kept_open=False) == ""
