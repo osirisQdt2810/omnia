@@ -136,6 +136,25 @@ class TestAskingAStep:
         assert asked.steps.phases == ["speaking", "checking"]
         assert asked.steps.turns[0].right
 
+    def test_esc_on_something_read_over_the_card_keeps_the_microphone(self, asked):
+        """Esc closes the panel; what listened before listens again once it is closed. With
+        nothing open, Esc is Voice Answer's again."""
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        assert asked.space.listener.listening
+        reviewer = anki_compat.main_window().reviewer
+        cancel = asked.space.voice._on_cancel
+        asked.space.reading.hold("panel", 1)
+        assert not asked.space.listener.listening
+
+        assert cancel({}, reviewer) == {"ok": True}
+        asked.space.reading.release("panel")
+        asked.rev.fire(SETTLE_MS)
+        assert asked.space.listener.listening
+
+        cancel({}, reviewer)
+        assert not asked.space.listener.listening
+
     def test_a_silent_listen_is_never_checked(self, asked):
         asked.ask("Saturday")
         asked.rev.fire(SETTLE_MS)
