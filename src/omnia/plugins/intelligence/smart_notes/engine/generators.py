@@ -16,7 +16,7 @@ from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.plugins.intelligence.smart_notes.config import AUDIO_SPLIT_ITEMS
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
-    convert_markdown_to_html,
+    answer_to_html,
 )
 from omnia.plugins.intelligence.smart_notes.engine.models import (
     ImagePromptMode,
@@ -84,7 +84,7 @@ class TextGenerator(Generator):
         # call and are worth offering a provider as a cacheable prefix. A provider that cannot
         # cache concatenates the two parts and sends the identical request.
         text, _usage = llm.generate_cached_text(prompt_parts_for(rule, fields))
-        return GenerationResult("text", text=convert_markdown_to_html(text))
+        return GenerationResult("text", text=answer_to_html(text))
 
 
 class ImageGenerator(Generator):
