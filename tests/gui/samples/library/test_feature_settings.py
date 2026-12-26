@@ -200,12 +200,11 @@ class TestWhatSaveWrites:
 
 class TestWhatThePagePosts:
     def test_the_form_is_the_samples_own_entry_then_the_settings(self, catalog):
-        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
-        payload = _settings(catalog, repo).payload(_INTERVIEW)
+        payload = _settings(catalog, FakeRepo()).payload([_INTERVIEW])
         rows = payload["fields"][0]
 
-        # The feature is this sample's: no other note type, nothing to add, no heading that
-        # tells one note type from every note type.
+        # The feature is this sample's: nothing to add, no heading that tells one note type
+        # from every note type.
         assert rows["fixed"] is True
         assert [row["name"] for row in rows["noteTypes"]] == [_INTERVIEW]
         assert {f["section"] for f in payload["fields"]} == {""}
@@ -223,9 +222,25 @@ class TestWhatThePagePosts:
         ]
 
     def test_a_note_type_that_is_not_there_draws_no_entry(self, catalog):
-        payload = _settings(catalog, FakeRepo()).payload("Not here")
+        payload = _settings(catalog, FakeRepo(), names=()).payload([_INTERVIEW])
 
         assert "note_types" not in [f["key"] for f in payload["fields"]]
+
+    def test_a_note_type_the_learner_gave_it_to_is_listed_after_the_samples(
+        self, catalog
+    ):
+        stored = {"Basic": {"enabled": True, "question_field": "Front"}}
+        repo = FakeRepo({"thread_view": {"note_types": stored}})
+
+        payload = _settings(catalog, repo).payload([_INTERVIEW])
+
+        # The only page the feature is drawn on: what is stored elsewhere stays in reach.
+        *settings, rows = payload["fields"]
+        assert rows["fixed"] is True and rows["section"] == "Note types"
+        assert [row["name"] for row in rows["noteTypes"]] == [_INTERVIEW, "Basic"]
+        assert {f["section"] for f in settings} == {""}
+        values = {f["key"]: f["value"] for f in rows["noteTypes"][1]["fields"]}
+        assert values["enabled"] is True and values["question_field"] == "Front"
 
     def test_saving_the_samples_entry_leaves_another_note_types_alone(self, catalog):
         repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})

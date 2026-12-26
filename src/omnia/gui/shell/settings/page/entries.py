@@ -12,7 +12,7 @@ page of their own drawn in the pane (ADR-030). The Samples category lists ONE it
 (``SampleModel``): its status and install buttons, its note type features and its guide.
 
 Two categories carry a **Features** button on their heading. The Samples one opens
-``SAMPLE_FEATURES_PANE``: every sample feature, one tab each (``SectionTab``). The AI one opens
+``SAMPLE_FEATURES_PANE``: the features samples share, one tab each (``SectionTab``). The AI one opens
 ``AI_FEATURES_PANE``: what Omnia's AI offers that has no switch, one page each
 (``FeaturePage``): the Clippers page (``CLIPPERS``).
 
@@ -239,6 +239,9 @@ class SampleModel:
             its row of the Samples pane; ``""`` otherwise.
         part_of: The title of the bundle it is installed with (ADR-107): listed through that
             bundle, not on its own, and found by search, which says so; ``""`` for none.
+        bundle_pane: That bundle's pane, which it is drawn inside; ``""`` for none.
+        features: The ``(id, name)`` of each sample feature whose settings its pane draws, so
+            search opens them there.
         framed: Its pane draws a page of its own under its body (a sample feature's map).
     """
 
@@ -252,6 +255,8 @@ class SampleModel:
     action: SampleAction | None = None
     news: str = ""
     part_of: str = ""
+    bundle_pane: str = ""
+    features: tuple[tuple[str, str], ...] = ()
     framed: bool = False
 
     @property
@@ -343,18 +348,18 @@ SAMPLES_PANE = OmniaPane(
     ),
 )
 
-#: The sample features (ADR-040), one tab each: the settings each shares on every note type,
-#: and the note types it is added to, each with its own. Opened by the Features button on the
-#: Samples category's heading.
+#: The sample features that samples share (ADR-040), one tab each: the settings each shares on
+#: every note type, and the note types it is added to, each with its own. A feature of one sample
+#: is on that sample's pane. Opened by the Features button on the Samples category's heading.
 SAMPLE_FEATURES_PANE = OmniaPane(
     id="samples:features",
     label=Text("Note type features", "Tính năng của note type"),
     look=PaneLook(
         blurb=Text(
-            "Features made for a sample's note type: add them to the note types of the "
-            "samples you installed.",
-            "Các tính năng làm cho note type của một mẫu: thêm chúng vào note type của các "
-            "mẫu bạn đã cài.",
+            "Features that several samples use: add them to the note types of the samples you "
+            "installed. A feature of one sample is on that sample's page.",
+            "Các tính năng nhiều mẫu cùng dùng: thêm chúng vào note type của các mẫu bạn đã "
+            "cài. Tính năng riêng của một mẫu nằm ở trang của mẫu đó.",
         ),
         # Blocks with one being added: features you put on a note type.
         icon="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7",
@@ -480,7 +485,7 @@ class CategoryModel:
         features: The category's features, already in display order.
         samples: Its samples, drawn after the features (the Samples category's).
         settings: Its settings pane, opened from its heading, if it has one.
-        sample_features: The sample features, one tab each of the Features pane (the Samples
+        sample_features: The features samples share, one tab each of the Features pane (the Samples
             category's; its heading offers the pane only when there is one).
         pages: Its parts with no switch (the AI category's Clippers), one tab each of its
             Features pane (``pages_pane``).
@@ -544,7 +549,7 @@ def category_models(
         settings_tabs: Each category's settings sections, in tab order (ADR-041); such a
             category gets a settings pane of them.
         samples: The samples, in the order they are listed: the Samples category's items.
-        sample_features: The sample features, the tabs of the Samples category's Features
+        sample_features: The features samples share, the tabs of the Samples category's Features
             pane (drawn only with samples).
 
     Returns:

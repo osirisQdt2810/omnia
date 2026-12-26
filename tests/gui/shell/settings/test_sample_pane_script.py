@@ -144,7 +144,7 @@ def _run(run_in_page, *steps: str, sample: dict = _SAMPLE) -> list:
 
 
 def _shipped(tmp_path) -> dict:
-    """What Python sends for the shipped Interview Speaking sample, its note type here."""
+    """What Python sends for the shipped Movie Listening sample, its note type here."""
     from omnia.core.language.guides import GuideCatalog
     from omnia.gui.samples.library.pane import SamplePanes
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
@@ -153,7 +153,7 @@ def _shipped(tmp_path) -> dict:
     from tests.plugins.samples.library.library_fakes import FakeRepo
 
     class _Reader:
-        note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])
+        note_types = staticmethod(lambda: ["Movie Listening", "Basic"])
         same_name = staticmethod(lambda _sample, _names: None)
         names_of = staticmethod(lambda _name: None)
 
@@ -166,14 +166,14 @@ def _shipped(tmp_path) -> dict:
         reader=_Reader(),
     )
     choices = CollectionChoices(
-        note_types=("Basic", "Interview Speaking"),
+        note_types=("Basic", "Movie Listening"),
         fields_by_note_type={
-            "Interview Speaking": ("Prompt", "Answer"),
+            "Movie Listening": ("Scene", "Lines"),
             "Basic": ("Front", "Back"),
         },
     )
     return {
-        **panes.payload(catalog.get("interview-speaking"), choices=choices),
+        **panes.payload(catalog.get("movie-listening"), choices=choices),
         "id": "vocab",
     }
 
@@ -373,9 +373,81 @@ class TestItsFeatures:
             sample=_shipped(tmp_path),
         )
 
-        # Conversation View's form, then Step-through's: each draws the sample's own entry, with
-        # no list of note types, nothing to add and nothing to remove.
-        assert drawn == [2, 2, 0, 0, 0]
+        # Add a Film's form draws the sample's own entry, with no list of note types, nothing to
+        # add and nothing to remove; Idea by Idea, drawn elsewhere, has no form.
+        assert drawn == [1, 1, 0, 0, 0]
+
+    def test_a_feature_drawn_elsewhere_is_a_row_that_opens_that_place(
+        self, run_in_page, tmp_path
+    ):
+        text, forms, sent = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "const away = body.querySelector('.omnia-sample-elsewhere');"
+            "out.push(away.textContent, away.querySelectorAll('.omnia-config-fields').length);"
+            "const target = make(main, 'section', {class: 'omnia-pane',"
+            " 'data-pane': 'samples:features'}); target.hidden = true; make(target, 'h1', {});"
+            "['thread_view', 'lesson_walk'].forEach((id) => make(target, 'section',"
+            " {class: 'omnia-tab-panel', 'data-tab': id}));"
+            "fire(away.querySelector('.omnia-btn'), 'click');"
+            "out.push([calls[calls.length - 1].data, target.hidden,"
+            " target.children.slice(1).map((p) => p.hidden)]);",
+            sample=_shipped(tmp_path),
+        )
+
+        assert "Idea by Idea" in text and "Open Features" in text
+        assert forms == 0
+        # Its tab is put on screen there.
+        assert sent == [{"id": "samples:features"}, False, [True, False]]
+
+    def test_a_search_hit_on_its_own_feature_points_at_its_form(self, run_in_page):
+        ((flashed, scrolled),) = _run(
+            run_in_page,
+            "let to = null;"
+            "Node.prototype.scrollIntoView = function (how) { to = how.block; };"
+            "window.__OMNIA_SEARCH.push({label: 'Conversation View', where: 'Vocab',"
+            " pane: 'sample:vocab', key: '', tab: 'thread_view'});"
+            "search.value = 'conversation'; fire(search, 'input');"
+            "fire(results.querySelector('#omnia-results-list').children[0], 'click');"
+            "out.push([body.querySelector('.omnia-sample-feature').classList"
+            ".contains('omnia-flash'), to]);",
+        )
+
+        assert (flashed, scrolled) == (True, "start")
+
+    def test_several_note_types_are_a_list_with_nothing_to_add_or_remove(
+        self, run_in_page
+    ):
+        switch = _SAMPLE["features"][0]["fields"][0]
+        rows = [
+            {"name": name, "stored": True, "inCollection": True, "fields": [switch]}
+            for name in ("Writing", "Speaking")
+        ]
+        field = {
+            "key": "note_types",
+            "label": "Note types it works on",
+            "control": "note_type_map",
+            "help": "",
+            "section": "Note types",
+            "fixed": True,
+            "noteTypes": rows,
+        }
+        feature = {**_SAMPLE["features"][0], "fields": [field]}
+        names, counts, after = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "const items = body.querySelectorAll('.omnia-map-item');"
+            "out.push(items.map((i) => i.querySelector('.omnia-map-name').textContent));"
+            "out.push(['.omnia-map-add', '.omnia-map-remove', '.omnia-map-entry-name']"
+            ".map((s) => body.querySelectorAll(s).length));"
+            "fire(items[0], 'keydown', {key: 'Delete'});"
+            "out.push(body.querySelectorAll('.omnia-map-item').length);",
+            sample={**_SAMPLE, "features": [feature]},
+        )
+
+        assert names == ["Writing", "Speaking"]
+        assert counts == [0, 0, 2]
+        assert after == 2
 
     def test_a_change_is_saved_with_its_feature(self, run_in_page):
         (saved,) = _run(

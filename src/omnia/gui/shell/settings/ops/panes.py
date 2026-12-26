@@ -40,8 +40,8 @@ class PaneOps:
 
         Answers a feature with declared settings with the payload its pane's form draws; a
         category's settings sections with one payload per tab (``tabs``); a sample with its
-        state, buttons and features (``sample``); the Features pane with every sample feature's
-        form (``sampleFeatures``); a settings pane, or the AI category's Features pane, that
+        state, buttons and features (``sample``); the Features pane with the form of each
+        feature samples share (``sampleFeatures``); a settings pane, or the AI category's Features pane, that
         draws a page of its own with that page (``embed``), the first time only — its frame
         keeps it; and anything else
         (the overview, the Samples list, a feature whose settings are a window of its

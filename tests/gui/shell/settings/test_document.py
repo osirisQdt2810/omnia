@@ -1754,6 +1754,7 @@ class TestTheBandsControlIsWiredIn:
                 "isWide",
                 "fieldRow",
                 "guideLink",
+                "isLoneEntry",
             )
             + f"""
 const CONTROLS = {{bands: bandsControl}};

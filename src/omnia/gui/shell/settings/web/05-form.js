@@ -278,7 +278,7 @@
       // Too many options to stand beside the words: they would squeeze them to a sliver.
       row.setAttribute("data-variant", "long");
     }
-    if (field.fixed) {
+    if (isLoneEntry(field)) {
       // One note type's own entry: its settings are rows of this form like any other.
       row.setAttribute("data-variant", "entry");
     }

@@ -369,7 +369,7 @@ class TestABundlesPane:
         repo, reader = _bundle_installed(catalog)
         panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
         missing = []
-        for sample_id in ("interview-prep", "interview-speaking", "learning-quiz"):
+        for sample_id in ("interview-prep", "ielts", "ankivocabulary"):
             for feature in panes.payload(catalog.get(sample_id), choices=_CHOICES)[
                 "features"
             ]:
@@ -477,29 +477,95 @@ class TestItsFeatures:
             "This sample brings no note type features."
         )
 
-    def test_each_feature_is_the_samples_own_entry_then_its_settings(
-        self, catalog, tmp_path
-    ):
-        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
-        feature, step = panes.payload(
-            catalog.get("interview-speaking"), choices=_CHOICES
-        )["features"]
+    def test_its_own_feature_is_its_entry_then_the_settings(self, catalog, tmp_path):
+        film = "Movie Listening"
+        panes = _panes(catalog, tmp_path, reader=_Reader((film, "Basic")))
+        choices = CollectionChoices(
+            note_types=(film, "Basic"), fields_by_note_type={film: (), "Basic": ()}
+        )
 
-        assert (step["id"], step["name"], step["guide"]) == (
-            "step_through",
-            "Step-through",
+        own, walk = panes.payload(catalog.get("movie-listening"), choices=choices)[
+            "features"
+        ]
+
+        assert (own["id"], own["name"], own["guide"]) == (
+            "add_film",
+            "Add a Film",
             True,
         )
-        assert (feature["id"], feature["name"], feature["guide"]) == (
-            "thread_view",
-            "Conversation View",
-            True,
-        )
-        rows, *shared = feature["fields"]
+        rows, *shared = own["fields"]
         assert (rows["key"], rows["control"]) == ("note_types", "note_type_map")
         assert rows["fixed"] is True
-        assert [n["name"] for n in rows["noteTypes"]] == [_INTERVIEW]
+        assert [n["name"] for n in rows["noteTypes"]] == [film]
         assert {s["section"] for s in shared} == {""}
+        # IELTS uses Idea by Idea too: its settings are on the Features pane.
+        assert (walk["id"], walk["link"]["pane"]) == ("lesson_walk", "samples:features")
+        assert "fields" not in walk
+
+    def test_a_bundle_holds_the_feature_its_members_alone_use(self, catalog, tmp_path):
+        writing, speaking = "IELTS Writing", "IELTS Speaking"
+        names = ("IELTS Listening", writing, speaking, "Basic")
+        panes = _panes(catalog, tmp_path, reader=_Reader(names))
+        choices = CollectionChoices(
+            note_types=names, fields_by_note_type={name: () for name in names}
+        )
+
+        path, band = panes.payload(catalog.get("ielts"), choices=choices)["features"]
+
+        assert (path["id"], band["id"]) == ("study_path", "band_estimate")
+        *_settings, rows = band["fields"]
+        assert rows["fixed"] is True
+        skills = {
+            row["name"]: {f["key"]: f["value"] for f in row["fields"]}["skill"]
+            for row in rows["noteTypes"]
+        }
+        # The members that declare it, each with its own skill; no other note type.
+        assert skills == {writing: "writing", speaking: "speaking"}
+
+    def test_a_members_page_points_to_where_each_feature_is_drawn(
+        self, catalog, tmp_path
+    ):
+        panes = _panes(catalog, tmp_path)
+
+        blocks = panes.payload(catalog.get("ielts-speaking"))["features"]
+
+        assert [(f["id"], f["link"]) for f in blocks] == [
+            (
+                feature_id,
+                {"pane": pane, "tab": feature_id, "label": label},
+            )
+            for feature_id, pane, label in (
+                ("thread_view", "samples:features", "Open Features"),
+                ("step_through", "samples:features", "Open Features"),
+                ("band_estimate", "sample:ielts", "Open IELTS (Academic)"),
+            )
+        ]
+        assert not any("fields" in f for f in blocks)
+        assert all(f["name"] and f["description"] for f in blocks)
+
+    def test_the_path_a_bundle_gives_its_member_is_on_the_bundles_page(
+        self, catalog, tmp_path
+    ):
+        repo, reader = _bundle_installed(catalog)
+        panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
+
+        blocks = panes.payload(catalog.get("learning-quiz"))["features"]
+
+        assert [(f["id"], f["link"]["pane"]) for f in blocks] == [
+            ("study_path", "sample:interview-prep")
+        ]
+
+    def test_search_finds_a_feature_on_the_page_that_draws_it(self, catalog, tmp_path):
+        models = {m.id: m for m in _panes(catalog, tmp_path).models()}
+
+        assert models["ielts"].features == (
+            ("study_path", "Study Path"),
+            ("band_estimate", "Band Estimate"),
+        )
+        assert models["movie-listening"].features == (("add_film", "Add a Film"),)
+        assert models["ielts-speaking"].features == ()
+        assert models["ielts-speaking"].bundle_pane == "sample:ielts"
+        assert models["ielts"].bundle_pane == ""
 
     def test_only_a_feature_a_listed_sample_brings_is_found(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path)

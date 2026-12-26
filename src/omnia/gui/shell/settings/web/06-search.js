@@ -125,7 +125,8 @@
    * Point at setting `key`'s row in the open pane: its tab (and the view and sub-tab of its form
    * it is on) put on screen, scrolled to, and briefly highlighted.
    * @param {string} key "" points at no row (a tab alone is still put on screen).
-   * @param {string=} tab The tab of a settings pane the setting is on.
+   * @param {string=} tab The tab of a settings pane the setting is on, or a sample's own feature,
+   *     whose block on that sample's pane is then what is pointed at.
    */
   function flash(key, tab) {
     const pane = paneOf(current);
@@ -133,6 +134,8 @@
       showTab(pane, tab);
     }
     if (!key) {
+      pointAt(tab && pane ? withAttr(".omnia-sample-feature", "data-feature", tab).filter(
+        function (node) { return pane.contains(node); })[0] : null, "start");
       return;
     }
     const row = withAttr(".omnia-field", "data-key", key).filter(function (node) {
@@ -148,11 +151,23 @@
     if (row._reveal) {
       row._reveal();
     }
-    if (typeof row.scrollIntoView === "function") {
-      row.scrollIntoView({block: "center"});
+    pointAt(row, "center");
+  }
+
+  /**
+   * Scroll to `node` and highlight it briefly.
+   * @param {?Element} node Nothing happens without one.
+   * @param {string} block Where in the view it goes (`scrollIntoView`).
+   */
+  function pointAt(node, block) {
+    if (!node) {
+      return;
     }
-    row.classList.add("omnia-flash");
-    window.setTimeout(function () { row.classList.remove("omnia-flash"); }, 1600);
+    if (typeof node.scrollIntoView === "function") {
+      node.scrollIntoView({block: block});
+    }
+    node.classList.add("omnia-flash");
+    window.setTimeout(function () { node.classList.remove("omnia-flash"); }, 1600);
   }
 
   searchBox.addEventListener("input", runSearch);
