@@ -352,9 +352,8 @@ Answer Grading đo thêm chính tả.
      chấm đầy dần khi bạn gần tới mức bắt đầu một câu trả lời. Rê chuột lên 🎤 để đọc vì sao nó
      chưa bắt đầu: *Quá nhỏ*, *Đủ to nhưng chưa giống giọng nói*, hoặc *Micro không gửi âm thanh
      nào tới*.
-3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại sau** (3 giây) hiện
-   *Không nghe thấy gì*, chờ, rồi nghe thêm một lần, tối đa 3 lần trên một thẻ. Nhấn phím bất
-   kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ; *Dừng* tắt tính năng này.
+3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại** bắt đầu
+   lượt nghe kế ngay, tối đa 3 lần trên một thẻ. Tắt đi thì nó dừng ngay lần im lặng đầu tiên.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 4. **Đáp án ngắn nói đúng thì dừng ngay.** Khi đáp án của thẻ là một từ hoặc một cụm ngắn và
@@ -425,6 +424,7 @@ Chọn cách này khi micro bắt đầu một câu trả lời dù bạn chưa 
 2. **Chọn tab *AI*** của **Cách xử lý tiếng ồn**, ở trang của Voice Answer hoặc của một note type.
 3. **Tải model.** Bấm **Tải model…** dưới **Model nhận biết giọng nói**. Trên thẻ omnia-infer của bạn,
    mở **Model nhận biết giọng nói**, bấm **⬇ Tải về** ở **Silero VAD** (2 MB), chọn nó rồi **Lưu**.
+   Một note type hoặc một thẻ có thể dùng model khác: chọn ở trang riêng của nó.
 4. **Ôn như bình thường.** Không có gì khác: nói câu trả lời sau khi thấy **Đang nghe…**, hoặc sớm
    hơn một chút cũng được.
 
@@ -626,17 +626,20 @@ thúc bằng thêm một từ nói thành tiếng.
    mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
    của bạn. Thẻ gập lại ghi *Synonyms · 3 mục*; thẻ mở ra kết thúc bằng *ví dụ* và các mục nó đọc
    được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*).
-3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
+3. **Dạng khác cũng được.** **Dạng khác của từ cũng tính** (mặc định bật)<!-- setting: voice_answer.done_word_forms -->
+   nhận *disturbed* cho mục *disturb*. Nó chỉ dành cho các mục: đáp án của thẻ vẫn theo **Đưa về từ
+   gốc**, nên vẫn chặt được.
+4. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
    cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
    nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
-4. **Đặt số lần thử.** **Số lần thử tối đa** (mặc định 3, *Không giới hạn* khi là 0)<!-- setting: voice_answer.done_tries -->
+5. **Đặt số lần thử.** **Số lần thử tối đa** (mặc định 3, *Không giới hạn* khi là 0)<!-- setting: voice_answer.done_tries -->
    đếm các từ không phải mục nào, kể cả khi gõ; im lặng hay tiếng ồn không tính là một lần thử.
    Sau lần cuối, mặt sau đưa ra đáp án, mục đầu tiên của note, rồi qua thẻ: tooltip ghi *Đáp án
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
    ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 3 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
-5. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
+6. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
    tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt đầu
    nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi field đã
    liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
@@ -649,7 +652,7 @@ thúc bằng thêm một từ nói thành tiếng.
    **Ẩn** đang tắt, dấu không làm thẻ thay đổi gì. Field xuất hiện ở nhiều chỗ thì chỉ có một nút, các
    chỗ còn lại ẩn và hiện theo. Nếu có dòng *Không ẩn được Synonyms*, field đó do một script hoặc mặt
    trước của thẻ hiện ra, nên nó vẫn hiện.
-6. **Ẩn cả những gì làm lộ chúng.** Thẻ có thể lặp lại một từ ở chỗ khác: dòng *≈* của AnkiVocabulary
+7. **Ẩn cả những gì làm lộ chúng.** Thẻ có thể lặp lại một từ ở chỗ khác: dòng *≈* của AnkiVocabulary
    hiện lại một từ trong Synonyms. Mở thẻ của field: dưới **Phần đáp án**, mục **Ẩn kèm** liệt kê những gì
    ẩn và hiện cùng field đó (mục này hiện ra khi đã tick **Ẩn**). Bấm **Thêm** rồi chọn phần của thẻ; mỗi
    phần được gọi bằng đúng chữ nó hiện trên thẻ. Mẫu AnkiVocabulary đã chọn sẵn hai dòng của word2mean:
@@ -680,7 +683,8 @@ thẻ tiếp theo.
    định)<!-- setting: voice_answer.done2_when -->: khi lượt đầu hết số lần thử, mặt sau đưa ra đáp án
    rồi sang lượt 2. Chọn *Khi nói đúng một mục* thì lúc đó thẻ qua luôn.
 4. **Đặt phần còn lại như ở lượt đầu.** **Ẩn** với số giây của nó, **Số lần thử tối đa**
-   (mặc định 3)<!-- setting: voice_answer.done2_tries --> và **“done” cũng qua thẻ** (mặc định
+   (mặc định 3)<!-- setting: voice_answer.done2_tries -->, **Dạng khác của từ cũng tính** (mặc định
+   bật)<!-- setting: voice_answer.done2_word_forms --> và **“done” cũng qua thẻ** (mặc định
    bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2. Cách nghe và nói (Thủ công hay
    Tự động, độ to, giọng nói hay bàn phím, **Đọc thành tiếng cùng các mục**) dùng chung cho cả hai lượt,
    ở tab **Lượt 1**.
@@ -1037,7 +1041,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
 | *"… không gửi âm thanh nào tới máy tính này"* | Micro không gửi gì tới. Bấm **Dùng** *(micro có sẵn của máy)*, hoặc xem thanh mức âm đầu vào trong cài đặt âm thanh của hệ thống; tai nghe Bluetooth: ngắt kết nối khỏi điện thoại, hoặc tắt multipoint và Speak-to-Chat. |
-| *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại sau **Khi không nghe thấy gì, nghe lại sau**. Nhấn phím bất kỳ để dừng, hoặc đặt nó thành *Dừng*. |
+| *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại ngay. Nhấn Esc để dừng, hoặc tắt **Khi không nghe thấy gì, nghe lại**. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, thanh đang bị ẩn, hoặc **Hiện nút 🎤** đang tắt. Mở rộng cửa sổ, hoặc bật nút. Phím tắt vẫn dùng được. |
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím tắt để ghi âm câu trả lời** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Cách bắt đầu ghi âm** sang *Tự động (rảnh tay)*. |

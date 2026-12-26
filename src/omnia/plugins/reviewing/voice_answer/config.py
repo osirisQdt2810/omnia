@@ -192,6 +192,9 @@ class VoiceAnswerSettings(PersistedModel):
     vad_model: str = input_fields.VAD_MODEL
     vad_provider: str = input_fields.VAD_PROVIDER
     vad_mode: str = input_fields.VAD_MODE
+    own_vad_model: str = input_fields.OWN_VAD_MODEL
+    own_vad_provider: str = input_fields.OWN_VAD_PROVIDER
+    own_vad_mode: str = input_fields.OWN_VAD_MODE
     speech_threshold: float = input_fields.SPEECH_THRESHOLD_FIELD
     # New keys only (ADR-010): an older build ignores them and records as it always did. A
     # plain ``str`` with ``choices``; an unknown mode reads as Manual.
@@ -355,48 +358,34 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # A new key (ADR-117): an older build ignores it and stops at the first silence. 0 = Stop.
-    listen_again_seconds: float = Field(
-        3.0,
+    # A new key (ADR-117): an older build ignores it and stops at the first silence.
+    listen_again: bool = Field(
+        True,
         per_note_type=True,
-        ge=0.0,
-        le=10.0,
-        step=0.5,
         title=Text(
-            "When nothing is heard, listen again after",
-            "Khi không nghe thấy gì, nghe lại sau",
+            "When nothing is heard, listen again", "Khi không nghe thấy gì, nghe lại"
         ),
-        unit=_SECONDS,
-        off_label=Text("Stop", "Dừng"),
-        on_value=3.0,
         section=_LISTENING,
         requires=_IN_AUTO,
         view=_ON_THE_QUESTION,
         description=Help(
             what=Text(
-                "When a listen ends with nothing heard, it listens again by itself "
-                "after this wait, up to 3 times on a card.",
-                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó tự nghe lại sau "
-                "khoảng chờ này, tối đa 3 lần trên một thẻ.",
+                "When a listen ends with nothing heard, it listens again at once, up to 3 "
+                "times on a card.",
+                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó nghe lại ngay, tối đa 3 "
+                "lần trên một thẻ.",
             ),
             why=Text(
                 "A moment's silence does not cost you the card.",
                 "Một lúc im lặng không làm bạn mất lượt thẻ.",
             ),
-            details=(
-                Text(
-                    "Then it stops as below (When still nothing is heard).",
-                    "Sau đó nó dừng như bên dưới (Khi vẫn không nghe thấy gì).",
-                ),
-                Text(
-                    "Any key, a click on the card or showing the answer stops the "
-                    "waiting.",
-                    "Nhấn phím bất kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ.",
-                ),
+            details=Text(
+                "Then it stops as below (When still nothing is heard).",
+                "Sau đó nó dừng như bên dưới (Khi vẫn không nghe thấy gì).",
             ),
             watch_out=Text(
-                "Stop: it stops at the first silence.",
-                "Dừng: nó dừng ngay lần im lặng đầu tiên.",
+                "Off: it stops at the first silence.",
+                "Tắt: nó dừng ngay lần im lặng đầu tiên.",
             ),
         ),
     )
@@ -497,6 +486,8 @@ class VoiceAnswerSettings(PersistedModel):
     done_hide_seconds: int = back_fields.HIDE_SECONDS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
+    # A new key (ADR-010): an older build ignores it and follows ``stem``.
+    done_word_forms: bool = back_fields.WORD_FORMS
     done_word_too: bool = back_fields.WORD_TOO
     # Round 2, one more round of items (ADR-143). New keys (ADR-010): an older build ignores
     # them and moves on after the first.
@@ -506,6 +497,7 @@ class VoiceAnswerSettings(PersistedModel):
     done2_hide_items: bool = second_round.HIDE_ITEMS
     done2_hide_seconds: int = second_round.HIDE_SECONDS
     done2_tries: int = second_round.TRIES
+    done2_word_forms: bool = second_round.WORD_FORMS
     done2_word_too: bool = second_round.WORD_TOO
     # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
     done_aloud: bool = aloud_fields.ALOUD
@@ -543,6 +535,10 @@ class VoiceAnswerSettings(PersistedModel):
     # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
     bias_recognition: bool = Field(
         True, per_note_type=True, description=LEGACY_FIELD_NOTE
+    )
+    # Off the form too: the wait ``listen_again`` replaced (``_read_former_wait``).
+    listen_again_seconds: float = Field(
+        3.0, per_note_type=True, description=LEGACY_FIELD_NOTE
     )
     ignore_speech_case: bool = recognition_fields.TIDY
     # A note type's or card's own speech model (blank: Voice Answer's Speech model), ADR-115.
@@ -870,6 +866,14 @@ class VoiceAnswerSettings(PersistedModel):
             self.own_speech_provider, self.own_speech_model, self.own_speech_mode
         )
 
+    def vad_choice(self) -> AIChoice:
+        """The voice-activity model: a note type's or card's own, else the shared one."""
+        if self.own_vad_provider:
+            return AIChoice(
+                self.own_vad_provider, self.own_vad_model, self.own_vad_mode
+            )
+        return AIChoice(self.vad_provider, self.vad_model, self.vad_mode)
+
     def scoring_choice(self) -> AIChoice:
         """The Scoring model of these settings' Scoring method: :meth:`sounds_choice` by
         sounds, :meth:`words_choice` by words."""
@@ -937,6 +941,16 @@ class VoiceAnswerSettings(PersistedModel):
         is Off. Read before parsing, so each note type or card stored with the switch reads its
         own level (and the full-copy completion stores it, ADR-098)."""
         return dict(HintStrength.migrated(dict(values)))
+
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _read_former_wait(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Listen again from ``listen_again_seconds``, the wait it replaced, where none is
+        stored yet: 0 was Stop. Read before parsing, so each note type or card stored with it
+        keeps its own."""
+        if values.get("listen_again_seconds") == 0:
+            return {"listen_again": False, **values}
+        return values
 
     @root_validator(skip_on_failure=True)  # type: ignore[misc]
     @classmethod

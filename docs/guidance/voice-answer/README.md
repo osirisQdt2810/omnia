@@ -356,9 +356,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
      (●●●○○); they fill up as you get close to the level an answer starts at. Hover the 🎤 to
      read why it has not started: *Too quiet*, *Loud enough, but not voice-like*, or *No sound
      comes from the microphone*.
-3. **Say nothing, and it listens again.** **When nothing is heard, listen again after** (3 s)
-   shows *Nothing heard*, waits, then listens once more, up to 3 times on a card. Any key, a
-   click on the card or showing the answer stops the waiting; *Stop* turns it off.
+3. **Say nothing, and it listens again.** **When nothing is heard, listen again**
+   starts the next listen at once, up to 3 times on a card. Off, it stops at the first silence.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 4. **A right short answer ends at once.** When the card's answer is a word or a short phrase
@@ -430,7 +429,7 @@ Pick this when the microphone starts an answer although you said nothing.
 2. **Pick the *AI* tab** of **How noise is handled**, on Voice Answer's page or on one note type's.
 3. **Download the model.** Press **Download a model…** under **Model that detects speech**. On your
    omnia-infer's card, open **Voice-activity model**, press **⬇ Download** on **Silero VAD** (2 MB),
-   pick it and **Save**.
+   pick it and **Save**. A note type or a card can use another one: pick it on its own page.
 4. **Review as usual.** Nothing else changes: say your answer after **Listening…**, or a moment before.
 
 - **How sure speech must be** is 50%. Raise it when a noise still starts an answer; lower it when a
@@ -638,18 +637,21 @@ said aloud.
    both on **Auto**, or pick **Custom** for a **Regex** or your own **Python**. A folded card
    reads *Synonyms · 3 items*; an open one ends with *e.g.* and the items it read from one of
    your notes. Add as many fields as you like (e.g. *Antonyms* too).
-3. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
+3. **Other forms count.** **Other forms of a word count** (on by default)<!-- setting: voice_answer.done_word_forms -->
+   takes *disturbed* for the item *disturb*. It is for the items only: the card's own answer still
+   follows **Reduce words to their stem**, so it can stay strict.
+4. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
    lets “done” move on beside the items. Turn it off and only an item moves on when the note
    has one, so its card ends with an answer said aloud; a note whose fields are blank still
    listens for “done”.
-4. **Set how many tries.** **Tries at most** (3 by default, *No limit* at 0)<!-- setting: voice_answer.done_tries -->
+5. **Set how many tries.** **Tries at most** (3 by default, *No limit* at 0)<!-- setting: voice_answer.done_tries -->
    counts the words that name no item, typed ones too; a silence or a noise is no try. After the
    last one the back gives the answer, the note's first item, and moves on: the tooltip says
    *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
    ![A note type's page, On the answer, the Round 1 tab: Fields whose items move on with Hide ticked and 3 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
-5. **Hide them while you recall.** Tick **Hide** on the same row (off by
+6. **Hide them while you recall.** Tick **Hide** on the same row (off by
    default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item (the
    moment listening starts or the typing bar opens, after the verdict, the card's audio and *Say it
    again*), each listed field's box on the card folds into a small *Show Synonyms* button. The boxes
@@ -662,7 +664,7 @@ said aloud.
    change nothing on the card while **Hide** is off. A field the card shows in several places has one
    button, and the other places hide and show with it. If a line says *Synonyms cannot be hidden*, a
    script or the front side of the card shows that field, and it stays in view.
-6. **Hide what gives them away.** A card may repeat one of the words somewhere else: AnkiVocabulary's
+7. **Hide what gives them away.** A card may repeat one of the words somewhere else: AnkiVocabulary's
    *≈* line shows one of the Synonyms again. Open the field's card: under **Answer part**, **Hide with
    it** lists what hides and shows together with that field (it is there while **Hide** is ticked).
    Press **Add** and pick the part of the card; each is named by what it says on the card. The
@@ -695,7 +697,8 @@ card.
    default)<!-- setting: voice_answer.done2_when -->: when the first round runs out of tries, the back
    gives its answer and round 2 follows. *After a right item* moves the card on instead.
 4. **Set the rest as in the first round.** **Hide** with its seconds, **Tries at
-   most** (3 by default)<!-- setting: voice_answer.done2_tries --> and **“done” moves on too** (on by
+   most** (3 by default)<!-- setting: voice_answer.done2_tries -->, **Other forms of a word count** (on
+   by default)<!-- setting: voice_answer.done2_word_forms --> and **“done” moves on too** (on by
    default)<!-- setting: voice_answer.done2_word_too --> are round 2's own. How it listens and speaks
    (Manual or Auto, the loudness, voice or keyboard, **Speak aloud with the items**) is one setting for
    both rounds, on **Round 1**.
@@ -1052,7 +1055,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
 | *"… sends no sound to this computer"* | The microphone delivers nothing. Click **Use** *(your computer's own microphone)*, or check its input meter in the system's sound settings; a Bluetooth headset: disconnect it from your phone, or turn off multipoint and Speak-to-Chat. |
-| *Nothing heard*, then it listens again | You said nothing in time; it listens again after **When nothing is heard, listen again after**. Press any key to stop it, or set it to *Stop*. |
+| *Nothing heard*, then it listens again | You said nothing in time; it listens again at once. Press Esc to stop it, or turn off **When nothing is heard, listen again**. |
 | No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Shortcut to record an answer**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **How recording starts** to *Auto (hands-free)*. |

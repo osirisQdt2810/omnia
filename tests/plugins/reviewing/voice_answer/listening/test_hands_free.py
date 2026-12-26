@@ -6,6 +6,8 @@ card's own audio starts and ends. Timers are the bridge's, fired by hand.
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.intelligence.speech.listening.turn import (
     MAX_DURATION,
@@ -42,7 +44,7 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
 
 #: Hands-free, stopping at the first silence: what most tests here follow is one turn.
 #: Listening again after a silence (the default) has its own tests, :class:`TestListeningAgain`.
-AUTO = VoiceAnswerSettings(mode="auto", listen_again_seconds=0)
+AUTO = VoiceAnswerSettings(mode="auto", listen_again=False)
 #: The listen watchdog and the turn's own backstop, at the default timings.
 WATCHDOG_MS = 6000 + LISTEN_GRACE_MS
 BACKSTOP_MS = 6000 + 60_000 + LISTEN_GRACE_MS
@@ -420,7 +422,7 @@ class TestNoAnswer:
         rig = _Rig(
             VoiceAnswerSettings(
                 mode="auto",
-                listen_again_seconds=0,
+                listen_again=False,
                 semantic_check=True,
                 llm_feedback=True,
             )
@@ -808,7 +810,7 @@ def _when_nothing_heard(choice: str = "", **card) -> VoiceAnswerSettings:
     """Advanced › "When nothing is heard" set to ``choice`` (the default when blank), and
     ``card``'s other settings, hands-free."""
     setup = {**({"on_silence": choice} if choice else {}), **card}
-    return VoiceAnswerSettings(mode="auto", listen_again_seconds=0, **setup)
+    return VoiceAnswerSettings(mode="auto", listen_again=False, **setup)
 
 
 class TestWhenNothingIsHeard:
@@ -914,33 +916,22 @@ class TestACardsOwnTimings:
         assert 10000 + LISTEN_GRACE_MS in [ms for ms, _ in rig.bridge.timers]
 
 
-#: Hands-free with the default "When nothing is heard, listen again after" (3 s).
+#: Hands-free with "When nothing is heard, listen again" on, as it is by default.
 LISTENS_AGAIN = VoiceAnswerSettings(mode="auto")
-RETRY_MS = 3000
-
-
-def _armed(rig) -> list[bool]:
-    """What the page was told, in order: whether a key or a click stops a wait."""
-    return [
-        "= true;" in js for js in rig.bridge.evals if "window.__omniaVoiceRetry =" in js
-    ]
 
 
 class TestListeningAgain:
     """ADR-117: a listen that hears nothing listens again by itself, a few times."""
 
-    def test_by_default_it_waits_three_seconds_then_listens_again(self):
+    def test_by_default_it_listens_again_at_once(self):
         rig = _Rig(LISTENS_AGAIN)
         rig.listen()
 
         rig.listener.emit(NO_SPEECH, 6000)
 
-        assert rig.phase == WAITING and rig.listener.starts == 1
+        assert rig.phase == LISTENING and rig.listener.starts == 2
         assert rig.controller.result_for(rig.bridge.card) is None
         assert rig.bridge.answers_shown == 0
-        assert rig.states()[-1] == WAITING
-        rig.bridge.fire_timers(RETRY_MS)
-        assert rig.phase == LISTENING and rig.listener.starts == 2
 
     def test_after_three_tries_it_stops_as_the_card_says(self):
         from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
@@ -951,7 +942,6 @@ class TestListeningAgain:
         rig.listen()
         for _ in range(MAX_SILENT_RETRIES):
             rig.listener.emit(NO_SPEECH, 6000)
-            rig.bridge.fire_timers(RETRY_MS)
 
         rig.listener.emit(NO_SPEECH, 6000)
 
@@ -965,67 +955,25 @@ class TestListeningAgain:
 
         rig.speak()
 
-        assert rig.phase == WAITING
-        rig.bridge.fire_timers(RETRY_MS)
         assert rig.phase == LISTENING
 
-    def test_the_wait_follows_the_setting(self):
-        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=1.5))
-        rig.listen()
-
-        rig.listener.emit(NO_SPEECH, 6000)
-        rig.bridge.fire_timers(RETRY_MS)
-        assert rig.phase == WAITING
-        rig.bridge.fire_timers(1500)
-        assert rig.phase == LISTENING
-
-    def test_stop_gives_the_empty_answer_at_once(self):
-        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=0))
+    def test_off_gives_the_empty_answer_at_once(self):
+        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again=False))
         rig.listen()
 
         rig.listener.emit(NO_SPEECH, 6000)
 
         assert rig.controller.result_for(rig.bridge.card).transcript == ""
 
-    def test_any_key_or_click_while_it_waits_stops_it(self):
+    @pytest.mark.parametrize("stop", ["take_over", "on_answer_shown", "cancel"])
+    def test_answering_another_way_ends_the_listen_it_began(self, stop):
         rig = _Rig(LISTENS_AGAIN)
         rig.listen()
         rig.listener.emit(NO_SPEECH, 6000)
 
-        rig.controller.take_over()  # the card's script: a key or a click while armed
-        rig.bridge.fire_timers(RETRY_MS)
+        getattr(rig.controller, stop)()
 
-        assert rig.phase == IDLE and rig.listener.starts == 1
-        assert _armed(rig) == [True, False]
-
-    def test_showing_the_answer_while_it_waits_stops_it(self):
-        rig = _Rig(LISTENS_AGAIN)
-        rig.listen()
-        rig.listener.emit(NO_SPEECH, 6000)
-
-        rig.controller.on_answer_shown()
-        rig.bridge.fire_timers(RETRY_MS)
-
-        assert rig.phase == IDLE and rig.listener.starts == 1
-
-    def test_esc_while_it_waits_cancels(self):
-        rig = _Rig(LISTENS_AGAIN)
-        rig.listen()
-        rig.listener.emit(NO_SPEECH, 6000)
-
-        rig.controller.cancel()
-        rig.bridge.fire_timers(RETRY_MS)
-
-        assert rig.phase == IDLE and rig.listener.starts == 1
-
-    def test_listening_again_tells_the_page_keys_no_longer_stop_it(self):
-        rig = _Rig(LISTENS_AGAIN)
-        rig.listen()
-        rig.listener.emit(NO_SPEECH, 6000)
-
-        rig.bridge.fire_timers(RETRY_MS)
-
-        assert _armed(rig) == [True, False]
+        assert rig.phase == IDLE and rig.listener.starts == 2
 
     def test_a_new_question_has_its_three_tries_again(self):
         rig = _Rig(LISTENS_AGAIN)
@@ -1033,7 +981,6 @@ class TestListeningAgain:
             rig.listen()
             for _ in range(3):
                 rig.listener.emit(NO_SPEECH, 6000)
-                rig.bridge.fire_timers(RETRY_MS)
 
         assert rig.listener.starts == 8 and rig.phase == LISTENING
 
@@ -1046,7 +993,6 @@ class TestListeningAgain:
         rig.listen()
 
         rig.listener.fail(SilentInput("BT Headset"))
-        rig.bridge.fire_timers(RETRY_MS)
 
         assert rig.phase == IDLE and rig.listener.starts == 1
         assert silent == ["BT Headset"]
@@ -1161,7 +1107,7 @@ class TestWhileSomethingIsRead:
         assert rig.phase == IDLE
 
     def test_a_silence_found_meanwhile_neither_flips_nor_listens(self):
-        rig = self._rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=3))
+        rig = self._rig(VoiceAnswerSettings(mode="auto", listen_again=True))
         rig.listen()
 
         rig.reading = True  # closing the listen and hearing nothing cross

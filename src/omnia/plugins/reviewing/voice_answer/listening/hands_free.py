@@ -15,9 +15,8 @@ base controller answers it). Like a voice chat, a question is answered in turns:
 4. nothing said within the start timeout is an **empty answer**: never sent to the speech
    provider, and delivered like any other with "No answer" for a transcript. A take the
    recogniser found no words in is one too. First, the card's "When nothing is heard, listen
-   again after" (``listen_again_seconds``, ADR-117) listens again by itself after that wait,
-   up to :data:`MAX_SILENT_RETRIES` times on a card (any key, a click in the card, Esc or
-   showing the answer stops the wait); then its "When still nothing is heard"
+   again" (``listen_again``, ADR-117) listens again at once, up to :data:`MAX_SILENT_RETRIES`
+   times on a card; then its "When still nothing is heard"
    (:class:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing.AfterTranscribing`)
    may keep the question on screen until the learner presses. A listen that reached the start
    timeout having heard loud sound it never confirmed as a start is transcribed instead
@@ -129,7 +128,7 @@ logger = get_logger("voice_answer")
 #: (a choice nobody named, an order with a line missing), before the learner is left to it.
 MAX_RETRIES = 2
 #: How many times a card is listened to again by itself after a listen that heard nothing,
-#: while its "When nothing is heard, listen again after" is not Stop.
+#: while its "When nothing is heard, listen again" is on.
 MAX_SILENT_RETRIES = 3
 
 
@@ -189,7 +188,6 @@ class HandsFreeController(VoiceController):
         # Listens opened again by themselves on this question after hearing nothing.
         self._silent_retries = Rearm(times=MAX_SILENT_RETRIES)
         # Whether the card's page is told that any key or click stops a wait to listen again.
-        self._retry_armed = False
         # Hears a short answer's take so far at its short pauses (shared with the back).
         self._interim = InterimPass(self._bridge.run_in_background, self._speed)
         # A take a right interim hearing ended: that hearing, its check prompt and the take
@@ -453,7 +451,6 @@ class HandsFreeController(VoiceController):
     # --- a turn ---------------------------------------------------------------------------
     def _listen(self) -> None:
         """Open the microphone: Anki's recorder records, the listener endpoints."""
-        self._disarm_retry()
         card = self._bridge.current_card()
         if card is None:
             self._reset()
@@ -735,7 +732,7 @@ class HandsFreeController(VoiceController):
         self, card: Any, text: str, confidence: Optional[float], language: str
     ) -> None:
         """An empty hands-free answer first listens again, as the card's "When nothing is
-        heard, listen again after" says; then it goes as its "When still nothing is heard"
+        heard, listen again" says; then it goes as its "When still nothing is heard"
         says: shown (the card flips), or left on the question until the learner presses. Any
         answer with words in it, right or wrong, is delivered as always; one taken while the
         question's audio plays, once that audio has ended (:meth:`_hold`)."""
@@ -766,43 +763,15 @@ class HandsFreeController(VoiceController):
             )
 
     def _listen_again(self, card: Any) -> bool:
-        """Wait, then listen again by itself after a listen that heard nothing; False when
-        the card's setting is Stop or its tries are used up."""
-        seconds = float(self._card.settings(card).listen_again_seconds)
-        if seconds <= 0 or not self._silent_retries.again():
+        """Listen again at once after a listen that heard nothing; False when the card's
+        setting is off or its tries are used up."""
+        if (
+            not self._card.settings(card).listen_again
+            or not self._silent_retries.again()
+        ):
             return False
-        self._take += 1
-        take = self._take
-        self._phase = WAITING
-        self._card_id = int(card.id)
-        self._retry_armed = True
-        self._bridge.eval(self._view.retry_js(True))
-        self._push(
-            WAITING,
-            t("Nothing heard", "Không nghe thấy gì"),
-            t(
-                "Listening again in {seconds} s (try {count} of {most}). Any key or a click: "
-                "stop. Esc: cancel.",
-                "Sẽ nghe lại sau {seconds} giây (lần {count} trên {most}). Nhấn phím bất kỳ "
-                "hoặc bấm: dừng. Esc: hủy.",
-                seconds=f"{seconds:g}",
-                count=self._silent_retries.count,
-                most=MAX_SILENT_RETRIES,
-            ),
-        )
-        self._bridge.single_shot(round(seconds * 1000), lambda: self._retry(take))
+        self._listen()
         return True
-
-    def _retry(self, take: int) -> None:
-        """The wait after a silence is over: listen again, unless it was stopped."""
-        if take == self._take and self._phase == WAITING:
-            self._listen()
-
-    def _disarm_retry(self) -> None:
-        """The card's page no longer takes any key or click as a stop."""
-        if self._retry_armed:
-            self._retry_armed = False
-            self._bridge.eval(self._view.retry_js(False))
 
     def _accepts_empty(self) -> bool:
         # A press-to-stop take that heard nothing is the microphone's failure: never graded.
@@ -832,7 +801,6 @@ class HandsFreeController(VoiceController):
 
     def _reset(self) -> None:
         self._stop_listening()
-        self._disarm_retry()
         self._hands_free = False
         self._fallback = False
         self._early = None

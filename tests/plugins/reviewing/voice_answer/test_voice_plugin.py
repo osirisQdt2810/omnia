@@ -1010,7 +1010,7 @@ class TestHandsFreeWiring:
         from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
-        env.enable(mode="auto", listen_again_seconds=0)
+        env.enable(mode="auto", listen_again=False)
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)
 

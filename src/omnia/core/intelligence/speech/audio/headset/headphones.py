@@ -10,7 +10,8 @@ the audio is decided up front, from the devices, never by filtering what was hea
 * **the output is headphones** (:meth:`Headphones.kind`): a Bluetooth output (CoreAudio's
   transport on macOS, a ``bluez`` id on Linux), the Mac's own output while its data source is
   its headphone jack (``hdpn``), or an output whose name says so ("Headphones", "Headset",
-  "AirPods"); one named a speaker, the Mac's own speakers (``ispk``), a built-in, HDMI or
+  "AirPods"), or a USB unit whose own microphone's name does (a wired headset on a USB adapter:
+  "AB17X USB Audio" plays, "Headset" listens); one named a speaker, the Mac's own speakers (``ispk``), a built-in, HDMI or
   DisplayPort output are speakers; anything else is unknown;
 * **and opening the microphone switches nothing** (:meth:`Headphones.blocker`): the microphone
   is another device than the headphones, or the caller keeps it open all along, so the switch
@@ -21,6 +22,7 @@ Pure: no ``aqt``/``anki`` import; :class:`~.probe.HeadsetProbe` reads the device
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Optional
 
 from omnia.core.intelligence.speech.audio.headset.shared import (
@@ -62,13 +64,19 @@ class Headphones:
     """Tells headphones from speakers, and whether a microphone may listen over them."""
 
     @classmethod
-    def kind(cls, output: AudioEndpoint, data_source: str = "") -> str:
+    def kind(
+        cls,
+        output: AudioEndpoint,
+        data_source: str = "",
+        inputs: Sequence[AudioEndpoint] = (),
+    ) -> str:
         """Where ``output`` (the default output) sends the sound: :data:`HEADPHONES`,
         :data:`SPEAKERS` or :data:`UNKNOWN`.
 
         Args:
             output: The default output as the system lists it.
             data_source: Its CoreAudio data source as four characters (``""``: none).
+            inputs: This computer's microphones, for what an output on the same USB unit is.
         """
         if data_source == _JACK:
             return HEADPHONES
@@ -83,6 +91,12 @@ class Headphones:
             return HEADPHONES
         if output.transport in _SPEAKER_TRANSPORTS:
             return SPEAKERS
+        unit = output.usb_unit
+        if unit and any(
+            end.usb_unit == unit and any(word in end.name.casefold() for word in _WORN)
+            for end in inputs
+        ):
+            return HEADPHONES
         return UNKNOWN
 
     @classmethod

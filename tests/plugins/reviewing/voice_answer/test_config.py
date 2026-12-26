@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.speech.listening.endpointing import NoiseHandling
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -119,7 +120,7 @@ class TestTheForm:
             "listen_after_seconds",
             "end_silence_seconds",
             "start_timeout_seconds",
-            "listen_again_seconds",
+            "listen_again",
             "max_duration_seconds",
             "sensitivity",
             # The answer side: its panel, the verdict, moving on after it, then "done", the
@@ -145,6 +146,7 @@ class TestTheForm:
             "answer_by_shortcut",
             "done_items",
             "done_tries",
+            "done_word_forms",
             "done_word_too",
             # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
             "done_aloud",
@@ -155,6 +157,7 @@ class TestTheForm:
             "done2_when",
             "done2_items",
             "done2_tries",
+            "done2_word_forms",
             "done2_word_too",
             "done_aloud_make_sounds",
         ]
@@ -230,7 +233,7 @@ class TestTheForm:
             "listen_after_seconds": "question",
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
-            "listen_again_seconds": "question",
+            "listen_again": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
             "answer_panel": "answer",
@@ -244,11 +247,13 @@ class TestTheForm:
             "done_enabled": "answer",
             "done_items": "answer",
             "done_tries": "answer",
+            "done_word_forms": "answer",
             "done_word_too": "answer",
             "done2_enabled": "answer",
             "done2_when": "answer",
             "done2_items": "answer",
             "done2_tries": "answer",
+            "done2_word_forms": "answer",
             "done2_word_too": "answer",
             "done_aloud": "answer",
             "done_aloud_ask": "answer",
@@ -293,6 +298,7 @@ class TestTheForm:
             "answer_by_shortcut",
             "done_items",
             "done_tries",
+            "done_word_forms",
             "done_word_too",
             "done_aloud",
             "done_aloud_ask",
@@ -303,6 +309,7 @@ class TestTheForm:
             "done2_when",
             "done2_items",
             "done2_tries",
+            "done2_word_forms",
             "done2_word_too",
         ]
         assert tabs["sounds"] == ["done_aloud_make_sounds"]
@@ -403,7 +410,7 @@ class TestTheForm:
             "question_overlap": ("mode", "auto"),
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
-            "listen_again_seconds": ("mode", "auto"),
+            "listen_again": ("mode", "auto"),
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
@@ -413,11 +420,13 @@ class TestTheForm:
             "speech_threshold": ("noise_handling", "neural"),
             "done_items": ("done_enabled", ""),
             "done_tries": ("done_enabled", ""),
+            "done_word_forms": ("done_enabled", ""),
             "done_word_too": ("done_enabled", ""),
             "done2_enabled": ("done_enabled", ""),
             "done2_when": ("done2_enabled", ""),
             "done2_items": ("done2_enabled", ""),
             "done2_tries": ("done2_enabled", ""),
+            "done2_word_forms": ("done2_enabled", ""),
             "done2_word_too": ("done2_enabled", ""),
             "done_aloud": ("done_enabled", ""),
             "done_aloud_ask": ("done_aloud", ""),
@@ -962,19 +971,31 @@ class TestHandsFree:
         with pytest.raises(ValidationError):
             VoiceAnswerSettings(done_tries=-1)
 
-    def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
-        row = _rows()["listen_again_seconds"]
+    def test_listening_again_after_a_silence_is_a_switch(self):
+        assert _rows()["listen_again"]["control"] == "switch"
+        assert VoiceAnswerSettings().listen_again is True
 
-        assert VoiceAnswerSettings().listen_again_seconds == 3.0
-        assert (row["control"], row["unit"], row["offLabel"], row["onValue"]) == (
-            "number",
-            "s",
-            "Stop",
-            3.0,
-        )
-        assert (row["min"], row["max"]) == (0.0, 10.0)
-        with pytest.raises(ValidationError):
-            VoiceAnswerSettings(listen_again_seconds=-1)
+    @pytest.mark.parametrize(
+        ("stored", "again"), [(0, False), (0.5, True), (3.0, True)]
+    )
+    def test_the_wait_it_replaced_is_read(self, stored, again):
+        # 0 s was "Stop": it stays off; any wait is now none at all.
+        assert VoiceAnswerSettings(listen_again_seconds=stored).listen_again is again
+
+    def test_a_note_type_stored_with_stop_stays_off(self):
+        # A scope is a full copy of the old keys: its own 0 s is read, not the new default.
+        section = {
+            "listen_again_seconds": 3.0,
+            OVERRIDES_KEY: {
+                "1": {"name": "Basic", "values": {"listen_again_seconds": 0.0}},
+                "2": {"name": "Cloze", "values": {"listen_again_seconds": 1.5}},
+            },
+        }
+        settings = NoteTypeSettings(VoiceAnswerSettings, section)
+
+        assert settings.base.listen_again is True
+        assert settings.for_note_type(1).listen_again is False
+        assert settings.for_note_type(2).listen_again is True
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.
@@ -1002,6 +1023,7 @@ _SAY_A_WORD = [
     "done_answer_by",
     "done_items",
     "done_tries",
+    "done_word_forms",
     "done_word_too",
     "done_aloud",
     "done_aloud_ask",
@@ -1636,6 +1658,31 @@ class TestTheModelsAScopeReads:
             own_sounds_scoring_model="wav2vec2-phonemes-large",
         )
         assert own.scoring_choice().provider == "custom:gpu"
+
+    def test_a_note_type_tells_speech_from_noise_with_its_own_model(self):
+        shared = {
+            "vad_provider": "custom:home",
+            "vad_model": "silero",
+            "vad_mode": "cpu",
+        }
+        every = NoiseHandling.from_settings(VoiceAnswerSettings(**shared))
+        own = NoiseHandling.from_settings(
+            VoiceAnswerSettings(
+                **shared, own_vad_provider="custom:gpu", own_vad_model="other"
+            )
+        )
+
+        assert (every.vad_provider, every.vad_model, every.vad_mode) == (
+            "custom:home",
+            "silero",
+            "cpu",
+        )
+        # The whole choice is its own: the shared model's mode does not leak into it.
+        assert (own.vad_provider, own.vad_model, own.vad_mode) == (
+            "custom:gpu",
+            "other",
+            "",
+        )
 
     def test_by_words_is_the_default(self):
         assert VoiceAnswerSettings().scoring_method == "words"

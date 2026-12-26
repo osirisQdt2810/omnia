@@ -52,7 +52,7 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
 #: A word card: its answer is one word.
 WORD = {"Front": "To leap on suddenly", "Back": "pounce"}
 #: Hands-free, listening over the question's audio, one listen per silence.
-OVER = {"mode": "auto", "question_overlap": True, "listen_again_seconds": 0}
+OVER = {"mode": "auto", "question_overlap": True, "listen_again": False}
 
 
 class _Button(RecordButton):
