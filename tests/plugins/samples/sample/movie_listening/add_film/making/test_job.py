@@ -46,13 +46,13 @@ SPOKEN = {
 DURATION = 100.0
 
 
-def _srt(shift: float = 0.0) -> str:
+def _srt(shift: float = 0.0, spoken=None) -> str:
     def stamp(at):
         return f"00:{int(at // 60):02d}:{at % 60:06.3f}".replace(".", ",")
 
     return "\n".join(
         f"{n}\n{stamp(start + shift)} --> {stamp(end + shift)}\n{text}\n"
-        for n, ((start, end), text) in enumerate(SPOKEN.items(), 1)
+        for n, ((start, end), text) in enumerate((spoken or SPOKEN).items(), 1)
     )
 
 
@@ -307,6 +307,23 @@ class TestASubtitle:
         assert len(llm.systems) >= 2, "the lines, and the titles"
         assert all("podcast" in told and "film" not in told for told in llm.systems)
         draft.discard()
+
+    def test_a_podcast_is_cut_at_a_breath_and_a_film_waits_for_a_pause(self, tmp_path):
+        """People who talk on, half a second between sentences: 40 lines, 140 seconds."""
+        path = tmp_path / "Talk.srt"
+        said = {(n * 3.5, n * 3.5 + 3): f"This is line {n}." for n in range(40)}
+        path.write_text(_srt(spoken=said))
+        request = _request(tmp_path, LineSource(FILE, path=path), compare=False)
+        ends = {}
+        for name, video in (("Film.mp4", 0), ("Film.m4a", -1)):
+            film = FilmInfo(
+                tmp_path / name, 145.0, video, tracks=(FilmTrack(1, "audio"),)
+            )
+            draft = FilmJob(replace(request, film=film), _Tool()).run()
+            ends[name] = [round(made.scene.length) for made in draft.scenes]
+            draft.discard()
+
+        assert max(ends["Film.m4a"]) <= 45 < 80 < max(ends["Film.mp4"])
 
     def test_a_subtitle_with_nothing_said_stops_it(self, tmp_path):
         path = tmp_path / "Film.srt"

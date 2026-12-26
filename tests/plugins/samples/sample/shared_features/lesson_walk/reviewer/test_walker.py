@@ -213,6 +213,19 @@ class TestTheNoteTypesSettings:
         assert reply["card"]["by"] == by
         assert env.ctx.ease.decide(env.card, 4, ease_max=4).final == final
 
+    def test_a_share_that_nothing_grades_says_why(self, env):
+        self._set(env, grade_by="share")
+        env.marks.share = lambda _card, _share: None
+        env.show()
+        env.page.begin()
+        for index in range(len(IDEAS)):
+            env.page.index = index
+            env.page.check()
+        env.back()
+
+        (status,) = env.ctx.ease.describe_all(env.card)
+        assert not status.applies and "Answer Grading is off" in status.reason
+
     def test_the_page_counts_by_the_shares_that_are_set(self, env):
         self._set(env, short_share=0.4)
         env.show()
