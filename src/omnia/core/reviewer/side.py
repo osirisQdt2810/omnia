@@ -112,6 +112,12 @@ class CardSteps(ABC):
         """Text the step's answer belongs to, for a speech model's hint (``""``: none)."""
         return ""
 
+    @property
+    def aloud(self) -> bool:
+        """Whether the step whose answer shows was answered aloud: a voice then goes on from what
+        it heard, and otherwise from nothing."""
+        return True
+
     def ask_now(self) -> None:  # noqa: B027 - optional, a no-op
         """The learner wants to answer aloud before the step is asked (its audio still plays):
         ask it now. Nothing by default."""

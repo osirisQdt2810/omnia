@@ -33,6 +33,7 @@ class FakeSteps(CardSteps):
         self.right: Optional[bool] = None
         self.context_text = ""
         self.on_turn: Any = lambda: None
+        self.said = True
 
     def asks(self, card: Any) -> bool:
         return getattr(card, "id", None) == self.card_id and self.right is None
@@ -44,6 +45,10 @@ class FakeSteps(CardSteps):
     @property
     def context(self) -> str:
         return self.context_text
+
+    @property
+    def aloud(self) -> bool:
+        return self.said
 
     def go_on(self, spoken: Optional[SpokenStep] = None) -> None:
         self.turns.append(spoken)

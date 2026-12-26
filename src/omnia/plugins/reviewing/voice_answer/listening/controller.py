@@ -42,10 +42,15 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.pipelines import TranscriptionSpeed
 from omnia.core.language.i18n import message_of, shortcut_label, t, tr
 from omnia.core.reviewer.answer_events import AcceptedAnswers
+from omnia.core.reviewer.side import CardSteps, SpokenStep
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import CheckTiers
+from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
+    CORRECT,
+    VerdictJudge,
+)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
     OFF as NO_PANEL,
 )
@@ -120,6 +125,8 @@ class VoiceController:
             model.
         speed: How fast each speech model transcribes; every take here is timed into it.
         listen_note: What the panel says of how the take was listened to (``""``: nothing).
+        measures: ``(card, result)``: what a spoken answer grades ``card`` at, by its own bands,
+            handed on with a step's answer (None: nothing).
     """
 
     def __init__(
@@ -139,7 +146,9 @@ class VoiceController:
         hint_aids: Optional[HintAids] = None,
         speed: Optional[TranscriptionSpeed] = None,
         listen_note: Callable[[], str] = str,
+        measures: Callable[[Any, VoiceResult], Any] = lambda _card, _result: None,
     ) -> None:
+        self._measures = measures
         self._settings = settings
         self._speed = speed or TranscriptionSpeed()
         self._card = CardReader(settings, bridge, scoped, accepted, hint_aids)
@@ -190,7 +199,14 @@ class VoiceController:
         return self._phase
 
     def result_for(self, card: Any) -> Optional[VoiceResult]:
-        """The latest spoken answer recorded for ``card`` since its question was shown."""
+        """The latest spoken answer recorded for ``card`` since its question was shown (on the
+        back of a card asked in steps, none: the last step's is not the card's; nor for a step
+        answered by hand)."""
+        steps = CardSteps.of(card)
+        if steps is not None and not steps.aloud:
+            return None
+        if CardSteps.all_right(card) is not None:
+            return None
         return self._results.get(getattr(card, "id", None))  # type: ignore[arg-type]
 
     @property
@@ -326,6 +342,14 @@ class VoiceController:
                 3000,
             )
         self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(take))
+        self._tell_step(card)
+
+    @staticmethod
+    def _tell_step(card: Any) -> None:
+        """A step of ``card`` is told the microphone hears now."""
+        steps = CardSteps.of(card)
+        if steps is not None:
+            steps.listening()
 
     def _auto_stop(self, take: int) -> None:
         if take == self._take and self._phase == RECORDING:
@@ -499,13 +523,21 @@ class VoiceController:
         )
         self._results[result.card_id] = result
         self._on_change()
+        steps = CardSteps.of(card)
         if text:
             self._push(IDLE, "", self._heard_title(text, result.notes))
-            self._tiers.start(
-                card, result, self._take, self._card_id, checker, feedback=False
-            )
+            if steps is None:
+                self._tiers.start(
+                    card, result, self._take, self._card_id, checker, feedback=False
+                )
         else:
             self._feedback.no_answer()
+        if steps is not None:
+            # Its page writes it down; a step always turns on it, and is graded as it stands.
+            right = VerdictJudge().judge(result) == CORRECT
+            measured = self._measures(card, result)
+            steps.go_on(SpokenStep(result.transcript, right=right, graded=measured))
+            return
         typed = SpokenTyping(
             self._language or language, tidy=settings.ignore_speech_case
         ).text_for(result.transcript, self._card.typed_answer(card, result.transcript))
@@ -522,7 +554,8 @@ class VoiceController:
         check's button sits under it). A page that takes answer after answer (a long answer
         asked part by part) is listened to again.
         """
-        if text:
+        steps = CardSteps.of(self._bridge.current_card())
+        if text and steps is None:
             self._page_heard[card_id] = text
         if resolution.partial:
             self._partial(text)
@@ -534,6 +567,8 @@ class VoiceController:
             self._feedback.no_answer()
         if resolution.again:
             self._again(bool(text))
+        if steps is not None and resolution.understood:
+            steps.go_on(SpokenStep(text, picked=resolution.index))
 
     def _not_understood(self, kind: str, text: str = "") -> None:
         """What was said answers nothing the card offers (a hook: hands-free listens again)."""
