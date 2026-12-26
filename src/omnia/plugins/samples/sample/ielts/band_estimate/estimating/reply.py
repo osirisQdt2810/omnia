@@ -9,13 +9,12 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
-import json
 import math
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.intelligence.providers.llm import JsonReply, ReplyError
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample.ielts.band_estimate.estimating.answer import (
     ExamAnswer,
@@ -24,18 +23,8 @@ from omnia.plugins.samples.sample.ielts.band_estimate.estimating.criteria import
     CriteriaSet,
 )
 
-#: The most faults shown, and the longest line of the model's words.
+#: The most faults shown.
 MAX_FAULTS = 3
-_MAX_LINE = 400
-#: Every quote mark, dropped before a quote is looked up in the learner's text.
-_QUOTES = re.compile("[\"'`“”‘’«»]")
-
-
-class EstimateError(ValueError):
-    """The model answered, but not with an estimate that can be read.
-
-    Its message is a ``Text`` pair, shown on the card.
-    """
 
 
 @dataclass(frozen=True)
@@ -62,10 +51,10 @@ class BandEstimate:
         """Read ``reply`` (tolerates a ```json fence or a sentence around the object).
 
         Raises:
-            EstimateError: No JSON object, or a judged criterion without a band from 0 to 9:
+            ReplyError: No JSON object, or a judged criterion without a band from 0 to 9:
                 a guessed band would look as good as a real one.
         """
-        data = cls._object(reply)
+        data = JsonReply.object(reply, "criteria")
         found = data.get("criteria")
         rows = found if isinstance(found, Mapping) else {}
         bands: dict[str, int] = {}
@@ -75,14 +64,14 @@ class BandEstimate:
             row = row if isinstance(row, Mapping) else {}
             band = cls._band(row.get("band"))
             if band is None:
-                raise EstimateError(
+                raise ReplyError(
                     Text(
                         "the reply has no band for {criterion}",
                         "câu trả lời không có band cho {criterion}",
                     ).format(criterion=criterion.name)
                 )
             bands[criterion.key] = band
-            reasons[criterion.key] = _line(row.get("reason"))
+            reasons[criterion.key] = JsonReply.line(row.get("reason"))
         return cls(bands, reasons, cls._faults(data.get("faults"), answer))
 
     @property
@@ -105,27 +94,6 @@ class BandEstimate:
 
     # --- reading ---------------------------------------------------------------------------
     @staticmethod
-    def _object(reply: str) -> Mapping[str, Any]:
-        # The first object that holds the bands: a model may write braces before it.
-        text, decoder = reply or "", json.JSONDecoder()
-        data = None
-        for start in (match.start() for match in re.finditer(r"\{", text)):
-            try:
-                found, _end = decoder.raw_decode(text, start)
-            except ValueError:
-                continue
-            if "criteria" in found:
-                data = found
-                break
-        if not isinstance(data, dict):
-            raise EstimateError(
-                Text(
-                    "the reply is not valid JSON", "câu trả lời không phải JSON hợp lệ"
-                )
-            )
-        return data
-
-    @staticmethod
     def _band(value: Any) -> Optional[int]:
         """A band from 0 to 9, a half going down to the whole band; None for anything else."""
         if isinstance(value, bool):
@@ -139,24 +107,14 @@ class BandEstimate:
     @staticmethod
     def _faults(value: Any, answer: ExamAnswer) -> tuple[Fault, ...]:
         """The first few faults that quote what the learner wrote or said."""
-        own = _plain(answer.text)
         faults = []
         for row in value if isinstance(value, list) else []:
             if not isinstance(row, Mapping):
                 continue
-            fault = Fault(*(_line(row.get(key)) for key in ("quote", "better", "why")))
-            quote = _plain(fault.quote)
-            if quote and quote in own and (fault.better or fault.why):
+            fault = Fault(
+                *(JsonReply.line(row.get(key)) for key in ("quote", "better", "why"))
+            )
+            said = JsonReply.quotes(fault.quote, answer.text)
+            if said and (fault.better or fault.why):
                 faults.append(fault)
         return tuple(faults[:MAX_FAULTS])
-
-
-def _line(value: Any) -> str:
-    """One line of the model's words, its length capped."""
-    text = " ".join(value.split()) if isinstance(value, str) else ""
-    return text if len(text) <= _MAX_LINE else text[: _MAX_LINE - 1].rstrip() + "…"
-
-
-def _plain(text: str) -> str:
-    """``text`` as a quote is compared: no case, no quote marks, single spaces."""
-    return " ".join(_QUOTES.sub("", text).casefold().split())

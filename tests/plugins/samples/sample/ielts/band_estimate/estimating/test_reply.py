@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from omnia.core.intelligence.providers.llm import ReplyError
 from omnia.plugins.samples.sample.ielts.band_estimate.estimating.answer import (
     ExamAnswer,
 )
@@ -14,7 +15,6 @@ from omnia.plugins.samples.sample.ielts.band_estimate.estimating.criteria import
 )
 from omnia.plugins.samples.sample.ielts.band_estimate.estimating.reply import (
     BandEstimate,
-    EstimateError,
 )
 
 _TASK_2 = CriteriaSet.writing(2, False)
@@ -53,16 +53,16 @@ class TestReadingAReply:
 
     @pytest.mark.parametrize("reply", ["", "I cannot.", "[1]", "{broken}", "} {"])
     def test_no_json_is_an_error(self, reply):
-        with pytest.raises(EstimateError, match="JSON"):
+        with pytest.raises(ReplyError, match="JSON"):
             _parse(reply)
 
     @pytest.mark.parametrize("band", [None, 10, -1, "good", True, float("nan")])
     def test_a_band_that_is_not_one_is_an_error_naming_its_criterion(self, band):
-        with pytest.raises(EstimateError, match="Lexical Resource"):
+        with pytest.raises(ReplyError, match="Lexical Resource"):
             _parse(_reply((6, 6, band, 6)))
 
     def test_a_missing_criterion_is_an_error(self):
-        with pytest.raises(EstimateError):
+        with pytest.raises(ReplyError):
             _parse('{"criteria": {"task": {"band": 6}}}')
 
     def test_braces_before_the_object_are_passed_over(self):

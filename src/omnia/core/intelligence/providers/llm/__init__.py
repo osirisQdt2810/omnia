@@ -12,6 +12,8 @@ Modules:
 - ``context_window``: :class:`ContextWindow`, how many tokens one request to a model may hold.
 - ``gemini``: Google Gemini, a package: the AI Studio provider (``api``), the Vertex AI one
   (``vertex``) and their tool wire.
+- ``judging``: A learner's words judged by a text model: :class:`Fence` around them in the
+  request, :class:`JsonReply` read with nothing taken on trust.
 - ``openai_compatible``: OpenAI-compatible LLM provider (OpenAI, OpenRouter, or any compatible
   endpoint), a package: the provider, its stream decoder and its tool wire.
 - ``registry``: The LLM binding of the generic provider registry.
@@ -35,6 +37,11 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolSpec,
 )
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.judging import (
+    Fence,
+    JsonReply,
+    ReplyError,
+)
 from omnia.core.intelligence.providers.llm.provider import (
     ChatStreamItem,
     LLMProvider,
@@ -131,7 +138,10 @@ __all__ = [
     "ChatStreamItem",
     "ChatTurn",
     "ContextWindow",
+    "Fence",
+    "JsonReply",
     "LLMProvider",
+    "ReplyError",
     "StreamChunk",
     "ToolCall",
     "ToolSpec",
