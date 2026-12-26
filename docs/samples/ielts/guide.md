@@ -548,7 +548,7 @@ or counts.
 - **Voice** on: the microphone opens when the question ends. An answer ends after a pause of 2 seconds (3 in
   Parts 2 and 3); then say *done* to go on, or press Enter.
 - **Voice** off: type your answer, or say it to yourself and press **Check**.
-- **Auto** on: the question waits 90 seconds and the answer 20 (*Shadow*: 40 and 10), then the lesson goes on by itself.
+- **Auto** on: the question waits 90 seconds and the answer 20 (*Shadow*: 40 and 10), then the lesson goes on by itself. *Talk 2* keeps the test's own time.
   With Voice off nobody hears you, so when the time is up you tick what your answer did.
 - **[Teacher's Note](../../guidance/teacher-note/README.md)** ticks what your answer does and says what to
   fix. It needs a text model set up in Omnia; without one you tick your answers yourself.

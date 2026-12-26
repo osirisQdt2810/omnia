@@ -1344,7 +1344,7 @@
         },
         {
           "do": "js",
-          "code": "window.omniaLesson.take({type: 'mark', index: 1, right: false, heard: \"yes the ukulele I been learning it for a year and I'm no expert but my neighbour don't complain any more\", spoken: true, percent: 86, grade: 'Hard'});"
+          "code": "window.omniaLesson.take({type: 'mark', index: 1, right: false, heard: \"yes the ukulele I been learning it for a year and I'm no expert but my neighbour don't complain more\", spoken: true, percent: 86, grade: 'Hard'});"
         },
         {
           "do": "wait",

@@ -538,7 +538,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
 - Bật **Voice**: micro mở khi câu hỏi phát xong. Câu trả lời kết thúc sau khi bạn ngừng 2 giây (3 giây ở Part
   2 và 3); rồi nói *done* để đi tiếp, hoặc nhấn Enter.
 - Tắt **Voice**: gõ câu trả lời, hoặc tự nói rồi nhấn **Check**.
-- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp.
+- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp. *Talk 2* giữ đúng giờ của bài thi.
   Khi tắt Voice thì không ai nghe bạn, nên lúc hết giờ bạn tự đánh dấu câu của mình.
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu những gì câu trả lời đã làm được và
   nói cần sửa gì. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu.
