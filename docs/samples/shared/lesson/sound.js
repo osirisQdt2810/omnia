@@ -23,8 +23,10 @@ window.LessonSound = (function () {
       return {kind: set[1].toLowerCase(), far: more.length === 1 ? more.toUpperCase() : "",
         rings: more !== "quiet"};
     }
+    /* Somebody phones: the act, never the thing (a project on phone use), and only in Part 1. */
+    var call = /\b((tele)?phon(es|ed|ing)|(on|by|over) the (tele)?phone|calls|calling|caller)\b/i;
     var kind = /\b(radio|podcast)\b/i.test(words) ? "radio" :
-      /\b(phon(e|es|ed|ing)|telephon\w+|calls|calling|caller)\b/i.test(words) ? "phone" :
+      (!part || part === "1") && call.test(words) ? "phone" :
       /\blectur/i.test(words) || part === "4" ? "lecture" :
       /\b(tour|guide|ranger)\b/i.test(words) ? "tour" :
       part === "2" || part === "3" ? "room" : "";

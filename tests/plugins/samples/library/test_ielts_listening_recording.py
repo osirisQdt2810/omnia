@@ -16,6 +16,7 @@ from tests.plugins.samples.library.ielts_page import (
     IeltsSample,
     run_page,
 )
+from tests.plugins.samples.library.learning_quiz_page import CardTemplate
 from tests.plugins.samples.library.listening_lesson import LESSON, clips
 
 _SAMPLE = IeltsSample("ielts-listening")
@@ -42,11 +43,35 @@ function order() {
   }).filter(function (s) { return s !== 0.3; });   // the silence that wakes the headphones
 }
 function clipEnds() { document.getElementById("dynPlayer").onended(); }
+function sounds() { fire(document.getElementById("dynPlayer"), "playing"); }
+/* The clip cannot be played, at its own address nor from the root. */
+function breaks() {
+  document.getElementById("dynPlayer").onerror();
+  document.getElementById("dynPlayer").onerror();
+}
+"""
+#: Statements that write down which clips are given which sound (``dressed``), before the side runs.
+_DRESSED = """
+var dressed = [], sound = null;
+Object.defineProperty(window, "LessonSound", {
+  get: function () { return sound; },
+  set: function (made) {
+    made.dress = function (list) {
+      dressed = list.map(function (one) { return [one.clip.file, one.how]; });
+    };
+    sound = made;
+  },
+});
 """
 
 
 def _front(template: str, fields: dict[str, str]) -> str:
     return _SAMPLE.side(template, False, fields)
+
+
+def _back(template: str, fields: dict[str, str]) -> str:
+    front = CardTemplate(_SAMPLE.templates[template][0]).render(fields)
+    return _SAMPLE.side(template, True, {**fields, "FrontSide": front})
 
 
 class TestTheNarratorOpensTheLesson:
@@ -188,6 +213,169 @@ class TestTheNarratorOpensTheLesson:
         order, lit, problems = state
         assert order == ["told.mp3", 2.5, "w0.mp3", "w1.mp3", "w2.mp3"]  # no ring
         assert "lc-told-scene" in lit and problems == ""
+
+    def test_the_idea_is_heard_from_when_the_conversation_starts(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _front("Fill in", _WHOLE),
+            """
+            function hover() {
+              var tab = document.querySelector(".lc-tab"), mouse = {pointerType: "mouse"};
+              fire(tab, "pointerenter", mouse);
+              var shown = text(".lc-peek");
+              fire(tab, "pointerleave", mouse);
+              return shown;
+            }
+            clipEnds(); sounds();
+            var reading = hover();
+            clipEnds(); clipEnds(); clipEnds(); sounds();
+            out.push([reading, hover()]);
+            """,
+        )
+
+        reading, talking = state
+        assert reading == "Listen once first."
+        assert "Bankside Sports Centre" in talking
+
+    def test_on_the_back_a_line_is_found_without_the_narrator(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _back("Fill in", _WHOLE),
+            """
+            click(".lc-tab", 0); hear();
+            var tab = order(); played = [];
+            click(".lc-full"); played = [];
+            click(".lc-part", 0); hear();
+            var part = order(); played = [];
+            click(".lc-disc"); hear();
+            out.push([tab, part, order()]);
+            """,
+        )
+
+        tab, part, whole = state
+        assert tab == ["w0.mp3", "w1.mp3", "w2.mp3"]
+        assert part == [f"w{n}.mp3" for n in range(7)]
+        assert whole[:2] == ["situation.mp3", "task.mp3"] and whole[-1] == "w6.mp3"
+
+
+class TestAClipThatCannotBePlayed:
+    """One missing file never makes the lesson deaf: the next clip plays."""
+
+    def test_the_narrators_are_passed_over_and_said_once(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            "omnia();",
+            _ORDER,
+            _front("Fill in", _WHOLE),
+            """
+            clipEnds(); breaks(); breaks();
+            var asked = ops().length;
+            hear();
+            var first = order(), after = ops(); played = []; pass(1000);
+            window.omniaReplay(); hear();
+            var again = order(); played = []; pass(1000);
+            click(".lc-full"); breaks(); breaks(); hear();
+            out.push({first: first, asked: asked, after: after, again: again, whole: order(),
+                      says: all(".lc-problems p")});
+            """,
+        )
+
+        tried = ["situation.mp3", "/situation.mp3", "task.mp3", "/task.mp3", 2.5, 1.6]
+        assert state["first"] == [*tried, "w0.mp3", "w1.mp3", "w2.mp3"]
+        assert state["asked"] == 1 and state["after"] == ["begin", "ask"]
+        assert state["again"] == ["w0.mp3", "w1.mp3", "w2.mp3"]
+        assert state["whole"] == [*tried, *(f"w{n}.mp3" for n in range(7))]
+        assert state["says"] == [
+            "This audio cannot be played: situation.mp3",
+            "This audio cannot be played: task.mp3",
+        ]
+
+    def test_the_line_with_the_answer_is_still_heard_before_it_is_asked(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            "omnia();",
+            _ORDER,
+            _front("Fill in", _WHOLE),
+            """
+            for (var i = 0; i < 6; i++) clipEnds();
+            var before = ops().length;
+            breaks();
+            out.push([order().slice(-3), before, ops(), (hear(), ops())]);
+            """,
+        )
+
+        last, before, broken, heard = state
+        assert last == ["w1.mp3", "/w1.mp3", "w2.mp3"]
+        assert before == 1 and broken == ["begin"] and heard == ["begin", "ask"]
+
+
+class TestWhoseVoiceIsDressed:
+    """Which clip is given which sound; how it then sounds is ``sound.js``'s own."""
+
+    def _dressed(self, card: str, fields: dict[str, str]) -> dict:
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _DRESSED,
+            _front(card, fields),
+            "pass(3000); hear(); out.push({dressed: dressed, order: order()});",
+        )
+        return state
+
+    @pytest.mark.parametrize("card", ["Fill in", "Dictation"])
+    def test_on_a_call_whoever_answers_it_and_nobody_else(self, card):
+        # The staff speak first: they are at the other end. The narrator is in no list.
+        assert self._dressed(card, _WHOLE)["dressed"] == [
+            ["w0.mp3", "phone"],
+            ["w1.mp3", "phone"],
+            ["w2.mp3", ""],
+            ["w3.mp3", ""],
+            ["w4.mp3", "phone"],
+            ["w5.mp3", ""],
+            ["w6.mp3", "phone"],
+        ]
+
+    def test_in_a_room_everybody(self):
+        dressed = self._dressed("Fill in", {**_WHOLE, "Tags": "scene::room"})["dressed"]
+
+        assert [how for _file, how in dressed] == ["room"] * 7
+
+    def test_in_our_own_exam_too_but_never_its_narrator(self):
+        assert self._dressed("Exam", _EXAM)["dressed"] == [
+            ["x3.mp3", "phone"],
+            ["x4.mp3", ""],
+        ]
+
+    def test_an_older_notes_call_sounds_like_one_and_does_not_ring(self):
+        # Its first lines have no sound: a ring would lead into the middle of the talk.
+        state = self._dressed("Fill in", LESSON)
+
+        assert state["order"] == ["ielts-a0.mp3", "ielts-a1.mp3"]
+        assert [how for _file, how in state["dressed"]] == [
+            "phone",
+            "",
+            "",
+            "phone",
+            "phone",
+        ]
+
+    def test_a_whole_talk_with_no_narrator_plays_whole(self):
+        lines = clips(*(f"w{n}.mp3" for n in range(7)))
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _front("Fill in", {**LESSON, "Audio": lines}),
+            """
+            pass(3000); hear();
+            var first = order(); played = [];
+            click(".lc-tab", 2); hear();
+            out.push([first, order(), text(".lc-problems")]);
+            """,
+        )
+
+        assert state == [["w0.mp3", "w1.mp3", "w2.mp3"], ["w5.mp3", "w6.mp3"], ""]
 
 
 class TestDictationHearsTheConversationToo:
@@ -405,7 +593,7 @@ class TestOurOwnExam:
             _ORDER,
             _front("Exam", _EXAM),
             """
-            clipEnds();
+            clipEnds(); sounds(); pass(500);
             var first = text("#ie-play");
             click("#ie-play");
             var second = [text("#ie-play"), text("#ie-phase")];
@@ -420,6 +608,55 @@ class TestOurOwnExam:
             "Listening: the recording plays once",
             ["x0.mp3", "x2.mp3"],
         ]
+
+    def test_the_tap_that_lets_the_sound_start_does_not_skip_the_narrator(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            """
+            var held = true, plays = Node.prototype.play;
+            Node.prototype.play = function () {
+              plays.call(this);
+              return held ? {then: function (_, no) { no({name: "NotAllowedError"}); }} : null;
+            };
+            """,
+            _front("Exam", _EXAM),
+            """
+            var marked = document.getElementById("ie-play").classList.contains("avTap");
+            held = false;
+            fire(document.body, "pointerdown");
+            clipEnds(); sounds();
+            click("#ie-play");
+            var tapped = text("#ie-phase");
+            pass(500); click("#ie-play");
+            out.push([marked, tapped, text("#ie-phase")]);
+            """,
+        )
+
+        marked, tapped, pressed = state
+        assert marked and tapped.startswith("The narrator")
+        assert pressed.startswith("Read the questions")
+
+    def test_a_clip_that_is_missing_holds_nothing_back(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _front("Exam", _EXAM),
+            """
+            clipEnds(); breaks(); breaks();
+            var reading = text("#ie-phase"), says = text("#ie-noaudio");
+            var told = document.getElementById("ie-exam").classList.contains("ie-told");
+            played = []; pass(30000);
+            clipEnds(); clipEnds(); clipEnds(); clipEnds(); breaks(); hear();
+            out.push([reading, says, told, order(), text("#ie-phase")]);
+            """,
+        )
+
+        reading, says, told, order, then = state
+        assert reading == "Read the questions · 0:30" and not told
+        assert says == "This audio cannot be played: x1.mp3"
+        assert order == ["x2.mp3", 2.5, 2.1, "x3.mp3", "/x3.mp3", "x4.mp3"]
+        assert then == "Check your answers · 0:30"
 
     def test_an_exam_with_no_narrator_is_as_it_was(self):
         state = run_page(
@@ -542,14 +779,14 @@ class TestTheAudioForms:
             pass(3000);
             var media = document.getElementById("dynPlayer");
             media.onended();              // the silence that wakes the headphones
-            media.error = {code: 4};
-            fire(media, "error");
+            media.onerror(); media.onerror();
             var before = ops();
-            pass(1500);
-            out.push({before: before, after: ops(), says: text(".lc-problems")});
+            media.onended();              // the next clip was heard
+            out.push({before: before, after: ops(), says: text(".lc-problems"), clips: clips()});
             """,
         )
 
+        assert state["clips"] == ["ielts-a0.mp3", "/ielts-a0.mp3", "ielts-a1.mp3"]
         assert state["before"] == ["begin"] and state["after"] == ["begin", "ask"]
         assert state["says"] == "This audio cannot be played: ielts-a0.mp3"
 

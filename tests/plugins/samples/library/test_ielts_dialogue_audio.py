@@ -381,6 +381,21 @@ class TestALesson:
         ]
         assert written[2:] == from_fields[2:]
 
+    def test_only_the_task_has_its_capitals_read_as_words(self, compiled):
+        ideas = (
+            "narrator: You will hear a manager of a US company.<br>"
+            "narrator: Write ONE WORD ONLY for each answer.<br>" + _IDEAS
+        )
+        alone = "narrator: You will hear a manager of a US company.<br>" + _IDEAS
+
+        assert [
+            text for _voice, text in self._speech(compiled, "lesson", ideas)[:2]
+        ] == [
+            "You will hear a manager of a US company.",
+            "Write one word only for each answer.",
+        ]
+        assert self._speech(compiled, "lesson", alone)[0][1].endswith("a US company.")
+
     def test_a_linking_line_never_changes_a_speakers_voice(self, compiled):
         # B and C are of one sex: cast by the lines that ask, as before the links were voiced, so
         # the clips a note already has keep their names.

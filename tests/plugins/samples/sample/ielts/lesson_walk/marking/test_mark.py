@@ -18,7 +18,9 @@ class TestThePayload:
             "ease": 2,
             "grade": "Hard",
             "percent": 75,
+            "spoken": False,
         }
+        assert IdeaMark(1, True, "TRUE", spoken=True).payload()["spoken"] is True
 
     def test_nothing_graded_it(self):
         payload = IdeaMark(0, False).payload()

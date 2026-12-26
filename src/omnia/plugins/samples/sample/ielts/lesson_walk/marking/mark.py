@@ -47,4 +47,5 @@ class IdeaMark:
             "ease": int(graded) if graded is not None else None,
             "grade": self.grade,
             "percent": round(graded.score * 100) if graded is not None else None,
+            "spoken": self.spoken,
         }

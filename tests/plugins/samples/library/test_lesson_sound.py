@@ -67,6 +67,10 @@ class TestWhereThePeopleAre:
             ("A manager welcomes volunteers.", "2", "room"),
             ("Two students plan a talk.", "3", "room"),
             ("Why we forget.", "4", "lecture"),
+            ("Three students plan a project on phone use and sleep.", "3", "room"),
+            ("Two students phone each other's friends for a survey.", "3", "room"),
+            ("A man asks in a shop about a new phone.", "1", ""),
+            ("A man books a table over the phone.", "", "phone"),
             ("A psychology lecturer explains forgetting.", "", "lecture"),
         ],
     )
@@ -147,6 +151,35 @@ class TestDressing:
             "urls": ["blob:1", "b.mp3", "blob:2"],
             "asked": ["a.mp3", "c.mp3"],
         }
+
+    def test_a_dressed_clip_is_as_loud_as_it_was(self):
+        # The stand-in renderer gives back a tenth of the sound: the file must not be one.
+        quieter = "return Promise.resolve(new Sound(2400));"
+        assert quieter in _ABLE
+        able = _ABLE.replace(
+            "startRendering: function () { " + quieter,
+            "startRendering: function () { var s = new Sound(2400); s.data.fill(0.025);"
+            " return Promise.resolve(s);",
+        )
+        keep = """
+        var kept = [];
+        window.Blob = function (parts) { kept.push(parts[0]); };
+        """
+        (loudest,) = run_page(
+            _BLOCK,
+            able,
+            keep,
+            """
+            window.LessonSound.dress([{clip: {file: "a.mp3", url: "a.mp3"}, how: "phone"}]);
+            require('timers').setTimeout(function () {
+              process.stdout.write(JSON.stringify([kept[0].getInt16(44 + 2000, true) / 32767]));
+              process.exit(0);
+            }, 60);
+            console.log = function () {};
+            """,
+        )
+
+        assert loudest == pytest.approx(0.25, abs=0.005)
 
     def test_a_clip_that_cannot_be_read_plays_as_it_is_and_the_next_is_still_dressed(
         self,

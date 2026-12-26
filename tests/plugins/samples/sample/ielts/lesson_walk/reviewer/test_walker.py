@@ -251,6 +251,7 @@ class TestAnswering:
             "ease": 3,
             "grade": "Good",
             "percent": 100,
+            "spoken": False,
         }
         assert env.marks.asked == [(("Saturday", "Sat"), "Sat", False)]
 

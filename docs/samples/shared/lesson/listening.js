@@ -65,7 +65,9 @@ window.ListeningLesson = (function () {
     var scene = S.scene(K.raw("tags"), [K.raw("context"), K.raw("speakers"), K.raw("task")].join(" "),
       K.raw("part"));
     var far = ((ideas[0].heard.filter(function (line) { return line.key; })[0]) || {}).letter;
-    var opening = opens(), introduced = !opening.length, written = {};
+    var opening = opens(), written = {};
+    /* On the back the learner looks for a line again: the narrator is in the whole recording only. */
+    var introduced = !opening.length || !!document.getElementById("lc-back");
     function item(clip, idea, intro) { return {clip: clip, idea: idea, intro: !!intro}; }
     function say(clip, who, narrator) {
       return Object.assign({}, clip, {lines: [{at: 0, line: {who: who, narrator: narrator || ""}}]});
@@ -108,20 +110,9 @@ window.ListeningLesson = (function () {
       return on ? R.joined(out) : out;
     }
 
-    var media = document.getElementById("dynPlayer"), now = null, rows = [], filled = {};
+    var media = document.getElementById("dynPlayer"), now = null, rows = [], filled = {}, broken = {};
     if (media) {
       media.addEventListener("playing", function () { if (now) lesson.sounding(); });
-      /* A file that cannot be played: the idea is asked all the same. The player tries a second
-         address first, so a failure counts once nothing plays a while later. */
-      media.addEventListener("error", function () {
-        var failed = now;
-        setTimeout(function () {
-          if (!failed || now !== failed || !media.error) return;
-          C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " +
-            failed.item.clip.file);
-          failed.over();
-        }, 1500);
-      });
       media.addEventListener("timeupdate", function () { if (now && lesson) follow(); });
     }
     /* Where the sound is: the bar, who is speaking, the words that light up. */
@@ -174,10 +165,7 @@ window.ListeningLesson = (function () {
       playing = A.play(items.map(function (one) { return one.clip; }), {
         started: function (at) {
           var one = items[at];
-          now = {item: one, at: at, of: items.length, span: span, all: all, over: function () {
-            quiet();
-            done();
-          }, skip: function () {
+          now = {item: one, at: at, of: items.length, span: span, all: all, skip: function () {
             introduced = true;
             play(items.slice(items.findIndex(function (next) { return !next.intro; })), done, all);
           }};
@@ -185,6 +173,12 @@ window.ListeningLesson = (function () {
           if (one.says) written[one.idea] = true;
           lesson.introducing(one.intro);
           follow(true);
+        },
+        /* The rest is heard all the same, and the idea asked. */
+        failed: function (_, clip) {
+          if (broken[clip.file]) return;
+          broken[clip.file] = true;
+          C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
         },
         done: function () {
           quiet();

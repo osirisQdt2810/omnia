@@ -51,8 +51,8 @@
 
 /* the tabs */
 .lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
-.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
-.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc .lc-tab { flex: 1 0 108px; min-width: min-content; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: break-word; }
 .lc-tab:hover { background: var(--lc-raise); }
 .lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
 .lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }

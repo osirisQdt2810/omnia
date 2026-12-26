@@ -616,6 +616,21 @@ class TestWithOmnia:
         assert state["tabs"] == ["To do", "✓ Correct", "To do"]
         assert state["asks"] == "Reward: £?"
 
+    @pytest.mark.parametrize(("spoken", "verb"), [("false", "wrote"), ("true", "said")])
+    def test_the_back_says_whether_an_answer_was_typed_or_said(self, spoken, verb):
+        (state,) = run_page(
+            LESSON_PAGE,
+            f"""omnia({{begin: function () {{
+              return {{ok: true, voice: true, auto: false, marks: [
+                {{index: 1, right: false, heard: "Friday", option: null, ease: 1,
+                 grade: "Again", percent: 20, spoken: {spoken}}}]}};
+            }}}});""",
+            _BACK,
+            'click(".lc-tab", 1); out.push(text(".lc-verdict small"));',
+        )
+
+        assert state == f"You {verb} Friday"
+
     def test_reading_something_over_the_card_holds_its_start(self):
         (state,) = run_page(
             LESSON_PAGE,

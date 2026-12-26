@@ -879,10 +879,10 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
@@ -981,7 +981,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -1183,12 +1183,16 @@ window.LessonCard = (function () {
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
     };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
     /* The player: what plays is read out before the first idea (on), or no more. */
     lesson.introducing = function (on) {
       if (intro === on) return;
       intro = on;
+      begun();
       sound();
     };
     /* The player: the whole lesson has come to idea i, which has been heard now. */
@@ -2319,10 +2323,10 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
@@ -2421,7 +2425,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -2623,12 +2627,16 @@ window.LessonCard = (function () {
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
     };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
     /* The player: what plays is read out before the first idea (on), or no more. */
     lesson.introducing = function (on) {
       if (intro === on) return;
       intro = on;
+      begun();
       sound();
     };
     /* The player: the whole lesson has come to idea i, which has been heard now. */
@@ -3759,10 +3767,10 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
@@ -3861,7 +3869,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -4063,12 +4071,16 @@ window.LessonCard = (function () {
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
     };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
     /* The player: what plays is read out before the first idea (on), or no more. */
     lesson.introducing = function (on) {
       if (intro === on) return;
       intro = on;
+      begun();
       sound();
     };
     /* The player: the whole lesson has come to idea i, which has been heard now. */
@@ -5829,8 +5841,8 @@ window.IELTSPaper = (function () {
    one <audio id="dynPlayer" preload="auto"></audio>; a field may hold several <audio src>
    clips, each a whole file or a stretch of one (name.mp3#t=101.2,114.8).
    clips(role) -> [{file, start, end, url}]; play(clips, o) plays them one after another (o:
-   started(i, clip), done()) and returns {stop}; replayWith(run): R and Omnia's replay run it
-   again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
+   started(i, clip), failed(i, clip), done()) and returns {stop}; a clip that cannot be played is
+   told to failed and the next one plays. replayWith(run): R and Omnia's replay run it again; once(): replay does nothing (an Exam's audio is heard once); aiVoice(chip, clips)
    shows the chip when a clip was made by a speech engine (any file not named ielts-private-).
    Bluetooth headphones sleep when idle: after AV_IDLE_MS of quiet a short silence
    (AV_LEAD_IN_MS) plays first. When the app blocks sound until a tap, the first button with
@@ -5907,8 +5919,16 @@ window.IELTSAudio = (function () {
       if (window.iePendingPlay) window.iePendingPlay();
     }, true);
   }
-  function start(p, url) {
+  /* Play url; fail(): it cannot be. A start that something else took the place of (AbortError:
+     stopped, skipped, the next clip) is left alone, or the old clip would come back. */
+  function start(p, url, fail) {
     try { p.pause(); } catch (e) { /* not playing */ }
+    p.onerror = function () {
+      p.onerror = null;
+      /* Some apps resolve media from the root. */
+      if (p.currentTime > 0 || /^(\/|data:|blob:)/.test(url)) fail();
+      else start(p, "/" + url, fail);
+    };
     p.src = url;
     try { p.load(); } catch (e) { /* loads on play */ }
     var promise = null;
@@ -5916,14 +5936,7 @@ window.IELTSAudio = (function () {
     /* Heard only once it really starts: a blocked start leaves the headphones asleep. */
     if (!promise || !promise.then) { lastPlayed(true); return; }
     promise.then(function () { lastPlayed(true); }, function (err) {
-      if (err && err.name === "NotAllowedError") { blocked(); return; }
-      if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
-      p.src = "/" + url;   /* some apps resolve media from the root */
-      try { p.load(); } catch (e2) { /* loads on play */ }
-      try {
-        var again = p.play();
-        if (again && again.catch) again.catch(function () { /* nothing more to try */ });
-      } catch (e3) { /* nothing more to try */ }
+      if (err && err.name === "NotAllowedError") blocked();
     });
   }
   A.play = function (clips, o) {
@@ -5931,6 +5944,7 @@ window.IELTSAudio = (function () {
     function clear() {
       if (!p) return;
       p.onended = null;
+      p.onerror = null;
       p.ontimeupdate = null;
       p.onpause = null;
     }
@@ -5962,7 +5976,10 @@ window.IELTSAudio = (function () {
         p.onpause = past;
       }
       if (opts.started) opts.started(index, clip);
-      start(p, clip.url);
+      start(p, clip.url, function () {
+        if (opts.failed) opts.failed(index, clip);
+        next();
+      });
     }
     function begin() {
       if (!p || !clips.length) {
@@ -5972,7 +5989,7 @@ window.IELTSAudio = (function () {
       if (Date.now() - lastPlayed(false) <= setting("AV_IDLE_MS", 5000)) { next(); return; }
       clear();
       p.onended = next;
-      start(p, silence());
+      start(p, silence(), next);
     }
     /* What a first tap plays when the app blocked the sound: this, from its first clip. */
     window.iePendingPlay = function () {
@@ -7792,8 +7809,8 @@ mark.ie-hl { background: var(--ie-hl); color: inherit; cursor: pointer; }
 
 /* the tabs */
 .lc-rail { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 12px clamp(16px, 3vw, 30px) 14px; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; }
-.lc .lc-tab { flex: 1 0 108px; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
-.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.lc .lc-tab { flex: 1 0 108px; min-width: min-content; min-height: 58px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--lc-panel); color: var(--lc-soft); font-size: 14px; line-height: 1.35; box-shadow: inset 0 -3px 0 var(--lc-line); }
+.lc-tab b { display: block; color: var(--lc-ink); font-size: 15px; font-weight: 600; overflow-wrap: break-word; }
 .lc-tab:hover { background: var(--lc-raise); }
 .lc-tab.lc-ok { box-shadow: inset 0 -3px 0 var(--lc-ok); }
 .lc-tab.lc-no { box-shadow: inset 0 -3px 0 var(--lc-no); }

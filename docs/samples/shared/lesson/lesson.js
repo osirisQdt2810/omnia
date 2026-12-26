@@ -314,10 +314,10 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
@@ -416,7 +416,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -618,12 +618,16 @@ window.LessonCard = (function () {
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
     };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
     /* The player: what plays is read out before the first idea (on), or no more. */
     lesson.introducing = function (on) {
       if (intro === on) return;
       intro = on;
+      begun();
       sound();
     };
     /* The player: the whole lesson has come to idea i, which has been heard now. */
