@@ -229,7 +229,7 @@ class TestHide:
 
     def test_each_round_has_seconds_of_its_own(self):
         rig = _rig(done_hide_items=True, done2_hide_items=True, done2_hide_seconds=8)
-        rig.bridge.fire_timers(3000)
+        rig.bridge.fire_timers(4000)
         assert _folded(rig) == []
 
         rig.say("courageous")

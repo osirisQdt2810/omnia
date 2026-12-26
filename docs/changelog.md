@@ -13,6 +13,7 @@
 - **AnkiVocabulary: a click in a box no longer changes the note.** With the *Edit Field During Review*
   add-on, clicking the synonyms, antonyms, word family or phrases could save the drawn table over your
   list. The box now shows the list while you edit it and saves only what you changed.
+- **Items stay hidden for 4 seconds** (was 3) while you recall them, unless you chose another time.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short
