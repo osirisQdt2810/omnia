@@ -135,16 +135,17 @@ function dispatch(target, ev) {
   ev.target = target;
   var own = ev.stopPropagation;
   ev.stopPropagation = function () { stopped = true; if (own) { own(); } };
-  ev.stopImmediatePropagation = ev.stopPropagation;  // enough here: one listener per node and type
+  var ended = false;  // as in a browser, no later handler of the same node hears it either
+  ev.stopImmediatePropagation = function () { ended = true; ev.stopPropagation(); };
   ev.preventDefault = ev.preventDefault || function () {};
   var path = [];
   for (var n = target; n; n = n.parentNode) {
     path.push(n);
     if (!ev.bubbles) { break; }
   }
-  docListeners.filter(function (l) { return l.type === type && l.capture; }).forEach(function (l) { l.fn(ev); });
+  docListeners.filter(function (l) { return l.type === type && l.capture; }).forEach(function (l) { if (!ended) { l.fn(ev); } });
   for (var i = 0; i < path.length && !stopped; i++) {
-    (path[i].handlers[type] || []).forEach(function (fn) { fn(ev); });
+    (path[i].handlers[type] || []).forEach(function (fn) { if (!ended) { fn(ev); } });
   }
   if (!stopped && ev.bubbles) {
     docListeners.filter(function (l) { return l.type === type && !l.capture; }).forEach(function (l) { l.fn(ev); });

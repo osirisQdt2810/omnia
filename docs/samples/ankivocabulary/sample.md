@@ -950,7 +950,7 @@
             if (btn.omniaSays) return;
             var box = btn.parentNode;
             while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
-            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            if (box && box.getAttribute) box.omniaMended = true;             /* saved without it the next time the box is left */
             btn.parentNode.removeChild(btn);
         });
     }
@@ -2097,7 +2097,7 @@
             if (btn.omniaSays) return;
             var box = btn.parentNode;
             while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
-            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            if (box && box.getAttribute) box.omniaMended = true;             /* saved without it the next time the box is left */
             btn.parentNode.removeChild(btn);
         });
     }
@@ -3574,7 +3574,7 @@
             if (btn.omniaSays) return;
             var box = btn.parentNode;
             while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
-            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            if (box && box.getAttribute) box.omniaMended = true;             /* saved without it the next time the box is left */
             btn.parentNode.removeChild(btn);
         });
     }

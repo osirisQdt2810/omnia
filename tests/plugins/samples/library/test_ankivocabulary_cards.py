@@ -1007,10 +1007,6 @@ class TestEachSideHasOneSettingsBlock:
 _TABLES = r"""
 Node.prototype.insertRow = function () { return make(this, "tr", {}); };
 Node.prototype.insertCell = function () { return make(this, "td", {}); };
-Node.prototype.replaceWith = function (other) {
-  this.parentNode.insertBefore(other, this);
-  this.parentNode.removeChild(this);
-};
 function rows(sel) {
   var table = document.querySelectorAll(sel)[0];
   if (!table) { return null; }
