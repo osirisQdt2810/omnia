@@ -7,7 +7,8 @@ sends the same speech in a fraction of that:
 
 * mono, at 16 kHz (what every speech model hears; its server would resample it anyway);
 * the silence before the first word and after the last cut off, with a margin
-  (:class:`~.edges.SpeechEdges`);
+  (:class:`~.edges.SpeechEdges`), from where the listen heard speech begin when it says so
+  (:meth:`TakeUpload.speech_began`);
 * as FLAC, lossless (:class:`~.flac.FlacEncoder`), or as WAV for a server that refused FLAC
   (:class:`FlacSupport`, remembered per server and model; :meth:`TakeUpload.send` sends it again
   as WAV only when the refusal is of the audio itself).
@@ -178,6 +179,8 @@ class TakeUpload:
 
     def __init__(self) -> None:
         self._kept: OrderedDict[tuple[bytes, bool], PreparedTake] = OrderedDict()
+        #: When speech began in a take, by its digest (:meth:`speech_began`).
+        self._began: OrderedDict[bytes, float] = OrderedDict()
         self._lock = threading.Lock()
 
     @classmethod
@@ -187,6 +190,15 @@ class TakeUpload:
             if cls._shared is None:
                 cls._shared = cls()
             return cls._shared
+
+    def speech_began(self, audio: bytes, seconds: float) -> None:
+        """Speech begins ``seconds`` into the take ``audio``, as whoever listened to it heard:
+        the wait before is not uploaded, whatever sounded in it. Said before it is sent.
+        """
+        with self._lock:
+            self._began[hashlib.sha1(audio).digest()] = seconds
+            while len(self._began) > _KEPT:
+                self._began.popitem(last=False)
 
     @staticmethod
     def empty(audio: bytes, mime: str = WAV) -> bool:
@@ -243,10 +255,11 @@ class TakeUpload:
             return PreparedTake(audio, mime, recorded=len(audio))
         key = (hashlib.sha1(audio).digest(), flac)
         with self._lock:
+            begins = self._began.get(key[0])
             if key in self._kept:
                 self._kept.move_to_end(key)
                 return self._kept[key]
-        prepared = self._prepared(audio, mime, flac)
+        prepared = self._prepared(audio, mime, flac, begins)
         with self._lock:
             self._kept[key] = prepared
             while len(self._kept) > _KEPT:
@@ -254,7 +267,9 @@ class TakeUpload:
         return prepared
 
     @staticmethod
-    def _prepared(audio: bytes, mime: str, flac: bool) -> PreparedTake:
+    def _prepared(
+        audio: bytes, mime: str, flac: bool, begins: Optional[float]
+    ) -> PreparedTake:
         read = _read_wav(audio)
         if read is None:
             return PreparedTake(audio, mime, recorded=len(audio))
@@ -263,7 +278,7 @@ class TakeUpload:
             # Its header alone (:meth:`empty`): nothing to send, so nothing is encoded.
             return PreparedTake(b"", mime, recorded=len(audio))
         seconds = len(samples) / rate if rate else 0.0
-        span = SpeechEdges(rate).span(samples)
+        span = SpeechEdges(rate).span(samples, begins)
         kept: Sequence[int] = samples[span.start : span.end]
         if rate > TARGET_RATE:
             kept = Resampler(rate, TARGET_RATE).resample(kept)

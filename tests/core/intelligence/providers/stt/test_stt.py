@@ -129,6 +129,8 @@ class TestOpenAICompatibleSTT:
         assert body["fields"] == {
             "model": "whisper-1",
             "response_format": "json",
+            # One guess: a stuck Whisper otherwise tries again for 8 to 10 s.
+            "temperature": "0",
             "language": "en",
         }
         part = body["files"]["file"]

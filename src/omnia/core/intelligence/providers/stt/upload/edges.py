@@ -7,6 +7,10 @@ are uploaded. :class:`SpeechEdges` finds the first and last 10 ms frame that is 
 than the take's own noise floor and keeps a margin around them, so a soft first or last sound
 (the "f" of "surf") is kept whole. Nothing between them is ever cut.
 
+Loudness alone is fooled by a click while the learner still thinks: the wait after it is then
+sent too, and a speech model given seconds of room noise writes words for it. Whoever listened to
+the take and knows when speech began says so (``begins``), and the wait before it goes.
+
 Pure: stdlib only, no ``aqt``/``anki`` import.
 """
 
@@ -14,6 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Optional
 
 #: The frame loudness is measured on, in seconds.
 FRAME_SECONDS = 0.01
@@ -53,9 +58,22 @@ class SpeechEdges:
         self.sample_rate = sample_rate
         self._frame = max(1, int(sample_rate * FRAME_SECONDS))
 
-    def span(self, samples: Sequence[int]) -> Span:
+    def span(self, samples: Sequence[int], begins: Optional[float] = None) -> Span:
         """The kept span of ``samples``: all of it when nothing stands out from the floor or
-        the cut would save too little."""
+        the cut would save too little.
+
+        Args:
+            samples: The take, mono.
+            begins: When speech began, in seconds, as the listen heard it (None: not known).
+        """
+        found = self._loud_span(samples)
+        margin = int(LEAD_MARGIN * self.sample_rate)
+        start = int((begins or 0.0) * self.sample_rate) - margin
+        if start <= found.start or found.end - start <= margin:
+            return found
+        return Span(start, found.end)
+
+    def _loud_span(self, samples: Sequence[int]) -> Span:
         whole = Span(0, len(samples))
         frame = self._frame
         peaks = [
