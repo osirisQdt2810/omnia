@@ -1,6 +1,6 @@
 // Voice Answer: the note's item fields folded on the back of a card while it asks for an item
 // ("Hide"). Self-contained, CSP-safe snippets, one per ``// ===NAME===``
-// section; ``plugins/reviewing/voice_answer/listening/moving_on/item_blocks.py`` slices a section
+// section; ``plugins/reviewing/voice_answer/cards/item_marks/item_blocks.py`` slices a section
 // out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is Python's.
 //
 // FOLD runs each time the items step opens its bar (the typing bar, or listening for an item):

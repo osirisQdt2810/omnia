@@ -72,7 +72,7 @@ with nothing to say shows its comparison briefly first). While the bar has the k
 (:meth:`BackListener.typing_focus`), Anki's typing keys are held, so Space, Enter and the digits
 never answer the card; Esc in the bar gives them back. Saying it again stays spoken.
 
-**Hiding the items** ("Hide", :class:`~.item_blocks.ItemBlocks`): the item fields' blocks fold
+**Hiding the items** ("Hide", :class:`~...cards.item_marks.item_blocks.ItemBlocks`): the item fields' blocks fold
 with the items step's bar, each time it opens, never at the flip, nor while the verdict, the card's
 audio (unless the items listen over it) or Say it again still run.
 
@@ -111,6 +111,9 @@ from omnia.core.intelligence.speech.listening.pipelines import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.plugins.reviewing.voice_answer.cards.item_marks.item_blocks import (
+    ItemBlocks,
+)
 from omnia.plugins.reviewing.voice_answer.cards.second_round.setup import SecondRound
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
@@ -132,9 +135,6 @@ from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClip
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud.setup import (
     ASK_AFTER_MS,
     PAUSE,
-)
-from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
-    ItemBlocks,
 )
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.overlap import (
     AudioOverlap,
