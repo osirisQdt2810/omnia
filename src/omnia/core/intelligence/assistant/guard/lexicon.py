@@ -179,18 +179,18 @@ _ON_SCREEN = re.compile(
 #: Those that name the learner's own material: with a card on the screen, they mean that card.
 _OF_A_CARD = re.compile(r"\b(?:cards?|notes?|fields?|reviews?|learning|due)\b")
 
-#: With a card on the screen: what is asked of the learner's own history with it, its schedule,
-#: or what the two programs do by themselves. No field of the note says it, and no model knows.
 #: Asked with a card on the screen: how to study or practise what is on it, and why the learner's
 #: answer to it was wrong (folded). A teacher's questions, whatever guide has a like title.
 _STUDIES_IT = re.compile(
-    r"\b(?:study|learn|practi[sc]e|train|drill|improve)\b.*\b(?:this|these|it|part|kind|"
+    r"\b(?:study|learn|practi[sc]e|train|drill|improve)(?: \w+){0,6} (?:this|these|it|part|kind|"
     r"saying|speaking|hearing|listening|reading|writing|pronouncing)\b"
-    r"|\b(?:tap|luyen)\b.*\bnay\b"
-    r"|\b(?:tap|luyen|hoc)\b.*\b(?:the nao|nhu nao|nhu the nao|ra sao|sao|cach nao)\b"
-    r"|\b(?:why|how come)\b.*\b(?:wrong|miss(?:ed)?|incorrect)\b"
-    r"|\b(?:vi sao|tai sao|sao)\b.*\bsai\b"
+    r"|\b(?:tap|luyen)(?: \w+){0,6} nay\b"
+    r"|\b(?:tap|luyen|hoc)(?: \w+){0,6} (?:the nao|nhu nao|nhu the nao|ra sao|sao|cach nao)\b"
+    r"|\b(?:why|how come)(?: \w+){0,8} (?:wrong|miss(?:ed)?|incorrect)\b"
+    r"|\b(?:vi sao|tai sao|sao)(?: \w+){0,8} sai\b"
 )
+#: With a card on the screen: what is asked of the learner's own history with it, its schedule,
+#: or what the two programs do by themselves. No field of the note says it, and no model knows.
 _OF_ITS_HISTORY = re.compile(
     "|".join(
         (

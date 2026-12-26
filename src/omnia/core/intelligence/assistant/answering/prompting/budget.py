@@ -164,6 +164,11 @@ class ContextBudget:
             self,
             input_tokens=int(self.input_tokens * scale),
             card_chars=int(self.card_chars * min(1.0, scale)),
+            # A long answer takes its share of a small window too, never under a short one's.
+            max_tokens=min(
+                self.max_tokens,
+                max(ContextBudget.max_tokens, int(self.max_tokens * scale)),
+            ),
             window_tokens=window.context_tokens,
         )
 

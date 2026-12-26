@@ -3,6 +3,8 @@ one budget for every model."""
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.intelligence.assistant.answering.prompting import (
     ContextBudget,
     OwnKnowledge,
@@ -31,7 +33,7 @@ def _build(question="What is Auto Flip?", *, hits=(), history=(), **kw):
         history=list(history),
         language=kw.get("language", "en"),
         general_anki=kw.get("general", False),
-        budget=ContextBudget(),
+        budget=kw.get("budget") or ContextBudget(),
         canary="omnia-canary-xyz",
         collection=kw.get("collection", ""),
         directive=kw.get("directive", ""),
@@ -216,6 +218,22 @@ class TestOwnKnowledge:
         assert "start each such paragraph with [OWN]" in system
         assert "Never use [OWN] for Omnia" in system
         assert "End every paragraph with the markers" in system
+
+    @pytest.mark.parametrize("window", [0, 4096, 8192, 32768])
+    @pytest.mark.parametrize("word", ["reading ", "đọc hiểu "])
+    def test_a_long_note_is_cut_to_what_the_model_holds(self, word, window):
+        budget = ContextBudget.own_knowledge()
+        if window:
+            budget = budget.within(ContextWindow(window))
+        ref = SourceRef("note", "V", "601", 0, "Tides", "V")
+        note = Hit(Passage("note:601", ref, "", word * 3000), 1.0)
+
+        prompt = _build(hits=[note], own=OwnKnowledge.WHOLE, card=True, budget=budget)
+
+        sent = ContextBudget.tokens(prompt.system + prompt.text())
+        assert sent + budget.max_tokens <= (window or budget.context_tokens)
+        [shown] = prompt.sources
+        assert len(shown.passage.text) >= 500 and word in prompt.text()
 
     def test_the_card_is_named_and_its_subject_is_in_scope(self):
         ref = SourceRef("note", "V", "601", 0, "resilient", "V")

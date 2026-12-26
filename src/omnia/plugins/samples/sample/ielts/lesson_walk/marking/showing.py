@@ -110,7 +110,7 @@ class LessonWalk:
         return (
             f'{given}, wrong; the answer is "{idea.answer}"'
             if idea.answer
-            else (f"{given}, wrong")
+            else f"{given}, wrong"
         )
 
     def close(self) -> None:

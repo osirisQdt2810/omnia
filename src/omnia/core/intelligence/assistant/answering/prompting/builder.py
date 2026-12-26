@@ -48,7 +48,7 @@ Pure: stdlib only.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Optional
 
@@ -218,6 +218,10 @@ class OwnKnowledge(Enum):
     WHOLE = "whole"
 
 
+#: The least of the card's note that is sent, however small the model's window (characters).
+LEAST_OF_A_CARD = 500
+
+
 @dataclass(frozen=True)
 class SourceSlot:
     """A passage the model is shown, under its marker."""
@@ -330,9 +334,15 @@ class PromptBuilder:
                 first = card and self._is_note(slots)
                 suffix = self._sources(slots, budget, first) + tail
             total = ContextBudget.tokens(system + prefix + suffix)
-            if total <= limit or len(slots) <= 1:
+            if total <= limit:
                 break
-            slots.pop()
+            if len(slots) > 1:
+                slots.pop()
+                continue
+            shorter = self._shorter(slots, budget, total - limit) if card else None
+            if shorter is None:
+                break
+            slots = [shorter]
         # The rule about kinds of source only while one is still there (it only shortens).
         system = self._system(
             [Hit(slot.passage, 0.0) for slot in slots],
@@ -350,6 +360,25 @@ class PromptBuilder:
             history=earlier,
             history_tokens=history_tokens,
         )
+
+    @staticmethod
+    def _shorter(
+        slots: list[SourceSlot], budget: ContextBudget, over: int
+    ) -> Optional[SourceSlot]:
+        """The card's note, the one source left, cut so that ``over`` tokens go: no window may
+        be asked for more than it holds (None: there is nothing worth cutting)."""
+        if not PromptBuilder._is_note(slots):
+            return None
+        text = slots[0].passage.text[: budget.card_chars]
+        tokens = ContextBudget.tokens(text)
+        # A little more than asked: the estimate is by line, and a cut line counts whole.
+        keep = int(len(text) * (tokens - over) / tokens) - 40 if tokens else 0
+        if keep < LEAST_OF_A_CARD:
+            keep = LEAST_OF_A_CARD
+        if keep >= len(text):
+            return None
+        passage = replace(slots[0].passage, text=text[:keep])
+        return replace(slots[0], passage=passage)
 
     @staticmethod
     def _system(

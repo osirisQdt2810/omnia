@@ -305,6 +305,7 @@ class TestTheLearnersHistoryWithTheCard:
             "Thẻ này khi nào đến hạn?",
             "Mình đã học từ này chưa?",
             "Sao thẻ tự lật?",
+            "Học phần này xong thì lịch ôn tiếp của thẻ ra sao, khi nào đến hạn?",
         ],
     )
     def test_it_is_not_the_models_own_to_answer(self, guard, question):
