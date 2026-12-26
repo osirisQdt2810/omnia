@@ -131,6 +131,12 @@ class CardSteps(ABC):
     def listening(self, *, again: bool = False) -> None:  # noqa: B027 - optional
         """The microphone is open and hears; ``again``: for a wrong answer said once more."""
 
+    def speaking(self) -> None:  # noqa: B027 - optional, a no-op
+        """The learner has begun to answer: speech was heard, not only an open microphone."""
+
+    def checking(self) -> None:  # noqa: B027 - optional, a no-op
+        """The answer is over and is being written down; the step turns once it is."""
+
     def deaf(self) -> None:  # noqa: B027 - optional, a no-op
         """The microphone hears no more, and nothing was answered."""
 
