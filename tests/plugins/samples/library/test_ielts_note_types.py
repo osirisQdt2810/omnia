@@ -145,6 +145,19 @@ _FIELDS = {
             "VI",
             "Source",
             "Verified",
+            "Title",
+            "Context",
+            "Cue",
+            "Ideas",
+            "Title 3",
+            "Context 3",
+            "Ideas 3",
+            "Opening",
+            "Opening audio",
+            "Question audio",
+            "Model audio",
+            "Question audio 3",
+            "Model audio 3",
         ),
     ),
 }
@@ -170,17 +183,27 @@ _MARKERS = {
         "Exam": ("ExamCard",),
     },
     "ielts-speaking": {
-        "Ask": ("Prompt",),
-        "Shadow": ("Answer audio",),
-        "Talk": ("Bullets",),
+        # Part 1's three are for a note with no cue card (_WITHOUT).
+        "Ask 1": ("Ideas",),
+        "Shadow 1": ("Ideas",),
+        "Talk 1": ("Ideas",),
+        "Ask 2": ("Ideas", "Cue"),
+        "Shadow 2": ("Ideas", "Cue"),
+        "Talk 2": ("Ideas", "Cue"),
+        "Ask 3": ("Ideas 3",),
+        "Shadow 3": ("Ideas 3",),
+        "Talk 3": ("Ideas 3",),
         "Exam": ("ExamCard",),
     },
 }
+#: The cards that need a field to be empty.
+_WITHOUT = {
+    ("ielts-speaking", f"{card} 1"): "Cue" for card in ("Ask", "Shadow", "Talk")
+}
 
-#: Which side of each card reports a quiz of its own. A card Memory Stages asks (Ask) or Voice
-#: Answer hears (Shadow, Talk) reports none, nor does a lesson card, which tells Omnia of each
-#: idea: a second quiz would turn their grading off. Writing's self-checks report from the back (a list to untick); every
-#: Exam reports from both sides (turned over early, the back hands the paper in).
+#: Which side of each card reports a quiz of its own. A lesson card
+#: reports none, it tells Omnia of each idea: a second quiz would turn that grading off.
+#: Writing's self-checks report from the back (a list to untick); every Exam reports from both sides (turned over early, the back hands the paper in).
 _REPORTS = {
     ("ielts-listening", "Fill in"): (False, False),
     ("ielts-listening", "Dictation"): (False, False),
@@ -194,10 +217,12 @@ _REPORTS = {
     ("ielts-writing", "Plan"): (True, False),
     ("ielts-writing", "Draft"): (False, True),
     ("ielts-writing", "Exam"): (True, True),
-    ("ielts-speaking", "Ask"): (False, False),
-    ("ielts-speaking", "Shadow"): (False, False),
-    ("ielts-speaking", "Talk"): (False, False),
     ("ielts-speaking", "Exam"): (True, True),
+    **{
+        ("ielts-speaking", f"{card} {part}"): (False, False)
+        for card in ("Ask", "Shadow", "Talk")
+        for part in (1, 2, 3)
+    },
 }
 
 _SAMPLES = {sample_id: IeltsSample(sample_id) for sample_id in _FIELDS}
@@ -218,7 +243,7 @@ class TestTheFrozenFields:
             ("ielts-listening", 34),
             ("ielts-reading", 28),
             ("ielts-writing", 26),
-            ("ielts-speaking", 21),
+            ("ielts-speaking", 34),
         ],
     )
     def test_the_counts_the_import_checks(self, sample_id, count):
@@ -246,6 +271,10 @@ class TestTheCards:
         sample = _SAMPLES[sample_id]
         markers = _MARKERS[sample_id][template]
         every = {field: "x" for field in sample.note_type["fields"]}
+        without = _WITHOUT.get((sample_id, template))
+        if without is not None:
+            assert not sample.makes_card(template, every)
+            every[without] = ""
 
         assert sample.makes_card(template, every)
         for marker in markers:

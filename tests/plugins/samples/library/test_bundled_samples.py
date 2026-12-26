@@ -1206,7 +1206,12 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
         ("ielts-listening", "Audio 3"): "Ideas",
         ("ielts-listening", "Echo audio"): "Ideas",
         ("ielts-listening", "Exam audio"): "ExamCard",
-        ("ielts-speaking", "Answer audio"): "Answer",
+        ("ielts-speaking", "Opening audio"): "Opening",
+        ("ielts-speaking", "Question audio"): "Ideas",
+        ("ielts-speaking", "Model audio"): "Ideas",
+        ("ielts-speaking", "Question audio 3"): "Ideas 3",
+        ("ielts-speaking", "Model audio 3"): "Ideas 3",
+        ("ielts-speaking", "Prompt audio"): "ExamCard",
         ("ielts-speaking", "Parts audio"): "Parts",
     }
 
@@ -1244,21 +1249,22 @@ class TestTheShippedQuickAsks:
     @pytest.mark.parametrize(
         ("sample_id", "varies"),
         [
-            ("ielts-listening", "quiz_me"),
-            ("ielts-reading", "quiz_me"),
-            ("ielts-writing", "sentence_to_fix"),
-            ("ielts-speaking", "examiner"),
-            ("interview-speaking", "follow_up"),
-            ("learning-quiz", "quiz_me"),
+            ("ielts-listening", ["quiz_me"]),
+            ("ielts-reading", ["quiz_me"]),
+            ("ielts-writing", ["sentence_to_fix"]),
+            # Two of its questions are about what the learner has just said.
+            ("ielts-speaking", ["study_this", "why_wrong", "examiner"]),
+            ("interview-speaking", ["follow_up"]),
+            ("learning-quiz", ["quiz_me"]),
         ],
     )
-    def test_the_study_samples_ship_four_and_keep_all_but_the_quiz(
+    def test_the_study_samples_ship_four_and_keep_all_that_stay_true(
         self, catalog, sample_id, varies
     ):
         asks = catalog.get(sample_id).manifest.quick_asks
 
         assert len(asks) == 4
-        assert [ask.id for ask in asks if not ask.remember] == [varies]
+        assert [ask.id for ask in asks if not ask.remember] == varies
 
     @pytest.mark.parametrize("sample_id", ["ielts-listening", "ielts-reading"])
     def test_every_card_has_a_question_but_the_whole_exam(self, catalog, sample_id):
@@ -1423,10 +1429,18 @@ _IELTS_ROLES = {
         "Exam": "mock",
     },
     "ielts-writing": {"Fix": "none", "Draft": "none", "Exam": "mock"},
-    "ielts-speaking": {"Shadow": "none", "Talk": "none", "Exam": "mock"},
+    "ielts-speaking": {
+        **{
+            f"{card} {part}": "none"
+            for part in (1, 2, 3)
+            for card in ("Shadow", "Talk")
+        },
+        **dict.fromkeys(("Ask", "Shadow", "Talk"), "none"),
+        "Exam": "mock",
+    },
 }
 #: Cards of earlier versions, which an update never deletes.
-_KEPT_CARDS = {"Catch", "Echo", "Gist", "Spot", "Judge"}
+_KEPT_CARDS = {"Catch", "Echo", "Gist", "Spot", "Judge", "Ask", "Shadow", "Talk"}
 
 
 class TestTheIeltsBundle:

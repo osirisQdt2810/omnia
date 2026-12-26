@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "changes": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "IELTS Speaking 2.0.0: a note is a whole lesson, a topic or a Part 2 card with its discussion. The examiner opens it and asks question after question; Ask, Shadow and Talk have a card for each part of the test.",
+        "Teacher's Note reads each answer you give in your own words: what it did, one thing to fix, a better version. It needs a text model set up in Omnia; without one you tick your answers yourself.",
+        "Your old Speaking cards stay as they are, and never hold an Exam back."
+      ],
+      "vi": [
+        "IELTS Speaking 2.0.0: một note là trọn một bài, một chủ đề hoặc một thẻ đề Part 2 cùng phần thảo luận. Giám khảo mở bài và hỏi lần lượt từng câu; Ask, Shadow và Talk có thẻ riêng cho từng phần của bài thi.",
+        "Teacher's Note đọc từng câu bạn trả lời bằng lời của mình: câu đó làm được gì, một điều cần sửa, cách nói hay hơn. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời.",
+        "Các thẻ Speaking cũ của bạn giữ nguyên, và không bao giờ giữ thẻ Exam lại."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [
@@ -141,8 +154,8 @@
         "vi": "Nói"
       },
       "help": {
-        "en": "What it is\n• The examiner's questions for Parts 1, 2 and 3, and whole tests.\nWhat it's for\n• Ask, Shadow and Talk train an answer said aloud; its Exam cards open once most Ask cards on what they test are secure.\nExample\n• Answer “Do you work or study?” in your own words, then talk for two minutes on a cue card.",
-        "vi": "Là gì\n• Các câu hỏi của giám khảo cho Part 1, 2 và 3, và cả các bài thi.\nĐể làm gì\n• Ask, Shadow và Talk luyện nói câu trả lời thành tiếng; các thẻ Exam mở khi phần lớn thẻ Ask về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Trả lời “Do you work or study?” bằng lời của bạn, rồi nói hai phút về một thẻ đề."
+        "en": "What it is\n• Whole topics and Part 2 cards with their discussion, asked question by question, and whole tests.\nWhat it's for\n• Ask trains answers in your own words, Shadow how a strong answer sounds, Talk both without help; its Exam cards open once most Ask cards on what they test are secure.\nExample\n• Answer three questions on music, see one thing to fix in each, then talk for two minutes on a cue card.",
+        "vi": "Là gì\n• Trọn các chủ đề và thẻ đề Part 2 cùng phần thảo luận, hỏi lần lượt từng câu, và cả các bài thi.\nĐể làm gì\n• Ask luyện trả lời bằng lời của bạn, Shadow luyện nói cho giống một câu trả lời hay, Talk luyện cả hai khi không có gợi ý; các thẻ Exam mở khi phần lớn thẻ Ask về nội dung mà chúng kiểm tra đã vững.\nVí dụ\n• Trả lời ba câu hỏi về âm nhạc, xem mỗi câu cần sửa điều gì, rồi nói hai phút về một thẻ đề."
       }
     }
   },
@@ -197,6 +210,13 @@
         "ielts-speaking": {
           "role": "learn",
           "card_roles": {
+            "Shadow 1": "none",
+            "Talk 1": "none",
+            "Shadow 2": "none",
+            "Talk 2": "none",
+            "Shadow 3": "none",
+            "Talk 3": "none",
+            "Ask": "none",
             "Shadow": "none",
             "Talk": "none",
             "Exam": "mock"

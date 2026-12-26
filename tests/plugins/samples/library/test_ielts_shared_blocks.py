@@ -281,9 +281,9 @@ _MEMBERS = {
         "ielts-shell-css": 1,
     },
     "ielts-speaking": {
-        "ielts-kit": 8,
+        "ielts-kit": 11,
         "ielts-shell": 2,
-        "ielts-audio": 8,
+        "ielts-audio": 11,
         "ielts-base-css": 1,
         "ielts-shell-css": 1,
     },
