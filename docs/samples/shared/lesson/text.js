@@ -8,6 +8,10 @@ window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
+  /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
+  C.tidy = function (text) {
+    return String(text || "").split(/\r?\n/).map(C.clean).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  };
   /* Text as answers are compared: case, quotes and spacing aside; loose: punctuation too. */
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')

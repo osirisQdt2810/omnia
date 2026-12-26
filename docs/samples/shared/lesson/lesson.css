@@ -47,6 +47,7 @@
 .lc-left { font-size: 14px; font-variant-numeric: tabular-nums; }
 .lc-left:empty { display: none; }
 .lc-problems:empty { display: none; }
+.lc-notice { padding: 12px clamp(16px, 3vw, 30px); background: color-mix(in srgb, var(--lc-a) 14%, var(--lc-panel)); font-size: 16px; font-weight: 600; }
 .lc-problems { padding: 12px clamp(16px, 3vw, 30px) 0; color: #ffd27d; font-size: 15px; font-weight: 600; }
 
 /* the tabs */

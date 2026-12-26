@@ -59,9 +59,9 @@ window.LessonFree = (function () {
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
       (more ? " \u00b7 " + more : ticks.length && !none ? " \u00b7 " + met(ticks) + " of " + ticks.length : ""));
   };
-  /* What the learner said, in quotes, or wrote (as it stands). */
+  /* What the learner said, in quotes, or wrote (as it stands, line by line). */
   F.mine = function (parent, m, wrote) {
-    if (m.text) C.el(parent, "p", "lc-mine", wrote ? m.text : "\u201c" + m.text + "\u201d");
+    if (m.text) C.el(parent, "p", "lc-mine" + (wrote ? " lc-lines" : ""), wrote ? m.text : "\u201c" + m.text + "\u201d");
     else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */

@@ -26,6 +26,8 @@ window.SpeakingTalk = (function () {
     function talk() {
       step = "talk";
       secs = 0;
+      lesson().kept.talking = true;
+      lesson().keep();
       lesson().hold(true, function (ok) {
         hears = ok;
         o.root.classList.toggle("lc-hearing", ok);
@@ -39,6 +41,7 @@ window.SpeakingTalk = (function () {
       step = "over";
       clearTimeout(clock);
       lesson().kept.secs = secs;
+      lesson().keep();
       o.root.classList.remove("lc-hearing");
       again();
       if (!hears) {
@@ -78,13 +81,17 @@ window.SpeakingTalk = (function () {
     function preparing(side) {
       C.el(side, "p", "lc-label", "Prepare");
       parts.time = C.el(side, "p", "lc-big-time");
+      if (lesson().kept.talking) C.el(side, "p", "lc-link", "The card was drawn again, so the talk starts over. Your notes are still here.");
       C.el(side, "p", "", "Write a word or two for each point. The talk starts when this minute is over.");
       var box = C.el(side, "textarea", "lc-field lc-notes tappable");
       box.setAttribute("aria-label", "Your notes");
       box.setAttribute("rows", "5");
       box.placeholder = "Your notes";
       box.value = lesson().kept.notes || "";
-      box.addEventListener("input", function () { lesson().kept.notes = box.value; });
+      box.addEventListener("input", function () {
+        lesson().kept.notes = box.value;
+        lesson().keep();
+      });
       lesson().owns(box);
       if (step && C.live()) box.focus({preventScroll: true});
       C.button(C.el(side, "div", "lc-onward"), "lc-go lc-wide", "Start talking", function () { if (step === "prepare") talk(); });

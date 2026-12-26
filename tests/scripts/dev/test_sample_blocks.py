@@ -18,6 +18,7 @@ def samples(tmp_path: Path) -> Path:
     for folder in (
         "scenes",
         "places",
+        "attempt",
         "playing",
         "desk",
         "free",

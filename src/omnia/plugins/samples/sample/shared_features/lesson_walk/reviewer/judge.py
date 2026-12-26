@@ -29,7 +29,7 @@ MAX_ANSWER = 4000
 MAX_ELAPSED_MS = 3_600_000
 #: From this grade on (Good), an answer that is right by its share counts as right.
 _RIGHT_FROM = 3
-#: The most an answer far too short comes to (Hard), whatever it covers.
+#: The most an answer its card counted against comes to (Hard), whatever is ticked.
 _SHORT_AT_MOST = 2
 #: The share that counts as right where nothing grades it.
 _RIGHT_SHARE = 0.9
@@ -113,7 +113,28 @@ class IdeaJudge:
             return noted
         if ticks is None:
             return replace(noted, own=True)
-        return self.ticked(card, noted, ticks, own=False)
+        return self.ticked(card, noted, self._counted(noted, ticks), own=False)
+
+    def counted(self, card: Any, mark: IdeaMark, data: Mapping[str, Any]) -> IdeaMark:
+        """``mark`` with what its card counted in the answer by itself: ``short``, Hard at most
+        whoever ticks it, and ``unmet``, the checks it does not do whatever a teacher says.
+        """
+        found = data.get("unmet")
+        unmet = tuple(
+            at
+            for at in map(whole, found if isinstance(found, list) else ())
+            if at is not None
+        )
+        mark = replace(mark, short=data.get("short") is True, unmet=unmet)
+        if not mark.checked or not mark.ticks:
+            return mark
+        ticks = mark.ticks if mark.own else self._counted(mark, mark.ticks)
+        return self.ticked(card, mark, ticks, own=mark.own)
+
+    @staticmethod
+    def _counted(mark: IdeaMark, ticks: Sequence[bool]) -> tuple[bool, ...]:
+        """``ticks`` without those the card itself counted as not done."""
+        return tuple(met and at not in mark.unmet for at, met in enumerate(ticks))
 
     # --- the three kinds with no key --------------------------------------------------------
     def _free(

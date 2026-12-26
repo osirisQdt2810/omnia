@@ -4,7 +4,8 @@ Plan, Frame, Fix and Draft, one of each for Task 1 and Task 2, all from one note
 every lesson card does is in ``test_lesson_core.py`` and what free answers do in
 ``test_ielts_speaking_lessons.py``; here is what the writing desk adds: the question always in
 view, answers that are written, the teacher's pen on a weak sentence, what the page counts by
-itself. Skips without node.
+itself, the figure large. What a card drawn again keeps is in ``test_lesson_attempt.py``. Skips
+without node.
 """
 
 from __future__ import annotations
@@ -112,6 +113,12 @@ class TestTheFirstLook:
             ("Frame 2", "Sentences", "## A | body<br>say: b", "“A” has no frame: line"),
             ("Fix 2", "Sentences", "## A | body<br>weak: b", "“A” has no fix: line"),
             (
+                "Draft 2",
+                "Ideas",
+                "## Body 1 | body<br>say: One, two, three.",
+                "The parts add up to 3 words, and the task asks for at least 250",
+            ),
+            (
                 "Fix 2",
                 "Sentences",
                 "## A | body<br>weak: It have.<br>fix: haves -&gt; has",
@@ -123,6 +130,13 @@ class TestTheFirstLook:
         (problems,) = _run(card, 'out.push(words(".lc-problems"));', **{field: value})
 
         assert said in problems
+
+    def test_a_part_asked_to_be_shorter_counts_as_that_long(self):
+        # words: is what the learner is told to write, whatever the teacher wrote.
+        shorter = REPORT["Ideas"].replace("say: In 2010", "words: 20<br>say: In 2010")
+        (problems,) = _run("Draft 1", 'out.push(words(".lc-problems"));', Ideas=shorter)
+
+        assert "add up to 115 words" in problems and "at least 150" in problems
 
 
 class TestTheOpening:
@@ -217,6 +231,39 @@ class TestTheQuestionStays:
         assert "Visitors a year" in again
 
 
+class TestTheFigureLarge:
+    _LARGE = 'document.querySelectorAll(".lc-large").length'
+
+    def test_a_press_opens_it_over_the_card_and_esc_closes_only_that(self):
+        opened, closed, kept, told = _run(
+            "Draft 1",
+            f"""open(); fill("Half a report"); click("#ie-d-figure");
+            out.push([{self._LARGE}, words(".lc-large .lc-figure").indexOf("Visitors a year") >= 0]);
+            var others = 0; document.addEventListener("keydown", function () {{ others += 1; }}, true);
+            fire(document.body, "keydown", {{key: "Escape"}}); out.push([{self._LARGE}, others]);
+            out.push([box().value, answers().length]);
+            out.push(sent.filter(function (s) {{ return s[0] === "reading"; }}).map(function (s) {{ return s[1].on; }}));""",
+            _TEACHER,
+        )
+
+        assert opened == [1, True] and closed == [0, 0]
+        assert kept == ["Half a report", 0]
+        assert told == [True, False], "nothing is timed or heard meanwhile"
+
+    def test_its_button_does_the_same_and_one_thing_is_open_at_a_time(self):
+        (large,) = _run(
+            "Plan 1",
+            f'open(); click(".lc-larger"); click(".lc-larger"); click(".lc-info"); out.push([{self._LARGE}, all(".lc-how").length]);',
+        )
+
+        assert large == [1, 1]
+
+    def test_an_essay_has_no_figure_to_open(self):
+        (found,) = _run("Plan 2", 'open(); out.push(all(".lc-larger").length);')
+
+        assert found == 0
+
+
 class TestAnswersAreWritten:
     def test_an_empty_box_is_never_an_answer_said_aloud(self):
         asked, verdict, given, tried = _run(
@@ -292,12 +339,28 @@ class TestAnswersAreWritten:
             out.push(words(".lc-written .lc-small")); out.push(all(".lc-right-side .lc-small").slice(0, 1));""",
         )
 
-        assert before == "0 of about 35 words · Ctrl+Enter checks it"
-        assert after.startswith("5 of about 35 words")
+        assert before == "0 of about 40 words · Ctrl+Enter checks it"
+        assert after.startswith("5 of about 40 words")
         assert plan == [
             "A plan to write from: Cities are shutting cars out; I think the gains are "
             "bigger than the losses."
         ]
+
+    def test_paragraphs_are_shown_as_they_were_typed(self):
+        given, mine, noted, back = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            _TEACHER,
+            _side("Draft 2"),
+            """open(); fill("  First  line.\\n\\n\\n\\nSecond line. "); check(); out.push(answers()[0].text);
+            out.push([words(".lc-mine"), document.querySelector(".lc-mine").classList.contains("lc-lines")]);
+            note(0, {heard: "First line.\\n\\nSecond line."}); out.push(words(".lc-mine"));""",
+            _side("Draft 2", back=True),
+            'out.push(words(".lc-mine"));',
+        )
+
+        assert given == noted == back == "First line.\n\nSecond line."
+        assert mine == [given, True], "drawn line by line"
 
     def test_the_text_grows_at_the_left(self):
         (left,) = _run(
@@ -347,6 +410,56 @@ class TestVoiceAndAuto:
         assert tip == "The microphone is closed. Type your answer."
 
 
+class TestWithTheMicrophoneInTheBoxsPlace:
+    """Nothing the learner needs is only in the box: it is out of sight while it is heard."""
+
+    _ON = 'document.querySelectorAll(".lc-switch")[0].getAttribute("aria-pressed")'
+    _SEEN = """(function () { return document.querySelector(".lc-right-side").children.filter(function (n) {
+      return !n.classList.contains("lc-hide") && !n.classList.contains("lc-turn"); }).map(function (n) { return n.textContent; }); })()"""
+
+    @pytest.mark.parametrize(
+        ("card", "said"),
+        [
+            ("Plan 1", "Say a few words, not whole sentences."),
+            ("Frame 1", "Say the whole sentence."),
+            ("Draft 1", "Say this part: about 20 words."),
+            (
+                "Fix 1",
+                "Overall, the science museum is increased and the history museum is decreased.",
+            ),
+        ],
+    )
+    def test_what_the_box_says_is_above_it(self, card, said):
+        off, on = (
+            _run(
+                card,
+                f"open(); out.push({self._SEEN}); tell({{type: 'listening', index: 0}}); out.push({self._SEEN});",
+                _TEACHER,
+            )[0],
+            _run(
+                card,
+                f"open(); tell({{type: 'listening', index: 0}}); out.push({self._SEEN});",
+                _TEACHER.replace("voice: false", "voice: true"),
+            )[0],
+        )
+
+        assert said not in off and said in on
+
+    def test_the_sentence_is_said_corrected_and_the_switch_says_so_at_once(self):
+        jobs = _run(
+            "Fix 1",
+            """open(); out.push(words(".lc-job")); click(".lc-switch", 0); out.push(words(".lc-job"));
+            click(".lc-switch", 0); out.push(words(".lc-job"));""",
+            _TEACHER.replace(
+                "answer: function",
+                '"switch": function (d) { return {ok: true, voice: d.on, auto: false}; }, answer: function',
+            ),
+        )
+
+        typed = "Another student wrote this. Correct it, right in the box."
+        assert jobs == [typed, "Another student wrote this. Say it corrected.", typed]
+
+
 class TestWhatOmniaIsTold:
     @pytest.mark.parametrize(
         ("card", "role", "holds"),
@@ -384,7 +497,7 @@ class TestWhatOmniaIsTold:
 
         assert {len(checks) for checks in [*one, *two]} == {3}
         assert one[1] == [
-            "Starts with “Overall”",
+            "Says it is the overall picture",
             "All the main features",
             "No figures",
         ]
@@ -425,7 +538,7 @@ class TestWhatOmniaIsTold:
             Ideas=ideas,
         )
 
-        assert checks == ["What, where and when", "No figures", "A linking word"][role]
+        assert checks == ["Where and when", "No figures", "A linking word"][role]
 
 
 class TestTheTeachersNote:
@@ -473,30 +586,35 @@ class TestTheTeachersNote:
 
 
 class TestThePageCounts:
-    """Facts nobody has to judge; they never tick anything."""
+    """Facts nobody has to judge: with one of them the part is Hard at most, whoever ticks it."""
+
+    _COPIED = "Nowadays more and more cities are closing their centres to private cars."
 
     def _facts(self, card: str, text: str, part: int = 0) -> list[str]:
-        facts, ticks = _run(
+        facts, given = _run(
             card,
             "open(); "
             + 'fill("x y z."); check(); next(); ' * part
             + f'fill({json.dumps(text)}); check(); out.push(all(".lc-fact")); '
-            "out.push(document.querySelectorAll('.lc-met').length);",
+            f"out.push(answers()[{part}]);",
+            _TEACHER,
         )
-        assert ticks == 0
-        return facts
+        assert given["short"] is bool(facts)
+        if facts:
+            assert facts[-1].endswith("is Hard at most, whatever is ticked.")
+        return facts[:-1]
 
     def test_words_copied_from_the_task(self):
         copied, short = self._facts(
             "Draft 2",
-            "Nowadays more and more cities are closing their centres to private cars.",
+            self._COPIED,
         )
 
         assert copied == (
             "Copied from the task: “more and more cities are closing their centres to "
             "private cars”. Examiners do not count copied words."
         )
-        assert short == "12 words. A part like this one has about 35."
+        assert short == "12 words. A part like this one has about 40."
 
     def test_not_those_the_teacher_keeps_too(self):
         """A place and its years cannot be said in other words."""
@@ -518,6 +636,66 @@ class TestThePageCounts:
         assert found == [
             "Figures in it: 60,000, 190,000, 200%. Keep them for the details."
         ]
+
+    @pytest.mark.parametrize(
+        ("text", "figures"),
+        [
+            ("Of the 3 museums, 1 grew.", []),
+            ("It fell by 3 million, or 5%.", ["3", "5%"]),
+            ("In 2024, 25 were left.", ["25"]),
+        ],
+    )
+    def test_a_number_that_counts_things_is_no_figure(self, text, figures):
+        (facts,) = _run(
+            "Frame 1",
+            f"""var idea = window.WritingLesson.read({{exercise: "frame", task: 1, card: "Frame 1"}}).ideas[0];
+            out.push(window.WritingLesson.counted(idea, {json.dumps(text)}, "", "frame").facts);""",
+        )
+
+        assert facts == (
+            [f"Figures in it: {', '.join(figures)}. Keep them for the details."]
+            if figures
+            else []
+        )
+
+    def test_the_checks_it_answers_are_told_with_it(self):
+        copied, figures, neither = (
+            _run(
+                card,
+                "open(); "
+                + "fill('x y z.'); check(); next(); " * part
+                + f"fill({json.dumps(text)}); check(); out.push(answers()[{part}].unmet);",
+                _TEACHER,
+            )[0]
+            for card, part, text in (
+                ("Draft 2", 0, self._COPIED),
+                ("Draft 1", 1, "Overall, science rose to 190,000."),
+                ("Draft 2", 0, "Cars are bad."),
+            )
+        )
+
+        assert (copied, figures, neither) == ([0], [2], [])
+
+    def test_the_learners_own_ticks_do_not_pass_it_either(self):
+        verdicts = _run(
+            "Draft 2",
+            """open(); fill("Cars are bad."); check(); [0, 1, 2].forEach(function (k) { click(".lc-check", k); });
+            out.push(words(".lc-outcome")); click(".lc-check", 0); click(".lc-check", 1); out.push(words(".lc-outcome"));""",
+        )
+
+        assert verdicts == [
+            "◐ Nearly thereHard · 3 of 3",
+            "✗ Not yetAgain · 1 of 3",
+        ]
+
+    def test_an_answer_said_aloud_is_counted_once_it_is_heard(self):
+        said = """open(); tell({type: "mark", index: 0, right: false, heard: "Cars are bad.", free: true, own: false,
+          spoken: true, pending: true, ticks: [], grade: "", percent: null, note: null});
+          out.push(sent.filter(function (s) { return s[0] === "count"; }).map(function (s) { return s[1]; }));"""
+        draft, plan = (_run(card, said, _TEACHER)[0] for card in ("Draft 2", "Plan 2"))
+
+        assert draft == [{"card_id": 77, "index": 0, "short": True, "unmet": []}]
+        assert plan == []
 
     def test_a_plan_is_not_counted(self):
         assert self._facts("Plan 2", "more and more cities are closing their") == []
@@ -697,7 +875,7 @@ class TestTheTemplates:
         front, back = _SAMPLE.templates[card]
 
         assert back == '<div id="lc-back" hidden></div>\n{{FrontSide}}'
-        assert len(front) < 125_000
+        assert len(front) < 132_000
 
     @pytest.mark.parametrize(("note", "task"), [(REPORT, 1), (ESSAY, 2)])
     def test_a_question_makes_the_four_cards_of_its_task(self, note, task):

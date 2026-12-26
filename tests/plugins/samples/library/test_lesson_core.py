@@ -310,6 +310,7 @@ class TestByHand:
             LESSON_PAGE,
             _FRONT,
             'write("green");',
+            _BACK,
             _FRONT,
             'out.push(all(".lc-tab span"));',
         )
@@ -347,6 +348,7 @@ class TestPickingWithTheKeyboard:
         return run_page(
             LESSON_PAGE,
             _SAMPLE.block("lesson-text"),
+            _SAMPLE.block("lesson-attempt"),
             _SAMPLE.block("lesson-core"),
             self._CARD.replace("KEYED", keyed),
             f"""pass(10); fire({on}, "keydown", {{key: {json.dumps(key)}}}); pass(10);""",
@@ -363,6 +365,7 @@ class TestPickingWithTheKeyboard:
         clicked = run_page(
             LESSON_PAGE,
             _SAMPLE.block("lesson-text"),
+            _SAMPLE.block("lesson-attempt"),
             _SAMPLE.block("lesson-core"),
             self._CARD.replace("KEYED", "false"),
             f"""pass(10); var one = {choice}; one.click = function () {{ out.push("clicked"); }};
@@ -490,6 +493,7 @@ class TestWithOmnia:
             "expired": False,
             "aloud": False,
             "short": False,
+            "unmet": [],
         }
 
     def test_the_grade_it_gives_stands_beside_the_verdict(self):
@@ -766,20 +770,22 @@ class TestTheSharedBlocks:
     #: to the page whole.
     _BUDGETS = {
         "lesson-text": 7_500,
-        "lesson-core": 41_000,
+        "lesson-attempt": 3_500,
+        "lesson-core": 44_500,
         "lesson-playlist": 8_500,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
         "lesson-listening": 17_000,
         "lesson-reading": 16_000,
-        "lesson-css": 19_000,
+        "lesson-css": 19_500,
         "lesson-exam-css": 10_000,
         "lesson-scenes": 36_000,
         "lesson-desk": 5_500,
         "lesson-free": 14_500,
-        "lesson-study": 2_000,
+        "lesson-study": 3_000,
         "lesson-speaking": 21_000,
-        "lesson-writing": 24_000,
+        "lesson-figure": 2_500,
+        "lesson-writing": 27_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,
         "lesson-study-css": 2_000,

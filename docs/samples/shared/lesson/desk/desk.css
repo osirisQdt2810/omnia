@@ -73,9 +73,13 @@
   .lc-desk .lc-right-side { padding: 14px 16px 16px; gap: 10px; }
   .lc-desk .lc-left-side { padding: 14px 16px; }
   .lc-desk.lc-begun .lc-hero::after { background: none; }
-  .lc-desk.lc-begun .lc-title { padding: 8px 16px; }
-  .lc-desk.lc-begun .lc-title h1 { max-width: 210px; margin: 0; font-size: 19px; line-height: 1.2; }
-  .lc-desk.lc-begun .lc-kind { max-width: 176px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the exercise and the switches on one line, the title under them: nothing lies over it */
+  .lc-desk.lc-begun .lc-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 6px 10px 8px 16px; }
+  .lc-desk.lc-begun .lc-title { display: contents; }
+  .lc-desk.lc-begun .lc-switches { position: static; grid-area: 1 / 2; }
+  .lc-desk.lc-begun .lc-kind { grid-area: 1 / 1; font-size: 14px; line-height: 1.25; }
+  .lc-desk.lc-begun .lc-title h1 { grid-area: 2 / 1 / auto / -1; position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 30px; margin: 0; padding: 2px 42px 0 0; font-size: 19px; line-height: 1.25; }
+  .lc-desk.lc-begun h1 .lc-info { position: absolute; top: 0; right: 4px; margin: 0; }
   .lc-desk.lc-begun :is(.lc-situation, .lc-task, .lc-scene) { display: none; }
   .lc .lc-said { font-size: 19px; }
   .lc-todo { gap: 5px; padding-top: 10px; }
