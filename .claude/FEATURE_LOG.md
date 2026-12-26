@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Smart Notes: the text in a picture fills a field
+
+- **What:** a built-in tool, `picture_text` (**Text in a picture**): a text field gets the words read off the pictures in another field, through `ProviderHub.page_reader()` (ADR-148's first use). For one note, a batch and every other Smart Notes entry point.
+- **Why:** the text-in-pictures model had no feature behind it.
+- **Files:** `plugins/intelligence/smart_notes/toolbox/picture_text/`; the import in `engine/tools/__init__.py`; `NO_MODEL` exported by `providers/infer/ocr`.
+- **How to verify:** `pytest tests/plugins/intelligence/smart_notes/toolbox/picture_text`; then a text row → Tools → Text in a picture → Field with the picture, and ✨ on a note with a PNG.
+- **Notes / rollback:** the model is the endpoint card's, so no AI need is declared. Every picture problem is an error, not a decline: a declined follower is cleared. An older build skips the tool as unknown.
+
 ## 2026-12-26 — Movie Listening: films as decks of scenes
 
 - **What:** a new sample, `movie-listening`: one card per scene (Subtitles, Shadowing, Dictation, Fill in, Listen first). Add a Film (Tools, and the sample's pane) turns one video into one deck: lines from a subtitle or a speech model, Vietnamese from a subtitle or a text model, clips cut with PyAV, a sound check, a review, one undo step. Shadowing says which words of a repeated line were heard.

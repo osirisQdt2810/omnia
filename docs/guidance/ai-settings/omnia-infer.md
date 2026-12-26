@@ -83,8 +83,8 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
 
 ### Read the text in a picture
 
-A model can read the words in a photo, a screenshot or a scanned page. No feature of Omnia uses
-it yet: you install it and try it here.
+A model can read the words in a photo, a screenshot or a scanned page. [Smart Notes](../smart-notes/README.md#read-the-text-in-a-picture)
+uses it to fill a field with the words on a picture.
 
 1. **Download it.** On the card in **🔑 Keys**, open **Text-in-pictures model** and press
    **⬇ Download** on **PP-OCRv6**.

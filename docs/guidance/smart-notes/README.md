@@ -71,6 +71,22 @@ You set up a vocabulary note type, then add *resilient*.
 
 4. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
 
+### Read the text in a picture
+
+A photo of a menu is in `Picture`; you want its words in `Text`.
+
+1. **Choose the model once.** Set up a **Text-in-pictures model** as in
+   [Read the text in a picture](../ai-settings/omnia-infer.md#read-the-text-in-a-picture).
+2. **Set the row.** In **Fields**, on the row `Text`: turn **Generate** on, set **Type** to text, and
+   click its **Tools** cell. Untick **AI** and tick **Text in a picture**.
+3. **Say what to read.** **Field with the picture**: `Picture`. **Language of the text**: *English*, or
+   *Vietnamese* when your omnia-infer runs on a Mac. Press **Done**, then **Save**.
+4. **Fill it.** Paste the photo into `Picture` and press **✨**, or select many notes and use
+   **✨ Omnia · Generate Smart Fields…**. `Text` now holds the menu, line by line.
+
+Several pictures in the field are read in order, with an empty line between their texts. The row
+needs no prompt.
+
 ## Watch out
 
 - **Every request costs.** Each [field](../glossary/README.md#field) that reaches the AI is a request to your [provider](../glossary/README.md#provider).
@@ -97,6 +113,10 @@ You set up a vocabulary note type, then add *resilient*.
 | Every [field](../glossary/README.md#field) of a batch failed | Check the [provider](../glossary/README.md#provider) with **Run test** in *AI settings*. |
 | A field is blocked | The message names the field its prompt reads. Fill that field first. |
 | Save refuses a prompt: "A {{ }} placeholder is broken" | A `{{` is never closed, or holds no field name. Fix the braces. |
+| "there is no picture in …" | Paste a picture into the field chosen as **Field with the picture**. |
+| "… is a link to the web" | Copy the picture itself, not its address, and paste it into the field. |
+| "… is not a PNG or JPEG picture" | Save it as PNG or JPEG and add it again. |
+| "… is not in Anki's media folder" | Add the picture again, or sync the device that has it. |
 | Audio speaks every language in one voice | Set the row's **Voice** to **Auto-detect (per language)**, or **Change** → **Sound** → a model → **Auto-detect**. |
 | Audio fails with `403 … billing` | Enable billing for `google_cloud`, or switch the row to `edge_tts`. |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **🔑 Keys**. |
