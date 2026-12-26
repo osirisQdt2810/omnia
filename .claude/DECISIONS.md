@@ -6235,7 +6235,7 @@ Each fix is in the seam that had the wrong idea of the world (the room, the page
 ## ADR-140: The back listens over the card's audio, never over the spoken verdict (amends ADR-139)
 
 **Date:** 2026-12-24
-**Status:** Accepted
+**Status:** Accepted (amended by ADR-156: only saying it again listens over the card's audio)
 
 ### Context
 With "while the audio plays" ticked, saying the answer again opened the microphone as the back showed. The verdict's clip belongs to `VerdictAnnouncer`, not to the back's own speaker, so nothing told the listener that *Correct* or *Not quite* was still being said.
