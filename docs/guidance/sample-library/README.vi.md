@@ -44,9 +44,9 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 
 1. **Bấm Tính năng**, ở bên phải tiêu đề **Mẫu & cách học**. Mỗi tính năng của note type có một
    tab.
-   ![Khung Tính năng: mỗi tính năng một tab, rồi các cài đặt chung cho mọi note type](images/05-features.vi.png)
+   ![Khung Tính năng: mỗi tính năng một tab, các cài đặt của nó, rồi các note type đang dùng nó](images/05-features.vi.png)
 2. **Gõ note type vào Thêm note type…** dưới danh sách, rồi chọn nó. Ở đây chỉ có note type của
-   các mẫu đã cài. Khung riêng của một mẫu thì có mọi note type.
+   các mẫu đã cài. Trong khung riêng của một mẫu, tính năng chỉ dành cho note type của mẫu đó.
 3. **Chọn field của nó ở bên phải.** Thay đổi được lưu ngay và áp dụng từ thẻ tiếp theo.
 
 ## Lưu ý
@@ -83,7 +83,7 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Không có **Mẫu** trong **Mẫu & cách học** | Bản Omnia của bạn thiếu các mẫu. Cài lại Omnia |
-| **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước, hoặc thêm tính năng từ khung của một mẫu, nơi có mọi [note type](../glossary/README.vi.md#note-type) |
+| **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước: ở đó chỉ có [note type](../glossary/README.vi.md#note-type) của các mẫu đã cài |
 | Mẫu bạn vừa mở biến mất khỏi thanh bên | Chỉ mẫu mở gần nhất được giữ lại. Mở **Mẫu** lại |
 | Learning Quiz hay Interview Speaking không có nút **Cài** | Chúng được cài và cập nhật cùng Interview Prep: mở **Interview Prep** rồi bấm **Cài** hoặc **Cập nhật** ở đó |
 | Bản tự làm của bạn báo **Một note type khác đang dùng tên này** | Thiếu một [field](../glossary/README.vi.md#field) hay loại thẻ, hoặc tên khác. Bấm **Cài** rồi chọn cập nhật hoặc bản sao |

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import sys
-import types
+import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -48,9 +48,7 @@ class _Native(_FakeAnkiRecorder):
 @pytest.fixture
 def sound(monkeypatch, tmp_path):
     _FakeAnkiRecorder.instances = []
-    utils = types.ModuleType("anki.utils")
-    utils.namedtmp = lambda name: str(tmp_path / name)
-    monkeypatch.setitem(sys.modules, "anki.utils", utils)
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     import aqt.sound as fake_sound
 
     monkeypatch.setattr(fake_sound, "QtAudioInputRecorder", _Qt, raising=False)
@@ -95,13 +93,45 @@ class TestMicRecorder:
         assert out[0][0] == b""
         assert "Nothing was recorded" in out[0][1]
 
+    def test_another_anki_closing_takes_nothing_with_it(self, sound, tmp_path):
+        """Every Anki on the computer shares ``anki_temp`` and deletes it whole on exit."""
+        shared = tmp_path / "anki_temp"
+        shared.mkdir()
+        recorder = MicRecorder()
+        recorder.start()
+        (made,) = _FakeAnkiRecorder.instances
+        made.payload = None
+        Path(made.path).write_bytes(b"RIFF-recorded")  # written as it records
+        shutil.rmtree(shared)
+
+        out: list = []
+        recorder.stop(lambda data, error: out.append((data, error)))
+
+        assert out == [(b"RIFF-recorded", "")]
+
+    def test_the_recording_is_in_a_folder_only_this_user_reads(self, sound):
+        MicRecorder().start()
+        folder = Path(_FakeAnkiRecorder.instances[0].path).parent
+        assert os.name == "nt" or folder.stat().st_mode & 0o077 == 0
+
+    def test_a_recorder_that_cannot_open_leaves_no_folder(
+        self, sound, monkeypatch, tmp_path
+    ):
+        def refused(_self, _on_done) -> None:
+            raise OSError("no microphone")
+
+        monkeypatch.setattr(_Qt, "start", refused)
+        with pytest.raises(OSError, match="no microphone"):
+            MicRecorder().start()
+        assert list(tmp_path.iterdir()) == []
+
     def test_every_recording_gets_its_own_file(self, sound):
         first, second = MicRecorder(), MicRecorder()
         first.start()
         second.start()
         paths = [made.path for made in _FakeAnkiRecorder.instances]
         assert len(set(paths)) == 2
-        assert all(Path(p).name.startswith("omnia-voice-") for p in paths)
+        assert all(Path(p).parent.name.startswith("omnia-voice-") for p in paths)
 
     def test_a_native_recorder_error_is_passed_on(self, sound):
         recorder = MicRecorder()

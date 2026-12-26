@@ -3,7 +3,10 @@
 Anki already ships a recorder per platform (the one Shift+V uses in the reviewer) and picks
 between them the way this does (``aqt.sound.RecordDialog._start_recording``): the native macOS
 helper on Apple Silicon, Qt's audio input everywhere else. Both write a WAV file;
-:class:`MicRecorder` hands the bytes over and removes the file.
+:class:`MicRecorder` hands the bytes over and removes the file. The file goes to a private
+folder of its own, never to Anki's temp folder (``anki.utils.tmpdir``): every Anki on the
+computer shares that one and deletes it whole as it closes, so a second Anki closing would take
+the answer being said in this one.
 
 Neither can record from a chosen microphone: both open the system default. When the learner
 names one (Voice Answer's "Microphone", :class:`~.devices.Microphones`), the take is recorded
@@ -16,22 +19,25 @@ are imported lazily inside the methods, so this module still imports headless.
 
 from __future__ import annotations
 
-import contextlib
 import io
-import os
+import shutil
+import tempfile
 import time
-import uuid
 import wave
 from array import array
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.audio.pcm_format import (
     FLOAT32,
     INT32,
     PcmFormat,
 )
 from omnia.core.system import anki_compat
+
+logger = get_logger("speech_input")
 
 
 class MicRecorder:
@@ -75,7 +81,6 @@ class MicRecorder:
         """
         import platform
 
-        from anki.utils import namedtmp
         from aqt import sound
 
         name = self._device()
@@ -88,10 +93,11 @@ class MicRecorder:
                 self._recorder, self._path = recording, ""
                 return
 
-        # A fresh name per recording: a short take writes no file at all (Anki drops the first
-        # 0.3 s), and a fixed name would hand the previous take's file to this one. Two
-        # recorders (or a take stopping while the next starts) can never share one either.
-        path = namedtmp(f"omnia-voice-{uuid.uuid4().hex}.wav")
+        # A fresh folder per recording (this user's alone: it holds a voice): a short take
+        # writes no file at all (Anki drops the first 0.3 s), and a fixed name would hand the
+        # previous take's file to this one. Two recorders (or a take stopping while the next
+        # starts) can never share one either.
+        path = str(Path(tempfile.mkdtemp(prefix="omnia-voice-")) / "take.wav")
         # The same choice Anki makes; ``getattr`` because a build without the macOS helper
         # (Windows, Linux, an older Anki) has neither name.
         native: Any = getattr(sound, "NativeMacRecorder", None)
@@ -105,7 +111,11 @@ class MicRecorder:
         else:
             window = anki_compat.main_window()
             recorder = sound.QtAudioInputRecorder(path, window, window)
-        recorder.start(lambda: None)
+        try:
+            recorder.start(lambda: None)
+        except Exception:
+            shutil.rmtree(Path(path).parent, ignore_errors=True)
+            raise
         self._recorder, self._path = recorder, path
 
     def stop(self, on_done: Callable[[bytes, str], None]) -> None:
@@ -131,12 +141,11 @@ class MicRecorder:
             error = str(getattr(recorder, "_error", "") or "")
             data = b""
             try:
-                with open(written or path, "rb") as handle:
-                    data = handle.read()
-            except OSError:
+                data = Path(written or path).read_bytes()
+            except OSError as exc:
+                logger.warning("speech_input: no recording to read: %r", exc)
                 error = error or "Nothing was recorded — speak for at least a second."
-            with contextlib.suppress(OSError):
-                os.unlink(written or path)
+            shutil.rmtree(Path(path).parent, ignore_errors=True)
             on_done(b"" if error else data, error)
 
         recorder.stop(finished)

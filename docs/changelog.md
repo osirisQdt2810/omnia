@@ -20,6 +20,10 @@
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
+- **A sample's features are about that sample alone.** On a sample's page each feature shows the
+  settings of its own note type as one list: no *For every note type* part and no other note types.
+- **Voice Answer keeps every answer.** With a second Anki open on the same computer, closing it could
+  delete the answer you were saying (*Nothing was recorded*). Recordings now have a folder of their own.
 - **Nothing heard: it listens again at once.** The wait in between (3 s) is gone;
   **When nothing is heard, listen again** is now a switch.
 - **Listening over the audio works with a wired headset on a USB adapter (Mac and

@@ -199,8 +199,16 @@ class TestWhatSaveWrites:
 
 
 class TestWhatThePagePosts:
-    def test_the_form_is_its_note_types_then_its_shared_settings(self, catalog):
-        payload = _settings(catalog, FakeRepo()).payload()
+    def test_the_form_is_the_samples_own_entry_then_the_settings(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+        payload = _settings(catalog, repo).payload(_INTERVIEW)
+        rows = payload["fields"][0]
+
+        # The feature is this sample's: no other note type, nothing to add, no heading that
+        # tells one note type from every note type.
+        assert rows["fixed"] is True
+        assert [row["name"] for row in rows["noteTypes"]] == [_INTERVIEW]
+        assert {f["section"] for f in payload["fields"]} == {""}
 
         assert (payload["id"], payload["name"]) == ("thread_view", "Conversation View")
         assert payload["description"]
@@ -213,6 +221,24 @@ class TestWhatThePagePosts:
             "show_later_turns",
             "hide_unreached_answers",
         ]
+
+    def test_a_note_type_that_is_not_there_draws_no_entry(self, catalog):
+        payload = _settings(catalog, FakeRepo()).payload("Not here")
+
+        assert "note_types" not in [f["key"] for f in payload["fields"]]
+
+    def test_saving_the_samples_entry_leaves_another_note_types_alone(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+        settings = _settings(catalog, repo)
+        entry = {**settings.rows()[_INTERVIEW], "answer_field": "Say"}
+
+        settings.save_posted(
+            {"note_types": {"entries": {_INTERVIEW: entry}, "removed": []}}
+        )
+
+        stored = repo.sections["thread_view"]["note_types"]
+        assert stored["Basic"] == {"enabled": True}
+        assert stored[_INTERVIEW] == {"enabled": True, "answer_field": "Say"}
 
     def test_a_posted_map_edit_lands_as_rows_and_removals(self, catalog):
         repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
@@ -240,6 +266,11 @@ class TestWhatThePagePosts:
         assert repo.writes == [("thread_view", {"position": "bottom_left"})]
 
 
+def _values(payload: dict) -> dict:
+    """The feature's own settings of a form, without its note types."""
+    return {f["key"]: f["value"] for f in payload["fields"] if f["key"] != "note_types"}
+
+
 class TestTheFeaturesPanesForm:
     """``pane_payload``: the same values, offering only the installed samples' note types."""
 
@@ -260,7 +291,7 @@ class TestTheFeaturesPanesForm:
             offer, choices=choices
         )
 
-    def test_the_shared_settings_come_first_then_the_note_types(self, catalog):
+    def test_the_settings_come_first_then_the_note_types(self, catalog):
         payload = self._payload(catalog, FakeRepo(), {"AnkiVocabulary"})
 
         keys = [f["key"] for f in payload["fields"]]
@@ -273,8 +304,8 @@ class TestTheFeaturesPanesForm:
             "hide_unreached_answers",
             "note_types",
         ]
-        assert payload["fields"][-1]["section"] == "Per note type"
-        assert payload["fields"][0]["section"] == "For every note type"
+        assert payload["fields"][-1]["section"] == "Note types"
+        assert payload["fields"][0]["section"] == ""
 
     def test_only_an_installed_samples_note_type_can_be_added(self, catalog):
         rows = self._payload(catalog, FakeRepo(), {"AnkiVocabulary"})["fields"][-1]
@@ -295,8 +326,8 @@ class TestTheFeaturesPanesForm:
         repo = FakeRepo({"thread_view": {"position": "bottom_left"}})
         settings = _settings(catalog, repo, names=self._NAMES)
 
-        pane = {f["key"]: f["value"] for f in settings.pane_payload(set())["fields"]}
-        sample = {f["key"]: f["value"] for f in settings.payload()["fields"]}
+        pane = _values(settings.pane_payload(set()))
+        sample = _values(settings.payload())
 
         assert pane == sample and pane["position"] == "bottom_left"
 

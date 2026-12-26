@@ -424,7 +424,7 @@ class TestTheFeaturesPane:
             ".map(function (h) { return h.textContent; }));"
         )
 
-        assert heads == ["For every note type", "Per note type"]
+        assert heads == ["Note types"]
 
     def test_only_an_installed_samples_note_type_is_offered(self, run):
         (names,) = run("fire(featuresButton, 'click'); out.push(offered());")
@@ -498,12 +498,14 @@ class TestTheFeaturesPane:
     def test_a_refused_tab_alone_is_drawn_again_the_focus_kept(self, run):
         (seen,) = run(
             "Node.prototype.focus = function () { document.activeElement = this; };"
+            "make(tabs, 'button',"
+            " {class: 'omnia-tab', role: 'tab', 'data-tab': 'other', 'aria-selected': 'false'});"
             "const panel2 = make(paneFeatures, 'section',"
-            " {class: 'omnia-tab-panel', 'data-tab': 'other'});"
+            " {class: 'omnia-tab-panel', 'data-tab': 'other', hidden: ''});"
             "const fields2 = make(panel2, 'div',"
             " {class: 'omnia-config-fields', 'data-fields': 'other'});"
             "const sw = (key) => [{key: key, label: key, kind: 'bool', control: 'switch',"
-            " help: '', value: false, section: 'For every note type'}];"
+            " help: '', value: false, section: 'What opens'}];"
             "FEATURES.features = [{id: 'thread_view', name: 'A', fields: sw('a')},"
             " {id: 'other', name: 'B', fields: sw('b')}];"
             "let held = null;"
