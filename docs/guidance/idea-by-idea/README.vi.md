@@ -37,6 +37,8 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 - **Lần nào cũng bắt đầu từ ý đầu tiên,** kể cả khi thẻ quay lại sau Again.
 - **Khi bật cả Voice và Auto, bên nào xong trước thì đi tiếp trước.** Hãy cho mặt trước của Auto Flip đủ
   thời gian để nói, hoặc tắt Auto.
+- **Trên thẻ cần lời của chính bạn** (bài học IELTS Speaking) không đáp án nào chấm được:
+  [Teacher's Note](../teacher-note/README.vi.md) đánh dấu từng câu, hoặc bạn tự làm. Các dấu cho ra điểm.
 - **Nói thì không kiểm tra được chính tả.** Bài thi IELTS thì có: hãy gõ khi bạn muốn luyện chính tả.
 - **Lật thẻ sớm** thì các ý chưa trả lời tính là Again, khi đã có ít nhất một ý được chấm.
 - **Khi không có gì chấm câu trả lời** (Answer Grading tắt, hoặc câu nói không được chấm), nút bạn nhấn
@@ -59,3 +61,4 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 - Công tắc **Voice** và **Auto** ở đầu thẻ bài học hoặc cảnh phim.
 - *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Idea by Idea**: **Chạy
   theo từng ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).
+  Trang của mỗi mẫu dùng nó có một nút mở thẳng tới đây.

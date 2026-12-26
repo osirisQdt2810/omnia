@@ -3,7 +3,8 @@
 Each idea is graded as a card's one answer is; the card gets the lowest of those grades, so an
 idea that failed brings the whole lesson back. An idea nothing graded is left out. A card turned
 over early counts its unanswered ideas as Again, but only when at least one idea was graded: with
-nothing graded at all, the learner's own press stands.
+nothing graded at all, the learner's own press stands. So it does while an answer still waits for
+its ticks and none is Again: that answer may yet be the lowest.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -36,6 +37,12 @@ class LessonMark:
         """Whether nothing more is answered: every idea is, or the card was turned over."""
         return self._walk.finished or self._walk.closed
 
+    @property
+    def waits(self) -> bool:
+        """Whether the card has no grade because an answer has no ticks yet."""
+        unticked = any(mark.unticked for mark in self._walk.marks)
+        return self.over and unticked and self.lowest() is None
+
     def lowest(self) -> Optional[tuple[str, MeasuredEase]]:
         """The deciding idea's label and its grade; None: nothing grades the card (yet)."""
         graded = [
@@ -50,6 +57,8 @@ class LessonMark:
         if missing is not None and int(ease) > EASE_MIN:
             # Not reached is not recalled: the grade is read off what the others were.
             ease, index = MeasuredEase(EASE_MIN, 0.0, ease.source), missing
+        elif int(ease) > EASE_MIN and any(m.unticked for m in self._walk.marks):
+            return None
         return self._walk.ideas[index].label, ease
 
     def _missing(self) -> Optional[int]:
@@ -77,4 +86,6 @@ class LessonMark:
 
     @staticmethod
     def _said(mark: IdeaMark) -> str:
+        if mark.checked and not mark.grade:
+            return "not graded"
         return mark.grade or ("✓" if mark.right else "✗")

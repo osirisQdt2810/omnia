@@ -1,0 +1,65 @@
+/* Answers in the learner's own words, on a lesson card: the turn to speak, the ticks, the
+   teacher's note, the model answer. In the card's own colours. Written in
+   docs/samples/shared/lesson/free/free.css: edit it there. */
+.lc { --lc-mid: #ffcf80; --lc-sheet: var(--lc-bg); }
+.lc-small { font-size: 15px; color: var(--lc-soft); }
+.lc-small:empty { display: none; }
+.lc-label { font-size: 15px; font-weight: 650; color: var(--lc-soft); }
+.lc-sign { flex: none; font-weight: 700; margin-right: 6px; }
+.lc-t-g { color: var(--lc-ok); } .lc-t-h { color: var(--lc-mid); } .lc-t-a { color: var(--lc-no); } .lc-t-o { color: var(--lc-soft); }
+
+/* whose turn it is: the box, or the microphone in its place */
+.lc-turn { display: grid; gap: 10px; margin-top: 8px; }
+.lc-turn .lc-ask { flex-direction: row; align-items: center; }
+.lc .lc-turn .lc-field { flex: 1; min-height: 78px; background: var(--lc-sheet); }
+.lc-prompt { flex: 1; font-size: 18px; }
+.lc-live { display: flex; align-items: center; gap: 14px; }
+.lc-turn .lc-live { display: none; }
+.lc-hears .lc-live { display: flex; }
+/* still there while the microphone hears: a key pressed goes on as typing */
+.lc-hears .lc-ask { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.lc-micro { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--lc-edge); background: var(--lc-sheet); display: grid; place-items: center; }
+.lc-micro svg { width: 22px; height: 22px; fill: var(--lc-ink); }
+.lc-micro.lc-on { background: var(--lc-a); border-color: var(--lc-a); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lc-a) 26%, transparent); }
+.lc-micro.lc-on svg { fill: var(--lc-on); }
+.lc-meter { flex: 1; display: grid; gap: 5px; }
+.lc-meter-head { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lc-length { position: relative; height: 12px; border-radius: 6px; background: var(--lc-line); overflow: hidden; }
+.lc-length i, .lc-length s { position: absolute; top: 0; bottom: 0; left: 0; }
+.lc-length s { background: color-mix(in srgb, var(--lc-ok) 36%, transparent); }
+.lc-length i { width: 0; background: var(--lc-a); transition: width .25s linear; }
+
+/* what it came to */
+.lc-outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 22px; line-height: 1.3; }
+.lc-outcome b { font-weight: 700; }
+.lc-outcome small { font-size: 15px; font-weight: 600; color: var(--lc-soft); }
+.lc .lc-mine { padding-left: 14px; border-left: 3px solid var(--lc-edge); font: 17px/1.5 var(--lc-serif); }
+.lc-lines { white-space: pre-line; }
+.lc-checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.lc .lc-check { min-height: 34px; padding: 4px 0; border: 0; background: none; font-size: 16px; color: var(--lc-soft); }
+.lc .lc-check.lc-met { color: var(--lc-ink); }
+.lc .lc-check:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lc-note { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 6px 12px; margin: 0; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--lc-a) 9%, var(--lc-panel)); font-size: 16px; }
+.lc-note dt { font-weight: 650; }
+.lc-note dd { margin: 0; }
+.lc-note strong { color: var(--lc-ok); font-weight: 650; }
+.lc-better { font: 17px/1.5 var(--lc-serif); }
+.lc-model .lc-label { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.lc .lc-strong { font: 17px/1.55 var(--lc-serif); }
+.lc-model .lc-small { margin-top: 6px; }
+.lc .lc-hear { width: fit-content; min-height: 34px; padding: 0 12px; border: 1px solid var(--lc-edge); border-radius: 99px; background: none; font-size: 15px; font-weight: 600; color: var(--lc-ink); }
+.lc .lc-hear:hover { border-color: var(--lc-a); }
+.lc-onward { position: sticky; bottom: 0; margin-top: auto; padding: 14px 0 0; background: linear-gradient(transparent, var(--lc-panel) 24%); }
+.lc .lc-onward .lc-wide { margin: 0; }
+
+/* the whole lesson: each answer beside a better one */
+.lc-pairs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 6px 28px; padding: 14px 0; border-bottom: 1px solid var(--lc-line); }
+.lc-pairs:last-child { border-bottom: 0; }
+.lc-pairs b { font-size: 17px; }
+.lc-pairs .lc-mine, .lc-pairs .lc-small { margin-top: 6px; }
+.lc .lc-row { width: 100%; padding: 0; border: 0; background: none; font-size: inherit; }
+.lc .lc-row:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 720px) {
+  .lc-pairs { grid-template-columns: minmax(0, 1fr); }
+  .lc-turn .lc-ask { flex-direction: column; align-items: stretch; }
+}

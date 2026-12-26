@@ -15,10 +15,12 @@ _SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff'\n    width
 def samples(tmp_path: Path) -> Path:
     """A folder of two samples carrying blocks, and the shared sources."""
     shared = tmp_path / "shared" / "lesson"
-    (shared / "scenes").mkdir(parents=True)
+    for folder in ("scenes", "places", "free", "study", "speaking"):
+        (shared / folder).mkdir(parents=True)
     for source in SampleBlocks.SOURCES.values():
         (tmp_path / "shared" / source).write_text(f"new {source}\n", encoding="utf-8")
     (shared / "scenes" / "city.svg").write_text(_SVG, encoding="utf-8")
+    (shared / "places" / "desk.svg").write_text(_SVG, encoding="utf-8")
     for name, body in {
         "one": "before\n/* lesson-core:begin */\nold\n/* lesson-core:end */\nafter\n",
         "two": "/* lesson-scenes:begin */\n/* lesson-scenes:end */\n",
@@ -52,6 +54,13 @@ class TestSampleBlocks:
         )
         assert "%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cpath" in rule
         assert "fill='%23fff' width='50%25'" in rule and rule.count('"') == 4
+
+    def test_a_place_becomes_a_rule_of_its_own(self, samples):
+        rule = SampleBlocks(samples).blocks()["lesson-places"].splitlines()[-1]
+
+        assert rule.startswith(
+            '.lc-at-desk { background-image: url("data:image/svg+xml,'
+        )
 
     def test_a_copy_with_no_end_marker_is_an_error_not_up_to_date(self, samples):
         document = samples / "one" / "sample.md"

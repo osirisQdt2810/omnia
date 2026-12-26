@@ -123,6 +123,31 @@ class TestAPick:
         assert rig.picks == [(1, 1), (1, 1), (0, 1)]
 
 
+class TestAShareOfOneAnswer:
+    @pytest.mark.parametrize(
+        ("share", "ease"),
+        [(1.0, 3), (2 / 3, 2), (0.5, 2), (1 / 3, 1), (0.0, 1), (9, 3)],
+    )
+    def test_the_cards_choice_bands_grade_it_and_nothing_is_logged(self, share, ease):
+        rig = _Rig()
+
+        graded = rig.marks.share(_CARD, share)
+
+        assert int(graded) == ease and graded.source is GradeSource.CHOICE
+        assert rig.picks == [] and rig.typed_rows == []
+
+    def test_the_bands_are_the_cards_own(self):
+        rig = _Rig(choice_good_from=0.95, choice_hard_from=0.9)
+
+        assert int(rig.marks.share(_CARD, 0.92)) == 2
+
+    def test_nothing_where_the_feature_is_off(self):
+        rig = _Rig()
+        rig.on = False
+
+        assert rig.marks.share(_CARD, 1.0) is None
+
+
 class TestPublishedWhileOn:
     def test_graded_logged_and_never_staged_on_the_card(self, fake_mw):
         ctx = _context(AnswerGradingSettings())

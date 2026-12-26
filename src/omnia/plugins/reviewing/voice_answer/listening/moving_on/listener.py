@@ -6,17 +6,14 @@ ALL of the back's own audio has ended, **say it again** (wrong) until it is righ
 out (:class:`~..answer_side.again.SayAgain`), listen for **"done"** or an item of the note's fields
 (:class:`~..answer_side.DoneSetup`), or nothing: the card waits for a key or Auto Flip.
 
-Moving on is exactly Enter / Space: the reviewer's default ease (Good), through its own answer,
-so the ease pipeline folds it as any key press and a grade measured from the spoken answer on
-the question side replaces Good by the Grading order. A take on the back is never scored for
-the grade, never kept as a ``VoiceResult``, nothing is typed, and it is not kept for the
-Pronunciation check. Auto Flip is never paused by it: whichever moves first wins.
+Moving on is exactly Enter / Space (the reviewer's default ease, folded by the ease pipeline),
+and waits for an answer that has no mark yet (:meth:`CardSteps.any_unmarked`). A take on the back
+is never graded nor kept. Auto Flip is never paused by it: whichever moves first wins.
 
 A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
 audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
 has passed; "done" in Manual waits for the first press of the record shortcut or the 🎤 instead.
-From then on it **keeps listening**, one short take after another, each endpointed like a
-hands-free answer (Anki's recorder records, the turn listener ends the take after a pause) and
+From then on it **keeps listening**, one short take after another, each ended by a pause and
 transcribed on its own:
 
 * a take that does not move on: a tooltip says what was heard (after a wrong answer, a clip
@@ -26,18 +23,16 @@ transcribed on its own:
 * the card's audio starting again (R, or the template's): the take is dropped and it waits for
   the audio to end, so nothing said over it counts (:mod:`.overlap` says when it goes on instead);
 * a press while it listens checks what was said so far;
-* when it waits for something short ("done", an item, a short answer said again) on a fast
-  speech model, the take so far is heard at each short pause, and one that moves on or is right
-  ends the take at once (:meth:`~.take.BackTake.arm`); anything else never ends it, and the
-  take is judged as ever once it ends.
+* waiting for something short on a fast speech model, the take so far is heard at each short
+  pause, and one that moves on or is right ends it at once (:meth:`~.take.BackTake.arm`).
 
 It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
 changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
 "Say a word to move on" off (on, saying it again is followed by it, "next" its word then), or no
 speech at all was heard for "Turn the mic off if you’re away for": then it says "Listening paused"
 and a press starts it again. The Pronunciation check's open panel, or the Assistant's, pauses it
-(:meth:`pause`); closing the panel resumes it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
-never a loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
+(:meth:`pause`); closing it resumes (:meth:`resume`). A failure stops it with a message, never a
+loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
 
 With **Speak aloud with the items** on a card that has items (TODO 58,
 :mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
@@ -55,11 +50,9 @@ the listen, so it never drops a take. Moving on always waits for the last word.
 "done" is one; once they are used up the first item is the answer given
 (:meth:`~..answer_side.DoneSetup.after_misses`), then the card moves on as after a right item.
 
-**Typing the items instead** (TODO 78): with "Answer the items by" Keyboard on this computer
-(``keyboard``, read at each listen, so its ⌨ switch acts at once through
-:meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.BarOnPage`) shows
-where the microphone would open. Enter (:meth:`BackListener.typed`) is one take, read by the same
-cue as a spoken one, so everything after it is the same. Saying it again stays spoken.
+**Typing the items instead** (TODO 78): with "Answer the items by" Keyboard (read at each listen;
+its ⌨ switch: :meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.BarOnPage`)
+shows where the microphone would open; Enter (:meth:`BackListener.typed`) is one take.
 
 **Hiding the items** ("Hide", :class:`~...cards.item_marks.item_blocks.ItemBlocks`): the item
 fields' blocks fold as an item is asked for, never at the flip, nor while Say it again runs.
@@ -71,8 +64,7 @@ from either round.
 Nothing of a back outlives its card: once the card is being answered or another side is shown, no
 clip of it starts, and :meth:`cancel` stops one still playing and drops what was still to be said.
 
-The question's controller owns the microphone while its own take runs (``busy``): the back is
-listened to only once it is idle.
+While the question's own take runs (``busy``), the back does not listen.
 
 The listener is the back's flow: what it waits for, in which order, and what a judged take leads
 to. What the back does for a card and what its takes listen for are its
@@ -98,6 +90,7 @@ from omnia.core.intelligence.speech.listening.pipelines import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.core.reviewer.side import CardSteps
 from omnia.plugins.reviewing.voice_answer.cards.item_marks.item_blocks import (
     ItemBlocks,
 )
@@ -599,6 +592,13 @@ class BackListener:
         self._speaker.let_go()
         if not self._here():
             self._reset()
+            return
+        if CardSteps.any_unmarked(self._bridge.current_card()):
+            self._moving_on = False
+            self._bridge.tooltip(
+                t("Tick your answers first.", "Hãy đánh dấu các câu trả lời trước.")
+            )
+            self._listen()
             return
         logger.info("voice_answer: card %s moves on by voice", self._card_id)
         self._started = self._moving_on = False

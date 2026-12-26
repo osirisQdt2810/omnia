@@ -39,6 +39,8 @@ again and what moves on by itself are set there too.
 - **Every time starts at the first idea,** also when the card comes back after Again.
 - **With both Voice and Auto on, whichever is done first goes on.** Give Auto Flip's front enough
   time to speak, or switch Auto off.
+- **On a card that asks for your own words** (the IELTS Speaking lessons) no key can judge you:
+  [Teacher's Note](../teacher-note/README.md) ticks each answer, or you do. The ticks give its grade.
 - **Speaking does not check your spelling.** The IELTS test does: type the answers when you want to
   practise that.
 - **Turned over early,** the ideas you did not answer count as Again, once at least one idea was
@@ -63,3 +65,4 @@ again and what moves on by itself are set there too.
 - The **Voice** and **Auto** switches at the top of a lesson card or a film scene.
 - *Tools → Omnia* → **Features** (right of **Samples & study**) → **Idea by Idea**: **Work idea
   by idea**, on or off for each [note type](../glossary/README.md#note-type).
+  The page of each sample that uses it has a button that opens it.

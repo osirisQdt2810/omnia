@@ -5,10 +5,41 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from typing import Any, Optional
 
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, MeasuredEase
+
+#: The longest line of a teacher's note.
+MAX_NOTE = 600
+
+
+@dataclass(frozen=True)
+class TeacherNote:
+    """What a teacher says of one free answer, one line each (``""``: nothing).
+
+    Attributes:
+        good: What was good.
+        fix: The one thing to fix.
+        better: The learner's own answer, said better.
+        error: Why there is no note, when it was asked for.
+    """
+
+    good: str = ""
+    fix: str = ""
+    better: str = ""
+    error: str = ""
+
+    @classmethod
+    def of(cls, said: Mapping[str, Any]) -> TeacherNote:
+        """The note in ``said``, whoever wrote it; what is no text is left out."""
+        return cls(
+            **{
+                name: " ".join(str(said.get(name) or "").split())[:MAX_NOTE]
+                for name in cls.__dataclass_fields__
+            }
+        )
 
 
 @dataclass(frozen=True)
@@ -22,6 +53,12 @@ class IdeaMark:
         option: The 0-based option picked, or None.
         graded: What grades it, as a card's one answer would be; None: nothing does.
         spoken: It was answered aloud.
+        checked: It is judged by what it does (the idea's checks), not by a key.
+        ticks: Each check, met or not (``()``: nobody has said yet).
+        own: The ticks are the learner's.
+        pending: A teacher's note is on its way; it brings the ticks and the grade.
+        note: What the teacher said.
+        short: It was far too short for what was asked: Hard at most, whatever it covers.
     """
 
     index: int
@@ -30,6 +67,17 @@ class IdeaMark:
     option: Optional[int] = None
     graded: Optional[MeasuredEase] = None
     spoken: bool = False
+    checked: bool = False
+    ticks: tuple[bool, ...] = ()
+    own: bool = False
+    pending: bool = False
+    note: Optional[TeacherNote] = None
+    short: bool = False
+
+    @property
+    def unticked(self) -> bool:
+        """Whether its checks still wait for somebody to tick them (a note, or the learner)."""
+        return self.checked and not self.ticks
 
     @property
     def grade(self) -> str:
@@ -48,4 +96,15 @@ class IdeaMark:
             "grade": self.grade,
             "percent": round(graded.score * 100) if graded is not None else None,
             "spoken": self.spoken,
+            **(self._checks() if self.checked else {}),
+        }
+
+    def _checks(self) -> dict[str, Any]:
+        return {
+            "free": True,
+            "ticks": list(self.ticks),
+            "own": self.own,
+            "pending": self.pending,
+            "note": asdict(self.note) if self.note is not None else None,
+            "short": self.short,
         }

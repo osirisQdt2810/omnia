@@ -539,6 +539,9 @@ class HandsFreeController(VoiceController):
             self._latency_s = max(0, event.at_ms - ready) / 1000
             self._speech_at = event.at_ms
             self._phase = RECORDING
+            steps = CardSteps.of(self._bridge.current_card())
+            if steps is not None:
+                steps.speaking()
             self._push(
                 RECORDING,
                 t("Recording…", "Đang ghi âm…"),

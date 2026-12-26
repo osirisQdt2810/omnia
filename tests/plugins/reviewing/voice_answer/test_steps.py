@@ -121,6 +121,48 @@ class TestAskingAStep:
         assert asked.steps.heard == [False]  # told the microphone was open
         assert asked.rev.state == "question"  # the card itself never turned
 
+    def test_it_is_told_when_speech_begins_and_when_it_is_written_down(self, asked):
+        """An open microphone is neither: the card's own clock starts with the first word."""
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        asked.space.listener.ready()
+        assert asked.steps.phases == []
+
+        asked.space.stt.text = "Saturday"
+        asked.space.listener.emit(SPEECH_STARTED, 400)
+        assert asked.steps.phases == ["speaking"]
+        asked.space.listener.emit(TURN_ENDED, 1500)
+
+        assert asked.steps.phases == ["speaking", "checking"]
+        assert asked.steps.turns[0].right
+
+    def test_esc_on_something_read_over_the_card_keeps_the_microphone(self, asked):
+        """Esc closes the panel; what listened before listens again once it is closed. With
+        nothing open, Esc is Voice Answer's again."""
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        assert asked.space.listener.listening
+        reviewer = anki_compat.main_window().reviewer
+        cancel = asked.space.voice._on_cancel
+        asked.space.reading.hold("panel", 1)
+        assert not asked.space.listener.listening
+
+        assert cancel({}, reviewer) == {"ok": True}
+        asked.space.reading.release("panel")
+        asked.rev.fire(SETTLE_MS)
+        assert asked.space.listener.listening
+
+        cancel({}, reviewer)
+        assert not asked.space.listener.listening
+
+    def test_a_silent_listen_is_never_checked(self, asked):
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        for _ in range(MAX_SILENT_RETRIES + 1):
+            asked.space.listener.emit(NO_SPEECH, 6000)
+
+        assert asked.steps.phases == []
+
     @pytest.mark.parametrize("heard", ["Saturday", "Sat"])
     def test_any_accepted_form_is_right(self, asked, heard):
         asked.ask("Saturday", "Sat")
@@ -298,6 +340,25 @@ class TestTheAnswerSide:
 
         assert asked.space.voice._done.action == action
 
+    @_with(done_enabled=True)
+    def test_done_waits_until_every_answer_has_its_mark(self, asked):
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        asked.say("Monday")
+        asked.steps.right = False
+        asked.steps.no_mark = True
+        asked.rev._showAnswer()
+        asked.space.voice._press()
+        done = asked.space.voice._done
+        assert done.phase == "listening"
+
+        asked.say("done")
+        assert asked.rev.graded == [] and done.phase == "listening"
+
+        asked.steps.no_mark = False  # the learner ticked it
+        asked.say("done")
+        assert len(asked.rev.graded) == 1
+
 
 class TestTheRecordKey:
     def test_by_hand_a_press_records_and_a_second_hears(self, asked, monkeypatch):
@@ -307,6 +368,7 @@ class TestTheRecordKey:
 
         asked.space.voice._press()
         assert asked.phase == "recording" and asked.steps.heard == [False]
+        assert asked.steps.phases == ["speaking"]  # the press starts the answer
         asked.space.stt.text = "Saturday"
         asked.space.voice._press()
 

@@ -40,6 +40,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Smart Notes](smart-notes/README.md) | Bạn gõ từ; Omnia viết phần còn lại của note |
 | [Answer Grading](answer-grading/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng, và cú bấm hay bài kiểm tra theo tỉ lệ đúng |
 | [Study Path](study-path/README.md) | Mở phần luyện tập, rồi thẻ Mock, khi các chủ đề của chúng đã học xong |
+| [Teacher's Note](teacher-note/README.md) | Một model AI nhận xét câu bạn trả lời bằng lời của mình trên thẻ bài học |
 | [Typed Answers](typed-answers/README.md) | Phím khác Enter để nộp câu trả lời bạn gõ trên thẻ |
 | [Voice Answer](voice-answer/README.md) | Nói câu trả lời thay vì gõ |
 

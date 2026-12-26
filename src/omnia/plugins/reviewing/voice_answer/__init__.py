@@ -880,9 +880,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return {"ok": True}
 
     def _on_cancel(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """Esc in the card: drop the take in progress (nothing when none is)."""
+        """Esc in the card: drop the take in progress (nothing when none is). While something is
+        read over the card, Esc closes that, and what listened before listens again after.
+        """
         if self._controller is None or not self._from_reviewer(context):
             return {"ok": False}
+        if self._rest is not None and self._rest.held(self._bridge.current_card()):
+            return {"ok": True}
         if self._done is not None:
             self._done.cancel()
         self._controller.cancel()

@@ -16,6 +16,7 @@ from typing import ClassVar
 
 import pytest
 
+from omnia.core.intelligence.providers.tts.edge.more_voices import MORE_VOICES
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from tests.conftest import REPO_ROOT
 from tests.plugins.samples.library.ielts_page import (
@@ -295,12 +296,12 @@ class TestTheVoices:
         speech = tool.speech({"mode": "labelled", "source_field": "FollowUps"}, fields)
 
         assert speech == [
-            ("en-GB-OliverNeural", "Where do you live?"),
+            ("en-GB-HollieNeural", "Where do you live?"),
             (
-                "en-GB-OliverNeural",
+                "en-GB-HollieNeural",
                 "Describe a park you like. where it is. why you go there",
             ),
-            ("en-GB-OliverNeural", "Should cities have more parks?"),
+            ("en-GB-HollieNeural", "Should cities have more parks?"),
         ]
 
     def test_its_accents_rotate_as_the_cards_name_them(self, compiled):
@@ -346,12 +347,23 @@ class TestALesson:
         # The narrator says first what to do with them.
         narrator, *sentences = self._speech(compiled, "sentences")
 
-        assert narrator[0] == "en-GB-SoniaNeural"
+        assert narrator[0] == "en-IE-EmilyNeural"
         assert narrator[1].startswith("Listen to the recording. After each part")
         assert sentences == [
             ("en-AU-WilliamMultilingualNeural", "It's on Thursdays now."),
             ("en-AU-NatashaNeural", "So it is forty-five pounds."),
         ]
+
+    def test_the_narrator_is_nobody_of_the_cast_and_every_voice_is_offered(
+        self, compiled
+    ):
+        # A voice Edge no longer lists is served as another one: two roles would then be one.
+        _tool, module = compiled
+        cast = [voice for pair in module.VOICES.values() for voice in pair.values()]
+        roles = [module.NARRATOR, module.EXAMINER, *cast]
+
+        assert module.NARRATOR not in cast and len(set(cast)) == len(cast)
+        assert set(roles) <= {voice.voice for voice in MORE_VOICES}
 
     def test_the_narrator_opens_it_with_the_situation_and_the_task(self, compiled):
         scene = {
@@ -368,9 +380,9 @@ class TestALesson:
 
         # A voice of nobody in the talk; capitals are read as words, not letter by letter.
         assert from_fields[:3] == [
-            ("en-GB-SoniaNeural", "A woman phones a sports centre."),
+            ("en-IE-EmilyNeural", "A woman phones a sports centre."),
             (
-                "en-GB-SoniaNeural",
+                "en-IE-EmilyNeural",
                 "Complete the form. Write one word and or a number for each answer.",
             ),
             ("en-AU-WilliamMultilingualNeural", "Bankside Sports Centre, hello."),
@@ -420,7 +432,7 @@ class TestALesson:
         )
 
         assert speech == [
-            ("en-GB-SoniaNeural", "You will hear a man."),
+            ("en-IE-EmilyNeural", "You will hear a man."),
             ("en-GB-HollieNeural", "Hello."),
             ("en-GB-OliverNeural", "Hi, Ann."),
         ]

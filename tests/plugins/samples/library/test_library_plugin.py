@@ -74,6 +74,7 @@ class TestRegistration:
             "band_estimate",
             "add_film",
             "lesson_walk",
+            "teacher_note",
         )
 
 

@@ -6776,3 +6776,36 @@ Ownership is already declared data, so the interface can be derived from it and 
 - An `owner` key in each feature's class: rejected, the manifests already say it and the two could disagree.
 - Study Path on the Features pane too, for other note types: rejected, that tab and Interview Prep's page edit the same settings.
 - Giving Interview Prep `defaults` so that it has a block of its own: rejected, the settings stored for it would have to move.
+
+---
+
+## ADR-159: A free answer has checks instead of a key; a teacher's note is a feature of its own (extends ADR-152, ADR-153)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+IELTS Speaking becomes lessons too: one topic, or one cue card with its discussion, asked question by question. An answer there is the learner's own words, so nothing `lesson_walk` knew (a key, options, a form accepted) can mark it. The lesson also needs answers said again word for word (Shadow), a two-minute talk with pauses in it, and all notes kept for the end (Talk). Writing and Interview Prep need the same next. A small model is good at saying what an answer does and bad at giving a score, and a learner may have no model at all.
+
+### Decision
+- **Checks, ticked.** A free idea carries up to eight checks ("Adds a reason or a detail"). The share of ticks grades it through the card's own Multiple choice bands (`AnswerMarks.share`, a new concrete method of the core seam that logs nothing). The learner may change every tick; their ticks stand. While an answer has no ticks and none is Again, the lesson has no grade: the learner's press stands, Auto Flip waits (`hold_answer` while a note is on its way, else `leave_grade`), and so does Voice Answer's "done" (`CardSteps.unmarked`). Time running out with nobody listening asks for ticks too: the answer may have been said aloud.
+- **Who ticks.** `lesson_walk` asks whoever is published as `teacher_note.writer`; nobody there, or an error, leaves the ticks to the learner. The first writer is the new sample feature `teacher_note`. A tick counts only with a quote that is in the answer, the better version only when it keeps some of the learner's words, and no band or score is ever asked for.
+- **A note may come late.** The strong answer shows at once. A note amends the mark whenever it arrives, also on the back; the end of the lesson waits at most five seconds for it.
+- **Said again** is graded by the share of words, order kept, counted alike in Python and on the page.
+- **A long talk** is held open through Voice Answer's published `practice` service and never by its own turn-taking. Something read over the card (the (i) panel) lets the microphone go and holds Auto (`ReadingPause`).
+- **A model for each note type and card.** A settings field can be drawn as `card_map`, a map of card templates inside a note type's entry; a model's provider and mode are stored with it there.
+- **Nine templates, thirteen new fields at the end.** One card for each exercise and part, because Voice Answer, Auto Flip, grading and decks are set per card. The new cards read fields of their own: installed collections keep the old templates, and a lesson that filled `Prompt`, `Answer audio` or `Bullets` would make the old cards as well.
+- The fence around a learner's words and the reading of a JSON reply, written for Band Estimate, move to `core/intelligence/providers/llm/judging.py`.
+
+### Consequences
+- (+) Without a model, without Omnia or on a phone the card works the same; the learner ticks.
+- (+) Writing and Interview Prep reuse `free/`, `study/`, `teacher_note` and `card_map` as they are.
+- (−) `teacher_note` stands in `shared_features/` while only IELTS declares it (named in `test_independence`, until Interview Prep does).
+- (−) The sample is about 1.1 MB: each template is whole, and there are ten.
+- (+) Voice Answer tells the card when speech begins and when it is written down (`CardSteps.speaking()`, `checking()`), so the length of an answer runs from its first word.
+
+### Alternatives considered
+- A score from the model: rejected; two runs differ, and a number teaches nothing.
+- Marking by the key phrases used: rejected; it rewards reciting, which examiners mark down.
+- One template per exercise with the part read from the note: rejected; the pause that ends an answer, the time to think and the deck differ by part, and all are set per card.
+- Judging inside Voice Answer: rejected; a base plugin knows no sample.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from omnia.core.intelligence.providers.llm import Fence
 from omnia.plugins.samples.sample.ielts.band_estimate.estimating.answer import (
     ExamAnswer,
     SpokenTurn,
@@ -10,11 +11,11 @@ from omnia.plugins.samples.sample.ielts.band_estimate.estimating.criteria import
     CriteriaSet,
 )
 from omnia.plugins.samples.sample.ielts.band_estimate.estimating.prompt import (
-    END,
-    START,
     UNHEARD,
     BandPrompt,
 )
+
+START, END = Fence.START, Fence.END
 
 
 def _own_words(text: str) -> str:

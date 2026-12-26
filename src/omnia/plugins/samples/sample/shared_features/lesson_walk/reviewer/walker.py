@@ -12,10 +12,18 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
   the card shows has ended, and only a timer turns it over; ``shown {card_id, index}``: its answer is on
   screen; ``away {card_id, index}``: neither, for now (a replay, a done idea, the whole lesson);
   ``index``, when given: the idea whose audio plays meanwhile;
-* ``answer {card_id, index, text, option, right, elapsed_ms, expired}``: answered by hand;
+* ``answer {card_id, index, text, option, right, elapsed_ms, expired, aloud}``: answered by hand;
+  ``aloud``: said with nobody listening, so the learner ticks how it went;
+* ``tick {card_id, index, ticks}``: the learner set the ticks of a free answer, on either side;
+* ``hold {card_id, index, on}``: a long answer begins, heard until it is said to be over;
+* ``reading {card_id, on}``: something is read over the card: nothing is timed or heard meanwhile;
 * ``switch {card_id, what, on}``: the card's Voice or Auto switch was pressed;
 * ``focus {held}`` and ``typing {card_id}``: the box has the keyboard;
 * ``finish {card_id}``: the last idea is done, and the page turns the card over next.
+
+An idea of ``begin`` has a key (``answer``, ``accepts``, ``options``), or is said again word for word
+(``words``), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
+idea and the ``checks`` a good answer meets (:mod:`.answers`).
 
 Everything is per showing: a card shown again (Again, Undo) starts at its first idea. Turned over
 early, the walk closes. Imports Anki only through ``anki_compat``, and no other feature (ADR-019).
@@ -24,14 +32,15 @@ early, the walk closes. Imports Anki only through ``anki_compat``, and no other 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.config.note_types import CardSwitch
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, tr
-from omnia.core.reviewer.ease_pipeline import AnswerMarks, Showing
-from omnia.core.reviewer.side import ANSWER, QUESTION
+from omnia.core.reviewer.ease_pipeline import Showing
+from omnia.core.reviewer.side import ANSWER, QUESTION, SpokenStep
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
@@ -39,10 +48,20 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     LessonMark,
     LessonWalk,
 )
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
+    IdeaAnswers,
+)
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.grader import (
     MEASURES,
     PRIORITY,
     LessonGrader,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.held import (
+    HeldAnswer,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.judge import (
+    IdeaJudge,
+    whole,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.page import (
     LessonPage,
@@ -65,9 +84,6 @@ SWITCHES = {"voice": "voice_answer", "auto": "auto_flip"}
 AUTO_FLIP = "auto_flip.runtime"
 #: Where the running reviewer is kept while it runs, so the stop finds the one that started.
 RUNNING = "lesson_walk.reviewer"
-#: The longest answer a page may hand in, and the longest an idea can have taken.
-MAX_ANSWER = 2000
-MAX_ELAPSED_MS = 3_600_000
 
 #: Said when a switch turns on a feature that is off altogether.
 FEATURE_OFF = {
@@ -98,7 +114,14 @@ class LessonReviewer:
         self._ctx: Optional[PluginContext] = None
         self._steps: Optional[IdeaSteps] = None
         self._grader = LessonGrader(feature_id, self.walk_of)
+        self._answers = IdeaAnswers(IdeaJudge(), self._on_note)
         self._walk: Optional[LessonWalk] = None
+        # The long answer being said now.
+        self._held: Optional[HeldAnswer] = None
+        # Whether the last one was over far too soon.
+        self._short = False
+        # Whether the back waits for a teacher's note still on its way.
+        self._holds = False
         # Whether a showing is a lesson's, decided once per showing: every asker asks.
         self._asks: dict[tuple[int, int], bool] = {}
         self._unfollow: Callable[[], None] = lambda: None
@@ -112,6 +135,7 @@ class LessonReviewer:
             ctx,
             asked=self.asks,
             walk_of=self.walk_of,
+            answers=self._answers,
             on_mark=self._announce,
         )
         ctx.answers.askers.claim(self._id, self.asks)
@@ -170,8 +194,10 @@ class LessonReviewer:
     def forget(self, *_args: Any) -> None:
         """The card was answered, or the reviewer left: no walk is kept (an Undo starts over)."""
         self._walk = None
+        self._holds = False
         self._asks.clear()
         anki_compat.hold_reviewer_typing_keys(False, self._id)
+        self._let_go()
         if self._steps is not None:
             self._steps.forget()
 
@@ -210,6 +236,7 @@ class LessonReviewer:
         """A question shows: a new walk, unless the same showing was only drawn again. The page
         begins by itself, so nothing is injected."""
         anki_compat.hold_reviewer_typing_keys(False, self._id)
+        self._let_go()
         walk = self.walk_of(card)
         if walk is None or walk.closed:
             showing = Showing.of(card)
@@ -223,6 +250,7 @@ class LessonReviewer:
     def on_back(self, card: Any) -> None:
         """The card is turned over: nothing more is answered, and nothing listens on."""
         anki_compat.hold_reviewer_typing_keys(False, self._id)
+        self._let_go()
         walk = self.walk_of(card)
         if walk is None:
             return
@@ -231,15 +259,35 @@ class LessonReviewer:
             self._steps.rest()
         if walk.self_graded:
             self._leave_to_learner(walk.card_id)
+        self._wait_for_ticks(walk)
         self._announce()
 
-    @staticmethod
-    def _leave_to_learner(card_id: int) -> None:
+    def _wait_for_ticks(self, walk: LessonWalk) -> None:
+        """An answer turned over with no ticks may yet be the lowest: Auto Flip presses nothing
+        meanwhile. It waits for a teacher's note on its way, then goes on; ticks only the
+        learner can set leave the card to them."""
+        waits = LessonMark(walk).waits
+        if waits and any(mark.unticked and not mark.pending for mark in walk.marks):
+            self._leave_to_learner(walk.card_id)
+        elif waits:
+            self._holds = True
+            self._auto_flip("hold_answer", walk.card_id)
+        elif self._holds:
+            self._holds = False
+            self._auto_flip("release_answer", walk.card_id)
+
+    @classmethod
+    def _leave_to_learner(cls, card_id: int) -> None:
         """The learner grades this card: Auto Flip, while it runs, presses no button on its back,
         and does not say that it will."""
-        leave = getattr(services.lookup(AUTO_FLIP), "leave_grade", None)
-        if callable(leave):
-            leave(card_id)
+        cls._auto_flip("leave_grade", card_id)
+
+    @staticmethod
+    def _auto_flip(call: str, card_id: int) -> None:
+        """One of the calls Auto Flip publishes while it runs; nothing when it does not."""
+        run = getattr(services.lookup(AUTO_FLIP), call, None)
+        if callable(run):
+            run(card_id)
 
     def on_enter(self, reviewer: Any, original: Callable[[], None]) -> None:
         """Enter on a lesson under way is the page's Check or Next."""
@@ -251,13 +299,17 @@ class LessonReviewer:
         original()
 
     def _on_reading(self, _held: bool) -> None:
-        """Something is read over the card, or no more: its audio stops, or goes on. The timer
-        and the microphone rest by themselves."""
+        """Something is read over the card, or no more: its audio stops, or goes on, and so does
+        a long answer. The timer and Voice Answer's own takes rest by themselves."""
         card = anki_compat.current_card()
         walk = self.walk_of(card)
         asks = walk is not None and (walk.ideas or walk.self_graded)
         if self._ctx is not None and walk is not None and asks:
             held = self._ctx.reading.held(walk.card_id)
+            if self._held is not None and held:
+                self._held.pause()
+            elif self._held is not None:
+                self._held.start()
             anki_compat.reviewer_eval(LessonPage.pause(held))
 
     # --- the page's messages ----------------------------------------------------------------
@@ -268,6 +320,9 @@ class LessonReviewer:
             "shown": self.on_shown,
             "away": self.on_away,
             "answer": self.on_given,
+            "tick": self.on_tick,
+            "hold": self.on_hold,
+            "reading": self.on_reading_over,
             "switch": self.on_switch,
             "focus": self.on_focus,
             "typing": self.on_typing,
@@ -281,6 +336,7 @@ class LessonReviewer:
             return _refused(error)
         if anki_compat.reviewer_side() == ANSWER:
             return self._state(card, walk, line=LessonMark(walk).line())
+        self._let_go()
         asked = data.get("ideas")
         ideas = () if asked == [] else Idea.parse_all(asked)
         if ideas is None or (
@@ -300,7 +356,7 @@ class LessonReviewer:
     def on_ask(self, data: dict[str, Any], context: Any) -> Reply:
         """An idea's audio has ended (or it has none): it is timed and heard from now."""
         card, walk, error = self._live(data, context, side=QUESTION)
-        index = _whole(data.get("index"))
+        index = whole(data.get("index"))
         if walk is None or self._steps is None:
             return _refused(error)
         if index is None and not walk.ideas and not walk.closed:
@@ -315,7 +371,7 @@ class LessonReviewer:
     def on_shown(self, data: dict[str, Any], context: Any) -> Reply:
         """An idea's answer is on screen: it is timed and moved on from as a card's back is."""
         _card, walk, error = self._live(data, context, side=QUESTION)
-        index = _whole(data.get("index"))
+        index = whole(data.get("index"))
         if walk is None or self._steps is None:
             return _refused(error)
         if index is None or walk.mark_of(index) is None:
@@ -328,43 +384,104 @@ class LessonReviewer:
         _card, walk, error = self._live(data, context, side=QUESTION)
         if walk is None or self._steps is None:
             return _refused(error)
-        self._steps.rest(_whole(data.get("index")))
+        self._steps.rest(whole(data.get("index")))
         return {"ok": True}
 
     def on_given(self, data: dict[str, Any], context: Any) -> Reply:
         """An idea was answered by hand, or its time ran out: judge and grade it, once."""
         card, walk, error = self._live(data, context, side=QUESTION)
-        index = _whole(data.get("index"))
+        index = whole(data.get("index"))
         if walk is None or self._steps is None:
             return _refused(error)
         if index is None or not walk.waits(index):
             return _refused("no such idea waits")  # i18n: keep
-        mark = self._marked(card, walk.ideas[index], index, data)
-        walk.record(mark)
+        self._drop_held()
+        judged = replace(
+            self._answers.judge.by_hand(card, walk.ideas[index], index, data),
+            short=data.get("short") is True,
+        )
+        mark = self._answers.take(card, walk, judged) or judged
         self._steps.rest()
         self._announce()
         return {"ok": True, "mark": mark.payload()}
 
-    @staticmethod
-    def _marked(card: Any, idea: Idea, index: int, data: dict[str, Any]) -> IdeaMark:
-        """What a typed or picked answer comes to. The page says whether a typed one is right
-        (it shows it); Answer Grading grades it, and a pick is compared here."""
-        marks = AnswerMarks.lookup()
-        graded = None
-        if idea.options:
-            option = _whole(data.get("option"))
-            if option is not None and option >= len(idea.options):
-                option = None
-            right = idea.is_answer(option)
-            if marks is not None:
-                took = min(_whole(data.get("elapsed_ms")) or 0, MAX_ELAPSED_MS)
-                graded = marks.choice(card, right, took)
-            picked = idea.options[option] if option is not None else ""
-            return IdeaMark(index, right, picked, option, graded)
-        text = str(data.get("text") or "")[:MAX_ANSWER].strip()
-        if marks is not None:
-            graded = marks.typed(card, idea.answers, text, loose=idea.loose)
-        return IdeaMark(index, data.get("right") is True, text, None, graded)
+    def on_tick(self, data: dict[str, Any], context: Any) -> Reply:
+        """The learner says what their free answer does: theirs is the last word."""
+        card, walk, error = self._live(data, context)
+        index = whole(data.get("index"))
+        if walk is None:
+            return _refused(error)
+        mark = (
+            self._answers.correct(card, walk, index, data.get("ticks"))
+            if index is not None
+            else None
+        )
+        if mark is None:
+            return _refused("nothing to tick there")  # i18n: keep
+        self._announce()
+        return {"ok": True, "mark": mark.payload(), "line": LessonMark(walk).line()}
+
+    def _on_note(self, walk: LessonWalk, exercise: str, mark: IdeaMark) -> None:
+        """A teacher's note arrived: the page of its showing draws it, on either side."""
+        if walk is not self.walk_of(anki_compat.current_card()):
+            return
+        line = LessonMark(walk).line() if walk.closed else ""
+        if walk.closed and anki_compat.reviewer_side() == ANSWER:
+            self._wait_for_ticks(walk)
+        anki_compat.reviewer_eval(LessonPage.note(mark, exercise, line))
+        self._announce()
+
+    def on_hold(self, data: dict[str, Any], context: Any) -> Reply:
+        """A long answer begins, or is over. ``ok`` False as it begins: nobody hears it."""
+        card, walk, error = self._live(data, context, side=QUESTION)
+        index = whole(data.get("index"))
+        if walk is None:
+            return _refused(error)
+        if index is None or not walk.waits(index):
+            return _refused("no such idea waits")  # i18n: keep
+        if data.get("on") is not True:
+            if self._held is None:
+                return _refused("nobody listened")  # i18n: keep
+            self._short = data.get("short") is True
+            self._held.finish()
+            return {"ok": True}
+        self._drop_held()
+        if not self._on("voice", card):
+            return _refused("Voice is off")  # i18n: keep
+        held = HeldAnswer(lambda text: self._heard_out(card, walk, index, text))
+        if not held.start():
+            return _refused("nobody can listen")  # i18n: keep
+        self._held = held
+        return {"ok": True}
+
+    def _heard_out(self, card: Any, walk: LessonWalk, index: int, text: str) -> None:
+        """A long answer is written down. With no words, the learner says how it went: they
+        talked, whatever the microphone did."""
+        self._held = None
+        if walk is not self.walk_of(anki_compat.current_card()):
+            return
+        idea, judge = walk.ideas[index], self._answers.judge
+        judged = (
+            judge.aloud(card, idea, index, SpokenStep(text), 0)
+            if text
+            else judge.by_hand(card, idea, index, {"aloud": True})
+        )
+        mark = self._answers.take(card, walk, replace(judged, short=self._short))
+        if mark is None:
+            return
+        anki_compat.reviewer_eval(LessonPage.mark(mark, walk.exercise))
+        self._announce()
+
+    def on_reading_over(self, data: dict[str, Any], context: Any) -> Reply:
+        """The page opened something to read over the card (how to study it), or closed it."""
+        card, walk, error = self._live(data, context)
+        if walk is None or self._ctx is None:
+            return _refused(error)
+        if data.get("on") is True:
+            self._ctx.reading.hold(self._id, int(card.id))
+        else:
+            self._ctx.reading.release(self._id)
+        return {"ok": True}
 
     def on_switch(self, data: dict[str, Any], context: Any) -> Reply:
         """The card's Voice or Auto switch: the feature's own setting for this card template."""
@@ -408,6 +525,18 @@ class LessonReviewer:
         return {"ok": True, "line": LessonMark(walk).line()}
 
     # --- helpers --------------------------------------------------------------------------
+    def _drop_held(self) -> None:
+        """A long answer still being said is no answer any more."""
+        held, self._held = self._held, None
+        if held is not None:
+            held.drop()
+
+    def _let_go(self) -> None:
+        """Another side, or another card: nothing is heard out or read over this one."""
+        self._drop_held()
+        if self._ctx is not None:
+            self._ctx.reading.release(self._id)
+
     def _live(
         self, data: dict[str, Any], context: Any, side: str = ""
     ) -> tuple[Any, Optional[LessonWalk], str]:
@@ -432,6 +561,7 @@ class LessonReviewer:
         return {
             "ok": True,
             **{what: self._on(what, card) for what in SWITCHES},
+            "teacher": self._answers.teaches(card),
             "marks": [mark.payload() for mark in walk.marks],
             **more,
         }
@@ -451,14 +581,3 @@ class LessonReviewer:
 def _refused(error: str) -> Reply:
     """A refusal's words are for the calling script; no window shows them."""
     return {"ok": False, "error": error}
-
-
-def _whole(value: Any) -> Optional[int]:
-    """``value`` as a whole number from 0, or None."""
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        return None
-    try:
-        number = int(value)
-    except (ValueError, OverflowError):
-        return None
-    return number if number >= 0 else None

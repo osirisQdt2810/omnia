@@ -131,6 +131,12 @@ class CardSteps(ABC):
     def listening(self, *, again: bool = False) -> None:  # noqa: B027 - optional
         """The microphone is open and hears; ``again``: for a wrong answer said once more."""
 
+    def speaking(self) -> None:  # noqa: B027 - optional, a no-op
+        """The learner has begun to answer: speech was heard, not only an open microphone."""
+
+    def checking(self) -> None:  # noqa: B027 - optional, a no-op
+        """The answer is over and is being written down; the step turns once it is."""
+
     def deaf(self) -> None:  # noqa: B027 - optional, a no-op
         """The microphone hears no more, and nothing was answered."""
 
@@ -141,6 +147,11 @@ class CardSteps(ABC):
         """On the back of a ``card`` this asked: whether every step was answered right, aloud.
         None for any other card."""
         return None
+
+    def unmarked(self, card: Any) -> bool:
+        """On the back of a ``card`` this asked: whether an answer still has no mark that may
+        decide its grade, so that nothing should answer the card for the learner."""
+        return False
 
     def progress(self, card: Any) -> str:
         """Where the learner is in ``card``, on either side, for whoever helps with it (the
@@ -198,6 +209,18 @@ class CardSteps(ABC):
             if right is not None:
                 return right
         return None
+
+    @classmethod
+    def any_unmarked(cls, card: Any) -> bool:
+        """:meth:`unmarked`, of whoever asked ``card`` in steps; False: nobody did."""
+        for steps in cls._published():
+            try:
+                if steps.unmarked(card):
+                    return True
+            # Another feature's bug must not keep the card from moving on.
+            except Exception:
+                logger.exception("card steps: %s could not say", steps.owner)
+        return False
 
     # --- following it ---------------------------------------------------------------------
     @classmethod

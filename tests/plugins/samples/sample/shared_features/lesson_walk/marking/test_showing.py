@@ -6,6 +6,7 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
     IdeaMark,
     LessonWalk,
+    TeacherNote,
 )
 
 _IDEAS = tuple(Idea(name, name.lower()) for name in ("Name", "Day", "Time"))
@@ -71,6 +72,17 @@ class TestTheWalk:
         assert not LessonWalk(7, 3).begin(())
 
 
+class TestAmending:
+    def test_a_note_replaces_the_mark_even_after_the_card_was_turned_over(self):
+        walk = _walk()
+        walk.record(IdeaMark(0, False, "Yes.", checked=True, pending=True))
+        walk.close()
+        noted = IdeaMark(0, True, "Yes.", checked=True, ticks=(True,))
+
+        assert walk.amend(noted) and walk.mark_of(0) is noted
+        assert not walk.amend(IdeaMark(1, True))
+
+
 class TestTold:
     """What the Assistant is told of a lesson."""
 
@@ -93,3 +105,25 @@ class TestTold:
 
         assert '1. Name: no answer, wrong; the answer is "name"' in told
         assert "on the screen now" not in told
+
+    def test_a_free_answer_with_its_ticks_and_the_teachers_note(self):
+        walk = LessonWalk(7, 3)
+        walk.begin(
+            (Idea("Music", "", free=True, checks=("Answers first", "A detail")),)
+        )
+        note = TeacherNote(fix="Say when.", better="Yes, on Sundays.")
+        walk.record(
+            IdeaMark(0, False, "Yes.", checked=True, ticks=(True, False), note=note)
+        )
+
+        assert walk.told(None).splitlines()[1] == (
+            '1. Music: the learner answered "Yes."; the teacher\'s ticks: Answers first: yes; '
+            "A detail: no; to fix: Say when.; better: Yes, on Sundays."
+        )
+
+    def test_one_said_aloud_that_nobody_heard(self):
+        walk = LessonWalk(7, 3)
+        walk.begin((Idea("Music", "", free=True, checks=("Answers first",)),))
+        walk.record(IdeaMark(0, False, checked=True, own=True))
+
+        assert walk.told(0).endswith("answered aloud, not heard")

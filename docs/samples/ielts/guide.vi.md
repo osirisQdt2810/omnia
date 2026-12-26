@@ -85,13 +85,13 @@ bên kia. Bạn nghe được điều này trong Anki trên máy tính.
    - **Deck:** `IELTS::1 Listening::1 Learning` với một deck cho mỗi kiểu luyện bên trong, `1 Fill
      in` và `2 Dictation`, và `IELTS::1 Listening::2 Exam`; hai deck giai đoạn như thế cho
      `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
-     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) và `IELTS::4 Speaking` (`01 Part 1` đến
-     `03 Part 3`). Đặt deck cho từng loại thẻ ở *Browse → Cards… → Options → Deck Override…*.
+     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) và `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
+     `3 Talk`, bên trong mỗi deck là `01 Part 1` đến `03 Part 3`). Đặt deck cho từng loại thẻ ở *Browse → Cards… → Options → Deck Override…*.
      Study Path đọc các tên này: thẻ bài học ở `1 Learning`, thẻ Exam ở `2 Exam`.
    - **Tùy chọn deck:** một preset *IELTS · Learning* cho mọi deck `1 Learning`: bật FSRS, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 ngày, thẻ mới theo thứ tự vị trí
      tăng dần, ôn trước; số thẻ mới mỗi ngày trên từng deck (*This deck*): Listening 3, Reading 2,
-     Writing 4, Speaking 10. Một preset *IELTS · Exam* cho mọi deck `2 Exam`: retention 0.85,
+     Writing 4, Speaking 3. Một preset *IELTS · Exam* cho mọi deck `2 Exam`: retention 0.85,
      step 10m, maximum interval 21 ngày, 999 thẻ mới (Study Path mở chúng).
    - **Tag:** mỗi note mang phần nó luyện, `topic::listening::p1` đến `p4`; một note Exam mang
      part nó kiểm tra, và một bài thi trọn bộ mang `topic::listening`. Tag `band::7.5` hiện mục
@@ -482,47 +482,123 @@ Resource, Grammatical Range and Accuracy, và Pronunciation.
 
 ### Trong Anki
 
-**IELTS Speaking** là note type. Một note câu hỏi (câu hỏi của giám khảo, một câu trả lời mẫu và
-các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Part 2 (một thẻ đề) tạo thêm
-**Talk**; một note bài thi (cả một bài thi) tạo một thẻ **Exam**.
+**IELTS Speaking** là note type. Một note bài học là một chủ đề Part 1 (ba đến năm câu hỏi), hoặc một thẻ
+đề Part 2 cùng phần thảo luận Part 3 đi sau nó. Mỗi phần tạo ba thẻ: **Ask**, rồi **Shadow**, rồi
+**Talk**. Một note bài thi (cả một bài thi) tạo một thẻ **Exam**. Mẫu không kèm note nào: hãy thêm note của
+bạn.
 
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
-| **Ask** | thẻ mới từ mỗi note câu hỏi | trả lời giám khảo thành tiếng bằng lời của bạn, có dùng các cụm từ chính |
-| **Shadow** | khi thẻ Ask của nó đã vững và bài mẫu đã có audio | nói theo bài mẫu, giữ nhịp của nó |
-| **Talk** | note Part 2, khi thẻ Shadow của chúng đã vững | một phút chuẩn bị, rồi nói đến hai phút |
+| **Ask 1** | thẻ mới từ mỗi chủ đề | trả lời lần lượt từng câu của giám khảo, bằng lời của bạn |
+| **Shadow 1** | khi thẻ Ask 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#secure) | nghe một câu trả lời hay cho mỗi câu hỏi, nói lại đúng như vậy |
+| **Talk 1** | khi thẻ Shadow 1 của nó đã vững | các câu hỏi nối tiếp nhau, không có chữ, không gợi ý |
+| **Ask 2** | thẻ mới từ mỗi thẻ đề | dựng bài nói, mỗi lần một ý của thẻ đề |
+| **Shadow 2** | khi thẻ Ask 2 của nó đã vững | nghe bài nói hay theo từng ý, nói lại đúng như vậy |
+| **Talk 2** | khi thẻ Shadow 2 của nó đã vững | một phút chuẩn bị, rồi nói hai phút |
+| **Ask 3** | khi thẻ Ask 2 của note đã vững | với mỗi câu hỏi: một quan điểm, một lý do, một ví dụ |
+| **Shadow 3** | khi thẻ Ask 3 của nó đã vững | nghe những quan điểm hay, nói lại đúng như vậy |
+| **Talk 3** | khi thẻ Shadow 3 của nó đã vững | cả phần thảo luận, không có chữ, không gợi ý |
 | **Exam** | khi Study Path mở nó | cả một bài thi bằng giọng giám khảo, tự chấm theo bốn tiêu chí, rồi xem AI ước lượng |
 
-1. **Ask**: câu hỏi của giám khảo (▶ Examiner; R hỏi lại). Memory Stages hỏi nó qua các cụm từ
-   chính: chọn bộ cụm từ hợp với câu hỏi (các bộ khác lấy từ câu hỏi cùng part, không bao giờ cùng
-   chủ đề), rồi các cụm từ bị che bớt chữ cái, rồi không gợi ý gì. Trả lời thành tiếng: Voice
-   Answer nghe rảnh tay và chấm theo tỷ lệ cụm từ chính bạn đã dùng. Câu trả lời Part 2 hoặc 3 có
-   nhiều phần được hỏi từng phần một (→ hoặc N để sang phần sau).
-   - Mặt trước: *Do you like the area where you live?* Bạn trả lời bằng lời của mình.
-   - Mặt sau: ý *quiet, but far from the centre*, bài mẫu với các cụm từ chính được đánh dấu và
-     ▶ Model, các cụm từ chính, và câu giám khảo có thể hỏi tiếp.
+Điền **Title**, **Context** (tình huống, một câu), **Opening** (lời nói trước câu hỏi đầu tiên, mỗi câu một
+dòng, dưới tiêu đề của từng thẻ) và **Ideas**, mỗi câu hỏi một khối:
 
-   ![Ask, mặt sau: ý, bài mẫu và các cụm từ chính](images/14-ask-back.png)
-2. **Shadow**: bài mẫu phát lên, chữ bị làm mờ (**Show the text** hiện chữ); nói theo bài mẫu, hai
-   lần, đúng tốc độ của nó. Voice Answer kiểm tra từng từ.
-   - Mặt trước: *Do you like the area where you live?* · *Listen, then say it after the model,
-     with its rhythm.*
-   - Mặt sau: bài mẫu và ▶ Again: thêm một lần nữa, nhịp gấp hơn một chút. Again nếu bạn không
-     theo kịp, Good nếu giữ được nhịp và trọng âm, Easy nếu chỉ nghe mà nói được.
+```text
+  ## Playing | Can you play an instrument?
+  link: I see.
+  phrase: I've been learning || I'm no expert
+  say: Yes, the ukulele. [[I've been learning]] it for a year, but [[I'm no expert]].
+  why: The number and the joke are details nobody else would give.
+  vi: Có, mình chơi ukulele.
+```
 
-   ![Shadow, mặt trước: bài mẫu bị làm mờ](images/15-shadow-front.png)
-3. **Talk**: thẻ đề, do giám khảo đọc, rồi một phút chuẩn bị với ghi chú (**Run cues** giúp ở
-   những lần ôn đầu), rồi **Start talking**: thanh thời gian màu cam đến 1:30 và xanh từ 1:45, và
-   dừng bạn ở 2:00. Ở đây Voice Answer chạy thủ công: bấm 🎤 khi bắt đầu và bấm lại khi dừng.
-   - Mặt trước: *Describe a journey you remember well* · where you went · who you went with · what
-     happened on the way · and explain why you remember it. Ghi chú của bạn: *coast, 2 yrs ago ·
-     brother · held in a harbour · best part*.
-   - Mặt sau: bạn đã nói bao lâu, bài nói mẫu từng phần, và một câu hỏi kết để trả lời thành
-     tiếng. Again nếu dưới một phút, Hard đến 1:45, Good đến 2:00 với đủ mọi ý, Easy nếu trôi chảy
-     đến lúc dừng.
+`say:` là câu trả lời mẫu, các cụm từ hữu ích đặt trong `[[ ]]`; `phrase:` gợi ý chúng trước khi bạn trả
+lời; `link:` là lời giám khảo dẫn vào câu hỏi. Với Part 2, điền thêm **Cue** (đề bài, rồi các ý của nó,
+ngăn bằng `||`): khi đó mỗi khối trong Ideas là một ý, và `notes:` cho vài từ để dựa vào mà nói. Phần thảo
+luận nằm ở **Title 3**, **Context 3** và **Ideas 3**. Một Opening trông như sau:
 
-   ![Talk, mặt trước: thẻ đề và ghi chú của bạn](images/16-talk-front.png)
-4. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
+```text
+  ## Ask 1
+  Good morning. I'm your examiner today.
+  Let's talk about music.
+  ## Shadow 1
+  Listen to three strong answers about music, then say each one the same way.
+  ## Talk 1
+  Good morning. Let's talk about music.
+```
+
+Rồi tạo audio bằng Smart Notes, như ở bước 1 của tab Nghe: giám khảo, giáo viên mở đầu thẻ Shadow và các
+câu trả lời mẫu, mỗi vai một giọng.
+
+**Mọi thẻ bài học chạy theo một cách.** Lời mở đầu của giám khảo phát trước và sáng dần trên thẻ; sau ba
+giây im lặng, câu hỏi đầu tiên được hỏi. Enter bỏ qua lời mở đầu. Câu đã trả lời thì khóa lại. Cuối bài, thẻ
+lật: câu của bạn đặt cạnh câu mẫu, cùng điểm của câu thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học
+thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
+
+- Bật **Voice**: micro mở khi câu hỏi phát xong. Câu trả lời kết thúc sau khi bạn ngừng 2 giây (3 giây ở Part
+  2 và 3); rồi nói *done* để đi tiếp, hoặc nhấn Enter.
+- Tắt **Voice**: gõ câu trả lời, hoặc tự nói rồi nhấn **Check**.
+- Bật **Auto**: câu hỏi chờ 90 giây và câu trả lời 20 giây (*Shadow*: 40 và 10 giây), rồi bài tự đi tiếp. *Talk 2* giữ đúng giờ của bài thi.
+  Khi tắt Voice thì không ai nghe bạn, nên lúc hết giờ bạn tự đánh dấu câu của mình.
+- **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu những gì câu trả lời đã làm được và
+  nói cần sửa gì. Tính năng này cần một model văn bản đã thiết lập trong Omnia; chưa có thì bạn tự đánh dấu.
+
+1. **Ask 1**: giám khảo hỏi; bạn trả lời hai đến bốn câu. Dòng dưới câu hỏi là khung của một câu trả lời tốt,
+   còn các cụm từ là để bạn dùng thử.
+   - Mặt trước: *What kind of music do you listen to?* Bạn nói *I like calm music, because I listen to it when
+     I cook…* ✓ Good · 3 of 3, kèm một điều cần sửa, câu của bạn nói hay hơn, và một câu mẫu để nghe.
+   - Mặt sau: *Hard: 1 nearly there (question 2) · 2 good*, rồi từng câu hỏi với câu của bạn và câu mẫu.
+
+   ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/14-ask-1.png)
+2. **Shadow 1**: nghe một câu trả lời hay, chữ bị che; chữ hiện khi đến lượt bạn. Nói lại với cùng trọng âm và
+   chỗ ngừng.
+   - Mặt trước: *Yes, the ukulele…*: Hard · 18 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
+     phần mười số từ là Good.
+   - Mặt sau: mọi câu hỏi với câu mẫu và những gì đã nghe được.
+
+   ![Shadow 1: các từ bị mất được gạch chân](images/15-shadow-1.png)
+3. **Talk 1**: các câu hỏi nối tiếp nhau như trong bài thi. Bạn chỉ nghe câu hỏi, và không có nhận xét nào xen
+   vào giữa.
+   - Mặt trước: *Your turn to answer*, và độ dài câu trả lời của bạn: 12 đến 30 giây là tốt.
+   - Mặt sau: dưới mỗi câu của bạn là các dấu, một điều cần sửa và cách nói hay hơn; câu mẫu ở bên cạnh.
+
+   ![Talk 1: câu hỏi chỉ được nghe, không viết ra](images/16-talk-1.png)
+4. **Ask 2**: thẻ đề nằm trên bàn. Bạn dựng bài nói, mỗi lần một ý, có ghi chú và cụm từ gợi ý.
+   - Mặt trước: *what it was*, ghi chú *lamp · grandmother · green glass*. Bạn nói hai ba câu; dấu thứ ba dành
+     cho việc dẫn sang ý kế tiếp.
+   - Mặt sau: cả bài nói, từng ý của bạn đặt cạnh ý mẫu.
+
+   ![Ask 2: một ý của thẻ đề, có ghi chú để nói](images/17-ask-2.png)
+5. **Shadow 2**: bài nói mẫu, theo từng ý, như ở Shadow 1.
+   - Mặt trước: *how it broke*: bạn nghe *One Sunday evening the cat jumped onto the desk…* rồi nói lại.
+   - Mặt sau: bài nói để phát từ đầu đến cuối.
+
+   ![Shadow 2: nghe trước, chữ đang bị che](images/18-shadow-2.png)
+6. **Talk 2**: đồng hồ của chính bài thi. Một phút chuẩn bị với ghi chú, rồi hai phút nói; thanh thời gian
+   xanh lá từ 1:45. Thẻ tự mở và đóng micro nên bạn cứ ngừng nghỉ thoải mái. Ở đây không có Auto.
+   - Mặt trước: *Describe something you repaired yourself*, ghi chú của bạn *lamp, green glass · cat, sat in the
+     dark…*. Nhấn **Done**, hoặc nói đến khi giám khảo dừng bạn.
+   - Mặt sau: *Hard: 3 of 4 points covered · 1:36 of 2:00*, điều cần sửa, và bài nói mẫu. Dưới một phút là quá
+     ngắn: cao nhất là Hard.
+
+   ![Talk 2: đồng hồ, thẻ đề và ghi chú của bạn](images/19-talk-2.png)
+7. **Ask 3**: phần thảo luận sau bài nói. Nêu quan điểm, nói vì sao, thêm một ví dụ.
+   - Mặt trước: một câu hỏi về việc sửa đồ cũ. Bạn nói *New things are easier, because repair takes a long
+     time*: ◐ Hard · 2 of 3, thiếu ví dụ.
+   - Mặt sau: từng câu hỏi với quan điểm của bạn và một quan điểm mẫu.
+
+   ![Ask 3: một quan điểm chưa có ví dụ, và điều nên thêm](images/20-ask-3.png)
+8. **Shadow 3**: những quan điểm hay để nói lại đúng như vậy. Chúng dài hơn: hãy giữ chỗ ngừng trước ví dụ.
+   - Mặt trước: *Mostly because it's simply easier…*: Good khi nghe được chín phần mười số từ.
+   - Mặt sau: phần thảo luận để phát từ đầu đến cuối.
+
+   ![Shadow 3: một quan điểm hay được nói lại](images/21-shadow-3.png)
+9. **Talk 3**: cả phần thảo luận, chỉ nghe chứ không có chữ, mọi nhận xét để đến cuối.
+   - Mặt trước: *Your turn to answer*: mỗi câu 30 đến 60 giây là tốt.
+   - Mặt sau: *Hard: 1 nearly there (question 1) · 1 good*, rồi các câu trả lời với nhận xét.
+
+   ![Talk 3, mặt sau: mỗi câu trả lời với các dấu của nó](images/22-talk-3.png)
+10. **Exam**: cả một bài thi: các câu Part 1, thẻ đề Part 2 với một phút chuẩn bị và hai phút nói,
    rồi các câu Part 3, mỗi câu do giọng giám khảo hỏi. **Next** (→ hoặc Enter) hỏi câu tiếp theo,
    **Ask again** hỏi lại, **I'm done** kết thúc bài thi; khi có Omnia, 💬 chạy nó thành một lượt
    luyện nói. Ở mặt sau, bên dưới phần bạn tự chấm, mục **Model answers** hiện từng câu hỏi kèm
@@ -532,38 +608,34 @@ các cụm từ chính của nó) tạo **Ask**, rồi **Shadow**; một note Pa
    - Mặt sau: bốn tiêu chí để chấm 6, 7 hoặc 8 (bạn chọn 7, 7, 6, 7: trung bình 6.75, Again), và
      các câu bạn đã được hỏi. **Ước lượng band** hoạt động như ở Writing, từ những gì bạn nói:
      khi bật **Voice Answer**, mặt trước hiện *Đang nghe để ước lượng* trong lúc nghe từng câu
-     trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu.
+     trả lời. Cứ ngừng nghỉ thoải mái; bấm **Next** khi nói xong một câu. Note này không có câu trả
+     lời mẫu nên bên dưới không có mục **Model answers**.
 
-   ![Exam, mặt sau: bốn tiêu chí đã chấm](images/17-speaking-exam-back.png)
+   ![Exam, mặt sau: bốn tiêu chí đã chấm](images/23-speaking-exam-back.png)
 
 ### Thẻ mở ra thế nào
 
-**Trong một note, Memory Stages.** Shadow mở khi Ask đã vững (**10 ngày**, **85 %**) và note đã có
-audio của bài mẫu; Talk khi Shadow đã vững; tối đa 10 note mở mỗi ngày. Ask ở dạng chọn khi còn mới
-hoặc khi mức nhớ dưới 70 %, rồi đến các cụm từ bị che bớt, rồi không gợi ý gì từ 7 ngày và 85 %.
+**Trong một note, Memory Stages.** Ở mỗi phần, Shadow mở khi Ask đã vững (**10 ngày**, **85 %**), Talk khi
+Shadow đã vững; Ask 3 của phần thảo luận mở khi Ask 2 đã vững. Tối đa 10 note mở mỗi ngày.
 
 **Từ bài học đến Exam, Study Path.** Một note Exam chờ cho đến khi **80 %** thẻ Ask của các phần nó
 thuộc về đã bền **7 ngày** ở mức **85 %**; tối đa **2** thẻ Exam mở mỗi ngày, tính chung cả bốn kỹ
-năng. Gắn tag cho câu hỏi `topic::speaking::p1::<topic>`, `p2::<category>` hoặc `p3::<theme>`; một
-bài thi trọn bộ mang tag `topic::speaking` chờ tất cả.
+năng. Gắn tag cho bài học `topic::speaking::p1::<topic>`, hoặc `topic::speaking::p2::<theme>` cùng
+`topic::speaking::p3::<theme>`; một bài thi trọn bộ mang tag `topic::speaking` chờ tất cả.
 
-Ví dụ: bạn thêm 30 câu hỏi Part 1 về năm chủ đề, mỗi câu mang tag
-`topic::speaking::p1::<topic>`, và một bài thi trọn bộ mang tag `topic::speaking`. Mỗi ngày đến
-mười thẻ Ask. Khoảng ngày 12 những thẻ Shadow đầu tiên mở ra; bài thi chờ đến khi 80 % thẻ Ask của
-mọi phần Speaking đã bền 7 ngày.
+Ví dụ: bạn thêm sáu chủ đề và bốn thẻ đề, cùng một bài thi trọn bộ mang tag `topic::speaking`. Mỗi ngày đến
+hai ba thẻ Ask. Khoảng ngày 12 những thẻ Shadow đầu tiên mở ra; bài thi chờ đến khi 80 % thẻ Ask của mọi
+phần Speaking đã bền 7 ngày.
 
 ### Lưu ý
 
-- **Ở Ask, Voice Answer chấm** theo các cụm từ chính bạn đã nói, khi bật **Grade spoken answers**
-  của nó; những gì bạn gõ vào ô không được chấm. Lựa chọn ở giai đoạn chọn thì được chấm.
-- **Auto Flip** là *Semi-auto: move on only* ở Ask và Shadow, và tắt ở Talk và Exam.
-  **🎤 của Talk chạy thủ công:** nghe rảnh tay sẽ dừng trong phút chuẩn bị im lặng của bạn.
-- **Audio do Smart Notes tạo:** tạo cho các note IELTS Speaking như ở bước 1 của tab Nghe (câu hỏi
-  của giám khảo, các bài mẫu và từng phần của chúng). Thẻ Shadow chỉ được tạo khi bài mẫu đã có
-  audio.
-- **Part 3 đi sau Part 2:** gắn tag `thread::<theme>` cho một note Part 2 và các câu Part 3 của
-  nó, với `thread-step::01` trên note Part 2; 💬 khi đó hiện cả cuộc trao đổi, theo cách giám khảo
-  dẫn dắt.
+- **Thẻ nhận điểm của câu thấp nhất,** và lần sau bắt đầu lại từ câu đầu tiên.
+- **Câu chưa được đánh dấu thì chưa có điểm.** Khi không câu nào khác là Again, thẻ nhờ bạn đánh dấu câu đó,
+  hoặc tự nhấn một nút; Auto sẽ chờ.
+- **Trên điện thoại, hoặc khi không có gì nghe,** bạn trả lời thành tiếng rồi tự đánh dấu. Cuối bài, thẻ cho
+  biết nên nhấn nút nào.
+- **Các thẻ Ask, Shadow và Talk cũ của bạn giữ nguyên.** Note mới không tạo chúng: trong một bài học, để
+  trống **Prompt**, **Bullets** và **Answer audio**.
 - **Mục tiêu của Exam là 7.5:** trung bình bốn điểm bạn tự cho quyết định điểm của thẻ, như ở
   Writing; sửa TARGET_BAND ở đầu template mặt sau của nó.
 - **Micro mở trong lúc thi Exam** khi Voice Answer đang bật: model giọng nói của nó, có thể là
@@ -573,17 +645,19 @@ mọi phần Speaking đã bền 7 ngày.
   được chấm, và Fluency là band kém chắc chắn nhất. Hãy ước lượng trước khi chấm thẻ: câu trả lời
   mất khi bạn rời thẻ.
 
-**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Cách nói khác**, **Nói dài hơn thế
-nào**, **Trọng âm và nhịp** hoặc **Đóng vai giám khảo**; mỗi thẻ chỉ hiện những câu hợp với nó.
+**💬 ở thanh dưới của Anki hỏi Trợ lý về thẻ đang ôn:** **Tôi nên học thẻ này thế nào?**, **Luyện nói câu
+này thế nào?**, **Vì sao câu trả lời của tôi chưa đạt?** hoặc **Đóng vai giám khảo**. Trợ lý thấy cả bài, câu
+hỏi bạn đang làm và những gì bạn đã trả lời.
 
 ### Khi có gì đó không đúng
 
 | Bạn thấy | Cách xử lý |
 |---|---|
-| Ask bị chấm thấp dù bạn trả lời tốt | Hãy dùng các cụm từ chính; Voice Answer đếm chúng, không đếm những gì bạn gõ. |
-| Thẻ Shadow không bao giờ đến | Note cần **Answer audio**: tạo nó bằng Smart Notes. |
-| Talk ngừng nghe quá sớm | Tự bấm 🎤: ở Talk nó chạy thủ công. |
-| *No examiner audio yet* | Tạo Prompt audio cho các note IELTS Speaking. |
+| *Tick each thing your answer does* | Bạn tự đánh dấu, hoặc để giáo viên làm: thiết lập một model văn bản, và bật [Teacher's Note](../../guidance/teacher-note/README.vi.md) cho IELTS Speaking. |
+| Một dấu bị sai | Bấm vào nó: dấu của bạn mới được tính. |
+| *No audio yet* trên thẻ | Tạo audio cho note bằng Smart Notes. Chưa có audio thì bạn tự đọc lời mở đầu và câu hỏi. |
+| *The Opening field has no “## Ask 1”* | Thêm tiêu đề đó cùng các câu của nó vào **Opening**, rồi tạo lại Opening audio. |
+| Micro đóng khi bạn đang nghĩ | Nói thêm một chút trước khi ngừng, hoặc tăng khoảng ngừng kết thúc câu trả lời trong [Voice Answer](../../guidance/voice-answer/README.vi.md) cho thẻ này. |
 | *Hãy bật Voice Answer để ước lượng bài nói* | Bật nó trong *Tools → Omnia* → **Reviewing**, rồi thi lại. |
 | *Nghe được 9/12 câu trả lời* | Các câu còn lại không nghe được: kiểm tra **Microphone** của Voice Answer, và chờ câu hỏi đọc xong rồi hãy nói. |
 | Thẻ Exam không bao giờ đến | Bản đồ trong khung **IELTS (Academic)** cho biết còn bao nhiêu thẻ Ask phải vững. |

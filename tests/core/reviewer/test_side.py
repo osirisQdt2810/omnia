@@ -29,6 +29,8 @@ class FakeSteps(CardSteps):
         self.turns: list[Optional[SpokenStep]] = []
         self.seconds: list[int] = []
         self.heard: list[bool] = []
+        self.phases: list[str] = []
+        self.no_mark = False
         self.closed = 0
         self.asked_now = 0
         self.right: Optional[bool] = None
@@ -62,6 +64,15 @@ class FakeSteps(CardSteps):
 
     def ask_now(self) -> None:
         self.asked_now += 1
+
+    def speaking(self) -> None:
+        self.phases.append("speaking")
+
+    def checking(self) -> None:
+        self.phases.append("checking")
+
+    def unmarked(self, card: Any) -> bool:
+        return self.no_mark
 
     def deaf(self) -> None:
         self.closed += 1
@@ -120,6 +131,20 @@ class TestACardAskedInSteps:
 
         assert CardSteps.of(types.SimpleNamespace(id=7)) is new
         new.withdraw()
+
+    def test_one_that_cannot_say_whether_answers_are_marked_holds_nothing(
+        self, monkeypatch
+    ):
+        steps = FakeSteps()
+        steps.no_mark = True
+        steps.publish()
+        try:
+            assert CardSteps.any_unmarked(object())
+
+            monkeypatch.setattr(steps, "unmarked", lambda _card: 1 / 0)
+            assert not CardSteps.any_unmarked(object())
+        finally:
+            steps.withdraw()
 
     def test_an_asker_that_raises_costs_its_steps_not_the_card(
         self, steps, monkeypatch

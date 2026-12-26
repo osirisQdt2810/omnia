@@ -12,7 +12,7 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
 * :mod:`.shared_features` — the features more than one sample declares: Study Path (ADR-107),
-  Conversation View (the first sample feature), Step-through and Idea by Idea;
+  Conversation View (the first sample feature), Step-through, Idea by Idea and Teacher's Note;
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145) and the exam markup;
@@ -74,6 +74,9 @@ from omnia.plugins.samples.sample.movie_listening.add_film import (  # isort: sk
 from omnia.plugins.samples.sample.shared_features.lesson_walk import (  # isort: skip
     LessonWalkFeature,
 )
+from omnia.plugins.samples.sample.shared_features.teacher_note import (  # isort: skip
+    TeacherNoteFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -88,6 +91,7 @@ __all__ = [
     "SampleFeatureHost",
     "StepThroughFeature",
     "StudyPathFeature",
+    "TeacherNoteFeature",
     "WordwebVoiceFeature",
     "register_sample_feature",
     "registered_sample_features",

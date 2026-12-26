@@ -38,6 +38,24 @@ class LessonPage:
         return cls.take("deaf", index=index)
 
     @classmethod
+    def speaking(cls, index: int) -> str:
+        """The learner has begun to answer idea ``index``."""
+        return cls.take("speaking", index=index)
+
+    @classmethod
+    def checking(cls, index: int) -> str:
+        """The answer to idea ``index`` is over, and being written down."""
+        return cls.take("checking", index=index)
+
+    @classmethod
+    def note(cls, mark: IdeaMark, exercise: str = "", line: str = "") -> str:
+        """A teacher's note on an answer given before: its ticks, its grade and the note;
+        ``line``: how the lesson went, once it is over."""
+        named = {"exercise": exercise} if exercise else {}
+        told = {"line": line} if line else {}
+        return cls.take("note", **mark.payload(), **named, **told)
+
+    @classmethod
     def mark(cls, mark: IdeaMark, exercise: str = "") -> str:
         """An idea was answered aloud: its verdict and grade; ``exercise``: whose idea it is, on
         a card with several (the page may have gone on to another)."""
@@ -45,10 +63,11 @@ class LessonPage:
         return cls.take("mark", **mark.payload(), **named)
 
     @classmethod
-    def expire(cls, index: Optional[int]) -> str:
-        """Idea ``index``'s time is up: submit what is in the box. None: the time after
-        something read or watched to its end is up: turn the card over."""
-        return cls.take("expire", index=index)
+    def expire(cls, index: Optional[int], *, listened: bool = False) -> str:
+        """Idea ``index``'s time is up: submit what is in the box; ``listened``: a microphone
+        heard the learner out, so an empty box is no answer. None: the time after something
+        read or watched to its end is up: turn the card over."""
+        return cls.take("expire", index=index, listened=listened)
 
     @classmethod
     def next(cls, index: int) -> str:

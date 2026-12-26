@@ -7,7 +7,8 @@ under ``docs/samples/shared/<set>/`` (which is no sample: it has no ``sample.md`
 add-on build leaves it out), and this tool copies it. A test runs :meth:`SampleBlocks.stale`, so
 a copy never differs from its source.
 
-``scenes/<topic>.svg`` become one style block: a rule per topic, the drawing inside it.
+The drawings of a folder become one style block, a rule per drawing: ``scenes/<topic>.svg`` by the
+topic of the card, ``places/<name>.svg`` by the place a lesson happens in.
 
 Usage:
     python -m scripts.dev.sample_blocks            # write every copy
@@ -35,16 +36,37 @@ class SampleBlocks:
 
     #: Each block's name and the file under ``shared/`` it is written in.
     SOURCES: ClassVar[dict[str, str]] = {
+        "lesson-text": "lesson/text.js",
         "lesson-core": "lesson/lesson.js",
         "lesson-sound": "lesson/sound.js",
         "lesson-recording": "lesson/recording.js",
         "lesson-listening": "lesson/listening.js",
         "lesson-reading": "lesson/reading.js",
+        "lesson-free": "lesson/free/free.js",
+        "lesson-study": "lesson/study/study.js",
+        "lesson-talk": "lesson/speaking/talk.js",
+        "lesson-speaking": "lesson/speaking/speaking.js",
         "lesson-css": "lesson/lesson.css",
         "lesson-exam-css": "lesson/exam.css",
+        "lesson-free-css": "lesson/free/free.css",
+        "lesson-study-css": "lesson/study/study.css",
+        "lesson-speaking-css": "lesson/speaking/speaking.css",
     }
-    #: The block drawn from the pictures, and their folder.
-    SCENES = ("lesson-scenes", "lesson/scenes")
+    #: The blocks drawn from pictures: each one's folder, the selector of a drawing named
+    #: ``{name}`` in it, and what the block says of itself.
+    PICTURES: ClassVar[dict[str, tuple[str, str, str]]] = {
+        "lesson-scenes": (
+            "lesson/scenes",
+            '[data-topic~="{name}" i] .lc-scene',
+            "The scenes, one per topic (docs/samples/shared/lesson/scenes): a card whose\n"
+            "   data-topic names none keeps its skill's own colours.",
+        ),
+        "lesson-places": (
+            "lesson/places",
+            ".lc-at-{name}",
+            "The places a lesson happens in (docs/samples/shared/lesson/places).",
+        ),
+    }
 
     def __init__(self, samples_dir: Path = REPO_ROOT / "docs" / "samples") -> None:
         self._samples = samples_dir
@@ -56,8 +78,8 @@ class SampleBlocks:
             name: (self._shared / source).read_text(encoding="utf-8").strip()
             for name, source in self.SOURCES.items()
         }
-        name, folder = self.SCENES
-        found[name] = self._scenes(self._shared / folder)
+        for name, (folder, selector, says) in self.PICTURES.items():
+            found[name] = self._drawn(self._shared / folder, selector, says)
         return found
 
     def stale(self) -> list[str]:
@@ -95,7 +117,7 @@ class SampleBlocks:
             ValueError: a copy has no end marker: it would pass for no copy at all.
         """
         copies = []
-        for name in [*self.SOURCES, self.SCENES[0]]:
+        for name in [*self.SOURCES, *self.PICTURES]:
             found = [m[2].strip() for m in self._pattern(name).finditer(document)]
             if len(found) != document.count(f"/* {name}:begin */"):
                 raise ValueError(f"a copy of {name} has no '/* {name}:end */'")
@@ -108,17 +130,13 @@ class SampleBlocks:
         return re.compile(rf"(/\* {mark}:begin \*/)(.*?)(/\* {mark}:end \*/)", re.S)
 
     @classmethod
-    def _scenes(cls, folder: Path) -> str:
-        """A rule per drawing in ``folder``: the scene of a card whose topic is its name."""
-        rules = [
-            "/* The scenes, one per topic (docs/samples/shared/lesson/scenes): a card whose\n"
-            "   data-topic names none keeps its skill's own colours. */"
-        ]
+    def _drawn(cls, folder: Path, selector: str, says: str) -> str:
+        """A rule per drawing in ``folder``: ``selector`` with its name, the drawing behind it."""
+        rules = [f"/* {says} */"]
         for path in sorted(folder.glob("*.svg")):
-            rules.append(
-                f'[data-topic~="{path.stem}" i] .lc-scene '
-                f'{{ background-image: url("{cls.data_uri(path.read_text(encoding="utf-8"))}"); }}'
-            )
+            uri = cls.data_uri(path.read_text(encoding="utf-8"))
+            named = selector.format(name=path.stem)
+            rules.append(f'{named} {{ background-image: url("{uri}"); }}')
         return "\n".join(rules)
 
     @staticmethod

@@ -32,7 +32,7 @@ from omnia.gui.shell.settings.form import (
 def _field(**kw) -> ConfigField:
     base = {"key": "k", "label": "Label", "kind": "text"}
     base.update(kw)
-    if base["kind"] == "note_type_map":
+    if base["kind"] in ("note_type_map", "card_map"):
         # A map is refused without the schema of its entries.
         base.setdefault("entry_fields", (ConfigField("f", "F", "note_field"),))
     if base["kind"] == "model_source":

@@ -3,12 +3,158 @@
  "decks": [],
  "fields": [
   {
+   "applies_when": "Opening",
    "depends_on": [
     {
      "auto": false,
-     "field": "Prompt",
-     "kind": "soft"
-    },
+     "field": "Opening",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Opening audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Opening}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "openings",
+      "provider": "edge_tts",
+      "source_field": "Opening"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Ideas",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Ideas",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Question audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Ideas}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "questions",
+      "provider": "edge_tts",
+      "source_field": "Ideas"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Ideas",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Ideas",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Model audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Ideas}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "answers",
+      "provider": "edge_tts",
+      "source_field": "Ideas"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Ideas 3",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Ideas 3",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Question audio 3",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Ideas 3}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "questions",
+      "provider": "edge_tts",
+      "source_field": "Ideas 3"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Ideas 3",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Ideas 3",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Model audio 3",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Ideas 3}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "answers",
+      "provider": "edge_tts",
+      "source_field": "Ideas 3"
+     },
+     "tool": "user:speaking-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "ExamCard",
+   "depends_on": [
     {
      "auto": false,
      "field": "FollowUps",
@@ -25,7 +171,7 @@
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Prompt}}",
+   "prompt": "{{FollowUps}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [
@@ -37,50 +183,13 @@
       "when_field": "ExamCard"
      },
      "tool": "user:dialogue-audio"
-    },
-    {
-     "params": {
-      "mode": "labelled",
-      "provider": "edge_tts",
-      "source_field": "Prompt"
-     },
-     "tool": "user:dialogue-audio"
     }
    ],
    "type": "text",
    "voice": ""
   },
   {
-   "applies_when": "Answer",
-   "audio_tag": "html5",
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Answer",
-     "kind": "hard"
-    }
-   ],
-   "enabled": true,
-   "field": "Answer audio",
-   "language": "en",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Answer}}",
-   "prompt_locked": true,
-   "provider": "edge_tts",
-   "tools": [
-    {
-     "params": {},
-     "tool": "ai"
-    }
-   ],
-   "type": "tts",
-   "voice": "en-GB-HollieNeural"
-  },
-  {
    "applies_when": "Parts",
-   "audio_split": "items",
-   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -95,15 +204,19 @@
    "overwrite": false,
    "prompt": "{{Parts}}",
    "prompt_locked": true,
-   "provider": "edge_tts",
+   "provider": "",
    "tools": [
     {
-     "params": {},
-     "tool": "ai"
+     "params": {
+      "mode": "parts",
+      "provider": "edge_tts",
+      "source_field": "Parts"
+     },
+     "tool": "user:speaking-audio"
     }
    ],
-   "type": "tts",
-   "voice": "en-GB-HollieNeural"
+   "type": "text",
+   "voice": ""
   }
  ],
  "node_positions": {},

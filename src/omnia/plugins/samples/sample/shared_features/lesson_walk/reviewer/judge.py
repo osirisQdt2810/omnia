@@ -1,0 +1,160 @@
+"""What one idea's answer comes to, however it was given: :class:`IdeaJudge`.
+
+An answer with a key is right or wrong; one said again word for word is right by its share of
+the words; a free one is right in so many of the things it is checked for, which a teacher's note
+ticks, or the learner does. Whichever it is, Answer Grading's bands for the card grade it (the
+core seam :class:`~omnia.core.reviewer.ease_pipeline.AnswerMarks`), so nothing is set twice; what
+Voice Answer heard of an answer with a key keeps the grade Voice Answer gave it.
+
+Pure: no ``aqt``/``anki`` import.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from typing import Any, Optional
+
+from omnia.core.reviewer.ease_pipeline import AnswerMarks, MeasuredEase
+from omnia.core.reviewer.side import SpokenStep
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
+    Idea,
+    IdeaMark,
+    TeacherNote,
+    WordsSaid,
+)
+
+#: The longest answer a page may hand in, and the longest an idea can have taken.
+MAX_ANSWER = 4000
+MAX_ELAPSED_MS = 3_600_000
+#: From this grade on (Good), an answer that is right by its share counts as right.
+_RIGHT_FROM = 3
+#: The most an answer far too short comes to (Hard), whatever it covers.
+_SHORT_AT_MOST = 2
+#: The share that counts as right where nothing grades it.
+_RIGHT_SHARE = 0.9
+
+
+class IdeaJudge:
+    """Judges and grades the answers of a lesson's ideas."""
+
+    def by_hand(
+        self, card: Any, idea: Idea, index: int, data: Mapping[str, Any]
+    ) -> IdeaMark:
+        """What an answer the page hands in comes to (its ``answer`` message). The page says
+        whether a typed one is right (it shows it); a pick is compared here."""
+        text = str(data.get("text") or "")[:MAX_ANSWER].strip()
+        if idea.checks and data.get("aloud") is True and not text:
+            # Said, and nobody heard it: the learner says how it went.
+            return IdeaMark(index, False, checked=True, own=True)
+        if idea.free:
+            return self._free(card, index, text, spoken=False, checks=idea.checks)
+        if idea.by_words:
+            return self._words(card, idea, index, text, spoken=False)
+        marks = AnswerMarks.lookup()
+        graded = None
+        if idea.options:
+            option = whole(data.get("option"))
+            if option is not None and option >= len(idea.options):
+                option = None
+            right = idea.is_answer(option)
+            if marks is not None:
+                took = min(whole(data.get("elapsed_ms")) or 0, MAX_ELAPSED_MS)
+                graded = marks.choice(card, right, took)
+            picked = idea.options[option] if option is not None else ""
+            return IdeaMark(index, right, picked, option, graded)
+        if marks is not None:
+            graded = marks.typed(card, idea.answers, text, loose=idea.loose)
+        return IdeaMark(index, data.get("right") is True, text, None, graded)
+
+    def aloud(
+        self, card: Any, idea: Idea, index: int, spoken: SpokenStep, took_ms: int
+    ) -> IdeaMark:
+        """What an answer heard comes to; ``took_ms``: from the idea being asked."""
+        heard = spoken.heard[:MAX_ANSWER].strip()
+        if idea.free:
+            return self._free(card, index, heard, spoken=True, checks=idea.checks)
+        if idea.by_words:
+            return self._words(card, idea, index, heard, spoken=True)
+        right, graded = bool(spoken.right), spoken.graded
+        if idea.options:
+            right = idea.is_answer(spoken.picked)
+            marks = AnswerMarks.lookup()
+            graded = marks.choice(card, right, took_ms) if marks is not None else None
+        return IdeaMark(index, right, spoken.heard, spoken.picked, graded, spoken=True)
+
+    def ticked(
+        self, card: Any, mark: IdeaMark, ticks: Sequence[bool], *, own: bool
+    ) -> IdeaMark:
+        """``mark`` with these ``ticks``, and the grade they give; ``own``: the learner's."""
+        met = tuple(ticks)
+        graded = self._share(card, sum(met) / len(met)) if met else None
+        if mark.short and graded is not None and int(graded) > _SHORT_AT_MOST:
+            graded = MeasuredEase(
+                _SHORT_AT_MOST, graded.score, graded.source, adjusted=graded.adjusted
+            )
+        right = (
+            int(graded) >= _RIGHT_FROM
+            if graded is not None
+            else all(met) and not mark.short
+        )
+        return replace(
+            mark, right=right and bool(met), ticks=met, graded=graded, own=own
+        )
+
+    def noted(
+        self, card: Any, idea: Idea, mark: IdeaMark, said: Mapping[str, Any]
+    ) -> IdeaMark:
+        """``mark`` once its teacher's note is there. Ticks the learner set meanwhile stay; no
+        note, or one that ticks other checks, leaves them to the learner."""
+        noted = replace(mark, pending=False, note=TeacherNote.of(said))
+        ticks = ticks_of(said.get("ticks"), idea)
+        if mark.own:
+            return noted
+        if ticks is None:
+            return replace(noted, own=True)
+        return self.ticked(card, noted, ticks, own=False)
+
+    # --- the three kinds with no key --------------------------------------------------------
+    def _free(
+        self, card: Any, index: int, text: str, *, spoken: bool, checks: Sequence[str]
+    ) -> IdeaMark:
+        mark = IdeaMark(index, False, text, spoken=spoken, checked=True, own=bool(text))
+        if text:
+            return mark
+        return self.ticked(card, mark, [False] * len(checks), own=False)
+
+    def _words(
+        self, card: Any, idea: Idea, index: int, text: str, *, spoken: bool
+    ) -> IdeaMark:
+        share = WordsSaid.compare(idea.answer, text).share
+        graded = self._share(card, share)
+        right = (
+            int(graded) >= _RIGHT_FROM if graded is not None else share >= _RIGHT_SHARE
+        )
+        return IdeaMark(index, right, text, None, graded, spoken=spoken)
+
+    @staticmethod
+    def _share(card: Any, share: float) -> Optional[MeasuredEase]:
+        marks = AnswerMarks.lookup()
+        return marks.share(card, share) if marks is not None else None
+
+
+def ticks_of(value: Any, idea: Idea) -> Optional[tuple[bool, ...]]:
+    """``value`` as one tick for each of ``idea``'s checks; None when it is not that."""
+    if not isinstance(value, (list, tuple)) or len(value) != len(idea.checks):
+        return None
+    if not value or any(not isinstance(each, bool) for each in value):
+        return None
+    return tuple(value)
+
+
+def whole(value: Any) -> Optional[int]:
+    """``value`` as a whole number from 0, or None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = int(value)
+    except (ValueError, OverflowError):
+        return None
+    return number if number >= 0 else None

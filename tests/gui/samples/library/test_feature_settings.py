@@ -11,6 +11,7 @@ from omnia.plugins.samples.sample import (
     BandEstimateFeature,
     ConversationViewFeature,
     FeatureDeclarations,
+    TeacherNoteFeature,
 )
 from tests.conftest import REPO_ROOT
 from tests.plugins.samples.library.library_fakes import FakeRepo
@@ -395,6 +396,104 @@ class TestAModelChoice:
         ):
             field = next(f for f in form["fields"] if f["key"] == "model")
             assert "custom:home" in str(field)
+
+
+class TestAModelForEachNoteTypeAndCard:
+    """Teacher's Note's entries hold a model, and so may each card of a note type."""
+
+    _NAME = "IELTS Speaking"
+
+    def _of(self, catalog, repo: FakeRepo) -> FeatureSettings:
+        declarations = FeatureDeclarations(catalog, repo, [self._NAME])
+        return FeatureSettings(TeacherNoteFeature, declarations, repo)
+
+    def _post(self, catalog, repo: FakeRepo, **entry) -> str:
+        shown = self._of(catalog, repo).rows()[self._NAME]
+        untouched = {"cards": {"entries": {}, "removed": []}}
+        row = {**shown, **untouched, **entry}
+        return self._of(catalog, repo).save_posted(
+            {"note_types": {"entries": {self._NAME: row}, "removed": []}}
+        )
+
+    def test_opening_and_closing_the_form_writes_nothing(self, catalog):
+        repo = FakeRepo()
+
+        assert self._post(catalog, repo) == "" and repo.writes == []
+
+    def test_the_note_types_choice_is_stored_whole(self, catalog):
+        repo = FakeRepo()
+        choice = {"provider": "custom:home", "model": "teacher", "mode": "gpu"}
+
+        assert self._post(catalog, repo, **choice) == ""
+
+        stored = repo.raw_section("teacher_note")["note_types"][self._NAME]
+        assert stored == {**choice, "enabled": True}
+        assert self._of(catalog, repo).rows()[self._NAME]["provider"] == "custom:home"
+
+    def test_a_cards_choice_lands_in_its_note_types_entry(self, catalog):
+        repo = FakeRepo()
+        own = {"enabled": True, "model": "big", "provider": "custom:home", "mode": ""}
+
+        self._post(catalog, repo, cards={"entries": {"Talk 2": own}, "removed": []})
+
+        stored = repo.raw_section("teacher_note")["note_types"][self._NAME]
+        assert stored["cards"]["Talk 2"]["model"] == "big"
+
+    _OFF = {"enabled": False, "model": "", "provider": "", "mode": ""}
+
+    def _cards(self, repo: FakeRepo) -> dict:
+        return repo.raw_section("teacher_note")["note_types"][self._NAME]["cards"]
+
+    def _with_a_card(self) -> FakeRepo:
+        entry = {"enabled": True, "cards": {"Talk 2": {"enabled": False, "later": 1}}}
+        return FakeRepo({"teacher_note": {"note_types": {self._NAME: entry}}})
+
+    def test_a_stored_card_read_back_as_it_is_writes_nothing(self, catalog):
+        repo = self._with_a_card()
+
+        self._post(catalog, repo, cards={"entries": {"Talk 2": self._OFF}})
+
+        assert repo.writes == []
+
+    def test_a_card_put_back_the_way_it_was_is_stored_so(self, catalog):
+        """The form is drawn once, and each change is saved on its own."""
+        repo = self._with_a_card()
+        on = {**self._OFF, "enabled": True}
+
+        self._post(catalog, repo, cards={"entries": {"Talk 2": on}})
+        assert self._cards(repo)["Talk 2"]["enabled"] is True
+        self._post(catalog, repo, cards={"entries": {"Talk 2": self._OFF}})
+
+        assert self._cards(repo)["Talk 2"] == {"enabled": False, "later": 1}
+
+    def test_a_card_taken_out_and_put_back_is_there_again(self, catalog):
+        repo = self._with_a_card()
+
+        self._post(catalog, repo, cards={"entries": {}, "removed": ["Talk 2"]})
+        assert self._cards(repo) == {}
+        self._post(catalog, repo, cards={"entries": {"Talk 2": self._OFF}})
+
+        assert self._cards(repo)["Talk 2"]["enabled"] is False
+
+    def test_a_note_type_put_back_brings_its_cards(self, catalog):
+        repo = FakeRepo({"teacher_note": {"note_types": {}}})
+        cards = {"entries": {"Card 1": self._OFF}, "removed": []}
+        entry = {"enabled": True, "model": "", "cards": cards}
+
+        self._of(catalog, repo).save_posted(
+            {"note_types": {"entries": {"Basic": entry}, "removed": []}}
+        )
+
+        stored = repo.raw_section("teacher_note")["note_types"]["Basic"]
+        assert stored["cards"]["Card 1"]["enabled"] is False
+
+    def test_the_learners_endpoints_are_offered_in_an_entry(self, catalog):
+        models = ModelChoices(endpoints=("custom:home",))
+        form = self._of(catalog, FakeRepo()).payload([self._NAME], models=models)
+
+        (entry,) = form["fields"][0]["noteTypes"]
+        picker = next(f for f in entry["fields"] if f["key"] == "model")
+        assert "custom:home" in str(picker)
 
 
 class TestASwitchTheFeatureRefuses:

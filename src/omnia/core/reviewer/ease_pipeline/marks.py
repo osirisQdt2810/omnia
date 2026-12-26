@@ -30,7 +30,7 @@ ANSWER_MARKS = "answer_marks"
 
 
 class AnswerMarks(ABC):
-    """Grades one typed or picked answer by the bands a card reads."""
+    """Grades one given answer by the bands a card reads."""
 
     #: The name it is published under.
     NAME: ClassVar[str] = ANSWER_MARKS
@@ -55,6 +55,13 @@ class AnswerMarks(ABC):
     def choice(self, card: Any, right: bool, elapsed_ms: int) -> Optional[MeasuredEase]:
         """The grade one pick earns on ``card``, made in ``elapsed_ms``; None when picks grade
         nothing there."""
+
+    def share(self, card: Any, share: float) -> Optional[MeasuredEase]:
+        """The grade ``share`` (0..1) right of one answer earns on ``card``, by the bands a
+        choice is graded with: a free answer is right in so many of the things it is checked
+        for. It may be asked again for the same answer (the learner corrects a check), so
+        nothing is kept of it. None when nothing grades it (the default)."""
+        return None
 
     # --- the service --------------------------------------------------------------------
     def publish(self) -> None:

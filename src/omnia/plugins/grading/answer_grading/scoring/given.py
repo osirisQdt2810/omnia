@@ -158,3 +158,15 @@ class GivenAnswerMarks(AnswerMarks):
             graded.deductions,
             adjusted=adjusted,
         )
+
+    def share(self, card: Any, share: float) -> Optional[MeasuredEase]:
+        """The grade a share right earns by ``card``'s Choice bands; no statistics are kept."""
+        settings = self._settings(card)
+        if settings is None:
+            return None
+        raw = max(0.0, min(1.0, share))
+        adjusted = self._adjust(card, GradeSource.CHOICE, raw)
+        ease = ChoiceBands.from_settings(settings).ease_for(adjusted.final)
+        return MeasuredEase(
+            ease, adjusted.final, GradeSource.CHOICE, raw, adjusted=adjusted
+        )
