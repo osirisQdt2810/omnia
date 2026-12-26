@@ -5,7 +5,9 @@ When "Answer the items by" is Keyboard on this computer (TODO 78), the back show
 it would open the microphone. :class:`TypingBar` builds its statements: drawn once Anki has put
 the back in ``#qa`` (:meth:`~.view.VoiceView.after_render`), its words handed over as JSON, and
 Anki's comparison of what was typed made ready for the page (:meth:`TypingBar.comparison`).
-The judging is the back listener's; the keys, Anki's (held while the bar has them).
+:class:`BarOnPage` is the one on the page now. While it has the keyboard, Anki's typing keys are
+held, so Space, Enter and the digits never answer the card; Esc in the bar gives them back. The
+judging is the back listener's.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 
 import omnia.gui.reviewing.voice_answer as _gui
 from omnia.gui.shell.kit.assets import ScriptSections, read_asset
@@ -49,3 +52,45 @@ class TypingBar:
         of a typing card keeps the only ``#typeans`` (Answer Grading measures that one).
         """
         return _IDS.sub(lambda m: f'class="{_AS_CLASS[m.group(2)]}"', html)
+
+
+class BarOnPage:
+    """The typing bar of the back on screen, and Anki's typing keys while it has them.
+
+    Args:
+        run_js: Runs a statement in the card webview.
+        hold_keys: Keeps the reviewer's typing keys from Anki, or gives them back.
+    """
+
+    def __init__(
+        self, run_js: Callable[[str], None], hold_keys: Callable[[bool], None]
+    ) -> None:
+        self._run_js = run_js
+        self._hold = hold_keys
+        self._up = self._held = False
+
+    @property
+    def up(self) -> bool:
+        """Whether the bar is on the page."""
+        return self._up
+
+    def show(self, placeholder: str, title: str, *, anew: bool = False) -> None:
+        """Draw it; one already drawn keeps what is typed in it, unless ``anew``."""
+        if anew and self._up:
+            self._run_js(TypingBar.remove_js())
+        self._up = True
+        self._run_js(TypingBar.show_js(placeholder, title))
+
+    def hold_keys(self, held: bool) -> None:
+        """The bar took the keyboard (``held``; never while it is not drawn), or gave it up."""
+        held = held and self._up
+        if held != self._held:
+            self._held = held
+            self._hold(held)
+
+    def remove(self) -> None:
+        """Take it off the page and give the keys back (nothing when it is not there)."""
+        if self._up:
+            self._up = False
+            self._run_js(TypingBar.remove_js())
+        self.hold_keys(False)

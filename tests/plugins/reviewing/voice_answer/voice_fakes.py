@@ -410,22 +410,33 @@ class FakeListener:
 
 
 class FakeGate:
-    """The side-audio gate: a test says when the card's own audio starts and ends."""
+    """The side-audio gate: a test says when the card's own audio starts and ends; the clip the
+    back named just before (``own_clip``) is Omnia's, not the card's."""
 
     def __init__(self, *, quiet: bool = True) -> None:
         self.quiet = quiet
+        self._claimed = self._own = False
         self._subscribers: list[tuple[Any, Any]] = []
 
     def subscribe(self, on_quiet, on_busy) -> None:
         self._subscribers.append((on_quiet, on_busy))
 
+    @property
+    def card_quiet(self) -> bool:
+        return self.quiet or self._own
+
+    def own_clip(self, path: str) -> None:
+        self._claimed = True
+
     def audio_starts(self) -> None:
         self.quiet = False
+        self._own, self._claimed = self._claimed, False
         for _on_quiet, on_busy in self._subscribers:
             on_busy()
 
     def audio_ends(self) -> None:
         self.quiet = True
+        self._own = False
         for on_quiet, _on_busy in self._subscribers:
             on_quiet()
 

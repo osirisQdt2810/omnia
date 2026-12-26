@@ -46,6 +46,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     sections,
     spoken_verdict,
 )
+from omnia.plugins.reviewing.voice_answer.cards.after_try import fields as after_try
 from omnia.plugins.reviewing.voice_answer.cards.second_round import (
     fields as second_round,
 )
@@ -470,7 +471,6 @@ class VoiceAnswerSettings(PersistedModel):
     # both modes share; then Voice | Keyboard), then what moves on (the items, "done" too) and
     # speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
-    done_overlap: bool = back_fields.DONE_OVERLAP
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
@@ -505,6 +505,10 @@ class VoiceAnswerSettings(PersistedModel):
     done_aloud_ask_pause_seconds: float = aloud_fields.ASK_PAUSE
     done_aloud_result: bool = aloud_fields.RESULT
     done_aloud_make_sounds: bool = aloud_fields.MAKE_SOUNDS
+    # What follows a judged take, saying it again or a word to move on (ADR-156): the Advanced
+    # sub-tab. New keys (ADR-010): an older build ignores them, speaks and waits.
+    retry_told_by: str = after_try.TOLD_BY
+    speak_at_once: bool = after_try.AT_ONCE
 
     # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,

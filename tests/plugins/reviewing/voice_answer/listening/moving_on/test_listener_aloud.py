@@ -40,7 +40,6 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on import (
     STOP_WATCHDOG_MS,
     BackListener,
 )
-from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import TYPING
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -257,20 +256,19 @@ def _first(checker: AnswerChecker, heard: str) -> VoiceResult:
     )
 
 
-class TestAskAndWhileTheAudioPlays:
-    """ "Ask for an item aloud" decides whether the prompt is said; the items' "while the audio
-    plays" tick whether the items may overlap the card's audio, the prompt included."""
+class TestAskAndTheCardsAudio:
+    """ "Ask for an item aloud" decides whether the prompt is said, and it is never said over the
+    card's audio."""
 
-    @pytest.mark.parametrize("overlap", [False, True])
-    def test_ask_off_no_prompt_whatever_the_tick(self, overlap):
-        rig = _Rig(done_aloud=True, done_aloud_ask=False, done_overlap=overlap)
+    def test_ask_off_no_prompt(self):
+        rig = _Rig(done_aloud=True, done_aloud_ask=False)
         rig.show_answer()
         rig.run()
 
         assert rig.aloud.asked == [] and "prompt.mp3" not in rig.bridge.played
 
     @pytest.mark.parametrize("way", ["voice", "keyboard"])
-    def test_ask_on_tick_off_the_prompt_starts_only_after_the_audio(self, way):
+    def test_the_prompt_starts_only_after_the_audio(self, way):
         rig = _Rig(**_ASK, done_answer_by=way)
         rig.show_answer()  # the template's audio has not started yet
         rig.bridge.timers.pop(0)[1]()  # no wait: the pause before the prompt starts
@@ -291,16 +289,6 @@ class TestAskAndWhileTheAudioPlays:
         rig.gate.audio_ends()
 
         assert rig.run()[:2] == [("wait", ASK_AFTER_MS), ("play", "prompt.mp3")]
-
-    def test_ask_on_tick_on_the_phase_may_overlap(self):
-        rig = _Rig(**_ASK, done_overlap=True, done_answer_by="keyboard")
-        rig.gate.quiet = False  # the back plays its audio
-        rig.show_answer()
-
-        rig.bridge.timers.pop(0)[1]()
-
-        # The bar waits for an item over the audio, as today; the prompt follows its end.
-        assert rig.done.phase == TYPING and rig.bridge.played == []
 
 
 class TestASoundPlayedMidListen:

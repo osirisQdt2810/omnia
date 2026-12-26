@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 
-from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
-from omnia.plugins.reviewing.voice_answer.listening.moving_on.item_blocks import (
+from omnia.plugins.reviewing.voice_answer.cards.item_marks.item_blocks import (
     ItemBlocks,
 )
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
 
 
 def _no_timer(_ms, _callback) -> None:

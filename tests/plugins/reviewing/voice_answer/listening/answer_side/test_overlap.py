@@ -1,4 +1,4 @@
-"""The line that greys a "while the audio plays" tick box (``OverlapLine``, TODO 77): why the back
+"""The line that greys a setting which listens while something plays (``OverlapLine``, TODO 77): why the back
 cannot listen over its audio on this computer now, from the microphone and the Bluetooth
 headset choice the form shows."""
 
@@ -10,6 +10,7 @@ import pytest
 
 from omnia.core.language.i18n import tr
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
+    WAITS_FOR_OMNIA,
     OverlapLine,
 )
 
@@ -43,6 +44,12 @@ class TestTheLine:
 
         assert line.startswith("Your microphone is your Bluetooth headphones")
         assert "Keep the mic open" in line
+
+    @pytest.mark.parametrize("why", ["speakers", "unknown", "switches"])
+    def test_speaking_at_once_says_what_it_waits_for(self, why):
+        line = tr(OverlapLine(_Probe(why), WAITS_FOR_OMNIA)({}))
+
+        assert "it listens once Omnia has finished speaking" in line
 
     def test_headphones_say_nothing(self):
         assert OverlapLine(_Probe(""))({}) == ""

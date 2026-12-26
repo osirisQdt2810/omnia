@@ -1,20 +1,25 @@
-"""Whether the back may listen while its own audio plays (:class:`AudioOverlap`).
+"""Whether the back may listen while something plays (:class:`AudioOverlap`).
 
-**Listening while the back's audio plays** (TODO 77, ADR-140): with "while the audio plays" ticked on
-"When the answer is wrong: say it again" (on by default) or on "Say a word to move on" (off),
-and this computer's sound going to headphones the microphone cannot hear (``private_output``,
-read as each back is shown; never by filtering what was heard), that listen starts over the
-back's audio, once its spoken verdict ("Correct", "Incorrect") has been said, which is never
-stopped or cut, and nothing of Omnia's is said over it. While the audio plays, a take that does
-not end the listen (a miss, a silence) shows only on the 🎤 (✗ and what was heard) and it listens
-on at once, a miss counted as a try; a take that ends it (right, out of tries, an item) shows ✓
-or ✗ and what follows waits for the audio to end, then goes on as it would have: saying it again
-drops its clip ("Correct", "Not quite"), the items say theirs then ("Correct", the item's
-sound). A take still running as the audio ends is judged as any other; the audio playing again
-(R) is the audio playing, not a reason to drop the take. Speaking over the audio is optional: a
-listen that has heard nothing (a silence, or a take with no words, never a try) as the audio
-ends stands down, and the back goes on exactly as it does after its audio: the wait, the prompt
-asking for an item (held back while the audio played), then listening.
+Two things play on a back, and the :mod:`..audio_gate` tells them apart: the card's own audio, and
+what Omnia says after a take (a tone or a clip for right and wrong, the word read back, the
+prompt). Listening over either needs this computer's sound to go to headphones the microphone
+cannot hear (``private_output``, read as each back is shown), never a filter on what was heard;
+otherwise every listen waits for silence.
+
+**Over the card's audio** (TODO 77, ADR-140, ADR-156): only saying the answer again, with "while the
+audio plays" ticked on "When the answer is wrong: say it again" (on by default). That listen starts
+over the audio once the spoken verdict ("Correct", "Incorrect") has been said, which is never
+stopped or cut, and nothing of Omnia's is said over the card. A take that does not end the listen
+(a miss, a silence) shows only on the 🎤 and it listens on at once, a miss counted as a try; a
+take that ends it (right, out of tries) shows its mark and what follows waits for the audio to end,
+its clip dropped. A take still running as the audio ends is judged as any other; the audio playing
+again (R) is the audio playing, not a reason to drop the take. "Say a word to move on" never listens
+over the card's audio: the audio starting drops its take and it waits for the end.
+
+**Under what Omnia says** (:attr:`AudioOverlap.with_mark`, "Speak as soon as ✓ or ✗ shows",
+ADR-156): both saying it again and "Say a word to move on". The microphone opens with the mark, and
+the rest is said meanwhile (:class:`~.reading.ReadingAloud`). Items typed instead of said open no
+microphone, so their bar waits as before.
 
 No ``aqt`` import: what this computer does is handed in.
 """
@@ -28,7 +33,8 @@ from omnia.plugins.reviewing.voice_answer.listening.moving_on.reader import Back
 
 
 class AudioOverlap:
-    """Says whether the listen in progress may run over the back's audio, and may start now.
+    """Says whether the listen in progress may run over the back's audio, and may start now;
+    and whether the next one opens with the mark.
 
     Args:
         reader: What the card's back does (its plan and action).
@@ -55,8 +61,8 @@ class AudioOverlap:
 
     def shown(self, *, listens: bool) -> None:
         """A back was shown: the devices are read once for it, and only when it ``listens``
-        and a tick box would listen over its audio."""
-        wanted = self._reader.plan.wants_overlap and listens
+        and a setting would listen while something plays."""
+        wanted = self._reader.plan.wants_private_output and listens
         self._private = wanted and self._private_output()
 
     @property
@@ -66,14 +72,15 @@ class AudioOverlap:
 
     @property
     def allowed(self) -> bool:
-        """Whether the listen in progress may run while the back's own audio plays: its tick
-        box is ticked, and the sound goes where the microphone cannot hear it, or the items are
-        typed (no microphone hears anything)."""
-        if not self._reader.plan.overlap(self._reader.action):
-            return False
-        return self._private or self.typing
+        """Whether the listen in progress may run while the back's own audio plays."""
+        return self._private and self._reader.plan.overlap(self._reader.action)
 
     @property
     def may_start(self) -> bool:
         """Whether it may start now: the microphone waits for the spoken verdict too."""
-        return self.allowed and (self.typing or not self._saying_verdict())
+        return self.allowed and not self._saying_verdict()
+
+    @property
+    def with_mark(self) -> bool:
+        """Whether the next listen opens with the mark, while Omnia still speaks."""
+        return self._private and self._reader.plan.at_once and not self.typing

@@ -3,7 +3,7 @@ back shows, over its audio, which is never stopped, and nothing of Omnia's is sa
 miss shows on the 🎤 alone and counts as a try; a right try or running out of tries waits for
 the audio to end, then goes on as it would have, nothing skipped said later; a take running as
 the audio ends is judged as any other; R is the audio playing again; "Say a word to move on"
-over the audio only when its own box is ticked; and none of it unless this computer's sound goes
+always waits for the audio's end; and none of it unless this computer's sound goes
 to headphones the microphone cannot hear.
 
 The card's own audio is the gate's, started and ended by the test; Omnia's clips go through the
@@ -268,10 +268,7 @@ class TestSayingItAgainOverTheAudio:
         assert rig.bridge.default_answers == 1 and rig.clips == []
 
     def test_said_right_over_the_audio_the_items_come_once_it_ends(self):
-        # Even with their own box ticked: one step, then the audio's end, then the next.
-        rig = _Rig(
-            **_AGAIN, say_again_practise=True, done_enabled=True, done_overlap=True
-        )
+        rig = _Rig(**_AGAIN, say_again_practise=True, done_enabled=True)
         rig.show_answer_over_its_audio()
 
         rig.say("brave")
@@ -284,10 +281,12 @@ class TestSayingItAgainOverTheAudio:
         rig.say("courageous")
         assert rig.bridge.default_answers == 1
 
-    def test_nothing_said_starts_the_items_over_the_audio(self):
-        rig = _Rig(first="", **_AGAIN, done_enabled=True, done_overlap=True)
+    def test_nothing_said_starts_the_items_once_the_audio_ends(self):
+        rig = _Rig(first="", **_AGAIN, done_enabled=True)
 
         rig.show_answer_over_its_audio()
+        assert rig.done.phase == WAITING
+        rig.audio_ends()
 
         assert (rig.done.action, rig.done.phase) == ("done", LISTENING)
         assert rig.button.states[-1].text == "Say an item…"
@@ -448,7 +447,6 @@ class TestTheVerdictComesFirst:
         rig = _Rig(
             first="brave",
             done_enabled=True,
-            done_overlap=True,
             done_aloud=True,
             done_aloud_ask=True,
         )
@@ -475,52 +473,14 @@ class TestTheVerdictComesFirst:
         assert (rig.done.phase, rig.listener.starts) == (IDLE, 0)
 
 
-class TestTheItemsOverTheAudio:
-    def test_not_by_default_they_start_once_the_audio_ends(self):
+class TestTheItemsWaitForTheAudio:
+    def test_they_start_once_the_audio_ends(self):
         rig = _Rig(first="brave", done_enabled=True)
         rig.show_answer_over_its_audio()
 
         assert (rig.done.phase, rig.listener.starts) == (WAITING, 0)
         rig.audio_ends()
         assert rig.done.phase == LISTENING
-
-    def test_ticked_another_word_is_shown_and_an_item_is_said_after_the_audio(self):
-        rig = _Rig(
-            first="brave",
-            done_enabled=True,
-            done_overlap=True,
-            done_aloud=True,
-            done_aloud_result=True,
-        )
-        rig.show_answer_over_its_audio()
-        assert rig.done.phase == LISTENING
-
-        rig.say("timid")
-        assert rig.clips == [] and rig.button.states[-1].text == "✗ timid"
-        rig.say("courageous")
-        assert rig.clips == [] and rig.bridge.default_answers == 0
-        rig.audio_ends()
-
-        # "Correct" and the item's own sound, deferred, never "Incorrect".
-        assert _verdicts(rig.clips) == [CORRECT, "_omnia_tts_courageous.mp3"]
-        rig.fire()
-        assert rig.bridge.default_answers == 1
-
-    def test_ticked_the_prompt_is_asked_once_the_audio_ends(self):
-        rig = _Rig(
-            first="brave",
-            done_enabled=True,
-            done_overlap=True,
-            done_aloud=True,
-            done_aloud_ask=True,
-        )
-        rig.show_answer_over_its_audio()
-        assert rig.done.phase == LISTENING and rig.clips == []
-
-        rig.audio_ends()
-
-        assert rig.clips == ["prompt.mp3"]
-        assert (rig.done.phase, rig.listener.starts) == (LISTENING, 2)
 
 
 class TestTheGate:
@@ -538,8 +498,8 @@ class TestTheGate:
 
         assert rig.reads == 2
 
-    def test_nor_are_they_read_when_no_box_would_act(self):
-        rig = _Rig(first="brave", done_enabled=True)
+    def test_nor_are_they_read_when_no_setting_would_act(self):
+        rig = _Rig(first="brave", done_enabled=True, speak_at_once=False)
 
         rig.show_answer_over_its_audio()
 

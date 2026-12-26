@@ -243,12 +243,11 @@ class TestATickBoxOnASwitchsRow:
             "say_again_when_wrong",
             "say_again_overlap",
         ]
-        assert owned["done_enabled"] == ["done_enabled", "done_overlap"]
-        assert "say_again_overlap" not in owned and "done_overlap" not in owned
+        assert "say_again_overlap" not in owned
 
     def test_a_ticked_box_alone_marks_its_row_changed(self):
         panel = NoteTypePanel(
-            schema_from_model(VoiceAnswerSettings), {}, {"done_overlap": True}
+            schema_from_model(VoiceAnswerSettings), {}, {"say_again_overlap": False}
         )
 
-        assert "done_enabled" in panel.changed_rows()
+        assert panel.changed_rows() == ["say_again_when_wrong"]

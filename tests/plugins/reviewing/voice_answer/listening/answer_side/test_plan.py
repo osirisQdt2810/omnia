@@ -83,35 +83,48 @@ class TestWatchingTheBack:
         assert not _plan(**manual).watches_back
 
 
-class TestListeningOverTheAudio:
-    """The tick boxes "while the audio plays" (TODO 77): saying it again on by default, the
-    word that moves on off."""
+class TestListeningWhileSomethingPlays:
+    """The tick box "while the audio plays" of saying it again (TODO 77), and "Speak as soon as ✓ or
+    ✗ shows" (ADR-156)."""
 
-    def test_saying_it_again_does_by_default_and_done_does_not(self):
+    def test_only_saying_it_again_listens_over_the_cards_audio(self):
         plan = _plan(say_again_when_wrong=True, done_enabled=True)
 
-        assert (plan.overlap(SAY_AGAIN), plan.overlap(DONE)) == (True, False)
+        assert [plan.overlap(does) for does in (SAY_AGAIN, DONE, MOVE_ON, WAIT)] == [
+            True,
+            False,
+            False,
+            False,
+        ]
 
-    def test_each_follows_its_own_box(self):
-        plan = _plan(say_again_overlap=False, done_overlap=True)
+    def test_as_its_box_says(self):
+        assert not _plan(say_again_overlap=False).overlap(SAY_AGAIN)
 
-        assert (plan.overlap(SAY_AGAIN), plan.overlap(DONE)) == (False, True)
+    def test_a_stored_box_of_the_word_that_moves_on_is_ignored(self):
+        assert not _plan(done_enabled=True, done_overlap=True).overlap(DONE)
 
-    def test_nothing_else_listens_over_it(self):
-        plan = _plan(done_overlap=True)
-
-        assert (plan.overlap(MOVE_ON), plan.overlap(WAIT)) == (False, False)
-
+    @pytest.mark.parametrize("box", [True, False])
+    @pytest.mark.parametrize("at_once", [True, False])
     @pytest.mark.parametrize(
-        ("values", "wants"),
+        ("on", "wants"),
         [
-            ({}, False),
-            ({"say_again_when_wrong": True}, True),
-            ({"say_again_when_wrong": True, "say_again_overlap": False}, False),
-            ({"done_enabled": True}, False),
-            ({"done_enabled": True, "done_overlap": True}, True),
-            ({"done_overlap": True}, False),
+            ({}, lambda box, at_once: False),
+            ({"say_again_when_wrong": True}, lambda box, at_once: box or at_once),
+            ({"done_enabled": True}, lambda box, at_once: at_once),
         ],
     )
-    def test_the_devices_are_read_only_when_a_box_would_act(self, values, wants):
-        assert _plan(**values).wants_overlap is wants
+    def test_the_devices_are_read_only_when_one_would_act(
+        self, on, wants, at_once, box
+    ):
+        plan = _plan(**on, say_again_overlap=box, speak_at_once=at_once)
+
+        assert plan.wants_private_output is wants(box, at_once)
+
+
+class TestHowATryIsTold:
+    def test_a_voice_and_the_microphone_at_once_by_default(self):
+        assert (_plan().tones, _plan().at_once) == (False, True)
+
+    def test_a_tone_when_asked_and_a_newer_builds_way_reads_as_a_voice(self):
+        assert _plan(retry_told_by="tone").tones
+        assert not _plan(retry_told_by="bells").tones

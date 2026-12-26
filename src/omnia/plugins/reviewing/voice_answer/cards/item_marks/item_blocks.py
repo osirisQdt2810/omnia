@@ -8,7 +8,7 @@ everything on the back stays in view. Then the block of each field the note has 
 into a small "Show <field>" button, styled like the AnkiVocabulary card's Note button, and
 whatever hides with it (the field's other places, and what "Hide with it" names) is hidden
 too, with no button of its own; a click shows that field's blocks and followers. Both are marked
-in the card template, by Omnia (:mod:`...cards.item_marks`). Each new bar of the step folds
+in the card template, by Omnia (:mod:`.keeper`). Each new bar of the step folds
 again, catching up with the page as it is then (a block the template moved, copied or redrew), a
 field shown by a click staying shown. The seconds set beside it (``done_hide_seconds``) after
 the step's first bar they all show by themselves, and stay shown for the rest of the card; a

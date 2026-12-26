@@ -12,7 +12,6 @@ from omnia.plugins.reviewing.voice_answer.panel.record_button import (
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     ERROR,
     IDLE,
-    LISTENING,
     NO_ANSWER,
     WAITING,
 )
@@ -70,10 +69,9 @@ class TakeFeedback:
         """A take was checked: the button shows what was heard, marked ✓ or ✗, while the back
         says its result, until it listens again or moves on (or, on a question answered over
         its audio, until that audio ends and the answer is delivered)."""
-        mark = _RIGHT if right else _WRONG
         self.push(
             WAITING,
-            f"{mark} {short(text)}".rstrip(),
+            self.marked(text, right),
             t("Heard: {text}", "Đã nghe: {text}", text=text),
         )
 
@@ -89,12 +87,11 @@ class TakeFeedback:
             ),
         )
 
-    def listening_after(self, text: str, right: bool, title: str) -> None:
-        """A take on the back was checked while the card's own audio plays, and it listens on
-        at once with nothing said (TODO 77): the button keeps what was heard, marked ✓ or ✗,
-        while it listens; ``title`` says what it listens for."""
-        mark = _RIGHT if right else _WRONG
-        self.push(LISTENING, f"{mark} {short(text)}".rstrip(), title)
+    @staticmethod
+    def marked(text: str, right: bool) -> str:
+        """What a take on the back heard, marked ✓ or ✗: the button keeps it while the next
+        listen, opened with that mark, runs."""
+        return f"{_RIGHT if right else _WRONG} {short(text)}".rstrip()
 
     def failed(self, message: str) -> None:
         """The take failed: the button and a tooltip say why."""

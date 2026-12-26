@@ -6,6 +6,12 @@
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
   and *True or False*; both have an *Exam* card laid out like the computer test.
+- **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
+  the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
+  It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
+  and wrong told by a **Short tone** instead of a voice.
+- **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
+  saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short
   silence follows, and the conversation plays whole, from its first line to its last. A phone call
   rings and sounds like a phone call, a lecture like its hall. *Full conversation* plays the whole

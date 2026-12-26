@@ -6235,7 +6235,7 @@ Each fix is in the seam that had the wrong idea of the world (the room, the page
 ## ADR-140: The back listens over the card's audio, never over the spoken verdict (amends ADR-139)
 
 **Date:** 2026-12-24
-**Status:** Accepted
+**Status:** Accepted (amended by ADR-156: only saying it again listens over the card's audio)
 
 ### Context
 With "while the audio plays" ticked, saying the answer again opened the microphone as the back showed. The verdict's clip belongs to `VerdictAnnouncer`, not to the back's own speaker, so nothing told the listener that *Correct* or *Not quite* was still being said.
@@ -6630,9 +6630,6 @@ A clip or a paragraph was a note, so a card opened on a fragment with no title. 
 
 ---
 
-
----
-
 ## ADR-154: A Listening lesson is heard whole, and the card makes the sound of its place (extends ADR-153)
 
 **Date:** 2026-12-26
@@ -6689,3 +6686,33 @@ A film scene is one card with dozens of lines and five modes, three of which ask
 - Auto Flip's `hold_answer`: rejected, it holds a step's answer too, and the status kept saying "will grade Good".
 - A field for the situation: rejected, it would force a full sync.
 - A tab per line: rejected by the maintainer.
+
+---
+
+## ADR-156: The microphone opens with the mark, under what Omnia still says; only the card's own audio shuts it (amends ADR-140)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+After a try on the back the microphone stayed shut while Omnia said *Correct*, read the word back and paused: about four seconds after a right item, up to two after a wrong one. The learner sees the ✓ or ✗ at once, speaks, is not heard, and says it again. The listener could not do better, because the audio gate knew one thing only, that something plays: the card's audio and Omnia's own clips looked alike. ADR-140 also let "Say a word to move on" listen over the card's audio with a tick box, where the learner speaks over the very words the card is reading.
+
+### Decision
+- **Whose audio.** `QuestionAudioGate` says `quiet` (nothing plays) and `card_quiet` (nothing of the card's does). Omnia's side is the declared one: `BackSpeaker` names each file to the gate just before playing it, and the clip that starts under that name is Omnia's, that once. All else is the card's: a `[sound:]` tag, R, a replay button, the template's own HTML5 audio, another feature's clip.
+- **With the mark.** After a try at saying the answer again, or at a word to move on, the next listen opens as the mark shows. What is left to say (a tone or a clip, the word read back, "The answer is", round 2's prompt) runs under it in `moving_on/reading.py` (`ReadingAloud`). Confirmed speech (`SPEECH_STARTED`), a take with words, a press or a pause stops it; a noise does not. A clip ending is no event for the listen, so it cannot drop a take.
+- **After the last round** nothing is listened for: the word is read, then the card moves on.
+- **The card's audio** starting drops a take at a word to move on, hands what was not said yet back to the flow, and both go on once it ends. Only saying the answer again may listen over it. `done_overlap` is gone; a stored value is ignored.
+- **Two settings**, per note type and card, on an Advanced sub-tab: `retry_told_by` (voice, or a short tone made by `scripts/dev/tones.py`) and `speak_at_once` (on). The question's answer and its spoken verdict read neither.
+- **Headphones only.** `speak_at_once` acts when the sound goes where the microphone cannot hear it. On speakers every listen waits as before.
+
+### Consequences
+- (+) The learner can answer on the mark. Nothing Omnia plays can be taken for them, since it never reaches the microphone.
+- (+) A way of playing sound nobody thought of shuts the microphone rather than leaving it open.
+- (−) A new listen still needs the microphone to open and the room to be measured, a few tenths of a second (ADR-141): the 🎤 looks as if it listens only then, with the mark kept on it.
+- (−) Without AI noise handling, a loud noise long enough to pass for speech cuts the reading. It is still no try unless words were written for it.
+
+### Alternatives considered
+- Declaring the card's audio instead of Omnia's: rejected, a template can play in ways Omnia does not see coming, and a miss there would record the card.
+- Echo cancellation, so it works on speakers: rejected, what was heard is never filtered (the rule of `AudioOverlap`).
+- Stopping the reading on loudness: rejected, a breath would cut every word read back.
+- Opening the items' typing bar with the mark too: rejected, it hears nothing, and the comparison of the item just typed would be wiped at once.

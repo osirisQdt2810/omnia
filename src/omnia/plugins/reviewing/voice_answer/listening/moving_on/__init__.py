@@ -2,16 +2,16 @@
 
 Modules:
 
-- ``item_blocks``: the note's item fields folded on the back while it waits for an item
-  (:class:`~.item_blocks.ItemBlocks`, pure).
 - ``item_match``: which item a take said, by the card's own Answer match and Acoustic check
   (:class:`~.item_match.ItemMatch`, pure).
 - ``listener``: the back's flow (:class:`~.listener.BackListener`): waiting for its audio,
   what it says and listens for in turn, and what a judged take leads to.
-- ``overlap``: whether a listen may run over the back's own audio, and may start now
+- ``overlap``: whether a listen may run while the card's audio or Omnia's own words play
   (:class:`~.overlap.AudioOverlap`).
 - ``reader``: what one card's back does and what its takes listen for
   (:class:`~.reader.BackReader`).
+- ``reading``: what Omnia still says once the microphone is open again
+  (:class:`~.reading.ReadingAloud`).
 - ``speaker``: the back's own clips and Auto Flip's hold while an item is said
   (:class:`~.speaker.BackSpeaker`).
 - ``take``: one take opened, ended and transcribed (:class:`~.take.BackTake`).
