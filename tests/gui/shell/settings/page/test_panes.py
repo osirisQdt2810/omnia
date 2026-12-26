@@ -300,6 +300,17 @@ class TestTheSamplePanes:
         top = pane.index('<div class="omnia-sample-top"></div>')
         assert top < pane.index("<iframe") < pane.index('class="omnia-sample"')
 
+    def test_a_bundles_member_says_it_is_inside_its_bundle(self):
+        member = dataclasses.replace(sample("member"), part_of="Prep <1>")
+        categories = category_models(
+            [], order=("Samples & study",), samples=[member, sample("vocab")]
+        )
+        html = Panes(categories).html()
+
+        crumb = '<div class="omnia-crumb">Samples &amp; study'
+        assert crumb + " › Prep &lt;1&gt;</div>" in _pane(html, "sample:member")
+        assert crumb + "</div>" in _pane(html, "sample:vocab")
+
     def test_a_sample_without_a_guide_offers_none(self):
         assert "omnia-guide" not in _pane(self._html(), "sample:quiz")
 

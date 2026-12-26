@@ -240,6 +240,17 @@ class TestTheNestedSample:
         assert nested == ["sample:vocab"]
         assert (marked, samples) == ("page", None)
 
+    def test_a_bundles_member_is_shown_under_its_bundle(self, run):
+        nested, marked, bundle = run(
+            "childQuiz.setAttribute('data-inside', 'sample:vocab');"
+            "window.omniaSettings.openPane('sample:quiz');"
+            "out.push(shown(), childVocab.getAttribute('aria-current'));"
+            "window.omniaSettings.openPane('sample:vocab'); out.push(shown());"
+        )
+
+        assert nested == ["sample:vocab", "sample:quiz"] and marked is None
+        assert bundle == ["sample:vocab"]
+
     def test_it_stays_nested_while_another_pane_is_open(self, run):
         nested, marked, ops = run(
             "fire(rowOpen, 'click'); fire(navA, 'click');"

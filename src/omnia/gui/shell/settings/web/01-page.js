@@ -84,9 +84,13 @@
    */
   function markCurrent() {
     // None while search results are on screen, as no item is marked then: search narrows the
-    // sidebar to what it finds, and the sample open is not one of those unless Samples is.
+    // sidebar to what it finds, and the sample open is not one of those unless Samples is. A
+    // bundle's member comes with its bundle (`data-inside`), which it is drawn under.
+    const opened = withAttr(".omnia-nav-child", "data-pane", openedSample)[0];
+    const bundle = opened ? opened.getAttribute("data-inside") : null;
     document.querySelectorAll(".omnia-nav-child").forEach(function (item) {
-      item.hidden = !results.hidden || item.getAttribute("data-pane") !== openedSample;
+      const pane = item.getAttribute("data-pane");
+      item.hidden = !results.hidden || (pane !== openedSample && pane !== bundle);
     });
     allOf([".omnia-nav", ".omnia-side-settings", ".omnia-brand-action",
       ".omnia-side-features"]).forEach(function (item) {

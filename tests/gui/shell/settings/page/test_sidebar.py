@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.categories import category_order
@@ -85,6 +86,20 @@ class TestTheSamples:
         assert 'aria-current="page"' in child and not child.endswith(" hidden>")
         assert _child(html, "sample:vocab").endswith(" hidden>")
         assert html.count('aria-current="page"') == 1
+
+    def test_a_bundles_members_come_after_it_each_inside_it(self):
+        member = replace(sample("a_member"), part_of="Prep", bundle_pane="sample:prep")
+        categories = category_models(
+            [],
+            order=("Samples & study",),
+            samples=[member, sample("other"), sample("prep")],
+        )
+        html = Sidebar(categories, current="", open_sample="").html()
+
+        children = re.findall(r'omnia-nav-child" data-pane="([^"]+)"', html)
+        assert children == ["sample:other", "sample:prep", "sample:a_member"]
+        assert 'data-inside="sample:prep"' in _child(html, "sample:a_member")
+        assert "data-inside" not in _child(html, "sample:prep")
 
     def test_a_sample_being_prepared_opened_by_search_is_nested_too(self):
         html = _samples_sidebar(current="sample:draft")
