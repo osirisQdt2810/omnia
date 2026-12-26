@@ -284,7 +284,6 @@
       select._progress.hidden = true;
       select._progress.innerHTML = "";
     }
-    pictureTest(el, select, false);
     if (select._modeInput && select._modeInput.parentNode) {
       // A plain endpoint has no mode: its Save writes none.
       select._modeInput.parentNode.removeChild(select._modeInput);
@@ -454,7 +453,6 @@
     const current = select._current || "";
     const shown = entryOf(res, kind, current, mode, true) ? current : "";
     select._list.setRows(rows, shown);
-    pictureTest(el, select, models.some(function (m) { return m.installed; }));
     drawRowMode(provider, el, res, select);
   }
 

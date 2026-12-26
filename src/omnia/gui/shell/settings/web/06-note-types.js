@@ -14,9 +14,11 @@
    * Edit and Back to default. EDIT, from a row's Edit, "Add a note type…" or the banner's Edit:
    * the overridable rows take input, each with "Reset to default"; every other row stays
    * read-only, "Same for every note type", as does the page of the feature's own under the form
-   * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings, with one exception:
-   * a row that belongs to this computer (`perMachine`, the microphone) takes input in both
-   * modes, says "This computer, every note type", and saves this computer's value as it changes.
+   * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings, with two exceptions,
+   * which take input in both modes and save as they change (`savedOutside`): a row that belongs
+   * to this computer (`perMachine`, the microphone), "This computer, every note type", and a
+   * model picker every note type shares, "Every note type": a model just downloaded is picked
+   * where it is missed.
    *
    * Each row of the popover has icon buttons, named by Omnia's own tooltip on hover or focus
    * (the kit's `omniaRowAction`, gui/shell/kit/web/row-action.js): Edit, On/Off, Copy to and ✕
@@ -364,8 +366,24 @@
   }
 
   /**
-   * The values on screen a note type keeps: every setting but this computer's (`perMachine`),
-   * which its page saves for the computer instead.
+   * The settings of a row that is not the note type's own and still takes input here: this
+   * computer's (`perMachine`), or a model picker every note type shares.
+   * @param {!Object} field The field payload.
+   * @return {!Array<string>} Its settings' keys (none: an ordinary row).
+   */
+  function savedOutside(field) {
+    if (field.perMachine) {
+      return [field.key];
+    }
+    if (field.control !== "model_source" || field.overridable) {
+      return [];
+    }
+    return [field.key, field.providerKey, field.modeKey].filter(Boolean);
+  }
+
+  /**
+   * The values on screen a note type keeps: every setting but those saved outside it
+   * (`savedOutside`), which its page saves for the computer or for every note type.
    * @param {!Object} open The note type open in a pane.
    * @return {!Object<string, *>}
    */
@@ -376,8 +394,8 @@
   }
 
   /**
-   * Save this computer's settings (`perMachine`) changed on a note type's page, at once: they
-   * are the computer's, so there is nothing for the note type's Save to keep.
+   * Save the settings kept outside the note type (`savedOutside`) that changed on its page, at
+   * once: there is nothing for the note type's Save to keep.
    */
   function saveMachineRows() {
     const open = noteType;
@@ -401,7 +419,9 @@
         return;
       }
       open.machineWritten = true;
-      toast(t("Saved for this computer", "Đã lưu cho máy tính này"));
+      toast(Object.keys(changed).every(function (key) { return open.computers.indexOf(key) >= 0; })
+        ? t("Saved for this computer", "Đã lưu cho máy tính này")
+        : t("Saved for every note type", "Đã lưu cho mọi note type"));
     });
   }
 
@@ -474,8 +494,7 @@
     const written = !!noteType && noteType.pane === pane && noteType.machineWritten;
     // A form of its own, not one of the page's (nested): nothing saves it as it changes.
     const form = buildForm(container, fields, true);
-    const machine = fields.filter(function (field) { return field.perMachine; })
-      .map(function (field) { return field.key; });
+    const machine = [].concat.apply([], fields.map(savedOutside));
     const shown = formValues(form);
     noteType = {
       id: id, pane: pane, container: container, banner: banner, form: form, payload: payload,
@@ -483,6 +502,8 @@
       name: payload.noteType.label || payload.noteType.name,
       preview: attachPreview(id, container, form), editing: editing,
       machine: machine, machineWritten: written,
+      computers: fields.filter(function (field) { return field.perMachine; })
+        .map(function (field) { return field.key; }),
       machineValues: machine.reduce(function (kept, key) {
         kept[key] = shown[key];
         return kept;
@@ -501,9 +522,10 @@
       if (!label) {
         return;
       }
-      if (field.perMachine) {
-        // This computer's: it takes input in either mode and saves as it changes.
-        label.appendChild(el("span", "omnia-nt-same omnia-nt-machine", thisComputer()));
+      if (savedOutside(field).length) {
+        // This computer's, or every note type's model: input in either mode, saved as it changes.
+        label.appendChild(el("span", "omnia-nt-same omnia-nt-machine",
+          field.perMachine ? thisComputer() : t("Every note type", "Mọi note type")));
         return;
       }
       if (!editing || !field.overridable) {

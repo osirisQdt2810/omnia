@@ -475,13 +475,22 @@ class TestViewMode:
         assert outside == [False, 0]
 
 
+def _saved_outside(field: dict) -> list[str]:
+    """The keys a shared row that takes input on a note type's page saves (`savedOutside`)."""
+    if field.get("perMachine"):
+        return [field["key"]]
+    if field["control"] != "model_source" or field["overridable"]:
+        return []
+    return [k for k in (field["key"], field["providerKey"], field.get("modeKey")) if k]
+
+
 class TestReadOnlyControls:
     """Every control kind of the four features' forms takes no input where it is read-only."""
 
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_view_mode_takes_no_input_on_any_control(self, run_in_page, plugin_id):
         opened = _note_type_payload({}, plugin_id)
-        machine = {f["key"] for f in opened["fields"] if f.get("perMachine")}
+        machine = {key for f in opened["fields"] for key in _saved_outside(f)}
         kinds, inert, before, after, written = run_in_page(
             _PAGE,
             _PANE,
@@ -514,7 +523,7 @@ class TestReadOnlyControls:
         opened = _note_type_payload({}, plugin_id)
         # A note type's own rows take input, and so do this computer's (TestThisComputersRows).
         own = {
-            f["key"]: f["overridable"] or bool(f.get("perMachine"))
+            f["key"]: f["overridable"] or bool(_saved_outside(f))
             for f in opened["fields"]
         }
         (rows,) = run_in_page(
@@ -823,6 +832,47 @@ class TestThisComputersRows:
             "inert": False,
             "note": "This computer, every note type",
             "saved": [{"id": "va", "values": {"microphone": "USB mic"}}],
+            "noteTypeSaves": 0,
+        }
+
+    @pytest.mark.parametrize("mode", ["view", "edit"])
+    def test_a_model_every_note_type_shares_is_picked_here_for_all_of_them(
+        self, run_in_page, mode
+    ):
+        # Just downloaded, it is picked on the card's own page: the row was once locked there
+        # and still looked like a button.
+        opened = _note_type_payload({}, "voice_answer")
+        field = next(f for f in opened["fields"] if f["key"] == "vad_model")
+        field["sources"]["providers"] = [
+            {
+                "id": "custom:here",
+                "label": "here",
+                "models": [{"value": "vad", "label": "VAD"}],
+            }
+        ]
+
+        (seen,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            MENU_STEPS,
+            _bridge(opened),
+            _view() if mode == "view" else _edit(),
+            "const before = sent('save-config').length;"
+            "const row = ntRow('vad_model');"
+            "menuPick(row, ['here', 'VAD']); tick();"
+            "const saved = {};"
+            "sent('save-config').slice(before).forEach(function (m) {"
+            " Object.assign(saved, m.data.values); });"
+            "out.push({inert: !!row.querySelector('.omnia-ctl').inert,"
+            " note: row.querySelector('.omnia-nt-machine').textContent, saved: saved,"
+            " noteTypeSaves: sent('note-type', 'save').length});",
+        )
+
+        assert seen == {
+            "inert": False,
+            "note": "Every note type",
+            "saved": {"vad_provider": "custom:here", "vad_model": "vad"},
             "noteTypeSaves": 0,
         }
 

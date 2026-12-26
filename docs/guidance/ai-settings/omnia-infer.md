@@ -86,10 +86,8 @@ and use it like any other [provider](../glossary/README.md#provider). **Local mo
 A model can read the words in a photo, a screenshot or a scanned page. [Smart Notes](../smart-notes/README.md#read-the-text-in-a-picture)
 uses it to fill a field with the words on a picture.
 
-1. **Download it.** On the card in **🔑 Keys**, open **Text-in-pictures model** and press
-   **⬇ Download** on **PP-OCRv6**.
-2. **Try it.** Under the row, pick the language of the text, press **Try it on a picture…** and
-   choose a PNG or JPEG picture, or a PDF (its first page is read). The text appears below.
+On the card in **🔑 Keys**, open **Text-in-pictures model**, press **⬇ Download** on **PP-OCRv6** and
+pick it.
 
 | omnia-infer runs on | What reads | Languages |
 |---|---|---|

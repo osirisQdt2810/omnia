@@ -21,7 +21,6 @@ from omnia.gui.intelligence.settings.controllers import (
     ModelRemovalController,
     NativeRuntimeController,
     OmniaInferController,
-    PictureTestController,
     SpeechTestController,
 )
 from omnia.gui.intelligence.settings.document import TABS, build_ai_settings_html
@@ -204,7 +203,6 @@ class TestThePage:
             "__snNativeRuntimeProgress",
             "__snNativeRuntimeDone",
             "__snEndpointCapabilities",
-            "__snPictureText",
             "__sttTake",
             "__sttResult",
         ],
@@ -275,7 +273,6 @@ class TestAiSettingsOps:
         "endpoint_remove_preview",
         "endpoint_remove",
         "model_library",
-        "picture_text",
         "stt_record",
         "stt_pick",
         "stt_play",
@@ -299,18 +296,17 @@ class TestAiSettingsOps:
             ModelLibraryController(ctx),
             ModelDownloadController(ctx),
             ModelRemovalController(ctx, components=lambda: []),
-            PictureTestController(ctx),
             SpeechTestController(ctx, recorder=object(), run_async=lambda *a: None),
         ):
             keys.extend(controller.ops())
         return keys
 
-    def test_the_ten_controllers_cover_exactly_the_40_ops(self):
+    def test_the_nine_controllers_cover_exactly_the_39_ops(self):
         keys = self._ops()
 
         assert len(keys) == len(set(keys)), "an op is registered by two controllers"
         assert set(keys) == self._EXPECTED_OPS
-        assert len(keys) == 40
+        assert len(keys) == 39
 
     def test_every_op_the_page_sends_has_a_handler(self):
         # WebDialog drops an unrouted op without a word, so a control whose op nothing
