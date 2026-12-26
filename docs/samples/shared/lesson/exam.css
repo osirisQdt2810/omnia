@@ -27,6 +27,11 @@
 .ie-strip::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10, 11, 12, .86) 30%, rgba(10, 11, 12, .5)); }
 .ie-strip h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
 .ie-strip span { font-size: 15px; }
+.ie-row { flex-basis: 100%; }
+.ie-strip .ie-situation { width: fit-content; margin: 2px 0 6px; font-size: 16px; border-radius: 4px; transition: background .3s, box-shadow .3s; }
+.ie-told:not(.ie-told-read) .ie-situation { background: color-mix(in srgb, var(--ie-a) 42%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ie-a) 42%, transparent); }
+.ie-told:not(.ie-told-read) .ie-pane-right { opacity: .55; }
+.ie-x .ie-pane-right { transition: opacity .3s; }
 .ie-x .ie-clock { padding: 0; background: none; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: 0; }
 .ie-x .ie-clock.ie-amber, .ie-x .ie-clock.ie-time-up { color: #ffce6b; background: none; }
 .ie-x .ie-stage { margin: 0; padding: 12px clamp(16px, 2.6vw, 28px); }
@@ -70,6 +75,7 @@
 .ie-x > .ie-result { margin: 0; padding: 0 clamp(16px, 2.6vw, 28px) 12px; }
 .ie-x .ie-foot { margin: 0; padding: 10px clamp(16px, 2.6vw, 28px) 12px; flex-wrap: wrap; font-size: 14px; }
 .ie-x .ie-foot .ie-chip { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.ie-x .ie-foot summary { cursor: pointer; }
 /* the review: the score, then the passage or the script beside each question */
 .ie-x .ie-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; padding: 16px clamp(16px, 2.6vw, 28px); }
 .ie-x .ie-sum > div { margin: 0; font-size: 15px; color: var(--ie-ink-2); }
@@ -79,6 +85,8 @@
 .ie-x .ie-bandline { flex-basis: 100%; }
 .ie-x.ie-exam.ie-back .ie-pane { height: min(640px, calc(100vh - 292px)); }
 .ie-x .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 278px)); }
+.ie-narrated .ie-stage ~ .ie-split .ie-pane { height: min(640px, calc(100vh - 316px)); }
+.ie-told .ie-stage .ie-play { color: var(--ie-ink); background: none; border: 1.5px solid var(--ie-line); }
 .ie-x .ie-results { gap: 8px; margin: 0; }
 .ie-x .ie-res { position: relative; gap: 2px 10px; padding: 10px 12px; border: 1.5px solid transparent; background: none; cursor: pointer; font-size: 16px; }
 .ie-x .ie-res:hover { background: var(--ie-chip); }
@@ -90,13 +98,14 @@
 .ie-x .ie-res-why { padding-left: 40px; font-size: 15px; }
 .ie-x .ie-script { gap: 6px; margin: 0; }
 .ie-x .ie-sline { padding: 7px 10px; border-radius: 9px; font-size: 17px; }
+.ie-x .ie-narrator { color: var(--ie-ink-2); font-size: 15px; }
 .ie-x .ie-sline.ie-now { background: var(--ie-chip); box-shadow: inset 3px 0 0 var(--ie-a); }
 @media (max-width: 720px) {
   .card:has(.ie-x) { padding: 0; }
   .ie.ie-x { border-radius: 0; }
-  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
+  .ie-x .ie-pane, .ie-x.ie-exam.ie-back .ie-pane, .ie-x .ie-stage ~ .ie-split .ie-pane, .ie-narrated .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; padding-bottom: 20px; }
   .ie-x .ie-bar { position: sticky; bottom: 0; z-index: 2; background: var(--ie-card); border-top: 1px solid var(--ie-line); }
   .ie-x .ie-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .ie-x .ie-nav-q { flex: none; }
 }
-.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }
+.mobile .ie-x.ie-exam .ie-pane, .mobile .ie-narrated .ie-stage ~ .ie-split .ie-pane, .mobile .ie-x .ie-stage ~ .ie-split .ie-pane { height: auto; min-height: 0; }

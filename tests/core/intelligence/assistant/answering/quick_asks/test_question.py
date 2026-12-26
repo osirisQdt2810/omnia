@@ -47,10 +47,15 @@ class TestExpand:
 
         assert _ask("{{Selection}}").expand(card, "a <b>") == "a"
 
-    def test_a_long_field_is_cut(self):
-        text = _ask("{{Word}}").expand(_card(Word="word " * 2000))
+    def test_a_long_field_is_named_and_read_in_the_card(self):
+        text = _ask("Explain {{Word}}.").expand(_card(Word="word " * 2000))
 
-        assert len(text) == QuickAsk.FIELD_CHARS
+        assert text == "Explain (the note's field “Word”)."
+
+    def test_a_long_selection_is_cut(self):
+        text = _ask("{{Selection}}").expand(_card(), "word " * 2000)
+
+        assert len(text) == QuickAsk.SELECTION_CHARS
 
 
 class TestProblem:

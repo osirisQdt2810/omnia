@@ -323,25 +323,106 @@ class TestALesson:
 
     _PARAMS: ClassVar[dict] = {"source_field": "Ideas", "accent_slot": 1}
 
-    def _speech(self, compiled, mode, ideas=_IDEAS, accent="AU"):
+    def _speech(self, compiled, mode, ideas=_IDEAS, accent="AU", **fields):
         tool, _module = compiled
         return tool.speech(
-            {**self._PARAMS, "mode": mode}, {"Accent": accent, "Ideas": ideas}
+            {**self._PARAMS, "mode": mode},
+            {"Accent": accent, "Ideas": ideas, **fields},
         )
 
-    def test_every_voiced_line_in_order_without_the_marks(self, compiled):
+    def test_every_line_from_the_first_to_the_last_without_the_marks(self, compiled):
+        # The lines that lead from one idea to the next are part of the conversation.
         assert self._speech(compiled, "lesson") == [
+            ("en-AU-WilliamMultilingualNeural", "Bankside Sports Centre, hello."),
             ("en-AU-NatashaNeural", "The class is on Mondays, isn't it?"),
             ("en-AU-WilliamMultilingualNeural", "It's moved. It's on Thursdays now."),
+            ("en-AU-NatashaNeural", "Thursday suits me."),
             ("en-AU-NatashaNeural", "Forty-five pounds, then?"),
             ("en-AU-WilliamMultilingualNeural", "That's right."),
         ]
 
     def test_each_sentence_by_the_speaker_of_its_line(self, compiled):
         # The first is in the staff's line; the second in none, so the line with the answer.
-        assert self._speech(compiled, "sentences") == [
+        # The narrator says first what to do with them.
+        narrator, *sentences = self._speech(compiled, "sentences")
+
+        assert narrator[0] == "en-GB-SoniaNeural"
+        assert narrator[1].startswith("Listen to the recording. After each part")
+        assert sentences == [
             ("en-AU-WilliamMultilingualNeural", "It's on Thursdays now."),
             ("en-AU-NatashaNeural", "So it is forty-five pounds."),
+        ]
+
+    def test_the_narrator_opens_it_with_the_situation_and_the_task(self, compiled):
+        scene = {
+            "Context": "A woman phones a sports centre.",
+            "Task": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+        }
+        own = (
+            "narrator: You will hear a woman.<br>narrator: Complete the form.<br>"
+            + _IDEAS
+        )
+
+        from_fields = self._speech(compiled, "lesson", **scene)
+        written = self._speech(compiled, "lesson", own, **scene)
+
+        # A voice of nobody in the talk; capitals are read as words, not letter by letter.
+        assert from_fields[:3] == [
+            ("en-GB-SoniaNeural", "A woman phones a sports centre."),
+            (
+                "en-GB-SoniaNeural",
+                "Complete the form. Write one word and or a number for each answer.",
+            ),
+            ("en-AU-WilliamMultilingualNeural", "Bankside Sports Centre, hello."),
+        ]
+        assert [text for _voice, text in written[:2]] == [
+            "You will hear a woman.",
+            "Complete the form.",
+        ]
+        assert written[2:] == from_fields[2:]
+
+    def test_only_the_task_has_its_capitals_read_as_words(self, compiled):
+        ideas = (
+            "narrator: You will hear a manager of a US company.<br>"
+            "narrator: Write ONE WORD ONLY for each answer.<br>" + _IDEAS
+        )
+        alone = "narrator: You will hear a manager of a US company.<br>" + _IDEAS
+
+        assert [
+            text for _voice, text in self._speech(compiled, "lesson", ideas)[:2]
+        ] == [
+            "You will hear a manager of a US company.",
+            "Write one word only for each answer.",
+        ]
+        assert self._speech(compiled, "lesson", alone)[0][1].endswith("a US company.")
+
+    def test_a_linking_line_never_changes_a_speakers_voice(self, compiled):
+        # B and C are of one sex: cast by the lines that ask, as before the links were voiced, so
+        # the clips a note already has keep their names.
+        ideas = (
+            "~ C(m): Hi.<br>## Day<br>answer: Monday<br>B(m): On [[Monday]].<br>"
+            "~ (the door opens)<br>C(m): Fine."
+        )
+
+        assert self._speech(compiled, "lesson", ideas, "UK") == [
+            ("en-AU-WilliamMultilingualNeural", "Hi."),
+            ("en-GB-OliverNeural", "On Monday."),
+            ("en-AU-WilliamMultilingualNeural", "Fine."),
+        ]
+
+    def test_an_exams_narrator_opens_its_script(self, compiled):
+        tool, _module = compiled
+        script = "N(f): You will hear a man. || A(f): Hello. || B(m): Hi, [Q1]Ann."
+
+        speech = tool.speech(
+            {"mode": "lines", "source_field": "Script"},
+            {"Accent": "UK", "Script": script},
+        )
+
+        assert speech == [
+            ("en-GB-SoniaNeural", "You will hear a man."),
+            ("en-GB-HollieNeural", "Hello."),
+            ("en-GB-OliverNeural", "Hi, Ann."),
         ]
 
     def test_the_words_and_voice_of_a_script_line_make_the_same_file(
@@ -368,20 +449,26 @@ class TestALesson:
         assert lesson.result.text == lines.result.text and unsaid.said == []
 
     def test_the_card_plays_as_many_clips_as_the_tool_makes(self, compiled):
-        (counts,) = run_page(
+        scene = {"Context": "A woman phones.", "Task": "Complete the form."}
+        fields = {"Ideas": _IDEAS, **scene}
+        for field, mode in (("Audio", "lesson"), ("Echo audio", "sentences")):
+            count = len(self._speech(compiled, mode, **scene))
+            fields[field] = "".join(
+                f'<audio src="{n}.mp3"></audio>' for n in range(count)
+            )
+        (state,) = run_page(
             LESSON_PAGE,
-            IeltsSample("ielts-listening").side("Fill in", False, {"Ideas": _IDEAS}),
+            IeltsSample("ielts-listening").side("Dictation", False, fields),
             """
-            var ideas = window.ListeningLesson.read().ideas;
-            out.push([ideas.reduce(function (sum, i) {
-              return sum + i.lines.filter(function (l) { return !l.between; }).length;
-            }, 0), ideas.filter(function (i) { return i.say; }).length]);
+            var read = window.LessonRecording.read();
+            var sound = window.LessonRecording.sound("a1", "", read);
+            var says = window.LessonRecording.sentences("a1", "", read.ideas);
+            out.push([sound.whole, sound.opening.length, sound.problem, !!says.task,
+                      says.clips.length, says.problem]);
             """,
         )
 
-        assert counts == [
-            len(self._speech(compiled, mode)) for mode in ("lesson", "sentences")
-        ]
+        assert state == [True, 2, "", True, 2, ""]
 
     def test_a_line_with_no_speaker_is_refused(self, compiled):
         from omnia.plugins.intelligence.smart_notes.engine.tools import ToolError
@@ -442,6 +529,11 @@ class TestARun:
         [
             ({"mode": "lines"}, ["Script", "Accent"]),
             ({"mode": "lines", "when_field": "Gap"}, ["Script", "Accent", "Gap"]),
+            (
+                {"mode": "lesson", "source_field": "Ideas"},
+                ["Ideas", "Accent", "Context", "Task"],
+            ),
+            ({"mode": "sentences", "source_field": "Ideas"}, ["Ideas", "Accent"]),
             ({"mode": "line", "source_field": "Echo"}, ["Echo", "Accent", "Script"]),
             (
                 {

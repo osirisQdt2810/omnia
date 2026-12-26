@@ -6,6 +6,11 @@
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
   and *True or False*; both have an *Exam* card laid out like the computer test.
+- **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short
+  silence follows, and the conversation plays whole, from its first line to its last. A phone call
+  rings and sounds like a phone call, a lecture like its hall. *Full conversation* plays the whole
+  recording and marks the line being said. For lessons you already have, clear their audio fields and
+  generate them again.
 - **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
   already have: they go on to the next part, and turn the card after the last. **Voice** and
   **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.
@@ -26,6 +31,9 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **A sample's features are about that sample alone.** On a sample's page each feature shows the
   settings of its own note type as one list: no *For every note type* part and no other note types.
+- **The Assistant knows the lesson on your screen.** Asked about a card with several parts, it reads
+  the whole lesson, which part you are on, what you answered and what you missed: ask it how to
+  study this kind of exercise, or why an answer was wrong.
 - **The back of a card no longer listens to a quiet room.** It now tells a voice from noise as the
   question does (*How noise is handled*, AI included), so a breath or a click opens no recording,
   and a speech model repeating itself (*chop chop chop*) is not taken for your answer.

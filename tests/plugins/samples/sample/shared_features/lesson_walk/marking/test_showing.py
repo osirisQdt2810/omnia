@@ -69,3 +69,27 @@ class TestTheWalk:
 
     def test_no_ideas_is_no_walk(self):
         assert not LessonWalk(7, 3).begin(())
+
+
+class TestTold:
+    """What the Assistant is told of a lesson."""
+
+    def test_each_idea_what_was_answered_and_what_it_was(self):
+        walk = _walk()
+        walk.record(IdeaMark(0, True, "Name", spoken=True))
+        walk.record(IdeaMark(1, False, "Sunday"))
+
+        assert walk.told(2).splitlines() == [
+            "This lesson has 3 parts, asked one after another.",
+            '1. Name: the learner said "Name", right',
+            '2. Day: the learner answered "Sunday", wrong; the answer is "day"',
+            "3. Time (on the screen now): not answered",
+        ]
+
+    def test_one_that_ran_out_of_time_and_the_whole_lesson(self):
+        walk = _walk()
+        walk.record(IdeaMark(0, False))
+        told = walk.told(None)
+
+        assert '1. Name: no answer, wrong; the answer is "name"' in told
+        assert "on the screen now" not in told

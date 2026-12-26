@@ -11,8 +11,12 @@
      unit: what an idea is called when its label is a number ("question");
      judge(idea, text) -> right or not (else: the text is the answer or a form it accepts);
      draw: {stage(box, lesson), whole(box, lesson) or null, peek(box, i, lesson)};
-     player: {play(i, done), stop(), pause(), resume()}, or null; it calls lesson.sounding() once
-     it is heard.
+     player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
+     reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
+     its last tab). It calls
+     lesson.sounding() once it is heard, lesson.introducing(on) while what plays is read out before
+     the first idea (the play control and Enter then call skip()), lesson.reached(i) as it
+     comes to idea i by itself.
    An answered idea is locked: it is looked at and heard again, never answered again. The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
@@ -232,7 +236,7 @@ window.LessonCard = (function () {
     /* phase: what Omnia was last told of the idea on screen ("ask", "shown" or ""). */
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
-    var skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
+    var intro = false, skip = -1, field = null, check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, left = null, counting = null, buttons = {};
     var lesson = {back: back, seed: state.seed, count: ideas.length};
 
@@ -284,8 +288,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -301,7 +306,7 @@ window.LessonCard = (function () {
       count();
     }
     /* Play idea i (the one on screen, unless its line in the whole lesson is pressed). */
-    function run(i) {
+    function run(i, how) {
       leave();
       var mine = turn;
       if (!player) {
@@ -310,15 +315,15 @@ window.LessonCard = (function () {
       }
       playing = i;
       sounds = 0;
-      state.heard[i] = true;
       sound();
       player.play(i, function () {
         if (mine !== turn || !root.isConnected) return;
+        state.heard[i] = true;
         playing = -1;
         if (full) paint();
         sound();
         heard();
-      });
+      }, how || "");
     }
     function open(i) {
       moved = true;
@@ -334,6 +339,7 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+      if (player) run(0, "all");
     }
     /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
        screen for LOOK ms first. A press meanwhile goes on by itself. */
@@ -411,7 +417,7 @@ window.LessonCard = (function () {
       var was = marks[i] || {text: "", option: null, expired: false, right: false};
       if (verdict) {
         was.right = !!m.right;
-        was.said = m.option === null || m.option === undefined;
+        was.said = m.spoken !== undefined ? !!m.spoken : m.option === null || m.option === undefined;
         was.text = C.clean(m.heard);
         was.option = typeof m.option === "number" ? m.option + offset(ideas[i]) : null;
         if (was.option !== null) was.text = (ideas[i].options || [])[was.option] || was.text;
@@ -423,11 +429,13 @@ window.LessonCard = (function () {
       store(state);
     }
     /* Enter, Space and the main button: Check, then Next. An empty box asks once more, as
-       Skip: an answer is kept for good. Two presses within 0.4 s are one. */
+       Skip: an answer is kept for good. While the introduction is read, they skip it. Two presses
+       within 0.4 s are one. */
     function press() {
       if (Date.now() - pressed < 400) return;
       pressed = Date.now();
-      if (full || done(index)) {
+      if (intro && !(field && C.clean(field.value))) player.skip();
+      else if (full || done(index)) {
         next();
       } else if (field && !C.clean(field.value) && skip !== index) {
         skip = index;
@@ -545,9 +553,15 @@ window.LessonCard = (function () {
     function sound() {
       var on = playing >= 0 && sounds > 0;
       if (line) {
-        line.disc.classList.toggle("lc-on", on && !paused);
-        line.disc.setAttribute("aria-label", on ? (paused ? "Go on" : "Pause") : "Play");
-        if (!on) lesson.progress(0, state.heard[index] ? "Replay" : "Listen");
+        line.disc.classList.toggle("lc-on", on && !paused && !intro);
+        line.disc.classList.toggle("lc-skip", on && intro);
+        line.disc.title = on && intro ? "Skip to the recording" : "";
+        line.disc.setAttribute("aria-label", !on ? "Play" : intro ? "Skip to the recording" :
+          paused ? "Go on" : "Pause");
+        if (!on) {
+          lesson.progress(0, full ? "The whole recording" :
+            state.heard[index] && playing < 0 ? "Replay" : "Listen");
+        }
       }
       if (!status) return;
       status.classList.toggle("lc-mic", hearing || again);
@@ -589,18 +603,38 @@ window.LessonCard = (function () {
     lesson.heard = function (i) { return done(i) || !!state.heard[i]; };
     lesson.open = open;
     lesson.pick = function (option) { answer("", option, false); };
-    /* Play idea i where it stands (a line of the whole lesson); replay: the one on screen. */
+    /* Play on from idea i to the lesson's end (its line in the whole lesson is pressed). */
     lesson.play = function (i) {
       moved = true;
-      run(i);
+      run(i, "on");
     };
-    lesson.replay = function () { lesson.play(index); };
+    /* What is on screen again: its idea, or the whole lesson. */
+    lesson.replay = function () {
+      moved = true;
+      if (full) run(0, "all");
+      else run(index, "again");
+    };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
     lesson.sounding = function () {
       if (playing < 0 || sounds) return;
       sounds = Date.now();
+      begun();
       sound();
+    };
+    /* The idea is heard from when its own audio sounds, not while the introduction is read. */
+    function begun() { if (playing >= 0 && sounds && !intro) state.heard[playing] = true; }
+    /* The player: what plays is read out before the first idea (on), or no more. */
+    lesson.introducing = function (on) {
+      if (intro === on) return;
+      intro = on;
+      begun();
+      sound();
+    };
+    /* The player: the whole lesson has come to idea i, which has been heard now. */
+    lesson.reached = function (i) {
+      playing = i;
+      state.heard[i] = true;
     };
     /* How far the audio is (0-1) and who is speaking. */
     lesson.progress = function (share, who) {
@@ -617,6 +651,11 @@ window.LessonCard = (function () {
           return;
         }
         if (Date.now() - sounds < 400) return;   /* the tap that let the sound start */
+        if (intro) {
+          sounds = Date.now();
+          player.skip();
+          return;
+        }
         paused = !paused;
         player[paused ? "pause" : "resume"]();
         sound();
@@ -814,6 +853,7 @@ window.LessonCard = (function () {
       waiting = setTimeout(function () { read(n - 1); }, 1000);
     }
     if (o.look === "auto") root.classList.add("lc-auto");
+    if (back) root.classList.add("lc-turned");
     listen(lesson, root);
     if (back) index = firstMissed();
     else store(state);

@@ -102,6 +102,13 @@ class IdeaSteps(CardSteps):
             return None
         return walk.finished and all(m.right and m.spoken for m in walk.marks)
 
+    def progress(self, card: Any) -> str:
+        walk = self._walk_of(card) if self._asked(card) else None
+        if walk is None or not walk.ideas:
+            return ""
+        asked = anki_compat.reviewer_side() == QUESTION
+        return walk.told(self._index if asked else None)
+
     # --- what they do ----------------------------------------------------------------------
     def go_on(self, spoken: Optional[SpokenStep] = None) -> None:
         index = self._index

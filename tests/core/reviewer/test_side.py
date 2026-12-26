@@ -168,3 +168,24 @@ class TestFollowingTheSteps:
             CardSteps.unfollow("voice")
 
         assert told == ["voice", "clock"]
+
+
+class TestWhereTheLearnerIs:
+    def test_whoever_asks_the_card_tells_and_nobody_else(self):
+        steps = FakeSteps()
+        steps.progress = lambda card: "1. Day" if card.id == 7 else ""  # type: ignore
+        steps.publish()
+        try:
+            assert CardSteps.progress_of(types.SimpleNamespace(id=7)) == "1. Day"
+            assert CardSteps.progress_of(types.SimpleNamespace(id=8)) == ""
+        finally:
+            steps.withdraw()
+
+    def test_one_that_fails_costs_only_what_it_would_say(self):
+        steps = FakeSteps()
+        steps.progress = lambda card: 1 / 0  # type: ignore
+        steps.publish()
+        try:
+            assert CardSteps.progress_of(types.SimpleNamespace(id=7)) == ""
+        finally:
+            steps.withdraw()

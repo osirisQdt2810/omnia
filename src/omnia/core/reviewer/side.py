@@ -142,6 +142,12 @@ class CardSteps(ABC):
         None for any other card."""
         return None
 
+    def progress(self, card: Any) -> str:
+        """Where the learner is in ``card``, on either side, for whoever helps with it (the
+        Assistant): each step, what they answered and whether it was right, in English.
+        ``""`` for a card this does not ask."""
+        return ""
+
     # --- finding it -----------------------------------------------------------------------
     def publish(self) -> None:
         """Ask in steps from now on (replacing an earlier asker of the same owner)."""
@@ -169,6 +175,20 @@ class CardSteps(ABC):
             except Exception:
                 logger.exception("card steps: %s could not say", steps.owner)
         return None
+
+    @classmethod
+    def progress_of(cls, card: Any) -> str:
+        """:meth:`progress`, of whoever asks ``card`` in steps; ``""``: nobody does."""
+        for steps in cls._published():
+            try:
+                told = steps.progress(card)
+            # Another feature's bug must cost what it would have said, never the question.
+            except Exception:
+                logger.exception("card steps: %s could not tell", steps.owner)
+                continue
+            if told:
+                return told
+        return ""
 
     @classmethod
     def all_right(cls, card: Any) -> Optional[bool]:

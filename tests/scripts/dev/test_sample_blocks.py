@@ -8,7 +8,7 @@ import pytest
 
 from scripts.dev.sample_blocks import SampleBlocks
 
-_SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff' width='50%'/>\n</svg>\n"
+_SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff'\n    width='50%'/>\n</svg>\n"
 
 
 @pytest.fixture
@@ -52,3 +52,10 @@ class TestSampleBlocks:
         )
         assert "%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cpath" in rule
         assert "fill='%23fff' width='50%25'" in rule and rule.count('"') == 4
+
+    def test_a_copy_with_no_end_marker_is_an_error_not_up_to_date(self, samples):
+        document = samples / "one" / "sample.md"
+        document.write_text("/* lesson-core:begin */\nold\n", encoding="utf-8")
+
+        with pytest.raises(ValueError, match="lesson-core:end"):
+            SampleBlocks(samples).stale()

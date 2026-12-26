@@ -161,7 +161,7 @@ class TestAsking:
         assert rig.session.asked == []
 
     def test_a_long_note_is_said(self, rig):
-        rig.on_screen = card(Word="word " * 2000)
+        rig.on_screen = card(Word="word " * 4000)
         rig.talk.open()
 
         assert "only its first part" in rig.talk.send("Why?", "")["note"]
