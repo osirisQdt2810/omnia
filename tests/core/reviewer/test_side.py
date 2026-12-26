@@ -30,6 +30,7 @@ class FakeSteps(CardSteps):
         self.seconds: list[int] = []
         self.heard: list[bool] = []
         self.phases: list[str] = []
+        self.no_mark = False
         self.closed = 0
         self.asked_now = 0
         self.right: Optional[bool] = None
@@ -69,6 +70,9 @@ class FakeSteps(CardSteps):
 
     def checking(self) -> None:
         self.phases.append("checking")
+
+    def unmarked(self, card: Any) -> bool:
+        return self.no_mark
 
     def deaf(self) -> None:
         self.closed += 1

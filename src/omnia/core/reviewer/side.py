@@ -148,6 +148,11 @@ class CardSteps(ABC):
         None for any other card."""
         return None
 
+    def unmarked(self, card: Any) -> bool:
+        """On the back of a ``card`` this asked: whether an answer still has no mark that may
+        decide its grade, so that nothing should answer the card for the learner."""
+        return False
+
     def progress(self, card: Any) -> str:
         """Where the learner is in ``card``, on either side, for whoever helps with it (the
         Assistant): each step, what they answered and whether it was right, in English.
@@ -204,6 +209,11 @@ class CardSteps(ABC):
             if right is not None:
                 return right
         return None
+
+    @classmethod
+    def any_unmarked(cls, card: Any) -> bool:
+        """:meth:`unmarked`, of whoever asked ``card`` in steps; False: nobody did."""
+        return any(steps.unmarked(card) for steps in cls._published())
 
     # --- following it ---------------------------------------------------------------------
     @classmethod

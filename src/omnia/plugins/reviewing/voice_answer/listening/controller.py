@@ -347,6 +347,9 @@ class VoiceController:
             )
         self._bridge.single_shot(MAX_RECORDING_MS, lambda: self._auto_stop(take))
         self._tell_step(card)
+        steps = CardSteps.of(card)
+        if steps is not None:
+            steps.speaking()  # as with the latency: the press starts the answer
 
     @staticmethod
     def _tell_step(card: Any) -> None:

@@ -340,6 +340,25 @@ class TestTheAnswerSide:
 
         assert asked.space.voice._done.action == action
 
+    @_with(done_enabled=True)
+    def test_done_waits_until_every_answer_has_its_mark(self, asked):
+        asked.ask("Saturday")
+        asked.rev.fire(SETTLE_MS)
+        asked.say("Monday")
+        asked.steps.right = False
+        asked.steps.no_mark = True
+        asked.rev._showAnswer()
+        asked.space.voice._press()
+        done = asked.space.voice._done
+        assert done.phase == "listening"
+
+        asked.say("done")
+        assert asked.rev.graded == [] and done.phase == "listening"
+
+        asked.steps.no_mark = False  # the learner ticked it
+        asked.say("done")
+        assert len(asked.rev.graded) == 1
+
 
 class TestTheRecordKey:
     def test_by_hand_a_press_records_and_a_second_hears(self, asked, monkeypatch):
@@ -349,6 +368,7 @@ class TestTheRecordKey:
 
         asked.space.voice._press()
         assert asked.phase == "recording" and asked.steps.heard == [False]
+        assert asked.steps.phases == ["speaking"]  # the press starts the answer
         asked.space.stt.text = "Saturday"
         asked.space.voice._press()
 

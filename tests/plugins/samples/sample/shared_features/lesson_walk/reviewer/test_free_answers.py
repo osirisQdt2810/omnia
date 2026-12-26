@@ -139,6 +139,19 @@ class TestWithNobodyToReadIt:
         assert reply["mark"]["grade"] == "Hard" and reply["mark"]["own"]
         assert reply["line"].startswith("Music Hard")
 
+    def test_the_back_waits_for_the_ticks_whoever_would_move_it_on(self, free):
+        _give(free, "I like jazz.")
+        _give(free, "On the bus.", index=1)
+        assert not CardSteps.any_unmarked(free.card)  # still under way
+        free.back()
+        assert CardSteps.any_unmarked(free.card)
+
+        free.page.send("tick", index=0, ticks=[True] * 3)
+        assert CardSteps.any_unmarked(free.card)
+        free.page.send("tick", index=1, ticks=[True] * 3)
+
+        assert not CardSteps.any_unmarked(free.card)
+
     def test_said_with_nobody_listening_is_no_missing_answer(self, free):
         mark = _give(free, aloud=True)
 

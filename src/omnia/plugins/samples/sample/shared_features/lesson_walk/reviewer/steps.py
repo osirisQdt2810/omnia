@@ -21,6 +21,9 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
     LessonWalk,
 )
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.lowest import (
+    LessonMark,
+)
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
     IdeaAnswers,
 )
@@ -107,6 +110,12 @@ class IdeaSteps(CardSteps):
         if not walk.ideas:
             return None
         return walk.finished and all(m.right and m.spoken for m in walk.marks)
+
+    def unmarked(self, card: Any) -> bool:
+        if not self._asked(card) or anki_compat.reviewer_side() != ANSWER:
+            return False  # its last idea may still turn the card over
+        walk = self._walk_of(card)
+        return walk is not None and LessonMark(walk).waits
 
     def progress(self, card: Any) -> str:
         walk = self._walk_of(card) if self._asked(card) else None
