@@ -33,6 +33,7 @@ from omnia.core.intelligence.providers.tts import (
     TTS_PROVIDERS,
     TTSVoice,
     aggregated_voices,
+    offered_voices,
     voices_for,
 )
 from omnia.core.intelligence.providers.tts.voices import _LANGUAGE_ONLY_TTS_PROVIDERS
@@ -120,9 +121,7 @@ def _merged_voices(
     pressed Refresh, and no amount of reinstalling or restarting helped: the code had them, the
     dropdown did not. A union cannot hide a voice this build knows about.
     """
-    merged = {
-        provider: list(voices) for provider, voices in aggregated_voices().items()
-    }
+    merged = {provider: offered_voices(provider) for provider in aggregated_voices()}
     for provider, voices in (fetched or {}).items():
         by_id = {voice.voice: voice for voice in merged.get(provider, [])}
         by_id.update({voice.voice: voice for voice in voices})

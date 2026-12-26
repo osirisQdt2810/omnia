@@ -23,9 +23,10 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud.wording import (
     ANSWER_IS,
 )
@@ -73,6 +74,7 @@ class AloudSetup:
         ask_pause_ms: The pause after the prompt, before listening.
         result: "Say the result and the item".
         make_sounds: "Make missing sounds with TTS".
+        sound: The note type's or card's own Sound model (blank: Voice Answer's).
     """
 
     on: bool = False
@@ -80,6 +82,7 @@ class AloudSetup:
     ask_pause_ms: int = 300
     result: bool = False
     make_sounds: bool = False
+    sound: AIChoice = field(default_factory=AIChoice)
 
     @classmethod
     def of(cls, settings: Any) -> AloudSetup:
@@ -92,6 +95,7 @@ class AloudSetup:
             ),
             result=settings.done_aloud_result is True,
             make_sounds=settings.done_aloud_make_sounds is True,
+            sound=settings.sound_choice(),
         )
 
     @property

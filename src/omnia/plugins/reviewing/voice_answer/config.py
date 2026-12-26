@@ -505,6 +505,11 @@ class VoiceAnswerSettings(PersistedModel):
     done_aloud_ask_pause_seconds: float = aloud_fields.ASK_PAUSE
     done_aloud_result: bool = aloud_fields.RESULT
     done_aloud_make_sounds: bool = aloud_fields.MAKE_SOUNDS
+    # A note type's or card's own Sound model and voice (blank: Voice Answer's).
+    own_sound_model: str = aloud_fields.OWN_SOUND_MODEL
+    own_sound_provider: str = aloud_fields.OWN_SOUND_PROVIDER
+    own_sound_mode: str = aloud_fields.OWN_SOUND_MODE
+    own_sound_voice: str = aloud_fields.OWN_SOUND_VOICE
     # What follows a judged take, saying it again or a word to move on (ADR-156): the Advanced
     # sub-tab. New keys (ADR-010): an older build ignores them, speaks and waits.
     retry_told_by: str = after_try.TOLD_BY
@@ -868,6 +873,18 @@ class VoiceAnswerSettings(PersistedModel):
             return AIChoice()
         return AIChoice(
             self.own_speech_provider, self.own_speech_model, self.own_speech_mode
+        )
+
+    def sound_choice(self) -> AIChoice:
+        """What speaks the items: a note type's or card's own model and voice, else the blank
+        choice, which is Voice Answer's Sound model."""
+        if not self.own_sound_provider:
+            return AIChoice()
+        return AIChoice(
+            self.own_sound_provider,
+            self.own_sound_model,
+            self.own_sound_mode,
+            self.own_sound_voice,
         )
 
     def vad_choice(self) -> AIChoice:

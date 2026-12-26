@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — A voice for each note type and card
+
+- **What:** Voice Answer's Sound model can be a note type's or card's own, with its voice picked in the same menu (`own_sound_*`). A settings field for a sound model keeps a voice (`voice_key`). Pickers offer Edge's English voices by country.
+- **Why:** one voice for every note type does not fit an exam, a film and a word list alike.
+- **Files:** `core/components/config/{fields,schema}.py`, `core/intelligence/speech/word_sound/`, `core/intelligence/providers/tts/{voices,edge/more_voices}.py`, `gui/shell/settings/{form,note_types}/`, `voice_answer/listening/items_aloud/`.
+- **How to verify:** `pytest tests/core/intelligence/speech tests/gui/shell/settings tests/plugins/reviewing/voice_answer`; pick a voice on a note type's Sounds tab and say an item.
+- **Notes / rollback:** ADR-157. Choosing "Same as every note type" goes back; the files made in the other voice stay in the media folder.
+
 ## 2026-12-26 — Voice Answer: speak as soon as ✓ or ✗ shows
 
 - **What:** after a try on the back the microphone opens with the mark, while the result is told and the word read back; the learner's speech stops the reading. An Advanced sub-tab holds the switch and "How right and wrong are told" (a voice, or a short tone). "Say a word to move on" always waits for the card's own audio, and its box "while the audio plays" is gone.

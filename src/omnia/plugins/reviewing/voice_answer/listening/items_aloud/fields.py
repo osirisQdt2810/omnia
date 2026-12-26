@@ -60,6 +60,62 @@ ALOUD = Field(
         ),
     ),
 )
+#: This note type's or card's own Sound model and voice, in place of Voice Answer's row.
+OWN_SOUND_MODEL = Field(
+    "",
+    per_note_type=True,
+    scoped_only=True,
+    stands_in_for="ai_presets.tts",
+    title=Text("Sound model", "Model âm thanh"),
+    renders_as="model_source",
+    model_kind="tts",
+    provider_key="own_sound_provider",
+    mode_key="own_sound_mode",
+    voice_key="own_sound_voice",
+    offers_default=True,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=SOUNDS,
+    requires=_ALOUD,
+    description=Help(
+        what=Text(
+            "The model, and its voice, that speaks the items of this note type (or card).",
+            "Model, và giọng của nó, đọc các mục của note type (hoặc thẻ) này.",
+        ),
+        why=Text(
+            "Give each note type the voice it needs: an American one for films, a British one "
+            "for an exam.",
+            "Cho mỗi note type giọng nó cần: giọng Mỹ cho phim, giọng Anh cho kỳ thi.",
+        ),
+        example=Text(
+            "Edge TTS ▸ its model ▸ “English (UK) · Hollie · Female”.",
+            "Edge TTS ▸ model của nó ▸ “English (UK) · Hollie · Female”.",
+        ),
+        details=(
+            Text(
+                "“Same as every note type” uses Voice Answer's Sound model.",
+                "“Như mọi note type” dùng Model âm thanh của Voice Answer.",
+            ),
+            Text(
+                "A voice picked here has sounds of its own, "
+                "_omnia_tts_<item>@<voice>…: each item is spoken once more in it, the "
+                "first time it is needed.",
+                "Giọng chọn ở đây có âm thanh riêng, _omnia_tts_<mục>@<giọng>…: mỗi mục "
+                "được đọc lại một lần bằng giọng đó, ở lần đầu cần tới.",
+            ),
+        ),
+        watch_out=Text(
+            "With Make missing sounds with TTS off, only sounds already made in that voice "
+            "are heard.",
+            "Khi Tạo âm thanh còn thiếu bằng TTS đang tắt, chỉ nghe được âm thanh đã tạo "
+            "bằng giọng đó.",
+        ),
+    ),
+)
+#: The other halves of the choice above.
+OWN_SOUND_PROVIDER = Field("", per_note_type=True, scoped_only=True)
+OWN_SOUND_MODE = Field("", per_note_type=True, scoped_only=True)
+OWN_SOUND_VOICE = Field("", per_note_type=True, scoped_only=True)
 ASK = Field(
     False,
     per_note_type=True,

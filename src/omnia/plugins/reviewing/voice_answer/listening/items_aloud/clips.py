@@ -8,7 +8,7 @@
   :class:`~omnia.core.intelligence.speech.word_sound.WordSounds`. Played when it is there; else, when the card makes
   missing sounds, spoken in the item's language and written under exactly that name first.
 
-Both are spoken with Voice Answer's Sound model (its AI preset: a provider, its model and voice,
+Both are spoken with the note type's or card's own Sound model, else Voice Answer's (its AI preset: a provider, its model and voice,
 or the Auto-detect voice of the language; Omnia's default until one is picked). What to speak
 with is read on the main thread; the speech is made off it (the bridge's ``run_in_background``)
 and kept on the main thread. A clip asked for while it is being made waits for that one.
@@ -23,9 +23,10 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.speech.word_sound import (
     ClipMaking,
     Then,
@@ -62,11 +63,12 @@ class AloudClips:
         self._making = ClipMaking(bridge)
         self._words = WordSounds(providers, bridge)
 
-    def prompt(self, words: str, then: Then) -> None:
-        """``then`` gets the clip saying ``words``: kept, or made first."""
+    def prompt(self, words: str, then: Then, own: Optional[AIChoice] = None) -> None:
+        """``then`` gets the clip saying ``words``: kept, or made first (with the card's ``own``
+        sound choice, when it has one)."""
         try:
             hub = self._providers()
-            voice = Voice.of(hub, PROMPT_LANGUAGE, PROMPT_SPEED)
+            voice = Voice.of(hub, PROMPT_LANGUAGE, PROMPT_SPEED, own)
         # Boundary: a provider or setting that cannot be read costs the prompt, never the back.
         except Exception:
             logger.exception("voice_answer: could not choose the prompt's voice")
@@ -91,7 +93,15 @@ class AloudClips:
 
         self._making.make(stem, lambda: voice.speak(hub, words), keep, then)
 
-    def item(self, item: str, language: str, make: bool, then: Then) -> None:
+    def item(
+        self,
+        item: str,
+        language: str,
+        make: bool,
+        then: Then,
+        own: Optional[AIChoice] = None,
+    ) -> None:
         """``then`` gets ``item``'s own sound: the media file, made first when it is missing
-        and ``make`` is on (spoken in ``language``); None when there is none."""
-        self._words.get(item, language, then, make=make)
+        and ``make`` is on (spoken in ``language``, with the card's ``own`` sound choice when it
+        has one); None when there is none."""
+        self._words.get(item, language, then, make=make, own=own)

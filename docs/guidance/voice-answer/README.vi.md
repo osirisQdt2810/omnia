@@ -727,6 +727,14 @@ màn hình.
    **Đọc thành tiếng cùng các mục** đang tắt); khi **Đọc kết quả và mục** đang tắt, **Tạo âm thanh
    còn thiếu bằng TTS** bị làm mờ và cho biết cần bật công tắc nào. Câu hỏi cũng được đọc bằng
    model này.
+3. **Cho một note type giọng riêng.** Mở note type (hoặc một thẻ của nó) ở **Note type / thẻ**, chọn
+   **Ở đáp án**, rồi tab **Âm thanh**, và mở menu của **Model âm
+   thanh** (mặc định *Như mọi note type*)<!-- setting: voice_answer.own_sound_model -->: chọn nhà cung cấp, model, rồi giọng, ví dụ
+   *Edge TTS ▸ (default) ▸ English (UK) · Hollie · Female* cho thẻ luyện thi và một giọng Mỹ cho phim.
+   *Như mọi note type* đưa về giọng chung. Khi đó mỗi từ được tạo thêm một lần bằng giọng ấy ở lần
+   đầu bạn nghe, bên cạnh âm thanh mà các note type khác dùng.
+
+   ![Trang của một note type, Ở đáp án, tab Âm thanh: menu của Model âm thanh đang mở ở Edge TTS và các giọng của nó, trong đó có English (UK) · Hollie · Female](images/20-own-voice.vi.png)
 
 Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or done, to move on*. Bạn nói
 *courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và bạn có
