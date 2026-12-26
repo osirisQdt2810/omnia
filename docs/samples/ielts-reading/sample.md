@@ -604,7 +604,7 @@ window.LessonCard = (function () {
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .toLowerCase();
-    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
   /* A || list's parts. */
   C.parts = function (text) {
@@ -700,12 +700,17 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
-     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
   C.compare = function (key, said) {
-    var words = C.clean(key).split(" ").filter(Boolean);
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
     function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
-    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
     for (i = a.length; i >= 0; i--) {
       t[i] = [];
       for (j = b.length; j >= 0; j--) {
@@ -1973,7 +1978,7 @@ window.LessonCard = (function () {
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .toLowerCase();
-    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
   /* A || list's parts. */
   C.parts = function (text) {
@@ -2069,12 +2074,17 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
-     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
   C.compare = function (key, said) {
-    var words = C.clean(key).split(" ").filter(Boolean);
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
     function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
-    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
     for (i = a.length; i >= 0; i--) {
       t[i] = [];
       for (j = b.length; j >= 0; j--) {
@@ -3342,7 +3352,7 @@ window.LessonCard = (function () {
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .toLowerCase();
-    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
   /* A || list's parts. */
   C.parts = function (text) {
@@ -3438,12 +3448,17 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
-     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
   C.compare = function (key, said) {
-    var words = C.clean(key).split(" ").filter(Boolean);
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
     function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
-    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
     for (i = a.length; i >= 0; i--) {
       t[i] = [];
       for (j = b.length; j >= 0; j--) {

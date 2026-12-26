@@ -735,7 +735,8 @@ class TestDictation:
     @pytest.mark.parametrize(
         ("typed", "verdict", "lost"),
         [
-            ("its on thursdays now", "✗ 3 of 4 words", ["It's"]),
+            ("its on thursdays now", "✓ 4 of 4 words", []),
+            ("it's on Thursday now", "✗ 3 of 4 words", ["Thursdays"]),
             ("it's on Thursdays, now", "✓ 4 of 4 words", []),
             ("It's Thursdays", "✗ 2 of 4 words", ["on", "now."]),
             ("It's now on Thursdays now", "✗ 4 of 5 words", []),
@@ -1003,7 +1004,8 @@ class TestTheFeaturePresets:
             settings.for_note_type(77, c) for c in ("Exam", "Fill in", "Dictation")
         )
         assert (fill.threshold, fill.again_threshold) == (1.0, 0.97)
-        assert (write.threshold, write.again_threshold) == (0.9, 0.7)
+        # Typing is measured on letters: about nine words in ten, and seven in ten.
+        assert (write.threshold, write.again_threshold) == (0.96, 0.86)
         assert not fill.case_sensitive and not write.case_sensitive
         assert (exam.choice_good_from, exam.choice_hard_from) == (0.8, 0.65)
         assert exam.choice_slow_seconds == 0

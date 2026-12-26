@@ -137,8 +137,8 @@
           "case_sensitive": false
         },
         "Dictation": {
-          "threshold": 0.9,
-          "again_threshold": 0.7,
+          "threshold": 0.96,
+          "again_threshold": 0.86,
           "case_sensitive": false
         },
         "Exam": {
@@ -221,8 +221,8 @@
     {
       "card": "Dictation",
       "feature": "Answer Grading",
-      "setting": "On; for the Dictation card: Pass mark 0.9, Again below 0.7, Case counts off",
-      "why": "A sentence is graded by the share of it you wrote right."
+      "setting": "On; for the Dictation card: Pass mark 0.96, Again below 0.86, Case counts off",
+      "why": "Typing is measured letter by letter: these are about nine words in ten right for Good, seven in ten for Hard."
     },
     {
       "card": "Fill in, Dictation",
@@ -858,7 +858,7 @@ window.LessonCard = (function () {
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .toLowerCase();
-    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
   /* A || list's parts. */
   C.parts = function (text) {
@@ -954,12 +954,17 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
-     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
   C.compare = function (key, said) {
-    var words = C.clean(key).split(" ").filter(Boolean);
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
     function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
-    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
     for (i = a.length; i >= 0; i--) {
       t[i] = [];
       for (j = b.length; j >= 0; j--) {
@@ -1832,9 +1837,9 @@ window.ListeningLesson = (function () {
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
     /* What was written, its words found in key green and the others red. */
     function compared(parent, m, key) {
-      C.compare(key, m ? m.text : "").words.forEach(function (w, n) {
-        if (n) parent.appendChild(document.createTextNode(" "));
+      C.compare(key, m ? m.text : "").words.forEach(function (w) {
         C.el(parent, "span", w.got ? "lc-got" : "lc-lost", w.text);
+        if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
     function whole(box) {
@@ -2488,7 +2493,7 @@ window.LessonCard = (function () {
   C.fold = function (text, loose) {
     var s = C.clean(text).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
       .toLowerCase();
-    return loose ? C.clean(s.replace(/[^0-9a-z\u00c0-\u024f' ]+/g, " ")) : s;
+    return loose ? C.clean(s.replace(/'/g, "").replace(/[^0-9a-z\u00c0-\u024f ]+/g, " ")) : s;
   };
   /* A || list's parts. */
   C.parts = function (text) {
@@ -2584,12 +2589,17 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* said against key, word by word (case and punctuation aside): {words: [{text, got}] of the
-     key, got, of}; of counts the words of the longer one, so extra words cost too. */
+  /* said against key, word by word (case, punctuation and hyphens aside): {words: [{text, got}]
+     of the key, a hyphen kept on the word before it, got, of}; of counts the words of the longer
+     one, so extra words cost too. */
   C.compare = function (key, said) {
-    var words = C.clean(key).split(" ").filter(Boolean);
+    function split(text) {
+      return C.clean(text).replace(/-/g, "- ").split(" ").filter(function (w) {
+        return C.fold(w, true);
+      });
+    }
     function folded(list) { return list.map(function (w) { return C.fold(w, true); }); }
-    var a = folded(words), b = folded(C.clean(said).split(" ")).filter(Boolean), t = [], i, j;
+    var words = split(key), a = folded(words), b = folded(split(said)), t = [], i, j;
     for (i = a.length; i >= 0; i--) {
       t[i] = [];
       for (j = b.length; j >= 0; j--) {
@@ -3462,9 +3472,9 @@ window.ListeningLesson = (function () {
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
     /* What was written, its words found in key green and the others red. */
     function compared(parent, m, key) {
-      C.compare(key, m ? m.text : "").words.forEach(function (w, n) {
-        if (n) parent.appendChild(document.createTextNode(" "));
+      C.compare(key, m ? m.text : "").words.forEach(function (w) {
         C.el(parent, "span", w.got ? "lc-got" : "lc-lost", w.text);
+        if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
     function whole(box) {

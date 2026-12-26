@@ -224,9 +224,9 @@ window.ListeningLesson = (function () {
     function translated(box, text) { C.el(box, "p", "lc-vi", text).setAttribute("lang", "vi"); }
     /* What was written, its words found in key green and the others red. */
     function compared(parent, m, key) {
-      C.compare(key, m ? m.text : "").words.forEach(function (w, n) {
-        if (n) parent.appendChild(document.createTextNode(" "));
+      C.compare(key, m ? m.text : "").words.forEach(function (w) {
         C.el(parent, "span", w.got ? "lc-got" : "lc-lost", w.text);
+        if (!/-$/.test(w.text)) parent.appendChild(document.createTextNode(" "));
       });
     }
     function whole(box) {

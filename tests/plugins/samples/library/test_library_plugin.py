@@ -74,6 +74,7 @@ class TestRegistration:
             "band_estimate",
             "add_film",
             "shadowing",
+            "lesson_walk",
         )
 
 

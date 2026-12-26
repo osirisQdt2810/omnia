@@ -162,6 +162,33 @@ class TestTheWordsToHide:
         assert state == "xxx xxx xx."
 
 
+class TestCheckingASentence:
+    @pytest.mark.parametrize(
+        ("said", "got", "of"),
+        [
+            ("thirty four actually", 3, 3),
+            ("Thirty-four - actually!", 3, 3),
+            ("Thirty actually", 2, 3),
+            ("Thirty four and actually", 3, 4),
+            ("", 0, 3),
+        ],
+    )
+    def test_hyphens_and_punctuation_do_not_count_and_extra_words_do(
+        self, said, got, of
+    ):
+        (found,) = run_page(
+            _SAMPLE.block("lesson-core"),
+            f'out.push(window.LessonCard.compare("Thirty-four, actually.", {json.dumps(said)}));',
+        )
+
+        assert (found["got"], found["of"]) == (got, of)
+        assert [word["text"] for word in found["words"]] == [
+            "Thirty-",
+            "four,",
+            "actually.",
+        ]
+
+
 class TestByHand:
     """No ``pycmd`` at all: a phone."""
 
