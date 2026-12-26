@@ -361,6 +361,18 @@ class TestWhoseVoiceIsDressed:
             "phone",
         ]
 
+    def test_nor_does_it_ring_once_dictations_task_is_read_out(self):
+        fields = {**LESSON, "Echo audio": _WHOLE["Echo audio"]}
+
+        assert self._dressed("Dictation", fields)["order"] == [
+            "write.mp3",
+            2.5,
+            "ielts-a0.mp3",
+            "ielts-a1.mp3",
+            1,
+            "e0.mp3",
+        ]
+
     def test_a_whole_talk_with_no_narrator_plays_whole(self):
         lines = clips(*(f"w{n}.mp3" for n in range(7)))
         (state,) = run_page(

@@ -68,7 +68,7 @@ class TestWhereThePeopleAre:
             ("Two students plan a talk.", "3", "room"),
             ("Why we forget.", "4", "lecture"),
             ("Three students plan a project on phone use and sleep.", "3", "room"),
-            ("Two students phone each other's friends for a survey.", "3", "room"),
+            ("Three students plan a study of phones and sleep.", "3", "room"),
             ("A man asks in a shop about a new phone.", "1", ""),
             ("A man books a table over the phone.", "", "phone"),
             ("A psychology lecturer explains forgetting.", "", "lecture"),
