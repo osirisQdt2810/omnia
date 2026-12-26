@@ -278,6 +278,10 @@
       // Too many options to stand beside the words: they would squeeze them to a sliver.
       row.setAttribute("data-variant", "long");
     }
+    if (field.fixed) {
+      // One note type's own entry: its settings are rows of this form like any other.
+      row.setAttribute("data-variant", "entry");
+    }
     // So a search result can point at its row.
     row.setAttribute("data-key", field.key);
     // The hover wash, on its own clipped layer so the row itself can let a dropdown out.

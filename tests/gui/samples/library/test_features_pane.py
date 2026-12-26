@@ -318,11 +318,11 @@ class TestTodaysSettingsAfterTheUpdate:
         ]
 
         def listed(form: dict) -> dict:
-            # The sample's pane may add any note type; the Features pane only installed ones.
             return {name: row for name, row in _rows(form).items() if row["stored"]}
 
         assert _shared(central) == _shared(own)
-        assert listed(central) == listed(own)
+        # The sample's pane is about its own note type; the others are on the Features pane.
+        assert listed(own) == {_INTERVIEW: listed(central)[_INTERVIEW]}
         assert list(listed(central)) == [_INTERVIEW, "Basic", "Gone"]
 
     def test_a_save_from_the_features_pane_keeps_what_it_does_not_draw(

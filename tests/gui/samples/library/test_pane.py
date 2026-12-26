@@ -346,7 +346,6 @@ class TestABundlesPane:
         first, second = feature["fields"][:2]
         assert (first["label"], first["value"]) == ("Learning: Learning Quiz", True)
         assert second["label"] == f"Interview practice: {_INTERVIEW}"
-        assert "For every note type" not in {f["section"] for f in feature["fields"]}
         assert "role" not in {f["key"] for f in feature["fields"]}
 
     def test_a_member_switch_saves_that_note_types_entry_only(self, catalog, tmp_path):
@@ -478,7 +477,7 @@ class TestItsFeatures:
             "This sample brings no note type features."
         )
 
-    def test_each_feature_is_a_form_of_its_note_types_then_its_shared_settings(
+    def test_each_feature_is_the_samples_own_entry_then_its_settings(
         self, catalog, tmp_path
     ):
         panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
@@ -498,20 +497,9 @@ class TestItsFeatures:
         )
         rows, *shared = feature["fields"]
         assert (rows["key"], rows["control"]) == ("note_types", "note_type_map")
-        assert [n["name"] for n in rows["noteTypes"]] == [_INTERVIEW, "Basic"]
-        assert [s["section"] for s in shared] == ["For every note type"] * len(shared)
-
-    def test_a_note_type_added_to_the_list_starts_on(self, catalog, tmp_path):
-        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
-        feature, _step = panes.payload(
-            catalog.get("interview-speaking"), choices=_CHOICES
-        )["features"]
-        basic = next(
-            n for n in feature["fields"][0]["noteTypes"] if n["name"] == "Basic"
-        )
-
-        assert basic["stored"] is False
-        assert {f["key"]: f["value"] for f in basic["fields"]}["enabled"] is True
+        assert rows["fixed"] is True
+        assert [n["name"] for n in rows["noteTypes"]] == [_INTERVIEW]
+        assert {s["section"] for s in shared} == {""}
 
     def test_only_a_feature_a_listed_sample_brings_is_found(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path)

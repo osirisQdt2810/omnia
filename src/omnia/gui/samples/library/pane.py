@@ -547,6 +547,7 @@ class SamplePanes:
                     )
                     if sample.is_bundle
                     else settings.payload(
+                        installed or sample.note_type.name,
                         choices=choices,
                         describe_shortcut=describe_shortcut,
                         models=models,

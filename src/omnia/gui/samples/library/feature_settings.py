@@ -1,8 +1,9 @@
 """One sample feature's settings as a sample's pane edits them (pure).
 
 A sample's pane in Omnia's settings window lists the features the sample brings, each with a
-form: its note types, each with its own entry, and the settings that are the same on every note
-type. The Features pane draws the same form for every sample feature, one tab each
+form: the feature is the sample's own there, so the form is about the sample's note type alone,
+its entry and the feature's settings as one list. The Features pane, where a feature is given to
+another note type, draws the same form for every sample feature, one tab each
 (:meth:`FeatureSettings.pane_payload`), offering only the installed samples' note types to add;
 both read and write the same stored values. What the form shows comes from the same resolver the reviewer runs on
 (:class:`~omnia.plugins.samples.sample.scope.FeatureScopeResolver`), so the form and the
@@ -62,11 +63,8 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
     from omnia.plugins.samples.library.catalog import Sample
 
-#: The heading over the settings that are the same on every note type.
-EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")
-
 #: The heading over the note types a feature is added to, on the Features pane.
-PER_NOTE_TYPE = Text("Per note type", "Theo từng note type")
+NOTE_TYPES = Text("Note types", "Note type")
 
 #: The heading over a bundle's members, each with its switch (:meth:`FeatureSettings.members_payload`).
 MEMBERS = Text("Note types in this bundle", "Các note type trong gói này")
@@ -168,29 +166,35 @@ class FeatureSettings:
 
     def payload(
         self,
+        note_type: str = "",
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
         models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
-        """The feature's form, as the page draws it.
+        """The feature's form on its sample's own pane, as the page draws it.
 
         Args:
+            note_type: The note type the sample is installed as, or would be; one the
+                collection does not have draws no entry.
             choices: The collection's note types and their fields, for the list and the field
                 pickers; without it only the listed note types are drawn.
             describe_shortcut: How a stored shortcut reads on this platform.
             models: This computer's endpoints and Omnia's defaults, for a model field.
 
         Returns:
-            ``{"id", "name", "description", "fields"}``: the note types first — the listed ones
-            (:meth:`rows`), then the collection's others, each starting as :meth:`new_row` —
-            then the settings shared by every note type, under their own heading.
+            ``{"id", "name", "description", "fields"}``: ``note_type``'s own entry, alone and
+            with nothing to add or remove (``fixed``), then the feature's settings, under no
+            heading. Another note type the feature was given to is on the Features pane; what
+            is stored for it stays.
         """
         rows, form = self._parts(choices, describe_shortcut, models)
+        own = [row for row in rows["noteTypes"] if row["name"] == note_type]
+        entry = [{**rows, "noteTypes": own, "fixed": True}] if own else []
         return {
             **form,
             "description": tr(self.feature.description),
-            "fields": [rows, *form["fields"]],
+            "fields": [*entry, *form["fields"]],
         }
 
     def pane_payload(
@@ -212,14 +216,14 @@ class FeatureSettings:
             models: As :meth:`payload`.
 
         Returns:
-            As :meth:`payload`, the settings shared by every note type first, then the note
-            types, under a heading of their own.
+            As :meth:`payload`, the feature's settings first, then the note types it is on,
+            under a heading of their own.
         """
         rows, form = self._parts(choices, describe_shortcut, models)
         listed = [
             row for row in rows["noteTypes"] if row["stored"] or row["name"] in offer
         ]
-        rows = {**rows, "noteTypes": listed, "section": tr(PER_NOTE_TYPE)}
+        rows = {**rows, "noteTypes": listed, "section": tr(NOTE_TYPES)}
         return {
             **form,
             "description": tr(self.feature.description),
@@ -239,7 +243,7 @@ class FeatureSettings:
         A bundle names its members' note types and the role each plays, so there is no list to
         add a note type to and no role to pick: each installed member gets one switch (is the
         feature on there), named by its role and note type, and the feature's settings follow
-        under their own headings, never "For every note type". A member not installed here has
+        under their own headings. A member not installed here has
         no row. The switches post under :data:`MEMBER_KEY` (:meth:`save_posted`).
 
         Returns:
@@ -299,11 +303,7 @@ class FeatureSettings:
         describe_shortcut: ShortcutDescriber,
         models: Optional[ModelChoices],
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """The note types' map, and the form of the settings shared by every note type."""
-        shared = [
-            dataclasses.replace(field, section=EVERY_NOTE_TYPE)
-            for field in self.form_fields
-        ]
+        """The note types' map, and the form of the feature's settings."""
         rows = field_payload(
             self._map,
             self.rows(),
@@ -314,7 +314,7 @@ class FeatureSettings:
         form = panel_payload(
             plugin_id=self.feature.id,
             name=self.feature.name,
-            fields=shared,
+            fields=self.form_fields,
             values=self.values(),
             describe_shortcut=describe_shortcut,
             choices=choices,

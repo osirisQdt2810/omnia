@@ -44,9 +44,10 @@ What a sample's status asks of you:
 
 1. **Press Features**, at the right of the **Samples & study** heading. Each note type feature has
    a tab.
-   ![The Features pane: a tab per feature, then the settings every note type shares](images/05-features.png)
-2. **Type the note type in Add a note type…** under the list, and pick it. Here only the note
-   types of installed samples are offered. A sample's own pane offers every note type.
+   ![The Features pane: a tab per feature, its settings, then the note types it is on](images/05-features.png)
+2. **Type the note type in Add a note type…** under the list, and pick it. Only the note
+   types of installed samples are offered. On a sample's own pane a feature is about that sample's
+   note type alone.
 3. **Pick its fields on the right.** A change is saved at once and applies from the next card.
 
 ## Watch out
@@ -81,7 +82,7 @@ What a sample's status asks of you:
 | You see | What to do |
 |---|---|
 | No **Samples** under **Samples & study** | The samples did not ship with your copy. Reinstall Omnia |
-| **Add a note type…** on **Features** offers nothing | Install a sample first, or add the feature from a sample's pane, which offers every [note type](../glossary/README.md#note-type) |
+| **Add a note type…** on **Features** offers nothing | Install a sample first: only the [note types](../glossary/README.md#note-type) of installed samples are offered |
 | A sample you opened is gone from the sidebar | Only the last one opened stays listed. Open **Samples** again |
 | No **Install** on Learning Quiz or Interview Speaking | They install and update with Interview Prep: open **Interview Prep** and press **Install** or **Update** there |
 | Your own copy shows **Another note type uses this name** | A [field](../glossary/README.md#field) or card type is missing or named differently. Press **Install** and choose update or copy |
