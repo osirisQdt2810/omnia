@@ -14,8 +14,11 @@
 - **IELTS Writing: a card is a whole question.** A note is one essay question, or one Task 1 figure, and the
   question stays in view while you work on the parts of its answer. *Plan* them in a few words, write the key
   sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
-  The card itself points out words copied from the question and figures in an overview. The Exam stays whole, and
-  your old cards stay as they are.
+  The card itself points out words copied from the question, figures in an overview and a part far too short, and
+  grades such a part Hard at most. Press a figure to see it large. The Exam stays whole, and your old cards stay
+  as they are.
+- **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come
+  back, the parts you handed in and the words you were typing are still there, in all four IELTS skills.
 - **Teacher's Note.** On the Speaking and Writing cards an AI model reads each answer: it ticks what the
   answer does, says one thing to fix and gives your own words back, better. You can change every tick.
   Without a model you tick them yourself. Each note type, and each card, can have a model of its own.

@@ -35,6 +35,7 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 
 - **Ý đã trả lời thì khóa lại** cho tới khi thẻ hiện lần sau. Bạn vẫn xem và nghe lại được.
 - **Lần nào cũng bắt đầu từ ý đầu tiên,** kể cả khi thẻ quay lại sau Again.
+  Riêng bài đang làm dở mà bạn rời đi (ra danh sách bộ thẻ, sang thẻ khác) thì tiếp từ chỗ đang dở.
 - **Khi bật cả Voice và Auto, bên nào xong trước thì đi tiếp trước.** Hãy cho mặt trước của Auto Flip đủ
   thời gian để nói, hoặc tắt Auto.
 - **Trên thẻ cần lời của chính bạn** (bài học IELTS Speaking) không đáp án nào chấm được:
