@@ -32,7 +32,7 @@ the one from ``on_audio_end`` — agrees with what is actually still sounding.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.reviewer.media_watch import MediaWatch
 from omnia.core.system import anki_compat
@@ -59,10 +59,17 @@ class AudioWait:
     Args:
         timer: The pending step, held while media plays.
         arm: How each side is armed (the plugin's own arming decision).
+        side: The side on screen; by default the reviewer's.
     """
 
-    def __init__(self, timer: FlipTimer, arm: Arming) -> None:
+    def __init__(
+        self,
+        timer: FlipTimer,
+        arm: Arming,
+        side: Callable[[], Optional[str]] = lambda: anki_compat.reviewer_side(),
+    ) -> None:
         self._timer = timer
+        self._side = side
         self._arm = arm
         # True while the reviewer webview reports HTML5 media playing.
         self.media_busy = False
@@ -139,7 +146,7 @@ class AudioWait:
         card = anki_compat.current_card()
         if card is None:
             return
-        side = anki_compat.reviewer_side()
+        side = self._side()
         arm = self._arm.get(side) if side else None
         if arm is not None and side == self._timer.pending_side:
             arm(card)

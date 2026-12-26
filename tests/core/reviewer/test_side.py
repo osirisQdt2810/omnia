@@ -1,8 +1,78 @@
-"""Tests for ``core/reviewer/side``: the two reviewer sides and how an unknown one reads."""
+"""Tests for ``core/reviewer/side``: the two reviewer sides, how an unknown one reads, and a card
+asked in steps found and followed by name."""
 
 from __future__ import annotations
 
-from omnia.core.reviewer.side import ANSWER, QUESTION, SIDES, normalize_side
+import types
+from typing import Any, Optional
+
+import pytest
+
+from omnia.core.reviewer.side import (
+    ANSWER,
+    QUESTION,
+    SIDES,
+    CardSteps,
+    SpokenStep,
+    normalize_side,
+)
+
+
+class FakeSteps(CardSteps):
+    """Asks card 7 in steps: records each turn and what it is told; ``on_turn`` reacts."""
+
+    owner = "steps"
+
+    def __init__(self, card_id: int = 7, side: Optional[str] = None) -> None:
+        self.card_id = card_id
+        self.now = side
+        self.turns: list[Optional[SpokenStep]] = []
+        self.seconds: list[int] = []
+        self.heard: list[bool] = []
+        self.asked_now = 0
+        self.right: Optional[bool] = None
+        self.context_text = ""
+        self.on_turn: Any = lambda: None
+
+    def asks(self, card: Any) -> bool:
+        return getattr(card, "id", None) == self.card_id and self.right is None
+
+    @property
+    def side(self) -> Optional[str]:
+        return self.now
+
+    @property
+    def context(self) -> str:
+        return self.context_text
+
+    def go_on(self, spoken: Optional[SpokenStep] = None) -> None:
+        self.turns.append(spoken)
+        self.on_turn()
+
+    def ask_now(self) -> None:
+        self.asked_now += 1
+
+    def listening(self, *, again: bool = False) -> None:
+        self.heard.append(again)
+
+    def counting(self, seconds: int) -> None:
+        self.seconds.append(seconds)
+
+    def right_throughout(self, card: Any) -> Optional[bool]:
+        return self.right if getattr(card, "id", None) == self.card_id else None
+
+    def show(self, card: Any, side: Optional[str]) -> None:
+        """The step on ``card`` is on ``side`` now."""
+        self.now = side
+        CardSteps.changed(card)
+
+
+@pytest.fixture
+def steps():
+    fake = FakeSteps()
+    fake.publish()
+    yield fake
+    fake.withdraw()
 
 
 class TestSides:
@@ -16,3 +86,71 @@ class TestSides:
     def test_anything_else_reads_as_the_question_side(self):
         for value in ("transition", "", None, ["answer"]):
             assert normalize_side(value) == QUESTION
+
+
+class TestACardAskedInSteps:
+    def test_only_its_own_card_is(self, steps):
+        assert CardSteps.of(types.SimpleNamespace(id=7)) is steps
+        assert CardSteps.of(types.SimpleNamespace(id=8)) is None
+        assert CardSteps.of(None) is None
+
+    def test_withdrawn_every_card_is_an_ordinary_one(self, steps):
+        steps.withdraw()
+
+        assert CardSteps.of(types.SimpleNamespace(id=7)) is None
+
+    def test_an_old_asker_withdrawing_leaves_the_new_one(self, steps):
+        new = FakeSteps()
+        new.publish()
+        steps.withdraw()
+
+        assert CardSteps.of(types.SimpleNamespace(id=7)) is new
+        new.withdraw()
+
+    def test_an_asker_that_raises_costs_its_steps_not_the_card(
+        self, steps, monkeypatch
+    ):
+        def broken(_card):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(steps, "asks", broken)
+
+        assert CardSteps.of(types.SimpleNamespace(id=7)) is None
+
+    def test_whether_all_was_right_is_only_said_of_a_card_it_asked(self, steps):
+        assert CardSteps.all_right(types.SimpleNamespace(id=7)) is None
+        steps.right = False
+
+        assert CardSteps.all_right(types.SimpleNamespace(id=7)) is False
+        assert CardSteps.all_right(types.SimpleNamespace(id=8)) is None
+
+
+class TestFollowingTheSteps:
+    def test_each_follower_is_told_and_one_failing_does_not_stop_the_rest(self):
+        told: list = []
+
+        def broken(_card):
+            raise RuntimeError("boom")
+
+        CardSteps.follow("broken", broken)
+        CardSteps.follow("clock", told.append)
+        try:
+            CardSteps.changed("card")
+        finally:
+            CardSteps.unfollow("broken")
+            CardSteps.unfollow("clock")
+        CardSteps.changed("card")
+
+        assert told == ["card"]
+
+    def test_who_speaks_is_told_before_who_waits_for_silence(self):
+        told: list[str] = []
+        CardSteps.follow("clock", lambda _card: told.append("clock"))
+        CardSteps.follow("voice", lambda _card: told.append("voice"), speaks=True)
+        try:
+            CardSteps.changed("card")
+        finally:
+            CardSteps.unfollow("clock")
+            CardSteps.unfollow("voice")
+
+        assert told == ["voice", "clock"]
