@@ -95,6 +95,8 @@ class TestBlocking:
 
     def test_template_missing(self):
         assert _codes(_run(_card2(unlocks_after="Card 9"))) == ["template_missing"]
+        assert _codes(_run(_card2(unlocks_after="Deck *"))) == ["template_missing"]
+        assert "template_missing" not in _codes(_run(_card2(unlocks_after="Card *")))
 
     def test_unlock_cycle(self):
         found = _run(

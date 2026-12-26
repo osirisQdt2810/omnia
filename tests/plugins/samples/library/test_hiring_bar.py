@@ -38,18 +38,6 @@ function chips() {
 }
 """
 
-_SPEAKING = {
-    "ID": "IV-1",
-    "Format": "speak",
-    "Section": "System design",
-    "Prompt": "Why a cache?",
-    "Answer": "Reads are cheap. Writes stay correct.",
-    "Parts": "Reads are cheap. || Writes stay correct.",
-    "KeyPhrases": "cheap || correct",
-    "RunCues": "reads || writes",
-    "Answer audio": "[sound:a.mp3]",
-    "FollowUps": "What breaks? || How big?",
-}
 _LEVELS = (
     "Score one point a step; 8 of 10 is Good. Strong hire: opens with a plan and backs "
     "each step with a number. Hire: sound steps, but needs a nudge for trade-offs. No hire: "
@@ -70,7 +58,9 @@ _MOCK = {
 def _templates(sample_id: str) -> dict[str, dict]:
     sample = SampleDocument.read(SAMPLES / sample_id / DOCUMENT_FILE)
     assert sample.note_type is not None
-    return {t["name"]: t for t in sample.note_type["templates"]}
+    # Learning Quiz's chip went with its Quiz card, and Interview Speaking's question cards have
+    # none: how hard a question is weighed is not for the one who answers it.
+    return {t["name"]: t for t in sample.note_type["templates"] if t["name"] == "Mock"}
 
 
 @pytest.fixture(scope="module")
@@ -114,7 +104,7 @@ class TestTheChip:
         self, run_in_page, speaking, tags, shown
     ):
         for name, source in _sides(speaking):
-            fields = {**(_MOCK if name.startswith("Mock") else _SPEAKING), "Tags": tags}
+            fields = {**_MOCK, "Tags": tags}
             assert _chips(run_in_page, source, fields) == shown, name
 
     def test_it_sits_in_every_speaking_top_row_just_before_the_slot(self, speaking):

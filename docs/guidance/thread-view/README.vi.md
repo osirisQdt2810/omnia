@@ -4,8 +4,9 @@
 
 Người phỏng vấn hiếm khi dừng ở một câu hỏi: họ hỏi sâu dần, từng bước. Conversation View hiện
 cả cuộc hội thoại quanh một thẻ, Q1 → A1 → Q2 → A2 …, và cho bạn luyện nói cả cuộc từ đầu đến
-cuối. Nó đi kèm mẫu **Interview Speaking**, và đang bật cho
-[note type](../glossary/README.vi.md#note-type) của mẫu đó.
+cuối. Nó phục vụ các thẻ câu hỏi được làm bằng **Interview Speaking** trước bản 2.0, mỗi câu hỏi một
+[note](../glossary/README.vi.md#note), và các thẻ **Mock**. Một note của bản 2.0 tự chứa cả cuộc trò chuyện, trên
+chính các thẻ của nó.
 
 1. **Viết một cuộc hội thoại.** Câu hỏi chính và mỗi câu hỏi sâu hơn sau nó là một note riêng,
    có câu trả lời riêng, và gắn tag giống nhau:

@@ -351,3 +351,92 @@ class TestHeldElsewhere:
         plan = planner.plan([], [stray])
 
         assert plan.clear == [stray.card_id] and plan.unsuspend == []
+
+
+class TestACardThatWaitsForASeries:
+    """The whole conversation waits for every question card of its note."""
+
+    _WHOLE = UnlockChain({"Whole": "Question *"})
+
+    def _note(self, whole: SweepCard, *questions: CardMemory) -> SweepNote:
+        cards = [_card(f"Question {n}", m) for n, m in enumerate(questions, 1)]
+        return SweepNote(1, self._WHOLE, (whole, *cards))
+
+    def test_it_opens_on_the_last_of_them(self, planner):
+        whole = _card("Whole", suspended=True, mark=Mark.LOCKED)
+
+        assert planner.plan([self._note(whole, STRONG, STRONG, WEAK)]).is_empty
+        assert planner.plan([self._note(whole, STRONG, STRONG, NEW)]).is_empty
+        plan = planner.plan([self._note(whole, STRONG, STRONG, STRONG)])
+        assert plan.release == plan.unsuspend == [whole.card_id]
+
+    def test_one_shaky_question_holds_it_back_for_the_day(self, planner):
+        whole = _card("Whole", STUDIED, mark=Mark.UNLOCKED, due_today=True)
+
+        plan = planner.plan([self._note(whole, STRONG, AFTER_BREAK, STRONG)])
+        assert plan.bury == [whole.card_id]
+        assert planner.plan([self._note(whole, STRONG, WEAK, STRONG)]).is_empty
+
+    def test_a_question_the_learner_put_aside_is_not_waited_for(self, planner):
+        whole = _card("Whole", suspended=True, mark=Mark.LOCKED)
+        aside = _card("Question 3", NEW, suspended=True)
+
+        def note(*others: SweepCard) -> SweepNote:
+            return SweepNote(1, self._WHOLE, (whole, *others, aside))
+
+        strong = _card("Question 1", STRONG), _card("Question 2", STRONG)
+        plan = planner.plan([note(*strong)])
+        assert plan.release == plan.unsuspend == [whole.card_id]
+        assert planner.plan([note(strong[0], _card("Question 2", WEAK))]).is_empty
+
+    @pytest.mark.parametrize(
+        "state", [{"mark": Mark.LOCKED}, {"held_elsewhere": True}], ids=str
+    )
+    def test_a_question_omnia_holds_is_waited_for(self, planner, state):
+        whole = _card("Whole", suspended=True, mark=Mark.LOCKED)
+        held = _card("Question 2", NEW, suspended=True, **state)
+        note = SweepNote(1, self._WHOLE, (whole, _card("Question 1", STRONG), held))
+
+        assert planner.plan([note]).is_empty
+
+    def test_a_note_put_aside_whole_stays_so(self, planner):
+        whole = _card("Whole", suspended=True, mark=Mark.LOCKED)
+        aside = [_card(f"Question {n}", STUDIED, suspended=True) for n in (1, 2)]
+
+        assert planner.plan([SweepNote(1, self._WHOLE, (whole, *aside))]).is_empty
+        # One card it waits for is no series: put aside, it still says no.
+        word = _card("Typed", STUDIED, suspended=True)
+        synonym = _card("Synonym", suspended=True, mark=Mark.LOCKED)
+        assert planner.plan([SweepNote(1, _CHAIN, (word, synonym))]).is_empty
+
+    def test_a_note_with_no_question_leaves_it_open(self, planner):
+        assert planner.plan([self._note(_card("Whole"))]).is_empty
+
+    def test_the_weakest_question_says_which_note_opens_first(self, planner):
+        strong, mixed = _card("Whole"), _card("Whole")
+        notes = [
+            SweepNote(
+                1,
+                self._WHOLE,
+                (
+                    mixed,
+                    _card(
+                        "Question 1", CardMemory(CardState.REVIEW, Recall(90.0, 1.0))
+                    ),
+                    _card(
+                        "Question 2", CardMemory(CardState.REVIEW, Recall(22.0, 1.0))
+                    ),
+                ),
+                "IV",
+            ),
+            SweepNote(
+                2,
+                self._WHOLE,
+                (strong, _card("Question 1", STRONG), _card("Question 2", STRONG)),
+                "IV",
+            ),
+        ]
+
+        plan = planner.plan(notes, budgets={"IV": 1})
+
+        assert plan.release == [strong.card_id] and plan.lock == [mixed.card_id]

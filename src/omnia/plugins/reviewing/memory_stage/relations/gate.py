@@ -6,6 +6,7 @@ Pure: no ``aqt``/``anki`` imports. The sweep (:mod:`.sweep`) plans with the gate
 from __future__ import annotations
 
 import enum
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from omnia.plugins.reviewing.memory_stage.asking.forms import FormPolicy
@@ -40,6 +41,25 @@ class UnlockGate:
       (re)learning, failed this session, or ``R < hold_below`` (typically after a break).
       Otherwise it is **kept** as it is.
     """
+
+    def decide_all(
+        self,
+        prerequisites: Sequence[CardMemory],
+        policy: FormPolicy,
+        *,
+        released: bool,
+        hold_below: float,
+    ) -> UnlockAction:
+        """The action for one gated card that waits for all of ``prerequisites``: it opens on
+        the last of them to become secure, and one shaky card holds it back."""
+        actions = {
+            self.decide(each, policy, released=released, hold_below=hold_below)
+            for each in prerequisites
+        }
+        for action in (UnlockAction.LOCK, UnlockAction.HOLD, UnlockAction.KEEP):
+            if action in actions:
+                return action
+        return UnlockAction.UNLOCK
 
     def decide(
         self,

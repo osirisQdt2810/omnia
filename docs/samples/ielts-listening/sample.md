@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note bài học chứa trọn một đoạn hội thoại, chia theo từng ý, và tạo hai thẻ lần lượt mở ra: Fill in (nghe từng đoạn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Dictation (nghe một câu của mỗi đoạn và chép lại đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.1.3",
+  "version": "2.1.4",
   "quick_asks": [
     {
       "id": "explain_trap",
@@ -61,6 +61,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.1.4",
+      "en": [
+        "Internal change shared with the interview cards; nothing to do."
+      ],
+      "vi": [
+        "Thay đổi bên trong, dùng chung với thẻ phỏng vấn; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "2.1.3",
       "en": [
@@ -2142,6 +2151,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -2209,7 +2219,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -4781,6 +4792,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -4848,7 +4860,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);

@@ -19,6 +19,11 @@ one of three states, recorded by a :class:`Mark` in its custom data:
   Remembering the release is what lets a released-but-not-yet-studied card stay released when
   its prerequisite dips below the unlock bar for a day.
 
+**Put aside by the learner.** Of a series, a card the learner has suspended is not waited for: it
+never becomes secure, and the others say enough. Of the rest every one still has to be secure.
+With all of them suspended, as with a single prerequisite, the card stays as it was: a learner who
+puts a whole note aside does not ask for its last card.
+
 A card whose note has no card of its prerequisite template (a template conditional on a field
 the note leaves empty) is not gated at all: it is open, and a mark left on it is cleared.
 
@@ -117,6 +122,13 @@ class SweepCard:
         )
 
     @property
+    def put_aside(self) -> bool:
+        """Suspended by the learner (or as a leech), by nothing of Omnia's."""
+        return (
+            self.suspended and self.mark is not Mark.LOCKED and not self.held_elsewhere
+        )
+
+    @property
     def ours_to_unsuspend(self) -> bool:
         """Suspended by our lock alone: releasing or clearing it unsuspends it."""
         return self.mark is Mark.LOCKED and self.suspended and not self.held_elsewhere
@@ -145,18 +157,25 @@ class SweepNote:
     note_type: str = ""
     policy: FormPolicy = field(default_factory=FormPolicy)
 
-    def gated(self) -> list[tuple[SweepCard, Optional[SweepCard]]]:
-        """Each card whose template waits for another, with the note's card of that template.
+    def gated(self) -> list[tuple[SweepCard, tuple[SweepCard, ...]]]:
+        """Each card whose template waits for another, with the note's cards it waits for (one,
+        or those of a series the learner has not put aside).
 
-        None for a card whose note has no card of the prerequisite template: it is open.
+        None of them for a card whose note has no card of that template: it is open.
         """
-        by_template = {card.template: card for card in self.cards}
-        found = []
-        for card in self.cards:
-            prerequisite = self.chain.prerequisite(card.template)
-            if prerequisite is not None:
-                found.append((card, by_template.get(prerequisite)))
-        return found
+        return [
+            (card, self._waited_for(card))
+            for card in self.cards
+            if self.chain.prerequisite(card.template) is not None
+        ]
+
+    def _waited_for(self, card: SweepCard) -> tuple[SweepCard, ...]:
+        by_template = {other.template: other for other in self.cards}
+        named = tuple(
+            by_template[name]
+            for name in self.chain.waits_for(card.template, by_template)
+        )
+        return tuple(other for other in named if not other.put_aside) or named
 
 
 @dataclass(frozen=True)
@@ -309,15 +328,15 @@ class SweepPlanner:
         """
         plan = SweepPlan()
         decided = [
-            (note, card, prerequisite, self._decide(note, card, prerequisite))
+            (note, card, waits_for, self._decide(note, card, waits_for))
             for note in notes
-            for card, prerequisite in note.gated()
+            for card, waits_for in note.gated()
         ]
         granted = self._grant(decided, budgets or {})
         plan.released_notes = len(granted)
         plan.released_by_type = _count_by_type(granted)
-        for note, card, prerequisite, action in decided:
-            if prerequisite is None:
+        for note, card, waits_for, action in decided:
+            if not waits_for:
                 if card.mark is not None:
                     plan.add_clear(card)
                 continue
@@ -337,12 +356,12 @@ class SweepPlanner:
         return plan
 
     def _decide(
-        self, note: SweepNote, card: SweepCard, prerequisite: Optional[SweepCard]
+        self, note: SweepNote, card: SweepCard, waits_for: tuple[SweepCard, ...]
     ) -> UnlockAction:
-        if prerequisite is None:
+        if not waits_for:
             return UnlockAction.KEEP
-        return self._gate.decide(
-            prerequisite.memory,
+        return self._gate.decide_all(
+            [each.memory for each in waits_for],
             note.policy,
             released=card.released,
             hold_below=self._hold_below,
@@ -350,21 +369,23 @@ class SweepPlanner:
 
     def _grant(
         self,
-        decided: list[tuple[SweepNote, SweepCard, Optional[SweepCard], UnlockAction]],
+        decided: list[tuple[SweepNote, SweepCard, tuple[SweepCard, ...], UnlockAction]],
         budgets: Mapping[str, Optional[int]],
     ) -> set[tuple[str, int]]:
         """``(note type, note)`` allowed to release today: strongest prerequisite first."""
         strongest: dict[tuple[str, int], tuple[float, float]] = {}
-        for note, card, prerequisite, action in decided:
+        for note, card, waits_for, action in decided:
             if (
-                prerequisite is None
+                not waits_for
                 or action is not UnlockAction.UNLOCK
                 or not self._needs_release(card)
             ):
                 continue
-            recall = prerequisite.memory.recall
             key = (note.note_type, note.note_id)
-            strength = (recall.stability_days, recall.retrievability)
+            strength = min(
+                (each.memory.recall.stability_days, each.memory.recall.retrievability)
+                for each in waits_for
+            )
             strongest[key] = max(strongest.get(key, strength), strength)
         ordered = sorted(
             strongest, key=lambda k: (-strongest[k][0], -strongest[k][1], k[1])

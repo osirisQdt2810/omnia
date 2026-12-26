@@ -544,8 +544,8 @@
         ? t("Its {notes} Interview notes are open ({waiting} still wait for the daily cap or another topic).",
           "{notes} note Interview của nó đã mở ({waiting} còn chờ hạn mức mỗi ngày hoặc chủ đề khác).",
           {notes: practice.notes, waiting: practice.waiting})
-        : t("→ This unlocks its {notes} Interview notes, a few a day. Each starts with its Ask card; Order, Shadow and Run follow as the card before is secure.",
-          "→ Việc này mở khóa {notes} note Interview của nó, vài note mỗi ngày. Mỗi note bắt đầu bằng thẻ Ask; Order, Shadow và Run theo sau khi thẻ trước đã vững.",
+        : t("→ This unlocks its {notes} Interview notes, a few a day. Each is a conversation: a card for every question, then Full conversation once they are secure.",
+          "→ Việc này mở khóa {notes} note Interview của nó, vài note mỗi ngày. Mỗi note là một cuộc trò chuyện: mỗi câu hỏi một thẻ, rồi Full conversation khi các thẻ ấy đã vững.",
           {notes: practice.notes}));
       steps.push(practice.done
         ? t("Its practice is secure.", "Phần luyện tập của nó đã vững.")

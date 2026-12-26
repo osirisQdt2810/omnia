@@ -89,7 +89,7 @@ situation, one sentence), **Opening** (what the teacher says, sentences split by
 | `1.` `2.` `3.` | lines to put in order, written in the right one |
 | `say:` and `check:` | a full answer, and each key fact it states |
 | `why:` and `recap:` | why the answer is right, and the one line to keep |
-| lines between two of three backticks, and `step: name \| text` | code, and a worked step (`?` for its text leaves it out) |
+| lines between two of three backticks, and `step: name \| text` | code, and a worked step (`?` for its text leaves it out). Say “line 7” in the question or an option, and the code shows its line numbers |
 | `figure: 1`, `after: 2` | pictures of the **Figures** field, by their place: with the question, with the answer |
 | `before:` and `linked: yes` | above the first `##`: what an earlier round taught, and that each question uses the one before it (the card then says so) |
 

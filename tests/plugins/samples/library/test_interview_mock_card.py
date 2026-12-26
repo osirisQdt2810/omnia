@@ -31,7 +31,6 @@ _MOCK = {
     "FollowUps": " || ".join(_FOLLOW_UPS),
     "MockCard": "5",
 }
-_ASK = {"Prompt": "Tell me about a deadline.", "Answer": "I planned the week."}
 
 
 @pytest.fixture(scope="module")
@@ -52,22 +51,6 @@ class TestWhichNotesMakeIt:
         ]
 
         assert made == ["Mock"]
-
-    def test_a_question_note_makes_no_mock_card(self, templates):
-        made = [
-            n for n, t in templates.items() if CardTemplate(t["front"]).makes_card(_ASK)
-        ]
-
-        assert "Mock" not in made and "Ask" in made
-
-    def test_old_one_card_notes_keep_their_card(self, templates):
-        run = {**_ASK, "RunCues": "a || b", "RunCard": "x"}
-
-        made = [
-            n for n, t in templates.items() if CardTemplate(t["front"]).makes_card(run)
-        ]
-
-        assert made == ["Run"]
 
 
 class TestItWorksWithoutOmnia:

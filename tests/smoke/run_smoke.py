@@ -1106,7 +1106,13 @@ def _check_settings_panes(smoke: OmniaSmoke) -> None:
         sample = window._on_open_pane({"id": "sample:interview-speaking"})["sample"]
         # Not installed in the throwaway collection: Install only (Update shows for an update).
         assert [a["op"] for a in sample["actions"]] == ["install"], sample
-        assert [f["id"] for f in sample["features"]] == ["thread_view"], sample
+        features = [f["id"] for f in sample["features"]]
+        assert features == [
+            "lesson_walk",
+            "teacher_note",
+            "thread_view",
+            "step_through",
+        ], sample
     finally:
         window.close()
     print(
@@ -1188,6 +1194,13 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     catalog = SampleCatalog(_REPO / "docs" / "samples")
     installer = SampleInstaller(catalog.get("interview-speaking"))
     installer.apply(col, installer.plan(col, InstallMode.CREATE))
+    # The question card a collection keeps from the sample's versions 1.x.
+    model = col.models.by_name("Interview Speaking")
+    col.models.add_field(model, col.models.new_field("Answer"))
+    ask = col.models.new_template("Ask")
+    ask["qfmt"], ask["afmt"] = "{{#Answer}}{{Prompt}}{{/Answer}}", "{{Answer}}"
+    col.models.add_template(model, ask)
+    col.models.update_dict(model)
     note = col.new_note(col.models.by_name("Interview Speaking"))
     note["Prompt"], note["Answer"] = "Why us?", "Because."
     note.tags = ["thread::mock", "thread-step::1", "thread-part::1"]

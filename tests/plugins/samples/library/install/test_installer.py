@@ -30,6 +30,7 @@ from omnia.plugins.samples.library.install.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
 )
 from tests.plugins.samples.library.library_fakes import (
+    FIELDS,
     FakeCollection,
     write_sample,
 )
@@ -234,6 +235,39 @@ class TestUpdate:
             "Recall — this creates new cards for your 5 existing notes" in line
             for line in plan.describe()
         )
+
+    def test_a_card_that_needs_a_new_field_is_not_announced_for_old_notes(
+        self, col, tmp_path
+    ):
+        """None of them has it: neither a new card nor a gap on one."""
+        col.models.add_existing("Vocab", ["Word"], ["Recognise"])
+        col.models.notes["Vocab"] = 5
+        write_sample(
+            tmp_path,
+            manifest={"memory_stage": {}, "recommended": []},
+            note_type={
+                "name": "Vocab",
+                "css": "",
+                "sort_field": "Word",
+                "fields": [*FIELDS, "Title", "Ideas"],
+                "templates": [
+                    {"name": "Recognise", "front": "{{Word}}", "back": "{{Word}}"},
+                    {
+                        "name": "Lesson",
+                        "front": "{{#Ideas}}{{Word}}{{Ideas}}{{/Ideas}}",
+                        "back": "{{Title}}",
+                    },
+                ],
+            },
+        )
+
+        plan = SampleInstaller(SampleCatalog(tmp_path).get("vocab")).plan(
+            col, InstallMode.UPDATE
+        )
+
+        said = "\n".join(plan.describe())
+        assert "Lesson — your 5 existing notes get no new card" in said
+        assert "creates new cards" not in said and "empty" not in said
 
     def test_a_new_field_the_templates_render_is_warned_about(self, col, sample):
         col.models.add_existing("Vocab", ["Word"], ["Recognise", "Recall"])

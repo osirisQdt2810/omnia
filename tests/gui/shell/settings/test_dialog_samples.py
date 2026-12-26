@@ -133,7 +133,7 @@ class TestOpeningASample:
         assert answer["sample"]["status"]["label"] == "Another note type uses this name"
         assert answer["sample"]["actions"] == []  # installed with Interview Prep
         assert answer["sample"]["partOf"]["id"] == "interview-prep"
-        assert answer["sample"]["features"][0]["id"] == "thread_view"
+        assert answer["sample"]["features"][0]["id"] == "lesson_walk"
         assert dialog.titles == ["Omnia — Interview Speaking"]
         assert profile["omnia.settings.pane"] == "sample:interview-speaking"
 

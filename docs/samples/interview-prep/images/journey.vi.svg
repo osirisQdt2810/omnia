@@ -15,23 +15,21 @@
 <rect x="508" y="24" width="232" height="92" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
 <text x="520" y="46" fill="#0f172a" font-weight="650">3. Note Interview Speaking</text>
 <text x="520" y="64" fill="#475569" font-size="12">vài note mỗi ngày, theo thứ tự;</text>
-<text x="520" y="82" fill="#475569" font-size="12">các thẻ mở lần lượt từng thẻ</text>
-<text x="20" y="160" fill="#475569" font-size="12">Mỗi thẻ mở khi thẻ trước nó đã vững:</text>
-<rect x="40" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
-<text x="52" y="194" fill="#0f172a" font-weight="650">Ask</text>
-<text x="52" y="212" fill="#475569" font-size="12">chọn → gợi ý → cả câu</text>
-<path d="M190,200 L216,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-<rect x="216" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
-<text x="228" y="194" fill="#0f172a" font-weight="650">Order</text>
-<text x="228" y="212" fill="#475569" font-size="12">chạm các phần</text>
-<path d="M366,200 L392,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-<rect x="392" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
-<text x="404" y="194" fill="#0f172a" font-weight="650">Shadow</text>
-<text x="404" y="212" fill="#475569" font-size="12">nói theo mẫu</text>
-<path d="M542,200 L568,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
-<rect x="568" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
-<text x="580" y="194" fill="#0f172a" font-weight="650">Run</text>
-<text x="580" y="212" fill="#475569" font-size="12">kể cả câu chuyện</text>
+<text x="520" y="82" fill="#475569" font-size="12">mỗi note là một cuộc trò chuyện</text>
+<text x="20" y="160" fill="#475569" font-size="12">Các thẻ câu hỏi đến cùng nhau; thẻ cuối mở khi tất cả đã vững:</text>
+<rect x="40" y="172" width="120" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="52" y="194" fill="#0f172a" font-weight="650">Question 1</text>
+<text x="52" y="212" fill="#475569" font-size="12">từng phần một</text>
+<rect x="168" y="172" width="120" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="180" y="194" fill="#0f172a" font-weight="650">Question 2</text>
+<text x="180" y="212" fill="#475569" font-size="12">từng phần một</text>
+<rect x="296" y="172" width="120" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="308" y="194" fill="#0f172a" font-weight="650">Question 3 …</text>
+<text x="308" y="212" fill="#475569" font-size="12">từng phần một</text>
+<path d="M416,200 L442,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="442" y="172" width="276" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="454" y="194" fill="#0f172a" font-weight="650">Full conversation</text>
+<text x="454" y="212" fill="#475569" font-size="12">mọi câu hỏi liền một mạch</text>
 <path d="M624,116 L624,150" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)" stroke-dasharray="5 4"/>
 <path d="M643,228 L643,241 L100,241 L100,252" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
 <rect x="20" y="254" width="168" height="56" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
@@ -41,5 +39,5 @@
 <rect x="216" y="254" width="160" height="56" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
 <text x="228" y="276" fill="#0f172a" font-weight="650">5. Mock của nhánh</text>
 <text x="228" y="294" fill="#475569" font-size="12">mọi phần đã xong</text>
-<text x="400" y="286" fill="#475569" font-size="12">Nét đứt: mở lần lượt từng thẻ.</text>
+<text x="400" y="286" fill="#475569" font-size="12">Nét đứt: một note gồm những gì.</text>
 </svg>

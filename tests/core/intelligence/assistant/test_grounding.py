@@ -25,17 +25,12 @@ _INTERVIEW = (
     "Khi tôi dùng Interview Speaking, nếu tôi bật Answer Grading và Overdue Guard nhưng "
     "không bật Memory Stages thì chuyện gì xảy ra?",
 )
-#: The Interview Speaking guide's pieces that answer it: its setup step and its grading table.
-_INTERVIEW_PIECES = {
-    "en": (
-        "sample:interview-speaking/guide.md#0.2",
-        "sample:interview-speaking/guide.md#0.8",
-    ),
-    "vi": (
-        "sample:interview-speaking/guide.md#0.2",
-        "sample:interview-speaking/guide.md#0.7",
-    ),
-}
+#: The Interview Speaking guide's pieces that answer it: the two its setup step is cut into (what
+#: Answer Grading and Memory Stages do there; what else to turn on).
+_INTERVIEW_PIECES = (
+    "sample:interview-speaking/guide.md#0.0",
+    "sample:interview-speaking/guide.md#0.1",
+)
 _ORDER = (
     "On a mean2word card with Memory Stages, Answer Grading and Overdue Guard all on, in "
     "which cases does the grade come from each, and in what order are they applied?",
@@ -77,16 +72,13 @@ class TestInterviewSpeakingWithoutMemoryStages:
         ids = _ids(_passages(question, language))
 
         # Each feature it names, the grading order its guides point to, and the sample's
-        # pieces that answer it: its setup step (which graders to turn on, and that an Ask
-        # card shows only its question without Memory Stages) and the grading table (under the
-        # cards' timeline: who grades what). The pieces are cut by length, so their numbers
-        # differ by language.
+        # pieces that answer it.
         for expected in (
             "guide:answer-grading/README.md#1.0",
             "guide:overdue-guard/README.md#1.0",
             "guide:memory-stages/README.md#1.0",
             "guide:grading-status/README.md#1.0",
-            *_INTERVIEW_PIECES[language],
+            *_INTERVIEW_PIECES,
         ):
             assert f"{expected}@{language}" in ids, ids
 

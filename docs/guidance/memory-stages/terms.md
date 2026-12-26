@@ -212,7 +212,8 @@ A word reviewed well for about a month is secure.
 
 Which card template of a note waits for which: a template that opens after another stays locked
 (suspended and marked) in each note until that note's card of the other template is
-[secure](#secure). At most 10 notes a day open, the strongest first. A note without the other card
+[secure](#secure). It can wait for several at once, when their names differ only in their number
+(*every Question card*): it opens with the last of them, and one you suspend yourself is not waited for. At most 10 notes a day open, the strongest first. A note without the other card
 leaves the waiting one open.
 
 **Example**

@@ -57,7 +57,7 @@ tập của chủ đề đã vững. Nó đi kèm mẫu **Interview Prep**, cho 
 Bạn thêm ba note Learning Quiz có tag `topic::networking::naming::dns`, và một note Interview Speaking
 *Walk me through what happens when you open a website* với cùng tag đó. Note luyện tập phải chờ.
 Vài ngày sau, ba bài học đã vững: thông báo ở cuối cửa sổ ghi *Đã mở luyện tập: dns (+1)*, và thẻ
-Ask của nó tới cùng các thẻ mới của bạn.
+câu hỏi của nó tới cùng các thẻ mới của bạn.
 
 ## Lưu ý
 
@@ -65,7 +65,7 @@ Ask của nó tới cùng các thẻ mới của bạn.
   đầu**.
 - **Note đã mở không bao giờ bị khóa lại**, kể cả khi sau đó một bài học bị quên bớt.
 - **Thẻ bạn tự tạm hoãn được để nguyên**: Study Path chỉ bỏ tạm hoãn những thẻ nó đã giữ.
-- **Memory Stages vẫn chạy bên trong một note đã mở**: Order, Shadow và Run mở sau Ask.
+- **Memory Stages vẫn chạy bên trong một note đã mở**: Full conversation mở sau các thẻ Question của nó.
 - **Tắt Study Path** cho mọi note type sẽ bỏ tạm hoãn mọi thẻ nó đã giữ. Đóng Anki hay lưu một cài
   đặt thì các thẻ vẫn bị giữ.
 - **Một tag chủ đề không bài học nào mang thì không giữ gì lại**: bản đồ liệt kê nó để bạn sửa

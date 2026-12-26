@@ -128,12 +128,13 @@ class MemoryStageEntry:
         return not self.templates and not self.shared
 
     def template_names(self) -> set[str]:
-        """Every card template the entry names: its tables and what they open after."""
+        """Every card template the entry names: its tables and what they open after (a series,
+        ``"Question *"``, by its first)."""
         named = set(self.templates)
         for table in self.templates.values():
             after = table.get("unlocks_after")
             if after:
-                named.add(after)
+                named.add(after[:-1] + "1" if after.endswith(" *") else after)
         return named
 
     def field_names(self) -> set[str]:

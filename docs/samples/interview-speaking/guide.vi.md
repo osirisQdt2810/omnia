@@ -2,155 +2,122 @@
 
 ## Cách dùng
 
-Luyện trả lời câu hỏi phỏng vấn xin việc thành tiếng. Một [note](../../guidance/glossary/README.vi.md#note)
-chứa một câu hỏi và tạo tối đa năm [thẻ](../../guidance/glossary/README.vi.md#thẻ), mỗi thẻ từ
-[field](../../guidance/glossary/README.vi.md#field) riêng của nó. Thẻ nào cũng cần **Prompt**:
+Luyện trọn một buổi phỏng vấn, mỗi lần một câu hỏi. Một [note](../../guidance/glossary/README.vi.md#note) là một **cuộc trò chuyện**
+qua cuộc gọi video. Nó tạo một [thẻ](../../guidance/glossary/README.vi.md#thẻ) cho mỗi câu hỏi, **Question 1**, **Question 2**… (tối đa
+mười hai), và một thẻ cuối, **Full conversation**. Ai hỏi, tình huống và những gì đã nói trước đó luôn ở trên
+mọi thẻ. Sai câu nào thì chỉ thẻ của câu đó quay lại.
 
-| Thẻ | Hỏi gì | Bạn làm gì | Được tạo khi note có |
-|---|---|---|---|
-| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, rồi trả lời theo gợi ý, rồi cả câu, gõ hoặc nói; câu trả lời dài thì từng phần một | **Answer**; **Options** tạo các lựa chọn; **Parts** chia câu trả lời dài |
-| **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
-| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu, cả câu hoặc từng phần | **Answer audio**: Smart Notes đọc to **Answer** (và **Prompt** vào Prompt audio, **Parts** vào Parts audio, mỗi phần một đoạn) |
-| **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
-| **Mock** | một tình huống, có đồng hồ | nói hết trong thời gian cho phép, rồi đánh dấu rubric | **MockCard** (số phút); **Back** (rubric, ngăn bằng \|\|), **FollowUps**. Note như vậy chỉ tạo thẻ này |
+Bạn chuẩn bị phỏng vấn với nhóm làm một ứng dụng ảnh:
 
-Bạn làm buổi phỏng vấn thử hôm nay:
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm
+   **Interview Speaking** và Learning Quiz) rồi bấm **Cài**. Khi cài, Omnia thiết lập:
+   - **Idea by Idea:** bật. Nhờ đó Voice, Auto và điểm số chạy theo từng phần.
+   - **Teacher's Note:** bật. Nó đánh dấu những ý bạn đã nêu và cần một model văn bản; không có thì bạn
+     tự đánh dấu.
+   - **Voice Answer:** bật cho các thẻ này. Câu trả lời kết thúc sau 3 giây im lặng; nói “done” để đi tiếp.
+   - **Answer Grading:** đủ mọi ý là Good, từ một nửa là Hard, ít hơn là Again.
+   - **Memory Stages:** Full conversation mở sau mọi thẻ Question của note.
+   - **Auto Flip:** sẵn sàng, và tắt cho đến khi bạn nhấn **Auto** trên thẻ.
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm **Interview Speaking**
-   và Learning Quiz) rồi bấm **Cài**. Thêm câu hỏi, hoặc nhập một deck. Khi cài, Omnia thiết lập:
-   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Lựa
-     chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách lựa chọn theo** Topic), và **Mở
-     sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
-     hỏi.
-   - **Voice Answer:** cho note type (**Note type / thẻ**): **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
-   - **Conversation View:** 💬 trên note thuộc `thread::` hiện cả cuộc hội thoại và cho luyện nói cả cuộc.
+   Phần còn lại là của bạn: bật **Overdue Guard**, cho **Grading Status** hiện nhãn, và chạy Smart Notes cho note mới (**Opening audio**,
+   **Question audio**, **Model audio**). Để các câu của một cuộc trò chuyện đến cùng nhau và đúng thứ tự, cho deck
+   của chúng một preset riêng:
 
-   Sau đó đặt **Auto Flip** là *Bán tự động: chỉ tự qua thẻ*, bật **Hiện nhãn** của **Grading Status**, và bật
-   **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
-   câu trả lời nói** của Voice Answer.
+   | Option | Value |
+   |---|---|
+   | New cards/day | số câu hỏi của một cuộc trò chuyện (ví dụ 6) |
+   | Bury new siblings, Bury review siblings | tắt |
+   | New card gather order, New card sort order | Deck, Order gathered |
+   | Review sort order | Order added |
 
-   ![Trang Interview Speaking: đã cài, kèm đường tới Conversation View và Step-through](images/01-install.vi.png)
-2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
-   Thẻ Ask mới, hoặc dưới **Choice khi khả năng nhớ dưới** (mặc định 70%), hiện bốn câu trả lời: của
-   bạn và ba câu sai lấy từ **Options** (nếu thiếu, lấy câu trả lời của note khác cùng **Section**,
-   không bao giờ cùng **Topic**). Chọn, rồi nói to. Đúng là Good, sai là Again.
-   - Tạo **▶ Mock interview** một lần: *Tools → Create Filtered Deck*, tìm
-     `deck:Interview card:Ask (is:due OR is:new) -is:suspended`, giới hạn **17**, thứ tự **Order due**; mỗi ngày bấm **Rebuild**.
+   ![Khung Interview Speaking trong Mẫu, đã cài](images/01-install.vi.png)
+2. **Mở một câu hỏi.** Đọc tên bài và tình huống. Bên trái là những gì đã nói trước đó; người phỏng vấn dẫn
+   vào, rồi sau một quãng im lặng ngắn thì hỏi. Nhấn Enter để đến thẳng câu hỏi. Nút **(i)** cạnh tên bài cho
+   biết cách học thẻ này.
 
-   ![Một thẻ Ask được hỏi dạng chọn một trong bốn câu trả lời](images/02-ask-choice.vi.png)
-3. **Ask, nhớ một nửa: trả lời theo gợi ý.** Từ 70%, khung gợi ý cả câu trả lời, ở đây theo kiểu
-   chữ đầu và cuối: *I e _ _ _ y m y c _ _ _ _ _ t t _ _ m, b _ t I w _ _ t …*, kèm một ô để trả
-   lời ngay trên dòng gợi ý. Gõ câu trả lời vào đó, hoặc nói và Voice Answer gõ giúp; Enter lật
-   thẻ. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật **Chấm câu trả lời
-   nói**; nếu không, Answer Grading chấm những gì có trong ô.
+   ![Thẻ lúc mở ra: cuộc gọi, những gì đã nói trước đó, và lời của người phỏng vấn](images/02-opening.png)
+3. **Trả lời từng phần.** Thẻ cho biết đang hỏi phần nào: ý chính, rồi chi tiết, rồi cái giá của nó. Nói
+   thành tiếng trong hai ba câu, hoặc gõ. **I don't know** (không biết) cũng là một câu trả lời. **Larger** mở
+   hình được chia sẻ thật lớn. Lời dẫn của người phỏng vấn vẫn nằm trên câu hỏi, và **Replay** đọc lại cả hai.
+   Trong cửa sổ hẹp hay trên điện thoại, **What was said** mở ra tình huống và cuộc trò chuyện.
 
-   ![Gợi ý của một thẻ Ask, kèm ô để trả lời](images/03-ask-cued.vi.png)
-4. **Ask, đã nhớ: cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ** (mặc
-   định 85%), không còn gợi ý: chỉ ô của thẻ hỏi. Gõ hoặc nói cả câu, rồi Enter hoặc **Xem đáp án**.
+   ![Câu hỏi, hình cô ấy chia sẻ, và phần đầu của câu trả lời đang được hỏi](images/03-part.png)
+4. **Đọc kết quả.** Lời của bạn, những ý bạn đã nêu, một điều cần sửa, và một câu trả lời hay: **Hear it** phát nó.
+   Bấm vào một dấu để đổi: dấu của bạn mới được tính. Rồi sang phần tiếp theo.
 
-   ![Một thẻ Ask đã chắc: chỉ còn ô hỏi](images/04-ask-say.vi.png)
-5. **Ask, câu trả lời dài: từng phần.** Khi **Parts** có từ hai phần, thẻ Ask hỏi từng phần một theo
-   dạng ở trên; → hoặc N (với Omnia, Enter hoặc nói “next”) hiện phần đó kèm điểm và đoạn **Parts
-   audio** của nó, rồi hỏi phần sau. Mặt sau đánh dấu từng phần ✓ ◐ ✗ ([Step-through](../../guidance/step-through/README.vi.md)).
+   ![Một câu trả lời: hai ý, một ý được đánh dấu, nhận xét và một câu trả lời hay](images/04-note.png)
+5. **Lật thẻ.** Thẻ hiện điểm, từng phần cạnh một câu trả lời hay, điều người phỏng vấn có thể hỏi tiếp, và
+   những gì đã nói trước đó. Câu hỏi tiếp theo là một thẻ riêng, và đến ngay sau đó.
 
-   ![Câu trả lời dài: phần 1 đã mở kèm điểm, phần 2 đang được hỏi](images/11-step-part.vi.png)
-6. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ (bỏ
-   First, Then hay Finally ở đầu). Nói to thứ tự trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset**
-   làm lại từ đầu. Chạm hết thì thẻ tự lật và hiện thứ tự đúng. Answer Grading chấm theo các cú chạm:
-   đúng chỗ từ 80 % là Good, từ 50 % là Hard, ít hơn là Again.
+   ![Mặt sau: điểm, và từng phần cạnh một câu trả lời hay](images/05-result.png)
+6. **Nói trọn cuộc trò chuyện.** Thẻ này mở khi mọi thẻ câu hỏi của note đã
+   [vững](../../guidance/memory-stages/terms.md#secure). Bạn nghe từng câu hỏi, không có chữ, và trả lời một mạch; nhận
+   xét đến ở cuối. Nghe chưa kịp? **Show the question** viết câu hỏi ra. Các câu bạn đã trả lời nằm ở bên trái.
 
-   ![Một thẻ Order: đã chạm hai phần, một phần đúng chỗ](images/05-order.vi.png)
-7. **Shadow: nhắc lại câu mẫu.** Khi Order đã vững, câu trả lời được phát, chữ bị làm mờ. Nói hai
-   lần cùng nhịp điệu (**text** hiện chữ), bấm **Xem đáp án**, nói thêm một lần rồi tự chấm: Again
-   nếu không nhắc lại được, Good khi đúng trọng âm, Easy khi chỉ nghe là nói được.
+   ![Full conversation: câu hỏi được nghe, không viết ra](images/06-full.png)
+7. **Thi thử.** Thẻ **Mock** là một tình huống có đồng hồ: nói trọn tình huống, lật thẻ, rồi đánh dấu
+   rubric. Note tạo ra nó, và chỉ nó, khi **MockCard** có số phút.
 
-   ![Một thẻ Shadow: chữ bị làm mờ, nút phát và text: hidden](images/06-shadow.vi.png)
-8. **Run: kể cả câu chuyện.** Khi Shadow đã vững, kể câu trả lời theo các cue trong 60 đến 120
-   giây, rồi **Xem đáp án**: các phần, các con số phải nói và một câu hỏi tiếp để trả lời to. Again
-   nếu thiếu một phần, Hard khi quá 2 phút, Good khi kịp giờ, Easy khi trôi chảy.
+   ![Một thẻ Mock: tình huống và đồng hồ](images/07-mock.png)
 
-   ![Một thẻ Run: bốn cue cho các phần và đồng hồ](images/08-run.vi.png)
-9. **Xem thẻ nào đang chờ.** Mỗi thẻ mở khi thẻ đứng trước nó trong note đã
-   [vững](../../guidance/memory-stages/terms.vi.md#vững); trong *Browse*, thẻ đang chờ bị tạm ngưng.
+### Viết một cuộc trò chuyện
 
-   ![Browse: một note câu hỏi, các thẻ Order, Shadow và Run đang chờ](images/10-chain.png)
+Điền **Title**, **Context** (tình huống, một câu), **With** (`Maya | leads the app team | she`; *he* hoặc *she* chọn chân dung
+và giọng), **Opening** (các câu ngăn bằng `||`) và mỗi câu hỏi một field, bắt đầu từ **Question 1**:
 
-### Mọi thẻ qua các tuần
+```text
+    Sending again | How would you get the photo through?
+    link: Good. Say the numbers show that the phone gives up in the tunnel.
+    ## The headline | What does the phone do with the photo?
+    say: The phone [[keeps the photo until we confirm it]], and tries again.
+    fact: The phone keeps the photo until it is confirmed
+    ## What it costs | What is the price of that?
+    say: It takes [[more battery]], so I'd stop after a day.
+    fact: It costs battery or storage
+```
 
-| Thẻ | Khi nào đến | Ai chấm |
-|---|---|---|
-| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, gợi ý kèm ô khi nhớ dần, cả câu khi đã chắc; câu trả lời dài thì từng phần | Answer Grading, theo lựa chọn của bạn hoặc những gì có trong ô; Voice Answer, theo những gì bạn nói; câu trả lời dài: Step-through, theo các phần |
-| **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Answer Grading, theo các cú chạm |
-| **Shadow** | khi thẻ Order của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
-| **Run** | khi thẻ Shadow của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
-
-Sau một Again, thẻ Ask lại đưa ra bốn câu trả lời. **Grading Status** (sau nút Edit) cho biết ai
-đã chấm; các bộ chấm chạy từ trên xuống, bộ chấm sau cùng đo được câu trả lời quyết định, và Overdue
-Guard đứng cuối (**Thứ tự chấm** của Grading Status):
-
-| Bước | Ai | Ở đây làm gì |
-|---|---|---|
-| 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
-| 1 | **Answer Grading** | lựa chọn ở choice của Memory Stages và các cú chạm ở thẻ Order (phần **Chọn** của nó) |
-| 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm câu trả lời nói** |
-| 3 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi nó đến từ câu trả lời đáng tin: mặc định là gõ hoặc nói, lựa chọn chỉ khi bạn tick (mặc định tắt)<!-- setting: overdue_guard.trust_choice --> |
+| Dòng | Là gì |
+|---|---|
+| `tên \| câu hỏi` | dòng đầu: một tên ngắn, rồi điều được hỏi |
+| `link:` | điều người phỏng vấn nói trước câu đó, từ câu thứ hai trở đi |
+| `aim:` | điều họ muốn biết, đứng sau “Maya wants to know:” |
+| `## phần \| phần đó nói gì` | mở một phần của câu trả lời, ở dạng hỏi, không nói sẵn |
+| `say:`, `fact:`, `why:` | một câu trả lời hay cho phần đó, từng ý nó nêu, và vì sao nó hay |
+| `figure: 1`, `after: 2` | hình trong field **Figures**, theo thứ tự: đi với câu hỏi, đi với câu trả lời |
+| `follow:` | điều có thể được hỏi tiếp, ngăn bằng `\|\|` |
 
 ## Lưu ý
 
-- **Auto Flip ở chế độ *Tự động*:** thẻ có gợi ý lật trước khi bạn nói, và thẻ Order lật trước khi
-  bạn chạm xong. Hãy giữ *Bán tự động: chỉ tự qua thẻ* vào ngày luyện nói.
-- **Good của Auto Flip ở thẻ nói** vẫn được ghi kể cả khi bạn bí. Bấm **Again** hoặc **Hard**
-  trước khi vòng đếm hết; Enter đầu tiên dừng đếm ngược.
-- **Voice Answer ở thẻ lựa chọn hoặc thẻ Order:** nói lựa chọn của bạn thì không sao: nó được tính
-  như một cú chạm.
-- **Điểm của Voice Answer:** khi bật **Chấm câu trả lời nói**, các cụm từ khóa bạn đã nói
-  chấm thẻ: Good ở **Good từ** (mặc định 80%)<!-- setting: voice_answer.good_from -->,
-  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Gợi
-  ý không làm nó giảm.
-- **Lựa chọn hoặc các cú chạm** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): tỉ lệ
-  đúng, từ 80 % là Good, từ 50 % là Hard, ít hơn là Again; chậm hơn **Chậm hơn** (mặc định 10 giây
-  mỗi phần)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi trả lời chậm**. Không bao giờ Easy.
-- **Tự chấm nghiêm khắc** khi không gì đo bạn (Shadow, Run, cả câu trả lời): Again nếu bạn bí hoặc
-  phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.
-- **Ô stage** trên thẻ (*stage 1*, *stage 2*…) là bước riêng của deck, lấy từ field **Stage**:
-  nó không phải giai đoạn của Memory Stages. Chip **Hire bar** hoặc **Strong-hire bar** đến từ tag
-  `bar::hire` hoặc `bar::strong-hire` (cũng hiện ở mỗi lượt trong 💬); mặt sau thẻ Mock tô màu các mức của nó.
-- **Note tạo trước 1.6.0** điền một trong các field **AskCard**, **OrderCard**, **ShadowCard** hoặc
-  **RunCard** và vẫn tạo đúng một thẻ đó như trước: không có gì tự gộp chúng. Note không điền
-  field nào trong số đó thì tạo thẻ theo nội dung của nó. Cập nhật lên 1.6.0 thêm field Parts, nên
-  Anki sẽ đòi đồng bộ toàn bộ: đồng bộ các thiết bị khác trước, rồi chọn **Upload** ở máy này.
-- **Câu trả lời dài trong một note** được hỏi và chấm theo từng phần (Step-through), mỗi phần tính
-  theo số từ của nó; khi bật **Nhớ các phần còn yếu**, lần sau phần yếu nhất được hỏi ở dạng dễ hơn
-  một bậc; Shadow phát nó từng phần từ **Parts audio**. **Câu trả lời chia ra nhiều note**
-  (`thread-part::1`, `thread-part::2`…) được chấm theo từng note: Again ở phần 3 không ảnh hưởng phần khác.
-- **Thời gian** (lúc thẻ Order lật, mốc vàng và đỏ của đồng hồ Run): sửa khối Settings ở đầu script
-  của thẻ (**Manage Note Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
-  Mặt sau thẻ Run rút một câu hỏi tiếp theo mỗi lần ôn: nút ⓘ cạnh nó cho thấy khả năng của từng câu.
+- **Thẻ câu hỏi lấy điểm của phần thấp nhất,** và Full conversation lấy điểm của câu thấp nhất. *I don't know* là Again.
+- **Câu trả lời chưa có dấu nào thì để bạn tự chấm.** Đánh dấu nó, ở mặt sau cũng được, hoặc tự bấm một nút.
+- **Những gì đã nói trước đó là một câu trả lời hay,** không phải của bạn: câu của bạn ở trên thẻ của câu hỏi đó.
+- **Phần đã trả lời thì khóa** cho đến khi thẻ quay lại. Bạn xem và nghe lại được, không trả lời lần hai.
+- **Các thẻ Ask, Order, Shadow và Run cũ** giữ nguyên và được ôn như trước. Note mới không tạo chúng nữa.
+  [Step-through](../../guidance/step-through/README.vi.md) và
+  [Conversation View](../../guidance/thread-view/README.vi.md) vẫn dùng cho chúng.
+- **Overdue Guard** hạ điểm của thẻ trễ hạn, trừ khi điểm đến từ câu trả lời đáng tin: mặc định là gõ hoặc nói.
+- **Không có Omnia** (điện thoại, xem trước) thì thẻ chạy bằng tay, và dòng đầu của mặt sau cho biết nên bấm nút
+  nào.
 
 ## Khi có gì đó không đúng
 
-| Bạn thấy | Nên làm gì |
+| Bạn thấy | Cách xử lý |
 |---|---|
-| Thẻ Ask chỉ hiện câu hỏi | Memory Stages đang tắt, hoặc chưa được thiết lập cho Interview Speaking: bấm **Cập nhật** trong Samples. |
-| Thẻ có gợi ý lật trước khi bạn nói | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động: chỉ tự qua thẻ*, hoặc tạm dừng bằng Ctrl+J. |
-| Thẻ Order lật trước khi bạn chạm xong | Ở *Tự động*, khoảng chờ mặt hỏi vẫn chạy trong lúc bạn chạm. |
-| Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
-| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra giữ điểm** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |
-| Thẻ Order, Shadow hoặc Run không bao giờ đến | Chúng chờ thẻ đứng trước trong cùng note: học thẻ Ask tới khi nó vững. **Mở sau** của Memory Stages đặt thứ tự này. |
-| Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
-| Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm một field (Parts, Parts audio). Chọn **Upload** trên máy bạn đã cập nhật. |
-| Một thẻ có nhãn **verify** | Dữ kiện của nó chưa được xác nhận. Kiểm tra và sửa note. |
-| Thẻ Mock mãi không tới | Study Path của Interview Prep giữ nó cho tới khi chủ đề của nó đã luyện xong: bản đồ ở đầu khung Interview Prep cho biết còn bao xa |
+| Một dòng màu vàng dưới tên bài | Nó nói note còn thiếu gì: một dòng `link:`, `say:` hay `fact:`, một field |
+| “No audio yet” | Chạy Smart Notes cho note: **Opening audio**, **Question audio**, **Model audio** |
+| “Question audio has 5 clips for 7” | Bạn đã sửa hoặc xóa trống một câu hỏi: xóa field đó rồi tạo lại |
+| Full conversation không bao giờ đến | Còn một thẻ câu hỏi chưa vững, hoặc Memory Stages đang tắt. Thẻ câu hỏi bạn tự tạm ngưng thì không cần chờ |
+| Các câu của một cuộc trò chuyện đến vào những ngày khác nhau | Đặt deck options như bước 1; sau một lần sai, câu đó quay lại một mình, kèm những gì đã nói trước đó |
+| Không ý nào được đánh dấu | Chưa có model văn bản, hoặc Teacher's Note đang tắt: xem [hướng dẫn](../../guidance/teacher-note/README.vi.md) của nó |
+| Thẻ không có công tắc **Voice** | Bật **Idea by Idea** cho Interview Speaking trong *Tools → Omnia* → **Tính năng** |
+| Thẻ Mock không bao giờ đến | Study Path của Interview Prep giữ nó cho đến khi chủ đề đã luyện xong: bản đồ cho biết còn bao xa |
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
-- *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**): **Conversation View** và
-  **Step-through**. Khung riêng của **Interview Speaking** (tìm nó trong Mẫu) dẫn tới đó.
-- *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này;
-  **Auto Flip**: **Cách lật thẻ**; **Voice Answer**: **Chấm câu trả lời nói**.
-- *Tools → Create Filtered Deck*: deck ▶ Mock interview.
-- **💬** ở thanh dưới của Anki khi đang ôn: **Người phỏng vấn muốn gì**, **Nói gọn trong 30 giây**,
-  **Nói cho tự nhiên hơn** hoặc **Hỏi thêm tôi**, hỏi về thẻ đó. Hãy dùng ở mặt sau, vì câu trả
-  lời làm lộ đáp án. Cần một model văn bản; sửa các câu này trong [Trợ
-  lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.
+- *Tools → Omnia* → **Samples** → **Interview Prep**: cài hoặc cập nhật note type (cùng Learning Quiz).
+- *Tools → Omnia* → **Tính năng**: [Idea by Idea](../../guidance/idea-by-idea/README.vi.md) và
+  [Teacher's Note](../../guidance/teacher-note/README.vi.md), mỗi mục có công tắc cho Interview Speaking.
+- *Tools → Omnia* → **Memory Stages**: Full conversation mở sau thẻ nào, và khi nào một thẻ là vững.
+- **💬** ở thanh dưới của Anki khi đang ôn: **Tôi nên học thẻ này thế nào?**, **Luyện nói câu này thế
+  nào?**, **Vì sao câu trả lời của tôi chưa đạt?** hoặc **Hỏi thêm tôi**, về câu hỏi trên màn hình. Chúng cần một
+  model văn bản; sửa chúng trong [Trợ lý](../../guidance/assistant/README.vi.md), mục **Câu hỏi nhanh**.

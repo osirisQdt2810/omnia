@@ -6838,3 +6838,34 @@ Learning Quiz asked one question a note, in 13 formats. A question arrived with 
 - All rounds of a lesson in one note, a card and fields for each: rejected; five sets of fields for the few long lessons, and 28 questions in one field to edit.
 - A field for each kind of content (Options, Answer, Code…), as before: rejected; six questions would need six of each.
 - Grading a round by its share right: rejected by the maintainer; one rule for every lesson.
+
+---
+
+## ADR-162: An interview note is a conversation with a card per question, and a card may wait for a series (extends ADR-091, ADR-159, ADR-161)
+
+**Date:** 2026-12-27
+**Status:** Accepted
+
+### Context
+Interview Speaking asked one question a note, on up to four cards (Ask, Order, Shadow, Run). A question arrived with no interviewer, no situation and nothing of what was said before it, although interview questions come in conversations of 4 to 14, six as a rule. The other lessons put the whole of such a unit on one card and grade it by its lowest idea; an interview conversation takes six minutes and more, and one weak answer would bring all of it back.
+
+### Decision
+- **A note is a conversation; each question is a card of its own.** Templates *Question 1* to *Question 12*, each made by the field of the same name. An answer is asked in its parts (the ideas of the card), and the lowest part grades it, so a miss brings back that question alone. The card always shows who asks, the situation, and the questions before it with a strong answer, called so: what the learner said stands on that question's card.
+- **One last card, *Full conversation*,** asks every question in one go: heard, not written, the notes at the end. Made from two questions on.
+- **A card may open after a series.** *Full conversation* waits for as many question cards as its note has. `unlocks_after` therefore takes `"Question *"`, every card template that differs only in its number: the card opens on the last of them to be secure, and one shaky card holds it back for the day. It is Memory Stages' own rule, offered in its settings for every note type with such templates, not Interview's.
+- **Twelve question cards.** They hold all but a few conversations whole; a longer one is two notes, the second opening with what was agreed. Every template is one more copy of the shared blocks, about 125 KB.
+- **The interviewer has a name, a role and *he* or *she*** (`With`), which choose the portrait and the voice. The strong answers have a voice of their own.
+- **A clip is played only when there is one for each thing said.** The audio fields hold clips in order; when a count differs the card says so and plays none of that field, never the wrong one.
+- **The note type ships what its cards read,** as ADR-161 has it: Ask, Order, Shadow and Run stay in installed collections. An update tells the learner that such cards make nothing for old notes (`NoteTypeDiff.templates_waiting`).
+
+### Consequences
+- (+) The questions of a conversation come on one day in order, with siblings not buried and new cards gathered by deck; the guide gives the deck options.
+- (−) Those options are the learner's to set: a sample does not write deck options.
+- (−) An update adds 13 card types and 21 fields, and the sample's document grows to 1.7 MB.
+- (−) No shipped card uses Step-through any more. It stays, declared with its own defaults, for the Ask cards collections keep.
+
+### Alternatives considered
+- One card for the conversation, as the other lessons: rejected by the maintainer; too long, and one miss repeats everything.
+- Two cards, short answers and full answers: rejected by the maintainer for the same reason.
+- A field that lists the questions, with marker fields to make the cards: rejected; a script would have to fill the markers, and a question is edited more easily in a field of its own.
+- A sample feature that opens *Full conversation*: rejected; it would hold and release cards beside Memory Stages, which already does that.

@@ -17,6 +17,7 @@ from tests.plugins.samples.library.ielts_page import (
     IeltsSample,
     run_page,
 )
+from tests.plugins.samples.library.interview_lesson import CALL
 from tests.plugins.samples.library.learning_quiz_page import CardTemplate
 from tests.plugins.samples.library.listening_lesson import LESSON
 from tests.plugins.samples.library.quiz_lesson import ROUND
@@ -57,12 +58,22 @@ _CARDS = {
     "Talk 2": ("speaking", THEME),
     "Fill in": ("listening", LESSON),
     "Dictation": ("listening", LESSON),
+    "Question 2": ("interview", CALL),
 }
 _SAMPLES = {name: IeltsSample(f"ielts-{name}") for name in ("writing", "speaking")}
 _SAMPLES["listening"] = IeltsSample("ielts-listening")
+_SAMPLES["interview"] = IeltsSample("interview-speaking")
 _SAMPLES["reading"] = IeltsSample("ielts-reading")
 _SAMPLES["quiz"] = IeltsSample("learning-quiz")
 _CARDS["Lesson"] = ("quiz", ROUND)
+#: A round with a box from its first question.
+_CARDS["Open lesson"] = (
+    "quiz",
+    {
+        **ROUND,
+        "Ideas": "## A | Why?<br>say: So.<br>check: So<br>## B | And?<br>answer: 2",
+    },
+)
 _CARDS["Main idea"] = (
     "reading",
     {
@@ -84,6 +95,7 @@ _CARDS["Main idea"] = (
 def _run(card: str, steps: str, back: bool = False) -> list:
     name, note = _CARDS[card]
     sample = _SAMPLES[name]
+    card = card.removeprefix("Open ").capitalize() if name == "quiz" else card
     if back:
         front = CardTemplate(sample.templates[card][0]).render(note)
         note = {**note, "FrontSide": front}
@@ -108,7 +120,13 @@ class TestTypingGoesOn:
     @pytest.mark.parametrize("opened", _OPENED)
     @pytest.mark.parametrize(
         ("card", "opener"),
-        [("Draft 1", ".lc-larger"), ("Draft 1", ".lc-info"), ("Ask 1", ".lc-info")],
+        [
+            ("Draft 1", ".lc-larger"),
+            ("Draft 1", ".lc-info"),
+            ("Ask 1", ".lc-info"),
+            ("Question 2", ".lc-larger"),
+            ("Open lesson", ".lc-info"),
+        ],
     )
     def test_after_the_figure_or_the_i_is_closed(self, card, opener, opened, closed):
         over, seen = _run(
@@ -145,7 +163,16 @@ class TestTypingGoesOn:
 
 class TestSpaceNeverHandsIn:
     @pytest.mark.parametrize(
-        "card", ["Draft 1", "Frame 2", "Ask 1", "Fill in", "Dictation"]
+        "card",
+        [
+            "Draft 1",
+            "Frame 2",
+            "Ask 1",
+            "Fill in",
+            "Dictation",
+            "Question 2",
+            "Open lesson",
+        ],
     )
     def test_beside_the_box_it_goes_on_with_the_words(self, card):
         held, seen, handed = _run(
@@ -158,6 +185,23 @@ class TestSpaceNeverHandsIn:
         assert held is True, "Anki's own Space and letters stay off"
         assert seen == ["box", "one two", 0]
         assert handed == 1, "Enter still does"
+
+    @pytest.mark.parametrize("card", ["Question 2", "Open lesson"])
+    def test_words_in_the_box_are_never_thrown_away(self, card):
+        """A 0 is typed like any sign, and "I said it aloud" hands in what is written."""
+        nought, aloud = _run(
+            card,
+            """open(); box().focus(); type("one"); leaveBox(); pass(500); press("0");
+            out.push([box().value, given(), all(".lc-instead kbd").length]);
+            click(".lc-instead .lc-unsure", 0); out.push(sent.filter(function (s) { return s[0] === "answer"; })[0][1].text);""",
+        )
+
+        assert nought == [
+            "one0",
+            0,
+            0,
+        ], "typed, and no key is printed that does not work"
+        assert aloud == "one0"
 
     def test_the_sentence_to_correct_is_words_too(self):
         (seen,) = _run(

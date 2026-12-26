@@ -131,6 +131,28 @@ window.QuizLesson = (function () {
     return {questions: questions.filter(function (q) { return q.kind; }).slice(0, 20), before: before, linked: linked, problems: problems};
   };
 
+  /* Code with the number of each line at its left, when the question's words speak of a line
+     ("line 7"). Counted from 1, or from where the code's own comments (# line 7) say; none at all
+     where the numbers would not be the ones meant. */
+  function numbered(code, words) {
+    var spoken = (words.match(/\blines?\s+\d+/gi) || []).map(function (one) { return Number(/\d+/.exec(one)[0]); });
+    var lines = code.split("\n"), first = null, open = [];
+    lines.forEach(function (line, k) {
+      var own = /(?:#|\/\/|--)\s*line\s+(\d+)\b/i.exec(line.replace(/<[^>]*>/g, ""));
+      if (own) first = first === null || first === own[1] - k ? own[1] - k : NaN;
+    });
+    if (first === null) first = 1;
+    var last = first + lines.length - 1;
+    if (!spoken.length || !(first > 0) || spoken.some(function (n) { return n < first || n > last; })) return code;
+    return '<span class="lc-numbered">' + lines.map(function (line, k) {
+      /* A colour that runs over the end of a line is closed there, and goes on in the next. */
+      var before = open.join("");
+      (line.match(/<[^>]*>/g) || []).forEach(function (tag) { if (/^<\//.test(tag)) open.pop(); else if (!/\/>$/.test(tag)) open.push(tag); });
+      var after = open.slice().reverse().map(function (tag) { return "</" + /^<([a-z0-9]+)/i.exec(tag)[1] + ">"; }).join("");
+      return '<span class="lc-code-line" data-n="' + (first + k) + '">' + before + line + after + (k < lines.length - 1 ? "\n" : "") + "</span>";
+    }).join("") + "</span>";
+  }
+
   /* A number of its own for text, to shuffle by. */
   function seed(text) {
     return text.split("").reduce(function (sum, c) { return (sum * 31 + c.charCodeAt(0)) % 1000003; }, 7);
@@ -163,6 +185,10 @@ window.QuizLesson = (function () {
     var path = C.el(root.querySelector(".lc-hero"), "ol", "lc-path");
     path.setAttribute("aria-label", "Your way through the round");
 
+    /* A lesson's name as it stands in a sentence: up to its colon, its first The small. */
+    function subject(name) {
+      return name.replace(/:\s.*$/, "").replace(/[:.\s]+$/, "").replace(/^(The|An?) /, function (word) { return word.toLowerCase(); });
+    }
     /* Which lesson and round this is, and what is asked, in the card's own words. */
     function heading() {
       var kind = document.getElementById("lc-kind"), number = /^0*(\d+)\b[.: ]*(.*)$/.exec(raw("module")), where = /(\d+)\D+(\d+)/.exec(raw("round"));
@@ -172,7 +198,7 @@ window.QuizLesson = (function () {
         return sum + ({choice: 35, text: 45, number: 60, order: 50, open: 90})[q.kind] + (q.code.length ? 20 : 0);
       }, 20), minutes = Math.max(1, Math.round(long / 60));
       document.getElementById("lc-task").textContent = (NUMBERS[n] || n) + (n > 1 ? " questions" : " question") +
-        (n > 1 && round.linked ? ", each built on the last." : number && number[2] ? " about " + number[2] + "." : ".") +
+        (n > 1 && round.linked ? ", each built on the last." : number && number[2] ? " about " + subject(number[2]) + "." : ".") +
         " About " + minutes + (minutes > 1 ? " minutes." : " minute.");
     }
     /* All that the learner sees of a question, in words: its code, its steps, what its pictures show. */
@@ -259,19 +285,7 @@ window.QuizLesson = (function () {
 
     /* --- the question ---------------------------------------------------------------------- */
     function pictures(parent, which) {
-      places(which).forEach(function (n) {
-        var one = drawings()[n - 1], box = C.el(parent, "div", "lc-figure");
-        if (!one) {
-          F.small(box, "Figure " + n + " is not in the Figures field.");
-          return;
-        }
-        if (one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
-        else {
-          var img = C.el(box, "img");
-          ["src", "alt"].forEach(function (name) { img.setAttribute(name, one.getAttribute(name) || ""); });
-        }
-        L.of(box, large);
-      });
+      L.pictures(parent, node("figures"), which, large);
     }
     function prompt(side, i, q) {
       C.el(side, "p", "lc-label", "Question " + (i + 1) + " of " + questions.length + (lesson.done(i) ? " \u00b7 " + q.label : ""));
@@ -280,9 +294,10 @@ window.QuizLesson = (function () {
     }
     /* What the question is asked about: its code, its worked steps, its pictures. */
     function given(side, q) {
+      var words = plain([q.html, q.why, q.say, q.answer].concat(q.check, q.step, q.options.map(function (one) { return one.html + " " + (one.because || ""); })).join(" "));
       q.code.forEach(function (code) {
         var pre = C.el(side, "pre", "lc-code");
-        pre.innerHTML = code;
+        pre.innerHTML = numbered(code, words);
         L.code(pre, large);
       });
       if (q.step.length) {
@@ -309,7 +324,7 @@ window.QuizLesson = (function () {
         rich(C.el(words, "span"), one.html);
         if (m && one.because) rich(C.el(words, "small"), one.because);
       });
-      if (!m) unsure(box, "0");
+      if (!m) F.unsure(box, lesson, "0");
     }
     /* What the learner did beside a wrong pick, for the whole lesson: why it is not right. */
     function reason(parent, q, m) {
@@ -325,13 +340,6 @@ window.QuizLesson = (function () {
       }
       return taps[i] || [];
     }
-    /* A guess teaches nothing: not knowing is an answer too. key: its key is shown; with a box on
-       screen a 0 is typed there. */
-    function unsure(box, key) {
-      var b = C.button(box, "lc-unsure", "", function () { lesson.pick(null); });
-      if (key) C.el(b, "kbd", "", key);
-      C.el(b, "span", "", "I don\u2019t know");
-    }
     /* Lines tapped in the order they go; the last one is the answer. */
     function lines(side, i, q) {
       var box = C.el(side, "div", "lc-options"), sofar = tapped(i);
@@ -346,7 +354,7 @@ window.QuizLesson = (function () {
           tapped(i, []);
           lesson.redraw();
         });
-      } else unsure(box, "0");
+      } else F.unsure(box, lesson, "0");
     }
     function tap(i, q, at) {
       var sofar = tapped(i);
@@ -362,18 +370,15 @@ window.QuizLesson = (function () {
         F.small(side, "Tap the lines in the order they go, or press their numbers.");
         lines(side, i, q);
       } else if (q.kind === "open") {
-        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS, hint: "Type your answer"}), row = C.el(side, "div", "lc-instead");
-        var aloud = C.button(row, "lc-unsure", "I said it aloud", lesson.aloud);
-        unsure(row);
+        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS, hint: "Type your answer"}), instead = F.instead(side, lesson);
         turn = function (state) {
-          /* With Voice on it is heard: nobody has to say so. */
-          aloud.classList.toggle("lc-hide", state.voice);
+          instead(state);
           show(state);
         };
         return;
       } else {
         lesson.box(side, q.kind === "number" ? "Type one value" : "Type your answer");
-        unsure(side);
+        F.unsure(side, lesson);
       }
       lesson.status(side);
     }
@@ -438,10 +443,6 @@ window.QuizLesson = (function () {
       turn = null;
       left = sides.left;
       board("What you know so far");
-      /* Code with long lines has the wider column. */
-      box.classList.toggle("lc-long-lines", q.code.some(function (code) {
-        return code.split("\n").some(function (line) { return line.replace(/<[^>]*>/g, "").length > 66; });
-      }));
       if (lesson.done(i)) shown(sides.right, i, q);
       else ask(sides.right, i, q);
       maths(sides.right);

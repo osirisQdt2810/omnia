@@ -8,6 +8,7 @@
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -75,7 +76,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);

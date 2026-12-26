@@ -1,198 +1,636 @@
 {
   "guide": "samples/interview-speaking",
-  "samples": ["interview-speaking"],
-  "media": ["omnia-demo-tone.wav"],
+  "samples": [
+    "interview-prep"
+  ],
+  "media": [
+    "omnia-demo-tone.wav"
+  ],
+  "config": {
+    "sample_library": {}
+  },
   "notes": [
     {
-      "key": "new",
+      "key": "call",
       "note_type": "Interview Speaking",
       "fields": {
-        "ID": "PS-WHY-01",
-        "Format": "speak",
-        "Section": "Phone screen",
-        "Topic": "Why this role",
-        "Stage": "2",
-        "Prompt": "Why do you want to leave your current job?",
-        "Cue": "team is good · want ownership",
-        "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
-      }
-    },
-    {
-      "key": "known",
-      "note_type": "Interview Speaking",
-      "fields": {
-        "ID": "PS-WHY-01",
-        "Format": "speak",
-        "Section": "Phone screen",
-        "Topic": "Why this role",
-        "Stage": "2",
-        "Prompt": "Why do you want to leave your current job?",
-        "Cue": "team is good · want ownership",
-        "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
+        "ID": "IV-APP-01",
+        "Section": "Mobile apps",
+        "Title": "Photos that vanish on the train",
+        "Context": "A video interview for a job on a photo app. Users lose photos on the way to work.",
+        "With": "Maya | leads the app team | she",
+        "Opening": "Hi, thanks for joining. || I'm Maya, and I look after our photo app. || Every morning some photos that people share on the train never arrive.",
+        "Question 1": "Where you start | Some photos never arrive. Where would you start?<br>aim: whether you look before you change anything<br>## The headline | What would you check before you change the app?<br>say: I'd first find out [[where the photo is lost]]: on the phone, on the way, or on our server.<br>fact: Finds out where the photo is lost<br>why: One question first, before any idea of a repair.<br>## How you find out | What do you look at?<br>say: Every photo gets [[a number of its own]], and each step writes that number down. The first step without it is the one that loses photos.<br>fact: Each photo has a number of its own<br>fact: Each step writes it down<br>why: It gives a way to be sure, not a guess.<br>follow: What if only some phones lose photos? || Who else would you ask?",
+        "Question 2": "Sending again | How would you get the photo through?<br>link: Good. Say the numbers show that the phone gives up in the tunnel.<br>aim: whether you plan for a line that breaks<br>figure: 1<br>## The headline | What does the phone do with the photo?<br>say: The phone [[keeps the photo until we confirm it]], and tries again when the signal is back.<br>fact: The phone keeps the photo until it is confirmed<br>fact: It tries again when the signal is back<br>## The details | How does it try again?<br>say: It [[sends small pieces]], so a tunnel costs one piece and not the whole photo.<br>fact: Sends the photo in small pieces<br>## What it costs | What is the price of that?<br>say: It takes [[more battery and some storage]], so I'd stop after a day and tell the user.<br>fact: It costs battery or storage<br>fact: It stops at some point<br>after: 2",
+        "Question 3": "Arriving twice | What happens when the same photo arrives twice?<br>link: Fine, the phone tries again. Now our answer gets lost, not the photo.<br>## The headline | What does the server do?<br>say: Nothing bad: the server [[knows the photo by its number]] and only says yes again.<br>fact: The server knows the photo by its number<br>fact: It answers yes again without storing it twice",
+        "Question 4": "Knowing it works | How do you know that it is better now?<br>link: All right. We ship it on Monday.<br>## The headline | What do you measure?<br>say: I'd compare [[the share of photos that arrive]] before and after, on the same train hours.<br>fact: Compares the share that arrives before and after",
+        "Figures": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 170' role='img' aria-label='The signal drops for two minutes in the tunnel'><rect width='600' height='170' fill='#fffdf7'/><text x='20' y='28' font-family='Arial, sans-serif' font-size='16' fill='#3a352c'>Signal</text><path d='M30 55h200v80H30zM360 55h210v80H360z' fill='#e0a93a'/><path d='M230 128h130v7H230z' fill='#b9b2a4'/><text x='295' y='112' text-anchor='middle' font-family='Arial, sans-serif' font-size='16' fill='#3a352c'>tunnel: 2 min</text></svg><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 170' role='img' aria-label='Eight pieces, the fourth sent again'><rect width='600' height='170' fill='#fffdf7'/><path d='M20 60h58v56h-58z' fill='#e0a93a'/><text x='49' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>1</text><path d='M91 60h58v56h-58z' fill='#e0a93a'/><text x='120' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>2</text><path d='M162 60h58v56h-58z' fill='#e0a93a'/><text x='191' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>3</text><path d='M233 60h58v56h-58z' fill='#c0503a'/><text x='262' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>4</text><path d='M304 60h58v56h-58z' fill='#e0a93a'/><text x='333' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>5</text><path d='M375 60h58v56h-58z' fill='#e0a93a'/><text x='404' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>6</text><path d='M446 60h58v56h-58z' fill='#e0a93a'/><text x='475' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>7</text><path d='M517 60h58v56h-58z' fill='#e0a93a'/><text x='546' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>8</text><text x='262' y='42' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#a33d2a'>sent again</text></svg>",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "An invented example",
+        "Verified": "yes"
       },
-      "memory": {"stability": 3, "recall": 0.9}
+      "templates": [
+        "Question 2"
+      ]
     },
     {
-      "key": "strong",
+      "key": "full",
       "note_type": "Interview Speaking",
       "fields": {
-        "ID": "PS-WHY-01",
-        "Format": "speak",
-        "Section": "Phone screen",
-        "Topic": "Why this role",
-        "Stage": "2",
-        "Prompt": "Why do you want to leave your current job?",
-        "Cue": "team is good · want ownership",
-        "Answer": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "Back": "I enjoy my current team, but I want to own a product end to end, and this role gives me that.",
-        "KeyPhrases": "own a product || end to end",
-        "Options": "My manager and I do not get along, so I need a change. || I am looking for a higher salary and a shorter commute. || I heard this team works less overtime than mine."
+        "ID": "IV-APP-02",
+        "Section": "Mobile apps",
+        "Title": "Photos that vanish on the train",
+        "Context": "A video interview for a job on a photo app. Users lose photos on the way to work.",
+        "With": "Maya | leads the app team | she",
+        "Opening": "Hi, thanks for joining. || I'm Maya, and I look after our photo app. || Every morning some photos that people share on the train never arrive.",
+        "Question 1": "Where you start | Some photos never arrive. Where would you start?<br>aim: whether you look before you change anything<br>## The headline | What would you check before you change the app?<br>say: I'd first find out [[where the photo is lost]]: on the phone, on the way, or on our server.<br>fact: Finds out where the photo is lost<br>why: One question first, before any idea of a repair.<br>## How you find out | What do you look at?<br>say: Every photo gets [[a number of its own]], and each step writes that number down. The first step without it is the one that loses photos.<br>fact: Each photo has a number of its own<br>fact: Each step writes it down<br>why: It gives a way to be sure, not a guess.<br>follow: What if only some phones lose photos? || Who else would you ask?",
+        "Question 2": "Sending again | How would you get the photo through?<br>link: Good. Say the numbers show that the phone gives up in the tunnel.<br>aim: whether you plan for a line that breaks<br>figure: 1<br>## The headline | What does the phone do with the photo?<br>say: The phone [[keeps the photo until we confirm it]], and tries again when the signal is back.<br>fact: The phone keeps the photo until it is confirmed<br>fact: It tries again when the signal is back<br>## The details | How does it try again?<br>say: It [[sends small pieces]], so a tunnel costs one piece and not the whole photo.<br>fact: Sends the photo in small pieces<br>## What it costs | What is the price of that?<br>say: It takes [[more battery and some storage]], so I'd stop after a day and tell the user.<br>fact: It costs battery or storage<br>fact: It stops at some point<br>after: 2",
+        "Question 3": "Arriving twice | What happens when the same photo arrives twice?<br>link: Fine, the phone tries again. Now our answer gets lost, not the photo.<br>## The headline | What does the server do?<br>say: Nothing bad: the server [[knows the photo by its number]] and only says yes again.<br>fact: The server knows the photo by its number<br>fact: It answers yes again without storing it twice",
+        "Question 4": "Knowing it works | How do you know that it is better now?<br>link: All right. We ship it on Monday.<br>## The headline | What do you measure?<br>say: I'd compare [[the share of photos that arrive]] before and after, on the same train hours.<br>fact: Compares the share that arrives before and after",
+        "Figures": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 170' role='img' aria-label='The signal drops for two minutes in the tunnel'><rect width='600' height='170' fill='#fffdf7'/><text x='20' y='28' font-family='Arial, sans-serif' font-size='16' fill='#3a352c'>Signal</text><path d='M30 55h200v80H30zM360 55h210v80H360z' fill='#e0a93a'/><path d='M230 128h130v7H230z' fill='#b9b2a4'/><text x='295' y='112' text-anchor='middle' font-family='Arial, sans-serif' font-size='16' fill='#3a352c'>tunnel: 2 min</text></svg><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 170' role='img' aria-label='Eight pieces, the fourth sent again'><rect width='600' height='170' fill='#fffdf7'/><path d='M20 60h58v56h-58z' fill='#e0a93a'/><text x='49' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>1</text><path d='M91 60h58v56h-58z' fill='#e0a93a'/><text x='120' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>2</text><path d='M162 60h58v56h-58z' fill='#e0a93a'/><text x='191' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>3</text><path d='M233 60h58v56h-58z' fill='#c0503a'/><text x='262' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>4</text><path d='M304 60h58v56h-58z' fill='#e0a93a'/><text x='333' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>5</text><path d='M375 60h58v56h-58z' fill='#e0a93a'/><text x='404' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>6</text><path d='M446 60h58v56h-58z' fill='#e0a93a'/><text x='475' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>7</text><path d='M517 60h58v56h-58z' fill='#e0a93a'/><text x='546' y='142' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#3a352c'>8</text><text x='262' y='42' text-anchor='middle' font-family='Arial, sans-serif' font-size='15' fill='#a33d2a'>sent again</text></svg>",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "An invented example",
+        "Verified": "yes"
       },
-      "memory": {"stability": 40, "recall": 0.95}
+      "templates": [
+        "Full conversation"
+      ]
     },
     {
-      "key": "order",
+      "key": "mock",
       "note_type": "Interview Speaking",
       "fields": {
-        "ID": "PD-PROUD-OR",
-        "Format": "order",
-        "Section": "Project deep-dive",
-        "Topic": "A project you are proud of",
-        "Stage": "1",
-        "Prompt": "Tell me about a project you are proud of.",
-        "Parts": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
-        "StoryID": "proud"
-      },
-      "templates": ["Order"]
-    },
-    {
-      "key": "shadow",
-      "note_type": "Interview Speaking",
-      "fields": {
-        "ID": "PS-WHY-SH",
-        "Format": "speak",
-        "Section": "Phone screen",
-        "Topic": "Why this role",
-        "Prompt": "Why do you want to leave your current job?",
-        "Answer": "I want to own a product end to end. This role gives me that.",
-        "KeyPhrases": "own a product || end to end",
-        "Answer audio": "[sound:omnia-demo-tone.wav]",
-        "Parts": "I want to own a product end to end. || This role gives me that.",
-        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
-      },
-      "templates": ["Shadow"]
-    },
-    {
-      "key": "run",
-      "note_type": "Interview Speaking",
-      "fields": {
-        "ID": "PD-PROUD-RUN",
-        "Format": "speak",
-        "Section": "Project deep-dive",
-        "Topic": "A project you are proud of",
-        "Prompt": "Tell me about a project you are proud of.",
-        "Cue": "Situation, task, action, result.",
-        "RunCues": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
-        "KeyPhrases": "60%",
-        "FollowUps": "How did you measure the load time? || What would you do differently?",
-        "StoryID": "proud"
-      },
-      "templates": ["Run"]
-    },
-    {
-      "key": "chain",
-      "note_type": "Interview Speaking",
-      "fields": {
-        "ID": "PD-PROUD-01",
-        "Format": "speak",
-        "Section": "Project deep-dive",
-        "Topic": "A project you are proud of",
-        "Prompt": "Tell me about a project you are proud of.",
-        "Answer": "Our checkout page was slow, so I cached the product data, and pages loaded 60% faster.",
-        "KeyPhrases": "cached the product data || 60% faster",
-        "Parts": "The situation: our checkout page was slow || My task: cut its load time in half || What I did: cached the product data || The result: pages loaded 60% faster",
-        "Answer audio": "[sound:omnia-demo-tone.wav]",
-        "RunCues": "The situation || My task || What I did || The result",
-        "StoryID": "proud"
-      }
-    },
-    {"key": "stepped", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q1", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "Why put a cache in front of the product catalogue?", "Answer": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. The catch is staleness: a cached price can be a few minutes old. That's why, at checkout, we read the price from the database itself.", "Parts": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. || The catch is staleness: a cached price can be a few minutes old. || That's why, at checkout, we read the price from the database itself.", "KeyPhrases": "p99 || staleness || checkout", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]},
-    {"key": "step-o1", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q2", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "Why put a queue between the API and the workers?", "Answer": "Without a queue, a spike of uploads overloads the workers. The catch is ordering: retries can arrive out of order. That's why each job carries its own version number.", "Parts": "Without a queue, a spike of uploads overloads the workers. || The catch is ordering: retries can arrive out of order. || That's why each job carries its own version number.", "KeyPhrases": "spike || ordering", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]},
-    {"key": "step-o2", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q3", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "How would you shard the users table?", "Answer": "Shard by user id, so one user's rows live together. The catch is a hot user whose rows crowd one shard. That's why we split that user's rows by a second key.", "Parts": "Shard by user id, so one user's rows live together. || The catch is a hot user whose rows crowd one shard. || That's why we split that user's rows by a second key.", "KeyPhrases": "user id || hot user", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]},
-    {"key": "step-o3", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q4", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "Why use read replicas?", "Answer": "Replicas take the read traffic off the primary database. The catch is replication lag of a second or two. That's why a user reads their own writes from the primary.", "Parts": "Replicas take the read traffic off the primary database. || The catch is replication lag of a second or two. || That's why a user reads their own writes from the primary.", "KeyPhrases": "replication lag", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]},
-    {"key": "step-o4", "note_type": "Interview Speaking", "fields": {"ID": "SD-Q5", "Format": "speak", "Section": "System design", "Topic": "Caching", "Prompt": "When would you add a CDN?", "Answer": "A CDN serves images from a server close to each user. The catch is purging an image everywhere after a change. That's why each image name carries a content hash.", "Parts": "A CDN serves images from a server close to each user. || The catch is purging an image everywhere after a change. || That's why each image name carries a content hash.", "KeyPhrases": "content hash", "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"}, "templates": ["Ask"]}
-  ],
-  "enable": ["memory_stage", "answer_grading", "overdue_guard"],
-  "config": {
-    "sample_library": {},
-    "memory_stage": {
-      "note_types": {
-        "Interview Speaking": {
-          "enabled": true,
-          "templates": {
-            "Ask": {
-              "answer_field": "Answer",
-              "choices_field": "Options",
-              "cue_style": "first_last",
-              "group_field": "Section",
-              "distinct_field": "Topic"
-            },
-            "Order": {"unlocks_after": "Ask"},
-            "Shadow": {"unlocks_after": "Order"},
-            "Run": {"unlocks_after": "Shadow"}
-          }
-        }
+        "ID": "IV-MOCK",
+        "Section": "Mobile apps",
+        "MockCard": "30",
+        "Prompt": "Design how a photo app sends photos over a line that breaks. You have thirty minutes: ask what you need to know, draw the way of one photo, then say what it costs.",
+        "Back": "Asks who uses it and how large a photo is || Keeps each photo until it is confirmed || Names what it costs the phone",
+        "FollowUps": "What if the phone is full? || How do you know that it works?"
       }
     }
+  ],
+  "deck": {
+    "name": "Interview::01 Mobile apps"
   },
+  "enable": [
+    "answer_grading"
+  ],
   "shots": [
     {
       "id": "01-install",
       "surface": "settings",
       "pane": "sample:interview-speaking",
       "steps": [
-        {"do": "js", "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"},
-        {"do": "wait", "ms": 800}
+        {
+          "do": "js",
+          "code": "var b = document.querySelector('[data-op=mark]'); if (b) b.click();"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
       ]
     },
-    {"id": "02-ask-choice", "surface": "reviewer", "cards": ["new"]},
     {
-      "id": "03-ask-cued",
+      "id": "02-opening",
       "surface": "reviewer",
-      "cards": ["known"],
+      "cards": [
+        "call"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "wait", "ms": 500}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip",
+        "voice_answer"
       ]
     },
-    {"id": "04-ask-say", "surface": "reviewer", "cards": ["strong"]},
-    {"id": "11-step-part", "surface": "reviewer", "cards": ["stepped", "step-o1", "step-o2", "step-o3", "step-o4"], "steps": [{"do": "wait_for", "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"}, {"do": "js", "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"Without a cache\") >= 0; })[0].click()"}, {"do": "wait_for", "js": "document.querySelector('.ivs-score:not(.pending)')"}, {"do": "wait", "ms": 400}], "crop": {"selector": ".iv", "pad": 16}},
     {
-      "id": "05-order",
+      "id": "03-part",
       "surface": "reviewer",
-      "cards": ["order"],
+      "cards": [
+        "call"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The situation') >= 0; })[0].click()"},
-        {"do": "wait", "ms": 200},
-        {"do": "js", "code": "Array.from(document.querySelectorAll('.opt')).filter(function (b) { return b.textContent.indexOf('The result') >= 0; })[0].click()"},
-        {"do": "wait", "ms": 300}
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait_for",
+          "js": "!document.querySelector('.lc-go').disabled"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-stage",
+        "pad": 0
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
       ]
     },
-    {"id": "06-shadow", "surface": "reviewer", "cards": ["shadow"]},
-    {"id": "08-run", "surface": "reviewer", "cards": ["run"]},
     {
-      "id": "10-chain",
-      "surface": "browser",
-      "cards": ["chain"],
-      "langs": ["en"],
+      "id": "04-note",
+      "surface": "reviewer",
+      "cards": [
+        "call"
+      ],
+      "langs": [
+        "en"
+      ],
       "steps": [
-        {"do": "wait", "ms": 3500},
-        {"do": "table_width", "px": 520}
+        {
+          "do": "llm_reply",
+          "match": "keeps the photo until it is confirmed",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"The phone keeps the photo\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You said the main step first, in one sentence.\", \"fix\": \"Say when the phone tries again: what is it waiting for?\", \"better\": \"The phone keeps the photo until the server has it, **and tries again when the signal is back**.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait_for",
+          "js": "!document.querySelector('.lc-go').disabled"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"The phone keeps the photo until the server has it.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 450
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc-right-side",
+        "pad": 0
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "05-result",
+      "surface": "reviewer",
+      "cards": [
+        "call"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "keeps the photo until it is confirmed",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"The phone keeps the photo\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You said the main step first, in one sentence.\", \"fix\": \"Say when the phone tries again: what is it waiting for?\", \"better\": \"The phone keeps the photo until the server has it, **and tries again when the signal is back**.\"}"
+        },
+        {
+          "do": "llm_reply",
+          "match": "small pieces",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"in small pieces\"}], \"good\": \"Short and exact.\", \"fix\": \"Say why that helps in a tunnel.\", \"better\": \"It sends the photo in small pieces, **so a tunnel costs one piece, not all of it**.\"}"
+        },
+        {
+          "do": "llm_reply",
+          "match": "battery or storage",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"battery\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"You named the price.\", \"fix\": \"Say where you would stop.\", \"better\": \"It costs battery and some storage, **so I would stop after a day**.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait_for",
+          "js": "!document.querySelector('.lc-go').disabled"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"The phone keeps the photo until the server has it.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 450
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"It sends the photo in small pieces.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 450
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"It costs battery.\"; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 450
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-right-side .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.getElementById('lc-back')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 0,
+        "height": 430
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "06-full",
+      "surface": "reviewer",
+      "cards": [
+        "full"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-field')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "js",
+          "code": "var p = document.getElementById('dynPlayer'); if (p.onended) p.onended();"
+        },
+        {
+          "do": "wait",
+          "ms": 250
+        },
+        {
+          "do": "wait_for",
+          "js": "!document.querySelector('.lc-go').disabled"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var s = document.createElement('style'); s.textContent = '.lc { transform: scale(0.66); transform-origin: top center; } .lc-onward { position: static !important; }'; document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.__lessonAttempts = []; window.sessionStorage.clear();"
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "07-mock",
+      "surface": "reviewer",
+      "cards": [
+        "mock"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 700
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "auto_flip"
       ]
     }
   ]

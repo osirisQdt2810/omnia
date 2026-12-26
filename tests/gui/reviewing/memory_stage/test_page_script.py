@@ -319,6 +319,58 @@ class TestSaving:
         assert said == [["saved", "Vocab — saved", ""]]
 
 
+class TestASeriesOfCards:
+    """Card templates that differ in their number are waited for together."""
+
+    @pytest.fixture(scope="class")
+    def numbered(self) -> dict:
+        class Inspector(_Inspector):
+            @staticmethod
+            def templates(_name):
+                return ["Question 1", "Question 2", "Whole", "Mock"]
+
+            @staticmethod
+            def swap_choices(_name):
+                return {n: {"front": {}, "back": {}} for n in Inspector.templates("")}
+
+            @staticmethod
+            def open_cards(_name):
+                return {n: (0, 40) for n in Inspector.templates("")}
+
+        entry = {
+            "enabled": True,
+            "templates": {"Whole": {"unlocks_after": "Question *"}},
+        }
+        repo = types.SimpleNamespace(
+            raw_section=lambda _name: {"note_types": {"Vocab": entry}}
+        )
+        form = MemoryStagesForm(repo, Inspector())
+        return {"page": form.payload("en"), "vocab": form.note_type("Vocab", "en")}
+
+    def test_every_one_of_them_is_a_choice_and_is_said_so(self, run_in_page, numbered):
+        choices, ours, value, title = _run(
+            run_in_page,
+            numbered,
+            "const shown = (i) => orderPicker(i).children.map((o) => o.textContent);"
+            "out.push(shown(3)); out.push(shown(0));"
+            "out.push(orderPicker(2).value); out.push(tab('Whole').title);",
+        )
+
+        assert choices[-1] == "opens after every Question card"
+        assert "opens after every Question card" not in ours  # one of them itself
+        assert value == "Question *"
+        assert title == "Whole — Opens when every Question card is secure 🔒"
+
+    def test_the_chain_names_them_in_words(self, run_in_page, numbered):
+        (line,) = _run(
+            run_in_page,
+            numbered,
+            "fire(tab('Whole'), 'click'); out.push(q('.ms-editor').textContent);",
+        )
+
+        assert "every Question card → Whole" in line
+
+
 class TestTheSwapLists:
     def test_a_pair_is_added_picked_and_saved(self, run_in_page, payloads):
         froms, tos, saved = _run(

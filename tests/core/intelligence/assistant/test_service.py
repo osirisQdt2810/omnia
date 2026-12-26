@@ -656,27 +656,27 @@ class TestTheLearnersQuestion:
             "Grading Status › Lưu ý",
         ):
             assert f'title="{title}"' in prompt, title
-        assert "choice của Memory Stages" in prompt  # the sample's grading table, in VI
+        assert "đủ mọi ý là Good" in prompt  # how the sample's cards are graded, in VI
 
     def test_a_vietnamese_answer_from_the_vietnamese_passages_passes_the_audit(self):
         def write(prompt: str) -> str:
             table = _marker(
                 prompt,
                 "Hướng dẫn học Interview Speaking › Cách dùng",
-                "choice của Memory Stages",
+                "đủ mọi ý là Good",
             )
             guard = _marker(prompt, "Overdue Guard › Lưu ý", "Overdue Guard")
             return (
-                "Với Interview Speaking, Answer Grading chấm lựa chọn ở choice của Memory "
-                f"Stages và các cú chạm ở thẻ Order. [{table}]\n\n"
-                "Overdue Guard hạ điểm trễ hạn, trừ khi nó đến từ câu trả lời đáng tin: "
-                f"mặc định là gõ hoặc nói. [{table}][{guard}]"
+                "Với Interview Speaking, Answer Grading chấm đủ mọi ý là Good, từ một nửa "
+                f"là Hard, ít hơn là Again; Memory Stages mở Full conversation. [{table}]\n\n"
+                "Overdue Guard hạ điểm của thẻ trễ hạn, trừ khi điểm đến từ câu trả lời "
+                f"đáng tin. [{guard}]"
             )
 
         _prompt, reply = self._ask(write)
 
         assert reply.kind is ReplyKind.ANSWER and not reply.trimmed, reply
-        assert "Order" in reply.markdown and len(reply.citations) == 2
+        assert "Hard" in reply.markdown and len(reply.citations) == 2
 
     def test_an_answer_the_sources_do_not_hold_is_unmatched_not_unknown(self):
         def write(prompt: str) -> str:

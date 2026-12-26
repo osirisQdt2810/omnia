@@ -8,8 +8,11 @@ Skips without node.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
+from tests.conftest import REPO_ROOT
 from tests.plugins.samples.library.ielts_page import (
     LESSON_PAGE,
     IeltsSample,
@@ -282,6 +285,55 @@ class TestAValue:
 
         assert verdict.startswith("✓ Right") is right
 
+    @pytest.mark.parametrize(
+        ("lines", "words", "numbers"),
+        [
+            (["a = 1", "b = 2"], "What does line 2 do?", ["1", "2"]),
+            (["a = 1", "b = 2"], "What does it print?", []),
+            (["a = 1", "b = 2  # line 8"], "What does line 7 do?", ["7", "8"]),
+            # Numbers that would not be the ones meant are not shown.
+            (["a = 1", "b = 2"], "What does line 7 do?", []),
+            (["a = 1  # line 3", "b = 2  # line 9"], "And line 3?", []),
+        ],
+    )
+    def test_its_lines_have_their_numbers_when_a_line_is_spoken_of(
+        self, lines, words, numbers
+    ):
+        code = "<br>".join(["```", *lines, "```"])
+        for ideas in (
+            f"## A | {words}<br>{code}<br>* It adds<br>- It ends",
+            f"## A | Which one?<br>{code}<br>* It adds<br>- {words}",
+        ):
+            seen, text = _run(
+                """open(); var pre = document.querySelector(".lc-code");
+                out.push(pre.querySelectorAll(".lc-code-line").map(function (n) { return n.getAttribute("data-n"); }));
+                out.push(pre.textContent);""",
+                Ideas=ideas,
+            )
+
+            assert seen == numbers
+            assert text == "\n".join(lines), "the numbers are no part of the code"
+
+    def test_the_sheet_keeps_the_spaces_of_numbered_code(self):
+        """The classes of its lines are nobody else's: another rule could fold its spaces."""
+        css = _SAMPLE.note_type["css"]
+
+        for name in ("lc-numbered", "lc-code-line"):
+            rules = re.findall(rf"\.{name}\b[^{{]*{{([^}}]*)}}", css)
+            assert rules and not any("white-space" in rule for rule in rules)
+
+    def test_a_colour_over_two_lines_stays_on_both(self):
+        (seen,) = _run(
+            """open(); out.push(document.querySelectorAll(".lc-code-line").map(function (n) { return n.innerHTML; }));""",
+            Ideas='## A | And line 2?<br>```<br>s = <span class="s2">one<br>two</span> + s<br>```'
+            "<br>* So<br>- No",
+        )
+
+        assert seen == [
+            's = <span class="s2">one</span>\n',
+            '<span class="s2">two</span> + s',
+        ]
+
     def test_not_knowing_is_a_button_here_too(self):
         (verdict,) = _run(
             """open(); choose("Works out"); next(); click(".lc-unsure"); pass(10); out.push(words(".lc-outcome"));"""
@@ -297,15 +349,14 @@ class TestAValue:
         assert code.split("\n")[2:] == ["if ages:", "    print(len(ages) / 4)"]
         assert '<span class="s2">' in code
 
-    @pytest.mark.parametrize(("width", "wide"), [(20, False), (90, True)])
-    def test_code_with_long_lines_has_the_wider_column(self, width, wide):
-        code = f"```<br><span>{'x' * width}</span><br>```"
-        (found,) = _run(
-            "open(); out.push(byClass('lc-long-lines').length > 0);",
-            Ideas=f"## A | What is it?<br>{code}<br>answer: 1",
-        )
+    def test_code_with_long_lines_leaves_the_left_column_its_width(self):
+        """It scrolls in its own column, and opens large."""
+        css = (REPO_ROOT / "docs/samples/shared/lesson/quiz/quiz.css").read_text()
+        columns = re.findall(r"lc-stage[^{]*{ grid-template-columns: ([^;]+);", css)
+        pre = re.search(r"\.lc-quiz \.lc-code { ([^}]+)}", css)
 
-        assert found is wide
+        assert columns[0] == "minmax(0, .72fr) minmax(0, 1.28fr)"
+        assert "lc-long-lines" not in css and "overflow-x: auto" in pre[1]
 
     def test_omnia_is_told_what_counts(self):
         (idea,) = _run(
@@ -538,6 +589,20 @@ class TestLarger:
 
         assert _run(look, script % 300) == [False]
         assert _run(look, script % 100) == [True]
+
+    @pytest.mark.parametrize(
+        ("lesson", "said"),
+        [
+            ("03. The hash table: why, how big, how fast", "the hash table"),
+            ("03. A key's place", "a key's place"),
+            ("03. Theory of hashing", "Theory of hashing"),
+            ("03. The ratio 1:2", "the ratio 1:2"),
+        ],
+    )
+    def test_the_lesson_s_name_reads_as_part_of_the_sentence(self, lesson, said):
+        (task,) = _run('out.push(words(".lc-task"));', Module=lesson)
+
+        assert task == f"Five questions about {said}. About 5 minutes."
 
 
 class TestTheRoundAfterIt:

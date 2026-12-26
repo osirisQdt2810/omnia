@@ -54,6 +54,7 @@ class SampleBlocks:
         "lesson-quiz": "lesson/quiz/quiz.js",
         "lesson-figure": "lesson/figure/figure.js",
         "lesson-writing": "lesson/writing/writing.js",
+        "lesson-interview": "lesson/interview/interview.js",
         "lesson-css": "lesson/lesson.css",
         "lesson-exam-css": "lesson/exam.css",
         "lesson-desk-css": "lesson/desk/desk.css",
@@ -63,6 +64,7 @@ class SampleBlocks:
         "lesson-speaking-css": "lesson/speaking/speaking.css",
         "lesson-quiz-css": "lesson/quiz/quiz.css",
         "lesson-writing-css": "lesson/writing/writing.css",
+        "lesson-interview-css": "lesson/interview/interview.css",
     }
     #: The blocks drawn from pictures: each one's folder, the selector of a drawing named
     #: ``{name}`` in it, and what the block says of itself.

@@ -209,8 +209,9 @@ Một từ ôn tốt khoảng một tháng là vững.
 **Là gì**
 
 Card template nào của note chờ template nào: template mở sau một template khác bị khóa (tạm ngưng
-và đánh dấu) trong mỗi note tới khi thẻ của template kia trong note đó [vững](#vững). Mỗi ngày mở
-tối đa 10 note, mạnh nhất trước. Note không có thẻ kia thì thẻ đang chờ luôn mở.
+và đánh dấu) trong mỗi note tới khi thẻ của template kia trong note đó [vững](#vững). Nó có thể chờ nhiều thẻ
+cùng lúc, khi tên chúng chỉ khác nhau ở con số (*mọi thẻ Question*): nó mở cùng thẻ cuối cùng, và thẻ
+bạn tự tạm ngưng thì không cần chờ. Mỗi ngày mở tối đa 10 note, mạnh nhất trước. Note không có thẻ kia thì thẻ đang chờ luôn mở.
 
 **Ví dụ**
 

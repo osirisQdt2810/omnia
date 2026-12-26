@@ -38,22 +38,14 @@ explains each one. **Organise decks…** puts each topic's interview practice be
 in a sub-deck of the same name (`2 Interview::03 Replication` beside `1 Learn::03 Replication`),
 and practice on several topics in `2 Interview::99 Cross-topic`.
 
-### Conversations
+### Interview conversations
 
-An interview question and the deeper questions after it are notes of one conversation, tagged
-`thread::<name>` and `thread-step::<n>`. On any of their cards, 💬 shows the whole conversation,
-each step with how well you know it and its topics; a step Study Path still holds is dimmed with
-why. **▶ Practise the whole conversation** asks it step by step, aloud, and says at the end which
-key phrases you missed. On a Mock card, 💬 shows its scenario, its rubric to tick and its
-pushbacks. The [Conversation View guide](../../guidance/thread-view/README.md) shows each.
-
-### Long answers, part by part
-
-An Interview Speaking answer with **Parts** (or one over 40 words) is asked one part at a time on
-its Ask card: answer a part, press → (with Omnia, Enter, or say “next”) to see it with its score,
-then the next. The card is graded from its parts, each weighted by its words, and its back gives
-the answer part by part with what you said and the key phrases you missed. **Parts audio** plays
-each part as it opens. [Its guide](../../guidance/step-through/README.md) has the details.
+An Interview Speaking note is a whole conversation on a video call. Each question is a card of its own, answered
+part by part in your own words, with who asks and what was said before in view; a miss brings back only that
+question. The last card, **Full conversation**, asks them all in one go once each is secure. Its
+own guide (its name at the top of this pane, then **Guide**) shows every card. Cards made before version 2.0 (Ask, Order, Shadow, Run) stay as they were:
+💬 shows their [conversation](../../guidance/thread-view/README.md), and a long answer is asked
+[part by part](../../guidance/step-through/README.md).
 
 ### Your learning journey
 
@@ -61,29 +53,27 @@ each part as it opens. [Its guide](../../guidance/step-through/README.md) has th
 
 You study a topic's Learning Quiz rounds in the order you added them: one story, a few a day. Once
 90 % of them have lasted 3 days, Study Path opens the Interview Speaking notes tagged with the same
-topic, a few a day, in teaching order. Each note opens one card at a time: **Ask** first, which
-Memory Stages asks as a choice, then from a hint, then in full as it grows; **Order** once Ask is
-secure, then **Shadow**, then **Run**. When the section's practice is secure its Mock card opens,
+topic, a few a day, in teaching order. Each is a conversation: its **Question** cards come together, in the
+order they were asked, and **Full conversation** once all of them are secure. When the section's practice is secure its Mock card opens,
 and when every section of the track is, the track's Mock.
 
 | When | What you see |
 |---|---|
 | Day 1 | The topic's first rounds, in order |
-| Days 3–4 | Its lessons are secure: its Ask cards arrive, asked as a choice of four |
-| Week 2 | Its Ask cards ask from a hint, then for the whole answer |
-| Weeks 3–6 | **Order**, then **Shadow**, then **Run**, each once the card before is secure |
+| Days 3–4 | Its lessons are secure: its first conversation arrives, a card for each question |
+| Weeks 1–2 | Its questions again, each on its own days; a missed one sooner |
+| Weeks 3–6 | **Full conversation**, once every question of it is secure |
 | Later | The section's Mock card once its practice is secure; the track's Mock last |
 
 **How many cards at once?** New cards arrive in teaching order under the daily caps: your deck's
 new cards a day for the lessons, **Practice notes opened a day** (3) and **Mock cards opened a day**
-(1) for the rest. You never get all of a note's cards on the same day: each waits for the one
-before it. Each card in detail, with pictures: click **Learning Quiz** or **Interview Speaking**
+(1) for the rest. A conversation has about six question cards, so one or two conversations a day are
+plenty. Each card in detail, with pictures: click **Learning Quiz** or **Interview Speaking**
 at the top of this pane, then **Guide**.
 
 ## Watch out
 
-- **The update adds Interview Speaking's MockCard field**, so Anki asks for a full sync once:
-  choose **Upload** on the computer you updated.
+- **An update that adds fields or cards** makes Anki ask for a full sync once: choose **Upload** on the computer you updated.
 - **Each member keeps its own setup:** Memory Stages, Voice Answer and Answer Grading work as
   their guides say.
 - **Turning Study Path off** under **Note type features** unsuspends every card it held.

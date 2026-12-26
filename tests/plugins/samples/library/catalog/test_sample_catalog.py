@@ -27,6 +27,7 @@ from omnia.plugins.samples.library.catalog.document import (
 from omnia.plugins.samples.library.install.note_type import (
     NoteTypeSpec,
     NoteTypeSpecError,
+    TemplateSpec,
 )
 from omnia.plugins.samples.library.install.retired_fields import (
     FieldRemoval,
@@ -474,6 +475,25 @@ class TestNoteTypeSpec:
         assert "F" not in refs
         assert "G" in refs  # inside another field's section: empty G still leaves a gap
         assert "H" in refs  # guarded once, shown bare once
+
+    @pytest.mark.parametrize(
+        ("front", "may"),
+        [
+            ("{{Old}}", True),
+            ("{{New}}", False),
+            ("{{#New}}{{Old}}{{/New}}", False),
+            ("{{#Old}}{{#New}}{{Old}}{{/New}}{{/Old}}", False),
+            ("{{^New}}{{Old}}{{/New}}", True),
+            # What a note holds in its other fields is not known: it may be empty.
+            ("{{^Old}}{{Other}}{{/Old}}", True),
+            ("{{#New}}{{Old}}{{/New}} {{text:Other}}", True),
+            ("words alone", False),
+        ],
+    )
+    def test_whether_a_note_without_the_new_fields_may_have_the_card(self, front, may):
+        template = TemplateSpec("Card", front, "")
+
+        assert template.may_make_card({"New"}) is may
 
 
 class TestSampleIds:

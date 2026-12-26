@@ -214,6 +214,24 @@ window.LessonFree = (function () {
       else if (on) show();
     };
   };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
+  };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
