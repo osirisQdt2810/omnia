@@ -831,7 +831,7 @@ window.IELTSAudio = (function () {
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = {}, STORE = "omnia-lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -1144,6 +1144,13 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+    }
+    /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
+       screen for LOOK ms first. A press meanwhile goes on by itself. */
+    function goOn() {
+      var mine = turn, left = phase === "shown" ? LOOK - (Date.now() - since) : 0;
+      if (left <= 0) next();
+      else setTimeout(function () { if (mine === turn && root.isConnected) next(); }, left);
     }
     /* The next idea with no answer yet; after the last one the card turns over. */
     function next() {
@@ -1594,7 +1601,7 @@ window.LessonCard = (function () {
       } else if (d.type === "expire") {
         if (here && !marks[index]) answer(field ? field.value : "", null, true);
       } else if (d.type === "next") {
-        if (here) next();
+        if (here) goOn();
       } else if (d.type === "pause") {
         paused = !!d.on;
         if (playing >= 0) player[paused ? "pause" : "resume"]();
@@ -2502,7 +2509,7 @@ window.IELTSAudio = (function () {
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = {}, STORE = "omnia-lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -2815,6 +2822,13 @@ window.LessonCard = (function () {
       leave();
       full = true;
       paint();
+    }
+    /* Omnia goes on: a right answer said aloud moves on at once, so the verdict is held on
+       screen for LOOK ms first. A press meanwhile goes on by itself. */
+    function goOn() {
+      var mine = turn, left = phase === "shown" ? LOOK - (Date.now() - since) : 0;
+      if (left <= 0) next();
+      else setTimeout(function () { if (mine === turn && root.isConnected) next(); }, left);
     }
     /* The next idea with no answer yet; after the last one the card turns over. */
     function next() {
@@ -3265,7 +3279,7 @@ window.LessonCard = (function () {
       } else if (d.type === "expire") {
         if (here && !marks[index]) answer(field ? field.value : "", null, true);
       } else if (d.type === "next") {
-        if (here) next();
+        if (here) goOn();
       } else if (d.type === "pause") {
         paused = !!d.on;
         if (playing >= 0) player[paused ? "pause" : "resume"]();

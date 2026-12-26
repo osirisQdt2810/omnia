@@ -2,6 +2,13 @@
 
 ## New in 0.9.0
 
+- **IELTS Listening and Reading: one card is a whole lesson.** It opens with its title, what is
+  happening and what to do, then asks part by part, with the whole conversation or passage one
+  click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
+  and *True or False*; both have an *Exam* card laid out like the computer test.
+- **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
+  already have: they go on to the next part, and turn the card after the last. **Voice** and
+  **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.

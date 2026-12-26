@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — IELTS Listening and Reading 2.0.0: one note is a lesson
+
+- **What:** five new cards ask a whole lesson idea by idea; both Exam cards are redesigned; the script, style and scenes the cards share have one source.
+- **Why:** a card opened on a fragment of a lesson, with no title and no context.
+- **Files:** `docs/samples/ielts-listening`, `docs/samples/ielts-reading`, `docs/samples/shared/lesson/`, `scripts/dev/sample_blocks.py`, `docs/samples/ielts/` (guide, pictures).
+- **How to verify:** `pytest tests/plugins/samples`; `python -m scripts.dev.sample_blocks --check`; `python -m scripts.dev.guide_shots samples-ielts`.
+- **Notes / rollback:** ADR-153. Updating an installed copy changes the note types: a full sync. Old cards stay.
+
 ## 2026-12-26 — Cards asked in steps: Idea by Idea
 
 - **What:** a card whose question is a run of steps is timed, heard, said again and moved on from step by step, by Auto Flip's and Voice Answer's own settings. `lesson_walk` (Idea by Idea) asks the IELTS lesson cards so and grades the card at its lowest idea. The card's Voice and Auto switches change those features' stored setting for its template.

@@ -6571,3 +6571,58 @@ The Movie Listening sample needs clips in cards, on every platform and on phones
 - A recorder and scorer of its own for Shadowing: rejected, Voice Answer lends both.
 
 The pictures of the guides show *Tears of Steel*, (CC) Blender Foundation | mango.blender.org, CC BY 3.0. No film, frame or line of any other film is in the repository.
+
+---
+
+## ADR-152: A card may be asked in steps: turning a step is the one thing that differs (extends ADR-124)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+An IELTS lesson is one card with several answers. The learner wants Auto Flip and Voice Answer to do on each idea exactly what they do on a card: the same countdown, microphone, verdict and settings, going on to the next idea where they would have turned the card. Building that into the two plugins would teach base plugins about one deck; building a timer and a listener into the sample would be a second, drifting copy of both.
+
+### Decision
+- **`CardSteps` (`core/reviewer/side.py`)** is the seam: the feature that asks a card in steps publishes it, and whoever turns cards by itself asks `CardSteps.of(card)` first. None: an ordinary card. Else the step's `side` is what is timed or heard, and `go_on()` is what turning means. Followers hear of each change of side.
+- **Auto Flip and Voice Answer follow it with their own code and their own settings.** Both on: whichever finishes first goes on, the other is dropped for that step.
+- **`CardSwitch`** lets a card's page turn a feature on or off for its template: the stored per-card setting, not a second one.
+- **`AnswerMarks`** (Answer Grading) grades one given answer by the card's own bands. The lesson's grade is its lowest idea.
+- **`lesson_walk` ("Idea by Idea")** is the sample's own feature: it parses what the page sends, keeps the walk of a showing, and speaks the page's messages. It has one switch per note type and nothing else. A returning card starts at its first idea.
+- An architecture test refuses a base plugin that names a sample or a lesson.
+
+### Consequences
+- (+) Any later card with parts (a film's lines, an interview's follow-ups) uses the seam with no change to the plugins.
+- (−) Not applied to a step: Also check meaning, AI feedback, and listening while the audio plays.
+- (−) A card's page must report when an idea's audio ends and when its answer shows; the messages are a template contract, append-only.
+
+### Alternatives considered
+- One Anki card per idea: rejected, the learner loses the lesson and its title.
+- A timer and a microphone of the page's own: rejected with Omnia on; kept only as the page's own Auto on a phone.
+- Settings of the walk (order, what is asked again): rejected by the maintainer, the plugins' settings are the settings.
+
+---
+
+## ADR-153: An IELTS lesson is one note with one `Ideas` field; shared card blocks have one source
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+A clip or a paragraph was a note, so a card opened on a fragment with no title. A lesson has several answers, each with its own lines, audio and explanation. The sample format has no includes, and a script Omnia injects is missing on a phone.
+
+### Decision
+- **Kind `lesson`** joins the same note types, with new fields at the end. `Ideas` holds one block per idea; `[[ ]]` marks the words that say an answer.
+- **Audio** is one clip per line, one per idea, or one recording timed by `Cues`.
+- **Each exercise is a card of its own** in its own sub-deck, opened in turn by Memory Stages. The back is the front with a marker before `{{FrontSide}}`.
+- **The cards run by themselves.** With Omnia they follow ADR-152's messages.
+- **Script, style and the 12 scenes are written once** in `docs/samples/shared` and copied into the samples by `scripts/dev/sample_blocks.py`. A test refuses a stale copy, and the add-on build leaves the folder out.
+
+### Consequences
+- (+) An idea is edited in one place, and one script serves five cards, on a phone too.
+- (−) Samples carry copies, about 70 KB a card side.
+- (−) Updating means a full sync. Cards of earlier versions stay on installed copies and keep their Study Path role.
+
+### Alternatives considered
+- Parallel `||` lists: adding an idea means editing nine fields.
+- Media files: no shipped sample installs any.
+- Injected scripts: they break phones.

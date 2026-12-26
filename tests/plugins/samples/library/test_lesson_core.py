@@ -488,7 +488,9 @@ class TestWithOmnia:
             tell({type: "next", index: 1});
             var stays = text(".lc-verdict");
             tell({type: "next", index: 0});
-            out.push({left: left, kept: kept, given: given, stays: stays,
+            var held = text(".lc-verdict");
+            pass(1500);
+            out.push({left: left, kept: kept, given: given, stays: stays, held: held,
                       asks: text(".lc-question"), after: text(".lc-left")});
             """,
         )
@@ -496,6 +498,7 @@ class TestWithOmnia:
         assert state["left"] == "4 s" and state["kept"] == "To do"
         assert (state["given"]["text"], state["given"]["expired"]) == ("gre", True)
         assert state["stays"] == "✗ greenYou wrote gre"
+        assert state["held"] == state["stays"]  # read for a moment before it goes on
         assert state["asks"] == "Lost on: ?" and state["after"] == ""
 
     def test_a_spoken_answer_locks_the_idea_with_omnias_verdict(self):
