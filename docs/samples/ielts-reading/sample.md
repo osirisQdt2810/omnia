@@ -853,8 +853,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -2297,8 +2298,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");
@@ -3741,8 +3743,9 @@ window.LessonCard = (function () {
       turn += 1;
       clearTimeout(waiting);
       seconds(null);
-      if (player) player.stop();
+      // First: stopping ends the introduction, and an idea left during it was not heard.
       playing = -1;
+      if (player) player.stop();
       hearing = false;
       if (phase === "ask") spent[index] = (spent[index] || 0) + Date.now() - since;
       if (phase) tell("away");

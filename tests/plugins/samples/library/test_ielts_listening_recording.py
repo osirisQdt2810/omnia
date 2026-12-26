@@ -238,6 +238,22 @@ class TestTheNarratorOpensTheLesson:
         assert reading == "Listen once first."
         assert "Bankside Sports Centre" in talking
 
+    def test_an_idea_left_while_the_narrator_speaks_was_not_heard(self):
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _front("Fill in", _WHOLE),
+            """
+            var tab = document.querySelector(".lc-tab");
+            clipEnds(); sounds();
+            click(".lc-tab", 1); click(".lc-full");
+            fire(tab, "pointerenter", {pointerType: "mouse"});
+            out.push([text(".lc-peek")]);
+            """,
+        )
+
+        assert state == ["Listen once first."]
+
     def test_on_the_back_a_line_is_found_without_the_narrator(self):
         (state,) = run_page(
             LESSON_PAGE,
