@@ -433,7 +433,7 @@ class TestPlacingTheRowsInAForm:
         # it carries the group's own line.
         speech = rows[keys.index("ai_presets.stt")]
         assert keys[keys.index("ai_presets.stt") + 1] == "hint_strength"
-        assert keys[keys.index("ai_presets.stt") - 1] == "ai_presets.tts"
+        assert keys[keys.index("ai_presets.stt") - 1] == "speak_at_once"
         assert speech["section"] == "Recognition"
         assert speech["sectionHelp"] == rows[keys.index("hint_strength")]["sectionHelp"]
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"

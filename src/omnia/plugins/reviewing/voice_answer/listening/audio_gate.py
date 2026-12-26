@@ -21,6 +21,17 @@ On top of Auto Flip's, ``av_player_will_play``: a clip starting AFTER the side w
 learner pressed R to hear the question again) makes the side busy again, so a listen that has
 not heard speech yet stands down until it ends.
 
+**The card's audio, or Omnia's** (ADR-156). On the back Omnia speaks through the same player: a
+tone or a clip for right and wrong, the prompt, the word read back. :attr:`QuestionAudioGate.quiet`
+says that nothing plays at all, :attr:`QuestionAudioGate.card_quiet` that nothing of the *card's*
+does. Omnia's side is the one that is declared: the back names each file just before it plays it
+(:meth:`QuestionAudioGate.own_clip`), and the clip the player then starts under that name is
+Omnia's, that once. Everything else is the card's, however it was started: a ``[sound:]`` tag, a
+replay with R or a replay button, the template's own HTML5 audio (which never passes through the
+player), another feature's clip. So a way of playing nobody thought of shuts the microphone; it
+never leaves it open. The verdict said in front of a side's sounds is not declared either: the
+answer field keeps its own wait for it.
+
 The plugin feeds the hooks and pycmd ops in; each listener (the question's controller, the
 answer side's listener) is told through the two callbacks it gave :meth:`QuestionAudioGate.subscribe`.
 """
@@ -44,6 +55,9 @@ class QuestionAudioGate:
         self._still_playing = still_playing or anki_compat.audio_still_playing
         self._av_busy = False
         self._media_busy = False
+        # The file Omnia is about to play (``""``: none), and whether what plays now is it.
+        self._claimed = ""
+        self._own = False
         self._subscribers: list[tuple[Callable[[], None], Callable[[], None]]] = []
 
     def subscribe(
@@ -56,6 +70,15 @@ class QuestionAudioGate:
     def quiet(self) -> bool:
         """Nothing of the card's own is playing (no clip, no template audio, nothing queued)."""
         return not self._av_busy and not self._media_busy and not self._still_playing()
+
+    @property
+    def card_quiet(self) -> bool:
+        """Nothing of the CARD's own is playing: silence, or a clip of Omnia's."""
+        return not self._media_busy and (self._own or self.quiet)
+
+    def own_clip(self, path: str) -> None:
+        """Omnia is about to play ``path`` through Anki's player: that clip is not the card's."""
+        self._claimed = path
 
     # --- what the plugin feeds in -----------------------------------------------------------
     def question_sounds(self, _card: Any, sounds: Any) -> None:
@@ -80,9 +103,16 @@ class QuestionAudioGate:
         """
         if side in ("question", "answer"):
             self._av_busy = bool(tags)
+            self._own, self._claimed = False, ""
 
-    def clip_started(self, *_args: Any) -> None:
-        """``av_player`` started a clip."""
+    def clip_started(self, tag: Any = None, *_args: Any) -> None:
+        """``av_player`` started a clip: Omnia's when it is the file just named, or what a
+        headset's switch puts in front of it (a silence, the file still queued)."""
+        queued = self._still_playing()
+        named = str(getattr(tag, "filename", "")) == self._claimed
+        self._own = bool(self._claimed) and (named or queued)
+        if named or not queued:
+            self._claimed = ""
         self._av_busy = True
         self._busied()
 
@@ -90,7 +120,7 @@ class QuestionAudioGate:
         """``av_player`` finished a clip: quiet once its queue is empty too."""
         if self._still_playing():
             return
-        self._av_busy = False
+        self._av_busy = self._own = False
         self._quieted()
 
     def media_busy(self, _data: Any = None, _context: Any = None) -> None:

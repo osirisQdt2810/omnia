@@ -191,15 +191,6 @@ class TestWhenTheBarShows:
 
         assert rig.done.phase == TYPING and rig.bar_shown()
 
-    def test_over_the_audio_with_while_the_audio_plays_ticked(self):
-        # No headphones are needed: nothing is listened to.
-        rig = _Rig(done_overlap=True)
-        rig.gate.quiet = False
-        rig.show_answer()
-        rig.run()
-
-        assert rig.done.phase == TYPING and not rig.gate.quiet
-
     def test_never_opens_the_microphone(self):
         rig = _Rig()
         rig.show_answer()

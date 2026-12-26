@@ -274,7 +274,7 @@ class TestTyped:
 
 class TestBetweenTheRounds:
     def test_the_cards_audio_starting_then_does_not_drop_the_items_sound(self):
-        rig = _rig(done_overlap=True, private_output=True, **_RESULT)
+        rig = _rig(private_output=True, speak_at_once=False, **_RESULT)
         rig.say("courageous")
         rig.end_clip()  # "Correct"
         rig.gate.audio_starts()  # the template's next clip

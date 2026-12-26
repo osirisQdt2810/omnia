@@ -18,10 +18,11 @@ judge of the first answer:
   more item after it (``cards.second_round``), and with that off
   too the card waits for a key or Auto Flip (:data:`WAIT`).
 
-Saying it again, and listening for "done", may each run while the back's own audio plays
-(``say_again_overlap``, on by default; ``done_overlap``, off; TODO 77): :attr:`BackPlan.overlap`
-says whether the listen in progress may, once this computer's sound is known to go to
-headphones the microphone cannot hear.
+Saying it again may run while the back's own audio plays (``say_again_overlap``, on by default;
+TODO 77); listening for "done" never does. Both may open the microphone while Omnia still speaks
+(``speak_at_once``, ADR-156), and have right and wrong told by a voice or by a tone
+(``retry_told_by``). The two that listen while something plays act only once this computer's sound
+is known to go to headphones the microphone cannot hear.
 
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing
@@ -37,6 +38,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.plugins.reviewing.voice_answer.cards.after_try.fields import TONE
 from omnia.plugins.reviewing.voice_answer.cards.second_round.setup import SecondRound
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
@@ -67,7 +69,8 @@ class BackPlan:
         done: How the back listens for "done", when it may.
         second: Round 2, one more round of items after the first (None: off).
         again_overlap: Saying it again listens while the back's audio plays.
-        done_overlap: Listening for "done" (or an item) runs while the back's audio plays.
+        at_once: The microphone opens with the ✓ or ✗ of a take, while Omnia still speaks.
+        tones: A take's right and wrong are told by a short tone, not by a voice.
     """
 
     when_right: bool = False
@@ -77,7 +80,8 @@ class BackPlan:
     done: DoneSetup = field(default_factory=DoneSetup)
     second: Optional[SecondRound] = None
     again_overlap: bool = False
-    done_overlap: bool = False
+    at_once: bool = False
+    tones: bool = False
 
     @classmethod
     def of(cls, settings: Any) -> BackPlan:
@@ -91,7 +95,8 @@ class BackPlan:
             done=done,
             second=SecondRound.of(settings, done),
             again_overlap=settings.say_again_overlap is True,
-            done_overlap=settings.done_overlap is True,
+            at_once=settings.speak_at_once is True,
+            tones=str(settings.retry_told_by) == TONE,
         )
 
     def action(self, verdict: Optional[str]) -> str:
@@ -103,17 +108,16 @@ class BackPlan:
         return DONE if self.done.enabled else WAIT
 
     def overlap(self, action: str) -> bool:
-        """Whether a listen for ``action`` (:data:`SAY_AGAIN` or :data:`DONE`) may run while the
-        back's own audio plays, as its tick box asks."""
-        if action == SAY_AGAIN:
-            return self.again_overlap
-        return action == DONE and self.done_overlap
+        """Whether a listen for ``action`` may run while the back's own audio plays: saying it
+        again, as its tick box asks."""
+        return action == SAY_AGAIN and self.again_overlap
 
     @property
-    def wants_overlap(self) -> bool:
-        """Whether any listen on the back may run over its audio (worth reading the devices)."""
-        return (self.say_again and self.again_overlap) or (
-            self.done.enabled and self.done_overlap
+    def wants_private_output(self) -> bool:
+        """Whether any listen on the back may run while something plays (worth reading the
+        devices)."""
+        return (self.say_again and (self.again_overlap or self.at_once)) or (
+            self.done.enabled and self.at_once
         )
 
     @property

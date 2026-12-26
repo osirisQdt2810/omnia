@@ -1,8 +1,9 @@
 """Why listening while the card's audio plays cannot act on this computer now (pure).
 
-Every "while the audio plays" setting (the answer side's two tick boxes, the question's "Listen
-while the card's audio plays") is greyed by :class:`OverlapLine` (its ``status_from``) with
-the reason, and explained by :data:`ONLY_WITH_HEADPHONES` (TODO 77, TODO 79).
+Every setting that listens while something plays (the answer side's tick box "while the audio
+plays", the question's "Listen while the card's audio plays", and "Speak as soon as ✓ or ✗
+shows") is greyed by :class:`OverlapLine` (its ``status_from``) with the reason, and explained by
+:data:`ONLY_WITH_HEADPHONES` or :data:`ONLY_WITH_HEADPHONES_AT_ONCE` (TODO 77, TODO 79, ADR-156).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -41,7 +42,24 @@ _CANNOT_OVERLAP = {
         "mở, hoặc một micro khác, sẽ cho phép)",
     ),
 }
-#: The watch-out every "while the audio plays" setting shares (both tick boxes on the answer
+#: The same for "Speak as soon as ✓ or ✗ shows", which waits for what Omnia says.
+WAITS_FOR_OMNIA = {
+    SPEAKERS: Text(
+        "Sound goes to speakers — it listens once Omnia has finished speaking",
+        "Âm thanh phát ra loa — nó nghe sau khi Omnia đọc xong",
+    ),
+    UNKNOWN: Text(
+        "Can't tell if sound goes to headphones — it listens once Omnia has finished speaking",
+        "Không rõ âm thanh có phát ra tai nghe không — nó nghe sau khi Omnia đọc xong",
+    ),
+    SWITCHES: Text(
+        "Your microphone is your Bluetooth headphones — it listens once Omnia has finished "
+        "speaking (Keep the mic open, or another microphone, lets it)",
+        "Micro của bạn là tai nghe Bluetooth — nó nghe sau khi Omnia đọc xong (Giữ micro "
+        "mở, hoặc một micro khác, sẽ cho phép)",
+    ),
+}
+#: The watch-out every "while the audio plays" setting shares (the tick box on the answer
 #: side and the question's "Listen while the card's audio plays"): when listening over the audio runs.
 ONLY_WITH_HEADPHONES = Text(
     "Only when the sound goes to headphones and the microphone is not that Bluetooth "
@@ -51,20 +69,35 @@ ONLY_WITH_HEADPHONES = Text(
     "Tai nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi audio phát xong, và một "
     "dòng bên dưới cho biết lý do.",
 )
+#: The watch-out of "Speak as soon as ✓ or ✗ shows".
+ONLY_WITH_HEADPHONES_AT_ONCE = Text(
+    "Only when the sound goes to headphones and the microphone is not that Bluetooth headset (or "
+    "Bluetooth headset is Keep the mic open); otherwise it listens once Omnia has finished "
+    "speaking, and a line under it says why.",
+    "Chỉ khi âm thanh phát ra tai nghe và micro không phải chính tai nghe Bluetooth đó (hoặc Tai "
+    "nghe Bluetooth là Giữ micro mở); nếu không, nó nghe sau khi Omnia đọc xong, và một dòng "
+    "bên dưới cho biết lý do.",
+)
 
 
 class OverlapLine:
-    """Why a "while the audio plays" setting (a tick box on the answer side, the question's
+    """Why a setting that listens while something plays (on the answer side, or the question's
     row in the settings model) cannot act on this computer now (its ``status_from``, which greys it):
     the sound goes to speakers, or to an output that does not say, or the microphone is the
     Bluetooth headset itself and is opened for each take.
 
     Args:
         probe: Reads this computer's devices.
+        lines: What is said for each reason (by default: it listens after the card's audio).
     """
 
-    def __init__(self, probe: Optional[HeadsetProbe] = None) -> None:
+    def __init__(
+        self,
+        probe: Optional[HeadsetProbe] = None,
+        lines: Mapping[str, str] = _CANNOT_OVERLAP,
+    ) -> None:
         self._probe = probe or HeadsetProbe()
+        self._lines = lines
 
     def __call__(self, values: Mapping[str, Any]) -> Any:
         """The line for ``values``' microphone and Bluetooth headset (``""``: it can act, or
@@ -73,4 +106,4 @@ class OverlapLine:
             str(values.get("microphone") or ""),
             kept_open=str(values.get("bluetooth_headset")) == HEADSET_KEEP_OPEN,
         )
-        return _CANNOT_OVERLAP.get(why or "", "")
+        return self._lines.get(why or "", "")

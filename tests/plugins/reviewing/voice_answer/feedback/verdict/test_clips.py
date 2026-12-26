@@ -7,8 +7,11 @@ import random
 import wave
 from pathlib import Path
 
+import pytest
+
 import omnia.gui.reviewing.voice_answer as gui
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
     INCORRECT,
     NO_ANSWER,
     VERDICTS,
@@ -32,6 +35,7 @@ class TestTheBundledClips:
 
     def test_no_stray_file_in_the_folder(self):
         named = {name for v in VERDICTS for name, _w in VerdictClips.WORDS[v]}
+        named |= set(VerdictClips.TONES.values())
         assert {path.name for path in _FOLDER.iterdir()} == named
 
 
@@ -46,6 +50,16 @@ class TestThePick:
         clips = VerdictClips(_FOLDER, tmp_path, random.Random(1))
         picks = [clips.pick(NO_ANSWER).name for _ in range(6)]
         assert picks[0::2] == [picks[0]] * 3 and picks[1::2] == [picks[1]] * 3
+
+
+class TestTheTones:
+    def test_right_and_wrong_have_one_each_and_no_answer_has_none(self, tmp_path):
+        clips = VerdictClips(_FOLDER, tmp_path)
+
+        assert clips.tone(CORRECT).name == "correct-tone.wav"
+        assert clips.tone(INCORRECT).name == "incorrect-tone.wav"
+        with pytest.raises(KeyError):
+            clips.tone(NO_ANSWER)
 
 
 class TestThePause:

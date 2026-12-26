@@ -16,8 +16,9 @@
 Every field here may differ per note type and card (``per_note_type=True``; the shared Note
 types / cards button).
 
-Subpackages: ``item_marks`` (the fields "Hide" hides on the back, marked in the card templates)
-and ``second_round`` (round 2 of saying a word to move on).
+Subpackages: ``item_marks`` (the fields "Hide" hides on the back, marked in the card templates),
+``second_round`` (round 2 of saying a word to move on) and ``after_try`` (how a take's result is
+told on the back, and when the microphone opens after it).
 
 Pure: no ``aqt``/``anki`` import, except ``item_marks.keeper``, which writes the marks.
 """

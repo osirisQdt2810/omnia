@@ -5,6 +5,9 @@ Omnia's Edge TTS (voice ``en-US-AriaNeural``), leading and trailing silence trim
 verdict has several, and a pick never repeats the verdict's last one, so a run of wrong answers
 hears "Wrong", "Not quite", "Nope"… rather than one word over and over.
 
+A try on the back may be told by a tone instead (:meth:`VerdictClips.tone`, "How right and wrong
+are told"): one high and one low, made by ``scripts/dev/tones.py`` and kept beside the clips.
+
 The pause after the verdict is a WAV of silence of that length, written once (stdlib ``wave``)
 under the add-on's ``user_files``: Anki's player plays a queue of files, so a silent file is
 the pause.
@@ -63,6 +66,12 @@ class VerdictClips:
         ),
     }
 
+    #: The tone that tells a try right or wrong.
+    TONES: ClassVar[dict[str, str]] = {
+        CORRECT: "correct-tone.wav",
+        INCORRECT: "incorrect-tone.wav",
+    }
+
     def __init__(
         self, folder: Path, cache: Path, rng: Optional[random.Random] = None
     ) -> None:
@@ -89,6 +98,10 @@ class VerdictClips:
         name = self._rng.choice(choices)
         self._last[verdict] = name
         return self._folder / name
+
+    def tone(self, verdict: str) -> Path:
+        """The tone of ``verdict`` (KeyError: it has none)."""
+        return self._folder / self.TONES[verdict]
 
     def silence(self, seconds: float) -> Path:
         """A WAV of ``seconds`` of silence, written the first time it is asked for."""

@@ -834,6 +834,8 @@ class TestTheShippedPanel:
         "done_aloud_ask",
         "done_aloud_result",
         "done_aloud_make_sounds",
+        "retry_told_by",
+        "speak_at_once",
         "done_mode",
         "done_answer_by",
         "answer_by_shortcut",

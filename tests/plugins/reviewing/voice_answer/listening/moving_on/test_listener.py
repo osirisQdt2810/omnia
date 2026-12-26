@@ -877,19 +877,6 @@ class TestHidingTheItems:
         assert rig.done.phase == LISTENING and rig.listener.starts == 1
         assert _folds(rig) == ["fold"]
 
-    def test_over_the_audio_it_folds_as_that_listening_opens(self):
-        rig = _hiding_rig(done_overlap=True)
-        rig.done._overlap._private_output = (
-            lambda: True
-        )  # headphones the microphone cannot hear
-        rig.gate.quiet = False
-        rig.show_answer()
-        assert _folds(rig) == []
-
-        rig.bridge.fire_timers(0)
-
-        assert rig.done.phase == LISTENING and _folds(rig) == ["fold"]
-
     def test_each_listen_of_the_step_folds_again_and_nothing_else_does(self):
         rig = _hiding_rig()
         rig.show_answer()

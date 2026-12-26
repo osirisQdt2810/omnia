@@ -8,6 +8,9 @@ after the item, not over it. Which clip plays when is the listener's
 (:class:`~.listener.BackListener`); this only makes and plays them, and knows whether one of
 them is playing.
 
+It names each clip to the audio gate just before playing it (``own_clip``), so what Omnia says is
+never taken for the card's own audio.
+
 While one of them plays, the template's own HTML5 audio waits (the page's media watcher holds
 it), so a clip the template starts a moment later never talks over it.
 
@@ -51,6 +54,7 @@ class BackSpeaker:
         clips: The verdict clips said between tries (None: none are said).
         aloud: The prompt asking for an item and the items' own sounds (None: nothing is
             said of the items).
+        own_clip: Told each file about to play (the audio gate's).
     """
 
     def __init__(
@@ -58,8 +62,10 @@ class BackSpeaker:
         bridge: ReviewerBridge,
         clips: Optional[VerdictClips] = None,
         aloud: Optional[AloudClips] = None,
+        own_clip: Callable[[str], None] = lambda _path: None,
     ) -> None:
         self._bridge = bridge
+        self._own_clip = own_clip
         self._clips = clips
         self._aloud = aloud
         # One of its own clips is playing (a press stops it before listening).
@@ -104,12 +110,13 @@ class BackSpeaker:
             return CORRECT
         return INCORRECT if outcome.missed else ""
 
-    def say(self, verdict: str) -> bool:
-        """Say ``verdict``'s clip (whether one is playing now; ``""``: none)."""
+    def say(self, verdict: str, *, tone: bool = False) -> bool:
+        """Say ``verdict``'s clip, or sound its ``tone`` (whether one is playing now; ``""``:
+        none)."""
         if self._clips is None or not verdict:
             return False
         try:
-            clip = self._clips.pick(verdict)
+            clip = self._clips.tone(verdict) if tone else self._clips.pick(verdict)
         except KeyError as exc:
             logger.warning("voice_answer: could not say %s: %s", verdict, exc)
             return False
@@ -120,6 +127,7 @@ class BackSpeaker:
         # Before the clip starts: the player may say so at once.
         self._speaking = self._page_held = True
         self._bridge.eval(MediaWatch.hold_script(PAGE_HOLD_S, PAGE_HOLDER))
+        self._own_clip(path)
         try:
             self._bridge.play_file(path)
         # Boundary: a clip that cannot be played is no reason to stop moving on.

@@ -11,18 +11,19 @@ and per card (``per_note_type=True``).
   the answer is right: move on" (:data:`MOVE_ON_WHEN_RIGHT`), and "When the answer is wrong: say it again"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
   or any item of the fields listed (``done_*``), the fallback.
-- "When the answer is wrong: say it again" and "Say a word to move on" each carry a tick box on their
-  own row, "while the audio plays" (:data:`SAY_AGAIN_OVERLAP`, :data:`DONE_OVERLAP`; the form's
-  ``companion``, TODO 77): listen while the back's own audio plays, when this computer's sound
-  goes to headphones the microphone cannot hear (:class:`~.overlap.OverlapLine` says why not,
-  greying the box).
-- "On the answer" is split into four sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
+- "When the answer is wrong: say it again" carries a tick box on its own row, "while the audio
+  plays" (:data:`SAY_AGAIN_OVERLAP`; the form's ``companion``, TODO 77): listen while the back's
+  own audio plays, when this computer's sound goes to headphones the microphone cannot hear
+  (:class:`~.overlap.OverlapLine` says why not, greying the box). "Say a word to move on" always
+  waits for that audio's end (ADR-156).
+- "On the answer" is split into five sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
   after it, saying it again: no ``subtab=``), "Round 1"
   (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud), "Round 2" (``subtab=ROUND_2``: one more round of items, declared in
-  ``cards.second_round``) and "Sounds"
+  ``cards.second_round``), "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
-  it).
+  it) and "Advanced" (``subtab=ADVANCED``: how a try's result is told and when the microphone
+  opens after it, declared in ``cards.after_try``).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
   answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
   (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
@@ -63,12 +64,13 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MO
 QUESTION = "question"
 ANSWER = "answer"
 #: The sub-tabs of "On the answer" (TODO 82): the first answer's result (the verdict, moving
-#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word, and
-#: the items' sounds. Dimmed while the switch their rows are about is off.
+#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word, the
+#: items' sounds, and what follows a try. Dimmed while the switch their rows are about is off.
 YOUR_ANSWER = "your_answer"
 MOVE_ON = "move_on"
 ROUND_2 = "round_2"
 SOUNDS = "sounds"
+ADVANCED = "advanced"
 VIEWS = Views(
     {
         QUESTION: Text("On the question", "Ở câu hỏi"),
@@ -87,6 +89,7 @@ VIEWS = Views(
                 Text("Sounds", "Âm thanh"),  # i18n: keep
                 switch="done_aloud",
             ),
+            ADVANCED: SubTab(Text("Advanced", "Nâng cao")),
         }
     },
 )
@@ -110,7 +113,6 @@ ENABLED = Field(
     section=LISTENING,
     view=ON_THE_ANSWER,
     subtab=MOVE_ON,
-    companion="done_overlap",
     description=Help(
         what=Text(
             "On the back of a card, saying “done”, or any item of the fields you list in "
@@ -156,40 +158,6 @@ ENABLED = Field(
                 "sai, chỉ dùng khi Khi trả lời sai: nói lại đã xong.",
             ),
         ),
-    ),
-)
-DONE_OVERLAP = Field(
-    False,
-    per_note_type=True,
-    title=_WHILE_THE_AUDIO_PLAYS,
-    section=LISTENING,
-    view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
-    requires=_ON,
-    status_from=OverlapLine(),
-    description=Help(
-        what=Text(
-            "“done” or an item is listened for while the back's own audio still plays.",
-            "“done” hoặc một mục được nghe ngay khi audio của mặt sau còn đang phát.",
-        ),
-        why=Text(
-            "Move on without waiting for the card's audio to end.",
-            "Qua thẻ mà không phải chờ audio của thẻ phát xong.",
-        ),
-        details=(
-            Text(
-                "Nothing is said over the card's audio: another word shows ✗ on the 🎤; the "
-                "question asking for an item, and “Correct” with the item's sound, come once "
-                "the audio ends.",
-                "Không đọc gì đè lên audio của thẻ: từ khác hiện ✗ trên nút 🎤; câu hỏi một "
-                "mục, và “Correct” cùng âm thanh của mục, đến khi audio phát xong.",
-            ),
-            Text(
-                "R plays the audio again, and it keeps listening.",
-                "R phát lại audio, và nó vẫn tiếp tục nghe.",
-            ),
-        ),
-        watch_out=ONLY_WITH_HEADPHONES,
     ),
 )
 ITEMS = Field(

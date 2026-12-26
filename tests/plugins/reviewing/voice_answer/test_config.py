@@ -160,6 +160,9 @@ class TestTheForm:
             "done2_word_forms",
             "done2_word_too",
             "done_aloud_make_sounds",
+            # What follows a try, on the Advanced sub-tab (ADR-156).
+            "retry_told_by",
+            "speak_at_once",
         ]
         assert of("Recognition") == [
             "hint_strength",
@@ -221,6 +224,7 @@ class TestTheForm:
                     },
                     {"name": "round_2", "label": "Round 2", "switch": "done2_enabled"},
                     {"name": "sounds", "label": "Sounds", "switch": "done_aloud"},
+                    {"name": "advanced", "label": "Advanced", "switch": ""},
                 ]
             },
         }
@@ -266,6 +270,8 @@ class TestTheForm:
             "done_end_silence_seconds": "answer",
             "done_sensitivity": "answer",
             "done_idle_minutes": "answer",
+            "retry_told_by": "answer",
+            "speak_at_once": "answer",
         }
 
     def test_each_row_on_the_answer_is_on_its_sub_tab(self):
@@ -313,12 +319,13 @@ class TestTheForm:
             "done2_word_too",
         ]
         assert tabs["sounds"] == ["done_aloud_make_sounds"]
+        assert tabs["advanced"] == ["retry_told_by", "speak_at_once"]
         assert all(
             rows[key]["viewValue"] == "question" for key in tabs[""]
         ), "only the question's rows have no sub-tab"
         # The tick boxes and the joined wait are drawn on their switch's row, on its tab.
         assert rows["say_again_when_wrong"]["companion"]["key"] == "say_again_overlap"
-        assert rows["done_enabled"]["companion"]["key"] == "done_overlap"
+        assert "companion" not in rows["done_enabled"]
         assert rows["done_aloud_ask"]["inline"]["key"] == "done_aloud_ask_pause_seconds"
 
     def test_the_view_names_follow_the_language(self):
@@ -331,7 +338,17 @@ class TestTheForm:
             "Lượt 1",
             "Lượt 2",
             "Âm thanh",
+            "Nâng cao",
         ]
+
+    def test_what_follows_a_try_speaks_and_opens_at_once_by_default(self):
+        settings = VoiceAnswerSettings(done_overlap=True)  # an older build's tick
+
+        assert (settings.retry_told_by, settings.speak_at_once) == ("voice", True)
+        rows = _rows()
+        assert rows["retry_told_by"]["choiceLabels"] == ["Short tone", "Voice"]
+        for key in ("retry_told_by", "speak_at_once"):
+            assert "Your answer to the question" in str(rows[key])
 
     def test_saying_done_is_off_until_switched_on(self):
         settings = VoiceAnswerSettings()

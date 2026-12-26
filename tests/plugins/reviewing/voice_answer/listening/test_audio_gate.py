@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
+import pytest
+
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
 )
@@ -102,3 +106,82 @@ class TestTheAnswerSide:
         rig.gate.media_idle({}, None)
 
         assert rig.heard == also == ["busy", "quiet"]
+
+
+def _clip(name: str) -> SimpleNamespace:
+    return SimpleNamespace(filename=name)
+
+
+class TestWhoseAudio:
+    """What Omnia names just before playing it is its own; everything else is the card's."""
+
+    def _omnia_plays(self, rig: _Rig, name: str = "right.wav") -> None:
+        rig.gate.own_clip(name)
+        rig.gate.clip_started(_clip(name))
+
+    def test_a_named_clip_is_omnias(self):
+        rig = _Rig()
+        self._omnia_plays(rig)
+        assert (rig.gate.quiet, rig.gate.card_quiet) == (False, True)
+
+        rig.gate.clip_ended()
+        assert rig.gate.quiet and rig.gate.card_quiet
+
+    @pytest.mark.parametrize("tag", [_clip("a.mp3"), None])
+    def test_any_other_clip_is_the_cards(self, tag):
+        rig = _Rig()
+
+        rig.gate.clip_started(tag)
+
+        assert not rig.gate.card_quiet
+
+    def test_the_templates_own_audio_is_the_cards_even_under_omnias(self):
+        rig = _Rig()
+        self._omnia_plays(rig)
+
+        rig.gate.media_busy()
+        assert not rig.gate.card_quiet
+
+    def test_the_same_file_again_is_the_cards(self):
+        rig = _Rig()
+        self._omnia_plays(rig, "word.mp3")
+        rig.gate.clip_ended()
+
+        rig.gate.clip_started(_clip("word.mp3"))
+
+        assert not rig.gate.card_quiet
+
+    def test_a_replay_that_cuts_omnias_clip_is_the_cards(self):
+        rig = _Rig()
+        self._omnia_plays(rig)
+        rig.queued = (
+            True  # R: the card's clip waits for the cut one to be reported ended
+        )
+        rig.gate.clip_ended()
+        rig.queued = False
+
+        rig.gate.clip_started(_clip("a.mp3"))
+
+        assert not rig.gate.card_quiet
+
+    def test_a_silence_put_in_front_of_omnias_clip_goes_with_it(self):
+        # A headset still switching: the player starts a silence first, the clip queued.
+        rig = _Rig()
+        rig.gate.own_clip("right.wav")
+        rig.queued = True
+        rig.gate.clip_started(_clip("silence.wav"))
+        assert rig.gate.card_quiet
+
+        rig.queued = False
+        rig.gate.clip_started(_clip("right.wav"))
+        assert rig.gate.card_quiet
+
+    def test_a_side_shown_forgets_what_was_named(self):
+        rig = _Rig()
+        rig.gate.own_clip("right.wav")
+
+        rig.gate.on_will_play_tags([_clip("right.wav")], "answer", None)
+        assert not rig.gate.card_quiet
+        rig.gate.clip_started(_clip("right.wav"))
+
+        assert not rig.gate.card_quiet

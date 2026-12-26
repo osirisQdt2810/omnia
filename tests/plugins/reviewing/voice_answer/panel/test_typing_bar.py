@@ -8,7 +8,11 @@ from __future__ import annotations
 import json
 import re
 
-from omnia.plugins.reviewing.voice_answer.panel.typing_bar import CSS, TypingBar
+from omnia.plugins.reviewing.voice_answer.panel.typing_bar import (
+    CSS,
+    BarOnPage,
+    TypingBar,
+)
 from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
 
 #: What the page needs beyond the fake DOM: focus that fires focus and blur, ``innerHTML``,
@@ -225,3 +229,33 @@ class TestTheBarInAPage:
         )
 
         assert out == []
+
+
+class TestTheBarOnThePage:
+    def _bar(self) -> tuple[BarOnPage, list]:
+        did: list = []
+        return BarOnPage(did.append, did.append), did
+
+    def test_drawn_again_it_keeps_what_is_typed_unless_drawn_anew(self):
+        bar, did = self._bar()
+        show = TypingBar.show_js("Type an item…", "")
+
+        bar.show("Type an item…", "")
+        bar.show("Type an item…", "")
+        assert did == [show, show]
+        bar.show("Type an item…", "", anew=True)
+
+        assert did[2:] == [TypingBar.remove_js(), show]
+
+    def test_the_keys_are_held_only_while_it_is_drawn_and_given_back_with_it(self):
+        bar, did = self._bar()
+        bar.hold_keys(True)
+        assert did == []
+
+        bar.show("", "")
+        bar.hold_keys(True)
+        bar.hold_keys(True)
+        bar.remove()
+        bar.remove()
+
+        assert did[1:] == [True, TypingBar.remove_js(), False]
