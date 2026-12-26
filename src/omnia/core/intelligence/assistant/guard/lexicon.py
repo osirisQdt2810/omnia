@@ -180,7 +180,9 @@ _ON_SCREEN = re.compile(
 _OF_A_CARD = re.compile(r"\b(?:cards?|notes?|fields?|reviews?|learning|due)\b")
 
 #: Asked with a card on the screen: how to study or practise what is on it, and why the learner's
-#: answer to it was wrong (folded). A teacher's questions, whatever guide has a like title.
+#: answer to it was wrong (folded). A teacher's questions, whatever guide has a like title. The
+#: words between are few and unbroken on purpose: with any gap, a question on the schedule that
+#: also says "learn" is taken for one of these.
 _STUDIES_IT = re.compile(
     r"\b(?:study|learn|practi[sc]e|train|drill|improve)(?: \w+){0,6} (?:this|these|it|part|kind|"
     r"saying|speaking|hearing|listening|reading|writing|pronouncing)\b"

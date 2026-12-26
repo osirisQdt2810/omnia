@@ -339,7 +339,9 @@ class PromptBuilder:
             if len(slots) > 1:
                 slots.pop()
                 continue
-            shorter = self._shorter(slots, budget, total - limit) if card else None
+            shorter = None
+            if card and self._is_note(slots):
+                shorter = self._shorter(slots[0], budget, total - limit)
             if shorter is None:
                 break
             slots = [shorter]
@@ -363,22 +365,17 @@ class PromptBuilder:
 
     @staticmethod
     def _shorter(
-        slots: list[SourceSlot], budget: ContextBudget, over: int
+        slot: SourceSlot, budget: ContextBudget, over: int
     ) -> Optional[SourceSlot]:
         """The card's note, the one source left, cut so that ``over`` tokens go: no window may
         be asked for more than it holds (None: there is nothing worth cutting)."""
-        if not PromptBuilder._is_note(slots):
-            return None
-        text = slots[0].passage.text[: budget.card_chars]
+        text = slot.passage.text[: budget.card_chars]
         tokens = ContextBudget.tokens(text)
         # A little more than asked: the estimate is by line, and a cut line counts whole.
-        keep = int(len(text) * (tokens - over) / tokens) - 40 if tokens else 0
-        if keep < LEAST_OF_A_CARD:
-            keep = LEAST_OF_A_CARD
+        keep = max(LEAST_OF_A_CARD, int(len(text) * (tokens - over) / tokens) - 40)
         if keep >= len(text):
             return None
-        passage = replace(slots[0].passage, text=text[:keep])
-        return replace(slots[0], passage=passage)
+        return replace(slot, passage=replace(slot.passage, text=text[:keep]))
 
     @staticmethod
     def _system(
