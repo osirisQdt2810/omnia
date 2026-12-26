@@ -30,7 +30,6 @@ from omnia.gui.shell.kit.widgets import hint_label
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     FilmDraft,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import deck_of
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FilmRequest,
 )
@@ -174,7 +173,7 @@ class AddFilmWindow(QDialog):
                     "Scenes added to “{deck}”: {count}.",
                     "Số cảnh đã thêm vào “{deck}”: {count}.",
                     count=count,
-                    deck=deck_of(draft.request.name),
+                    deck=self._service.deck(draft.request.name),
                 ),
                 5000,
             )

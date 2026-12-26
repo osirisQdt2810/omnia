@@ -4,9 +4,11 @@ collection, as one undo step."""
 from __future__ import annotations
 
 import html
+import re
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system import anki_compat
@@ -18,8 +20,11 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
+    slug_of,
+)
 
-#: The deck every film's deck is under.
+#: The deck every film's deck is under, unless the settings name another.
 PARENT_DECK = "Movie Listening"
 #: The fields a note type needs to hold a scene.
 FIELDS = (
@@ -37,41 +42,66 @@ FIELDS = (
 UNDO = Text("Add a film", "Thêm phim")
 
 
-def deck_of(name: str) -> str:
-    """The deck of the film ``name``: its own colons would make decks of their own."""
-    return (
-        f"{PARENT_DECK}::{' - '.join(p.strip() for p in name.split('::') if p.strip())}"
-    )
+def deck_of(name: str, parent: str = "") -> str:
+    """The deck a new film ``name`` gets under ``parent`` (``""``: :data:`PARENT_DECK`).
+
+    ``parent`` may be nested; the film's own colons would make decks of their own.
+    """
+    film = " - ".join(p.strip() for p in name.split("::") if p.strip())
+    return f"{parent.strip() or PARENT_DECK}::{film}"
 
 
 class FilmNotes:
-    """Writes scenes as notes of ``note_type``."""
+    """Writes scenes as notes of ``note_type``, a new film's in a deck under ``parent``."""
 
-    def __init__(self, note_type: str) -> None:
+    def __init__(self, note_type: str, parent: str = "") -> None:
         self._note_type = note_type
+        self._parent = parent
         #: How many notes the last :meth:`write` added.
         self.added = 0
 
     def known(self, slug: str, col: Any = None) -> set[str]:
         """The IDs of the film's scenes already in the collection."""
+        return {note["ID"] for note in self._notes(slug, col)}
+
+    def deck(self, name: str, col: Any = None) -> str:
+        """The deck the scenes of the film ``name`` go to: the one its scenes are in now,
+        wherever the learner moved it, or a new one."""
+        home = self._home(slug_of(name), col)
+        if home is None:
+            return deck_of(name, self._parent)
+        return anki_compat.deck_name(home, col)
+
+    def _notes(self, slug: str, col: Any) -> list[Any]:
+        """The film's notes in the collection."""
         query = (
             f'"note:{anki_compat.escape_search_term(self._note_type)}" "ID:{slug}-*"'
         )
-        found = set()
-        for note_id in anki_compat.find_note_ids(query, col):
-            note = anki_compat.get_note_or_none(note_id, col)
-            if note is not None:
-                found.add(note["ID"])
-        return found
+        # The search also finds a film whose name goes on from this one's: Alien, Alien Two.
+        own = re.compile(rf"{re.escape(slug)}-\d+")
+        found = (
+            anki_compat.get_note_or_none(note_id, col)
+            for note_id in anki_compat.find_note_ids(query, col)
+        )
+        return [n for n in found if n is not None and own.fullmatch(n["ID"])]
+
+    def _home(self, slug: str, col: Any) -> Optional[int]:
+        """The deck most of the film's cards belong to, or None: it has none yet."""
+        decks = Counter(
+            anki_compat.effective_deck_id(card)
+            for note in self._notes(slug, col)
+            for card in note.cards()
+        )
+        return decks.most_common(1)[0][0] if decks else None
 
     def write(self, col: Any, draft: FilmDraft, scenes: Sequence[DraftScene]) -> Any:
-        """Add ``scenes`` to the film's deck (made when missing); return Anki's changes.
+        """Add ``scenes`` to the film's deck (:meth:`deck`); return Anki's changes.
 
         A scene whose ID is there already is left as the learner has it.
         """
         step = col.add_custom_undo_entry(tr(UNDO))
         model = col.models.by_name(self._note_type)
-        deck_id = col.decks.id(deck_of(draft.request.name), create=True)
+        deck_id = col.decks.id(self.deck(draft.request.name, col), create=True)
         known = self.known(draft.request.slug, col)
         self.added = 0
         for made in scenes:

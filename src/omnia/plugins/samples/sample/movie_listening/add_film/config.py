@@ -39,7 +39,7 @@ class AddFilmNoteType(PersistedModel):
 
 
 class AddFilmSettings(PersistedModel):
-    """Add a Film's section: who hears, who translates, and how a clip is written."""
+    """Add a Film's section: who hears, who translates, how a clip is written, and where."""
 
     speech_model: str = Field(
         "",
@@ -126,6 +126,28 @@ class AddFilmSettings(PersistedModel):
             why=Text(
                 "Every clip syncs to AnkiWeb and to your other devices.",
                 "Mọi đoạn phim đều được đồng bộ lên AnkiWeb và về các máy khác của bạn.",
+            ),
+        ),
+    )
+    parent_deck: str = Field(
+        "",
+        renders_as="deck",
+        blank_label=Text("(the deck Movie Listening)", "(deck Movie Listening)"),
+        title=Text("Deck new films go under", "Deck chứa các phim mới"),
+        description=Help(
+            what=Text(
+                "Each film you add becomes a deck of its own inside this one.",
+                "Mỗi phim bạn thêm thành một deck riêng nằm trong deck này.",
+            ),
+            why=Text(
+                "Your films sit beside the other decks you study.",
+                "Các phim nằm cạnh những deck khác bạn đang học.",
+            ),
+            details=Text(
+                "A film you added before stays where it is, and its new scenes join it "
+                "there.",
+                "Phim đã thêm trước đó vẫn ở nguyên chỗ cũ, và các cảnh mới của nó cũng "
+                "được thêm vào đó.",
             ),
         ),
     )
