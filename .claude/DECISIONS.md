@@ -6716,3 +6716,33 @@ After a try on the back the microphone stayed shut while Omnia said *Correct*, r
 - Echo cancellation, so it works on speakers: rejected, what was heard is never filtered (the rule of `AudioOverlap`).
 - Stopping the reading on loudness: rejected, a breath would cut every word read back.
 - Opening the items' typing bar with the mark too: rejected, it hears nothing, and the comparison of the item just typed would be wiped at once.
+
+## ADR-157: Each sample feature is drawn in one place, with whoever owns it (amends ADR-054, ADR-128)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+ADR-108 put a sample's own features in that sample's package and the shared ones in `shared_features/`. The settings window did not follow: the Features pane had a tab for every sample feature (ADR-054), and each sample's page drew a second form of the same stored values. A learner could not tell which place was the feature's, and Add a Film, which only Movie Listening uses, stood beside Step-through as its equal.
+
+### Decision
+- **One place, read from the manifests.** `FeaturePlaces` (`gui/samples/library/places.py`, pure) says where a feature is drawn: one sample declares it, that sample's page; only members of one bundle declare it, the bundle's page; otherwise the Features pane. No list to keep: a second sample declaring a feature moves it.
+- **A bundle that declares a feature itself** draws it on its own page whoever else declares it, and its members' pages point there. Only Study Path does (ADR-128).
+- **Elsewhere, a row.** A page that uses a feature drawn in another place shows its name, one line, and a button that opens that place on the feature (`link` in the page's payload). `SampleModel.features` gives search the features each page draws.
+- **The bundle's form of its members' feature** is their note type entries as a fixed list: nothing to add, nothing to remove (`FeatureSettings.payload`, a `note_type_map` with `fixed` and several rows).
+- **Nothing stored moves.** Config sections, `note_types` entries and ops are the same. A note type the learner gave a feature to earlier is listed after the sample's own at the new place, since no other page shows it.
+- **Members inside their bundle:** set in on its page, under it in the sidebar while one is open, its name in their breadcrumb.
+
+### Rationale
+Ownership is already declared data, so the interface can be derived from it and cannot drift from the packages.
+
+### Consequences
+- (+) Four tabs on the Features pane instead of seven; each setting is found, by eye or by search, in one place.
+- (−) A feature of one sample can no longer be added to another note type from the window. Entries made before keep working and stay editable.
+- (−) Conversation View and Step-through are one click further from Interview Speaking's page.
+- (−) Study Path is still drawn twice for Interview Prep: that bundle declares no settings of its own, so its page and the Features pane edit the same ones.
+
+### Alternatives considered
+- Every feature on the Features pane only, pages with links: rejected, a sample's own feature would stay among the shared ones.
+- An `owner` key in each feature's class: rejected, the manifests already say it and the two could disagree.
+- Study Path on the bundles' pages only: rejected, the Features pane is where another note type gets it and its card roles.

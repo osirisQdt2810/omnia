@@ -316,6 +316,27 @@ That is the shape to avoid. When you write or move code:
     importers. User tools, the tools inside samples and transfer bundles import those modules
     by path.
 
+## One structure for the feature, its code and its interface
+Who contains what is decided once and shows everywhere: in the packages, in the settings window, in
+search and in the guides (ADR-157).
+- **A contains B**: B's package is inside A's, and B is drawn inside A, set in one level, never beside it
+  as an equal (IELTS and its four skills).
+- **A and B are equals that share C**: C lives in the folder both share and is drawn once, in the common
+  place, not inside either (Step-through: `sample/shared_features/`, the Features pane).
+- **D belongs to A alone**: D is inside A's package and on A's page, never in the common place (Add a
+  Film: `sample/movie_listening/`, Movie Listening's page).
+- **One place for a setting.** Another page that uses it shows its name and a button that opens that place,
+  never a second form. For sample features `gui/samples/library/places.FeaturePlaces` decides the
+  place from what the manifests declare: a new feature needs no list of its own. One that a second
+  sample starts to use is drawn on the Features pane from then on; move its package to
+  `shared_features/` in the same change.
+- **A switch that is off hides what it contains**; children are set in one level per depth.
+- **A deck is picked** from the learner's decks, never typed (`renders_as="deck"`).
+- **A sample's page is about that sample**: no "for every note type" part on it.
+- **A feature that changes place keeps every stored value**: the place is where it is drawn, never where it
+  is stored (config section, `note_types` entry), and an entry the learner made for another note type stays
+  listed at the new place.
+
 ## Coupling & cohesion (the design we protect)
 - `plugins/*` → may import `core/*`. **`core/*` must NOT import `plugins/*`.** No
   circular deps. Seams are feature-agnostic.
