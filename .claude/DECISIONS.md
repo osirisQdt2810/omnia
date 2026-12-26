@@ -5640,6 +5640,7 @@ Whisper reads a prompt as the text spoken just before the audio. Measured with w
 ## ADR-117: A silent microphone is said, not fallen back from; listening tolerates noise gates and fans; an empty listen listens again (amends ADR-099, ADR-109)
 **Date:** 2026-12-19
 **Status:** Accepted
+**Amended 2026-12-26:** `listen_again_seconds` is now `listen_again` (on or off): it listens again at once, with no wait to stop. A stored 0 s reads as off.
 
 ### Context
 A Bluetooth headset held by another device sent only exact zeros: ADR-099 turned that into press-to-stop, so the 🎤 said "Recording…" by itself and seemed to hang. On the same headset, Whisper wrote Light's own prompt back and it was graded; loud speech never started a turn (exact-zero frames between syllables reset the candidate start); a far voice over a fan was refused by Robust High; "…. mat" kept its dots; a listen that heard nothing needed a press to try again.
