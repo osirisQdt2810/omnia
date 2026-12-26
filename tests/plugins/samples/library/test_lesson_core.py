@@ -697,7 +697,7 @@ class TestTheSharedBlocks:
         "lesson-core": 40_000,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
-        "lesson-listening": 18_000,
+        "lesson-listening": 19_000,
         "lesson-reading": 16_000,
         "lesson-css": 19_000,
         "lesson-exam-css": 10_000,

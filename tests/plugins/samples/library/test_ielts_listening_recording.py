@@ -300,11 +300,15 @@ class TestTheFullConversation:
               fire(media, "timeupdate");
               seen.push(all(".lc-saying").join("|") + " / " + text(".lc-who"));
             });
-            out.push({order: order(), seen: seen});
+            media.currentTime = 18;
+            fire(media, "timeupdate");
+            out.push({order: order(), seen: seen,
+                      bar: document.querySelector(".lc-track i").style.width});
             """,
         )
 
         assert state["order"] == ["whole.mp3#t=0,12", "whole.mp3#t=12"]
+        assert state["bar"] == "50%"  # 18 of the recording's 36 seconds
         assert [line.split(" / ")[1] for line in state["seen"]] == [
             "Staff",
             "Caller",

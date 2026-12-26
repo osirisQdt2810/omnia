@@ -2220,7 +2220,8 @@ window.ListeningLesson = (function () {
       var share = long > 0 ? Math.max(0, Math.min(1, (time - from) / long)) : 0;
       var line = clip.lines.filter(function (mark) { return mark.at <= time + 0.05; }).pop();
       line = line ? line.line : (clip.lines[0] || {}).line || {who: "Playing"};
-      lesson.progress((now.at + share) / now.of, line.who);
+      var end = now.span && (now.span[1] === null ? media.duration : now.span[1]);
+      lesson.progress(end ? (time - now.span[0]) / (end - now.span[0]) : (now.at + share) / now.of, line.who);
       light(now.item.intro ? line.narrator : "");
       follows(line);
     }
@@ -2254,10 +2255,14 @@ window.ListeningLesson = (function () {
     }
     function play(items, done, all) {
       quiet();
+      /* Stretches of one recording: the bar is its time. */
+      var span = items.length && items.every(function (one) {
+        return one.clip.file === items[0].clip.file && one.clip.start !== null;
+      }) ? [items[0].clip.start, items[items.length - 1].clip.end] : null;
       playing = A.play(items.map(function (one) { return one.clip; }), {
         started: function (at) {
           var one = items[at];
-          now = {item: one, at: at, of: items.length, all: all, over: function () {
+          now = {item: one, at: at, of: items.length, span: span, all: all, over: function () {
             quiet();
             done();
           }, skip: function () {
@@ -4353,7 +4358,8 @@ window.ListeningLesson = (function () {
       var share = long > 0 ? Math.max(0, Math.min(1, (time - from) / long)) : 0;
       var line = clip.lines.filter(function (mark) { return mark.at <= time + 0.05; }).pop();
       line = line ? line.line : (clip.lines[0] || {}).line || {who: "Playing"};
-      lesson.progress((now.at + share) / now.of, line.who);
+      var end = now.span && (now.span[1] === null ? media.duration : now.span[1]);
+      lesson.progress(end ? (time - now.span[0]) / (end - now.span[0]) : (now.at + share) / now.of, line.who);
       light(now.item.intro ? line.narrator : "");
       follows(line);
     }
@@ -4387,10 +4393,14 @@ window.ListeningLesson = (function () {
     }
     function play(items, done, all) {
       quiet();
+      /* Stretches of one recording: the bar is its time. */
+      var span = items.length && items.every(function (one) {
+        return one.clip.file === items[0].clip.file && one.clip.start !== null;
+      }) ? [items[0].clip.start, items[items.length - 1].clip.end] : null;
       playing = A.play(items.map(function (one) { return one.clip; }), {
         started: function (at) {
           var one = items[at];
-          now = {item: one, at: at, of: items.length, all: all, over: function () {
+          now = {item: one, at: at, of: items.length, span: span, all: all, over: function () {
             quiet();
             done();
           }, skip: function () {
