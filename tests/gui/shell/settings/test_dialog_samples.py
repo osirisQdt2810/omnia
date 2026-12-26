@@ -283,7 +283,6 @@ class TestTheSamplesCategorysPanes:
         forms = answer["sampleFeatures"]["features"]
         assert [form["id"] for form in forms] == [
             "thread_view",
-            "study_path",
             "step_through",
             "lesson_walk",
         ]

@@ -139,15 +139,6 @@
   }
 
   /**
-   * Whether a map is about one note type alone: its entry is drawn as rows of the form.
-   * @param {!Object} field The field payload.
-   * @return {boolean}
-   */
-  function isLoneEntry(field) {
-    return !!field.fixed && (field.noteTypes || []).length < 2;
-  }
-
-  /**
    * A setting kept per note type, master–detail: the note types that have an entry, a way to
    * add another, and the selected one's entry as a form of its own.
    *
@@ -156,7 +147,8 @@
    * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
    *     fields}], the stored ones first; `fixed`: exactly the note types it is about, so there is
-   *     nothing to add and nothing to remove (one alone is drawn with no list: `isLoneEntry`).
+   *     nothing to add and nothing to remove; `lone`: it is about one note type, whose entry is drawn
+   *     as rows of the form, with no list and no name.
    * @return {{node: !Element, read: function(): *}}
    */
   function noteTypeMapControl(field) {
@@ -196,7 +188,7 @@
         drop.addEventListener("click", function () { removeEntry(entry.name); });
         head.appendChild(drop);
       }
-      if (!isLoneEntry(field)) {
+      if (!field.lone) {
         pane.appendChild(head);
       }
       if (!entry.inCollection) {
@@ -293,7 +285,7 @@
     if (!field.fixed) {
       side.appendChild(adder.node);
     }
-    if (isLoneEntry(field)) {
+    if (field.lone) {
       root.setAttribute("data-fixed", "true");
     } else {
       root.appendChild(side);

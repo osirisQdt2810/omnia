@@ -6717,7 +6717,7 @@ After a try on the back the microphone stayed shut while Omnia said *Correct*, r
 - Stopping the reading on loudness: rejected, a breath would cut every word read back.
 - Opening the items' typing bar with the mark too: rejected, it hears nothing, and the comparison of the item just typed would be wiped at once.
 
-## ADR-157: Each sample feature is drawn in one place, with whoever owns it (amends ADR-054, ADR-128)
+## ADR-158: Each sample feature is drawn in one place, with whoever owns it (amends ADR-054, ADR-128)
 
 **Date:** 2026-12-26
 **Status:** Accepted
@@ -6727,7 +6727,8 @@ ADR-108 put a sample's own features in that sample's package and the shared ones
 
 ### Decision
 - **One place, read from the manifests.** `FeaturePlaces` (`gui/samples/library/places.py`, pure) says where a feature is drawn: one sample declares it, that sample's page; only members of one bundle declare it, the bundle's page; otherwise the Features pane. No list to keep: a second sample declaring a feature moves it.
-- **A bundle that declares a feature itself** draws it on its own page whoever else declares it, and its members' pages point there. Only Study Path does (ADR-128).
+- **An instance per course.** A bundle that declares `defaults` runs the feature on settings of its own (ADR-128): its page draws that instance, its members' pages point there, and it does not count as sharing. A feature every sample using it runs that way, or all but one, has no common place. Study Path is the case: IELTS edits `[study_path].bundles.ielts`, and Interview Prep, the only one left on the feature's own settings, edits `[study_path]` as before.
+- **The keeper.** The page that draws the feature's own settings (`FeaturePlaces.keeper`) also lists the entries that no bundle's page speaks for: for Study Path, Interview Prep's lists any other note type it was added to. A bundle's member whose stored entry says more than on or off (a role chosen earlier) is listed there with its whole entry instead of as a switch, so no value acts unseen.
 - **Elsewhere, a row.** A page that uses a feature drawn in another place shows its name, one line, and a button that opens that place on the feature (`link` in the page's payload). `SampleModel.features` gives search the features each page draws.
 - **The bundle's form of its members' feature** is their note type entries as a fixed list: nothing to add, nothing to remove (`FeatureSettings.payload`, a `note_type_map` with `fixed` and several rows).
 - **Nothing stored moves.** Config sections, `note_types` entries and ops are the same. A note type the learner gave a feature to earlier is listed after the sample's own at the new place, since no other page shows it.
@@ -6737,12 +6738,13 @@ ADR-108 put a sample's own features in that sample's package and the shared ones
 Ownership is already declared data, so the interface can be derived from it and cannot drift from the packages.
 
 ### Consequences
-- (+) Four tabs on the Features pane instead of seven; each setting is found, by eye or by search, in one place.
-- (−) A feature of one sample can no longer be added to another note type from the window. Entries made before keep working and stay editable.
+- (+) Three tabs on the Features pane instead of seven; each setting is found, by eye or by search, in one place.
+- (−) A feature of one sample, and Study Path, can no longer be added to another note type from the window. Entries made before keep working and stay editable.
 - (−) Conversation View and Step-through are one click further from Interview Speaking's page.
-- (−) Study Path is still drawn twice for Interview Prep: that bundle declares no settings of its own, so its page and the Features pane edit the same ones.
+- (−) Interview Prep's page shows Study Path entries that are not Interview Prep's (AnkiVocabulary, say), and its settings act on them.
 
 ### Alternatives considered
 - Every feature on the Features pane only, pages with links: rejected, a sample's own feature would stay among the shared ones.
 - An `owner` key in each feature's class: rejected, the manifests already say it and the two could disagree.
-- Study Path on the bundles' pages only: rejected, the Features pane is where another note type gets it and its card roles.
+- Study Path on the Features pane too, for other note types: rejected, that tab and Interview Prep's page edit the same settings.
+- Giving Interview Prep `defaults` so that it has a block of its own: rejected, the settings stored for it would have to move.

@@ -45,10 +45,10 @@ Each note type feature has its settings in one place:
 |---|---|---|
 | belongs to one sample | on that sample's page | **Wordweb by voice** on AnkiVocabulary, **Add a Film** on Movie Listening |
 | only the note types inside one sample use | on the page of the sample that holds them | **Band Estimate** on IELTS (Academic) |
-| several samples use | on **Features** | **Conversation View**, **Step-through**, **Idea by Idea** |
+| each course runs its own way | on that course's page | **Study Path** on Interview Prep and on IELTS (Academic) |
+| several samples use, with the same settings | on **Features** | **Conversation View**, **Step-through**, **Idea by Idea** |
 
 A page that uses a feature kept elsewhere shows its name and a button that opens that place.
-**Study Path** is on **Features**, and each course with a path has it on its own page too.
 
 ### Add a feature to another note type
 

@@ -38,8 +38,8 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **Each sample feature has its settings in one place.** A feature of one sample is on that sample's page:
   *Wordweb by voice* on AnkiVocabulary, *Add a Film* on Movie Listening, *Band Estimate* on IELTS (Academic).
-  **Features** keeps those several samples use: *Conversation View*, *Study Path*, *Step-through* and *Idea by
-  Idea*. A page that uses one of them has a button that opens it, and search opens each where it is. All you
+  Each course has its own *Study Path* on its page. **Features** keeps those several samples use with the same
+  settings: *Conversation View*, *Step-through* and *Idea by Idea*. A page that uses one of them has a button that opens it, and search opens each where it is. All you
   have set stays as it is.
 - **The Assistant knows the lesson on your screen.** Asked about a card with several parts, it reads
   the whole lesson, which part you are on, what you answered and what you missed: ask it how to

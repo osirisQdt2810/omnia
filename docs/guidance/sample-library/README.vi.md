@@ -45,10 +45,10 @@ Mỗi tính năng của note type chỉ có cài đặt ở một nơi:
 |---|---|---|
 | của riêng một mẫu | trang của mẫu đó | **Wordweb by voice** ở AnkiVocabulary, **Add a Film** ở Movie Listening |
 | chỉ các note type bên trong một mẫu dùng | trang của mẫu chứa chúng | **Band Estimate** ở IELTS (Academic) |
-| nhiều mẫu cùng dùng | **Tính năng** | **Conversation View**, **Step-through**, **Idea by Idea** |
+| mỗi khóa học chạy theo cách riêng | trang của khóa học đó | **Study Path** ở Interview Prep và ở IELTS (Academic) |
+| nhiều mẫu cùng dùng, chung một bộ cài đặt | **Tính năng** | **Conversation View**, **Step-through**, **Idea by Idea** |
 
 Trang của mẫu dùng một tính năng nằm ở nơi khác sẽ hiện tên của nó và một nút mở thẳng tới nơi đó.
-**Study Path** nằm ở **Tính năng**, và mỗi khóa học có lộ trình cũng có nó ở trang của mình.
 
 ### Thêm một tính năng cho note type khác
 

@@ -530,7 +530,7 @@ class SamplePanes:
         """Each feature of ``sample``'s page, and the line said when there is none.
 
         Its own features as forms, then a row leading to each one drawn elsewhere: those it
-        declares, and those added to the note type it is installed as (from the Features pane).
+        declares, and those added to the note type it is installed as.
         """
         # Decoration like the list: a section that cannot be read must not stop the pane.
         try:
@@ -576,11 +576,23 @@ class SamplePanes:
         """
         settings = FeatureSettings(feature, declarations, self._repo, sample)
         declaring = self._places.declaring(feature)
+        others: list[str] = []
+        if self._places.keeper(feature) is sample:
+            # A bundle's own page speaks for its members; any other entry is drawn here.
+            held = {
+                self.update_target(member)
+                for bundle in declaring
+                for member in self.library.members(bundle)
+            }
+            others = [name for name in settings.rows() if name not in held]
         if sample.is_bundle and sample in declaring:
-            form = settings.members_payload(self._bundle_members(sample), **drawing)
+            form = settings.members_payload(
+                self._bundle_members(sample), others, **drawing
+            )
         else:
             form = settings.payload(
                 [self.update_target(each) for each in declaring if not each.is_bundle],
+                others,
                 **drawing,
             )
         guide = bool(feature.guide) and self._guides.has(feature.guide)

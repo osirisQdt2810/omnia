@@ -318,13 +318,16 @@ That is the shape to avoid. When you write or move code:
 
 ## One structure for the feature, its code and its interface
 Who contains what is decided once and shows everywhere: in the packages, in the settings window, in
-search and in the guides (ADR-157).
+search and in the guides (ADR-158).
 - **A contains B**: B's package is inside A's, and B is drawn inside A, set in one level, never beside it
   as an equal (IELTS and its four skills).
 - **A and B are equals that share C**: C lives in the folder both share and is drawn once, in the common
   place, not inside either (Step-through: `sample/shared_features/`, the Features pane).
 - **D belongs to A alone**: D is inside A's package and on A's page, never in the common place (Add a
   Film: `sample/movie_listening/`, Movie Listening's page).
+- **A and B each run C in their own way** (settings and state of their own): each contains its own instance,
+  drawn on its own page; only the code is shared, and there is no common place for it (Study Path: one path
+  per course, ADR-128).
 - **One place for a setting.** Another page that uses it shows its name and a button that opens that place,
   never a second form. For sample features `gui/samples/library/places.FeaturePlaces` decides the
   place from what the manifests declare: a new feature needs no list of its own. One that a second

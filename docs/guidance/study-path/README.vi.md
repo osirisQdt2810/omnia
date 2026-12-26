@@ -86,7 +86,7 @@ Ask của nó tới cùng các thẻ mới của bạn.
 | Note luyện tập không bao giờ mở | Các bài học của chủ đề chưa vững. Chọn chủ đề ở **Chủ đề**: nó cho biết còn cần bao nhiêu thẻ |
 | Một note luyện tập mở ngay | Chủ đề của nó không có bài học (kiểm tra cách viết tag), hoặc bạn đã bắt đầu note đó |
 | Bản đồ ghi lộ trình bắt đầu ở đây | Cài hoặc cập nhật **Interview Prep**, và bật hai note type của nó ở **Study Path** (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview Speaking**) |
-| *Chưa có gì trên lộ trình* | Đặt vai trò cho các note type, và gắn tag `topic::…` cho note |
+| *Chưa có gì trên lộ trình* | Bật Study Path cho các note type của khóa học, ở trang của nó, và gắn tag `topic::…` cho note |
 | Thẻ bị tạm hoãn mà bạn không biết vì sao | Trong Browse, tìm `has-cd:omsp is:suspended`: đó là các thẻ chờ Study Path. Bỏ tạm hoãn một thẻ sẽ mở nó |
 | **Sắp xếp deck** để lại một số thẻ | Thẻ trong [filtered deck](../glossary/README.vi.md#filtered-deck) chờ tới khi bạn học deck đó; thẻ không có nhánh cần một deck nhánh, hoặc một chủ đề có các từ mà tên deck đó viết ra; chủ đề khớp với hai deck cùng tên thì bị bỏ qua |
 | *Các deck của bạn đã đổi từ lúc xem trước* | Bấm **Sắp xếp deck…** lần nữa và xem danh sách mới |
@@ -95,5 +95,7 @@ Ask của nó tới cùng các thẻ mới của bạn.
 
 - *Tools → Omnia* → **Mẫu** → **Interview Prep** hoặc **IELTS (Academic)**: bản đồ của khóa học, và các
   cài đặt Study Path của nó ở **Tính năng của note type**.
-- *Tools → Omnia* → **Tính năng** (bên phải **Mẫu & cách học**) → **Study Path**: thêm nó cho một
-  note type khác, cùng vai trò của thẻ.
+- Tìm *Study Path* trong *Tools → Omnia* sẽ thấy nó ở trang của từng khóa học.
+- **Các note type có cài đặt riêng**, ở cuối các cài đặt Study Path của **Interview Prep**: những
+  [note type](../glossary/README.vi.md#note-type) bạn đã thêm vào Study Path hoặc đã đặt vai trò trước
+  đây. Tắt nó hoặc đổi vai trò ở đó.

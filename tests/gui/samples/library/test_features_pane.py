@@ -1,4 +1,4 @@
-"""The Features pane: the features samples share, one tab each (ADR-040, ADR-157).
+"""The Features pane: the features samples share, one tab each (ADR-040, ADR-158).
 
 What it offers to add (the installed samples' note types only), what it says when nothing is
 installed, that a note type added here makes its sample's page point to the feature, and that
@@ -138,7 +138,6 @@ class TestItsTabs:
 
         assert [(tab.id, tab.name) for tab in tabs] == [
             ("thread_view", "Conversation View"),
-            ("study_path", "Study Path"),
             ("step_through", "Step-through"),
             ("lesson_walk", "Idea by Idea"),
         ]
@@ -371,6 +370,91 @@ class TestTodaysSettingsAfterTheUpdate:
             "Basic": {**extra, "enabled": False},
         }
         assert {key: stored[key] for key in flat} == flat
+
+    def test_study_path_keeps_all_it_had_on_its_courses_pages(self, catalog, tmp_path):
+        """Set on the Features pane before: its shared settings, a role given to a course's
+        member, and another sample's note type. All of it is Interview Prep's page's now, save
+        what is IELTS's own."""
+        quiz, reading = "Learning Quiz", "IELTS Reading"
+        stored = {
+            "learn_stability_days": 5.0,
+            "unlock_counter": {"practice": {"day": 3, "count": 1}},
+            "note_types": {
+                quiz: {"enabled": False},
+                _INTERVIEW: {"enabled": True, "role": "learn"},
+                _VOCAB: {"enabled": True, "role": "practice", "card_roles": {"x": 1}},
+                "Gone": {"enabled": True, "role": "mock"},
+                reading: {"enabled": False},
+            },
+            "bundles": {"ielts": {"learned_share": 0.7}},
+        }
+        installed = {
+            sample_id: {
+                "version": "1.0.0",
+                "note_type": getattr(catalog.get(sample_id).note_type, "name", ""),
+                "tools": {},
+            }
+            for sample_id in (
+                "ankivocabulary",
+                "interview-prep",
+                "interview-speaking",
+                "learning-quiz",
+                "ielts",
+                "ielts-reading",
+            )
+        }
+        repo = FakeRepo(
+            {
+                "sample_library": {"installed": installed},
+                "study_path": copy.deepcopy(stored),
+            }
+        )
+        panes = _panes(catalog, tmp_path, repo)
+        names = (*_NAMES, quiz, reading)
+        panes._reader.names = list(names)
+        choices = CollectionChoices(
+            note_types=names, fields_by_note_type={name: () for name in names}
+        )
+
+        def drawn(page: str) -> dict:
+            blocks = panes.payload(catalog.get(page), choices=choices)["features"]
+            return next(f for f in blocks if f["id"] == "study_path")
+
+        assert "study_path" not in {tab.id for tab in panes.features_pane.tabs()}
+        prep, ielts = drawn("interview-prep"), drawn("ielts")
+        assert _shared(prep)["learn_stability_days"] == 5.0
+        assert _shared(prep)["note_types:Learning Quiz"] is False
+        # A member with a role of its own is drawn once, with that role; then the others.
+        assert "note_types:" + _INTERVIEW not in _shared(prep)
+        roles = {n: (r["enabled"], r["role"]) for n, r in _rows(prep).items()}
+        assert roles == {
+            _INTERVIEW: (True, "learn"),
+            _VOCAB: (True, "practice"),
+            "Gone": (True, "mock"),
+        }
+        assert prep["fields"][-1]["fixed"] is True
+        assert _shared(ielts)["learned_share"] == 0.7
+        assert _shared(ielts)["note_types:" + reading] is False
+        assert "note_types" not in {f["key"] for f in ielts["fields"]}
+        assert drawn("ankivocabulary")["link"]["pane"] == "sample:interview-prep"
+        assert repo.writes == []
+
+        error = panes.save_feature(
+            panes.feature("study_path"),
+            {
+                **_shared(prep),
+                "note_types": {
+                    "entries": {_VOCAB: {"enabled": True, "role": "learn"}},
+                    "removed": [],
+                },
+            },
+            pane="sample:interview-prep",
+        )
+
+        assert error == ""
+        after = copy.deepcopy(stored)
+        after["note_types"][_VOCAB]["role"] = "learn"
+        assert repo.sections["study_path"] == after
 
     def test_a_save_from_the_features_pane_keeps_what_it_does_not_draw(
         self, catalog, tmp_path

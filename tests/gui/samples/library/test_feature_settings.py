@@ -205,7 +205,7 @@ class TestWhatThePagePosts:
 
         # The feature is this sample's: nothing to add, no heading that tells one note type
         # from every note type.
-        assert rows["fixed"] is True
+        assert rows["fixed"] is True and rows["lone"] is True
         assert [row["name"] for row in rows["noteTypes"]] == [_INTERVIEW]
         assert {f["section"] for f in payload["fields"]} == {""}
 
@@ -232,7 +232,7 @@ class TestWhatThePagePosts:
         stored = {"Basic": {"enabled": True, "question_field": "Front"}}
         repo = FakeRepo({"thread_view": {"note_types": stored}})
 
-        payload = _settings(catalog, repo).payload([_INTERVIEW])
+        payload = _settings(catalog, repo).payload([_INTERVIEW], ["Basic"])
 
         # The only page the feature is drawn on: what is stored elsewhere stays in reach.
         *settings, rows = payload["fields"]
@@ -241,6 +241,16 @@ class TestWhatThePagePosts:
         assert {f["section"] for f in settings} == {""}
         values = {f["key"]: f["value"] for f in rows["noteTypes"][1]["fields"]}
         assert values["enabled"] is True and values["question_field"] == "Front"
+
+    def test_the_learners_note_type_alone_is_named(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})
+
+        payload = _settings(catalog, repo, names=()).payload([_INTERVIEW], ["Basic"])
+
+        # Its entry drawn with no name would pass for the sample's own.
+        rows = payload["fields"][-1]
+        assert [row["name"] for row in rows["noteTypes"]] == ["Basic"]
+        assert "lone" not in rows and rows["section"] == "Note types"
 
     def test_saving_the_samples_entry_leaves_another_note_types_alone(self, catalog):
         repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": True}}}})

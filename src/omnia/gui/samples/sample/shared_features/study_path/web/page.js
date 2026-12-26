@@ -215,8 +215,8 @@
       box.appendChild(stateCard("flag", t("Nothing on the path yet", "Chưa có gì trên lộ trình"), BUNDLE
         ? t("Turn Study Path on for this sample's note types below and tag your notes topic::…: a Mock card opens once the lessons with its topic are secure.",
           "Hãy bật Study Path cho các note type của mẫu này ở bên dưới và gắn tag topic::… cho note: một thẻ Mock mở khi các bài học cùng chủ đề đã vững.")
-        : t("Give your note types a role under Study Path below (Learning Quiz learns, Interview Speaking practices, its Mock card is the mock interview) and tag your notes topic::… with the same topic on both.",
-          "Hãy đặt vai trò cho các note type ở mục Study Path bên dưới (Learning Quiz để học, Interview Speaking để luyện tập, thẻ Mock của nó là buổi phỏng vấn thử) và gắn tag topic::… cùng một chủ đề cho cả hai.")));
+        : t("Turn Study Path on for Learning Quiz (the lessons) and Interview Speaking (the practice and its Mock card) below, and tag your notes topic::… with the same topic on both.",
+          "Hãy bật Study Path cho Learning Quiz (bài học) và Interview Speaking (phần luyện tập và thẻ Mock của nó) ở bên dưới, và gắn tag topic::… cùng một chủ đề cho cả hai.")));
     }
     if (live && payload.fsrs === false) {
       box.appendChild(el("div", "sp-notice", t(

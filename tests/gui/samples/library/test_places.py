@@ -1,4 +1,4 @@
-"""Where each sample feature is drawn: in one place, with whoever owns it (ADR-157)."""
+"""Where each sample feature is drawn: in one place, with whoever owns it (ADR-158)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,6 @@ class TestTheShippedSamples:
     def test_the_features_pane_draws_only_what_samples_share(self, catalog):
         assert [f.id for f in FeaturePlaces(catalog).shared()] == [
             "thread_view",
-            "study_path",
             "step_through",
             "lesson_walk",
         ]
@@ -49,9 +48,7 @@ class TestTheShippedSamples:
 
         assert [f.id for f in places.owned(catalog.get(sample_id))] == owned
 
-    def test_every_feature_has_a_place_and_only_a_bundles_own_path_a_second(
-        self, catalog
-    ):
+    def test_every_feature_has_one_place_and_a_course_its_own_path(self, catalog):
         places = FeaturePlaces(catalog)
         drawn = [f.id for f in places.shared()] + [
             f.id
@@ -61,8 +58,10 @@ class TestTheShippedSamples:
 
         assert set(drawn) == set(registered_sample_features())
         twice = {feature_id for feature_id in drawn if drawn.count(feature_id) > 1}
-        # Study Path runs once per bundle that declares it (ADR-128).
+        # Each course runs a Study Path of its own (ADR-128); one of them keeps the settings
+        # the feature had before, and what was set for other note types.
         assert twice == {"study_path"}
+        assert places.keeper(StudyPathFeature).id == "interview-prep"
 
 
 def _member(root: Path, sample_id: str, *features: str) -> None:
@@ -119,8 +118,42 @@ class TestTheRule:
             places.home(StudyPathFeature, catalog.get("learning-quiz")).id
             == "interview-prep"
         )
-        # Anywhere else it is the shared one.
-        assert places.home(StudyPathFeature, catalog.get("ankivocabulary")) is None
+        # From anywhere else it is with the one that keeps the feature's own settings.
+        other = places.home(StudyPathFeature, catalog.get("ankivocabulary"))
+        assert other.id == "interview-prep"
+
+    def test_two_bundles_on_the_features_own_settings_share_it(self, tmp_path):
+        write_member(tmp_path, "vocab", "Vocab")
+        write_member(tmp_path, "speak", "Speak")
+        for bundle, member in (("one", "vocab"), ("two", "speak")):
+            features = {"study_path": {"members": {member: {"role": "learn"}}}}
+            write_bundle(tmp_path, bundle, (member,), manifest={"features": features})
+        catalog = SampleCatalog(tmp_path)
+        places = FeaturePlaces(catalog)
+
+        assert StudyPathFeature in places.shared()
+        assert places.home(StudyPathFeature, catalog.get("one")) is None
+        assert places.owned(catalog.get("two")) == []
+
+    def test_bundles_that_all_run_their_own_need_no_common_place(self, tmp_path):
+        write_member(tmp_path, "vocab", "Vocab")
+        write_member(tmp_path, "speak", "Speak")
+        for bundle, member in (("one", "vocab"), ("two", "speak")):
+            features = {
+                "study_path": {
+                    "defaults": {"learned_share": 0.8},
+                    "members": {member: {"role": "learn"}},
+                }
+            }
+            write_bundle(tmp_path, bundle, (member,), manifest={"features": features})
+        catalog = SampleCatalog(tmp_path)
+        places = FeaturePlaces(catalog)
+
+        assert StudyPathFeature not in places.shared()
+        for bundle in ("one", "two"):
+            assert places.owned(catalog.get(bundle)) == [StudyPathFeature]
+        # What is set for a note type of neither stays in reach.
+        assert places.keeper(StudyPathFeature) in catalog.samples()
 
     def test_a_feature_no_sample_declares_is_on_the_features_pane(self, tmp_path):
         _member(tmp_path, "vocab")
