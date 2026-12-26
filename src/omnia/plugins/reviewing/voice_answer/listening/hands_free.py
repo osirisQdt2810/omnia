@@ -106,7 +106,7 @@ from omnia.core.intelligence.speech.listening.runtime import (
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.reviewer.side import QUESTION, CardSteps
-from omnia.plugins.reviewing.voice_answer.feedback.take import short
+from omnia.plugins.reviewing.voice_answer.feedback.take import faint_sound, short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
     VerdictJudge,
@@ -761,13 +761,13 @@ class HandsFreeController(VoiceController):
         if text or not self._hands_free or not self._card.after(card).stays_when_silent:
             super()._deliver(card, text, confidence, language)
         else:
-            self._fail(
-                t(
-                    "Nothing was heard. Press {shortcut} to answer.",
-                    "Không nghe thấy gì. Nhấn {shortcut} để trả lời.",
-                    shortcut=shortcut_label(self._settings.shortcut),
-                )
+            nothing = t(
+                "Nothing was heard. Press {shortcut} to answer.",
+                "Không nghe thấy gì. Nhấn {shortcut} để trả lời.",
+                shortcut=shortcut_label(self._settings.shortcut),
             )
+            faint = faint_sound(self._listener.summary())
+            self._fail(f"{nothing} {faint}" if faint else nothing)
 
     def _listen_again(self, card: Any) -> bool:
         """Listen again at once after a listen that heard nothing; False when the card's

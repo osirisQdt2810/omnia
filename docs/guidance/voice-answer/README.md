@@ -1090,7 +1090,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | *"… now runs in omnia-infer: install it …"* | A choice from an older version named the deleted local engine. Pick a speech-recognition model (step 1). |
 | *"No sentence-embedding model is chosen"* | Pick one in **Sentence embedding model**, just below **Also check meaning** on Voice Answer's page. It lists none? Install one on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**. Or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
-| *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
+| *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. When the line adds that the microphone sends very little, push its plug all the way in, check the mute switch on its cable, or pick another under **Microphone**. |
 | *"… sends no sound to this computer"* | The microphone delivers nothing. Click **Use** *(your computer's own microphone)*, or check its input meter in the system's sound settings; a Bluetooth headset: disconnect it from your phone, or turn off multipoint and Speak-to-Chat. |
 | *Nothing heard*, then it listens again | You said nothing in time; it listens again at once. Press Esc to stop it, or turn off **When nothing is heard, listen again**. |
 | No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |

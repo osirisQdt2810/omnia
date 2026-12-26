@@ -22,6 +22,8 @@
 - **A voice for each note type.** On a note type's or a card's page, Voice Answer's **Sound model** (**On
   the answer**, **Sounds**) now has a menu of its own: provider, model, then voice. Every Sound menu
   also lists more English voices of Edge TTS, by country: American, British, Australian and others.
+- **Voice Answer says when the microphone is too quiet.** After a question where nothing was heard, it
+  tells how loud the microphone was when that is far below a voice: a loose plug or a mute switch.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short

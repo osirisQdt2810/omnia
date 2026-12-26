@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.reviewer.voice_input import NUMBER, ORDER
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -24,6 +27,32 @@ _RIGHT, _WRONG = "✓", "✗"  # i18n: keep (marks, not words)
 def short(text: str, limit: int = 48) -> str:
     """``text`` cut to ``limit`` characters with an ellipsis, for the button's label."""
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+#: A listen whose loudest moment is below this held no voice near a working microphone. Spoken
+#: answers measured on three microphones peak at -20 to -40 dB; the same words through a loose
+#: plug, at -45 to -52.
+FAINT_DB = -42.0
+
+
+def faint_sound(heard: Mapping[str, Any]) -> str:
+    """What to add to "Nothing was heard" after the listen ``heard`` sums up
+    (``TurnListener.summary``); ``""`` when it was loud enough, or its level is not known.
+
+    A plug half out or an input turned down still sends a little sound, so nothing fails and the
+    learner, who did speak, is only told that nothing was heard. One who said nothing reads this
+    too: it says what to do *if* they spoke.
+    """
+    peak = heard.get("peak_db")
+    if not isinstance(peak, (int, float)) or peak >= FAINT_DB:
+        return ""
+    return t(
+        "If you did speak, the microphone sends very little ({level} dB at its loudest): check "
+        "its plug and its mute switch, or pick another under Voice Answer → Microphone.",
+        "Nếu bạn có nói thì micro đang thu quá nhỏ (chỗ to nhất chỉ {level} dB): kiểm tra giắc "
+        "cắm và nút tắt micro, hoặc chọn micro khác ở Voice Answer → Micro.",
+        level=f"{peak:.0f}",
+    )
 
 
 class TakeFeedback:
