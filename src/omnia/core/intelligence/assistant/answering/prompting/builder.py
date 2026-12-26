@@ -116,7 +116,9 @@ _STYLE_OWN = (
     "An example is a whole, natural sentence in the language being studied, never one "
     "that mixes two languages; when the answer is in another language, its translation "
     "follows in brackets. Do not repeat what the note already lists. Be no longer than the "
-    "question needs; compare words in a list or a small table."
+    "question needs; compare words in a list or a small table. Asked how to study or practise, "
+    "answer as their teacher, about what is on the card and what they missed: a few short "
+    "titled lists of steps they can do today."
 )
 #: Rules 1 and 2 when the whole answer is the model's own knowledge.
 _USE_OWN = "Answer from your own knowledge; say so when you are not sure."
@@ -136,7 +138,12 @@ _USE_MIXED = (
 )
 _MIXED_NEVER = " Never use [OWN] for Omnia, for Anki, or for what the learner's notes and cards hold."
 _MIXED_OFF = "Answer about Omnia and Anki only from the sources and facts."
-_THE_CARD = " [S1] is the note of the card on the learner's screen."
+_THE_CARD = (
+    " [S1] is the note of the card on the learner's screen; where the learner is in it, and "
+    "what they answered, is said first when known. Asked why an answer of theirs was wrong, never "
+    "only repeat the right one: quote from [S1] the words that mislead and the words that give "
+    "the answer, then say in one line how to catch it next time."
+)
 _GENERAL_ON = (
     "If the question is about Anki itself (scheduling, FSRS, deck options, note types, "
     "filtered decks, sync...) and the sources do not cover it, you may add one paragraph "

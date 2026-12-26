@@ -323,6 +323,12 @@ class TestTheLearnersHistoryWithTheCard:
             "Từ này dùng khi nào?",
             "Người ta có hay dùng từ này không?",
             "Quiz me",
+            "How should I study this?",
+            "How do I practise saying this?",
+            "Why was my answer wrong?",
+            "Vì sao tôi sai câu vừa rồi?",
+            "Tôi nên tập nói câu này thế nào cho tự nhiên?",
+            "Với dạng bài này thì nên học như nào?",
         ],
     )
     def test_what_the_card_teaches_still_is(self, guard, question):

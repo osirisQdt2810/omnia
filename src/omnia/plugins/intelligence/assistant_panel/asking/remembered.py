@@ -2,7 +2,8 @@
 
 A card comes back days later, and the same quick ask about it has the same answer: it is shown at
 once, with **Ask again** beside it. An answer is found by everything it was made from: the words
-sent (the fields and the selection in them), the note's fields, its note type and the language, so
+sent (the fields and the selection in them), the note's fields, its note type, where the learner is
+in a card asked in steps and the language, so
 an edited note, a rewritten prompt or a switched language asks anew. The newest
 :attr:`RememberedAnswers.MOST` are kept, the least recently shown dropped first.
 
@@ -37,7 +38,7 @@ class RememberedAnswers:
 
     MOST: ClassVar[int] = 300
     #: The layout's version, and the prompt's: raised, every older answer is asked again.
-    VERSION: ClassVar[int] = 1
+    VERSION: ClassVar[int] = 2
 
     def __init__(self, path: Path) -> None:
         self._path = path
@@ -53,6 +54,7 @@ class RememberedAnswers:
             card.note_type_id,
             card.template,
             sorted(card.fields.items()),
+            card.progress,
             language,
         ]
         text = json.dumps(made_from, ensure_ascii=False)

@@ -85,6 +85,34 @@ class LessonWalk:
         self._marks[mark.index] = mark
         return True
 
+    def told(self, on_screen: Optional[int]) -> str:
+        """The walk in words, a line per idea, for whoever helps the learner with it.
+
+        Args:
+            on_screen: The idea on screen; None: the whole lesson is.
+        """
+        lines = [f"This lesson has {len(self._ideas)} parts, asked one after another."]
+        for index, idea in enumerate(self._ideas):
+            here = " (on the screen now)" if index == on_screen else ""
+            lines.append(
+                f"{index + 1}. {idea.label}{here}: {self._came_to(index, idea)}"
+            )
+        return "\n".join(lines)
+
+    def _came_to(self, index: int, idea: Idea) -> str:
+        mark = self._marks.get(index)
+        if mark is None:
+            return "not answered"
+        how = "said" if mark.spoken else "answered"
+        given = f'the learner {how} "{mark.heard}"' if mark.heard else "no answer"
+        if mark.right:
+            return f"{given}, right"
+        return (
+            f'{given}, wrong; the answer is "{idea.answer}"'
+            if idea.answer
+            else (f"{given}, wrong")
+        )
+
     def close(self) -> None:
         """The card is turned over: an idea not answered stays so."""
         self._closed = True

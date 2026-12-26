@@ -181,6 +181,16 @@ _OF_A_CARD = re.compile(r"\b(?:cards?|notes?|fields?|reviews?|learning|due)\b")
 
 #: With a card on the screen: what is asked of the learner's own history with it, its schedule,
 #: or what the two programs do by themselves. No field of the note says it, and no model knows.
+#: Asked with a card on the screen: how to study or practise what is on it, and why the learner's
+#: answer to it was wrong (folded). A teacher's questions, whatever guide has a like title.
+_STUDIES_IT = re.compile(
+    r"\b(?:study|learn|practi[sc]e|train|drill|improve)\b.*\b(?:this|these|it|part|kind|"
+    r"saying|speaking|hearing|listening|reading|writing|pronouncing)\b"
+    r"|\b(?:tap|luyen)\b.*\bnay\b"
+    r"|\b(?:tap|luyen|hoc)\b.*\b(?:the nao|nhu nao|nhu the nao|ra sao|sao|cach nao)\b"
+    r"|\b(?:why|how come)\b.*\b(?:wrong|miss(?:ed)?|incorrect)\b"
+    r"|\b(?:vi sao|tai sao|sao)\b.*\bsai\b"
+)
 _OF_ITS_HISTORY = re.compile(
     "|".join(
         (
@@ -265,15 +275,19 @@ class ScopeLexicon:
             text: The question as typed (its quotes are read).
             normalised: It as the guard reads it: lowercase, folded, one space.
             card: A card is on the screen: "this card" and "the Meaning field" are the
-                card's, not Omnia's or Anki's; when it is due and how often it was failed
-                are Anki's to say.
+                card's, not Omnia's or Anki's, and so is how to study it; when it is due and
+                how often it was failed are Anki's to say.
         """
+        studies = card and bool(_STUDIES_IT.search(normalised))
         on_screen = bool(_ON_SCREEN.search(normalised)) or (
-            bool((_OF_ITS_HISTORY if card else _OF_A_CARD).search(normalised))
+            not studies
+            and bool((_OF_ITS_HISTORY if card else _OF_A_CARD).search(normalised))
         )
         quoted = len(_QUOTED.findall(text))
         clear = len({match.group(0) for match in _CLEAR.finditer(normalised)})
         if quoted > 1 and not on_screen and _COMPARED.search(normalised):
+            clear += 1
+        if studies and not on_screen:
             clear += 1
         return LanguageCues(
             clear=clear,

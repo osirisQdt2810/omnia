@@ -223,6 +223,8 @@ class TestOwnKnowledge:
         prompt = _build(hits=[note], own=OwnKnowledge.MARKED, card=True)
 
         # More of it than of any other source (1,500 characters).
-        assert prompt.text().count("Word: resilient") == 4000 // len("Word: resilient ")
+        assert prompt.text().count(
+            "Word: resilient"
+        ) == ContextBudget().card_chars // len("Word: resilient ")
         assert "[S1] is the note of the card on the learner's screen" in prompt.system
         assert "the card on their screen and its subject" in prompt.system
