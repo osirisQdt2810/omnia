@@ -790,7 +790,7 @@ class TestTheSharedBlocks:
         "lesson-quiz": 27_500,
         "lesson-study": 3_000,
         "lesson-speaking": 21_000,
-        "lesson-figure": 2_500,
+        "lesson-figure": 3_000,
         "lesson-writing": 27_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,

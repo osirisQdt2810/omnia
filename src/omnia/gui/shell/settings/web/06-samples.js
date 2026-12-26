@@ -2,9 +2,10 @@
    * Settings page — a sample's pane (decision item 11, ADR-040): where the sample stands in this
    * collection, the buttons that status calls for, and its note type features: its own, each a
    * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`), then
-   * a row per feature it uses that is drawn elsewhere, opening that place. Its study guide is read in place from its header's Guide (06-guide), and a feature's guide from
-   * the feature's Details. A button's questions are Qt dialogs: Python runs them on a later turn
-   * (`sample-action`) and draws the pane again when they end (`showSample`).
+   * a row per feature it uses that is drawn elsewhere, opening that place on this sample's note
+   * type. Its study guide is read in place from its header's Guide (06-guide), and a feature's
+   * guide from the feature's Details. A button's questions are Qt dialogs: Python runs them on a
+   * later turn (`sample-action`) and draws the pane again when they end (`showSample`).
    */
 
   // The sample pane open now: its id, its pane, and each feature's form and saver.
