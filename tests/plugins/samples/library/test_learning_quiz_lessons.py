@@ -261,6 +261,16 @@ class TestAValue:
         assert code.split("\n")[2:] == ["if ages:", "    print(len(ages) / 4)"]
         assert '<span class="s2">' in code
 
+    @pytest.mark.parametrize(("width", "wide"), [(20, False), (90, True)])
+    def test_code_with_long_lines_has_the_wider_column(self, width, wide):
+        code = f"```<br><span>{'x' * width}</span><br>```"
+        (found,) = _run(
+            "open(); out.push(byClass('lc-long-lines').length > 0);",
+            Ideas=f"## A | What is it?<br>{code}<br>answer: 1",
+        )
+
+        assert found is wide
+
     def test_omnia_is_told_what_counts(self):
         (idea,) = _run(
             "out.push(sent[0][1].ideas[1]);",

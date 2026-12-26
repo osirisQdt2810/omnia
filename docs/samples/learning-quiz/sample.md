@@ -2546,6 +2546,10 @@ window.QuizLesson = (function () {
       turn = null;
       left = sides.left;
       board("What you know so far");
+      /* Code with long lines has the wider column. */
+      box.classList.toggle("lc-long-lines", q.code.some(function (code) {
+        return code.split("\n").some(function (line) { return line.replace(/<[^>]*>/g, "").length > 66; });
+      }));
       if (lesson.done(i)) shown(sides.right, i, q);
       else ask(sides.right, i, q);
       maths(sides.right);
@@ -3211,6 +3215,10 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 
 /* the board: what was learned */
 .lc-quiz .lc-stage { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+@media (min-width: 721px) {
+  .lc-quiz .lc-long-lines { grid-template-columns: minmax(0, .36fr) minmax(0, 1.64fr); }
+  .lc-long-lines .lc-code { font-size: 14px; }
+}
 .lc-known, .lc-before { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .lc-known li { padding: 8px 12px; border-radius: 8px; font-size: 16px; }
 .lc-known .lc-now { box-shadow: inset 0 0 0 2px var(--lc-a); font-weight: 650; }

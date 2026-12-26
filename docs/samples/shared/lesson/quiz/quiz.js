@@ -391,6 +391,10 @@ window.QuizLesson = (function () {
       turn = null;
       left = sides.left;
       board("What you know so far");
+      /* Code with long lines has the wider column. */
+      box.classList.toggle("lc-long-lines", q.code.some(function (code) {
+        return code.split("\n").some(function (line) { return line.replace(/<[^>]*>/g, "").length > 66; });
+      }));
       if (lesson.done(i)) shown(sides.right, i, q);
       else ask(sides.right, i, q);
       maths(sides.right);

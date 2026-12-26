@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Learning Quiz 2.0.0: a note is a round of a lesson
+
+- **What:** one card, *Lesson*, asks up to six questions of a lesson: a pick (each option with its reason), a typed value, an order of lines, or an open question whose key facts are ticked by Teacher's Note or the learner. The lowest question grades the card. Interview Prep 1.6.0 carries it. `lesson_walk` learnt two kinds of answer (`number`, `order`) and checks that are `facts`; `teacher_note` has its second sample, so its settings moved to the Features pane.
+- **Why:** 13 formats asked one by one had no lesson around them: no situation, no link to the question before, codes and counters on the card.
+- **Files:** `docs/samples/shared/lesson/{quiz/,playing/player.js,lesson.js}`, `docs/samples/{learning-quiz,interview-prep}/`; `shared_features/lesson_walk/{marking/idea.py,reviewer/{judge,steps,answers}.py}`, `shared_features/teacher_note/asking/request.py`; `scripts/dev/sample_blocks.py`.
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples`; `python -m scripts.dev.sample_blocks --check`; then a Lesson card by hand, with Voice, and with Auto.
+- **Notes / rollback:** ADR-161. 7 fields and 1 template are added, so the next sync is a full one; the Quiz and Self templates and their styling stay in installed collections. The fields only those cards read are no longer created on a fresh install.
+
 ## 2026-12-26 — IELTS Writing 2.0.0: one question, planned, framed, fixed and drafted part by part
 
 - **What:** a note is one question (a Task 1 figure or a Task 2 essay) and makes Plan, Frame, Fix and Draft for its task; the question stays in view. Answers are written (`written`, `paragraphs` in `lesson.js`: an empty box is no answer, Ctrl+Enter checks a paragraph), ticked by Teacher's Note or the learner. Fix's corrections are data (`fix: old -> new | why`), drawn as the teacher's pen. The page counts what needs no judge: copied words, figures in an overview, length. Study Path's Exam waits for Plan cards. The Exam card is unchanged.

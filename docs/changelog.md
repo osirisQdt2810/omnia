@@ -15,7 +15,11 @@
   sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
   The card itself points out words copied from the question and figures in an overview. The Exam stays whole, and
   your old cards stay as they are.
-- **Teacher's Note.** On the Speaking and Writing cards an AI model reads each answer: it ticks what the
+- **Learning Quiz: a card is a round of a lesson.** Up to six questions, each built on the last: pick an option,
+  type a value, put lines in order, or answer in your own words. A teacher opens the round, every option says
+  why it is right or wrong, and what you learned stays beside the next question. One wrong answer brings the
+  whole round back. Your old Quiz and Self cards stay as they are.
+- **Teacher's Note.** On the Speaking and Writing cards and on Learning Quiz's open questions an AI model reads each answer: it ticks what the
   answer does, says one thing to fix and gives your own words back, better. You can change every tick.
   Without a model you tick them yourself. Each note type, and each card, can have a model of its own.
 - **Voice Answer: speak as soon as ✓ or ✗ shows.** After a try on the back, the microphone opens with
