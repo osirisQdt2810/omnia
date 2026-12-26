@@ -16,7 +16,7 @@ to 90 seconds: the film on top, what is said under it. Five tabs work on the sam
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **Movie Listening** and press **Install**.
 2. **Add a film.** On the same pane press **Add a film…**, choose a video and press **Make the scenes**. A
    subtitle file is optional. Details: [Add a Film](../../guidance/add-film/README.md). The film becomes the
-   deck *Movie Listening::(its name)*.
+   deck *Movie Listening::(its name)*. To keep films elsewhere, set **Deck new films go under** first.
 3. **Subtitles: watch the scene.** It plays by itself. Tap a line to go there. **1×** changes the speed,
    **VI** hides the Vietnamese, ↻ plays the line again.
 

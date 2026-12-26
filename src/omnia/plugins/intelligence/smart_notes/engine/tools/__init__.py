@@ -8,7 +8,8 @@ trick as ``core/intelligence/providers/tts/__init__.py`` and ``plugins/__init__.
 
 A user-tool surface (ADR-039, ADR-078): tools import this package, :mod:`.base`,
 :mod:`.registry` and :mod:`.pipeline` by path, so those keep what they export, the shipped
-tool modules' names (``ai``, ``cloze``, ``cloze_audio``) included.
+tool modules' names (``ai``, ``cloze``, ``cloze_audio``,
+``picture_text``) included.
 """
 
 from __future__ import annotations
@@ -49,7 +50,12 @@ from omnia.plugins.intelligence.smart_notes.engine.tools.registry import (
 
 # Import every builtin tool module for its registration side effect (the registry is populated
 # by these imports, in this order).
-from omnia.plugins.intelligence.smart_notes.toolbox import ai, cloze, cloze_audio
+from omnia.plugins.intelligence.smart_notes.toolbox import (
+    ai,
+    cloze,
+    cloze_audio,
+    picture_text,
+)
 from omnia.plugins.intelligence.smart_notes.toolbox.ai import AiTool
 from omnia.plugins.intelligence.smart_notes.toolbox.cloze import (
     FORMATS,
@@ -67,6 +73,9 @@ from omnia.plugins.intelligence.smart_notes.toolbox.cloze_audio import (
     SidecarCodec,
     SpeechCodec,
     WavCodec,
+)
+from omnia.plugins.intelligence.smart_notes.toolbox.picture_text import (
+    PictureTextTool,
 )
 from omnia.plugins.intelligence.smart_notes.toolbox.user.guard import (
     ImportGuard,
@@ -119,6 +128,7 @@ __all__ = [
     "MaskedAudioBuilder",
     "MaskedSpeech",
     "NotApplicable",
+    "PictureTextTool",
     "PipelineResult",
     "Produced",
     "ReviewGate",
@@ -147,6 +157,7 @@ __all__ = [
     "declared_inputs",
     "get_tool",
     "is_user_tool",
+    "picture_text",
     "register_tool",
     "registered_tools",
     "resolve_media_dir",

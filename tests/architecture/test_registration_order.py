@@ -70,7 +70,7 @@ PINNED_NATIVE_RUNTIMES = {
     "audio": ["audio"],
     "llm": ["omnia_infer"],
 }
-PINNED_BUILTIN_TOOLS = ["ai", "cloze", "cloze_audio"]
+PINNED_BUILTIN_TOOLS = ["ai", "cloze", "cloze_audio", "picture_text"]
 PINNED_TASKS = [
     "extract_audio_file_name",
     "fill_first_example",

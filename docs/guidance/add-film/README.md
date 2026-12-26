@@ -25,7 +25,8 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
    is not ticked. Double-click a scene to hear its clip.
 
    ![The scenes made, each with what the sound check found](images/02-review.png)
-7. **Press Add scenes.** The film is now the deck *Movie Listening::(its name)*. One Undo takes it all back.
+7. **Press Add scenes.** The film is now a deck of its own: *Movie Listening::(its name)*, or under the deck you
+   chose in the settings below. One Undo takes it all back.
 
 ### What the sound check looks at
 
@@ -46,6 +47,8 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
 - **Model that hears the film** (Omnia's default speech model). Whisper and Parakeet models time each word.
 - **Model that translates** (Omnia's default text model).
 - **Picture of a new film** (*Small video*).
+- **Deck new films go under** (*Movie Listening*). Pick any deck, or **Add deck…** to make one. A film you
+  added before stays in the deck it is in, and its new scenes go there too.
 - **Compare a subtitle with the sound** (on).
 - For each note type: **Add films to this note type**.
 
@@ -75,3 +78,5 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
 - *Tools* → **Add a film…**
 - *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**
 - *Tools → Omnia* → **Features** → **Add a Film**.
+
+Picture: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

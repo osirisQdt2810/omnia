@@ -69,6 +69,22 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
    mở sau.
 4. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.
 
+### Đọc chữ trong ảnh
+
+Ảnh chụp một thực đơn nằm trong `Picture`; bạn muốn có chữ của nó trong `Text`.
+
+1. **Chọn model một lần.** Thiết lập **Model đọc chữ trong ảnh** như trong
+   [Đọc chữ trong ảnh](../ai-settings/omnia-infer.vi.md#đọc-chữ-trong-ảnh).
+2. **Đặt dòng.** Trong **Field**, ở dòng `Text`: bật **Tạo**, đặt **Kiểu** là văn bản, rồi bấm ô
+   **Tools** của nó. Bỏ tick **AI** và tick **Chữ trong ảnh**.
+3. **Chọn thứ cần đọc.** **Field chứa ảnh**: `Picture`. **Ngôn ngữ của chữ**: *Tiếng Anh*, hoặc
+   *Tiếng Việt* khi omnia-infer của bạn chạy trên máy Mac. Bấm **Xong**, rồi **Lưu**.
+4. **Điền.** Dán ảnh vào `Picture` rồi bấm **✨**, hoặc chọn nhiều note và dùng
+   **✨ Omnia · Tạo field thông minh…**. `Text` giờ chứa thực đơn, theo từng dòng.
+
+Nếu field có nhiều ảnh, chúng được đọc lần lượt, giữa hai phần chữ có một dòng trống. Dòng này không
+cần prompt.
+
 ## Lưu ý
 
 - **Mỗi yêu cầu đều tốn tiền.** Mỗi [field](../glossary/README.vi.md#field) gửi tới AI là một yêu cầu tới [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) của bạn.
@@ -95,6 +111,10 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 | Mọi [field](../glossary/README.vi.md#field) của một lần chạy hàng loạt đều lỗi | Kiểm tra [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) bằng **Chạy thử** trong *Cài đặt: AI*. |
 | Một field bị chặn | Thông báo nêu field mà prompt của nó đọc. Điền field đó trước. |
 | Lưu bị từ chối: "Có chỗ {{ }} bị hỏng" | Một `{{` chưa được đóng, hoặc không có tên field. Sửa lại dấu ngoặc. |
+| "không có ảnh nào trong …" | Dán một ảnh vào field đã chọn ở **Field chứa ảnh**. |
+| "… là một liên kết trên mạng" | Sao chép chính ảnh đó, không phải địa chỉ của nó, rồi dán vào field. |
+| "… không phải ảnh PNG hoặc JPEG" | Lưu ảnh ở dạng PNG hoặc JPEG rồi thêm lại. |
+| "… không có trong thư mục media của Anki" | Thêm lại ảnh, hoặc đồng bộ thiết bị đang có ảnh đó. |
 | Audio đọc mọi ngôn ngữ bằng một giọng | Đặt **Giọng** của dòng đó là **Tự nhận diện (theo ngôn ngữ)**, hoặc **Đổi** → **Âm thanh** → một model → **Tự nhận diện**. |
 | Audio lỗi với `403 … billing` | Bật thanh toán cho `google_cloud`, hoặc đổi dòng đó sang `edge_tts`. |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó ở **🔑 Key**. |

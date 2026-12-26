@@ -82,8 +82,8 @@ như mọi [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. **
 
 ### Đọc chữ trong ảnh
 
-Một model có thể đọc chữ trong ảnh chụp, ảnh màn hình hoặc trang scan. Chưa tính năng nào của Omnia
-dùng nó: bạn cài và chạy thử ngay ở đây.
+Một model có thể đọc chữ trong ảnh chụp, ảnh màn hình hoặc trang scan. [Smart Notes](../smart-notes/README.vi.md#đọc-chữ-trong-ảnh)
+dùng nó để điền chữ trên ảnh vào một field.
 
 1. **Tải về.** Trên thẻ trong **🔑 Key**, mở **Model đọc chữ trong ảnh** và bấm **⬇ Tải về** ở
    **PP-OCRv6**.

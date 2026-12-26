@@ -2,6 +2,7 @@
 
 * :mod:`.ai` — ``ai``, the provider-backed default tool;
 * :mod:`.cloze` and :mod:`.cloze_audio` — ``cloze`` and ``cloze_audio``;
+* :mod:`.picture_text` — ``picture_text``, the words read off another field's pictures;
 * :mod:`.contributed` — the tools another plugin publishes, run like Smart Notes' own;
 * :mod:`.user` — the user's own tools: their store, loader, import guard and test harness.
 

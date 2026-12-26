@@ -14,6 +14,9 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 
 - **AnkiVocabulary**: a word from meaning to usage, with synonyms, word family, examples and audio.
 - **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. Exam cards open once the skill is solid, and AI can estimate your Writing and Speaking band.
+- **Movie Listening**: a film you have, cut into scenes. Read along, repeat each line, write what you hear, or fill in the missing words.
+
+![One film scene in three tabs of its card: reading along, saying the line, and writing what you hear](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-listening.png)
 
 ## 🎤 Voice Answer: say it instead of typing it
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,12 +28,39 @@ from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 
 
-class _Collection:
-    """What :class:`FilmNotes` uses of Anki's collection."""
+class _Note(dict):
+    """A note with one card in deck ``did``, borrowed from ``odid`` by a filtered deck."""
 
-    def __init__(self):
+    def __init__(self, note_id, did, odid=0):
+        super().__init__(ID=note_id)
+        self._card = SimpleNamespace(did=did, odid=odid)
+
+    def cards(self):
+        return [self._card]
+
+
+class _Collection:
+    """What :class:`FilmNotes` uses of Anki's collection.
+
+    Args:
+        there: The notes it has already; a search finds them all, as Anki's finds
+            ``alien-two-00020`` for ``alien-*``.
+        decks: Its decks, by id.
+    """
+
+    def __init__(self, there=(), decks=None):
         self.added, self.files, self.steps = [], [], []
+        self.there, self.names = list(there), decks or {}
         self.models = self.decks = self.media = self
+
+    def find_notes(self, _query):
+        return range(len(self.there))
+
+    def get_note(self, index):
+        return self.there[index]
+
+    def name_if_exists(self, deck_id):
+        return self.names.get(deck_id)
 
     def by_name(self, name):
         return {"name": name}
@@ -80,11 +108,8 @@ def draft(tmp_path):
 
 
 class TestWrite:
-    def test_each_scene_is_a_note_in_the_films_deck_as_one_step(
-        self, draft, monkeypatch
-    ):
+    def test_each_scene_is_a_note_in_the_films_deck_as_one_step(self, draft):
         notes, col = FilmNotes("Movie Listening"), _Collection()
-        monkeypatch.setattr(notes, "known", lambda _slug, _col=None: set())
 
         changes = notes.write(col, draft, draft.scenes)
 
@@ -97,20 +122,62 @@ class TestWrite:
         assert note["Lines"] == "0:01.0 - 0:02.0 | Hello there"
         assert note["Check"] == "1: listen" and note["Starts at"] == "0:20"
 
-    def test_a_scene_added_before_is_left_as_it_is(self, draft, monkeypatch):
-        notes, col = FilmNotes("Movie Listening"), _Collection()
-        monkeypatch.setattr(notes, "known", lambda _slug, _col=None: {"tom-co-00020"})
+    def test_a_scene_added_before_is_left_as_it_is_and_new_ones_join_it(self, draft):
+        # Wherever its deck is now: not under the parent the settings name today.
+        notes = FilmNotes("Movie Listening", "English::Films")
+        col = _Collection([_Note("tom-co-00020", 5)], {5: "Later::Tom"})
 
         notes.write(col, draft, draft.scenes)
 
         assert notes.added == 1 and len(col.files) == 1
+        assert col.deck == "Later::Tom"
+
+    def test_a_new_film_goes_under_the_deck_chosen(self, draft):
+        col = _Collection()
+
+        FilmNotes("Movie Listening", "English::Films").write(col, draft, draft.scenes)
+
+        assert col.deck == "English::Films::Tom & Co"
 
     def test_the_weight_is_the_clips_own(self, draft):
         assert draft.megabytes == pytest.approx(4)
         assert draft.weight(draft.scenes[:1]) == pytest.approx(2)
 
 
+class TestTheDeckOfAFilm:
+    def test_it_is_where_most_of_its_scenes_are(self):
+        there = [_Note("alien-00001", 1), _Note("alien-00050", 2)]
+        there.append(_Note("alien-00090", 2))
+        col = _Collection(there, {1: "A", 2: "B"})
+
+        assert FilmNotes("Movie Listening").deck("Alien", col) == "B"
+
+    def test_a_scene_in_a_filtered_deck_counts_for_its_own(self):
+        col = _Collection([_Note("alien-00001", 9, odid=2)], {2: "B", 9: "Cram"})
+
+        assert FilmNotes("Movie Listening").deck("Alien", col) == "B"
+
+    def test_a_film_whose_name_goes_on_from_this_one_is_another_film(self):
+        notes = FilmNotes("Movie Listening", "Films")
+        col = _Collection([_Note("alien-two-00020", 2)], {2: "B"})
+
+        assert notes.deck("Alien", col) == "Films::Alien"
+        assert notes.known("alien", col) == set()
+        assert notes.known("alien-two", col) == {"alien-two-00020"}
+
+
 class TestNames:
+    @pytest.mark.parametrize(
+        ("parent", "deck"),
+        [
+            ("", "Movie Listening::Alien - Two"),
+            ("  ", "Movie Listening::Alien - Two"),
+            ("English::Films", "English::Films::Alien - Two"),
+        ],
+    )
+    def test_the_parent_is_the_one_chosen(self, parent, deck):
+        assert deck_of("Alien::Two", parent) == deck
+
     def test_a_films_own_colons_make_no_subdeck(self):
         assert deck_of("Alien::Two") == "Movie Listening::Alien - Two"
         assert deck_of("Alien: Two") == "Movie Listening::Alien: Two"
