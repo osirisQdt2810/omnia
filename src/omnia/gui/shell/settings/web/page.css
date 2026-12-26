@@ -1184,6 +1184,24 @@ body[data-kind="embedded"] .omnia-content {
 
 /* -- a setting per note type: the note types beside the open one's own form ------------ */
 .omnia-map { display: flex; gap: 12px; align-items: flex-start; }
+/* One note type's entry alone: its settings are rows like any other of the form, with neither the
+   list's title nor a frame inside the frame. */
+.omnia-field[data-variant="entry"] { display: block; padding: 0; }
+.omnia-field[data-variant="entry"] > .omnia-field-head,
+.omnia-field[data-variant="entry"] > .omnia-field-help,
+.omnia-field[data-variant="entry"] > .omnia-field-wash { display: none; }
+.omnia-map[data-fixed] { display: block; }
+.omnia-map[data-fixed] .omnia-map-entry { padding: 0; border: 0; background: none; }
+.omnia-map[data-fixed] .omnia-map-form { margin: 0; }
+.omnia-field[data-variant="entry"] > .omnia-field-control { margin: 0; padding: 0; }
+.omnia-map[data-fixed] .omnia-field { border-width: 1px 0 0; border-radius: 0; }
+.omnia-map[data-fixed] .omnia-field:first-child { border-top: 0; }
+.omnia-field[data-variant="entry"]:first-child .omnia-field:first-child {
+  border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group);
+}
+.omnia-field[data-variant="entry"]:last-child .omnia-field:last-child {
+  border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group);
+}
 .omnia-map-side { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .omnia-map-list { display: flex; flex-direction: column; gap: 2px; }
 .omnia-map-item {
