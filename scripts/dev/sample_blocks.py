@@ -89,12 +89,18 @@ class SampleBlocks:
         return sorted(self._samples.glob("*/sample.md"))
 
     def _copies(self, document: str) -> list[tuple[str, str]]:
-        names = [*self.SOURCES, self.SCENES[0]]
-        return [
-            (name, match[2].strip())
-            for name in names
-            for match in self._pattern(name).finditer(document)
-        ]
+        """Each copy in ``document``: its block's name and its text.
+
+        Raises:
+            ValueError: a copy has no end marker: it would pass for no copy at all.
+        """
+        copies = []
+        for name in [*self.SOURCES, self.SCENES[0]]:
+            found = [m[2].strip() for m in self._pattern(name).finditer(document)]
+            if len(found) != document.count(f"/* {name}:begin */"):
+                raise ValueError(f"a copy of {name} has no '/* {name}:end */'")
+            copies += [(name, text) for text in found]
+        return copies
 
     @staticmethod
     def _pattern(name: str) -> re.Pattern[str]:
@@ -118,7 +124,9 @@ class SampleBlocks:
     @staticmethod
     def data_uri(svg: str) -> str:
         """``svg`` as a data URI for a double-quoted CSS ``url()``: only what must be escaped."""
-        text = re.sub(r">\s+<", "><", svg.strip()).replace('"', "'")
+        text = re.sub(r"\s+", " ", re.sub(r">\s+<", "><", svg.strip())).replace(
+            '"', "'"
+        )
         for char, code in (("%", "%25"), ("#", "%23"), ("<", "%3C"), (">", "%3E")):
             text = text.replace(char, code)
         return f"data:image/svg+xml,{text}"
