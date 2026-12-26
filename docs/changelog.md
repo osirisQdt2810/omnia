@@ -17,6 +17,9 @@
   row. It needs an omnia-infer with a Text-in-pictures model.
 - **A sample's features are about that sample alone.** On a sample's page each feature shows the
   settings of its own note type as one list: no *For every note type* part and no other note types.
+- **The Assistant knows the lesson on your screen.** Asked about a card with several parts, it reads
+  the whole lesson, which part you are on, what you answered and what you missed: ask it how to
+  study this kind of exercise, or why an answer was wrong.
 - **The back of a card no longer listens to a quiet room.** It now tells a voice from noise as the
   question does (*How noise is handled*, AI included), so a breath or a click opens no recording,
   and a speech model repeating itself (*chop chop chop*) is not taken for your answer.

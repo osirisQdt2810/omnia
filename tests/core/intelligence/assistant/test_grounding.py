@@ -14,6 +14,7 @@ from omnia.core.intelligence.assistant.collection import (
     CollectionIndex,
 )
 from omnia.core.intelligence.assistant.guard import ScopeVerdict, Verdict
+from omnia.core.intelligence.assistant.knowledge import Passage, SourceRef
 from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from tests.core.intelligence.assistant.collection.stub_view import StubRepo, StubView
 from tests.core.intelligence.assistant.corpus import shipped_service
@@ -292,6 +293,34 @@ class TestTemplateSources:
         ]
         assert len(back.text) == budget.passage_chars
         assert grounded.support[back.marker] == [back.text]
+
+
+class TestTheCardOnTheScreen:
+    @pytest.mark.parametrize("words", [500, 6000])
+    def test_all_of_it_the_model_read_can_be_cited(self, words):
+        """A note cut to fit the model's window too: an answer from its end is no invention."""
+        ref = SourceRef("note", "V", "601", 0, "Tides", "V")
+        card = Passage("note:601", ref, "", "tides " * words)
+        question = "What does the passage say about tides?"
+        grounded = shipped_service().grounding.ground(
+            question,
+            verdict=ScopeVerdict(
+                Verdict.IN_SCOPE, 1.0, 0.0, 0, 0, question, language_hits=1, card=True
+            ),
+            history=(),
+            setup=None,
+            live_facts=None,
+            collection=None,
+            language="en",
+            canary="c",
+            budget=ContextBudget.own_knowledge(),
+            card=card,
+        )
+
+        read = grounded.prompt.sources[0].passage.text
+        assert read in grounded.prompt.text()
+        assert grounded.support["S1"] == [read] == [grounded.allowed["S1"].text]
+        assert (read == card.text) is (words == 500)
 
 
 class TestSuggestions:

@@ -88,7 +88,8 @@ class QuickAsk:
         remember: Whether its answer about a card is kept and shown again (a quiz asks anew).
     """
 
-    #: The most of a field, and of a selection, a question holds (characters).
+    #: The most of a field a question holds (a longer one is named, and read in the card sent
+    #: beside it), and of a selection (characters).
     FIELD_CHARS: ClassVar[int] = 1500
     SELECTION_CHARS: ClassVar[int] = 500
 
@@ -134,17 +135,21 @@ class QuickAsk:
         def one(match: re.Match[str]) -> str:
             name = match.group(1)
             if name == SELECTION:
-                return self._screened(selection, self.SELECTION_CHARS)
-            return self._screened(card.fields.get(name, ""), self.FIELD_CHARS)
+                return self._screened(selection)[: self.SELECTION_CHARS]
+            words = self._screened(card.fields.get(name, ""))
+            if len(words) > self.FIELD_CHARS:
+                # The card is sent beside the question: a long field is not sent twice.
+                return f"(the note's field “{name}”)"
+            return words
 
         return _PLACEHOLDER.sub(one, self.text)
 
     @staticmethod
-    def _screened(value: str, most: int) -> str:
+    def _screened(value: str) -> str:
         words = " ".join(_MEDIA.sub(" ", field_text(value)).split())
         if not words:
             return EMPTY
-        return WITHHELD if _DETECTOR.detect(words) else words[:most]
+        return WITHHELD if _DETECTOR.detect(words) else words
 
     def to_value(self) -> dict[str, Any]:
         """As stored (a name that is a pair, as both its halves)."""

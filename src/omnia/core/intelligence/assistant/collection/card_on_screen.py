@@ -4,7 +4,12 @@
 which note type and card template it is. As a passage it is a note like any other the Assistant
 reads (kind ``note``, its fields as plain words, no picture or sound, a field that reads as an
 instruction withheld), so an answer cites it ``[S1]`` and its chip shows what was read. It is sent
-because the learner asked about it, whether or not they share their collection.
+because the learner asked about it, whether or not they share their collection. Where they are
+in a card asked in steps (:meth:`~omnia.core.reviewer.side.CardSteps.progress`) opens it: which
+part is on screen, what they answered and what they missed.
+
+A lesson's note is long, so a note is sent whole up to :attr:`CardOnScreen.MAX_CHARS`; past that
+its longest fields give way first, so none pushes the others out.
 
 :class:`CardQuestion` keeps apart what the learner asked and what the model reads: a saved prompt
 holds the names of fields, and the text sent holds what those fields say. The scope guard reads
@@ -20,8 +25,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Optional
 
-from omnia.core.intelligence.assistant.collection.snapshot import field_text, quoted
+from omnia.core.intelligence.assistant.collection.snapshot import (
+    WITHHELD,
+    field_text,
+    quoted,
+)
 from omnia.core.intelligence.assistant.collection.view import NoteRow
+from omnia.core.intelligence.assistant.guard.injection import InjectionDetector
 from omnia.core.intelligence.assistant.knowledge.passage import Passage
 from omnia.core.intelligence.assistant.knowledge.retrieval.collection_passages import (
     CollectionPassages,
@@ -39,11 +49,14 @@ class CardOnScreen:
         note_type: Its note type's name.
         template: Its card template's name.
         fields: Its note's fields by name, HTML as stored.
+        progress: Where the learner is in a card asked in steps (``""``: an ordinary card).
     """
 
-    #: The most of one field, and of the whole card, a question sends (characters).
-    FIELD_CHARS: ClassVar[int] = 1500
-    MAX_CHARS: ClassVar[int] = 6000
+    #: The most of the card's fields a question sends (characters): a reading lesson of 13,000
+    #: whole.
+    MAX_CHARS: ClassVar[int] = 16_000
+    #: The most of where the learner is.
+    PROGRESS_CHARS: ClassVar[int] = 3000
 
     note_id: int
     card_id: int
@@ -51,22 +64,43 @@ class CardOnScreen:
     note_type: str
     template: str
     fields: Mapping[str, str] = field(default_factory=dict)
+    progress: str = ""
 
     @property
     def shortened(self) -> bool:
         """Whether a question sends less than the whole card (it holds too much)."""
-        sizes = [len(field_text(value)) for value in self.fields.values()]
-        return max(sizes, default=0) > self.FIELD_CHARS or sum(sizes) > self.MAX_CHARS
+        return sum(self._sizes()) > self.MAX_CHARS
+
+    def _sizes(self) -> list[int]:
+        return [len(field_text(value)) for value in self.fields.values()]
+
+    def _share(self) -> int:
+        """The most one field may take so that all of them together fit: a short one leaves
+        what it does not need to the longer ones."""
+        room, sizes = self.MAX_CHARS, sorted(self._sizes())
+        for taken, size in enumerate(sizes):
+            share = room // (len(sizes) - taken)
+            if size > share:
+                return share
+            room -= size
+        return self.MAX_CHARS
 
     def passage(self) -> Optional[Passage]:
         """The card as a source the model reads and cites (None when no field holds a word)."""
-        note = CollectionPassages(field_chars=self.FIELD_CHARS).note(
+        note = CollectionPassages(field_chars=self._share()).note(
             NoteRow(self.note_id, self.note_type, 0, self.fields)
         )
         if note is None:
             return None
-        text = f"Card template: {quoted(self.template)}\n{note.text}"
-        return replace(note, text=text[: self.MAX_CHARS])
+        here = f"{self._here()}\n" if self.progress.strip() else ""
+        text = f"Card template: {quoted(self.template)}\n{here}{note.text}"
+        return replace(note, text=text)
+
+    def _here(self) -> str:
+        """Where the learner is, first: a small model's window may cut what follows."""
+        told = self.progress.strip()[: self.PROGRESS_CHARS]
+        said = WITHHELD if InjectionDetector().detect(told) else told
+        return f"Where the learner is:\n{said}"
 
 
 @dataclass(frozen=True)

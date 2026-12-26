@@ -348,7 +348,9 @@ class Grounding:
         """
         ledger = SourceLedger(self._knowledge.section, cut=budget.passage_chars)
         for slot in prompt.sources:
-            cut = budget.card_chars if slot.passage is card else 0
+            # By its id: a card cut to fit the model's window is another passage object.
+            shown = card is not None and slot.passage.id == card.id
+            cut = budget.card_chars if shown else 0
             ledger.carry(slot.passage, slot.marker, cut=cut)
         if facts:
             ledger.enter_text("F", FACTS_REF, facts)

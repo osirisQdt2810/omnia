@@ -160,8 +160,8 @@ Ask about the card on screen without leaving it.
 - **A model that cannot look things up** (some local servers) answers in one go from the guides and
   the parts of your collection a question names, as before.
 - **Asking about a card sends that note's text** to the model you chose, even with **My collection** and
-  **Read my cards** off: its fields, what you selected, and your question. A long note is cut, and the
-  panel says so. Pictures and sounds are not sent.
+  **Read my cards** off: its fields, what you selected, your question and, on a lesson,
+  your answers so far. A very long note (over about 2,500 words) is cut, and the panel says so. Pictures and sounds are not sent.
 - **The panel closes at the next card**, and its conversation is not kept in **History**.
 - **It does not hide the answer.** Asked on the front, it may say what is on the back.
 - **Never sent:** media files, review history beyond counts, keys, [endpoint](../glossary/README.md#endpoint) addresses.
