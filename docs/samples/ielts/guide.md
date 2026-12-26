@@ -85,14 +85,14 @@ the line. You hear it in Anki on a computer.
    - **Decks:** `IELTS::1 Listening::1 Learning` with a deck for each exercise inside, `1 Fill in`
      and `2 Dictation`, and `IELTS::1 Listening::2 Exam`; the same two stage decks for
      `IELTS::2 Reading` (`1 Main idea`, `2 Find the sentence`, `3 True or False`),
-     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) and `IELTS::4 Speaking` (`01 Part 1` to
-     `03 Part 3`). Set each card type's deck in *Browse → Cards… → Options → Deck Override…*.
+     `IELTS::3 Writing` (`01 Task 1`, `02 Task 2`) and `IELTS::4 Speaking` (`1 Ask`, `2 Shadow`,
+     `3 Talk`, each with `01 Part 1` to `03 Part 3` inside). Set each card type's deck in *Browse → Cards… → Options → Deck Override…*.
      Study Path reads these names: lesson cards in `1 Learning`, Exam cards in
      `2 Exam`.
    - **Deck options:** a preset *IELTS · Learning* for every `1 Learning` deck: FSRS on, desired
      retention 0.85, learning steps 1m 10m, maximum interval 60 days, new cards in ascending
      position, reviews first; new cards a day on each deck (*This deck*): Listening 3, Reading 2,
-     Writing 4, Speaking 10. A preset *IELTS · Exam* for every `2 Exam` deck: retention 0.85,
+     Writing 4, Speaking 3. A preset *IELTS · Exam* for every `2 Exam` deck: retention 0.85,
      step 10m, maximum interval 21 days, 999 new cards (Study Path opens them).
    - **Tags:** each note gets the section it practises, `topic::listening::p1` to `p4`; an Exam
      note the part it tests, and a whole test `topic::listening`. A `band::7.5` tag shows your
@@ -491,48 +491,123 @@ Range and Accuracy, and Pronunciation.
 
 ### In Anki
 
-**IELTS Speaking** is the note type. A question note (the examiner's question, a model answer
-and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) also makes
-**Talk**; an exam note (a whole test) makes one **Exam** card.
+**IELTS Speaking** is the note type. A lesson note is either one Part 1 topic (three to five
+questions) or one Part 2 cue card with the Part 3 discussion that follows it. Each part makes three
+cards: **Ask**, then **Shadow**, then **Talk**. An exam note (a whole test) makes one **Exam** card.
+The sample brings no notes: add your own.
 
 | Card | When it comes | What you do |
 |---|---|---|
-| **Ask** | new from each question note | answer the examiner aloud in your own words, with the key phrases |
-| **Shadow** | once its Ask card is secure and its model has audio | say the model after it, with its rhythm |
-| **Talk** | Part 2 notes, once their Shadow card is secure | one minute to prepare, then talk to two minutes |
+| **Ask 1** | new from each topic | answer the examiner's questions, one at a time, in your own words |
+| **Shadow 1** | once its Ask 1 is [secure](../../guidance/memory-stages/terms.md#secure) | hear a strong answer to each question, say it the same way |
+| **Talk 1** | once its Shadow 1 is secure | the questions one after another, no text, no help |
+| **Ask 2** | new from each cue card | build the talk, one point of the card at a time |
+| **Shadow 2** | once its Ask 2 is secure | hear the strong talk point by point, say it the same way |
+| **Talk 2** | once its Shadow 2 is secure | one minute to prepare, then talk for two |
+| **Ask 3** | once the note's Ask 2 is secure | give a view, a reason and an example for each question |
+| **Shadow 3** | once its Ask 3 is secure | hear strong views, say them the same way |
+| **Talk 3** | once its Shadow 3 is secure | the whole discussion, no text, no help |
 | **Exam** | once Study Path opens it | a whole test in the examiner's voice, rate it on the four criteria, then ask for an AI estimate |
 
-1. **Ask**: the examiner's question (▶ Examiner; R asks it again). Memory Stages asks it from
-   its key phrases: pick the set that fits (the others come from questions of the same part,
-   never the same topic), then the phrases with letters blanked, then nothing. Answer aloud:
-   Voice Answer listens hands-free and grades the share of key phrases you used. A Part 2 or 3
-   answer with parts is asked part by part (→ or N for the next).
-   - Front: *Do you like the area where you live?* You answer in your own words.
-   - Back: the idea *quiet, but far from the centre*, the model with its key phrases marked and
-     ▶ Model, the key phrases, and what the examiner may ask next.
+Fill **Title**, **Context** (the situation, one sentence), **Opening** (what is said before the first
+question, one sentence a line, under a heading for each card) and **Ideas**, one block for each question:
 
-   ![Ask, back: the idea, the model and the key phrases](images/14-ask-back.png)
-2. **Shadow**: the model plays, its text blurred (**Show the text** shows it); say it after the
-   model, twice, at its speed. Voice Answer checks it word for word.
-   - Front: *Do you like the area where you live?* · *Listen, then say it after the model, with
-     its rhythm.*
-   - Back: the model and ▶ Again: once more, a little faster. Again if you could not keep up,
-     Good with its rhythm and stress, Easy from the sound alone.
+```text
+  ## Playing | Can you play an instrument?
+  link: I see.
+  phrase: I've been learning || I'm no expert
+  say: Yes, the ukulele. [[I've been learning]] it for a year, but [[I'm no expert]].
+  why: The number and the joke are details nobody else would give.
+  vi: Có, mình chơi ukulele.
+```
 
-   ![Shadow, front: the blurred model](images/15-shadow-front.png)
-3. **Talk**: the cue card, read by the examiner, then one minute to prepare with notes (**Run
-   cues** helps on the first reviews), then **Start talking**: the bar is amber until 1:30 and
-   green from 1:45, and stops you at 2:00. Voice Answer is manual here: press 🎤 when you start
-   and again when you stop.
-   - Front: *Describe a journey you remember well* · where you went · who you went with · what
-     happened on the way · and explain why you remember it. Your notes: *coast, 2 yrs ago ·
-     brother · held in a harbour · best part*.
-   - Back: how long you talked, the model talk part by part, and a rounding-off question to
-     answer aloud. Again under a minute, Hard to 1:45, Good to 2:00 with every point, Easy
-     fluent to the stop.
+`say:` is the strong answer, its useful phrases in `[[ ]]`; `phrase:` offers them before you answer;
+`link:` is what the examiner says to lead into the question. For Part 2 also fill **Cue** (the card, then
+its points, with `||` between them): each block of Ideas is then one point, and `notes:` gives a few
+words to speak from. The discussion goes in **Title 3**, **Context 3** and **Ideas 3**. An Opening reads:
 
-   ![Talk, front: the cue card and your notes](images/16-talk-front.png)
-4. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
+```text
+  ## Ask 1
+  Good morning. I'm your examiner today.
+  Let's talk about music.
+  ## Shadow 1
+  Listen to three strong answers about music, then say each one the same way.
+  ## Talk 1
+  Good morning. Let's talk about music.
+```
+
+Then generate the audio with Smart Notes, as in step 1 of Listening: the examiner, the teacher who opens
+Shadow and the strong answers each have a voice.
+
+**Every lesson card works the same way.** The examiner's opening comes first and lights up on the card;
+after three seconds of silence the first question is asked. Enter skips the opening. An answered question
+is locked. At the end the card turns over: your answers beside the strong ones, and the grade of your
+lowest answer. The **(i)** beside the title says how to study that card; while it is open, nothing listens
+or counts.
+
+- **Voice** on: the microphone opens when the question ends. An answer ends after a pause of 2 seconds (3 in
+  Parts 2 and 3); then say *done* to go on, or press Enter.
+- **Voice** off: type your answer, or say it to yourself and press **Check**.
+- **Auto** on: the question waits 90 seconds and the answer 20, then the lesson goes on by itself.
+- **[Teacher's Note](../../guidance/teacher-note/README.md)** ticks what your answer does and says what to
+  fix. It needs a text model set up in Omnia; without one you tick your answers yourself.
+
+1. **Ask 1**: the examiner asks; you answer in two to four sentences. The line under the question is the
+   shape of a good answer, and the phrases are there to try.
+   - Front: *What kind of music do you listen to?* You say *I like calm music, because I listen to it when I
+     cook…* ✓ Good · 3 of 3, with one thing to fix, your answer said better, and a strong one to hear.
+   - Back: *2 of 3 · Hard: question 2*, then each question with your answer and the strong one.
+
+   ![Ask 1: an answer with its ticks and the teacher's note](images/14-ask-1.png)
+2. **Shadow 1**: hear a strong answer, its text hidden; the text comes when it is your turn. Say it with the
+   same stress and pauses.
+   - Front: *Yes, the ukulele…*: Hard · 18 of 21 words, the words that were not heard underlined in red. Nine
+     words in ten is Good.
+   - Back: every question with the strong answer and what was heard.
+
+   ![Shadow 1: the words that were not heard are underlined](images/15-shadow-1.png)
+3. **Talk 1**: the questions follow one another as in the test. You only hear them, and no note comes
+   between them.
+   - Front: *Your turn to answer*, and the length of your answer: 10 to 25 seconds is good.
+   - Back: your three answers with their ticks and notes. Press one to open it.
+
+   ![Talk 1: the question is heard, never written](images/16-talk-1.png)
+4. **Ask 2**: the cue card lies on the table. You build the talk one point at a time, with notes and phrases.
+   - Front: *what it was*, notes *lamp · grandmother · green glass*. You say two or three sentences; the
+     third tick is for leading on to the next point.
+   - Back: the whole talk, your points beside the strong ones.
+
+   ![Ask 2: one point of the cue card, with notes to speak from](images/17-ask-2.png)
+5. **Shadow 2**: the strong talk, point by point, as in Shadow 1.
+   - Front: *how it broke*: you hear *One Sunday evening the cat jumped onto the desk…* and say it.
+   - Back: the talk to play from start to end.
+
+   ![Shadow 2: listen first, the text is hidden](images/18-shadow-2.png)
+6. **Talk 2**: the test's own clock. One minute to prepare with notes, then two minutes to talk; the bar
+   turns green from 1:45. The card opens and closes the microphone itself, so pauses are fine. There is no
+   Auto here.
+   - Front: *Describe something you repaired yourself*, your notes *lamp, green glass · cat, sat in the
+     dark…*. Press **Done**, or go on until the examiner stops you.
+   - Back: *3 of 4 points covered · 1:36 of 2:00*, what to fix, and the strong talk.
+
+   ![Talk 2: the clock, the cue card and your notes](images/19-talk-2.png)
+7. **Ask 3**: the discussion after the talk. Give your view, say why, add an example.
+   - Front: a question on repairing old things. You say *New things are easier, because repair takes a long
+     time*: ◐ Hard · 2 of 3, the example is missing.
+   - Back: each question with your view and a strong one.
+
+   ![Ask 3: a view with no example, and what to add](images/20-ask-3.png)
+8. **Shadow 3**: strong views to say the same way. They are longer: keep the pause before the example.
+   - Front: *Mostly because it's simply easier…*: Good when nine words in ten were heard.
+   - Back: the discussion to play from start to end.
+
+   ![Shadow 3: a strong view said again](images/21-shadow-3.png)
+9. **Talk 3**: the whole discussion, heard and never written, all the notes at the end.
+   - Front: *Your turn to answer*: 20 to 40 seconds a question is good.
+   - Back: *1 of 2 · Hard: question 1*, then your answers with their notes.
+
+   ![Talk 3, back: every answer with its ticks](images/22-talk-3.png)
+10. **Exam**: a whole test: Part 1's questions, the Part 2 card with its minute and its two
    minutes, then Part 3's, each asked in the examiner's voice. **Next** (→ or Enter) asks the
    next question, **Ask again** repeats it, **I'm done** ends the test; with Omnia, 💬 runs it
    as a spoken practice run. On the back, below your ratings, **Model answers** shows each
@@ -544,35 +619,29 @@ and its key phrases) makes **Ask**, then **Shadow**; a Part 2 note (a cue card) 
      with **Voice Answer** on, the front shows *Listening for your estimate* while each answer
      is heard. Pauses are fine; press **Next** when you finish one.
 
-   ![Exam, back: the four criteria rated](images/17-speaking-exam-back.png)
+   ![Exam, back: the four criteria rated](images/23-speaking-exam-back.png)
 
 ### How cards open
 
-**Inside a note, Memory Stages.** Shadow opens once Ask is secure (**10 days**, **85 %**) and
-the note has its model audio; Talk once Shadow is; at most 10 notes open a day. Ask is a pick
-while new or under 70 % recall, then the blanked phrases, then nothing from 7 days and 85 %.
+**Inside a note, Memory Stages.** In each part Shadow opens once Ask is secure (**10 days**, **85 %**),
+Talk once Shadow is; the discussion's Ask 3 opens once Ask 2 is. At most 10 notes open a day.
 
 **From lessons to Exam, Study Path.** An Exam note waits until **80 %** of the Ask cards of its
 sections have lasted **7 days** at **85 %**; up to **2** Exam cards open a day, across the four
-skills. Tag questions `topic::speaking::p1::<topic>`, `p2::<category>` or `p3::<theme>`; a
-whole test tagged `topic::speaking` waits for them all.
+skills. Tag lessons `topic::speaking::p1::<topic>`, or `topic::speaking::p2::<theme>` with
+`topic::speaking::p3::<theme>`; a whole test tagged `topic::speaking` waits for them all.
 
-Example: you add 30 Part 1 questions on five topics, each tagged
-`topic::speaking::p1::<topic>`, and a whole test tagged `topic::speaking`. Ten Ask cards come
-a day. Around day 12 the first Shadow cards open; the test waits until 80 % of every Speaking
-section's Ask cards have lasted 7 days.
+Example: you add six topics and four cue cards, and a whole test tagged `topic::speaking`. Two or three
+Ask cards come a day. Around day 12 the first Shadow cards open; the test waits until 80 % of every
+Speaking section's Ask cards have lasted 7 days.
 
 ### Watch out
 
-- **On Ask, Voice Answer grades** from the key phrases you said, with its **Grade spoken
-  answers** on; what you type in the box is not graded. A pick at the choice stage is.
-- **Auto Flip** is *Semi-auto: move on only* on Ask and Shadow, and off on Talk and the Exam.
-  **Talk's 🎤 is manual:** hands-free listening would stop in your silent minute.
-- **Audio comes from Smart Notes:** generate it for the IELTS Speaking notes as in step 1 of
-  Listening (the examiner's questions, the model answers and their parts). Shadow is made only
-  once a model has audio.
-- **Part 3 follows Part 2:** tag a Part 2 note and its Part 3 questions `thread::<theme>`, with
-  `thread-step::01` on the Part 2 note; 💬 then shows the discussion, as the examiner leads it.
+- **The card gets its lowest question's grade,** and comes back from the first question.
+- **On a phone, or with nothing listening,** you answer aloud and tick the answer yourself. The card says
+  which button to press at the end.
+- **Your older Ask, Shadow and Talk cards stay as they were.** New notes do not make them: leave **Prompt**,
+  **Bullets** and **Answer audio** empty in a lesson.
 - **The Exam's target is 7.5:** your four ratings' mean grades it, as in Writing; change
   TARGET_BAND at the top of its back template.
 - **The microphone opens during the Exam** when Voice Answer is on: its speech model, which may
@@ -582,17 +651,19 @@ section's Ask cards have lasted 7 days.
   is not judged, and Fluency is its least certain band. Ask for it before you grade the card:
   your answers are gone once you leave it.
 
-**💬 in Anki's bottom bar asks the Assistant about the card:** **Other ways to say it**, **How to
-say more**, **Stress and rhythm** or **Be the examiner**; each card offers those that fit it.
+**💬 in Anki's bottom bar asks the Assistant about the card:** **How should I study this?**, **How do I
+practise saying this?**, **Why was my answer wrong?** or **Be the examiner**. It sees the lesson, the
+question you are on and what you answered.
 
 ### When something looks wrong
 
 | You see | What to do |
 |---|---|
-| Ask was graded low though you answered well | Use the key phrases; Voice Answer counts them, not your typing. |
-| Shadow cards never come | The note needs **Answer audio**: generate it with Smart Notes. |
-| Talk stopped listening early | Press 🎤 yourself: it is manual on Talk. |
-| *No examiner audio yet* | Generate Prompt audio for the IELTS Speaking notes. |
+| *You tick it yourself here* | Set up a text model, and turn on [Teacher's Note](../../guidance/teacher-note/README.md) for IELTS Speaking. |
+| A tick is wrong | Click it: yours is the one that counts. |
+| *No audio yet* on a card | Generate the note's audio with Smart Notes. Until then, read the opening and the question yourself. |
+| *The Opening field has no “## Ask 1”* | Add that heading and its sentences to **Opening**, then generate Opening audio again. |
+| The microphone closes while you think | Say a little more before you pause, or lengthen the pause that ends an answer in [Voice Answer](../../guidance/voice-answer/README.md) for this card. |
 | *Turn on Voice Answer for an estimate of a spoken test* | Turn it on in *Tools → Omnia* → **Reviewing**, then take the test again. |
 | *Heard 9 of 12 answers* | The rest were not heard: check Voice Answer's **Microphone**, and wait for the question to end before you speak. |
 | An Exam card never comes | The map in the **IELTS (Academic)** pane says how many Ask cards are still to secure. |

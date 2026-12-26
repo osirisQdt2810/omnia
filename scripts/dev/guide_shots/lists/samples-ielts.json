@@ -314,88 +314,279 @@
       ]
     },
     {
-      "key": "ask",
+      "key": "speaking-ask-1",
       "note_type": "IELTS Speaking",
       "fields": {
-        "ID": "S1-021",
-        "Kind": "question",
+        "ID": "S1-90",
+        "Kind": "lesson",
         "Part": "1",
-        "Topic": "neighbourhood",
-        "Prompt": "Do you like the area where you live?",
-        "Idea": "Yes: quiet, but far from the centre",
-        "KeyPhrases": "a stone's throw from || on the downside || all in all",
-        "Answer": "Yes, mostly. I live a stone's throw from a small park, so it's quiet in the evenings. On the downside, it's a long way from the city centre, but all in all I'm happy there.",
-        "FollowUps": "Has the area changed since you moved there?",
-        "Prompt audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Answer audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "VI": "Có: yên tĩnh, nhưng xa trung tâm.",
+        "Topic": "music",
+        "Title": "The music you listen to",
+        "Context": "The test has just begun. The examiner asks you three short questions about music.",
+        "Ideas": "## Kind of music | What kind of music do you listen to?<br>phrase: a bit of everything || it depends on my mood<br>say: [[A bit of everything]], really. [[It depends on my mood]]: something calm while I cook, and something loud when I run.<br>why: Two small scenes say more than a list of names.<br>vi: Mỗi thứ một chút, thật ra là tùy tâm trạng.<br>## Playing | Can you play an instrument?<br>phrase: I've been learning || I'm no expert<br>say: Yes, the ukulele. [[I've been learning]] it for a year, and [[I'm no expert]], but my neighbours don't complain any more.<br>why: The joke is a detail nobody else would give.<br>## Concerts | Do you like going to concerts?<br>phrase: there's nothing like || the only trouble is<br>say: I love them. [[There's nothing like]] hearing a song with a thousand other people. [[The only trouble is]] getting home afterwards.<br>why: It answers first, then gives one good side and one bad one.",
+        "Opening": "## Ask 1<br>Good morning. I'm your examiner today.<br>In this first part, I'd like to ask you some questions about yourself.<br>Let's talk about music.<br>## Shadow 1<br>You are going to hear three questions about music, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 1<br>Good morning. I'm your examiner today.<br>Let's talk about music.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
       "tags": [
-        "topic::speaking::p1::neighbourhood",
+        "topic::speaking::p1::music",
         "band::7.5"
       ],
       "templates": [
-        "Ask"
+        "Ask 1"
       ]
     },
     {
-      "key": "shadow",
+      "key": "speaking-shadow-1",
       "note_type": "IELTS Speaking",
       "fields": {
-        "ID": "S1-021",
-        "Kind": "question",
+        "ID": "S1-90",
+        "Kind": "lesson",
         "Part": "1",
-        "Topic": "neighbourhood",
-        "Prompt": "Do you like the area where you live?",
-        "Idea": "Yes: quiet, but far from the centre",
-        "KeyPhrases": "a stone's throw from || on the downside || all in all",
-        "Answer": "Yes, mostly. I live a stone's throw from a small park, so it's quiet in the evenings. On the downside, it's a long way from the city centre, but all in all I'm happy there.",
-        "FollowUps": "Has the area changed since you moved there?",
-        "Prompt audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Answer audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "VI": "Có: yên tĩnh, nhưng xa trung tâm.",
+        "Topic": "music",
+        "Title": "The music you listen to",
+        "Context": "The test has just begun. The examiner asks you three short questions about music.",
+        "Ideas": "## Kind of music | What kind of music do you listen to?<br>phrase: a bit of everything || it depends on my mood<br>say: [[A bit of everything]], really. [[It depends on my mood]]: something calm while I cook, and something loud when I run.<br>why: Two small scenes say more than a list of names.<br>vi: Mỗi thứ một chút, thật ra là tùy tâm trạng.<br>## Playing | Can you play an instrument?<br>phrase: I've been learning || I'm no expert<br>say: Yes, the ukulele. [[I've been learning]] it for a year, and [[I'm no expert]], but my neighbours don't complain any more.<br>why: The joke is a detail nobody else would give.<br>## Concerts | Do you like going to concerts?<br>phrase: there's nothing like || the only trouble is<br>say: I love them. [[There's nothing like]] hearing a song with a thousand other people. [[The only trouble is]] getting home afterwards.<br>why: It answers first, then gives one good side and one bad one.",
+        "Opening": "## Ask 1<br>Good morning. I'm your examiner today.<br>In this first part, I'd like to ask you some questions about yourself.<br>Let's talk about music.<br>## Shadow 1<br>You are going to hear three questions about music, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 1<br>Good morning. I'm your examiner today.<br>Let's talk about music.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
       "tags": [
-        "topic::speaking::p1::neighbourhood",
+        "topic::speaking::p1::music",
         "band::7.5"
       ],
       "templates": [
-        "Shadow"
+        "Shadow 1"
       ]
     },
     {
-      "key": "talk",
+      "key": "speaking-talk-1",
       "note_type": "IELTS Speaking",
       "fields": {
-        "ID": "S2-event-03",
-        "Kind": "question",
+        "ID": "S1-90",
+        "Kind": "lesson",
+        "Part": "1",
+        "Topic": "music",
+        "Title": "The music you listen to",
+        "Context": "The test has just begun. The examiner asks you three short questions about music.",
+        "Ideas": "## Kind of music | What kind of music do you listen to?<br>phrase: a bit of everything || it depends on my mood<br>say: [[A bit of everything]], really. [[It depends on my mood]]: something calm while I cook, and something loud when I run.<br>why: Two small scenes say more than a list of names.<br>vi: Mỗi thứ một chút, thật ra là tùy tâm trạng.<br>## Playing | Can you play an instrument?<br>phrase: I've been learning || I'm no expert<br>say: Yes, the ukulele. [[I've been learning]] it for a year, and [[I'm no expert]], but my neighbours don't complain any more.<br>why: The joke is a detail nobody else would give.<br>## Concerts | Do you like going to concerts?<br>phrase: there's nothing like || the only trouble is<br>say: I love them. [[There's nothing like]] hearing a song with a thousand other people. [[The only trouble is]] getting home afterwards.<br>why: It answers first, then gives one good side and one bad one.",
+        "Opening": "## Ask 1<br>Good morning. I'm your examiner today.<br>In this first part, I'd like to ask you some questions about yourself.<br>Let's talk about music.<br>## Shadow 1<br>You are going to hear three questions about music, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 1<br>Good morning. I'm your examiner today.<br>Let's talk about music.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p1::music",
+        "band::7.5"
+      ],
+      "templates": [
+        "Talk 1"
+      ]
+    },
+    {
+      "key": "speaking-ask-2",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
         "Part": "2",
-        "Topic": "event",
-        "Prompt": "Describe a journey you remember well",
-        "Bullets": "where you went || who you went with || what happened on the way || and explain why you remember it",
-        "Idea": "A coast trip where a delay became the best part",
-        "KeyPhrases": "the journey I'd like to describe || halfway there || turned out to be",
-        "Answer": "The journey I'd like to describe is a ferry trip along the coast that I took two years ago. I went with my older brother, who had planned the whole trip. Halfway there, the ferry was held in a small harbour for an hour, so we got off and walked along the beach. I remember it because that unplanned hour turned out to be the best part of the day. So it was a simple trip, but it taught me to enjoy the delays as well as the destination.",
-        "Parts": "The journey I'd like to describe is a ferry trip along the coast that I took two years ago. || I went with my older brother, who had planned the whole trip. || Halfway there, the ferry was held in a small harbour for an hour, so we got off and walked along the beach. || I remember it because that unplanned hour turned out to be the best part of the day. || So it was a simple trip, but it taught me to enjoy the delays as well as the destination.",
-        "RunCues": "coast, two years ago || my brother planned it || held in a harbour, walked on the beach || the best part || enjoy the delays",
-        "FollowUps": "Do you prefer travelling alone or with other people?",
-        "Prompt audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Answer audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "VI": "Một chuyến đi ven biển, lần bị trễ lại thành phần hay nhất.",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Source": "original",
         "Verified": "yes"
       },
       "tags": [
-        "topic::speaking::p2::event",
+        "topic::speaking::p2::skills",
         "band::7.5"
       ],
       "templates": [
-        "Talk"
+        "Ask 2"
+      ]
+    },
+    {
+      "key": "speaking-shadow-2",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
+        "Part": "2",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p2::skills",
+        "band::7.5"
+      ],
+      "templates": [
+        "Shadow 2"
+      ]
+    },
+    {
+      "key": "speaking-talk-2",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
+        "Part": "2",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p2::skills",
+        "band::7.5"
+      ],
+      "templates": [
+        "Talk 2"
+      ]
+    },
+    {
+      "key": "speaking-ask-3",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
+        "Part": "2",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p2::skills",
+        "band::7.5"
+      ],
+      "templates": [
+        "Ask 3"
+      ]
+    },
+    {
+      "key": "speaking-shadow-3",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
+        "Part": "2",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p2::skills",
+        "band::7.5"
+      ],
+      "templates": [
+        "Shadow 3"
+      ]
+    },
+    {
+      "key": "speaking-talk-3",
+      "note_type": "IELTS Speaking",
+      "fields": {
+        "ID": "S2-90",
+        "Kind": "lesson",
+        "Part": "2",
+        "Topic": "skills",
+        "Title": "Something you repaired",
+        "Context": "The examiner hands you a card. In the test you would talk about it for two minutes.",
+        "Cue": "Describe something you repaired yourself || what it was || how it broke || how you repaired it || and explain how you felt afterwards",
+        "Ideas": "## What it was | Open your talk: what did you repair?<br>phrase: I'd like to tell you about || it had been in the family for<br>notes: lamp · grandmother · green glass<br>say: [[I'd like to tell you about]] an old desk lamp with a green glass shade. [[It had been in the family for]] forty years.<br>why: One colour and one number, and we can already see it.<br>## How it broke | What happened to it?<br>phrase: all of a sudden<br>notes: cat · Sunday · dark<br>say: One Sunday evening the cat jumped onto the desk and, [[all of a sudden]], I was sitting in the dark.<br>why: A short scene with a time and a place, not an explanation.<br>## How you repaired it | How did you repair it?<br>phrase: step by step || to my surprise<br>notes: video · new wire · two tries<br>say: I watched a video and went through it [[step by step]]. The first wire was too short, but the second time, [[to my surprise]], it lit up.<br>why: One thing goes wrong first, so the end feels earned.<br>## How you felt | Finish: how did you feel afterwards?<br>phrase: I couldn't help smiling || looking back<br>notes: proud · call · still there<br>say: [[I couldn't help smiling]]. I rang my grandmother at once. [[Looking back]], I was prouder of that lamp than of anything I had bought.<br>why: It ends on a feeling, not on a fact.",
+        "Title 3": "Repairing things or buying new ones",
+        "Context 3": "Your two-minute talk is over. The examiner now discusses the wider topic with you.",
+        "Ideas 3": "## Why people buy | Why do people buy new things instead of repairing old ones?<br>phrase: it's simply easier || in the long run<br>say: Mostly because [[it's simply easier]]. A new kettle costs less than an hour of somebody's work. My own went in the bin over one small switch, although [[in the long run]] that habit is expensive.<br>why: A view, a reason with money in it, and a small example.<br>## At school | Should schools teach children to repair things?<br>link: Let's think about young people.<br>phrase: I'd say so || hands-on<br>say: [[I'd say so]], yes. A [[hands-on]] lesson shows that a mistake can be put right. A friend of mine still sews because of one teacher.<br>why: The example is one person, so it is easy to believe.",
+        "FollowUps": "Do you still use the lamp?",
+        "Opening": "## Ask 2<br>Now I'm going to give you a topic, and I'd like you to talk about it.<br>Here is your card.<br>Describe something you repaired yourself.<br>## Shadow 2<br>You are going to hear a talk about something repaired, point by point.<br>Listen first, then say each point the same way.<br>## Talk 2<br>Now I'm going to give you a topic, and I'd like you to talk about it for one to two minutes.<br>Before you talk, you have one minute to think. You can make some notes.<br>Here is your card. Describe something you repaired yourself.<br>## Ask 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.<br>## Shadow 3<br>You are going to hear two questions, each with a strong answer.<br>Listen first, then say the answer the same way.<br>## Talk 3<br>We've been talking about something you repaired.<br>Now I'd like to discuss some more general questions with you.",
+        "Opening audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Question audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Model audio 3": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Source": "original",
+        "Verified": "yes"
+      },
+      "tags": [
+        "topic::speaking::p2::skills",
+        "band::7.5"
+      ],
+      "templates": [
+        "Talk 3"
       ]
     },
     {
@@ -1032,110 +1223,592 @@
       }
     },
     {
-      "id": "14-ask-back",
+      "id": "14-ask-1",
       "surface": "reviewer",
       "cards": [
-        "ask"
+        "speaking-ask-1"
       ],
       "langs": [
         "en"
       ],
       "steps": [
         {
-          "do": "wait",
-          "ms": 800
-        },
-        {
-          "do": "show_answer"
-        },
-        {
-          "do": "wait",
-          "ms": 800
+          "do": "llm_reply",
+          "match": "What kind of music",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"I like calm music\"}, {\"met\": true, \"quote\": \"because I listen to it when I cook\"}, {\"met\": true, \"quote\": \"In the car I prefer something loud.\"}], \"good\": \"You answered at once and gave a reason.\", \"fix\": \"Say what you mean by calm: one kind of music, or one singer.\", \"better\": \"I like calm music, **mostly piano**, because I listen to it when I cook. In the car I prefer something loud.\"}"
         },
         {
           "do": "js",
-          "code": "var ie = document.querySelector('.ie');var folds = ie ? Array.prototype.filter.call(ie.querySelectorAll('.ie-fold'), function (f) { return f.offsetParent !== null; }) : [];if (folds.length) { var h = folds[0].getBoundingClientRect().top - ie.getBoundingClientRect().top; ie.style.maxHeight = (h - 2) + 'px'; ie.style.overflow = 'hidden'; }"
+          "code": "Array.from(document.querySelectorAll('.lc-switch')).filter(function (b) { return b.textContent.indexOf('Voice') >= 0 && b.getAttribute('aria-pressed') === 'true'; }).forEach(function (b) { b.click(); });"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"I like calm music, because I listen to it when I cook. In the car I prefer something loud.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "15-shadow-1",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-shadow-1"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-switch')).filter(function (b) { return b.textContent.indexOf('Voice') >= 0 && b.getAttribute('aria-pressed') === 'true'; }).forEach(function (b) { b.click(); });"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type: 'mark', index: 0, right: true, heard: \"a bit of everything it depends on my mood something calm while I cook and something loud when I run\", spoken: true, percent: 95, grade: 'Good'});"
         },
         {
           "do": "wait",
           "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait",
+          "ms": 1800
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type: 'mark', index: 1, right: false, heard: \"yes the ukulele I been learning it for a year and I'm no expert but my neighbour don't complain any more\", spoken: true, percent: 86, grade: 'Hard'});"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
-      "id": "15-shadow-front",
+      "id": "16-talk-1",
       "surface": "reviewer",
       "cards": [
-        "shadow"
+        "speaking-talk-1"
       ],
       "langs": [
         "en"
       ],
       "steps": [
         {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
           "do": "wait",
-          "ms": 800
+          "ms": 400
         },
         {
           "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type: 'listening', index: 0});"
+        },
+        {
+          "do": "wait",
+          "ms": 6200
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "17-ask-2",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-ask-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type: 'listening', index: 0});"
+        },
+        {
+          "do": "wait",
+          "ms": 4200
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "18-shadow-2",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-shadow-2"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
         },
         {
           "do": "wait",
           "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-blur')"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
-      "id": "16-talk-front",
+      "id": "19-talk-2",
       "surface": "reviewer",
       "cards": [
-        "talk"
+        "speaking-talk-2"
       ],
       "langs": [
         "en"
       ],
       "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-notes')"
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-notes'); f.value = 'lamp, green glass\\ncat, sat in the dark\\nvideo, second try\\nproud, called her'; f.dispatchEvent(new Event('input', {bubbles: true}));"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.lc-wide').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 5200
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "20-ask-3",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-ask-3"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "llm_reply",
+          "match": "Why do people buy",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"New things are easier\"}, {\"met\": true, \"quote\": \"because repair takes a long time\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"Your view comes first, then why.\", \"fix\": \"Add an example: one thing you, or somebody you know, threw away.\", \"better\": \"New things are easier, because repair takes a long time. **Last year I threw away a radio for one broken button.**\"}"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-switch')).filter(function (b) { return b.textContent.indexOf('Voice') >= 0 && b.getAttribute('aria-pressed') === 'true'; }).forEach(function (b) { b.click(); });"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"New things are easier, because repair takes a long time.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-note dt')"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "21-shadow-3",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-shadow-3"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-switch')).filter(function (b) { return b.textContent.indexOf('Voice') >= 0 && b.getAttribute('aria-pressed') === 'true'; }).forEach(function (b) { b.click(); });"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type: 'mark', index: 0, right: true, heard: \"mostly because it's simply easier a new kettle costs less than an hour of somebody's work my own went in the bin over one small switch although in the long run that habit is expensive\", spoken: true, percent: 100, grade: 'Good'});"
+        },
         {
           "do": "wait",
           "ms": 600
         },
         {
           "do": "js",
-          "code": "document.getElementById('ie-notes').value = 'coast, 2 yrs ago · brother · held in a harbour · best part'; document.getElementById('ie-cues-fold').open = false;"
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
         },
         {
           "do": "wait",
-          "ms": 300
-        },
-        {
-          "do": "js",
-          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.ie { transform: scale(0.85); transform-origin: top center; }';document.head.appendChild(s);"
-        },
-        {
-          "do": "wait",
-          "ms": 300
+          "ms": 400
         }
       ],
       "crop": {
-        "selector": ".ie",
-        "pad": 12
-      }
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
     },
     {
-      "id": "17-speaking-exam-back",
+      "id": "22-talk-3",
+      "surface": "reviewer",
+      "cards": [
+        "speaking-talk-3"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.lc-switch')).filter(function (b) { return b.textContent.indexOf('Voice') >= 0 && b.getAttribute('aria-pressed') === 'true'; }).forEach(function (b) { b.click(); });"
+        },
+        {
+          "do": "llm_reply",
+          "match": "Why do people buy",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"New things are easier\"}, {\"met\": true, \"quote\": \"because repair takes a long time\"}, {\"met\": false, \"quote\": \"\"}], \"good\": \"Your view comes first, then why.\", \"fix\": \"Add an example of your own.\", \"better\": \"New things are easier, because repair takes a long time. **My own radio went in the bin.**\"}"
+        },
+        {
+          "do": "llm_reply",
+          "match": "",
+          "text": "{\"checks\": [{\"met\": true, \"quote\": \"I\"}, {\"met\": true, \"quote\": \"I\"}, {\"met\": true, \"quote\": \"I\"}], \"good\": \"A clear view with an example.\", \"fix\": \"Slow down before the last idea.\", \"better\": \"I think it is a skill for everybody, **not only for mechanics**.\"}"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-said')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "window.omniaLesson.take({type:'enter'});"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.lc-label')"
+        },
+        {
+          "do": "wait",
+          "ms": 1600
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"New things are easier, because repair takes a long time.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 1800
+        },
+        {
+          "do": "js",
+          "code": "var f = document.querySelector('.lc-field'); f.value = \"I think it is a skill for everybody. I learned to sew a button at school.\"; f.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.lc-turn .lc-go').click();"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.getElementById('lc-back')"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "js",
+          "code": "var s = document.getElementById('guide-shot-scale') || document.createElement('style');s.id = 'guide-shot-scale';s.textContent = '.lc { transform: scale(0.64); transform-origin: top center; } .lc-onward { position: static !important; }';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".lc",
+        "pad": 10
+      },
+      "enable": [
+        "answer_grading",
+        "voice_answer",
+        "auto_flip"
+      ]
+    },
+    {
+      "id": "23-speaking-exam-back",
       "surface": "reviewer",
       "cards": [
         "sexam"
