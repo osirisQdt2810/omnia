@@ -763,8 +763,8 @@ class TestTheItemsHidingTick:
         )
 
         assert off is True
-        assert shown == [False, "4", "s to recall them"]
-        assert values["done_hide_seconds"] == 5
+        assert shown == [False, "3", "s to recall them"]
+        assert values["done_hide_seconds"] == 4
 
 
 def _with_a_second_microphone() -> dict:

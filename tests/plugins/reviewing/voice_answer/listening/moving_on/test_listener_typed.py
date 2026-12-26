@@ -528,7 +528,7 @@ class TestHidingTheItems:
         rig.show_answer()
         rig.run()
 
-        rig.bridge.fire_timers(4000)
+        rig.bridge.fire_timers(3000)
 
         assert rig.done.phase == TYPING and _fold_steps(rig) == [
             "bar",
