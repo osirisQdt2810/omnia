@@ -6541,7 +6541,7 @@ ADR-113 made the levels exclusive: one strategy per listen, so each result can b
 ## ADR-151: A film becomes a deck: clips Anki's engine plays, the audio codec cuts them, a model may write the lines, and each clip is checked before it is added
 
 **Date:** 2026-12-26
-**Status:** Accepted
+**Status:** Accepted (the `shadowing` feature and the DOM events are superseded by ADR-155)
 
 ### Context
 The Movie Listening sample needs clips in cards, on every platform and on phones, from a video the learner has, with or without a subtitle. Measured in a scratch Anki 25.09.2 (PyQt6-WebEngine 6.8.2, Chromium 122): a card's `<video>` plays neither H.264 nor AAC; VP9 or VP8 with Opus or Vorbis, MP3 and Opus play and seek. A `<video src>` in a field is a media reference to Check Media and queues nothing. Subtitles often match in every word and are wrong by the same seconds everywhere. A speech model asked to write down music or silence invents lines.
@@ -6578,7 +6578,7 @@ The pictures of the guides show *Tears of Steel*, (CC) Blender Foundation | mang
 ## ADR-152: A card may be asked in steps: turning a step is the one thing that differs (extends ADR-124)
 
 **Date:** 2026-12-26
-**Status:** Accepted
+**Status:** Accepted (extended by ADR-155: several exercises, a grade left to the learner)
 
 ### Context
 An IELTS lesson is one card with several answers. The learner wants Auto Flip and Voice Answer to do on each idea exactly what they do on a card: the same countdown, microphone, verdict and settings, going on to the next idea where they would have turned the card. Building that into the two plugins would teach base plugins about one deck; building a timer and a listener into the sample would be a second, drifting copy of both.
@@ -6627,3 +6627,34 @@ A clip or a paragraph was a note, so a card opened on a fragment with no title. 
 - Parallel `||` lists: adding an idea means editing nine fields.
 - Media files: no shipped sample installs any.
 - Injected scripts: they break phones.
+
+---
+
+## ADR-155: A film's line is a step, and the learner grades the scene (extends ADR-152, amends ADR-151)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+A film scene is one card with dozens of lines and five modes, three of which ask for an answer. Shadowing had a microphone, settings and page events of its own beside Voice Answer's. Graded at its lowest line, nearly every scene would be Again. A scene that opens on "3 / 24" does not say where the learner is.
+
+### Decision
+- **`lesson_walk` serves two samples**, so it lives in `shared_features/` (ADR-108), with the same id and stored settings.
+- **One card may hold several exercises.** The page's `begin` names the one on screen (`exercise`) and may ask nothing (`ideas: []`, a mode to watch or listen in). Marks are kept per exercise and name it: two exercises may ask the very same lines.
+- **`grade: "learner"`** in `begin`: the ideas are judged and never grade the card. The page's back shows the share right and suggests a button; a line not answered counts as missed.
+- **Auto Flip learns one general thing**, `leave_grade(card_id)` on its runtime service: a card its learner grades is timed, its back never, and Grading Status says so. A step's own answer is still timed.
+- **`CardSteps.timed_only`**: a step that asks for no answer (a scene played to its end) is timed and not listened to. The page reports it as `ask` with no index.
+- **The `shadowing` feature is folded into this**, with its guide and the `movie:*` DOM events of ADR-151. Voice on the card hears a line said after the actor by Voice Answer's settings.
+- **`Scene` may hold `3 / 24 | title | what is going on`**, written by the text model that translates, unless switched off. No field was added.
+
+### Consequences
+- (+) One place says how a voice listens, waits and moves on. Notes made before work unchanged, and updating forces no full sync.
+- (−) Auto stops at the back of a film card.
+- (−) Naming the scenes sends the film's lines to the chosen text model.
+- (−) The film card speaks the page contract with a script of its own, beside `lesson.js`.
+
+### Alternatives considered
+- A second walker for films: rejected, only the grade and the number of exercises differ.
+- Auto Flip's `hold_answer`: rejected, it holds a step's answer too, and the status kept saying "will grade Good".
+- A field for the situation: rejected, it would force a full sync.
+- A tab per line: rejected by the maintainer.

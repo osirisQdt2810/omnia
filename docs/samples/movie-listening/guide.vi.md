@@ -31,7 +31,8 @@ nói sáng lên, từ đang nói được gạch chân.
    - **Voice** là [Voice Answer](../../guidance/voice-answer/README.md) cho thẻ này: khi câu thoại hết, nó nghe
      bạn. Ở Shadowing bạn thấy từ nào của mình được nghe ra.
    - **Auto** là [Auto Flip](../../guidance/auto-flip/README.md) cho thẻ này: hết giờ thì đáp án hiện, rồi câu sau
-     phát. Số giây còn lại nằm trong công tắc.
+     phát. Số giây còn lại nằm trong công tắc. Ở **Listen first** và **Subtitles**, thời gian bắt đầu đếm
+     khi cảnh phim phát xong, rồi thẻ lật lại.
    - Bật cả hai: cái nào xong trước thì đi tiếp.
 
    ![Shadowing khi bật Voice: từ nghe được màu xanh, từ thiếu màu đỏ](images/03-voice.png)
@@ -53,8 +54,8 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 ## Lưu ý
 
 - **Câu đã trả lời được khóa** cho đến khi thẻ quay lại. Bạn vẫn xem và phát lại được.
-- **Bạn tự chấm thẻ.** Gợi ý là Good từ 90% đúng, Hard từ 70%, còn lại là Again, theo bài bạn làm yếu hơn. Auto
-  cũng không nhấn nút nào ở mặt sau.
+- **Bạn tự chấm thẻ.** Gợi ý là Good từ 90% đúng, Hard từ 70%, còn lại là Again, theo bài bạn làm yếu hơn; câu
+  chưa trả lời tính là sai. Auto cũng không nhấn nút nào ở mặt sau.
 - **Gạch chân chấm chấm dưới một từ** là ước lượng: chưa có mốc giờ cho từng từ của câu đó.
 - **⚠ Check this line** là điều kiểm tra âm thanh tìm thấy khi thêm phim. Hãy nghe, sửa câu, rồi xóa trống field
   **Check**.

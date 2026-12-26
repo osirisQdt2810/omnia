@@ -12,7 +12,8 @@
 - **Movie Listening: a new card.** The scene's title and what is going on, the film, then its lines running
   with the sound. Five modes, *Listen first* to *Fill in*, and you answer inside the line itself. Go from
   line to line with the buttons or the arrow keys; hold **R** to repeat one. **Voice** and **Auto** work
-  line by line. The back suggests a button; you still grade the card. Films you added keep working.
+  line by line, and the card turns over at the end. The back suggests a button; you still grade the card.
+  Films you added keep working.
 - **Shadowing is part of the card now.** Press **Voice** on a film scene instead of *Say it*: the separate
   feature is gone, and your lines are heard with Voice Answer's own settings.
 - **Add a Film names each scene** with the model that translates: a title and who is there. Switch it off

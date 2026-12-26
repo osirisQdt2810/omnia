@@ -32,7 +32,8 @@ sound: the line being said is lit, the word being said is underlined.
    - **Voice** is [Voice Answer](../../guidance/voice-answer/README.md) for this card: when a line ends, it
      listens. In Shadowing you see which of your words were heard.
    - **Auto** is [Auto Flip](../../guidance/auto-flip/README.md) for this card: when the time is up, the answer
-     shows, then the next line plays. The seconds left stand in the switch.
+     shows, then the next line plays. The seconds left stand in the switch. In **Listen first** and
+     **Subtitles** the count starts when the scene has played, and then the card turns over.
    - Both on: whichever is done first goes on.
 
    ![Shadowing with Voice on: the words heard in green, the missed ones in red](images/03-voice.png)
@@ -55,7 +56,8 @@ Start with 1 or 2 new scenes a day.
 
 - **An answered line is locked** until the card comes back. You can look at it and play it again.
 - **You grade the card.** The suggestion is Good from 90% right, Hard from 70%, else Again; it follows your
-  weaker exercise. Auto does not press a button on the back either.
+  weaker exercise, and a line you did not answer counts as missed. Auto does not press a button on the
+  back either.
 - **A dotted line under a word** is an estimate: nobody timed that line's words.
 - **⚠ Check this line** is what the sound check found when the film was added. Listen, correct the line, then
   empty the **Check** field.

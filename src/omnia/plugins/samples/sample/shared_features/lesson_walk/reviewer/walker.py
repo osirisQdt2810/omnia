@@ -8,7 +8,8 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
 * ``begin {card_id, ideas, exercise, grade}``: its ideas, once drawn; also on the back, for the
   marks. A page with several exercises names each and begins again at it, and with no ideas while it
   only shows something to read or hear. ``grade: "learner"``: the ideas are judged and never grade the card;
-* ``ask {card_id, index}``: an idea's audio has ended; ``shown {card_id, index}``: its answer is on
+* ``ask {card_id, index}``: an idea's audio has ended; with no ``index`` where nothing is asked: what
+  the card shows has ended, and only a timer turns it over; ``shown {card_id, index}``: its answer is on
   screen; ``away {card_id, index}``: neither, for now (a replay, a done idea, the whole lesson);
   ``index``, when given: the idea whose audio plays meanwhile;
 * ``answer {card_id, index, text, option, right, elapsed_ms, expired}``: answered by hand;
@@ -234,10 +235,11 @@ class LessonReviewer:
 
     @staticmethod
     def _leave_to_learner(card_id: int) -> None:
-        """The learner grades this card: Auto Flip, while it runs, presses no button on its back."""
-        hold = getattr(services.lookup(AUTO_FLIP), "hold_answer", None)
-        if callable(hold):
-            hold(card_id)
+        """The learner grades this card: Auto Flip, while it runs, presses no button on its back,
+        and does not say that it will."""
+        leave = getattr(services.lookup(AUTO_FLIP), "leave_grade", None)
+        if callable(leave):
+            leave(card_id)
 
     def on_enter(self, reviewer: Any, original: Callable[[], None]) -> None:
         """Enter on a lesson under way is the page's Check or Next."""
@@ -253,7 +255,8 @@ class LessonReviewer:
         and the microphone rest by themselves."""
         card = anki_compat.current_card()
         walk = self.walk_of(card)
-        if self._ctx is not None and walk is not None and walk.ideas:
+        asks = walk is not None and (walk.ideas or walk.self_graded)
+        if self._ctx is not None and walk is not None and asks:
             held = self._ctx.reading.held(walk.card_id)
             anki_compat.reviewer_eval(LessonPage.pause(held))
 
@@ -287,6 +290,8 @@ class LessonReviewer:
         if not ideas:
             walk.pause()
         walk.self_graded = data.get("grade") == "learner"
+        if walk.self_graded:
+            self._leave_to_learner(walk.card_id)
         if self._steps is not None:
             self._steps.rest(0)
         self._announce()
@@ -298,6 +303,9 @@ class LessonReviewer:
         index = _whole(data.get("index"))
         if walk is None or self._steps is None:
             return _refused(error)
+        if index is None and not walk.ideas and not walk.closed:
+            self._steps.linger()
+            return {"ok": True, "by": "timer" if self._on("auto", card) else ""}
         if index is None or not walk.waits(index):
             return _refused("no such idea waits")  # i18n: keep
         self._steps.ask(index)

@@ -14,7 +14,9 @@ from typing import Any
 #: be turned over (memory_stage's answer overlay), and ``hold_answer(card_id)`` /
 #: ``release_answer(card_id)``, for a plugin that opens something on the answer side the
 #: learner is reading (voice_answer's Pronunciation check): the answer is not graded by timer
-#: until it is released. Calls are only ever added to it.
+#: until it is released, and ``leave_grade(card_id)``, for a card the learner grades by its own
+#: design: its question and its steps are timed, its grade never is. Calls are only ever added
+#: to it.
 RUNTIME_SERVICE = "auto_flip.runtime"
 
 
@@ -28,12 +30,14 @@ class AutoFlipRuntime:
         flips_question: Callable[[Any], bool],
         hold_answer: Callable[[int], None],
         release_answer: Callable[[int], None],
+        leave_grade: Callable[[int], None],
     ) -> None:
         self._grades = grades
         self._hold = hold
         self._flips_question = flips_question
         self._hold_answer = hold_answer
         self._release_answer = release_answer
+        self._leave_grade = leave_grade
 
     def grades(self, card: Any) -> bool:
         """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s answer by timer."""
@@ -62,3 +66,8 @@ class AutoFlipRuntime:
     def release_answer(self, card_id: int) -> None:
         """Time ``card_id``'s answer again, its full delay from now (nothing if not held)."""
         self._release_answer(card_id)
+
+    def leave_grade(self, card_id: int) -> None:
+        """The learner grades ``card_id``: no timer presses a button on its back, until the card
+        is answered. What it asks (its question, its steps) is timed as ever."""
+        self._leave_grade(card_id)

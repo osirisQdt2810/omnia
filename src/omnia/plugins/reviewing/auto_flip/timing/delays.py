@@ -152,6 +152,7 @@ class FlipState:
         grades_answer: The answer is moved on from for the learner (not ``semi_auto_flip``).
         question_ms / answer_ms: The delays that apply to this card's deck.
         cancelled: The learner pressed Enter to cancel the pending flip or grade.
+        left_to_learner: The card is one its learner grades (``leave_grade``).
     """
 
     active: bool
@@ -161,6 +162,7 @@ class FlipState:
     answer_ms: int
     cancelled: bool = False
     grades_answer: bool = True
+    left_to_learner: bool = False
 
     def status(self, plugin_id: str, name: str) -> GraderStatus:
         """Whether Auto Flip will grade this card Good by timer, and if not, why not."""
@@ -187,6 +189,14 @@ class FlipState:
                 t(
                     "This deck's Auto Flip override is off.",
                     "Thiết lập riêng của deck này đã tắt Auto Flip.",
+                ),
+            )
+        if self.left_to_learner:
+            return off(
+                t("you grade this card", "bạn tự chấm thẻ này"),
+                t(
+                    "Auto Flip times this card, and leaves the button on its back to you.",
+                    "Auto Flip tính giờ cho thẻ này, và để bạn tự nhấn nút ở mặt sau.",
                 ),
             )
         if self.cancelled:

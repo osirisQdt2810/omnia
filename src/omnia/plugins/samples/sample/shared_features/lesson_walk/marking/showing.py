@@ -44,6 +44,11 @@ class LessonWalk:
         return self.card_id, self.reps
 
     @property
+    def exercise(self) -> str:
+        """The exercise on screen, on a card with several (``""``: the card has one)."""
+        return self._exercise
+
+    @property
     def ideas(self) -> tuple[Idea, ...]:
         """The ideas, in lesson order (none until the page reported them)."""
         return self._ideas

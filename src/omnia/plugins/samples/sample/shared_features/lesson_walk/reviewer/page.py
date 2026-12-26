@@ -10,7 +10,7 @@ Pure: no ``aqt``/``anki`` import.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Optional
 
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import IdeaMark
 
@@ -38,13 +38,16 @@ class LessonPage:
         return cls.take("deaf", index=index)
 
     @classmethod
-    def mark(cls, mark: IdeaMark) -> str:
-        """An idea was answered aloud: its verdict and grade."""
-        return cls.take("mark", **mark.payload())
+    def mark(cls, mark: IdeaMark, exercise: str = "") -> str:
+        """An idea was answered aloud: its verdict and grade; ``exercise``: whose idea it is, on
+        a card with several (the page may have gone on to another)."""
+        named = {"exercise": exercise} if exercise else {}
+        return cls.take("mark", **mark.payload(), **named)
 
     @classmethod
-    def expire(cls, index: int) -> str:
-        """Idea ``index``'s time is up: submit what is in the box."""
+    def expire(cls, index: Optional[int]) -> str:
+        """Idea ``index``'s time is up: submit what is in the box. None: the time after
+        something read or watched to its end is up: turn the card over."""
         return cls.take("expire", index=index)
 
     @classmethod

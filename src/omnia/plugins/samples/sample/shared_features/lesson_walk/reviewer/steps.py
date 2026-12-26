@@ -64,6 +64,8 @@ class IdeaSteps(CardSteps):
         self._asked_at = 0.0
         # The idea last answered aloud: a voice goes on from what it heard of that one alone.
         self._said: Optional[Idea] = None
+        # Nothing was asked, and what the card shows is over: only the time after it runs.
+        self._lingers = False
 
     # --- what the reviewing plugins read ---------------------------------------------------
     def asks(self, card: Any) -> bool:
@@ -84,6 +86,10 @@ class IdeaSteps(CardSteps):
         said = self._said is not None and self._said is self._idea()
         return self._side == QUESTION or said
 
+    @property
+    def timed_only(self) -> bool:
+        return self._lingers
+
     def right_throughout(self, card: Any) -> Optional[bool]:
         if not self._asked(card) or anki_compat.reviewer_side() != ANSWER:
             return None
@@ -99,7 +105,10 @@ class IdeaSteps(CardSteps):
     # --- what they do ----------------------------------------------------------------------
     def go_on(self, spoken: Optional[SpokenStep] = None) -> None:
         index = self._index
-        if self._side == ANSWER:
+        if self._lingers:
+            self.rest()
+            anki_compat.reviewer_eval(LessonPage.expire(None))
+        elif self._side == ANSWER:
             self.rest()
             anki_compat.reviewer_eval(LessonPage.next(index))
         elif self._side == QUESTION and spoken is None:
@@ -124,7 +133,7 @@ class IdeaSteps(CardSteps):
             return
         self._said = idea
         self.rest()
-        anki_compat.reviewer_eval(LessonPage.mark(mark))
+        anki_compat.reviewer_eval(LessonPage.mark(mark, walk.exercise))
         self._on_mark()
 
     def ask_now(self) -> None:
@@ -148,9 +157,15 @@ class IdeaSteps(CardSteps):
     # --- what the page reports --------------------------------------------------------------
     def ask(self, index: int) -> None:
         """Idea ``index`` is asked: its audio has ended."""
+        self._lingers = False
         self._index = index
         self._asked_at = self._clock()
         self._declare()
+        self._turn(QUESTION)
+
+    def linger(self) -> None:
+        """What the card shows has ended, and it asked nothing: its question's time runs."""
+        self._lingers = True
         self._turn(QUESTION)
 
     def show(self, index: int) -> None:
@@ -161,6 +176,7 @@ class IdeaSteps(CardSteps):
     def rest(self, index: Optional[int] = None) -> None:
         """Nothing is timed or heard now: the idea turned, or something else is looked at.
         ``index``: the idea that comes on screen meanwhile, its audio still to play."""
+        self._lingers = False
         if self._side is not None:
             self._turn(None)
         if index is not None:

@@ -144,10 +144,11 @@
   var CFG = {
     START_MODE: "auto",    // what a card opens on: listen, subs, shadow, dict, fill, or "auto" (a new scene: listen; later: what you used last)
     AUTOPLAY: true,        // play the scene when the card opens
+    READ_SECONDS: 2,       // ... after this long, to read what is going on
     LINE_TAIL_MS: 150,     // a line plays this much past its end, so its last sound is not cut
     REPEAT_SHARE: 1.4,     // Shadowing with Voice and Auto off: the pause lasts this many times the line
     REPEAT_LEAST_MS: 1500, // ... and at least this long
-    ASK_SECONDS: 15,       // Auto without Omnia: time to answer a line
+    ASK_SECONDS: 15,       // Auto without Omnia: time to answer a line, or after the scene has played
     ANSWER_SECONDS: 5,     // Auto without Omnia: time to read its answer
     GOOD_FROM: 0.9,        // the back suggests Good from this share right
     HARD_FROM: 0.7         // ... and Hard from this one, else Again
@@ -173,7 +174,8 @@
    them. It works without Omnia: the film, the lines, typing and checking all run here.
    With Omnia (the feature lesson_walk, "Idea by Idea") a line is a step: Voice Answer and Auto Flip
    do for it what they do for a card. The page says begin (the lines of this mode, or none; the
-   learner grades the card), away (a line plays), ask (it is over: answer), answer, shown (its
+   learner grades the card), away (a line plays), ask (it is over: answer; with no index: the scene
+   is, and asked nothing), answer, shown (its
    answer is on screen), typing, focus and switch; it hears window.omniaLesson.take({type:
    listening | deaf | again | mark | tick | expire | next | pause | enter}). Every pycmd call is
    behind typeof pycmd. The back is the front with #mv-back before it: every line is shown, with how
@@ -364,13 +366,13 @@
   }
   function mark(i) { return ASKING[mode] ? state.marks[mode][i] : undefined; }
   /* The lines this mode asks, in order: a line's place there is its index for Omnia. */
-  function places() {
-    if (!ASKING[mode]) return [];
+  function places(name) {
+    if (!ASKING[name]) return [];
     return lines.map(function (_, i) { return i; }).filter(function (i) {
-      return mode === "fill" ? lines[i].gap >= 0 : lines[i].words.some(function (w) { return sounds(w).length; });
+      return name === "fill" ? lines[i].gap >= 0 : lines[i].words.some(function (w) { return sounds(w).length; });
     });
   }
-  var asked = places();
+  var asked = places(mode);
   function place(i) { return asked.indexOf(i); }
   function left() { return asked.filter(function (i) { return !mark(i); }); }
   function bare(line) { return EDGE.exec(line.words[line.gap])[2]; }
@@ -394,12 +396,13 @@
     })}, function (r) {
       if (!r || !r.ok || !live || here !== mode) return;
       omnia = r;
+      if (holding) tell("focus", {held: true});   /* the box had the keyboard before Omnia answered */
       (r.marks || []).forEach(function (m) {   /* drawn again in the same showing */
         var i = asked[m.index];
         if (i !== undefined && !mark(i)) { take(i, m.heard, m.right, true); drawRow(i); }
       });
       switches(r);
-      if (phase === "ask") ask();
+      if (phase === "ask" || phase === "over") ask();
       else if (phase) tell("shown", {index: place(at)});
       else if (place(at) >= 0) tell("away", {index: place(at)});
     });
@@ -408,7 +411,7 @@
   /* ----- the clip ----- */
   var media = $("mv-media") && $("mv-media").querySelector("video, audio");
   var rate = Number(recall("rate")) || 1, showVi = recall("vi") !== "0";
-  var stopAt = null, onStop = null, held = -1, looped = -1, frame = 0, active = -1, activeWord = -1, touched = 0;
+  var stopAt = null, onStop = null, held = -1, looped = -1, frame = 0, active = -1, activeWord = -1, touched = 0, opening = 0;
   function trouble(text) {
     $("mv-problem").textContent = text;
     $("mv-problem").classList.toggle("mv-hide", !text);
@@ -417,7 +420,20 @@
   function paused() { return !media || media.paused !== false; }
   function halt() { if (media && media.pause) media.pause(); }
   function drop() { stopAt = null; onStop = null; }
+  /* The scene waits a moment as the card opens, so its title and situation can be read first. */
+  function opened() {
+    clearTimeout(opening);
+    opening = 0;
+    if (ASKING[mode]) go(at); else playFrom(0);
+  }
+  function hold() {
+    if (!opening) return false;
+    clearTimeout(opening);
+    opening = 0;
+    return true;
+  }
   function start() {
+    hold();
     if (!media || !media.play) return;
     media.playbackRate = rate;
     var going = media.play();
@@ -457,6 +473,7 @@
   function tick() {
     if (!live) return;
     over(now());
+    if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) sceneOver();
     follow(now());
     var on = !paused();
     if (on !== shownPlaying) {
@@ -643,14 +660,18 @@
   function focus() { if (field && LIVE) field.focus({preventScroll: true}); }
 
   /* ----- one line after another ----- */
-  /* phase: "" while a line plays, "ask" once it waits for its answer, "shown" with its answer. */
-  var phase = "", turn = 0, timers = [], counting = 0, since = 0, hearing = false, again = false, pressed = 0, own = false, ended = false;
+  /* phase: "" while a line plays, "ask" once it waits for its answer, "shown" with its answer, "over"
+     once a scene that asked nothing has played to its end. */
+  var phase = "", turn = 0, timers = [], counting = 0, since = 0, hearing = false, again = false, pressed = 0, own = false, ended = false, closing = false;
   function later(ms, run) {
     var mine = turn;
     timers.push(setTimeout(function () { if (live && mine === turn) run(); }, ms));
   }
   /* Off the line on screen: its clocks, and Omnia's microphone and timer. */
   function leave() {
+    hold();
+    if (phase === "over") tell("away");
+    closing = false;
     turn += 1;
     timers.forEach(clearTimeout);
     timers = [];
@@ -683,6 +704,7 @@
   function played() {
     if (place(at) < 0) {   /* nothing to ask in it: the film goes on */
       if (left().length) next();
+      else if (closing) toTheEnd();
     } else if (mark(at)) show();
     else {
       phase = "ask";
@@ -694,9 +716,15 @@
     }
   }
   function ask() {
-    tell("ask", {index: place(at)}, function (r) {
+    tell("ask", phase === "over" ? {} : {index: place(at)}, function (r) {
       if (live && phase === "ask" && (!r || !r.by)) ownTurn();
     });
+  }
+  /* Listen first or Subtitles has played to its end: with Auto on the card turns over in time. */
+  function sceneOver() {
+    phase = "over";
+    if (omnia) ask();
+    else if (LIVE) countDown(CFG.ASK_SECONDS);
   }
   function show() {
     phase = "shown";
@@ -730,9 +758,16 @@
   /* The next line that waits, in film order, then those skipped; after the last one, the result. */
   function next() {
     var rest = left(), i = at + 1;
-    if (!rest.length) { finish(); return; }
+    if (!rest.length) { toTheEnd(); return; }
     while (i < lines.length && place(i) >= 0 && mark(i)) i++;
     go(i < lines.length ? i : rest[0]);
+  }
+  /* Every line is answered: what is left of the scene still plays, then the card turns over. */
+  function toTheEnd() {
+    var i = at + 1;
+    if (i >= lines.length || lines.some(function (_, n) { return n >= i && place(n) >= 0; })) { finish(); return; }
+    go(i);
+    closing = true;
   }
   function finish() {
     leave();
@@ -790,7 +825,8 @@
     if (again) text = "Say it again";
     else if (hearing) text = "Listening";
     else if (m && typeof m.right === "boolean") text = m.right ? "\u2713 Correct" : "\u2717 Not quite";
-    else if (mode === "shadow" && phase === "ask") text = "Your turn: say it";
+    /* With Voice on, only once the microphone hears: a line said before that is lost. */
+    else if (mode === "shadow" && phase === "ask" && !voice) text = "Your turn: say it";
     status.textContent = text;
     status.className = "mv-say" + (hearing || again ? " mv-mic" : m ? "" : " mv-yours");
     bar.parentNode.classList.toggle("mv-hide", !own);
@@ -821,12 +857,13 @@
     if (!omnia) {
       remember("auto", on ? "1" : "0");
       switches({auto: on});
-      if (phase) countDown(phase === "ask" ? CFG.ASK_SECONDS : CFG.ANSWER_SECONDS);
+      if (phase && (phase !== "over" || LIVE)) countDown(phase === "shown" ? CFG.ANSWER_SECONDS : CFG.ASK_SECONDS);
       return;
     }
     tell("switch", {what: what, on: on}, function (r) {
       if (!r || !live) return;
       switches(r);
+      tellState();
       if (phase !== "ask") return;
       if (voice || auto) {   /* theirs now: the page's own pause ends */
         timers.forEach(clearTimeout);
@@ -848,13 +885,14 @@
     counting = setTimeout(function () {
       if (!live || !phase) return;
       if (n > 1) countDown(n - 1);
+      else if (phase === "over") finish();
       else if (phase === "ask") answer(field ? field.value : "", true);
       else next();
     }, 1000);
   }
 
   /* ----- what Omnia says ----- */
-  var waited = false;
+  var waited = false, unread = false;
   window.omniaLesson = {take: function (message) {
     var d = message || {}, here = ASKING[mode] && d.index === place(at);
     if (BACK || !live) return;
@@ -866,6 +904,8 @@
     } else if (d.type === "deaf") {
       if (here) hearing = again = false;
       tellState();
+    } else if (d.type === "mark" && d.exercise && d.exercise !== mode) {
+      return;   /* of a mode just left: Omnia keeps it, and says it again there */
     } else if (d.type === "mark" && asked[d.index] !== undefined && !mark(asked[d.index])) {
       take(asked[d.index], d.heard, !!d.right, true);
       if (here) { leave(); halt(); }
@@ -874,11 +914,15 @@
     } else if (d.type === "tick") {
       secondsLeft(phase && d.seconds > 0 ? d.seconds : null);
     } else if (d.type === "expire") {
-      if (here && !mark(at)) answer(field ? field.value : "", true);
+      if (phase === "over" && d.index === null) finish();
+      else if (here && !mark(at)) answer(field ? field.value : "", true);
     } else if (d.type === "next") {
       if (here && mark(at)) later(Math.max(0, phase === "shown" ? LOOK - (Date.now() - since) : 0), next);
     } else if (d.type === "pause") {
-      if (d.on) { waited = !paused(); halt(); } else if (waited) { waited = false; start(); }
+      if (d.on) { unread = hold(); waited = !paused(); halt(); }
+      else if (unread) opened();
+      else if (waited) start();
+      if (!d.on) waited = unread = false;
     } else if (d.type === "enter") press();
   }};
 
@@ -901,7 +945,7 @@
     held = -1;
     mode = name;
     remember("mode", mode);
-    asked = places();
+    asked = places(mode);
     typed = "";
     told = false;
     skip = -1;
@@ -927,6 +971,8 @@
   }
   function toggle() {
     if (!paused()) halt();
+    else if (opening) opened();
+    else if (phase === "over") { leave(); playFrom(0); }
     else if (ASKING[mode] && stopAt === null) go(at);
     else start();
   }
@@ -965,15 +1011,21 @@
   }
 
   /* ----- how it went: shown on the back, or here when there is no back to turn to ----- */
-  /* An exercise's share right: Fill in by lines, the others by words. */
+  /* An exercise's share right: Fill in by lines, the others by words. A line not answered is missed;
+     one that was said with nobody to judge it is left out. */
   function result(name) {
-    var kept = state.marks[name] || {}, done = 0, right = 0, all = 0;
-    Object.keys(kept).forEach(function (i) {
-      if (!kept[i].ok) return;
-      done += 1;
-      kept[i].ok.forEach(function (ok) { if (ok !== null) all += 1; if (ok) right += 1; });
+    var kept = state.marks[name] || {}, done = 0, right = 0, all = 0, of = 0;
+    places(name).forEach(function (i) {
+      var m = kept[i];
+      if (m && !m.ok) return;
+      of += 1;
+      if (m) done += 1;
+      (m ? m.ok : name === "fill" ? [false] : matched(lines[i].words, "").ok).forEach(function (ok) {
+        if (ok !== null) all += 1;
+        if (ok) right += 1;
+      });
     });
-    return {name: name, done: done, right: right, all: all, share: all ? right / all : 0};
+    return {name: name, done: done, of: of, right: right, all: all, share: all ? right / all : 0};
   }
   function drawScore() {
     var box = $("mv-score"), worst = 1;
@@ -982,9 +1034,9 @@
     results.forEach(function (r) {
       var title = MODES.filter(function (m) { return m[0] === r.name; })[0][1];
       worst = Math.min(worst, r.share);
-      var p = el(box, "p", "mv-result");
+      var p = el(box, "p", "mv-result"), missed = r.of - r.done;
       el(p, "b", "", title + ": " + Math.round(r.share * 100) + "% right");
-      el(p, "span", "", r.right + " of " + r.all + (r.name === "fill" ? " lines" : " words, " + r.done + " of " + lines.length + " lines done"));
+      el(p, "span", "", r.right + " of " + r.all + (r.name === "fill" ? " lines" : " words") + (missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
     });
     if (!results.length) {
       el(box, "p", "mv-result", "No line was checked: grade how well you followed the scene.");
@@ -1065,7 +1117,7 @@
   } else {
     save();
     begin();
-    if (CFG.AUTOPLAY && lines.length) { if (ASKING[mode]) go(at); else playFrom(0); }
+    if (CFG.AUTOPLAY && lines.length) opening = setTimeout(function () { if (live) opened(); }, CFG.READ_SECONDS * 1000);
   }
   tick();
 })();

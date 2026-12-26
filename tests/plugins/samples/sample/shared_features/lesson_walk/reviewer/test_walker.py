@@ -496,16 +496,56 @@ class TestACardTheLearnerGrades:
         (status,) = env.ctx.ease.describe_all(env.card)
         assert not status.applies and "You grade this card" in status.reason
 
-    def test_its_back_is_never_graded_by_a_timer(self, env):
-        held = []
-        runtime = types.SimpleNamespace(hold_answer=held.append)
+    def test_a_timer_is_told_from_the_start_never_to_grade_it(self, env):
+        left = []
+        runtime = types.SimpleNamespace(leave_grade=left.append)
         services.provide("auto_flip.runtime", runtime)
         env.show()
         self._begin(env)
+        told = list(left)
         env.back()
         services.revoke("auto_flip.runtime")
 
-        assert held == [7]
+        assert told == [7] and set(left) == {7}
+
+    def test_what_asked_nothing_is_only_timed_once_it_has_played(self, env):
+        env.show()
+        self._begin(env, "read", ideas=[])
+        assert env.page.send("ask") == {"ok": True, "by": ""}
+        steps = CardSteps.of(env.card)
+        assert (steps.side, steps.timed_only) == (QUESTION, True)
+        env.page._on_expire = lambda _message: None  # it would turn the card over
+
+        steps.go_on()
+
+        assert env.page.told[-1] == {"type": "expire", "index": None}
+        assert steps.side is None and not steps.timed_only
+
+    def test_played_again_that_time_stops(self, env):
+        env.show()
+        self._begin(env, "read", ideas=[])
+        env.page.send("ask")
+
+        env.page.send("away")
+
+        steps = CardSteps.of(env.card)
+        assert steps.side is None and not steps.timed_only
+
+    def test_a_mark_names_its_exercise(self, env):
+        env.show()
+        self._begin(env, "say")
+        env.page._on_mark = lambda _message: None
+        env.page.play_and_ask()
+        CardSteps.of(env.card).go_on(SpokenStep("Harlow", right=True))
+
+        assert env.page.told[-1]["exercise"] == "say"
+
+    def test_the_film_waits_while_something_is_read_over_it(self, env):
+        env.show()
+        self._begin(env, "read", ideas=[])
+        env.ctx.reading.hold("panel", 7)
+
+        assert env.page.told[-1] == {"type": "pause", "on": True}
 
     def test_however_well_it_went_a_voice_does_not_move_on_from_its_back(self, env):
         env.show()

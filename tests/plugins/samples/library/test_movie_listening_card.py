@@ -169,7 +169,9 @@ class TestOpening:
 
     def test_the_modes_in_their_order_and_a_new_scene_is_listened_to_first(self):
         modes, picked, playing = _run(
-            'out.push(all(".mv-mode"));' + self._MODE + "out.push(!film().paused);"
+            'out.push(all(".mv-mode"));'
+            + self._MODE
+            + "pass(2000); out.push(film().paused === false);"
         )
 
         assert modes == [
@@ -180,6 +182,32 @@ class TestOpening:
             "Fill in",
         ]
         assert (picked, playing) == ("Listen first", True)
+
+    def test_the_film_waits_a_moment_so_the_situation_can_be_read(self):
+        assert (
+            _run("""var started = function () { return film().paused === false; };
+               pass(1900); out.push(started()); pass(100); out.push(started());""")
+            == [
+                False,
+                True,
+            ]
+        )
+
+    def test_play_pressed_in_that_moment_starts_it_once(self):
+        assert (
+            _run("""click(".mv-ctl", 1); out.push(film().paused); at(1.5); pass(3000);
+               out.push(film().currentTime);""") == [False, 1.5]
+        )
+
+    def test_something_opened_over_it_in_that_moment_holds_it(self):
+        assert (
+            _run(
+                """tell({type: "pause", on: true}); pass(5000); out.push(film().paused === false);
+               tell({type: "pause", on: false}); out.push(film().paused === false);""",
+                before=_omnia(),
+            )
+            == [False, True]
+        )
 
     def test_a_scene_met_before_opens_on_the_mode_used_last(self):
         (picked,) = run_page(_PAGE, _side(), 'mode("dict");', _side(), self._MODE)
@@ -418,6 +446,17 @@ class TestFillIn:
 
         assert (lit, asked) == ("00:03", "00:05")
 
+    def test_the_rest_of_the_scene_plays_before_the_card_turns(self):
+        before, playing, after = _run(
+            """function turned() { return ops().indexOf("ans") >= 0; }
+               mode("fill"); enter("x"); enter(); out.push(turned(), film().currentTime);
+               heard(); out.push(turned());""",
+            before=_omnia(),
+            Lines="0:01.0 - 0:02.0 | Look over there | <br>0:03.0 - 0:04.0 | I do |",
+        )
+
+        assert (before, playing, after) == (False, 3, True)
+
 
 class TestShadowing:
     def test_a_line_stops_at_its_end_and_leaves_the_turn_to_the_learner(self):
@@ -470,8 +509,20 @@ class TestByItself:
                enter("the boat leaves at noon on sundays"); enter(); enter("no"); enter();
                out.push(all(".mv-result")[0], text(".mv-advice"));""")
 
-        assert "11 of 14 words, 3 of 3 lines done" in score
+        assert score.endswith("11 of 14 words")
         assert advice == "Suggested button: Hard"
+
+    def test_a_scene_that_only_plays_turns_over_in_time(self):
+        assert (
+            _run(
+                """click(".mv-switch", 1); film().ended = true; at(9); out.push(text(".mv-left"));
+               pass(14000); out.push(ops().indexOf("ans") >= 0); pass(1000);
+               out.push(ops().indexOf("ans") >= 0);""",
+                # Anki alone: it turns cards, and knows nothing of Omnia.
+                before="omnia({}); window.omniaCard = null;",
+            )
+            == ["15 s", False, True]
+        )
 
 
 class TestWithOmnia:
@@ -537,6 +588,56 @@ class TestWithOmnia:
 
         assert listening == "Listening" and wrong == ["served?"]
         assert lit == "00:01 ✓" and said["index"] == 0 and after == "00:04"
+
+    def test_your_turn_is_said_once_the_microphone_hears(self):
+        waiting, hears = _run(
+            """mode("shadow"); heard(); pass(900); out.push(text(".mv-say"));
+               tell({type: "listening", index: 0}); out.push(text(".mv-say"));""",
+            before=_omnia(voice=True),
+        )
+
+        assert (waiting, hears) == ("", "Listening")
+
+    @pytest.mark.parametrize("name", ["listen", "subs"])
+    def test_a_scene_played_to_its_end_is_timed_and_turned_over(self, name):
+        asked, left, turned = _run(
+            f"""mode("{name}"); film().ended = true; at(9); out.push(last("ask"));
+               tell({{type: "tick", seconds: 7}}); out.push(text(".mv-left"));
+               tell({{type: "expire", index: null}}); out.push(ops().indexOf("ans") >= 0);""",
+            before=_omnia(auto=True),
+        )
+
+        assert asked == {"card_id": 77} and (left, turned) == ("7 s", True)
+
+    def test_playing_it_again_stops_that_time(self):
+        after, playing = _run(
+            """mode("subs"); film().ended = true; at(9); line(1);
+               out.push(ops().slice(-1)[0], film().paused);""",
+            before=_omnia(auto=True),
+        )
+
+        assert (after, playing) == ("away", False)
+
+    def test_an_answer_said_in_the_mode_just_left_is_not_this_ones(self):
+        (marks,) = _run(
+            """mode("shadow"); heard(); mode("dict");
+               tell({type: "mark", index: 0, exercise: "shadow", right: true, heard: "when"});
+               out.push(all(".mv-sign").length);""",
+            before=_omnia(voice=True),
+        )
+
+        assert marks == 0
+
+    def test_a_box_focused_before_omnia_answered_still_has_the_keyboard(self):
+        (focused,) = _run(
+            """var reply = null, was = pycmd;
+               pycmd = function (msg, cb) { was(msg, function (r) { if (/begin/.test(msg)) reply = function () { cb(r); }; else if (cb) cb(r); }); };
+               mode("dict"); fire(document.querySelector(".mv-field"), "focus"); reply();
+               out.push(last("focus"));""",
+            before=_omnia(),
+        )
+
+        assert focused == {"held": True, "card_id": 77}
 
     def test_heard_by_nobody_a_line_is_not_waited_for_long(self):
         (lit,) = _run(
@@ -648,8 +749,8 @@ class TestTheBack:
     def test_the_share_right_and_the_button_it_suggests(self):
         results, advice, paused, vietnamese, modes = self._back(self._DICTATE)
 
-        assert results == ["Dictation: 100% right4 of 4 words, 1 of 3 lines done"]
-        assert advice == "Suggested button: Good" and paused
+        assert results == ["Dictation: 29% right4 of 14 words, 2 lines not answered"]
+        assert advice == "Suggested button: Again" and paused
         assert vietnamese == 2 and modes == 0
 
     def test_it_opens_on_the_first_line_missed(self):
@@ -663,12 +764,26 @@ class TestTheBack:
 
         assert lit == "00:07 ✗"
 
+    def test_every_line_answered_right_is_good(self):
+        results, advice, *_ = self._back(
+            """mode("dict"); enter("when is lunch served"); enter();
+               enter("the boat leaves at noon on sundays"); enter(); enter("i am 20 b free b");"""
+        )
+
+        assert results == ["Dictation: 100% right14 of 14 words"]
+        assert advice == "Suggested button: Good"
+
+    def test_lines_said_with_nobody_to_judge_them_are_no_exercise(self):
+        (said,), advice, *_ = self._back('mode("shadow"); at(3.2); pass(3000);')
+
+        assert said.startswith("No line was checked") and advice is None
+
     def test_the_weaker_exercise_decides(self):
         results, advice, *_ = self._back(
             self._DICTATE + 'mode("fill"); line(0); enter("nonsense");'
         )
 
-        assert results[1] == "Fill in: 0% right0 of 1 lines"
+        assert results[1] == "Fill in: 0% right0 of 3 lines, 2 lines not answered"
         assert advice == "Suggested button: Again"
 
     def test_nothing_answered_nothing_is_suggested(self):
