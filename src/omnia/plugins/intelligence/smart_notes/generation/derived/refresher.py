@@ -42,7 +42,7 @@ import functools
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t, tr
@@ -62,6 +62,9 @@ from omnia.plugins.intelligence.smart_notes.generation.derived.pending import (
 from omnia.plugins.intelligence.smart_notes.generation.derived.rows import DerivedRows
 from omnia.plugins.intelligence.smart_notes.generation.derived.writer import (
     DerivedWriter,
+)
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
 )
 from omnia.plugins.intelligence.smart_notes.generation.regen import NoteAccess
 
@@ -86,6 +89,11 @@ _READ_TIMEOUT_SECONDS = 10.0
 #: How many changed fields are saved at a time: the most a pass cut short can lose.
 _SAVE_EVERY = 500
 
+#: How many replaced media files are looked for at a time. Whether a note still names them is
+#: answered by reading every note once, so not at each save; a pass cut short leaves at most
+#: these behind.
+_TRASH_EVERY = 2000
+
 
 class _Ending(Enum):
     """How a pass over the notes ended."""
@@ -108,6 +116,9 @@ class _Pass:
     changes: list[FieldChange] = field(default_factory=list)
     failed: list[int] = field(default_factory=list)
     writers: list[DerivedWriter] = field(default_factory=list)
+    replaced: list[str] = field(
+        default_factory=list
+    )  # media to trash, not yet asked about
     unsaved: bool = False  # a save on the way failed: the refresh stays pending
 
 
@@ -314,6 +325,16 @@ class DerivedFieldRefresher:
         found.changes = []
         return writer
 
+    @staticmethod
+    def _save(found: _Pass, writer: DerivedWriter, last: bool, col: Any) -> Any:
+        """Write one part and trash what it replaced, some parts at a time (collection thread)."""
+        changes = writer.write(col)
+        found.replaced += writer.replaced
+        if last or len(found.replaced) >= _TRASH_EVERY:
+            ReplacedMedia.trash(found.replaced, col)
+            found.replaced = []
+        return changes
+
     def _save_so_far(self, found: _Pass) -> None:
         """Hand what the pass has found to the collection and go on (worker thread).
 
@@ -331,7 +352,9 @@ class DerivedFieldRefresher:
             if self._closed:
                 return
             anki_compat.run_collection_op(
-                writer.write, on_success=lambda _changes: None, on_failure=failed
+                functools.partial(self._save, found, writer, False),
+                on_success=lambda _changes: None,
+                on_failure=failed,
             )
 
         anki_compat.run_on_main(save)
@@ -342,7 +365,7 @@ class DerivedFieldRefresher:
             return
         # Also with nothing left: the saves on the way are queued before this one.
         anki_compat.run_collection_op(
-            self._next_writer(found).write,
+            functools.partial(self._save, found, self._next_writer(found), True),
             on_success=lambda _changes: self._done(note_type, found),
             on_failure=self._failed,
         )

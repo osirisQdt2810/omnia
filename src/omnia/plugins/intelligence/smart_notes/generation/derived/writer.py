@@ -39,6 +39,8 @@ class DerivedWriter:
         self.written = 0
         self.notes = 0
         self.stale = 0
+        #: The media files no longer named once :meth:`write` has landed, for the caller to trash.
+        self.replaced: list[str] = []
 
     def write(self, col: Any) -> Any:
         """Write every change whose field still holds what was read; return the ``OpChanges``.
@@ -46,8 +48,8 @@ class DerivedWriter:
         Nothing to write opens no undo step.
         """
         notes = []
-        replaced: list[str] = []
         self.written = self.stale = 0
+        self.replaced = []
         for note_id, changes in self._by_note().items():
             note = anki_compat.get_note_or_none(note_id, col)
             if note is None:
@@ -57,26 +59,22 @@ class DerivedWriter:
             for change in changes:
                 if change.field in note and str(note[change.field]) == change.before:
                     note[change.field] = change.value
-                    replaced += ReplacedMedia.between(change.before, change.value)
+                    self.replaced += ReplacedMedia.between(change.before, change.value)
                     self.written += 1
                     touched = True
                 else:
                     self.stale += 1
                     # A sound made for it is on the disk already, and nothing will name it.
                     now = str(note[change.field]) if change.field in note else ""
-                    replaced += ReplacedMedia.between(change.value, now)
+                    self.replaced += ReplacedMedia.between(change.value, now)
             if touched:
                 notes.append(note)
         self.notes = len(notes)
         if not notes:
-            ReplacedMedia.trash(replaced, col)
             return anki_compat.update_notes([], col)
         position = col.add_custom_undo_entry(self._undo_label)
         col.update_notes(notes)
-        changes = col.merge_undo_entries(position)
-        # A sample update can voice a sound row again on every note: thousands of old clips.
-        ReplacedMedia.trash(replaced, col)
-        return changes
+        return col.merge_undo_entries(position)
 
     def _by_note(self) -> dict[int, list[FieldChange]]:
         grouped: dict[int, list[FieldChange]] = {}

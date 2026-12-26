@@ -117,7 +117,7 @@ class TestARefresh:
         assert started is True
         assert anki.queries == ['note:"Vocab"']
         assert len(anki.ops) == 1
-        writer = anki.ops[0].__self__
+        writer = anki.ops[0].args[1]
         assert [(c.note_id, c.field) for c in writer._changes] == [(1, "Pick")]
         assert not tracker.active
         assert anki.tooltips  # the learner is told what happened
@@ -324,7 +324,7 @@ class TestSavingAsItGoes:
 
     @staticmethod
     def _saved(anki):
-        return [[c.note_id for c in op.__self__._changes] for op in anki.ops]
+        return [[c.note_id for c in op.args[1]._changes] for op in anki.ops]
 
     def test_each_part_is_written_once_and_the_end_waits_for_them(self, anki, tmp_path):
         pending = PendingRefreshes(tmp_path)
@@ -357,7 +357,7 @@ class TestSavingAsItGoes:
         self, anki, monkeypatch, tmp_path
     ):
         def run_collection_op(op, *, on_success=None, on_failure=None, **_kw):
-            if [c.note_id for c in op.__self__._changes] == [1]:
+            if [c.note_id for c in op.args[1]._changes] == [1]:
                 on_failure(RuntimeError("locked"))
             else:
                 on_success(None)
@@ -370,3 +370,46 @@ class TestSavingAsItGoes:
         ).refresh_note_type("Vocab")
 
         assert pending.of("learner") == ["Vocab"]
+
+
+class TestTrashingWhatWasReplaced:
+    """Asking who still names a file reads every note, so it is not done at each save."""
+
+    @pytest.fixture
+    def asked(self, monkeypatch):
+        asked: list = []
+        monkeypatch.setattr(
+            anki_compat, "media_still_referenced", lambda names, _col=None: set()
+        )
+        monkeypatch.setattr(
+            anki_compat,
+            "trash_media_files",
+            lambda names, _col=None: asked.append(names),
+        )
+        return asked
+
+    @staticmethod
+    def _save(found, name, last=False):
+        writer = SimpleNamespace(write=lambda _col: "changes", replaced=[name])
+        return DerivedFieldRefresher._save(found, writer, last, object())
+
+    def test_the_parts_are_asked_about_together_at_the_end(self, asked):
+        found = SimpleNamespace(replaced=[])
+
+        assert self._save(found, "a.mp3") == "changes"
+        self._save(found, "b.mp3")
+        assert asked == []
+        self._save(found, "c.mp3", last=True)
+
+        assert asked == [["a.mp3", "b.mp3", "c.mp3"]]
+
+    def test_a_very_long_pass_asks_on_the_way_too(self, asked, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.generation.derived import refresher
+
+        monkeypatch.setattr(refresher, "_TRASH_EVERY", 2)
+        found = SimpleNamespace(replaced=[])
+        for name in ("a.mp3", "b.mp3", "c.mp3"):
+            self._save(found, name)
+
+        assert asked == [["a.mp3", "b.mp3"]]
+        assert found.replaced == ["c.mp3"]

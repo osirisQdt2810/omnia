@@ -77,30 +77,14 @@ class TestTheWrite:
         assert col.calls == []
         assert writer.stale == 1
 
-    def test_the_clips_a_refresh_replaced_are_trashed_with_the_same_collection(
-        self, monkeypatch
-    ):
-        from omnia.core.system import anki_compat
-
+    def test_it_names_the_clips_nothing_plays_once_it_is_written(self):
         col = _Col({1: _Note(Say="[sound:omnia-1-Say-a.mp3]"), 2: _Note(Say="edited")})
-        asked: list = []
-        monkeypatch.setattr(
-            anki_compat, "media_still_referenced", lambda names, c=None: set()
+        old, new = "[sound:omnia-1-Say-a.mp3]", "[sound:omnia-1-Say-b.mp3]"
+        writer = DerivedWriter(
+            [_change(1, "Say", old, new), _change(2, "Say", old, new)], "label"
         )
-        monkeypatch.setattr(
-            anki_compat,
-            "trash_media_files",
-            lambda names, c=None: asked.append((names, c, [k for k, _ in col.calls])),
-        )
-        change = ("Say", "[sound:omnia-1-Say-a.mp3]", "[sound:omnia-1-Say-b.mp3]")
 
-        DerivedWriter([_change(1, *change), _change(2, *change)], "label").write(col)
+        writer.write(col)
 
         # The clip note 1 stopped playing, and the one made for note 2 that it never took.
-        assert asked == [
-            (
-                ["omnia-1-Say-a.mp3", "omnia-1-Say-b.mp3"],
-                col,
-                ["entry", "update", "merge"],
-            )
-        ]
+        assert writer.replaced == ["omnia-1-Say-a.mp3", "omnia-1-Say-b.mp3"]
