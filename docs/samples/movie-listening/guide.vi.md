@@ -16,7 +16,7 @@ Học tiếng Anh từ một bộ phim bạn có. Mỗi [thẻ](../../guidance/g
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **Movie Listening** rồi bấm **Cài**.
 2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video rồi bấm **Tạo các cảnh**. File phụ
    đề là tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.md). Phim trở thành deck
-   *Movie Listening::(tên phim)*.
+   *Movie Listening::(tên phim)*. Muốn để phim ở chỗ khác, hãy đặt **Deck chứa các phim mới** trước.
 3. **Phụ đề: xem cảnh phim.** Cảnh tự phát. Chạm vào một câu để tới câu đó. **1×** đổi tốc độ, **VI** ẩn
    tiếng Việt, ↻ phát lại câu.
 

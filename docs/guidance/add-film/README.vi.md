@@ -25,7 +25,8 @@ Biến một video bạn có thành một deck gồm nhiều cảnh để học.
    được đánh dấu. Nhấp đúp vào một cảnh để nghe đoạn phim.
 
    ![Các cảnh đã tạo, kèm kết quả kiểm tra âm thanh](images/02-review.vi.png)
-7. **Bấm Thêm cảnh.** Phim giờ là deck *Movie Listening::(tên phim)*. Một lần Undo sẽ hoàn tác tất cả.
+7. **Bấm Thêm cảnh.** Phim giờ là một deck riêng: *Movie Listening::(tên phim)*, hoặc nằm trong deck bạn chọn ở
+   phần cài đặt bên dưới. Một lần Undo sẽ hoàn tác tất cả.
 
 ### Phần kiểm tra âm thanh xem những gì
 
@@ -46,6 +47,8 @@ Nằm trong khung của mẫu, và ở *Tools → Omnia* → **Tính năng** →
 - **Model nghe phim** (model giọng nói mặc định của Omnia). Các model Whisper và Parakeet cho mốc giờ từng từ.
 - **Model dịch** (model văn bản mặc định của Omnia).
 - **Hình của phim mới** (*Video nhỏ*).
+- **Deck chứa các phim mới** (*Movie Listening*). Chọn một deck bất kỳ, hoặc **Thêm deck…** để tạo deck mới.
+  Phim đã thêm trước đó vẫn ở deck hiện tại của nó, và các cảnh mới cũng vào đó.
 - **So phụ đề với âm thanh** (bật).
 - Với từng note type: **Thêm phim vào note type này**.
 
