@@ -11,6 +11,7 @@ The card's own audio is the gate's, started and ended by the test.
 
 from __future__ import annotations
 
+from omnia.core.intelligence.providers.stt.upload import TakeUpload
 from omnia.core.intelligence.speech.listening.pipelines import TranscriptionSpeed
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
@@ -179,6 +180,18 @@ class TestAnAnswerOverTheAudio:
         rig.gate.audio_ends()
 
         assert rig.controller.result_for(rig.bridge.card).latency_s == 0.0
+
+    def test_the_upload_is_told_where_speech_began(self, monkeypatch):
+        told = []
+        monkeypatch.setattr(
+            TakeUpload, "speech_began", lambda _self, _audio, at: told.append(at)
+        )
+        rig = _Rig()
+        rig.show_question_over_its_audio()
+
+        rig.say("pounce")
+
+        assert told == [0.3]
 
     def test_a_take_with_no_words_is_no_answer_and_it_listens_on(self):
         rig = _Rig()

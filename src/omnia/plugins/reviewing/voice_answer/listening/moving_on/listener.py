@@ -743,8 +743,9 @@ class BackListener:
             if self._prompt is not None:
                 self._feedback.push(LISTENING, *self._prompt)
 
-    def _speech_started(self, _event: TurnEvent) -> None:
+    def _speech_started(self, event: TurnEvent) -> None:
         if self._phase == LISTENING:
+            self._takes.speech_began(event.at_ms)
             self._phase = RECORDING
             self._idle.heard()
             # As on the question: Listening → Recording → Transcribing, never a jump.
