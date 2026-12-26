@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Voice Answer: speak as soon as ✓ or ✗ shows
+
+- **What:** after a try on the back the microphone opens with the mark, while the result is told and the word read back; the learner's speech stops the reading. An Advanced sub-tab holds the switch and "How right and wrong are told" (a voice, or a short tone). "Say a word to move on" always waits for the card's own audio, and its box "while the audio plays" is gone.
+- **Why:** the microphone stayed shut for up to four seconds after the mark, so a word said at once was lost and said again.
+- **Files:** `voice_answer/listening/{audio_gate,moving_on/{reading,overlap,listener,speaker}}.py`, `cards/after_try/`, `feedback/verdict/clips.py`, `scripts/dev/tones.py`; `ItemBlocks` moved to `cards/item_marks/`, the typing bar's page state to `panel/typing_bar.py`.
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer`; with headphones, say an item of round 1 and, while it is read back, one of round 2.
+- **Notes / rollback:** ADR-156 (amends ADR-140). Switching "Speak as soon as ✓ or ✗ shows" off gives the former waits. A stored `done_overlap` is ignored.
+
 ## 2026-12-26 — The Assistant knows the lesson on the screen
 
 - **What:** asked about a card, the Assistant reads the whole note (16,000 characters, shared fairly among its fields), and on a card asked in steps where the learner is, what they answered and what was right. How to study what is on the card, and why an answer was wrong, are questions about the card.

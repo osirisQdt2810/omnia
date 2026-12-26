@@ -742,8 +742,8 @@ phím tắt của nó (mặc định là **Ctrl+Shift+V**)<!-- setting: voice_an
 Nút chỉ hiện ở mặt sau của thẻ có nói một từ để qua thẻ; phím tắt dùng được cả ở mặt câu hỏi, để
 bạn đổi trước khi lật thẻ.
 
-Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ,
-hoặc ngay khi audio đang phát nếu đánh dấu **khi audio đang phát**), một thanh gõ hiện dưới thẻ,
+Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ),
+một thanh gõ hiện dưới thẻ,
 sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ được kiểm tra y như một mục được nói, và hiện dưới
 thanh, so từng chữ với mục gần nhất, như Anki hiện một câu trả lời đã gõ (xanh là đúng, đỏ là sai,
 xám là thiếu). Mục đúng (hoặc “done”) qua thẻ như trước; mục sai nói *Incorrect* khi kết quả được
@@ -842,11 +842,36 @@ Khi tick, thứ tự là: đọc xong *Correct* hoặc *Not quite*, rồi audio 
 trong lúc audio đó phát. Audio không bao giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤
 hiện ✗ cùng điều đã nghe và được tính là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp
 theo, hoặc **Nói một từ để qua thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua
-trong lúc đó không được đọc lại sau. **Nói một từ để qua thẻ** có cùng ô này (mặc định
-tắt)<!-- setting: voice_answer.done_overlap -->: khi tick, “done” hoặc một mục cũng được nghe trong
-lúc audio phát, còn câu hỏi một mục,
-*Correct* và âm thanh của mục đến khi audio phát xong (nó nằm ở tab **Lượt 1**). Ô này bị làm mờ, kèm lý do dưới dòng, khi
+trong lúc đó không được đọc lại sau. **Nói một từ để qua thẻ** luôn chờ audio của thẻ phát xong. Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
+
+### Nói ngay khi hiện ✓ hoặc ✗
+
+Sau mỗi lần thử ở mặt sau, micro mở cùng lúc với ✓ hoặc ✗, trong khi Omnia còn đang báo kết quả hoặc
+đọc lại từ đó. Nếu bạn đã biết từ tiếp theo, cứ nói: Omnia ngừng đọc và nghe bạn.
+
+Ví dụ, lượt 1 hỏi *disturb* và lượt 2 hỏi *calm*: bạn nói *disturb*, ✓ hiện ra, và trong lúc *disturb*
+được đọc lại, bạn đã nói *calm*. ✓, *calm* được đọc lại, rồi sang thẻ tiếp theo.
+
+Hai cài đặt nằm ở tab **Nâng cao** của **Ở đáp án**, và một note type hoặc một thẻ có thể có cài đặt
+riêng (**Note type / thẻ**):
+
+- **Cách báo đúng và sai**: **Giọng** (mặc định)<!-- setting: voice_answer.retry_told_by --> đọc
+  *Correct* hoặc *Not quite*; **Tiếng báo ngắn** phát một tiếng cao khi đúng và một tiếng thấp khi sai,
+  mỗi tiếng một phần ba giây. Với các mục, bạn nghe thấy nó khi bật **Đọc kết quả và mục**.
+- **Nói ngay khi hiện ✓ hoặc ✗** (mặc định bật)<!-- setting: voice_answer.speak_at_once -->: khi tắt,
+  nó chỉ nghe sau khi Omnia đọc xong.
+
+![Ở đáp án, tab Nâng cao: Cách báo đúng và sai đang ở Giọng, và Nói ngay khi hiện ✓ hoặc ✗ đang bật](images/19-advanced.vi.png)
+
+Nên biết:
+
+- Cả hai chỉ dành cho việc nói lại đáp án và nói một từ để qua thẻ. Câu trả lời cho câu hỏi, và kết
+  quả được đọc khi hiện đáp án, không đổi.
+- Cần có tai nghe. Khi dùng loa, cài đặt này bị làm mờ, và nó nghe sau khi Omnia đọc xong.
+- Khi audio của chính thẻ đang phát (cả khi nhấn **R**), việc nói một từ để qua thẻ chờ audio phát xong.
+- Tiếng thở hay tiếng ồn không làm dừng phần đang đọc và không tính là một lần thử. Nhấn 🎤 thì dừng.
+- Sau từ cuối cùng, micro không mở: từ đó được đọc lại, rồi sang thẻ tiếp theo.
 
 ## Câu trả lời nói được chấm đúng hay sai và chấm điểm thế nào
 
@@ -954,11 +979,11 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 - **Nó ngừng nghe khi bạn hỏi Trợ lý:** mở [bảng 💬](../assistant/README.vi.md) thì micro dừng và không có gì qua
   thẻ bằng giọng nói. Đóng bảng để tiếp tục.
 
-- **Nghe trong lúc audio phát cần tai nghe:** với loa, micro sẽ nghe thấy thẻ, nên nó chỉ chạy
+- **Nghe trong lúc có tiếng phát ra cần tai nghe:** với loa, micro sẽ nghe thấy thẻ và Omnia, nên nó chỉ chạy
   khi âm thanh phát ra tai nghe (có dây hoặc Bluetooth) và micro không phải chính tai nghe
   Bluetooth đó, hoặc **Tai nghe Bluetooth** là *Giữ micro mở*. Nếu không, ô dưới **Khi trả lời
-  sai: nói lại** và công tắc **Nghe trong lúc audio của thẻ đang phát** bị làm mờ và cho biết lý
-  do, và nó nghe sau khi audio phát xong.
+  sai: nói lại**, **Nghe trong lúc audio của thẻ đang phát** và **Nói ngay khi hiện ✓ hoặc ✗** bị
+  làm mờ và cho biết lý do, và nó nghe sau khi âm thanh đó phát xong.
 
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở

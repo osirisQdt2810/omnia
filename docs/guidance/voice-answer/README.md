@@ -759,7 +759,7 @@ The button shows only on the back of a card that says a word to move on; the key
 question too, so you can switch before you turn the card over.
 
 With Keyboard, the microphone never opens on the back. When it would start listening (after the
-card's audio, or during it with **while the audio plays** ticked), a bar appears under the card,
+card's audio), a bar appears under the card,
 ready to type in. Press Enter: what you typed is checked exactly as a spoken item, and shown under
 the bar letter by letter against the closest item, as Anki shows a typed answer (green right, red
 wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
@@ -859,11 +859,37 @@ box sits just left of the switch while the switch is on: **while the audio plays
 *Correct* or *Not quite* is said to its end, then the card's audio plays, and it listens while that
 audio plays. The audio is never stopped, and nothing is said over it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
 comes next (the next card, or **Say a word to move on**) waits for the audio to end, and a
-*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** has the
-same box (off by default)<!-- setting: voice_answer.done_overlap -->: ticked, “done” or an item
-is heard over the audio too, and the question asking for an item, *Correct* and the item's own
-sound come once the audio ends (it is on the **Round 1** tab). The box is greyed, with the reason under the row, when your
+*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** always waits
+for the card's audio to end. The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
+
+### Speak as soon as ✓ or ✗ shows
+
+After each try on the back, the microphone opens together with the ✓ or ✗, while Omnia still tells you
+the result or reads the word back. If you know the next word, say it: Omnia stops talking and listens.
+
+Example, with *disturb* asked in round 1 and *calm* in round 2: you say *disturb*, ✓ shows, and
+while *disturb* is read back you already say *calm*. ✓, *calm* is read back, and the next card comes.
+
+Two settings are on the **Advanced** tab of **On the answer**, and a note type or a card can have its own
+(**Note types / cards**):
+
+- **How right and wrong are told**: **Voice** (by default)<!-- setting: voice_answer.retry_told_by -->
+  says *Correct* or *Not quite*; **Short tone** plays a high tone for right and a low one for wrong,
+  a third of a second each. On the items you hear it with **Say the result and the item** on.
+- **Speak as soon as ✓ or ✗ shows** (on by default)<!-- setting: voice_answer.speak_at_once -->:
+  off, it listens only once Omnia has finished speaking.
+
+![On the answer, the Advanced tab: How right and wrong are told on Voice, and Speak as soon as ✓ or ✗ shows on](images/19-advanced.png)
+
+Good to know:
+
+- Both are about saying the answer again and saying a word to move on. Your answer to the question,
+  and the verdict said when the answer shows, do not change.
+- It needs headphones. On speakers the setting is greyed, and it listens once Omnia has finished.
+- While the card's own audio plays (**R** too), saying a word to move on waits for its end.
+- A breath or a noise does not stop the reading and is no try. Pressing the 🎤 stops it.
+- After the last word the microphone stays shut: the word is read back, then the next card comes.
 
 ## How a spoken answer is judged and graded
 
@@ -969,11 +995,12 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 - **It stops listening while you ask the Assistant:** opening the [💬 panel](../assistant/README.md) stops the
   microphone and nothing moves on by voice. Close the panel to go on.
 
-- **Listening while the audio plays needs headphones:** with speakers the microphone would hear
-  the card, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
+- **Listening while something plays needs headphones:** with speakers the microphone would hear
+  the card and Omnia, so it only runs when the sound goes to headphones (wired or Bluetooth) and the
   microphone is not that Bluetooth headset, or **Bluetooth headset** is *Keep the mic open*.
-  Otherwise the box under **When the answer is wrong: say it again** and the **Listen while the card's
-  audio plays** switch are greyed and say why, and it listens after the audio.
+  Otherwise the box under **When the answer is wrong: say it again**, **Listen while the card's
+  audio plays** and **Speak as soon as ✓ or ✗ shows** are greyed and say why, and it listens after
+  the sound.
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
   telephone quality for as long as Voice Answer listens or records. Pick the computer's
