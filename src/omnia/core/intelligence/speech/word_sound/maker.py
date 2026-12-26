@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.speech.word_sound.making import ClipMaking, Then
 from omnia.core.intelligence.speech.word_sound.name import WordSoundName
 from omnia.core.intelligence.speech.word_sound.voice import Voice
@@ -44,13 +45,22 @@ class WordSounds:
 
     def find(self, text: str) -> Optional[Path]:
         """The sound of ``text`` when it is in the media folder, else None."""
-        path = self._path(text)
+        path = self._path(text, None)
         return path if path is not None and path.is_file() else None
 
-    def get(self, text: str, language: str, then: Then, *, make: bool = True) -> None:
+    def get(
+        self,
+        text: str,
+        language: str,
+        then: Then,
+        *,
+        make: bool = True,
+        own: Optional[AIChoice] = None,
+    ) -> None:
         """``then`` gets the sound of ``text``: found, or made first when it is missing and
-        ``make`` is on (spoken in ``language``); None when there is none."""
-        path = self._path(text)
+        ``make`` is on (spoken in ``language``); None when there is none. ``own``: the sound
+        choice of the note type or card asking, whose voice has a file of its own."""
+        path = self._path(text, own)
         if path is None:
             then(None)
             return
@@ -62,7 +72,7 @@ class WordSounds:
             return
         try:
             hub = self._providers()
-            voice = Voice.of(hub, language or DEFAULT_LANGUAGE, hub.tts_speed())
+            voice = Voice.of(hub, language or DEFAULT_LANGUAGE, hub.tts_speed(), own)
         # Boundary: a provider or setting that cannot be read costs the sound, never the card.
         except Exception:
             logger.exception("word sound: could not choose a voice")
@@ -80,9 +90,10 @@ class WordSounds:
 
         self._making.make(str(path), lambda: voice.speak(hub, text), keep, then)
 
-    def _path(self, text: str) -> Optional[Path]:
-        """Where the sound of ``text`` is kept; None when it can have none."""
-        name = WordSoundName(text).file_name
+    def _path(self, text: str, own: Optional[AIChoice]) -> Optional[Path]:
+        """Where the sound of ``text`` in ``own``'s voice is kept; None when it can have none."""
+        voice = Voice.mark(own)
+        name = WordSoundName(text, voice).file_name
         if not name:
             return None
         try:

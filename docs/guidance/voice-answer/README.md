@@ -742,6 +742,14 @@ at the screen.
    Both are on the **Sounds** tab (dimmed while **Speak aloud with the items** is off); while
    **Say the result and the item** is off, **Make missing sounds with TTS** is greyed and says
    which switch to turn on. The question is spoken by the same model.
+3. **Give a note type its own voice.** Open the note type (or one of its cards) under **Note types /
+   cards**, choose **On the answer**, then the **Sounds** tab, and open the menu of **Sound
+   model** (*Same as every note type* by default)<!-- setting: voice_answer.own_sound_model -->: pick a provider, a model, then a voice, for
+   example *Edge TTS ▸ (default) ▸ English (UK) · Hollie · Female* for exam cards and an American
+   voice for films. *Same as every note type* goes back to the shared one. Each word is then made once
+   more in that voice the first time you hear it, beside the sound the other note types use.
+
+   ![A note type's page, On the answer, the Sounds tab: the menu of Sound model open on Edge TTS and its voices, with English (UK) · Hollie · Female among them](images/20-own-voice.png)
 
 Example: on *brave*, the voice asks *Say a synonym, or an antonym, or done, to move on*. You say
 *courageous*: *Correct*, *courageous*, the next card. You say *happy*: *Incorrect*, and you can

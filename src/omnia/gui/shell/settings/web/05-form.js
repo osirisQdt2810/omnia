@@ -176,9 +176,9 @@
    * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
    * is the other half of the same choice, stored under `providerKey` and read through `extra`,
    * so the two are always saved together; where an endpoint runs it (CPU | GPU), when the field
-   * keeps it, is the third, under `modeKey`.
+   * keeps it, is the third, under `modeKey`; a sound model's voice the fourth, under `voiceKey`.
    * @param {!Object} field The field payload (`sources`, `labels`, `provider`, `providerKey`,
-   *     `mode`?, `modeKey`?).
+   *     `mode`?, `modeKey`?, `voice`?, `voiceKey`?).
    * @return {{node: !Element, read: function(): *, extra: !Object}}
    */
   function modelSourceControl(field) {
@@ -186,11 +186,15 @@
       provider: String(field.provider || ""),
       model: String(field.value || ""),
       mode: String(field.mode || ""),
+      voice: String(field.voice || ""),
     }, field.labels || {}, null, {compact: true});
     const extra = {};
     extra[field.providerKey] = function () { return picker.value().provider; };
     if (field.modeKey) {
       extra[field.modeKey] = function () { return picker.value().mode || ""; };
+    }
+    if (field.voiceKey) {
+      extra[field.voiceKey] = function () { return picker.value().voice || ""; };
     }
     return {
       node: picker.element,

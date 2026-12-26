@@ -19,6 +19,9 @@
 - **AnkiVocabulary: a click in a box no longer changes the note.** With the *Edit Field During Review*
   add-on, clicking the synonyms, antonyms, word family or phrases could save the drawn table over your
   list. The box now shows the list while you edit it and saves only what you changed.
+- **A voice for each note type.** On a note type's or a card's page, Voice Answer's **Sound model** (**On
+  the answer**, **Sounds**) now has a menu of its own: provider, model, then voice. Every Sound menu
+  also lists more English voices of Edge TTS, by country: American, British, Australian and others.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short

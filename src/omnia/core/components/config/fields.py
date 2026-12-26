@@ -341,6 +341,8 @@ class ConfigField:
             ``""``: none.
         guide_label: The words of that link (a ``Text`` pair, "Which models? →"), for a link
             that answers one question rather than explains the setting; ``""``: "See how →".
+        voice_key: For a ``model_source`` of sound (``tts``): the settings key the chosen
+            model's voice is stored under (``""``: it offers no voices).
         stands_in_for: For a :attr:`scoped_only` field: the key of the feature-wide row it takes
             the place of on a note type's or card's form (``"scoring_model"``, or a feature's
             own model row ``"ai_presets.stt"``), where that row would only be shown read-only.
@@ -434,6 +436,7 @@ class ConfigField:
     model_kind: str = ""
     provider_key: str = ""
     mode_key: str = ""
+    voice_key: str = ""
     offers_default: bool = False
     per_note_type: bool = False
     scoped_only: bool = False
@@ -455,6 +458,14 @@ class ConfigField:
     shared_note: str = ""
     rules_folder: str = ""
     status_from: Optional[Callable[[Mapping[str, Any]], str]] = None
+
+    @property
+    def halves(self) -> tuple[str, ...]:
+        """A model choice's other settings keys: its provider, and its mode and voice when it
+        keeps them. Drawn and saved with it, never rows of their own."""
+        return tuple(
+            key for key in (self.provider_key, self.mode_key, self.voice_key) if key
+        )
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

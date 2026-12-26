@@ -141,7 +141,7 @@ class BackReader:
         self._read_rounds(card, plan)
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
-        self._speaker.warm(self._cue.asking)
+        self._speaker.warm(self._cue.asking, self._done)
         return plan
 
     def _verdict(self, card: Any) -> Optional[str]:
@@ -167,7 +167,7 @@ class BackReader:
         """Saying it again is over: ``word`` ("done", or "next") is listened for from now on."""
         self._action = DONE
         self._cue = self._done.saying(word)
-        self._speaker.warm(self._cue.asking)
+        self._speaker.warm(self._cue.asking, self._done)
 
     def next_round(self, outcome: Outcome) -> bool:
         """Go on to round 2 after ``outcome``, a take of round 1 that would move the card on;

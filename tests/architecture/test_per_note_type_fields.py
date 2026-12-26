@@ -85,7 +85,7 @@ class TestPerNoteTypeFields:
             assert (
                 field.offers_default
             ), f"{field.key}: blank must use the shared choice"
-            whole = {field.provider_key, field.mode_key} - {""}
+            whole = set(field.halves)
             assert whole <= flagged, f"{field.key} is flagged without {whole - flagged}"
 
     def test_no_model_declares_the_override_map(self, model):
@@ -98,7 +98,7 @@ def _model_halves(fields) -> dict[str, str]:
         half: field.key
         for field in fields
         if field.kind == "model_source" and field.per_note_type
-        for half in (field.provider_key, field.mode_key)
+        for half in field.halves
         if half
     }
 

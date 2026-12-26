@@ -22,6 +22,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.form.values import as_json
@@ -58,13 +59,12 @@ class NoteTypePanel:
         self._by_key = {
             field.key: field for field in self._fields if field.per_note_type
         }
-        # A model choice's provider and mode: its other halves, kept with it, never rows.
+        # A model choice's provider, mode and voice: its other halves, kept with it, never rows.
         self._halves = {
             half: field
             for field in self._by_key.values()
             if field.kind == "model_source"
-            for half in (field.provider_key, field.mode_key)
-            if half
+            for half in field.halves
         }
         # A scoped-only field has no feature value: its default is the field's own.
         self._defaults = {
@@ -257,26 +257,33 @@ def _chosen(row: Mapping[str, Any]) -> str:
         provider, model = str(value.get("provider") or ""), str(
             value.get("model") or ""
         )
-        mode = str(value.get("mode") or "")
+        mode, voice = str(value.get("mode") or ""), str(value.get("voice") or "")
     else:
         provider, model = str(row.get("provider") or ""), str(row.get("value") or "")
-        mode = str(row.get("mode") or "")
+        mode, voice = str(row.get("mode") or ""), str(row.get("voice") or "")
     if not provider:
         inherit = sources.get("inherit") or {}
         return (
             str(inherit.get("label") or "") if row.get("control") == "ai_model" else ""
         )
-    label = next(
+    entry = next(
+        (e for e in sources.get("providers") or () if e.get("id") == provider), {}
+    )
+    voice = next(
         (
-            str(entry.get("label") or provider)
-            for entry in sources.get("providers") or ()
-            if entry.get("id") == provider
+            str(known.get("label") or voice)
+            for known in entry.get("voices") or ()
+            if known.get("value") == voice
         ),
-        provider,
+        voice,
     )
-    return " · ".join(
-        part for part in (label, model, mode.upper() if model else "") if part
+    said = (
+        str(entry.get("label") or provider),
+        model,
+        mode.upper() if model else "",
+        "" if voice == AUTO_VOICES else voice,
     )
+    return " · ".join(part for part in said if part)
 
 
 def _same(left: Any, right: Any) -> bool:

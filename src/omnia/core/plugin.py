@@ -402,13 +402,16 @@ class Component:
             if not model or not provider:
                 continue
             mode = str(section.get(field.mode_key, "") or "") if field.mode_key else ""
+            voice = (
+                str(section.get(field.voice_key, "") or "") if field.voice_key else ""
+            )
             places.append(
                 ModelPlace(
                     source="component",
                     owner=self.id,
                     key=field.key,
                     kind=field.model_kind,
-                    choice=AIChoice(provider, model, mode),
+                    choice=AIChoice(provider, model, mode, voice),
                     label=Text("{feature} · {setting}", "{feature} · {setting}").format(
                         feature=self.name, setting=field.label
                     ),
@@ -430,9 +433,7 @@ class Component:
         """
         for field in self.config_schema(repo):
             if field.kind == "model_source" and field.key == place.key:
-                blank = {field.provider_key: "", field.key: ""}
-                if field.mode_key:
-                    blank[field.mode_key] = ""
+                blank = dict.fromkeys((field.key, *field.halves), "")
                 repo.update_section(self.id, blank)
                 return
 

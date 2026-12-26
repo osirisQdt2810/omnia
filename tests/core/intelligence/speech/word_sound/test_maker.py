@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -134,3 +135,66 @@ class TestWordSounds:
 
         assert rig.heard == [None, None, None] and rig.bridge.deferred == []
         assert rig.sounds.find("medley") is None
+
+
+class TestAVoiceOfItsOwn:
+    """A note type or card with a voice of its own has that voice's file, not the shared one."""
+
+    _OWN = AIChoice("edge_tts", "", "", "en-GB-HollieNeural")
+
+    def _get(self, rig, own):
+        rig.sounds.get("Medley", "en", rig.heard.append, own=own)
+        rig.bridge.run_deferred()
+        return rig.heard[-1].name
+
+    def test_is_spoken_by_it_and_kept_beside_the_shared_one(self, rig):
+        (rig.bridge.media / "_omnia_tts_medley.mp3").write_bytes(b"ID3shared")
+
+        name = self._get(rig, self._OWN)
+        assert re.fullmatch(
+            r"_omnia_tts_medley@en-gb-hollieneural-[0-9a-f]{6}\.mp3", name
+        )
+        assert rig.hub.built[-1]["provider"] == "edge_tts"
+        assert rig.hub.spoken == [("Medley", None, "en-GB-HollieNeural", 1.0)]
+        assert self._get(rig, self._OWN) == name
+        assert len(rig.hub.spoken) == 1
+
+    def test_a_model_without_a_voice_is_told_apart_by_its_name(self, rig):
+        own = AIChoice("custom:home", "kokoro-82m", "cpu")
+
+        assert self._get(rig, own).startswith("_omnia_tts_medley@kokoro-82m-")
+
+    def test_a_provider_with_its_unnamed_voice_never_takes_the_shared_file(self, rig):
+        """Edge and Google name no model, and "(model's own voice)" names no voice."""
+        shared = rig.bridge.media / "_omnia_tts_medley.mp3"
+        shared.write_bytes(b"ID3shared")
+        edge = self._get(rig, AIChoice("edge_tts"))
+
+        assert edge.startswith("_omnia_tts_medley@edge_tts-")
+        assert edge != self._get(rig, AIChoice("google_translate"))
+        assert shared.read_bytes() == b"ID3shared"
+
+    def test_two_providers_voices_of_one_name_are_two_sounds(self, rig):
+        first = self._get(rig, AIChoice("openai", "tts", "", "alloy"))
+
+        assert first != self._get(rig, AIChoice("custom:home", "tts", "", "alloy"))
+
+    def test_where_a_model_runs_changes_nothing(self, rig):
+        on_cpu = self._get(
+            rig, AIChoice("custom:home", "kokoro-82m", "cpu", "af_heart")
+        )
+
+        assert on_cpu == self._get(
+            rig, AIChoice("custom:home", "kokoro-82m", "gpu", "af_heart")
+        )
+
+    @pytest.mark.parametrize("own", [None, AIChoice()])
+    def test_none_of_its_own_is_the_shared_sound(self, rig, own):
+        assert self._get(rig, own) == "_omnia_tts_medley.mp3"
+
+    def test_auto_detect_is_the_shared_sound(self, rig):
+        rig.hub.auto["en"] = ("edge_tts", "en-US-AriaNeural")
+        own = AIChoice("edge_tts", "", "", AUTO_VOICES)
+
+        assert self._get(rig, own) == "_omnia_tts_medley.mp3"
+        assert rig.hub.spoken[-1][2] == "en-US-AriaNeural"
