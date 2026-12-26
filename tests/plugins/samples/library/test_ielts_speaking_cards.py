@@ -18,6 +18,7 @@ from contextlib import contextmanager
 
 import pytest
 
+from omnia.core.intelligence.providers.tts.edge.more_voices import MORE_VOICES
 from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent, reports_quiz
 from omnia.core.reviewer.web_injector import parse_message
 from tests.conftest import REPO_ROOT
@@ -1101,6 +1102,17 @@ class TestTheLessonsVoices:
                 said = tool.speech(params, _note(fields))
                 assert len(said) == fields[field].count("<audio "), field
 
+    def test_no_two_roles_of_a_card_have_one_voice_and_each_is_offered(self, tool):
+        """A learner must never hear the examiner answer her own question."""
+        lesson = tool.params_model()
+        rows = {row["field"]: row for row in _sample().smart_notes_entry["fields"]}
+        with_exam = (_EXAM_EXAMINER, rows["Parts audio"]["voice"])
+        with_lesson = (lesson.examiner, lesson.teacher, lesson.speaker)
+
+        assert len(set(with_lesson)) == 3 and len(set(with_exam)) == 2
+        offered = {voice.voice for voice in MORE_VOICES}
+        assert {*with_lesson, *with_exam} <= offered
+
     def test_the_examiner_opens_and_the_teacher_opens_shadow(self, tool):
         said = self._said(tool, "openings", "Opening", TOPIC)
 
@@ -1123,7 +1135,7 @@ class TestTheLessonsVoices:
     def test_an_answer_is_said_without_its_marks(self, tool):
         said = self._said(tool, "answers", "Ideas", TOPIC)
 
-        assert said[2][0] == "en-GB-HollieNeural"
+        assert said[2][0] == "en-US-AvaNeural"
         assert said[2][1].startswith("I love them. There's nothing like hearing")
         assert not any("[" in text for _voice, text in said)
 
@@ -1171,7 +1183,9 @@ class TestTheLessonsVoices:
 
 
 #: The examiner's voice, a woman's: she is drawn as one.
-_EXAMINER = "en-GB-SoniaNeural"
+_EXAMINER = "en-GB-HollieNeural"
+#: The Exam's, in the tool it shares with Listening.
+_EXAM_EXAMINER = "en-GB-OliverNeural"
 
 
 class _Speech:

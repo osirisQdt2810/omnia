@@ -14,10 +14,11 @@ window.LessonFree = (function () {
   function graded(share, good, hard) { return share >= good ? "Good" : share >= hard ? "Hard" : "Again"; }
   function met(ticks) { return ticks.filter(Boolean).length; }
   /* What an answer comes to on the page itself (LessonCard's given): aloud: said with nobody
-     listening; ticks: the learner's, once they set one. */
-  F.given = function (idea, text, aloud, ticks) {
+     listening; ticks: the learner's, once they set one; short: too short to be Good. */
+  F.given = function (idea, text, aloud, ticks, short) {
     if (ticks) {
       var grade = graded(met(ticks) / ticks.length, 0.8, 0.5);
+      if (short && grade === "Good") grade = "Hard";
       return {free: true, own: true, ticks: ticks, grade: grade, right: grade === "Good"};
     }
     if (aloud || idea.free && text) return {free: true, own: true, ticks: [], grade: "", right: false};
@@ -51,7 +52,7 @@ window.LessonFree = (function () {
     var tone = C.tone(m), p = C.el(parent, "p", "lc-outcome"), none = !m.text && !m.own;
     p.setAttribute("aria-live", "polite");
     C.el(p, "b", "lc-t-" + tone, SIGN[tone] + " " + (m.pending ? "Heard" : none ? "No answer" :
-      tone === "o" ? "Compare, then tick what yours does" :
+      tone === "o" ? (m.expired && !m.text ? "Time is up. If you said it, tick what it did" : "Compare, then tick what yours does") :
         (words || {g: "Good answer", h: "Nearly there", a: "Not yet"})[tone]));
     var ticks = m.ticks || [];
     C.el(p, "small", "", m.pending ? "Your teacher is reading it" : tone === "o" ? "" : GRADE[tone] +
@@ -60,7 +61,7 @@ window.LessonFree = (function () {
   /* What the learner said or wrote, in quotes. */
   F.mine = function (parent, m) {
     if (m.text) C.el(parent, "p", "lc-mine", "\u201c" + m.text + "\u201d");
-    else if (m.own) F.small(parent, "You said it aloud.");
+    else if (m.own && !m.expired) F.small(parent, "You said it aloud.");
   };
   /* The checks of idea i, each a tick the learner may change, on either side. */
   F.checks = function (parent, i, lesson) {
@@ -77,11 +78,22 @@ window.LessonFree = (function () {
       b.setAttribute("aria-pressed", String(ticks[k]));
     });
   };
+  /* Why the learner is to tick answer m, by what is missing; "": they are not. */
+  F.why = function (lesson, m) {
+    if (!m || !m.own || (m.ticks || []).length) return "";
+    if (!lesson.omnia()) return "Tick each thing your answer does.";
+    if (!lesson.teacher()) {
+      return "Tick each thing your answer does. A teacher\u2019s note does it for you once Omnia has an AI model: Tools \u2192 Omnia \u2192 AI settings.";
+    }
+    if (m.note && m.note.error) return m.note.fix ? "The ticks are yours this time." : "No note this time. Tick it yourself.";
+    return m.text ? "Tick each thing your answer does." : lesson.voice() ? "The microphone heard no words, so tick it yourself." :
+      "Nobody heard it, so tick it yourself. With Voice on, your teacher hears it.";
+  };
   /* The teacher's note on m: what was good, the one thing to fix, the learner's answer said
-     better. With no answer: what to say next time (attempt). */
-  F.note = function (parent, m, attempt) {
-    var note = m.note || {}, rows = [["Good", note.good], ["Fix", note.fix], ["Better", note.better]];
-    if (!m.text && !m.own) rows = [["Try", attempt]];
+     better. more: attempt, with no answer, what to say next time; brief: what to change alone. */
+  F.note = function (parent, m, lesson, more) {
+    var note = m.note || {}, rows = [["Good", !more.brief && note.good], ["Fix", note.fix], ["Better", note.better]];
+    if (!m.text && !m.own) rows = [["Try", more.attempt]];
     rows = rows.filter(function (row) { return row[1]; });
     if (rows.length) {
       var list = C.el(parent, "dl", "lc-note");
@@ -90,11 +102,8 @@ window.LessonFree = (function () {
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
       });
     }
-    if (m.pending) F.small(parent, "The note comes in a few seconds. Read the model answer meanwhile.");
-    else if (note.error) F.small(parent, "The teacher\u2019s note: " + note.error);
-    else if (m.own && !rows.length) {
-      F.small(parent, "You tick it yourself here. With an AI model set up in Omnia, the ticks and a teacher\u2019s note come by themselves.");
-    }
+    var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
+    if (why) F.small(parent, why);
   };
   /* A strong answer, its key phrases marked, and why it is better; hear: plays it. */
   F.model = function (parent, label, text, why, hear) {
@@ -121,14 +130,15 @@ window.LessonFree = (function () {
     good.style.left = goal[0] / top * 100 + "%";
     good.style.width = (goal[1] - goal[0]) / top * 100 + "%";
     return {row: row, mic: mic, show: function (now, secs) {
-      word.textContent = now.checking ? "Checking" : secs < 3 && !now.speaking ? "Listening. Take a moment, then speak" :
+      word.textContent = now.checking ? "Checking" : !now.speaking ? "Listening. Take a moment, then speak" :
         secs < goal[0] ? "Listening. Say a little more" : secs <= goal[1] ? "Listening. Good length" :
           "Listening. Bring it to an end";
       time.textContent = F.clock(secs);
       bar.style.width = Math.min(100, secs / top * 100) + "%";
     }};
   }
-  /* The learner's turn in parent: the box to type in (or, with none, words that say to speak) with
+  /* The clock of an answer starts with its first word (now.speaking) and stops with its last.
+     The learner's turn in parent: the box to type in (or, with none, words that say to speak) with
      Check beside it, and in its place the microphone while it hears. Returns turn(now), which
      LessonCard's drawing is told at every change. o: {typed, goal, prompt}. */
   F.turn = function (parent, lesson, o) {
@@ -140,39 +150,54 @@ window.LessonFree = (function () {
       prompt = C.el(row, "b", "lc-prompt");
       C.button(row, "lc-go", "Check", lesson.press);
     }
-    var meter = live(box, o.goal), tip = F.small(box, "", "lc-tip"), from = 0, spoke = false, now = {}, heard = false;
+    var meter = live(box, o.goal), tip = F.small(box, "", "lc-tip"), from = 0, secs = 0, spoke = false, now = {}, heard = false;
+    var typed = o.typed ? box.querySelector(".lc-field") : null, go = box.querySelector(".lc-go");
     function tick() {
       if (!box.isConnected || !(now.hearing || now.speaking || now.checking)) return;
-      if (!now.checking) meter.secs = (Date.now() - from) / 1000;
-      meter.show(now, meter.secs || 0);
+      show();
       setTimeout(tick, 250);
     }
+    function show() {
+      if (now.speaking) secs = (Date.now() - from) / 1000;
+      else if (!now.checking) secs = 0;
+      meter.show(now, secs);
+    }
+    /* Check does nothing before the question is over, unless something is typed. */
+    function ready() { go.disabled = !now.asked && !(typed && C.clean(typed.value)); }
+    if (typed) typed.addEventListener("input", ready);
     return function (next) {
       var was = now.hearing || now.speaking || now.checking, on = next.hearing || next.speaking || next.checking;
       now = next;
-      if (on && !was || now.speaking && !spoke) from = Date.now();
+      if (now.speaking && !spoke) from = Date.now();
       spoke = !!now.speaking;
       heard = heard || on;
       box.classList.toggle("lc-hears", !!on);
       meter.mic.classList.toggle("lc-on", !!on && !now.checking);
       if (prompt) prompt.textContent = now.playing || !now.asked ? "Listen first" : o.prompt;
+      ready();
       tip.textContent = on || !now.asked || !now.voice || !heard ? "" :
         "The microphone is closed. " + (o.typed ? "Type your answer, or say it aloud and press Check." : "Say it aloud, then press Check.");
       if (on && !was) tick();
+      else if (on) show();
     };
   };
-  /* The score line: names(i) is what idea i is called, what the results are of. */
+  /* The score line: the result first, then how many answers came to what. names(i) is what
+     idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
+     one not answered is Again beside any other, and one not ticked leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
-    var tones = lesson.ideas.map(function (_, i) { return C.tone(lesson.mark(i)); });
+    var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
+    var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
-    var low = ["a", "h", "o", "g"].filter(count)[0] || "o";
-    C.el(parent, "b", "", count("g") + " of " + tones.length);
-    C.el(parent, "span", "", [["h", "Hard"], ["a", "Again"], ["o", "Not ticked"], ["", "Not answered"]].map(function (pair) {
-      var some = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
-      return some.length ? pair[1] + ": " + some.join(", ") : "";
-    }).filter(Boolean).join(" \u00b7 ") || "All good");
-    C.el(parent, "small", "", low === "o" ? "You press the button" :
-      "The lowest " + what + " grades the card: " + (count("") ? "Again" : GRADE[low]));
+    var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
+    var low = count("a") || count("") && some ? "a" : count("h") ? "h" : count("o") ? "o" : "g";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
+      var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
+      return !those.length ? "" : those.length + " " + pair[1] +
+        (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
+    }).filter(Boolean).join(" \u00b7 "));
+    C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
+      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();

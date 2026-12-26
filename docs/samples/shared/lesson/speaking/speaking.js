@@ -93,7 +93,7 @@ window.SpeakingLesson = (function () {
     A.aiVoice(document.getElementById("ie-ai"), opened.concat(asked, models));
     if (!note.ideas.length) return null;
     var who = shadow ? "Your teacher" : "The examiner", unit = shadow ? "answer" : o.part === 2 ? "point" : "question";
-    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {};
+    var lesson = null, turn = null, left = null, soon = null, spans = [], clocks = null, heard = {}, hinted = false;
 
     function role() { return "IELTS Speaking Part " + o.part + (talk ? ", the whole talk" : ", one " + (o.part === 2 ? "point of the talk" : "answer")); }
     function asks(idea) { return o.part === 2 ? note.cue + ". This point: " + idea.label + ". " + idea.question : idea.question; }
@@ -109,6 +109,7 @@ window.SpeakingLesson = (function () {
     function clip(list, i, name, intro) { return list[i] ? [{clip: list[i], who: name, idea: i, intro: intro}] : []; }
     function list(i, how) {
       if (how === "all") {
+        if (quiet && !lesson.ended()) return [];
         return [].concat.apply([], note.ideas.map(function (_, k) {
           return talk || !lesson.back && !lesson.done(k) ? [] : clip(asked, k, "The examiner").concat(clip(models, k, "A strong answer"));
         }));
@@ -362,13 +363,13 @@ window.SpeakingLesson = (function () {
         if (m.free) F.checks(side, i, lesson);
         F.note(side, got ? {text: m.text, note: {fix: got.got < got.of ?
           "The marked words were not heard. Say their last sounds, then join them to the next word." :
-          "Nothing was lost. Next time, copy where the voice goes up."}} : m, "Say it along with the voice first, then alone.");
+          "Nothing was lost. Next time, copy where the voice goes up."}} : m, lesson, {attempt: "Say it along with the voice first, then alone."});
         if (models[i]) C.button(side, "lc-hear", "\u25b6 Hear it again", lesson.replay).setAttribute("data-aud", "model");
       } else {
         F.mine(side, m);
         F.checks(side, i, lesson);
-        F.note(side, m, "Buy a second: \u201cThat\u2019s a good question. Let me think.\u201d" +
-          (idea.phrases[0] ? " Then begin with \u201c" + idea.phrases[0] + "\u201d." : ""));
+        F.note(side, m, lesson, {attempt: "Buy a second: \u201cThat\u2019s a good question. Let me think.\u201d" +
+          (idea.phrases[0] ? " Then begin with \u201c" + idea.phrases[0] + "\u201d." : "")});
         F.model(side, "A model answer", idea.say, idea.why, models[i] ? lesson.replay : null);
       }
       lesson.next(C.el(side, "div", "lc-onward"));
@@ -381,10 +382,12 @@ window.SpeakingLesson = (function () {
 
     /* --- the whole lesson, the score above it ---------------------------------------------------- */
     function whole(box) {
+      hinted = false;
       if (lesson.back && player && !talk && (asked.length || models.length)) lesson.playRow(box);
       if (!lesson.ended()) {
         var top = C.el(box, "div", "lc-pairs");
-        F.small(top, "What you have not answered yet stays hidden.");
+        F.small(top, quiet ? "As in the test: the questions, the notes and the strong answers come at the end." :
+          "What you have not answered yet stays hidden.");
         C.button(top, "lc-fullb", "Back", function () {
           var open = note.ideas.findIndex(function (_, i) { return !lesson.done(talk ? 0 : i); });
           lesson.open(talk || open < 0 ? 0 : open);
@@ -392,32 +395,46 @@ window.SpeakingLesson = (function () {
       }
       pair(box, function (at) { C.el(at, "b", "", who); }, function (at) { C.el(at, "p", "lc-strong", note.opening.join(" ")); });
       var whole = talk ? lesson.mark(0) : null;
-      if (whole && (whole.text || lesson.kept.notes)) {
+      if (whole) {
         pair(box, function (at) { C.el(at, "b", "", "Your talk"); }, function (at) {
           F.mine(at, whole);
           if (lesson.kept.notes) F.small(at, "Your notes: " + lesson.kept.notes);
+          said(at, 0, whole);
         });
       }
       note.ideas.forEach(function (idea, i) {
         var m = lesson.mark(talk ? 0 : i), tick = talk && m && (m.ticks || []).length ? {free: true, grade: m.ticks[i] ? "Good" : "Again"} : m;
-        if (!m && !lesson.back) {
-          pair(box, function (at) { C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1)); },
-            function (at) { F.small(at, "Not answered yet"); });
+        if (!m && !lesson.back || quiet && !lesson.ended()) {
+          pair(box, function (at) {
+            C.el(at, "b", "lc-small", unit.charAt(0).toUpperCase() + unit.slice(1) + " " + (i + 1));
+            if (m) F.mine(at, m);
+          }, function (at) { F.small(at, m ? "Answered" : "Not answered yet"); });
           return;
         }
         pair(box, function (at) {
           var b = C.button(at, "lc-row", "", function () { lesson.open(talk ? 0 : i); });
           if (m) F.sign(b, C.tone(tick));
           C.el(b, "b", "", o.part === 2 ? talk ? note.points[i] || idea.label : idea.label : idea.question);
-          if (!talk && m) F.mine(at, m);
-          if (!talk && m && !m.text && !m.own) F.small(at, "No answer");
+          if (talk || !m) return;
+          F.mine(at, m);
+          if (!m.text && !m.own) F.small(at, "No answer");
+          said(at, i, m);
         }, function (at) {
           F.rich(C.el(at, "p", "lc-strong"), idea.say);
-          var fix = m && m.note && m.note.fix;
-          if (!talk && (fix || idea.why)) F.small(at, fix || idea.why);
+          if (idea.why) F.small(at, idea.why);
           if (idea.vi) lesson.hint(at, function (peek) { C.el(peek, "p", "lc-vi", idea.vi).setAttribute("lang", "vi"); });
         });
       });
+    }
+    /* Under the learner's own words: what they do, ticked, and what to change in them. */
+    function said(at, i, m) {
+      if (!m.free || !m.text && !m.own) return;
+      if (!(m.ticks || []).length && !m.pending) {
+        F.small(at, hinted ? "Tick this one too." : F.why(lesson, m));
+        hinted = true;
+      }
+      if (!m.pending) F.checks(at, i, lesson);
+      F.note(at, m, lesson, {brief: true});
     }
     function pair(box, first, second) {
       var row = C.el(box, "div", "lc-pairs");
@@ -430,9 +447,10 @@ window.SpeakingLesson = (function () {
         return;
       }
       var m = lesson.mark(0), got = (m.ticks || []).filter(Boolean).length, tone = C.tone(m);
-      C.el(parent, "b", "", got + " of " + note.points.length);
-      C.el(parent, "span", "", "points covered" + (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", tone === "o" ? "Tick the points you covered" : "This talk: " + {g: "Good", h: "Hard", a: "Again"}[tone]);
+      C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
+      C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
+        (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
+      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -443,6 +461,7 @@ window.SpeakingLesson = (function () {
     var spoken = note.opening.join(" ").split(" ").length;
     lesson = C.start({
       root: root, id: K.key() + ":" + o.card, look: cfg.LOOK, inOrder: true, wholeName: "Every question with a strong answer", quiet: quiet, held: talk,
+      short: function () { return !!clocks && clocks.short(); },
       readSeconds: words.length ? 0 : Math.max(cfg.READ_SECONDS, Math.round(spoken / 2.5)),
       questionSeconds: cfg.AUTO_QUESTION_SECONDS, answerSeconds: cfg.AUTO_ANSWER_SECONDS,
       ideas: ideas, given: F.given, tabs: "",

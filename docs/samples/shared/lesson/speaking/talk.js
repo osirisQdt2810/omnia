@@ -1,7 +1,8 @@
 /* Part 2 as in the test: one minute to prepare, with a box for notes, then up to two minutes of
    talk on the examiner's clock. Written in docs/samples/shared/lesson/speaking/talk.js: edit it
    there; it comes before SpeakingLesson, which draws the desk beside it. With Voice on, the whole
-   talk is heard, pauses to think included; else the learner ticks the points they covered. */
+   talk is heard, pauses to think included; else the learner ticks the points they covered. A talk
+   of less than half its time is too short, whatever it covers: Hard at most. */
 window.SpeakingTalk = (function () {
   var C = window.LessonCard, F = window.LessonFree, LONGEST = 90;
 
@@ -116,7 +117,8 @@ window.SpeakingTalk = (function () {
       F.verdict(side, m, {g: got, h: got, a: got}, time);
       F.mine(side, m);
       F.checks(side, 0, lesson());
-      F.note(side, m, "Start with the first point and one detail from your notes. The clock helps: 25 seconds a point.");
+      if (m.short) F.small(side, "Under a minute is too short for Part 2, so it is Hard at most. Aim to talk past 1:45.", "lc-short");
+      F.note(side, m, lesson(), {attempt: "Start with the first point and one detail from your notes. The clock helps: 25 seconds a point."});
       if (o.followUp) {
         var next = C.el(side, "p", "", "The examiner may round off with: ");
         C.el(next, "b", "", o.followUp);
@@ -134,6 +136,7 @@ window.SpeakingTalk = (function () {
       },
       pause: function (on) { paused = on; },
       turn: show,
+      short: function () { return step === "over" && secs < o.cfg.TALK_SECONDS / 2; },
       running: function () { return step === "talk" || step === "over"; }
     };
   }

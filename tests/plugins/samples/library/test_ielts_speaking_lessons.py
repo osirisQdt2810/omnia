@@ -257,7 +257,7 @@ class TestAsk:
 
         assert first == ["○ Compare, then tick what yours does", ["○", "○", "○"]]
         assert ticked == ["◐ Nearly thereHard · 2 of 3", ["✓", "✓", "✗"]]
-        assert end == "2 of 3Hard: question 1The lowest question grades the card: Hard"
+        assert end == "Hard:1 nearly there (question 1) · 2 goodPress Hard"
 
     def test_the_learners_tick_goes_to_omnia_on_either_side(self):
         (told,) = _run(
@@ -272,7 +272,7 @@ class TestAsk:
     def test_no_answer_in_time_gives_something_to_say_next_time(self):
         verdict, note = _run(
             "Ask 1",
-            """open(); tell({type: "expire", index: 0}); pass(10);
+            """open(); tell({type: "expire", index: 0, listened: true}); pass(10);
             out.push(words(".lc-outcome")); out.push(words(".lc-note"));""",
             _TEACHER,
         )
@@ -291,7 +291,8 @@ class TestAsk:
             _TEACHER,
         )
 
-        assert hears == 1 and word == "Listening. Good length0:13"
+        # Thirteen seconds of silence: an open microphone is no answer.
+        assert hears == 1 and word == "Listening. Take a moment, then speak0:00"
         assert closed == 0 and tip.startswith("The microphone is closed.")
 
     def test_speaking_starts_the_clock_and_checking_stops_it(self):
@@ -324,6 +325,91 @@ class TestAsk:
             _TEACHER,
         )
         assert (waits, still) == (["shown"], ["shown"]) and gone == ["finish", "ans"]
+
+
+class TestTheClockOfAnAnswer:
+    def test_it_starts_with_the_first_word_and_stops_with_the_last(self):
+        waiting, speaking, checking, again = _run(
+            "Ask 1",
+            """var head = function () { return words(".lc-meter-head"); };
+            open(); tell({type: "listening", index: 0}); pass(20000); out.push(head());
+            tell({type: "speaking", index: 0}); pass(12000); out.push(head());
+            tell({type: "checking", index: 0}); pass(9000);
+            out.push([head(), document.querySelectorAll(".lc-micro.lc-on").length]);
+            tell({type: "listening", index: 0}); pass(2000); out.push(head());""",
+            _TEACHER,
+        )
+
+        assert waiting == "Listening. Take a moment, then speak0:00"
+        assert speaking == "Listening. Good length0:12"
+        assert checking == ["Checking0:12", 0]
+        assert again == waiting
+
+    @pytest.mark.parametrize("card", ["Ask 1", "Shadow 1"])
+    def test_check_is_grey_until_the_question_is_over(self, card):
+        early, late = _run(
+            card,
+            """var go = function () { return document.querySelector(".lc-turn .lc-go").disabled; };
+            hear(); pass(3000); out.push(go()); hear(); out.push(go());""",
+            _TEACHER,
+        )
+
+        assert early is True and late is False
+
+
+class TestTimeRunningOut:
+    @pytest.mark.parametrize("card", ["Ask 1", "Shadow 1"])
+    def test_with_nobody_listening_it_asks_for_the_learners_ticks(self, card):
+        verdict, given = _run(
+            card,
+            """open(); tell({type: "expire", index: 0, listened: false}); pass(10);
+            out.push(words(".lc-outcome"));
+            out.push(sent.filter(function (s) { return s[0] === "answer"; })[0][1]);""",
+            _TEACHER,
+        )
+
+        assert verdict == "○ Time is up. If you said it, tick what it did"
+        assert given["aloud"] is True and given["expired"] is True
+
+
+class TestWhyTheLearnerTicks:
+    _ROOM = """
+    omnia({begin: function () { return {ok: true, voice: %s, auto: false, teacher: %s, marks: []}; },
+      answer: function (d) { return {ok: true, mark: {index: d.index, right: false, heard: d.text, free: true,
+        own: true, pending: false, ticks: [], grade: "", percent: null, note: null}}; }});
+    """
+
+    def _said(self, voice: bool, teacher: bool) -> list:
+        room = self._ROOM % (str(voice).lower(), str(teacher).lower())
+        return _run(
+            "Ask 1",
+            """var why = function () { return all(".lc-right-side .lc-small").join(" | "); };
+            open(); check(); out.push(why()); click(".lc-check", 0); out.push(why());""",
+            room,
+        )
+
+    def test_a_model_is_named_only_when_there_is_none(self):
+        before, after = self._said(voice=False, teacher=False)
+
+        assert "once Omnia has an AI model" in before
+        assert "AI model" not in after, "it is ticked: nothing more to say"
+
+    def test_with_a_teacher_it_is_the_voice_that_is_missing(self):
+        before, _after = self._said(voice=False, teacher=True)
+
+        assert "Nobody heard it" in before and "With Voice on" in before
+        assert "AI model" not in before
+
+    def test_a_note_that_failed_says_so_without_the_reason(self):
+        (seen,) = _run(
+            "Ask 1",
+            """open(); type("I like jazz."); check();
+            note(0, {own: true, ticks: [], grade: "", note: {good: "", fix: "", better: "", error: "HTTP 500 at host"}});
+            out.push(words(".lc-right-side"));""",
+            _TEACHER.replace("auto: false,", "auto: false, teacher: true,"),
+        )
+
+        assert "No note this time. Tick it yourself." in seen and "HTTP" not in seen
 
 
 class TestShadow:
@@ -392,6 +478,117 @@ class TestTalkInPartsOneAndThree:
         assert end == ["answer"] and back == ["finish", "ans"]
 
 
+class TestTheNotesAtTheEndOfTalk:
+    _TALK = """open(); type("I like jazz."); check(); hear(); type("I play."); check(); hear();
+      type("I go."); check(); note(0, {grade: "Hard", ticks: [true, true, false]}); note(1); note(2);"""
+
+    def _back(self, talk: str, steps: str, before: str) -> list:
+        back = _side("Talk 1", back=True)
+        return run_page(LESSON_PAGE, _PLAY, before, _side("Talk 1"), talk, back, steps)
+
+    def test_each_stands_under_the_learners_own_words_with_its_name(self):
+        own, other, score = self._back(
+            self._TALK,
+            """var row = document.querySelectorAll(".lc-pairs")[1];
+            out.push([row.children[0].querySelectorAll(".lc-note dt").map(function (n) { return n.textContent; }),
+              row.children[0].querySelectorAll(".lc-check").length, row.children[0].textContent]);
+            out.push(row.children[1].textContent); out.push(words(".lc-score"));""",
+            _TEACHER,
+        )
+
+        assert own[0] == ["Fix", "Better"] and own[1] == 3
+        assert "One detail more." in own[2] and "above all at night" in own[2]
+        # The strong answer keeps what is said of it, and nothing of the learner's.
+        assert "One detail more." not in other
+        assert "Two small scenes say more than a list of names." in other
+        assert score.startswith("Hard:1 nearly there (question 1) · 2 good")
+
+    def test_with_no_teacher_it_says_to_tick_right_there(self):
+        (own,) = self._back(
+            "open(); check(); hear(); check(); hear(); check();",
+            """var row = document.querySelectorAll(".lc-pairs")[1].children[0];
+            out.push([row.textContent, row.querySelectorAll(".lc-check").length]);""",
+            "",
+        )
+
+        assert "Tick each thing your answer does." in own[0] and own[1] == 3
+
+    def test_half_way_the_whole_talk_gives_nothing_away(self):
+        (seen,) = _run(
+            "Talk 1",
+            """open(); type("I like jazz."); check(); click(".lc-fullb");
+            out.push(document.querySelector(".lc-whole").textContent);""",
+            _TEACHER,
+        )
+
+        assert "I like jazz." in seen and "come at the end" in seen
+        assert "What kind of music" not in seen and "A bit of everything" not in seen
+
+
+class TestTheScoreLine:
+    """It says what is recorded: the same rule as the grader's (LessonMark)."""
+
+    @pytest.mark.parametrize(
+        ("grades", "score"),
+        [
+            (["Hard"] * 3, "Hard:3 nearly thereThe lowest question grades the card"),
+            (["Good"] * 3, "Good:3 goodThe lowest question grades the card"),
+            (
+                ["Good", "", "Good"],
+                "Not graded yet:1 to tick (question 2) · 2 good"
+                "Tick it, or press a button yourself",
+            ),
+            (
+                ["Good", "", "Again"],
+                "Again:1 not yet (question 3) · 1 to tick (question 2) · 1 good"
+                "The lowest question grades the card",
+            ),
+        ],
+    )
+    def test_the_result_comes_first(self, grades, score):
+        marks = [
+            {
+                "index": at,
+                "right": False,
+                "heard": "x",
+                "free": True,
+                "own": True,
+                "pending": False,
+                "grade": grade,
+                "ticks": [True] if grade else [],
+            }
+            for at, grade in enumerate(grades)
+        ]
+        begun = json.dumps({"ok": True, "marks": marks})
+        (seen,) = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            f"omnia({{begin: function () {{ return {begun}; }}}});",
+            _side("Ask 1", back=True),
+            'out.push(words(".lc-score"));',
+        )
+
+        assert seen == score
+
+
+class TestANoteStillOnItsWay:
+    def test_the_back_says_whom_the_grade_waits_for(self):
+        waiting, there = run_page(
+            LESSON_PAGE,
+            _PLAY,
+            _TEACHER,
+            _side("Talk 1"),
+            """open(); type("I like jazz."); check(); hear(); type("I play."); check(); hear();
+            type("I go."); check(); note(0); note(1);""",
+            _side("Talk 1", back=True),
+            """out.push(words(".lc-score")); note(2); out.push(words(".lc-score"));""",
+        )
+
+        assert waiting.startswith("Not graded yet:1 with your teacher (question 3)")
+        assert waiting.endswith("The note is on its way")
+        assert there.startswith("Good:3 good")
+
+
 class TestTalkInPartTwo:
     _HEARS = """
     omnia({begin: function () { return {ok: true, voice: true, auto: false, marks: []}; }});
@@ -411,7 +608,9 @@ class TestTalkInPartTwo:
         assert first == "1:00" and notes == "lamp"
         assert talk == ["hold"]
         assert urge == ["1:46", "Bring it to an end."]
-        assert over == [["hold", {"index": 0, "on": False, "card_id": 77}]]
+        assert over == [
+            ["hold", {"index": 0, "on": False, "short": False, "card_id": 77}]
+        ]
 
     def test_voice_answer_never_listens_to_it_by_itself(self):
         (ops,) = _run("Talk 2", "hear(); pass(70000); out.push(ops());", self._HEARS)
@@ -450,6 +649,28 @@ class TestTalkInPartTwo:
         assert ear.startswith("Nobody is listening")
         assert verdict.startswith("○ Compare, then tick")
 
+    def test_far_too_short_it_is_hard_at_most(self):
+        side, verdict = _run(
+            "Talk 2",
+            """hear(); pass(4000); click(".lc-wide"); pass(20000); click(".lc-live .lc-go");
+            out.push(words(".lc-short"));
+            [0, 1, 2, 3].forEach(function (k) { click(".lc-check", k); });
+            out.push(words(".lc-outcome"));""",
+        )
+
+        assert side.startswith("Under a minute is too short")
+        assert verdict.startswith("◐ 4 of 4 points covered") and "Hard" in verdict
+
+    def test_omnia_is_told_that_it_was_short(self):
+        (told,) = _run(
+            "Talk 2",
+            """hear(); pass(4000); click(".lc-wide"); pass(20000); click(".lc-live .lc-go");
+            out.push(sent.slice(-1)[0]);""",
+            self._HEARS,
+        )
+
+        assert told[1]["short"] is True and told[1]["on"] is False
+
     def test_there_is_no_auto_switch(self):
         (hidden,) = _run(
             "Talk 2",
@@ -485,7 +706,9 @@ class TestTheWholeLesson:
             'out.push(words(".lc-score")); out.push(words(".lc-whole"));',
         )
 
-        assert score.startswith("1 of 3Not answered: question 2, question 3")
+        assert score.startswith(
+            "Again:2 not answered (question 2, question 3) · 1 good"
+        )
         assert "ukulele" in whole and "I like jazz." in whole
 
 
@@ -545,6 +768,26 @@ class TestHowToStudyThis:
         )
 
         assert (opened, closed, ops) == (1, 0, [True, False])
+
+    @pytest.mark.parametrize("first", ["the card", "voice answer"])
+    def test_its_esc_is_not_voice_answers_too(self, first):
+        """Voice Answer drops its take on Esc. Whichever hears the key first, only the panel
+        closes: the card keeps its key to itself, and Voice Answer's ``cancel`` does nothing
+        while something is read over the card (its own test_steps)."""
+        voice = """document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape") heardBy.push(document.querySelectorAll(".lc-how").length ? "open" : "closed");
+        }, true);"""
+        press = """open(); click(".lc-info"); fire(document.body, "keydown", {key: "Escape"});
+          out.push(heardBy); out.push(document.querySelectorAll(".lc-how").length);"""
+        side = _side("Ask 1")
+        order = [side, voice] if first == "the card" else [voice, side]
+        heard, shown = run_page(
+            LESSON_PAGE, _PLAY, "var heardBy = [];", _TEACHER, *order, press
+        )
+
+        # Told first, it is told while the panel is still open: the hold still stands.
+        assert heard == ([] if first == "the card" else ["open"])
+        assert shown == 0
 
     def test_enter_closes_it_and_answers_nothing(self):
         (ops,) = _run(

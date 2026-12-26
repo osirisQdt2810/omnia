@@ -101,6 +101,7 @@
 .lc .lc-long .lc-field { flex: none; width: 100%; min-height: 104px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
 .lc .lc-go { min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--lc-a); color: var(--lc-on); font-weight: 700; text-align: center; }
 .lc-go:hover, .lc-disc:hover { filter: brightness(1.08); }
+.lc .lc-go:disabled { background: var(--lc-raise); color: var(--lc-soft); filter: none; cursor: default; }
 .lc .lc-wide { width: 100%; margin-top: 18px; }
 .lc-why { font-size: 16px; }
 .lc-say { margin-top: 14px !important; font-size: 16px; font-weight: 600; color: var(--lc-a); }
