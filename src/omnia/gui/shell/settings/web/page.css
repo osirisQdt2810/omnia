@@ -1206,8 +1206,11 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-map-side { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* The cards inside a note type's entry: a narrow place, so the list stands above the open card. */
-.omnia-ctl--card_map .omnia-map { flex-direction: column; align-items: stretch; }
-.omnia-ctl--card_map .omnia-map-side { flex: none; }
+.omnia-field[data-control="card_map"] .omnia-map { flex-direction: column; align-items: stretch; }
+.omnia-field[data-control="card_map"] .omnia-map-side { flex: none; }
+/* A model inside an entry never runs out of its row: its button is as wide as the row at most. */
+.omnia-map .omnia-mm { display: flex; justify-content: flex-start; }
+.omnia-map .omnia-mm-button { max-width: 100%; }
 .omnia-map-list { display: flex; flex-direction: column; gap: 2px; }
 .omnia-map-item {
   display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 10px;
