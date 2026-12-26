@@ -478,6 +478,9 @@ class TestWithOmnia:
             "question": "",
             "role": "",
             "checks": [],
+            "facts": False,
+            "kind": "",
+            "near": 0,
         }
         given = state["given"]
         assert given.pop("elapsed_ms") >= 0
@@ -766,7 +769,7 @@ class TestTheSharedBlocks:
     #: to the page whole.
     _BUDGETS = {
         "lesson-text": 7_500,
-        "lesson-core": 40_000,
+        "lesson-core": 40_500,
         "lesson-playlist": 8_500,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,

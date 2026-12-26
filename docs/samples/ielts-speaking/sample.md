@@ -1280,7 +1280,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -1294,6 +1296,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -1432,9 +1435,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -1700,6 +1703,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -1859,6 +1863,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -3658,7 +3664,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -3672,6 +3680,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -3810,9 +3819,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -4078,6 +4087,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -4237,6 +4247,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -6036,7 +6048,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -6050,6 +6064,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -6188,9 +6203,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -6456,6 +6471,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -6615,6 +6631,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -8414,7 +8432,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -8428,6 +8448,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -8566,9 +8587,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -8834,6 +8855,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -8993,6 +9015,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -10792,7 +10816,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -10806,6 +10832,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -10944,9 +10971,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -11212,6 +11239,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -11371,6 +11399,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -13169,7 +13199,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -13183,6 +13215,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -13321,9 +13354,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -13589,6 +13622,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -13748,6 +13782,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -15695,7 +15731,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -15709,6 +15747,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -15847,9 +15886,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -16115,6 +16154,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -16274,6 +16314,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -18073,7 +18115,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -18087,6 +18131,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -18225,9 +18270,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -18493,6 +18538,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -18652,6 +18698,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
@@ -20451,7 +20499,9 @@ window.LessonText = (function () {
      first idea plays), questionSeconds and answerSeconds (Auto with no Omnia);
      ideas (at most 20): [{label (short: a tab, a grade's reason), answer, accepts, options, loose, context}];
        words: the answer is said again word for word; free: answered in the learner's own words, with
-       the question, the role of the idea and the checks a good answer meets;
+       the question, the role of the idea and the checks a good answer meets (facts: it states them);
+       kind: "number" (one value, near: how far from it still counts) or "order" (lines, as shown;
+       answer: their right places, "3 1 2");
      given(idea, answer, aloud, ticks, short) -> what a free or repeated answer comes to: {ticks, own, grade};
      wholeName: what the whole lesson's recording is called;
      quiet: an answer is followed by the next idea at once, and all is shown at the end;
@@ -20465,6 +20515,7 @@ window.LessonText = (function () {
        seconds left before it; turn(now): whose turn it is, told at every change of {playing, asked,
        hearing, speaking, checking, voice, shown, closing}; aside(): the marks of the other ideas
        changed; score(box, lesson): the score line; pause(on): something is read over the card, or no more;
+       key(key) -> whether the drawing used a key pressed while its idea is asked;
      player: {play(i, done, how), skip(), stop(), pause(), resume()}, or null. how: "" as idea i is
      reached, "again" (a replay), "on" (from i to the lesson's end), "all" (the whole lesson, for
      its last tab). It calls
@@ -20603,9 +20654,9 @@ window.LessonCard = (function () {
       post("begin", {ideas: ideas.map(function (idea) {
         var from = offset(idea);
         return {label: idea.label, answer: idea.answer, accepts: idea.accepts || [],
-          options: (idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
+          options: (idea.lines || idea.options || []).slice(from, from + MOST), loose: !!idea.loose, context: idea.context || "",
           words: !!idea.words, free: !!idea.free, question: idea.question || "", role: idea.role || "",
-          checks: idea.checks || []};
+          checks: idea.checks || [], facts: !!idea.facts, kind: idea.kind || "", near: idea.near || 0};
       })}, function (r) {
         if (!r || !r.ok || !root.isConnected) return;
         omnia = r;
@@ -20871,6 +20922,7 @@ window.LessonCard = (function () {
         else press();
         return true;
       }
+      if (draw.key && !full && !opening && !done(index) && draw.key(key)) return true;
       if (/^[1-9]$/.test(key)) {
         if (o.keyed === false || full || done(index) || !(ideas[index].options || [])[key - 1]) return false;
         answer("", key - 1, false);
@@ -21030,6 +21082,8 @@ window.LessonCard = (function () {
     /* Closes what is read over the card, while something is (LessonStudy). */
     lesson.over = null;
     lesson.pick = function (option) { answer("", option, false); };
+    /* An answer the drawing put together itself (an order), as it is written. */
+    lesson.give = function (text) { answer(text, null, false); };
     lesson.ideas = ideas;
     lesson.voice = function () { return voice; };
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
