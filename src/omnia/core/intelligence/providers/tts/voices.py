@@ -118,6 +118,13 @@ def voices_for(provider: str) -> list[TTSVoice]:
     return list(aggregated_voices().get(provider, []))
 
 
+def offered_voices(provider: str) -> list[TTSVoice]:
+    """The voices of ``provider`` a voice picker offers: the curated ones, then its
+    :attr:`~.provider.TTSProvider.MORE_VOICES`."""
+    more = [v for cls in TTS_REGISTRY.classes() for v in cls.MORE_VOICES]
+    return [*voices_for(provider), *(v for v in more if v.provider == provider)]
+
+
 def tts_models(provider: str) -> tuple[str, ...]:
     """The TTS models a cloud ``provider`` speaks with: the models its curated voices name
     (OpenAI's ``gpt-4o-mini-tts``), in their order; ``("",)`` — its one, unnamed model — for a

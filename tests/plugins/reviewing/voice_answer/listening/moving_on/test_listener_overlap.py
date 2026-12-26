@@ -80,11 +80,11 @@ class _Aloud:
     def __init__(self) -> None:
         self.asked: list[str] = []
 
-    def prompt(self, words: str, then) -> None:
+    def prompt(self, words: str, then, own=None) -> None:
         self.asked.append(words)
         then(Path("prompt.mp3"))
 
-    def item(self, item: str, language: str, make: bool, then) -> None:
+    def item(self, item: str, language: str, make: bool, then, own=None) -> None:
         then(Path(f"_omnia_tts_{item}.mp3"))
 
 

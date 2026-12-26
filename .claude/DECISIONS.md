@@ -6717,6 +6717,34 @@ After a try on the back the microphone stayed shut while Omnia said *Correct*, r
 - Stopping the reading on loudness: rejected, a breath would cut every word read back.
 - Opening the items' typing bar with the mark too: rejected, it hears nothing, and the comparison of the item just typed would be wiped at once.
 
+---
+
+## ADR-157: A note type's own voice has sounds of its own beside the shared ones (extends ADR-087, ADR-098)
+
+**Date:** 2026-12-26
+**Status:** Accepted
+
+### Context
+Every model of Voice Answer can be a note type's or card's own, except the one that speaks. A word's sound is one media file for all of Omnia, named after the word alone (`_omnia_tts_<text>.mp3`), so a second voice would have played whichever file came first. The shared model menu has a Voice level (ADR-087), but a settings field drawn with it could not store one, and it offered two English voices of Edge, both American.
+
+### Decision
+- A `model_source` field may name a `voice_key`; the voice is drawn, saved, reset and removed with its model (`ConfigField.halves`).
+- `own_sound_model`, `_provider`, `_mode` and `_voice` stand in for the shared Sound model on a note type's or card's page.
+- With a choice of its own, a word's file is `_omnia_tts_<text>@<voice>-<code>.mp3`: the voice's name (else the model's, else the provider's) and six characters of a hash over provider, model and voice, so an unnamed voice of one provider never takes another's file or the shared one. Without one, and with Auto-detect, it is the shared file, so nothing already made is made again.
+- Edge's other English voices are `MORE_VOICES`, offered by the pickers only. A random voice still picks among `CURATED_VOICES` alone, which ADR-025 made part of its contract.
+
+### Consequences
+- (+) Two note types with the same word each say it in their own voice, and both files sync.
+- (−) A word used by both is stored twice.
+- (−) Edge serves some voices only in some regions; one that is refused leaves the item without a sound, as any failed voice does.
+
+### Alternatives considered
+- Making the shared file again in the new voice: rejected, two note types would overwrite each other's sound.
+- Adding the voices to the curated list: rejected, random voices would move on notes already made.
+- Fetching Edge's list each time the menu opens: rejected, the menu must work offline.
+
+---
+
 ## ADR-159: A free answer has checks instead of a key; a teacher's note is a feature of its own (extends ADR-152, ADR-153)
 
 **Date:** 2026-12-26

@@ -35,6 +35,10 @@ CLEAR_AS_IS: dict[str, str] = {
         "a tick on the row of the items it hides, read with its seconds: Hide 3 s to recall "
         "them"
     ),
+    "VoiceAnswerSettings.own_sound_model": (
+        "stands in for the feature's Sound model row on a note type's page, so it keeps "
+        "that row's name"
+    ),
     "VoiceAnswerSettings.own_speech_model": (
         "stands in for the feature's Speech model row on a note type's page, so it keeps "
         "that row's name"

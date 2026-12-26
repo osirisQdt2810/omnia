@@ -10,6 +10,9 @@ a source that was made but did not change.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from typing import ClassVar
+
+import pytest
 
 from omnia.plugins.intelligence.smart_notes.config import (
     FieldDep,
@@ -341,6 +344,72 @@ class TestAFollowerWhoseSourceNoLongerYieldsAnything:
 
         assert [item.field for item in failed] == ["Pick"]
         assert run.working["Pick"] == "glad"
+
+
+class TestAnEmptyAnswerDoesNotEmptyAFilledField:
+    """``keep_filled``: a refresh after an edit keeps what a new answer would only delete."""
+
+    _FIELDS: ClassVar[dict[str, str]] = {
+        "Word": "artery",
+        "Synonyms": "<li>vessel</li>",
+        "Quiz": "old quiz",
+    }
+
+    @staticmethod
+    def _maker(made: str, seen: dict[str, str]):
+        def make(field: str, fields: Mapping[str, str]) -> PipelineResult:
+            if field == "Quiz":
+                seen.update(fields)
+                return _made("new quiz")
+            return _made(made)
+
+        return make
+
+    def _drive(self, made: str, *, keep: bool, **row: object):
+        config = SmartNotesNoteTypeConfig(
+            note_type="Vocab",
+            base_field="Word",
+            fields=[
+                _row("Synonyms", "Synonyms of {{Word}}", **row),
+                _row(
+                    "Quiz",
+                    "{{Word}} {{Synonyms}}",
+                    FieldDep(field="Synonyms", kind="soft"),
+                ),
+            ],
+        )
+        run = NoteRun(
+            compile_note_type_rules(config),
+            dict(self._FIELDS),
+            force_overwrite=True,
+            keep_filled=keep,
+        )
+        seen: dict[str, str] = {}
+        _drive(run, self._maker(made, seen))
+        return _reported(run), seen.get("Synonyms")
+
+    @pytest.mark.parametrize("empty", ["", "  ", "<!--omnia:abc123-->"])
+    def test_the_old_value_stays_and_the_next_field_reads_it(self, empty):
+        reported, read = self._drive(empty, keep=True)
+
+        assert reported == {"Quiz": "new quiz"} and read == "<li>vessel</li>"
+
+    def test_a_free_step_still_clears_its_own(self):
+        """It cost nothing and read the source as it is now: empty is what the source gives."""
+        free = [FieldToolConfig(tool="cloze", params={"sentence_field": "Word"})]
+        reported, read = self._drive("", keep=True, tools=free)
+
+        assert reported["Synonyms"] == "" and read == ""
+
+    def test_a_field_asked_for_by_name_is_emptied(self):
+        reported, read = self._drive("", keep=False)
+
+        assert reported == {"Synonyms": "", "Quiz": "new quiz"} and read == ""
+
+    def test_a_real_answer_still_replaces_it(self):
+        reported, _read = self._drive("<li>aorta</li>", keep=True)
+
+        assert reported["Synonyms"] == "<li>aorta</li>"
 
 
 class TestTheFlagIsStoredOnlyWhenOn:

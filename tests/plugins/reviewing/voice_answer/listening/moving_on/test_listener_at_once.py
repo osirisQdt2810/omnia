@@ -140,11 +140,11 @@ class _Aloud:
         self.defer = False
         self.held: list[tuple[Any, Path]] = []
 
-    def prompt(self, words: str, then) -> None:
+    def prompt(self, words: str, then, own=None) -> None:
         self.asked.append(words)
         self._answer(then, Path("prompt.mp3"))
 
-    def item(self, item: str, language: str, make: bool, then) -> None:
+    def item(self, item: str, language: str, make: bool, then, own=None) -> None:
         self._answer(then, Path(f"_omnia_tts_{item}.mp3"))
 
     def _answer(self, then, clip: Path) -> None:

@@ -45,6 +45,7 @@ def field_payload(
     provider: Any = "",
     models: Optional[ModelChoices] = None,
     mode: Any = "",
+    voice: Any = "",
     note_type: str = "",
 ) -> dict[str, Any]:
     """One field, as the page needs it.
@@ -171,13 +172,17 @@ def field_payload(
         payload["options"] = list(picker.fields)
         payload["blankLabel"] = tr(field.blank_label)
     if control == "model_source":
-        sources = (models or ModelChoices()).sources(
-            field.model_kind, offers_default=field.offers_default
+        offered = models or ModelChoices()
+        sources = offered.sources(
+            field.model_kind,
+            offers_default=field.offers_default,
+            auto_voices=offered.auto_voices if field.voice_key else (),
         )
         shown = {
             "provider": "" if provider is None else str(provider),
             "model": str(payload["value"] or ""),
             "mode": "" if mode is None else str(mode),
+            "voice": "" if voice is None else str(voice),
         }
         if models is not None:
             # As the hub reads it: a deleted engine's choice as what runs it now, else blank.
@@ -188,6 +193,9 @@ def field_payload(
         if field.mode_key:
             payload["mode"] = shown.get("mode", "")
             payload["modeKey"] = field.mode_key
+        if field.voice_key:
+            payload["voice"] = shown.get("voice", "")
+            payload["voiceKey"] = field.voice_key
         payload["sources"] = sources.payload()
         payload["labels"] = sources.labels()
     if control == "item_sources":
@@ -429,6 +437,7 @@ def field_payloads(
                 provider=values.get(solo.provider_key, "") if solo.provider_key else "",
                 models=models,
                 mode=values.get(solo.mode_key, "") if solo.mode_key else "",
+                voice=values.get(solo.voice_key, "") if solo.voice_key else "",
                 note_type=note_type,
             )
         else:

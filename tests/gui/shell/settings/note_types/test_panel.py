@@ -164,12 +164,16 @@ class TestAModelOfItsOwn:
 
         assert {f.key for f in rows if not f.per_note_type} <= own
 
-    def test_a_full_copy_keeps_all_three_and_blank_follows_the_shared(self):
+    def test_a_full_copy_keeps_every_half_and_blank_follows_the_shared(self):
         full = self._voice().full({})
         assert {k: full[k] for k in full if k.startswith("own_s")} == {
             "own_speech_model": "",
             "own_speech_provider": "",
             "own_speech_mode": "",
+            "own_sound_model": "",
+            "own_sound_provider": "",
+            "own_sound_mode": "",
+            "own_sound_voice": "",
             "own_scoring_model": "",
             "own_scoring_provider": "",
             "own_scoring_mode": "",
@@ -182,6 +186,40 @@ class TestAModelOfItsOwn:
         assert (full["own_scoring_provider"], full["own_scoring_model"]) == (
             "custom:gpu",
             "large-v3",
+        )
+
+    def test_a_voice_alone_changed_marks_its_row(self):
+        own = {
+            "own_sound_provider": "edge_tts",
+            "own_sound_voice": "en-GB-HollieNeural",
+        }
+        panel = self._voice(own)
+
+        assert panel.changed_rows() == ["own_sound_model"]
+        assert panel.full(own)["own_sound_voice"] == "en-GB-HollieNeural"
+
+    def test_the_shared_sound_is_said_with_its_voice(self):
+        rows = [
+            {
+                "key": "ai_presets.tts",
+                "control": "ai_model",
+                "value": {"provider": "edge_tts", "model": "edge", "voice": "Aria"},
+                "sources": {
+                    "providers": [
+                        {
+                            "id": "edge_tts",
+                            "label": "Edge TTS",
+                            "voices": [{"value": "Aria", "label": "English · Aria"}],
+                        }
+                    ]
+                },
+            },
+            {"key": "own_sound_model", "sources": {}},
+        ]
+        (row,) = self._voice().stand_in(rows)
+
+        assert row["sources"]["inherit"]["label"] == (
+            "Same as every note type — Edge TTS · edge · English · Aria"
         )
 
     def test_a_scope_with_its_own_provider_differs_from_the_default(self):

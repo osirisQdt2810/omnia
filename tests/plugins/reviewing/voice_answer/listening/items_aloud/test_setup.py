@@ -112,3 +112,19 @@ class TestTheSteps:
         )
         assert ANSWER_IS == "The answer is"
         assert AloudSetup().giving("courageous") == ()
+
+
+class TestTheSoundModelOfTheCard:
+    def test_blank_is_voice_answers_and_a_picked_one_keeps_its_voice(self):
+        shared = AloudSetup.of(VoiceAnswerSettings())
+        own = AloudSetup.of(
+            VoiceAnswerSettings(
+                own_sound_provider="edge_tts", own_sound_voice="en-GB-HollieNeural"
+            )
+        )
+
+        assert shared.sound.inherits
+        assert (own.sound.provider, own.sound.voice) == (
+            "edge_tts",
+            "en-GB-HollieNeural",
+        )

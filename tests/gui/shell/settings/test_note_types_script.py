@@ -763,8 +763,8 @@ class TestTheItemsHidingTick:
         )
 
         assert off is True
-        assert shown == [False, "4", "s to recall them"]
-        assert values["done_hide_seconds"] == 5
+        assert shown == [False, "3", "s to recall them"]
+        assert values["done_hide_seconds"] == 4
 
 
 def _with_a_second_microphone() -> dict:
@@ -987,6 +987,32 @@ class TestNoteTypeMode:
         )
 
         assert saves == ["gpt-4o-transcribe"]
+
+    def test_a_sound_models_voice_is_picked_in_the_same_menu(
+        self, run_in_page, config_dir
+    ):
+        stored = _note_type_payload(
+            {"done_enabled": True, "done_aloud": True},
+            plugin_id="voice_answer",
+            models=ModelChoices.read(ConfigRepository(ConfigLoader(config_dir))),
+        )
+        (row,) = (f for f in stored["fields"] if f["key"] == "own_sound_model")
+        edge = next(p for p in row["sources"]["providers"] if p["id"] == "edge_tts")
+        voice = next(v for v in edge["voices"] if v["value"] == "en-GB-HollieNeural")
+        path = json.dumps([edge["label"], edge["models"][0]["label"], voice["label"]])
+        (saves,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            MENU_STEPS,
+            _bridge(stored),
+            _edit(),
+            f"menuPick(ntRow('own_sound_model'), {path});"
+            " tick(); out.push(sent('note-type', 'save').map(function (m) {"
+            " var v = m.data.values; return [v.own_sound_provider, v.own_sound_voice]; }));",
+        )
+
+        assert saves == [["edge_tts", "en-GB-HollieNeural"]]
 
     def test_a_reset_row_is_saved(self, run_in_page):
         stored = _note_type_payload({"mode": "semi_auto"})

@@ -177,7 +177,7 @@ class TestEdgeCuratedVoices:
         assert len(ids) == len(set(ids))
 
     def test_each_id_belongs_to_its_language(self):
-        for voice in EdgeTTS.CURATED_VOICES:
+        for voice in [*EdgeTTS.CURATED_VOICES, *EdgeTTS.MORE_VOICES]:
             prefix = self._EDGE_PREFIX.get(voice.lang_code, voice.lang_code)
             assert voice.voice.startswith(f"{prefix}-"), voice
 
@@ -201,6 +201,27 @@ class TestEdgeCuratedVoices:
             v for ids in by_lang.values() if len(ids) >= 2 for v in ids if v not in live
         ]
         assert missing == []
+        # The others are picked by hand and may be missing in a region, not all of them at once.
+        assert {v.voice for v in EdgeTTS.MORE_VOICES} & live
+
+
+class TestTheVoicesAPickerOffers:
+    """More than the curated ones, which stay as they are: a random voice picks among those."""
+
+    def test_edge_offers_english_by_country_beside_its_curated_voices(self):
+        from omnia.core.intelligence.providers import tts
+
+        offered = [v.voice for v in tts.offered_voices("edge_tts")]
+        curated = [v.voice for v in tts.voices_for("edge_tts")]
+
+        assert offered[: len(curated)] == curated
+        assert {"en-GB-HollieNeural", "en-US-AvaNeural"} <= set(offered) - set(curated)
+        assert len(offered) == len(set(offered))
+
+    def test_a_provider_with_no_more_offers_its_curated_ones(self):
+        from omnia.core.intelligence.providers import tts
+
+        assert tts.offered_voices("google_cloud") == tts.voices_for("google_cloud")
 
 
 class TestAggregatedVoices:

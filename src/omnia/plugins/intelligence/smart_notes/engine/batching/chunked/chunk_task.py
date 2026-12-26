@@ -36,7 +36,7 @@ from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
     extract_field_refs,
 )
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
-    convert_markdown_to_html,
+    answer_to_html,
 )
 from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
     PipelineResult,
@@ -247,9 +247,7 @@ def produced(content: str) -> PipelineResult:
     fields that did no such thing.
     """
     return PipelineResult(
-        GenerationResult(
-            "text", text=convert_markdown_to_html(content), tool=DEFAULT_TOOL_NAME
-        ),
+        GenerationResult("text", text=answer_to_html(content), tool=DEFAULT_TOOL_NAME),
         (ToolAttempt(DEFAULT_TOOL_NAME, "produced"),),
     )
 

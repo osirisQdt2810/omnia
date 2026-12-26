@@ -1208,7 +1208,7 @@ class TestTheItemsHidingTick:
         tick = rows["done_items"]["companion"]
         assert (tick["key"], tick["label"]) == ("done_hide_items", "Hide")
         seconds = tick["inline"]
-        assert (seconds["key"], seconds["value"]) == ("done_hide_seconds", 4)
+        assert (seconds["key"], seconds["value"]) == ("done_hide_seconds", 3)
         assert seconds["spin"] is True and seconds["requires"] == "done_hide_items"
         assert "done_hide_seconds" not in rows
         assert "done_hide_items" not in rows

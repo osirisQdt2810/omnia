@@ -80,11 +80,11 @@ class BackSpeaker:
         """Whether one of the back's own clips is playing."""
         return self._speaking
 
-    def warm(self, asking: str) -> None:
+    def warm(self, asking: str, done: DoneSetup) -> None:
         """Have the prompt ``asking`` made while the back's audio plays, so it is ready when
         asked for (``""``: nothing is asked)."""
         if self._aloud is not None and asking:
-            self._aloud.prompt(asking, lambda _clip: None)
+            self._aloud.prompt(asking, lambda _clip: None, done.aloud.sound)
 
     def make(
         self, step: Step, done: DoneSetup, ready: Callable[[Optional[Path]], None]
@@ -94,10 +94,13 @@ class BackSpeaker:
         if self._aloud is None:
             ready(None)
         elif step.kind == PROMPT:
-            self._aloud.prompt(step.text, ready)
+            self._aloud.prompt(step.text, ready, done.aloud.sound)
         else:
             language = step.language or done.item_language
-            self._aloud.item(step.text, language, done.aloud.makes_sounds, ready)
+            aloud = done.aloud
+            self._aloud.item(
+                step.text, language, aloud.makes_sounds, ready, aloud.sound
+            )
 
     @staticmethod
     def result(outcome: Outcome, done: DoneSetup) -> str:

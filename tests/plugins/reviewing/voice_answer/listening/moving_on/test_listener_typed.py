@@ -67,10 +67,10 @@ class _Button(RecordButton):
 class _Aloud:
     """The prompt and the items' sounds, each ready at once."""
 
-    def prompt(self, words: str, then) -> None:
+    def prompt(self, words: str, then, own=None) -> None:
         then(Path("prompt.mp3"))
 
-    def item(self, item: str, language: str, make: bool, then) -> None:
+    def item(self, item: str, language: str, make: bool, then, own=None) -> None:
         then(Path(f"_omnia_tts_{item}.mp3"))
 
 
@@ -528,7 +528,7 @@ class TestHidingTheItems:
         rig.show_answer()
         rig.run()
 
-        rig.bridge.fire_timers(4000)
+        rig.bridge.fire_timers(3000)
 
         assert rig.done.phase == TYPING and _fold_steps(rig) == [
             "bar",

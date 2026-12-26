@@ -14,7 +14,7 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., renders_as="model_source", model_kind="stt", provider_key="<str key>",
   offers_default=False)`` -> a model choice (a provider and its model) whose provider is
   stored under ``provider_key``; that provider field is the control's other half, so it is
-  not a row,
+  not a row (nor are ``mode_key``'s and, for sound, ``voice_key``'s),
 * ``Field(..., description=)`` -> the field's ``help`` (the GUI tooltip),
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
@@ -117,11 +117,7 @@ def schema_from_model(model_cls: type[BaseModel]) -> list[ConfigField]:
     # A model choice's provider is the other half of ONE control: drawn as a row of its own, it
     # could be set to a provider the model beside it does not belong to.
     halves = {
-        key
-        for field in fields
-        if field.kind == "model_source"
-        for key in (field.provider_key, field.mode_key)
-        if key
+        key for field in fields if field.kind == "model_source" for key in field.halves
     }
     return [field for field in fields if field.key not in halves]
 
@@ -160,6 +156,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     model_kind = field_info.extra.get("model_kind")
     provider_key = field_info.extra.get("provider_key")
     mode_key = field_info.extra.get("mode_key")
+    voice_key = field_info.extra.get("voice_key")
     return ConfigField(
         key=name,
         # A Field(title=…) overrides the humanised field name (e.g. "ratio" → "Overdue Ratio").
@@ -204,6 +201,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         model_kind=model_kind if isinstance(model_kind, str) else "",
         provider_key=provider_key if isinstance(provider_key, str) else "",
         mode_key=mode_key if isinstance(mode_key, str) else "",
+        voice_key=voice_key if isinstance(voice_key, str) else "",
         offers_default=field_info.extra.get("offers_default") is True,
         # Metadata, like the extras above: only a literal True offers the field per note type.
         per_note_type=field_info.extra.get("per_note_type") is True,

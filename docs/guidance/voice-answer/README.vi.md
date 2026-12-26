@@ -638,12 +638,12 @@ thúc bằng thêm một từ nói thành tiếng.
    là “…”*, khi bật **Đọc kết quả và mục** một giọng nói *The answer is* và phát âm thanh của mục
    đó trước, còn khi gõ thì mục đó được so với những gì bạn gõ.
 
-   ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 4 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
+   ![Trang của một note type, Ở đáp án, tab Lượt 1: Field có mục để qua thẻ, đã tick Ẩn với 3 giây để tự nhớ, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập, rồi Số lần thử tối đa và “done” cũng qua thẻ](images/17-words.vi.png)
 6. **Ẩn chúng trong lúc bạn tự nhớ.** Tick **Ẩn** trên cùng dòng (mặc định
    tắt)<!-- setting: voice_answer.done_hide_items -->: ngay khi mặt sau hỏi một mục (lúc bắt đầu
    nghe hoặc thanh gõ mở ra, sau lời nhận xét, audio của thẻ và *Hãy nói lại*), ô của mỗi field đã
    liệt kê trên thẻ thu lại thành một nút nhỏ *Hiện Synonyms*. Các ô tự mở ra sau số giây đặt cạnh ô
-   tick (**4** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
+   tick (**3** *giây để tự nhớ*, từ 1 đến 60)<!-- setting: voice_answer.done_hide_seconds --> và để
    mở luôn; bấm vào nút để xem sớm hơn. Một mục đúng, đáp án được đưa ra sau lần thử cuối, hoặc thẻ
    tiếp theo cũng hiện lại chúng.
 
@@ -727,6 +727,14 @@ màn hình.
    **Đọc thành tiếng cùng các mục** đang tắt); khi **Đọc kết quả và mục** đang tắt, **Tạo âm thanh
    còn thiếu bằng TTS** bị làm mờ và cho biết cần bật công tắc nào. Câu hỏi cũng được đọc bằng
    model này.
+3. **Cho một note type giọng riêng.** Mở note type (hoặc một thẻ của nó) ở **Note type / thẻ**, chọn
+   **Ở đáp án**, rồi tab **Âm thanh**, và mở menu của **Model âm
+   thanh** (mặc định *Như mọi note type*)<!-- setting: voice_answer.own_sound_model -->: chọn nhà cung cấp, model, rồi giọng, ví dụ
+   *Edge TTS ▸ (default) ▸ English (UK) · Hollie · Female* cho thẻ luyện thi và một giọng Mỹ cho phim.
+   *Như mọi note type* đưa về giọng chung. Khi đó mỗi từ được tạo thêm một lần bằng giọng ấy ở lần
+   đầu bạn nghe, bên cạnh âm thanh mà các note type khác dùng.
+
+   ![Trang của một note type, Ở đáp án, tab Âm thanh: menu của Model âm thanh đang mở ở Edge TTS và các giọng của nó, trong đó có English (UK) · Hollie · Female](images/20-own-voice.vi.png)
 
 Ví dụ: ở *brave*, giọng đọc hỏi *Say a synonym, or an antonym, or done, to move on*. Bạn nói
 *courageous*: *Correct*, *courageous*, thẻ tiếp theo. Bạn nói *happy*: *Incorrect*, và bạn có
