@@ -204,14 +204,22 @@ class TestAModelOfItsOwn:
                 "key": "ai_presets.tts",
                 "control": "ai_model",
                 "value": {"provider": "edge_tts", "model": "edge", "voice": "Aria"},
-                "sources": {"providers": [{"id": "edge_tts", "label": "Edge TTS"}]},
+                "sources": {
+                    "providers": [
+                        {
+                            "id": "edge_tts",
+                            "label": "Edge TTS",
+                            "voices": [{"value": "Aria", "label": "English · Aria"}],
+                        }
+                    ]
+                },
             },
             {"key": "own_sound_model", "sources": {}},
         ]
         (row,) = self._voice().stand_in(rows)
 
         assert row["sources"]["inherit"]["label"] == (
-            "Same as every note type — Edge TTS · edge · Aria"
+            "Same as every note type — Edge TTS · edge · English · Aria"
         )
 
     def test_a_scope_with_its_own_provider_differs_from_the_default(self):

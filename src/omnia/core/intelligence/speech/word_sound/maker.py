@@ -92,8 +92,7 @@ class WordSounds:
 
     def _path(self, text: str, own: Optional[AIChoice]) -> Optional[Path]:
         """Where the sound of ``text`` in ``own``'s voice is kept; None when it can have none."""
-        # Auto-detect speaks as everything else does: the shared file is its sound too.
-        voice = "" if own is None or own.auto_voice else own.voice or own.model
+        voice = Voice.mark(own)
         name = WordSoundName(text, voice).file_name
         if not name:
             return None

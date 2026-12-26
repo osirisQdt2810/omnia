@@ -260,11 +260,9 @@ class TestAStaleCacheCannotHideACuratedVoice:
         return _merged_voices(fetched)
 
     def _curated(self, provider):
-        from omnia.core.intelligence.providers.hub.views.catalog import (
-            aggregated_voices,
-        )
+        from omnia.core.intelligence.providers.tts import offered_voices
 
-        return {v.voice for v in aggregated_voices().get(provider, [])}
+        return {v.voice for v in offered_voices(provider)}
 
     def test_a_curated_voice_absent_from_the_cache_survives(self):
         curated = self._curated("google_cloud")

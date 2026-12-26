@@ -98,9 +98,9 @@ OWN_SOUND_MODEL = Field(
             ),
             Text(
                 "A voice picked here has sounds of its own, "
-                "_omnia_tts_<item>@<voice>.mp3: each item is spoken once more in it, the "
+                "_omnia_tts_<item>@<voice>…: each item is spoken once more in it, the "
                 "first time it is needed.",
-                "Giọng chọn ở đây có âm thanh riêng, _omnia_tts_<mục>@<giọng>.mp3: mỗi mục "
+                "Giọng chọn ở đây có âm thanh riêng, _omnia_tts_<mục>@<giọng>…: mỗi mục "
                 "được đọc lại một lần bằng giọng đó, ở lần đầu cần tới.",
             ),
         ),

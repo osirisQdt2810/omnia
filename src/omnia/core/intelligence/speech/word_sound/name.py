@@ -5,7 +5,7 @@ The media file ``_omnia_tts_<text>.mp3``; the leading ``_`` keeps Anki's Check M
 counting it as unused. The name is one for all of Omnia: a word's spoken clip belongs to no note
 type and no card, so everything that says the word finds the same file, and it syncs with the
 collection's media. There is no setting for it. Only a note type or card that chose a voice of its
-own has a file of its own, ``_omnia_tts_<text>@<voice>.mp3``: another voice's sound is not its.
+own has a file of its own, ``_omnia_tts_<text>@<voice>.mp3`` (:meth:`~.voice.Voice.mark`): another voice's sound is not its.
 
 The text becomes the name's middle as Anki would store it: Unicode NFC, lowercase, each run of
 whitespace one ``_``, and each character Anki drops from a media name dropped too (``[ ] < > :
@@ -43,7 +43,7 @@ class WordSoundName:
 
     Attributes:
         text: The word or phrase as the card shows it ("Dũng cảm").
-        voice: The voice a note type or card chose for itself; ``""``: the one sound all of
+        voice: The mark of the voice a note type or card chose for itself; ``""``: the one sound all of
             Omnia shares.
     """
 

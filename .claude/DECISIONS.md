@@ -6730,7 +6730,7 @@ Every model of Voice Answer can be a note type's or card's own, except the one t
 ### Decision
 - A `model_source` field may name a `voice_key`; the voice is drawn, saved, reset and removed with its model (`ConfigField.halves`).
 - `own_sound_model`, `_provider`, `_mode` and `_voice` stand in for the shared Sound model on a note type's or card's page.
-- With a voice of its own, a word's file is `_omnia_tts_<text>@<voice>.mp3` (the model's name when the model has no named voice). Without one, and with Auto-detect, it is the shared file, so nothing already made is made again.
+- With a choice of its own, a word's file is `_omnia_tts_<text>@<voice>-<code>.mp3`: the voice's name (else the model's, else the provider's) and six characters of a hash over provider, model and voice, so an unnamed voice of one provider never takes another's file or the shared one. Without one, and with Auto-detect, it is the shared file, so nothing already made is made again.
 - Edge's other English voices are `MORE_VOICES`, offered by the pickers only. A random voice still picks among `CURATED_VOICES` alone, which ADR-025 made part of its contract.
 
 ### Consequences

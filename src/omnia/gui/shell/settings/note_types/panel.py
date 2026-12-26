@@ -266,19 +266,24 @@ def _chosen(row: Mapping[str, Any]) -> str:
         return (
             str(inherit.get("label") or "") if row.get("control") == "ai_model" else ""
         )
-    label = next(
+    entry = next(
+        (e for e in sources.get("providers") or () if e.get("id") == provider), {}
+    )
+    voice = next(
         (
-            str(entry.get("label") or provider)
-            for entry in sources.get("providers") or ()
-            if entry.get("id") == provider
+            str(known.get("label") or voice)
+            for known in entry.get("voices") or ()
+            if known.get("value") == voice
         ),
-        provider,
+        voice,
     )
-    return " · ".join(
-        part
-        for part in (label, model, mode.upper() if model else "", voice)
-        if part and part != AUTO_VOICES
+    said = (
+        str(entry.get("label") or provider),
+        model,
+        mode.upper() if model else "",
+        "" if voice == AUTO_VOICES else voice,
     )
+    return " · ".join(part for part in said if part)
 
 
 def _same(left: Any, right: Any) -> bool:
