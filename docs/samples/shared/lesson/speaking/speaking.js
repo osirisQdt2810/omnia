@@ -1,6 +1,6 @@
 /* A speaking lesson across the examiner's desk, drawn as Ask, Shadow or Talk. Written in
    docs/samples/shared/lesson/speaking/speaking.js: edit it there. It uses the kit (IELTSKit), the
-   player (IELTSAudio), LessonCard, LessonFree and LessonStudy, which come before it.
+   player (IELTSAudio), LessonCard, LessonPlaylist, LessonFree and LessonStudy, which come before it.
    The examiner (in Shadow the teacher) opens the lesson, a short silence follows, then the first
    question; the play control or Enter skips to it. Ask: each question or point, with the shape of
    an answer and phrases, then what the teacher says. Shadow: a strong answer to say the same way.
@@ -11,7 +11,7 @@
    Opening: "## <card name>", then one sentence a line. Cue: the card || its points. Opening audio
    has one clip a sentence, the question and model audio one clip an idea, in order. */
 window.SpeakingLesson = (function () {
-  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, F = window.LessonFree;
+  var K = window.IELTSKit, A = window.IELTSAudio, C = window.LessonCard, P = window.LessonPlaylist, F = window.LessonFree;
   var KEYS = ["link", "phrase", "notes", "say", "why", "check", "vi"];
   var CHECKS = {
     1: ["Answers the question first", "Adds a reason or a detail", "Two full sentences or more"],
@@ -81,7 +81,7 @@ window.SpeakingLesson = (function () {
   /* o: exercise ("ask", "shadow" or "talk"), part (1 to 3), card (its name) and its settings, cfg. */
   S.start = function (o) {
     var root = document.getElementById("lc");
-    if (!root || !K || !A || !C || !F) return null;
+    if (!root || !K || !A || !C || !P || !F) return null;
     var cfg = o.cfg, shadow = o.exercise === "shadow", quiet = o.exercise === "talk" && o.part !== 2;
     var talk = o.exercise === "talk" && o.part === 2, note = S.read(o), title = K.raw("title");
     var opened = A.clips("opening"), asked = A.clips("question"), models = A.clips("model"), problems = note.problems;
@@ -105,8 +105,7 @@ window.SpeakingLesson = (function () {
     });
 
     /* --- what is played, one thing after another: a clip, or a silence ------------------------ */
-    var media = document.getElementById("dynPlayer"), run = 0, now = null, playing = null, broken = {}, told = !words.length;
-    function clip(list, i, name, intro) { return list[i] ? [{clip: list[i], who: name, idea: i, intro: intro}] : []; }
+    function clip(list, i, name) { return list[i] ? [{clip: list[i], who: name, idea: i}] : []; }
     function list(i, how) {
       if (how === "all") {
         if (quiet && !lesson.ended()) return [];
@@ -116,63 +115,23 @@ window.SpeakingLesson = (function () {
       }
       if (how === "model") return clip(models, i, "A strong answer");
       if (how === "again" && !talk) return lesson.done(i) || shadow ? clip(models, i, "A strong answer") : clip(asked, i, "The examiner");
-      var first = i || told ? [] : words.map(function (one, line) { return {clip: one, who: who, intro: true, line: line}; });
+      var first = i || tape.told() ? [] : words.map(function (one, line) {
+        return {clip: one, who: who, intro: true, line: line, part: [line, words.length]};
+      });
       if (first.length) first.push({wait: cfg.OPENING_PAUSE_SECONDS, who: who, intro: true, line: words.length});
       return first.concat(talk ? [] : clip(asked, i, "The examiner"), shadow ? clip(models, i, "A strong answer") : []);
     }
-    function quietly() {
-      run += 1;
-      if (now) clearTimeout(now.timer);
-      if (playing) playing.stop();
-      playing = now = null;
-      line(-1);
-      if (lesson) lesson.introducing(false);
-    }
-    function play(acts, done) {
-      quietly();
-      var mine = run;
-      (function next(at) {
-        if (mine !== run) return;
-        var act = acts[at];
-        if (!act) {
-          quietly();
-          done();
-          return;
-        }
-        now = {act: act, at: at, of: acts.length, skip: function () {
-          told = true;
-          play(acts.filter(function (one) { return !one.intro; }), done);
-        }};
-        if (!act.intro) told = true;
-        lesson.introducing(!!act.intro);
-        if (act.intro) line(act.line);
-        if (act.idea !== undefined && acts.length > 2) lesson.reached(act.idea);
-        if (act.wait) wait(act.wait, function () { next(at + 1); });
-        else {
-          follow();
-          playing = A.play([act.clip], {
-            failed: function () {
-              if (broken[act.clip.file]) return;
-              broken[act.clip.file] = true;
-              C.el(root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + act.clip.file);
-            },
-            done: function () { next(at + 1); }
-          });
-        }
-      })(0);
-    }
-    /* A silence, its seconds counted down where the first question is announced. */
-    function wait(seconds, done) {
-      var mine = now;
-      mine.wait = function (n) {
-        lesson.sounding();
-        say(n);
-        lesson.progress(1, who);
-        mine.timer = setTimeout(function () { if (n > 1) mine.wait(n - 1); else done(); }, 1000);
-        mine.left = n;
-      };
-      mine.wait(seconds);
-    }
+    var tape = P.of({
+      root: root, lesson: function () { return lesson; }, told: !words.length,
+      started: function (item, items) {
+        if (item.intro) line(item.line);
+        else if (items.length > 2) lesson.reached(item.idea);
+      },
+      counting: function (n) { say(n); },
+      stopped: function () { line(-1); }
+    });
+    var player = words.length || asked.length || models.length ? tape.player(list) : null;
+    /* The seconds left before the first question. */
     function say(n) {
       if (soon) soon.textContent = (talk ? "Your minute starts" : "First " + unit) + " in " + n;
     }
@@ -183,33 +142,6 @@ window.SpeakingLesson = (function () {
         span.classList.toggle("lc-after", at >= 0 && i > at);
       });
     }
-    function follow() {
-      if (!now || !now.act.clip) return;
-      var one = now.act.clip, from = one.start || 0, long = (one.end === null ? media.duration : one.end) - from;
-      var share = long > 0 ? Math.max(0, Math.min(1, ((media.currentTime || 0) - from) / long)) : 0;
-      var of = now.act.intro ? words.length : now.of, at = now.act.intro ? now.act.line : now.at;
-      lesson.progress((at + share) / of, now.act.who);
-    }
-    if (media) {
-      media.addEventListener("playing", function () { if (now && now.act.clip) lesson.sounding(); });
-      media.addEventListener("timeupdate", follow);
-    }
-    var player = !words.length && !asked.length && !models.length ? null : {
-      play: function (i, done, how) { play(list(i, how), done); },
-      skip: function () { if (now) now.skip(); },
-      stop: quietly,
-      pause: function () {
-        if (now && now.timer) clearTimeout(now.timer);
-        else if (media) media.pause();
-      },
-      resume: function () {
-        if (now && now.timer) now.wait(now.left);
-        else if (now && media) {
-          var going = media.play();
-          if (going && going.catch) going.catch(function () { /* the next press plays it */ });
-        }
-      }
-    };
 
     /* --- the desk, at the left ----------------------------------------------------------------- */
     function desk() {
