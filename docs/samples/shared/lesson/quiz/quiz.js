@@ -309,7 +309,7 @@ window.QuizLesson = (function () {
         rich(C.el(words, "span"), one.html);
         if (m && one.because) rich(C.el(words, "small"), one.because);
       });
-      if (!m) unsure(box);
+      if (!m) unsure(box, "0");
     }
     /* What the learner did beside a wrong pick, for the whole lesson: why it is not right. */
     function reason(parent, q, m) {
@@ -325,10 +325,11 @@ window.QuizLesson = (function () {
       }
       return taps[i] || [];
     }
-    /* A guess teaches nothing: not knowing is an answer too. */
-    function unsure(box) {
+    /* A guess teaches nothing: not knowing is an answer too. key: its key is shown; with a box on
+       screen a 0 is typed there. */
+    function unsure(box, key) {
       var b = C.button(box, "lc-unsure", "", function () { lesson.pick(null); });
-      C.el(b, "kbd", "", "0");
+      if (key) C.el(b, "kbd", "", key);
       C.el(b, "span", "", "I don\u2019t know");
     }
     /* Lines tapped in the order they go; the last one is the answer. */
@@ -345,7 +346,7 @@ window.QuizLesson = (function () {
           tapped(i, []);
           lesson.redraw();
         });
-      } else unsure(box);
+      } else unsure(box, "0");
     }
     function tap(i, q, at) {
       var sofar = tapped(i);
@@ -403,7 +404,7 @@ window.QuizLesson = (function () {
       prompt(side, i, q);
       if (q.kind === "choice") options(side, i, q, m);
       F.verdict(side, m, q.kind === "open" ? {g: "All that matters is there", h: "Nearly there", a: "Not yet", pending: m.said ? "Heard" : "Handed in"} :
-        {g: "Right", h: "Right, but slow", a: {choice: "Not this one", order: "Not this order"}[q.kind] || "Not this value"});
+        {g: "Right", h: "Right, but slow", a: {choice: "Not this one", order: "Not this order", text: "Not this word"}[q.kind] || "Not this value"});
       if (q.kind === "open") {
         F.mine(side, m, !m.said);
         F.checks(side, i, lesson);
@@ -494,7 +495,7 @@ window.QuizLesson = (function () {
         aside: function () { board("What you know so far"); },
         key: function (key) {
           var i = lesson.index(), q = questions[i];
-          if (key === "0") lesson.pick(null);
+          if (key === "0" && /^(choice|order)$/.test(q.kind)) lesson.pick(null);
           else if (q.kind === "order" && /^[1-9]$/.test(key) && key <= q.shown.length) tap(i, q, key - 1);
           else return false;
           return true;

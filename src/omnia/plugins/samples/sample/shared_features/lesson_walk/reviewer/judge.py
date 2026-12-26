@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Optional
 
-from omnia.core.reviewer.ease_pipeline import AnswerMarks, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import EASE_MIN, AnswerMarks, MeasuredEase
 from omnia.core.reviewer.side import SpokenStep
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
@@ -66,15 +66,21 @@ class IdeaJudge:
                 graded = marks.choice(card, right, took)
             picked = idea.options[option] if option is not None else ""
             return IdeaMark(index, right, picked, option, graded)
+        right = data.get("right") is True
         if marks is not None:
             graded = marks.typed(card, idea.answers, text, loose=idea.loose)
-        return IdeaMark(index, data.get("right") is True, text, None, graded)
+        if not right and not idea.loose:
+            # A word is right or wrong, however many of its letters are there.
+            graded = _at_most(graded, EASE_MIN)
+        return IdeaMark(index, right, text, None, graded)
 
     def aloud(
         self, card: Any, idea: Idea, index: int, spoken: SpokenStep, took_ms: int
     ) -> IdeaMark:
         """What an answer heard comes to; ``took_ms``: from the idea being asked."""
         heard = spoken.heard[:MAX_ANSWER].strip()
+        if idea.declined(heard):
+            heard = ""  # no answer, at once: nobody reads it
         if idea.free:
             return self._free(card, index, heard, spoken=True, checks=idea.checks)
         if idea.by_words:
@@ -87,7 +93,7 @@ class IdeaJudge:
             right = idea.is_answer(spoken.picked)
             marks = AnswerMarks.lookup()
             graded = marks.choice(card, right, took_ms) if marks is not None else None
-        return IdeaMark(index, right, spoken.heard, spoken.picked, graded, spoken=True)
+        return IdeaMark(index, right, heard, spoken.picked, graded, spoken=True)
 
     def ticked(
         self, card: Any, mark: IdeaMark, ticks: Sequence[bool], *, own: bool
@@ -95,10 +101,8 @@ class IdeaJudge:
         """``mark`` with these ``ticks``, and the grade they give; ``own``: the learner's."""
         met = tuple(ticks)
         graded = self._share(card, sum(met) / len(met)) if met else None
-        if mark.short and graded is not None and int(graded) > _SHORT_AT_MOST:
-            graded = MeasuredEase(
-                _SHORT_AT_MOST, graded.score, graded.source, adjusted=graded.adjusted
-            )
+        if mark.short:
+            graded = _at_most(graded, _SHORT_AT_MOST)
         right = (
             int(graded) >= _RIGHT_FROM
             if graded is not None
@@ -179,6 +183,13 @@ class IdeaJudge:
     def _share(card: Any, share: float) -> Optional[MeasuredEase]:
         marks = AnswerMarks.lookup()
         return marks.share(card, share) if marks is not None else None
+
+
+def _at_most(graded: Optional[MeasuredEase], ease: int) -> Optional[MeasuredEase]:
+    """``graded``, no higher than ``ease``, its measured share kept."""
+    if graded is None or int(graded) <= ease:
+        return graded
+    return MeasuredEase(ease, graded.score, graded.source, adjusted=graded.adjusted)
 
 
 def ticks_of(value: Any, idea: Idea) -> Optional[tuple[bool, ...]]:

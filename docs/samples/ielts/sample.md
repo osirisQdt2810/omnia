@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.6.0",
+  "version": "1.6.1",
   "changes": [
+    {
+      "version": "1.6.1",
+      "en": [
+        "The keyboard on the lesson cards of all four skills: the number beside an option picks it, and what you type goes into the box even after a click beside it. Anki's own one-letter keys rest until the question is answered."
+      ],
+      "vi": [
+        "Bàn phím trên thẻ bài học của cả bốn kỹ năng: nhấn số cạnh một phương án là chọn phương án đó, và bạn gõ gì cũng vào ô trả lời, kể cả sau khi nhấn chuột ra ngoài ô. Các phím một chữ của Anki tạm nghỉ cho đến khi câu hỏi được trả lời."
+      ]
+    },
     {
       "version": "1.6.0",
       "en": [

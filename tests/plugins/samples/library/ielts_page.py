@@ -155,7 +155,8 @@ function omnia(replies) {
     if (cb) cb(reply ? reply(m.data) : {ok: true, voice: false, auto: false, marks: []});
   };
 }
-function ops() { return sent.map(function (s) { return s[0]; }); }
+/* What the page said, but for who has the keyboard ("focus"). */
+function ops() { return sent.map(function (s) { return s[0]; }).filter(function (op) { return op !== "focus"; }); }
 function tell(message) { window.omniaLesson.take(message); }
 function click(selector, n) { fire(document.querySelectorAll(selector)[n || 0], "click"); }
 function pick(words) {

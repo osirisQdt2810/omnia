@@ -38,6 +38,7 @@ class SampleBlocks:
     SOURCES: ClassVar[dict[str, str]] = {
         "lesson-text": "lesson/text.js",
         "lesson-attempt": "lesson/attempt/attempt.js",
+        "lesson-keys": "lesson/keys/keys.js",
         "lesson-core": "lesson/lesson.js",
         "ielts-audio": "lesson/playing/player.js",
         "lesson-playlist": "lesson/playing/playlist.js",

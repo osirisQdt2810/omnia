@@ -256,6 +256,24 @@ class TestATeachersNote:
         (told,) = [m for m in free.page.told if m["type"] == "mark"]
         assert told["pending"] and told["spoken"]
 
+    def test_not_knowing_the_facts_is_no_answer_and_nobody_reads_it(self, free, writer):
+        free.page.ideas = [{**idea, "facts": True} for idea in _FREE]
+        free.page.begin()
+        free.page.play_and_ask()
+
+        CardSteps.of(free.card).go_on(SpokenStep("I don't know."))
+
+        (told,) = [m for m in free.page.told if m["type"] == "mark"]
+        assert (told["heard"], told["grade"], told["pending"]) == ("", "Again", False)
+        assert writer.asked == []
+
+    def test_to_an_examiner_it_is_words_like_any_other(self, free, writer):
+        free.page.play_and_ask()
+
+        CardSteps.of(free.card).go_on(SpokenStep("I don't know."))
+
+        assert len(writer.asked) == 1
+
 
 class TestSaidAgainWordForWord:
     @pytest.fixture

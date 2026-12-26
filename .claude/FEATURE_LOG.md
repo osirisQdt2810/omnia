@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-27 — The keyboard of the lesson cards is the card's while a question is asked
+
+- **What:** `lesson/keys/keys.js` (taken out of `lesson.js`) owns the keys of every lesson card: a number picks, Enter and Space are the main button, R replays, any other sign goes into the box on screen wherever the focus was. It has Anki's typing keys held (`focus {held}`, `hold_reviewer_typing_keys`) while a question is asked, a box holds words or something is open over the card, on either side, and only while the page has the keyboard.
+- **Why:** Anki's shortcuts take 1 to 4, Space and letters before the page, so the numbers printed beside options did nothing, and a value typed beside its box was taken for commands.
+- **Also:** "I don't know" said at a pick or an open question of facts is no answer at once; a wrong typed word is Again, whatever share of its letters matched.
+- **How to verify:** `pytest tests/plugins/samples/library/test_lesson_study.py`; then 2 on a pick of Learning Quiz and on a Main idea card, in Anki.
+- **Notes / rollback:** Anki's E, M, *, - and the like rest while a question is asked; its buttons and Ctrl keys do not.
+
 ## 2026-12-26 — Learning Quiz 2.0.0: a note is a round of a lesson
 
 - **What:** one card, *Lesson*, asks up to six questions of a lesson: a pick (each option with its reason), a typed value, an order of lines, or an open question whose key facts are ticked by Teacher's Note or the learner. The lowest question grades the card. Interview Prep 1.6.0 carries it. `lesson_walk` learnt two kinds of answer (`number`, `order`) and checks that are `facts`; `teacher_note` has its second sample, so its settings moved to the Features pane.

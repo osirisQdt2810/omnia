@@ -361,6 +361,24 @@ class TestAnswering:
 
         assert (mark["right"], mark["ease"], mark["grade"]) == (True, None, "")
 
+    @pytest.mark.parametrize(
+        ("right", "loose", "ease"),
+        [(False, False, 1), (True, False, 3), (False, True, 3)],
+    )
+    def test_a_wrong_word_is_again_however_many_letters_match(
+        self, env, right, loose, ease
+    ):
+        # A sentence written down is graded by its share, right or not.
+        env.page.ideas = [{"label": "Name", "answer": "KeyError", "loose": loose}]
+        env.show()
+        env.page.begin()
+
+        said = env.page.send("answer", index=0, text="KeyErr", right=right)
+
+        assert said["mark"]["ease"] == ease
+        env.back()
+        assert env.lesson._grader.grade(env.card, 3) == ease, "the log says the same"
+
     def test_an_answered_idea_is_locked(self, env):
         env.show()
         env.page.begin()
@@ -410,6 +428,18 @@ class TestTheSteps:
         assert env.page.marks[0]["right"] and env.page.marks[0]["heard"] == "two"
         assert env.marks.asked[0][0] is True
         assert CardSteps.of(env.card).aloud
+
+    @pytest.mark.parametrize("said", ["I don't know.", "không biết", "zero"])
+    def test_not_knowing_said_at_a_pick_is_no_answer(self, env, said):
+        env.page.ideas = _PICKS
+        env.show()
+        env.page.begin()
+        env.page.play_and_ask()
+
+        CardSteps.of(env.card).go_on(SpokenStep(said))
+
+        mark = env.page.marks[0]
+        assert (mark["heard"], mark["option"], mark["right"]) == ("", None, False)
 
     def test_a_value_and_an_order_are_right_or_wrong_however_close(self, env):
         env.page.ideas = _KEYED

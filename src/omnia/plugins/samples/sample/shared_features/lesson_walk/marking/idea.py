@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.reviewer.voice_input import CHOICE, NUMBER, ORDER, Expectation
+from omnia.core.reviewer.voice_input import CHOICE, NUMBER, ORDER, TEXT, Expectation
 
 #: More ideas than any card has (a film's scene asks a line at a time).
 MAX_IDEAS = 120
@@ -78,6 +78,12 @@ class Idea:
         if self.kind == NUMBER:
             return Expectation(NUMBER, self.answers)
         return Expectation(CHOICE, self.options) if len(self.options) > 1 else None
+
+    def declined(self, heard: str) -> bool:
+        """Whether ``heard`` is "I don't know", in place of an answer: to a question of facts, or
+        one picked from options (which may be called that itself)."""
+        expects = Expectation(TEXT) if self.facts else self.expects
+        return expects is not None and expects.resolve(heard).dont_know
 
     def said(self, heard: str) -> tuple[str, bool]:
         """An answer of a :attr:`kind` said aloud: how it reads on the card, and whether it is

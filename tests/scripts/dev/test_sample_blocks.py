@@ -19,6 +19,7 @@ def samples(tmp_path: Path) -> Path:
         "scenes",
         "places",
         "attempt",
+        "keys",
         "playing",
         "desk",
         "free",

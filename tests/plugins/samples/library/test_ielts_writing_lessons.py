@@ -898,7 +898,7 @@ class TestTheTemplates:
         front, back = _SAMPLE.templates[card]
 
         assert back == '<div id="lc-back" hidden></div>\n{{FrontSide}}'
-        assert len(front) < 136_000
+        assert len(front) < 139_000
 
     @pytest.mark.parametrize(("note", "task"), [(REPORT, 1), (ESSAY, 2)])
     def test_a_question_makes_the_four_cards_of_its_task(self, note, task):

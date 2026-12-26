@@ -23,6 +23,7 @@
   whole round back. Your old Quiz and Self cards stay as they are.
 - **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come
   back, the parts you handed in and the words you were typing are still there, in the four IELTS skills and Learning Quiz.
+  Their number keys pick, and what you type goes into the answer box even after a click beside it.
 - **Teacher's Note.** On the Speaking and Writing cards and on Learning Quiz's open questions an AI model reads
   each answer: it ticks what the answer does, says one thing to fix and gives your own words back, better. You can
   change every tick.
