@@ -59,6 +59,7 @@ _BACK = _SAMPLE.side(
 
 def _pieces(text: str, *needles: str) -> list[list]:
     (found,) = run_page(
+        _SAMPLE.block("lesson-text"),
         _SAMPLE.block("lesson-core"),
         f"out.push(window.LessonCard.pieces({json.dumps(text)}, {json.dumps(needles)})"
         ".map(function (p) { return [p.text, p.key]; }));",
@@ -73,6 +74,7 @@ def _hidden(text: str, *needles: str) -> list[str]:
 class TestReadingTheIdeas:
     def _parse(self, field: str) -> dict:
         (found,) = run_page(
+            _SAMPLE.block("lesson-text"),
             _SAMPLE.block("lesson-core"),
             f"""
             var node = make(document.body, "div", {{}});
@@ -151,6 +153,7 @@ class TestTheWordsToHide:
 
     def test_a_blurred_word_is_not_in_the_page(self):
         (state,) = run_page(
+            _SAMPLE.block("lesson-text"),
             _SAMPLE.block("lesson-core"),
             """
             var box = make(document.body, "p", {});
@@ -177,6 +180,7 @@ class TestCheckingASentence:
         self, said, got, of
     ):
         (found,) = run_page(
+            _SAMPLE.block("lesson-text"),
             _SAMPLE.block("lesson-core"),
             f'out.push(window.LessonCard.compare("Thirty-four, actually.", {json.dumps(said)}));',
         )
@@ -424,6 +428,11 @@ class TestWithOmnia:
             "options": [],
             "loose": False,
             "context": "Reward: £___",
+            "words": False,
+            "free": False,
+            "question": "",
+            "role": "",
+            "checks": [],
         }
         given = state["given"]
         assert given.pop("elapsed_ms") >= 0
@@ -434,6 +443,7 @@ class TestWithOmnia:
             "option": None,
             "right": True,
             "expired": False,
+            "aloud": False,
         }
 
     def test_the_grade_it_gives_stands_beside_the_verdict(self):
@@ -709,6 +719,7 @@ class TestTheSharedBlocks:
     #: The most each block may weigh (characters): a side holds several, and every card is sent
     #: to the page whole.
     _BUDGETS = {
+        "lesson-text": 7_500,
         "lesson-core": 40_000,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
@@ -717,6 +728,14 @@ class TestTheSharedBlocks:
         "lesson-css": 19_000,
         "lesson-exam-css": 10_000,
         "lesson-scenes": 36_000,
+        "lesson-free": 11_000,
+        "lesson-study": 2_000,
+        "lesson-speaking": 25_000,
+        "lesson-talk": 7_000,
+        "lesson-free-css": 5_000,
+        "lesson-study-css": 2_000,
+        "lesson-speaking-css": 11_000,
+        "lesson-places": 12_000,
     }
 
     def test_every_copy_is_what_its_source_says(self):
