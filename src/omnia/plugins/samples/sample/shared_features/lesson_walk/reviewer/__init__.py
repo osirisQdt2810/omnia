@@ -5,6 +5,9 @@ Modules:
 - ``walker``: :class:`LessonReviewer`, the claim, the page's messages and the walk (glue).
 - ``steps``: :class:`IdeaSteps`, the idea on screen as the reviewing plugins see it.
 - ``page``: :class:`LessonPage`, what the page is told (pure).
+- ``judge``: :class:`IdeaJudge`, what an answer comes to, by its kind (pure).
+- ``answers``: :class:`IdeaAnswers`, the answers kept, and a teacher's note on the free ones (pure).
+- ``held``: :class:`HeldAnswer`, a long answer heard until its page ends it (pure).
 - ``grader``: :class:`LessonGrader`, the card's grade from its ideas, and its words.
 """
 

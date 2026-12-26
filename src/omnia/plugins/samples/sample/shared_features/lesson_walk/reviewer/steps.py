@@ -14,14 +14,15 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.reviewer.ease_pipeline import AnswerMarks
 from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps, SpokenStep
 from omnia.core.reviewer.voice_input import Expectation
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
-    IdeaMark,
     LessonWalk,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
+    IdeaAnswers,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.page import (
     LessonPage,
@@ -39,6 +40,7 @@ class IdeaSteps(CardSteps):
         ctx: The feature's context: where a card's answers and options are declared.
         asked: Whether a card is a lesson this feature asks.
         walk_of: The walk of a card's showing on screen.
+        answers: Judges and keeps what was said.
         on_mark: Called once an idea was answered, whoever answered it.
         clock: Seconds, monotonic: how long a pick said aloud took.
     """
@@ -50,6 +52,7 @@ class IdeaSteps(CardSteps):
         *,
         asked: Callable[[Any], bool],
         walk_of: Callable[[Any], Optional[LessonWalk]],
+        answers: IdeaAnswers,
         on_mark: Callable[[], None],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -57,6 +60,7 @@ class IdeaSteps(CardSteps):
         self._ctx = ctx
         self._asked = asked
         self._walk_of = walk_of
+        self._answers = answers
         self._on_mark = on_mark
         self._clock = clock
         self._side: Optional[str] = None
@@ -129,14 +133,10 @@ class IdeaSteps(CardSteps):
         walk, idea = self._walk_of(card), self._idea()
         if walk is None or idea is None:
             return
-        right, graded = bool(spoken.right), spoken.graded
-        if idea.options:
-            right = idea.is_answer(spoken.picked)
-            marks = AnswerMarks.lookup()
-            took = round((self._clock() - self._asked_at) * 1000)
-            graded = marks.choice(card, right, took) if marks is not None else None
-        mark = IdeaMark(index, right, spoken.heard, spoken.picked, graded, spoken=True)
-        if not walk.record(mark):
+        took = round((self._clock() - self._asked_at) * 1000)
+        given = self._answers.judge.aloud(card, idea, index, spoken, took)
+        mark = self._answers.take(card, walk, given)
+        if mark is None:
             return
         self._said = idea
         self.rest()
@@ -157,6 +157,12 @@ class IdeaSteps(CardSteps):
 
     def deaf(self) -> None:
         anki_compat.reviewer_eval(LessonPage.deaf(self._index))
+
+    def speaking(self) -> None:
+        anki_compat.reviewer_eval(LessonPage.speaking(self._index))
+
+    def checking(self) -> None:
+        anki_compat.reviewer_eval(LessonPage.checking(self._index))
 
     def counting(self, seconds: int) -> None:
         anki_compat.reviewer_eval(LessonPage.tick(seconds))

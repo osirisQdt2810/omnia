@@ -113,6 +113,15 @@ class LessonWalk:
         self._marks[mark.index] = mark
         return True
 
+    def amend(self, mark: IdeaMark) -> bool:
+        """Put ``mark`` in the place of its idea's first one: a teacher's note came, or the
+        learner corrected its ticks, which may be after the card was turned over. False when
+        that idea was not answered."""
+        if mark.index not in self._marks:
+            return False
+        self._marks[mark.index] = mark
+        return True
+
     def told(self, on_screen: Optional[int]) -> str:
         """The walk in words, a line per idea, for whoever helps the learner with it.
 
@@ -133,6 +142,8 @@ class LessonWalk:
             return "not answered"
         how = "said" if mark.spoken else "answered"
         given = f'the learner {how} "{mark.heard}"' if mark.heard else "no answer"
+        if mark.checked:
+            return self._checked(idea, mark, given if mark.heard else "")
         if mark.right:
             return f"{given}, right"
         return (
@@ -140,6 +151,22 @@ class LessonWalk:
             if idea.answer
             else f"{given}, wrong"
         )
+
+    @staticmethod
+    def _checked(idea: Idea, mark: IdeaMark, given: str) -> str:
+        """A free answer: what it does of what a good one does, and the teacher's note."""
+        parts = [given or ("answered aloud, not heard" if mark.own else "no answer")]
+        if mark.ticks:
+            who = "the learner's own ticks" if mark.own else "the teacher's ticks"
+            ticks = "; ".join(
+                f"{check}: {'yes' if met else 'no'}"
+                for check, met in zip(idea.checks, mark.ticks, strict=False)
+            )
+            parts.append(f"{who}: {ticks}")
+        if mark.note is not None:
+            said = (("to fix", mark.note.fix), ("better", mark.note.better))
+            parts.extend(f"{what}: {words}" for what, words in said if words)
+        return "; ".join(parts)
 
     def close(self) -> None:
         """The card is turned over: an idea not answered stays so."""

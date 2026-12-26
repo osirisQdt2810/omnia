@@ -38,6 +38,24 @@ class LessonPage:
         return cls.take("deaf", index=index)
 
     @classmethod
+    def speaking(cls, index: int) -> str:
+        """The learner has begun to answer idea ``index``."""
+        return cls.take("speaking", index=index)
+
+    @classmethod
+    def checking(cls, index: int) -> str:
+        """The answer to idea ``index`` is over, and being written down."""
+        return cls.take("checking", index=index)
+
+    @classmethod
+    def note(cls, mark: IdeaMark, exercise: str = "", line: str = "") -> str:
+        """A teacher's note on an answer given before: its ticks, its grade and the note;
+        ``line``: how the lesson went, once it is over."""
+        named = {"exercise": exercise} if exercise else {}
+        told = {"line": line} if line else {}
+        return cls.take("note", **mark.payload(), **named, **told)
+
+    @classmethod
     def mark(cls, mark: IdeaMark, exercise: str = "") -> str:
         """An idea was answered aloud: its verdict and grade; ``exercise``: whose idea it is, on
         a card with several (the page may have gone on to another)."""

@@ -77,4 +77,6 @@ class LessonMark:
 
     @staticmethod
     def _said(mark: IdeaMark) -> str:
+        if mark.checked and not mark.grade:
+            return "not graded"
         return mark.grade or ("✓" if mark.right else "✗")

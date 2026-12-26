@@ -1,0 +1,356 @@
+"""Answers in the learner's own words, on the walker: the ticks, the teacher's note whenever it
+comes, a long answer held open, and what is read over the card."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.core.components import services
+from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
+from omnia.core.reviewer.side import CardSteps, SpokenStep
+from omnia.core.system import anki_compat
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
+    IdeaAnswers,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.held import (
+    HeldAnswer,
+)
+from tests.plugins.samples.sample.shared_features.lesson_walk.reviewer.test_walker import (
+    env,
+)
+
+__all__ = ["env"]
+
+_CHECKS = ["Answers first", "Adds a detail", "Two sentences"]
+_FREE = [
+    {"label": name, "free": True, "question": f"{name}?", "role": "Part 1"}
+    | {"checks": _CHECKS}
+    for name in ("Music", "Films")
+]
+_WORDS = [
+    {
+        "label": "1",
+        "answer": "It is my old lamp.",
+        "words": True,
+        "loose": True,
+        "checks": ["Every word", "The same stress"],
+    }
+]
+_NOTE = {
+    "ticks": [True, True, True],
+    "good": "Good.",
+    "fix": "Fix.",
+    "better": "Better.",
+    "error": "",
+}
+
+
+class _Writer:
+    """Writes the notes a test tells it to, when it tells it to."""
+
+    def __init__(self, on: bool = True, fails: bool = False) -> None:
+        self.on = on
+        self.fails = fails
+        self.asked: list = []
+
+    def writes(self, card) -> bool:
+        return self.on
+
+    def ask(self, card, request, done) -> None:
+        if self.fails:
+            raise RuntimeError("no model")
+        self.asked.append((request, done))
+
+    def write(self, at: int = 0, **note) -> None:
+        self.asked[at][1]({**_NOTE, **note})
+
+
+class _Practice:
+    """Voice Answer's held turn: what is said is written down when the test says so."""
+
+    def __init__(self) -> None:
+        self.reports: list = []
+        self.released = 0
+
+    def hold(self, report):
+        self.reports.append(report)
+        return self._release
+
+    def _release(self) -> None:
+        self.released += 1
+
+    def heard(self, text: str, at: int = -1, error: str = "") -> None:
+        self.reports[at]({"done": True, "text": text, "error": error})
+
+
+@pytest.fixture
+def writer():
+    found = _Writer()
+    services.provide(IdeaAnswers.WRITER, found)
+    yield found
+    services.revoke(IdeaAnswers.WRITER)
+
+
+@pytest.fixture
+def practice():
+    found = _Practice()
+    services.provide(HeldAnswer.VOICE, found)
+    yield found
+    services.revoke(HeldAnswer.VOICE)
+
+
+@pytest.fixture
+def free(env):
+    """A lesson of two free answers, begun; a share of the ticks is graded."""
+
+    def share(_card, part):
+        ease = 3 if part >= 0.8 else 2 if part >= 0.5 else 1
+        return MeasuredEase(ease, part, GradeSource.CHOICE)
+
+    env.marks.share = share
+    env.page.ideas = _FREE
+    env.show()
+    env.page.begin()
+    return env
+
+
+def _give(env, text="", index=0, **more):
+    return env.page.send("answer", index=index, text=text, right=False, **more)["mark"]
+
+
+def _noted(env) -> list[dict]:
+    return [m for m in env.page.told if m["type"] == "note"]
+
+
+def _lowest(env):
+    return env.lesson._grader.grade(env.card, 3)
+
+
+class TestWithNobodyToReadIt:
+    def test_the_learner_ticks_it_and_the_ticks_grade_it(self, free):
+        mark = _give(free, "I like jazz.")
+        assert (mark["own"], mark["pending"], mark["ticks"]) == (True, False, [])
+        assert mark["grade"] == ""
+
+        reply = free.page.send("tick", index=0, ticks=[True, True, False])
+
+        assert reply["mark"]["grade"] == "Hard" and reply["mark"]["own"]
+        assert reply["line"].startswith("Music Hard")
+
+    def test_said_with_nobody_listening_is_no_missing_answer(self, free):
+        mark = _give(free, aloud=True)
+
+        assert (mark["own"], mark["grade"], mark["heard"]) == (True, "", "")
+
+    def test_no_answer_meets_nothing_and_asks_nobody(self, free, writer):
+        mark = _give(free, expired=True)
+
+        assert (mark["ticks"], mark["grade"]) == ([False] * 3, "Again")
+        assert writer.asked == [] and not mark["own"]
+
+    @pytest.mark.parametrize("ticks", [None, [], [True], [1, 0, 1], "yes"])
+    def test_ticks_that_are_not_one_for_each_check_are_refused(self, free, ticks):
+        _give(free, "I like jazz.")
+
+        assert free.page.send("tick", index=0, ticks=ticks)["ok"] is False
+        assert free.page.send("tick", index=1, ticks=[True] * 3)["ok"] is False
+
+    @pytest.mark.parametrize("broken", [_Writer(on=False), _Writer(fails=True)])
+    def test_a_writer_that_is_off_or_fails_leaves_it_to_the_learner(self, free, broken):
+        services.provide(IdeaAnswers.WRITER, broken)
+        mark = _give(free, "I like jazz.")
+        services.revoke(IdeaAnswers.WRITER)
+
+        assert (mark["own"], mark["pending"]) == (True, False)
+
+
+class TestATeachersNote:
+    def test_it_is_asked_with_the_question_and_the_checks(self, free, writer):
+        mark = _give(free, "I like jazz.")
+
+        assert mark["pending"] and not mark["own"]
+        ((request, _done),) = writer.asked
+        assert request == {
+            "question": "Music?",
+            "context": "",
+            "role": "Part 1",
+            "checks": _CHECKS,
+            "text": "I like jazz.",
+            "spoken": False,
+        }
+
+    def test_it_ticks_and_grades_once_it_is_there(self, free, writer):
+        _give(free, "I like jazz.")
+        writer.write(ticks=[True, True, False])
+
+        (told,) = _noted(free)
+        assert (told["index"], told["grade"], told["pending"]) == (0, "Hard", False)
+        assert told["note"]["fix"] == "Fix." and "line" not in told
+
+    def test_it_may_come_after_the_card_was_turned_over(self, free, writer):
+        _give(free, "I like jazz.")
+        _give(free, "I like films.", index=1)
+        free.page.send("finish")
+        free.back()
+        assert _lowest(free) is None
+
+        writer.write(0)
+        writer.write(1, ticks=[True, False, False])
+
+        assert _noted(free)[-1]["line"] == "Music Good · Films Again → Again"
+        assert int(_lowest(free)) == 1
+
+    def test_one_for_another_showing_is_dropped(self, free, writer):
+        _give(free, "I like jazz.")
+        free.hooks.reviewer_did_answer_card.fire(free.reviewer, free.card, 3)
+        free.show()
+        free.page.begin()
+
+        writer.write()
+
+        assert _noted(free) == []
+
+    def test_the_learners_own_ticks_stand(self, free, writer):
+        _give(free, "I like jazz.")
+        free.page.send("tick", index=0, ticks=[True, False, False])
+        writer.write()
+
+        told = _noted(free)[-1]
+        assert (told["ticks"], told["own"]) == ([True, False, False], True)
+        assert told["note"]["good"] == "Good."
+
+    def test_a_note_without_ticks_leaves_them_to_the_learner(self, free, writer):
+        _give(free, "I like jazz.")
+        writer.write(ticks=None, error="Not sure.")
+
+        told = _noted(free)[-1]
+        assert (told["own"], told["grade"], told["note"]["error"]) == (
+            True,
+            "",
+            "Not sure.",
+        )
+
+    def test_an_answer_said_aloud_gets_one_too(self, free, writer):
+        free.page.play_and_ask()
+
+        CardSteps.of(free.card).go_on(SpokenStep("I like jazz", right=False))
+
+        assert writer.asked[0][0]["spoken"] is True
+        (told,) = [m for m in free.page.told if m["type"] == "mark"]
+        assert told["pending"] and told["spoken"]
+
+
+class TestSaidAgainWordForWord:
+    @pytest.fixture
+    def again(self, free):
+        free.page.ideas = _WORDS
+        free.page.begin()
+        return free
+
+    def test_its_share_of_the_words_grades_it(self, again):
+        again.page.play_and_ask()
+        CardSteps.of(again.card).go_on(SpokenStep("it is my lamp", right=False))
+
+        (told,) = [m for m in again.page.told if m["type"] == "mark"]
+        assert (told["percent"], told["grade"], told["right"]) == (80, "Good", True)
+
+    def test_said_with_nobody_listening_the_learner_ticks_it(self, again):
+        mark = _give(again, aloud=True)
+
+        assert mark["free"] and mark["own"]
+        assert again.page.send("tick", index=0, ticks=[True, False])["ok"]
+
+
+class TestALongAnswerHeldOpen:
+    @pytest.fixture
+    def talk(self, free, practice, writer):
+        free.switches["voice_answer"].on = True
+        return free
+
+    def _hold(self, env, on: bool) -> dict:
+        return env.page.send("hold", index=0, on=on)
+
+    def test_it_is_heard_until_it_is_said_to_be_over(self, talk, practice, writer):
+        assert self._hold(talk, True) == {"ok": True}
+        assert self._hold(talk, False) == {"ok": True}
+        assert practice.released == 1 and writer.asked == []
+
+        practice.heard("I repaired a lamp")
+
+        (told,) = [m for m in talk.page.told if m["type"] == "mark"]
+        assert told["heard"] == "I repaired a lamp" and told["pending"]
+        assert len(writer.asked) == 1
+
+    def test_reading_something_lets_the_microphone_go_and_takes_it_back(
+        self, talk, practice
+    ):
+        self._hold(talk, True)
+        talk.page.send("reading", on=True)
+        assert practice.released == 1 and talk.ctx.reading.held(7)
+        talk.page.send("reading", on=False)
+        assert len(practice.reports) == 2 and not talk.ctx.reading.held(7)
+        self._hold(talk, False)
+        practice.heard("and a radio", 1)
+        practice.heard("I repaired a lamp", 0)
+
+        (told,) = [m for m in talk.page.told if m["type"] == "mark"]
+        assert told["heard"] == "I repaired a lamp and a radio"
+
+    @pytest.mark.parametrize("error", ["", "no sound"])
+    def test_nothing_heard_is_the_learners_to_tick(self, talk, practice, error):
+        self._hold(talk, True)
+        self._hold(talk, False)
+        practice.heard("", error=error)
+
+        (told,) = [m for m in talk.page.told if m["type"] == "mark"]
+        assert (told["own"], told["grade"]) == (True, "")
+
+    def test_with_voice_off_or_no_voice_answer_nobody_listens(self, talk):
+        talk.switches["voice_answer"].on = False
+        assert self._hold(talk, True)["ok"] is False
+        talk.switches["voice_answer"].on = True
+        services.revoke(HeldAnswer.VOICE)
+        assert self._hold(talk, True)["ok"] is False
+        assert self._hold(talk, False)["ok"] is False
+
+    def test_a_microphone_that_fails_does_not_stop_the_talk(self, talk, practice):
+        def broken(_report):
+            raise OSError("no device")
+
+        practice.hold = broken
+
+        assert self._hold(talk, True)["ok"] is False
+
+    def test_turned_over_meanwhile_it_is_no_answer(self, talk, practice):
+        self._hold(talk, True)
+        talk.back()
+        practice.heard("I repaired a lamp")
+
+        assert [m for m in talk.page.told if m["type"] == "mark"] == []
+        assert practice.released == 1
+
+
+class TestReadingOverTheCard:
+    def test_another_card_is_not_held_by_what_was_read_here(self, free):
+        free.page.send("reading", on=True)
+        assert free.ctx.reading.held(7)
+
+        free.hooks.reviewer_did_answer_card.fire(free.reviewer, free.card, 3)
+
+        assert not free.ctx.reading.held(7)
+
+    def test_only_the_live_card_may_hold(self, free):
+        assert free.page.send("reading", card_id=9, on=True)["ok"] is False
+        assert not free.ctx.reading.held(7)
+
+
+class TestWhoseTurnItIs:
+    def test_speaking_and_checking_reach_the_page(self, free, monkeypatch):
+        free.page.play_and_ask()
+        steps = CardSteps.of(free.card)
+        assert anki_compat.reviewer_side() == "question"
+
+        steps.speaking()
+        steps.checking()
+
+        assert free.page.types()[-2:] == ["speaking", "checking"]

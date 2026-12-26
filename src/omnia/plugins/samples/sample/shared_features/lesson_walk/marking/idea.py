@@ -17,8 +17,10 @@ from typing import Any, Optional
 MAX_IDEAS = 120
 #: More accepted forms, or options, than an idea shows.
 MAX_FORMS = 24
-#: The longest answer or option (a whole sentence) and label.
-MAX_TEXT = 600
+#: More things a free answer is checked for than a teacher looks for at once.
+MAX_CHECKS = 8
+#: The longest answer or option (a whole answer said again) and label.
+MAX_TEXT = 2400
 MAX_LABEL = 60
 #: How much of the text an answer belongs to is kept, for a speech model's hint.
 MAX_CONTEXT = 1500
@@ -35,6 +37,11 @@ class Idea:
         options: What it is picked from, as shown; none: it is typed or said.
         loose: Punctuation does not count (a sentence written down from hearing it).
         context: Text the answer belongs to (the line with its gap).
+        free: Answered in the learner's own words: no key, only :attr:`checks`.
+        by_words: Said again word for word: right by its share of :attr:`answer`'s words.
+        question: What was asked, for whoever judges a free answer.
+        role: What this idea is in its exercise ("Part 1"), for the same.
+        checks: What a good answer does, each true or not of the one given.
     """
 
     label: str
@@ -43,6 +50,11 @@ class Idea:
     options: tuple[str, ...] = ()
     loose: bool = False
     context: str = ""
+    free: bool = False
+    by_words: bool = False
+    question: str = ""
+    role: str = ""
+    checks: tuple[str, ...] = ()
 
     @property
     def answers(self) -> tuple[str, ...]:
@@ -74,7 +86,11 @@ class Idea:
         answer = _text(data.get("answer"), MAX_TEXT)
         accepts = _texts(data.get("accepts"))
         options = _texts(data.get("options"))
-        if answer is None or accepts is None or options is None:
+        checks = _texts(data.get("checks"))
+        if answer is None or accepts is None or options is None or checks is None:
+            return None
+        free = data.get("free") is True
+        if len(checks) > MAX_CHECKS or (free and not checks):
             return None
         return cls(
             label=str(data.get("label") or "").strip()[:MAX_LABEL] or str(index + 1),
@@ -83,6 +99,11 @@ class Idea:
             options=options,
             loose=data.get("loose") is True,
             context=str(data.get("context") or "").strip()[:MAX_CONTEXT],
+            free=free,
+            by_words=data.get("words") is True and bool(answer),
+            question=str(data.get("question") or "").strip()[:MAX_CONTEXT],
+            role=str(data.get("role") or "").strip()[:MAX_LABEL],
+            checks=checks,
         )
 
 
