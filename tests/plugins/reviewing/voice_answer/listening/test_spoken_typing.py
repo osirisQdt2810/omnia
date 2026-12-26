@@ -89,12 +89,30 @@ class TestAModelStuckOnASound:
             "t Increase t Increase t Increase t Increase t Increase t",
         ],
     )
-    def test_it_is_no_answer(self, text):
-        assert TranscriptCleaner().clean(text) == ""
+    def test_the_run_is_taken_out(self, text):
+        kept = TranscriptCleaner().clean(text).split()
+
+        assert len(kept) <= 3
+
+    def test_a_run_alone_is_no_answer(self):
+        assert TranscriptCleaner().clean("Thank you. " * 6) == ""
+
+    def test_the_answer_before_or_after_it_stays(self):
+        clean = TranscriptCleaner().clean
+
+        assert clean("Paris. " + "Thank you. " * 5) == "Paris"
+        assert clean("So so so so so, the powerhouse of the cell.") == (
+            "the powerhouse of the cell"
+        )
 
     @pytest.mark.parametrize(
         "text",
-        ["deceased, deceased", "no no no no", "Mississippi", "1 2 3 4 5 6 7 8"],
+        [
+            "deceased, deceased",
+            "no no no no",
+            "chop chop chop chop choppy",
+            "1 2 3 4 5 6 7 8",
+        ],
     )
     def test_an_answer_said_again_stays(self, text):
         assert TranscriptCleaner().clean(text) == text

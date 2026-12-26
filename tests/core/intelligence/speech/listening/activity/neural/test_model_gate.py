@@ -13,6 +13,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     NoiseHandling,
 )
 from omnia.core.intelligence.speech.listening.features import FrameFeatures
+from omnia.core.intelligence.speech.listening.turn import NO_SPEECH, TurnDetector
 from tests.core.intelligence.speech.listening.activity.neural.fakes import FakeDetector
 
 ROOM = -60.0
@@ -187,3 +188,24 @@ class TestWithoutTheModel:
         gate.close()
 
         assert detector.tracks[0].closed == 1
+
+
+class TestAListenWhoseModelStops:
+    def test_a_click_in_a_quiet_room_is_still_no_speech(self):
+        """Room frames that reached the model's own low start level say nothing once loudness
+        decides: they must not add up to a loud take."""
+        detector = FakeDetector(lambda _n: 0.05)
+        turn = TurnDetector(
+            Endpointing(
+                start_timeout_ms=6000,
+                noise=NoiseHandling(mode=NEURAL, detector=detector),
+            )
+        )
+        events = []
+        for at in range(0, 6100, 20):
+            if at == 3500 and detector.tracks:
+                detector.tracks[0].broken = "it stopped"
+            click = 4000 <= at < 4100
+            events += turn.hear(_frame(-20.0 if click else -42.0))
+
+        assert [event.kind for event in events] == [NO_SPEECH]
