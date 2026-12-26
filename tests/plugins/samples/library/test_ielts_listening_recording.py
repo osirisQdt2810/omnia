@@ -27,6 +27,8 @@ _WHOLE = {
     "Audio": clips("situation.mp3", "task.mp3", *(f"w{n}.mp3" for n in range(7))),
     "Echo audio": clips("write.mp3", "e0.mp3", "e1.mp3"),
 }
+#: A clip the learner recorded: no speech engine's.
+_MINE = "ielts-private-told.mp3"
 #: One recording of the same lesson, and when each of its lines starts.
 _ONE = {
     **LESSON,
@@ -237,6 +239,21 @@ class TestTheNarratorOpensTheLesson:
         reading, talking = state
         assert reading == "Listen once first."
         assert "Bankside Sports Centre" in talking
+
+    @pytest.mark.parametrize("told, hidden", [("told.mp3", False), (_MINE, True)])
+    def test_a_narrator_made_by_a_speech_engine_is_said_so(self, told, hidden):
+        """The learner's own recording of the talk does not hide who narrates it."""
+        own = [f"ielts-private-w{n}.mp3" for n in range(7)]
+        (state,) = run_page(
+            LESSON_PAGE,
+            _ORDER,
+            _back("Fill in", {**_WHOLE, "Audio": clips(told, told, *own)}),
+            """
+            out.push([document.getElementById("ie-ai").classList.contains("ie-hide")]);
+            """,
+        )
+
+        assert state == [hidden]
 
     def test_an_idea_left_while_the_narrator_speaks_was_not_heard(self):
         (state,) = run_page(
