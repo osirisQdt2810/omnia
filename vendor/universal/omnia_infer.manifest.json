@@ -1,6 +1,6 @@
 {
   "files": {
-    "__init__.py": "1e8cd3e978a35d0752ce25645a2d00fd06068b303bced8f7fc37b183d8309ffa",
+    "__init__.py": "70837377950ce60ce54fb6c6bb0577eddfce39b5ac95bc7c395468bdfd614d2b",
     "client/__init__.py": "28075f4cb085aa7e07a8a099304605805b5fefb96df867145a0390f0cbbf993b",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "57b98d4271ccbd6f252cfa20c808fc900c035a0712c9d83a9b1d1b62d4ba95b0",
@@ -24,13 +24,13 @@
     "client/schemas/openai/speech.py": "8a4ae4c7c29e7ba9c9d8dfec96458799fc93311290b66fa95693dbf2ced6ed84",
     "client/schemas/openai/transcription.py": "277d04ae574efbf09883baa2fc164a0257761fe26665604652b943580f327785",
     "client/schemas/values.py": "6e40cddad39dad036230b3686671e230058b527bd43e4ac6643342e9ae997a48",
-    "client/streaming/__init__.py": "6f3db0f3d527b7242ba6561c2a2d504a36fbaabeb521b9b81984d9173e8b8714",
+    "client/streaming/__init__.py": "9a932946c31f5389cd083ddfd8c085547831a25b9fb92f4f46eefc2251b00693",
     "client/streaming/activity.py": "3f8d607a1aed0a8193930ddbe3c2093b0b721f004371e2d4729c857d5ec18b72",
     "client/streaming/live_audio.py": "046fe15ad02831d181a1746cd4c16cf79138865c4e470d4719955631f0532129",
     "client/streaming/transcript_stream.py": "a969e01cf5bc7d9e98b7d14f67042355eb3379d2189edfee379dc0c617031da0",
     "client/streaming/websocket.py": "69601a96d4056a866de921e7d9f24aee1e41a0ea9b7cafd5ef728fe866c4ebed",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "10d446700e524cc4954c574f5ef74680d19eb3f066d4183f373867f5154f7100",
-  "version": "1.7.0"
+  "sha256": "03e16bd8af0a8a970a158a83155ec416de8769fd610e5543de544cb5584695ee",
+  "version": "1.7.1"
 }

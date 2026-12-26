@@ -20,6 +20,9 @@ from omnia.plugins.intelligence.smart_notes.generation.progress import (
 from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import (
     GeneratedNoteWriter,
 )
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 if TYPE_CHECKING:
     pass
@@ -325,20 +328,7 @@ class BatchWriteBack:
         superseded = list(
             dict.fromkeys(name for p in prepared for name in p.superseded)
         )
-        if superseded:
-            try:
-                # Asked AFTER the write, and asking about EVERY note including the ones just
-                # rewritten. A filename is not owned by the note that made it: a note duplicated
-                # in the Browser carries the same [sound:…], and so can a second field of the
-                # same note. Excluding the written notes here would re-open exactly the hole
-                # `_prepare_note` closes above, from the other side.
-                keep = anki_compat.media_still_referenced(superseded)
-                anki_compat.trash_media_files([n for n in superseded if n not in keep])
-            except Exception:  # disk space is not worth failing a written batch over
-                logger.exception(
-                    "smart_notes: could not trash %d superseded media file(s)",
-                    len(superseded),
-                )
+        ReplacedMedia.trash(superseded)
 
     def _prepare_note(
         self, outcome: NoteOutcome, *, counted_as_processed: bool

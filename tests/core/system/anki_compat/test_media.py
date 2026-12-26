@@ -153,3 +153,31 @@ class TestAskingWhoElseStillPlaysAFile:
         media_still_referenced(["a*b_c.mp3"], col=col)
 
         assert "a\\*b\\_c.mp3" in col.queries[0]
+
+
+class TestAskingAboutAWholeNoteTypesFiles:
+    """A long list is answered by reading the notes once, never by a search per name."""
+
+    @staticmethod
+    def _col(*fields):
+        rows = [(f,) for f in fields]
+        return type(
+            "C", (), {"db": type("D", (), {"execute": lambda _s, _q: iter(rows)})()}
+        )()
+
+    def test_every_way_a_field_names_a_file_counts(self):
+        many = [f"omnia-9-gone {i}.mp3" for i in range(60)]
+        named = {
+            "omnia-1-Say (family).mp3": "[sound:omnia-1-Say (family).mp3]",
+            "omnia-2-a.mp3": '<audio src="omnia-2-a.mp3"></audio>',
+            "omnia-3-a.png": "<img src='omnia-3-a.png'>",
+            "omnia-4-Tom's & co.mp3": "x\x1f[sound:omnia-4-Tom's &amp; co.mp3]",
+            "omnia-5-a b.png": '<img src="omnia-5-a%20b.png">',
+        }
+        col = self._col(*named.values())
+
+        assert media_still_referenced([*many, *named], col) == set(named)
+
+    def test_notes_that_cannot_be_read_trash_nothing(self):
+        many = [f"{i}.mp3" for i in range(60)]
+        assert media_still_referenced(many, object()) == set(many)

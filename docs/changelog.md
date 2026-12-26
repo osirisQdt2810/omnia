@@ -32,6 +32,8 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
+- **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the
+  media folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file now goes to Anki's media trash (*Tools → Check Media* can bring it back).
 - **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
   word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.

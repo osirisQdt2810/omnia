@@ -127,9 +127,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.7.0** follows where a live recording is speech (``WebSocket /v1/audio/activity``, the
 #: ``vad`` model kind, served by ``silero-vad`` on a CPU); the client gains ``stream_activity``,
 #: ``ActivityStream`` and ``ApiPaths.AUDIO_ACTIVITY``.
-VERSION = "1.7.0"
+#: **1.7.1** ends a model with the server that started it, knows its own processes on a shared
+#: card, keeps softly spoken words, and lets Piper speak again; the client is unchanged.
+VERSION = "1.7.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "10d446700e524cc4954c574f5ef74680d19eb3f066d4183f373867f5154f7100"
+_SHA256 = "03e16bd8af0a8a970a158a83155ec416de8769fd610e5543de544cb5584695ee"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

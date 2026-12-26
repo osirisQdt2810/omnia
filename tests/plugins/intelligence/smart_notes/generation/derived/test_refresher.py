@@ -304,3 +304,69 @@ class TestARerunAtTheNextLoad:
         _refresher(_settings(_PICK), _NOTES, None, pending).resume_pending()
 
         assert pending.of("learner") == []
+
+
+class TestSavingAsItGoes:
+    """A long pass saves what it found on the way, so being cut short loses little."""
+
+    @pytest.fixture(autouse=True)
+    def after_every_note(self, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.generation.derived import refresher
+
+        monkeypatch.setattr(refresher, "_SAVE_EVERY", 1)
+
+    @staticmethod
+    def _both_stale():
+        return {
+            1: {"Word": "glad", "Synonyms": "cheerful", "Pick": "glad"},
+            2: {"Word": "calm", "Synonyms": "still", "Pick": "quiet"},
+        }
+
+    @staticmethod
+    def _saved(anki):
+        return [[c.note_id for c in op.__self__._changes] for op in anki.ops]
+
+    def test_each_part_is_written_once_and_the_end_waits_for_them(self, anki, tmp_path):
+        pending = PendingRefreshes(tmp_path)
+        _refresher(
+            _settings(_PICK), self._both_stale(), None, pending
+        ).refresh_note_type("Vocab")
+
+        assert self._saved(anki) == [[1], [2], []]
+        assert pending.of("learner") == []
+
+    def test_a_gone_collection_keeps_what_was_saved_and_stays_pending(
+        self, anki, tmp_path
+    ):
+        class _GoneAtTheSecond(_Notes):
+            def read(self, note_id, timeout=None):
+                if note_id == 2:
+                    raise anki_compat.CollectionClosedError("closed")
+                return super().read(note_id, timeout)
+
+        pending = PendingRefreshes(tmp_path)
+        refresher = _refresher(_settings(_PICK), {}, None, pending)
+        refresher._notes = _GoneAtTheSecond(self._both_stale())
+
+        refresher.refresh_note_type("Vocab")
+
+        assert self._saved(anki) == [[1]]
+        assert pending.of("learner") == ["Vocab"]
+
+    def test_a_part_that_could_not_be_saved_keeps_the_refresh_pending(
+        self, anki, monkeypatch, tmp_path
+    ):
+        def run_collection_op(op, *, on_success=None, on_failure=None, **_kw):
+            if [c.note_id for c in op.__self__._changes] == [1]:
+                on_failure(RuntimeError("locked"))
+            else:
+                on_success(None)
+
+        monkeypatch.setattr(anki_compat, "run_collection_op", run_collection_op)
+        pending = PendingRefreshes(tmp_path)
+
+        _refresher(
+            _settings(_PICK), self._both_stale(), None, pending
+        ).refresh_note_type("Vocab")
+
+        assert pending.of("learner") == ["Vocab"]

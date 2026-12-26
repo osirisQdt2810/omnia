@@ -14,18 +14,21 @@ The flow, and why each step sits where it does:
    thread for a moment, generated in the worker, and only the fields whose value changed are
    kept (:class:`~.changes.DerivedPass`). A follower's voice is only called when what it follows
    changed.
-3. **Write once** (:class:`~.writer.DerivedWriter`), in one ``CollectionOp``: one undo step for
-   the whole refresh, and a field changed meanwhile is left alone.
+3. **Write as it goes** (:class:`~.writer.DerivedWriter`): every :data:`_SAVE_EVERY` changes and
+   once at the end, each in one ``CollectionOp`` and one undo step; a field changed meanwhile is
+   left alone. A sound's file is on the disk before its note names it, so a pass that wrote only
+   at the end left thousands of files behind each time it was cut short.
 
 It shares the batch progress tracker, so a refresh and a batch never run at once: a refresh
 asked for while a batch runs waits for it.
 
 **Cut short, it runs again.** A refresh is noted as pending when it starts
 (:class:`~.pending.PendingRefreshes`) and crossed off once it has written, or the learner
-stopped it. A profile close stops the pass at the next note and writes nothing; so does a
+stopped it. A profile close stops the pass at the next note and writes nothing more; so does a
 collection that is gone, or a main thread that does not answer — once, with one log line, not a
-failure per note. Whatever is still pending is run again, from the start, at the next profile
-load (:meth:`DerivedFieldRefresher.resume_pending`).
+failure per note. Whatever is still pending is run again at the next profile load
+(:meth:`DerivedFieldRefresher.resume_pending`), where what was already saved comes out the same
+and is not made again.
 
 **Notices.** A short tooltip when the pass starts, every 100 notes and when it ends, with how
 many notes were checked and how many failed
@@ -80,6 +83,9 @@ DERIVED_REFRESH_SERVICE = "smart_notes.derived_refresh"
 #: that does not answer for this long is one that is closing, not one that is busy.
 _READ_TIMEOUT_SECONDS = 10.0
 
+#: How many changed fields are saved at a time: the most a pass cut short can lose.
+_SAVE_EVERY = 500
+
 
 class _Ending(Enum):
     """How a pass over the notes ended."""
@@ -91,13 +97,18 @@ class _Ending(Enum):
 
 @dataclass
 class _Pass:
-    """What a pass over the notes found, how it ended, and the notes that failed."""
+    """What a pass over the notes found, how it ended, and the notes that failed.
+
+    ``changes`` are those still to write; ``writers`` hold what was handed to the collection.
+    """
 
     total: int
     ending: _Ending = _Ending.DONE
     done: int = 0
     changes: list[FieldChange] = field(default_factory=list)
     failed: list[int] = field(default_factory=list)
+    writers: list[DerivedWriter] = field(default_factory=list)
+    unsaved: bool = False  # a save on the way failed: the refresh stays pending
 
 
 UNDO_LABEL = Text("Omnia: refresh derived fields", "Omnia: làm mới các field suy ra")
@@ -139,7 +150,7 @@ class DerivedFieldRefresher:
         self._resumed = False
 
     def teardown(self) -> None:
-        """Stop: a pass under way ends at its next note (writing nothing, kept pending), and a
+        """Stop: a pass under way ends at its next note (writing nothing more, kept pending), and a
         retry armed before Smart Notes was turned off does nothing.
 
         Call it BEFORE the shared tracker is cancelled, so the pass reads the stop as a close
@@ -277,6 +288,8 @@ class DerivedFieldRefresher:
                 found.failed.append(note_id)
             found.done = done
             self._tracker.record(done)
+            if len(found.changes) >= _SAVE_EVERY:
+                self._save_so_far(found)
             if done % EVERY_NOTES == 0:  # the only counts a notice can be about
                 anki_compat.run_on_main(
                     functools.partial(self._notifier.progress, done, len(found.failed))
@@ -285,7 +298,7 @@ class DerivedFieldRefresher:
 
     def _ended(self, note_type: str, found: _Pass) -> None:
         if found.ending is _Ending.CUT_SHORT or self._closed:
-            # Nothing written, kept pending: the next profile load runs it again.
+            # Nothing more written, kept pending: the next profile load goes on from here.
             self._tracker.finish()
             return
         self._write(note_type, found)
@@ -294,27 +307,58 @@ class DerivedFieldRefresher:
         if self._pending is not None:
             self._pending.remove(self._profile(), note_type)
 
-    def _write(self, note_type: str, found: _Pass) -> None:
-        if not found.changes:
-            self._done(note_type, found, DerivedWriter([], ""))
-            return
+    def _next_writer(self, found: _Pass) -> DerivedWriter:
+        """A writer for the changes found since the last one."""
         writer = DerivedWriter(found.changes, tr(UNDO_LABEL))
+        found.writers.append(writer)
+        found.changes = []
+        return writer
+
+    def _save_so_far(self, found: _Pass) -> None:
+        """Hand what the pass has found to the collection and go on (worker thread).
+
+        Nothing waits for it: the writer leaves alone any field that changed since it was read.
+        """
+        writer = self._next_writer(found)
+
+        def failed(exc: Exception) -> None:
+            found.unsaved = True
+            logger.error(
+                "smart_notes: could not save part of the derived refresh", exc_info=exc
+            )
+
+        def save() -> None:
+            if self._closed:
+                return
+            anki_compat.run_collection_op(
+                writer.write, on_success=lambda _changes: None, on_failure=failed
+            )
+
+        anki_compat.run_on_main(save)
+
+    def _write(self, note_type: str, found: _Pass) -> None:
+        if not found.changes and not found.writers:
+            self._done(note_type, found)
+            return
+        # Also with nothing left: the saves on the way are queued before this one.
         anki_compat.run_collection_op(
-            writer.write,
-            on_success=lambda _changes: self._done(note_type, found, writer),
+            self._next_writer(found).write,
+            on_success=lambda _changes: self._done(note_type, found),
             on_failure=self._failed,
         )
 
-    def _done(self, note_type: str, found: _Pass, writer: DerivedWriter) -> None:
+    def _done(self, note_type: str, found: _Pass) -> None:
         self._tracker.finish()
-        self._forget(note_type)
+        if not found.unsaved:
+            self._forget(note_type)
+        notes = sum(writer.notes for writer in found.writers)
         logger.info(
             "smart_notes: derived refresh of %s wrote %d field(s) on %d note(s), "
             "%d left alone (changed meanwhile); %d of %d note(s) checked, %d failed",
             note_type,
-            writer.written,
-            writer.notes,
-            writer.stale,
+            sum(writer.written for writer in found.writers),
+            notes,
+            sum(writer.stale for writer in found.writers),
             found.done,
             found.total,
             len(found.failed),
@@ -330,11 +374,7 @@ class DerivedFieldRefresher:
             found.done,
             len(found.failed),
             stopped=found.ending is _Ending.STOPPED,
-            outcome=(
-                f"{writer.notes:,} note(s) updated"
-                if writer.notes
-                else "no field changed"
-            ),
+            outcome=(f"{notes:,} note(s) updated" if notes else "no field changed"),
         )
 
     def _failed(self, exc: Exception) -> None:

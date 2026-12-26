@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import html
+import re
 from typing import Any, Optional
+from urllib.parse import unquote
 
 from omnia.core.system import anki_compat
+
+#: More names than this are looked for by reading the notes once, not by searching.
+_SEARCH_AT_MOST = 50
+#: What Anki never leaves in a media file's name, and the field separator.
+_NOT_IN_A_FILENAME = re.compile(r'[\[\]<>:"/?*^\\|\x1f]')
 
 
 # --- collection writes (call on the main thread / inside on_success) ---
@@ -64,10 +72,15 @@ def media_still_referenced(filenames: list[str], col: Optional[Any] = None) -> s
     One query for the whole list rather than one per file: the search scans every note, so asking
     25 times per slice would scan the collection 25 times. Only when the group matches anything —
     rare, since most media has exactly one referent — is it narrowed file by file.
+
+    A long list (a refresh of a whole note type replaces thousands) is looked for in ONE pass
+    over every note's text instead: a search has a cost per name.
     """
     if not filenames:
         return set()
     col = anki_compat.main_window().col if col is None else col
+    if len(filenames) > _SEARCH_AT_MOST:
+        return _named_in_notes(set(filenames), col)
     query = "(" + " OR ".join(f'"*{_search_escape(n)}*"' for n in filenames) + ")"
     try:
         if not col.find_notes(query):
@@ -84,6 +97,27 @@ def media_still_referenced(filenames: list[str], col: Optional[Any] = None) -> s
             "omnia: could not check media references; trashing nothing"
         )
         return set(filenames)
+
+
+def _named_in_notes(names: set[str], col: Any) -> set[str]:
+    """Which of ``names`` stand anywhere in the notes, read in one pass (every one, on error)."""
+    try:
+        found: set[str] = set()
+        for (fields,) in col.db.execute("select flds from notes"):
+            for part in _NOT_IN_A_FILENAME.split(fields):
+                # An apostrophe may quote an attribute or belong to the name.
+                for name in {part, *part.split("'")}:
+                    if name in names:
+                        found.add(name)
+                    elif "&" in name or "%" in name:
+                        plain = {html.unescape(name), unquote(html.unescape(name))}
+                        found |= plain & names
+        return found
+    except Exception:
+        from omnia.core.components.logs import get_logger
+
+        get_logger().exception("omnia: could not read the notes; trashing nothing")
+        return set(names)
 
 
 def _search_escape(text: str) -> str:

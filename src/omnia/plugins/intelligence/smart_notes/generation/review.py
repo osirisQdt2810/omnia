@@ -37,6 +37,9 @@ from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import
     note_fields,
     note_type_name,
 )
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import (
@@ -178,11 +181,13 @@ class ReviewTimeEvaluator:
             return
         try:
             note = anki_compat.get_note(nid)
-            if writer.apply(note, nid, results, materialize_once, status).written:
+            applied = writer.apply(note, nid, results, materialize_once, status)
+            if applied.written:
                 anki_compat.update_note(note)
                 # Mark BEFORE the redraw so the redraw's re-fire (same nid) is skipped.
                 self._generated_for = nid
                 anki_compat.redraw_reviewer_if_showing(nid)
+                ReplacedMedia.trash(applied.superseded)
         except Exception:
             logger.exception("smart_notes: failed to write review-time note %s", nid)
 

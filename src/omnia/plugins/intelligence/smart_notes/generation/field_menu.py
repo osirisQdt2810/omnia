@@ -13,6 +13,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.system import anki_compat
+from omnia.plugins.intelligence.smart_notes.generation.records.replaced_media import (
+    ReplacedMedia,
+)
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
@@ -106,9 +109,11 @@ def _open_custom_prompt(
     def on_save(value: str) -> None:
         if field not in note:
             return
+        replaced = ReplacedMedia.between(note[field], value)
         note[field] = value
         if getattr(note, "id", 0):
             anki_compat.update_note(note)
+            ReplacedMedia.trash(replaced)
         for attr in ("loadNoteKeepingFocus", "loadNote"):
             reload_view = getattr(editor, attr, None)
             if callable(reload_view):
