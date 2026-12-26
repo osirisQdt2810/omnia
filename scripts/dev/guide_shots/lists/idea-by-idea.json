@@ -1,0 +1,92 @@
+{
+  "guide": "idea-by-idea",
+  "samples": [
+    "ielts"
+  ],
+  "enable": [
+    "answer_grading",
+    "voice_answer",
+    "auto_flip",
+    "audio_speed"
+  ],
+  "shots": [
+    {
+      "id": "01-settings",
+      "surface": "settings",
+      "pane": "samples:features",
+      "langs": [
+        "en",
+        "vi"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab[data-tab=\"lesson_walk\"]"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-map-item[data-name=\"IELTS Speaking\"]"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();document.querySelector('.omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-tab-intro').scrollIntoView({block:'start'});"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ]
+    },
+    {
+      "id": "02-elsewhere",
+      "surface": "settings",
+      "pane": "samples:features",
+      "langs": [
+        "en",
+        "vi"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab[data-tab=\"lesson_walk\"]"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-map-item[data-name=\"IELTS Listening\"]"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur();"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-leads-head"
+        },
+        {
+          "do": "js",
+          "code": "document.activeElement.blur(); document.querySelector('.omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-map-foot').scrollIntoView({block:'end'});"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-tab-panel[data-tab=\"lesson_walk\"] .omnia-map-foot",
+        "pad": 8
+      }
+    }
+  ]
+}

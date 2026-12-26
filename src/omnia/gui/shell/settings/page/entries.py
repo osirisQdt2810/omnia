@@ -69,6 +69,8 @@ class FeatureModel:
     #: None when it has no button: it offers none per note type (ADR-090), or keeps them on a
     #: page of its own (Memory Stages), which lists them.
     note_type_count: Optional[int] = None
+    #: The drawing at the head of its pane, TRUSTED SVG (``faces``); ``""`` for none.
+    face: str = ""
 
     @property
     def failed(self) -> bool:
@@ -151,6 +153,7 @@ class SectionTab:
         has_guide: Whether its guide ships, so the tab offers it.
         page_below: Whether a page of its own follows its form, in a frame (Grading
             Status' Grading order).
+        face: The drawing at the head of its tab, TRUSTED SVG; ``""`` for none.
     """
 
     id: str
@@ -159,6 +162,7 @@ class SectionTab:
     style: FeatureStyle
     has_guide: bool = False
     page_below: bool = False
+    face: str = ""
 
 
 @dataclass(frozen=True)
@@ -226,7 +230,9 @@ class SampleModel:
     Attributes:
         id: The sample's id (its folder name).
         title: Its title, the same in every language (a name).
-        summary: Its one-paragraph summary, under its title in its pane.
+        summary: Its one-paragraph summary, behind More in its pane.
+        intro: What it is and what the learner does with it, in two lines, under its title;
+            ``""``: the summary stands there.
         status: Where it stands in this collection, in a few words (a ``Text`` pair).
         tone: The hue its status is drawn in (a name from ``gui/shell/kit/web/tokens.css``).
         has_guide: Whether it has a study guide, so its pane offers a Guide button.
@@ -243,6 +249,8 @@ class SampleModel:
         features: The ``(id, name)`` of each sample feature whose settings its pane draws, so
             search opens them there.
         framed: Its pane draws a page of its own under its body (a sample feature's map).
+        hue: The hue its pane and its rows wear.
+        face: The drawing at the head of its pane, TRUSTED SVG (a shipped file); ``""``: none.
     """
 
     id: str
@@ -258,6 +266,9 @@ class SampleModel:
     bundle_pane: str = ""
     features: tuple[tuple[str, str], ...] = ()
     framed: bool = False
+    hue: str = SAMPLE_LOOK.hue
+    face: str = ""
+    intro: str = ""
 
     @property
     def pane_id(self) -> str:

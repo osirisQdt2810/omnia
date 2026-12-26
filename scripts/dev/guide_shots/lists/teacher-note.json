@@ -125,39 +125,22 @@
           "js": "!!document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
         },
         {
-          "do": "js",
-          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); tabs.filter(function (x) { return x.textContent.indexOf(\"Teacher\") >= 0; })[0].click();"
+          "do": "click",
+          "selector": ".omnia-tab[data-tab=\"teacher_note\"]"
         },
         {
           "do": "click",
           "selector": ".omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-item[data-name=\"IELTS Speaking\"]"
         },
         {
-          "do": "wait",
-          "ms": 500
-        },
-        {
           "do": "js",
-          "code": "var box = document.querySelector('.omnia-tab-panel[data-tab=\"teacher_note\"] [data-control=\"card_map\"] .omnia-map-add-input'); box.focus(); box.value = 'Talk 2'; box.dispatchEvent(new Event('input', {bubbles: true})); box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); document.activeElement.blur();"
-        },
-        {
-          "do": "wait",
-          "ms": 700
-        },
-        {
-          "do": "js",
-          "code": "document.querySelector('.omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-form').scrollIntoView({block: 'start'}); var t = document.getElementById('omnia-toast'); if (t) { t.hidden = true; }"
+          "code": "document.activeElement.blur();document.querySelector('.omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-tab-intro').scrollIntoView({block:'start'});"
         },
         {
           "do": "wait",
           "ms": 500
         }
-      ],
-      "crop": {
-        "selector": ".omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-form",
-        "pad": 8,
-        "height": 470
-      }
+      ]
     }
   ],
   "config": {

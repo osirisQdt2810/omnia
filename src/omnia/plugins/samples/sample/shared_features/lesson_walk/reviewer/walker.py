@@ -50,10 +50,12 @@ from omnia.core.language.i18n import Text, tr
 from omnia.core.reviewer.ease_pipeline import Showing
 from omnia.core.reviewer.side import ANSWER, QUESTION, SpokenStep
 from omnia.core.system import anki_compat
+from omnia.plugins.samples.sample.shared_features.lesson_walk.config import (
+    LessonWalkNoteType,
+)
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
     IdeaMark,
-    LessonMark,
     LessonWalk,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
@@ -276,6 +278,8 @@ class LessonReviewer:
                 kept = None
             elif kept is None:
                 kept = LessonWalk(showing.card_id, showing.reps)
+            if kept is not None:
+                kept.grade_by = self._entry(card).grades_by
             self._walk = kept
         elif self._steps is not None:
             self._steps.rest()
@@ -292,14 +296,14 @@ class LessonReviewer:
             self._steps.rest()
         if walk.self_graded:
             self._leave_to_learner(walk.card_id)
-        self._wait_for_ticks(walk)
+        self._wait_for_ticks(card, walk)
         self._announce()
 
-    def _wait_for_ticks(self, walk: LessonWalk) -> None:
-        """An answer turned over with no ticks may yet be the lowest: Auto Flip presses nothing
-        meanwhile. It waits for a teacher's note on its way, then goes on; ticks only the
+    def _wait_for_ticks(self, card: Any, walk: LessonWalk) -> None:
+        """An answer turned over with no ticks may yet change the grade: Auto Flip presses
+        nothing meanwhile. It waits for a teacher's note on its way, then goes on; ticks only the
         learner can set leave the card to them."""
-        waits = LessonMark(walk).waits
+        waits = IdeaJudge.of_card(card, walk).waits
         if waits and any(mark.unticked and not mark.pending for mark in walk.marks):
             self._leave_to_learner(walk.card_id)
         elif waits:
@@ -369,7 +373,7 @@ class LessonReviewer:
         if walk is None:
             return _refused(error)
         if anki_compat.reviewer_side() == ANSWER:
-            return self._state(card, walk, line=LessonMark(walk).line())
+            return {**self._state(card, walk), **self._result(card, walk)}
         self._let_go()
         asked = data.get("ideas")
         ideas = () if asked == [] else Idea.parse_all(asked)
@@ -468,16 +472,17 @@ class LessonReviewer:
         if mark is None:
             return _refused("nothing to tick there")  # i18n: keep
         self._announce()
-        return {"ok": True, "mark": mark.payload(), "line": LessonMark(walk).line()}
+        return {"ok": True, "mark": mark.payload(), **self._result(card, walk)}
 
     def _on_note(self, walk: LessonWalk, exercise: str, mark: IdeaMark) -> None:
         """A teacher's note arrived: the page of its showing draws it, on either side."""
-        if walk is not self.walk_of(anki_compat.current_card()):
+        card = anki_compat.current_card()
+        if walk is not self.walk_of(card):
             return
-        line = LessonMark(walk).line() if walk.closed else ""
+        result = self._result(card, walk) if walk.closed else {}
         if walk.closed and anki_compat.reviewer_side() == ANSWER:
-            self._wait_for_ticks(walk)
-        anki_compat.reviewer_eval(LessonPage.note(mark, exercise, line))
+            self._wait_for_ticks(card, walk)
+        anki_compat.reviewer_eval(LessonPage.note(mark, exercise, **result))
         self._announce()
 
     def on_hold(self, data: dict[str, Any], context: Any) -> Reply:
@@ -566,13 +571,13 @@ class LessonReviewer:
 
     def on_finish(self, data: dict[str, Any], context: Any) -> Reply:
         """The lesson is over: the score line, before the page turns the card over."""
-        _card, walk, error = self._live(data, context)
+        card, walk, error = self._live(data, context)
         if walk is None or self._steps is None:
             return _refused(error)
         walk.close()
         self._steps.rest()
         self._announce()
-        return {"ok": True, "line": LessonMark(walk).line()}
+        return {"ok": True, **self._result(card, walk)}
 
     # --- helpers --------------------------------------------------------------------------
     def _drop_held(self) -> None:
@@ -606,15 +611,29 @@ class LessonReviewer:
             self.on_question(card)
         return card, self.walk_of(card), "not a lesson of this feature"  # i18n: keep
 
-    def _state(self, card: Any, walk: LessonWalk, **more: Any) -> Reply:
-        """What a page drawn now starts from: the switches, and the ideas already answered."""
+    def _state(self, card: Any, walk: LessonWalk) -> Reply:
+        """What a page drawn now starts from: the switches, the note type's settings, and the
+        ideas already answered."""
+        entry = self._entry(card)
         return {
             "ok": True,
             **{what: self._on(what, card) for what in SWITCHES},
             "teacher": self._answers.teaches(card),
+            "opening": entry.opens(walk.reps),
+            "tuning": entry.tuning(),
             "marks": [mark.payload() for mark in walk.marks],
-            **more,
         }
+
+    @staticmethod
+    def _result(card: Any, walk: LessonWalk) -> Reply:
+        """How the lesson went, for its page: a line for each idea, and the card's grade."""
+        mark = IdeaJudge.of_card(card, walk)
+        return {"line": mark.line(), "card": mark.told()}
+
+    def _entry(self, card: Any) -> LessonWalkNoteType:
+        """The settings of ``card``'s note type."""
+        entry = self._scope.entry_for(anki_compat.card_note_type_name(card))
+        return entry if isinstance(entry, LessonWalkNoteType) else LessonWalkNoteType()
 
     @staticmethod
     def _on(what: str, card: Any) -> bool:

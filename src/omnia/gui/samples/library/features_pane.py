@@ -21,12 +21,14 @@ from typing import TYPE_CHECKING, Any, Optional, Protocol
 from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import Text, t, tr
+from omnia.core.registry import get_registered
 from omnia.gui.samples.library.feature_settings import FeatureSettings
+from omnia.gui.samples.library.leads import CardFronts, SettingLeads
 from omnia.gui.samples.library.places import FeaturePlaces
-from omnia.gui.shell.settings.categories import FeatureStyle
+from omnia.gui.shell.settings.faces import Faces
 from omnia.gui.shell.settings.form import ShortcutDescriber
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
-from omnia.gui.shell.settings.page.entries import SAMPLE_FEATURES_PANE, SectionTab
+from omnia.gui.shell.settings.page.entries import SectionTab
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.install.coordinator import SampleLibrary
 from omnia.plugins.samples.sample import FeatureDeclarations
@@ -44,17 +46,16 @@ NOTHING_INSTALLED = Text(
     "Ở đây chỉ thêm được note type của các mẫu đã cài. Hãy cài một mẫu trước, trong mục Mẫu.",
 )
 
-#: How a sample feature's tab is drawn: the pane's own glyph, in the samples' hue.
-TAB_STYLE = FeatureStyle(
-    icon=SAMPLE_FEATURES_PANE.look.icon, hue=SAMPLE_FEATURES_PANE.look.hue
-)
-
 
 class NoteTypeReader(Protocol):
     """How the collection's note types are read (``CollectionReader``, or a test's)."""
 
     def note_types(self) -> list[str]:
         """The collection's note type names (none when it cannot be read)."""
+        ...
+
+    def fronts(self, name: str) -> CardFronts:
+        """The note type ``name``'s id and its cards' fronts (none when unreadable)."""
         ...
 
 
@@ -92,8 +93,9 @@ class FeaturesPane:
             SectionTab(
                 id=feature.id,
                 name=feature.name,
-                description=feature.description,
-                style=TAB_STYLE,
+                description=feature.brief or feature.description,
+                style=Faces.look(feature.id),
+                face=Faces.feature(feature.id),
                 has_guide=bool(feature.guide) and self._guides.has(feature.guide),
             )
             for feature in self._places.shared()
@@ -119,8 +121,13 @@ class FeaturesPane:
         try:
             declarations = FeatureDeclarations(self._catalog, self._repo, names)
             models = ModelChoices.read(self._repo)
+            leads = SettingLeads(
+                self._repo, get_registered(), self._reader.fronts, models
+            )
             forms = [
-                FeatureSettings(feature, declarations, self._repo).pane_payload(
+                FeatureSettings(
+                    feature, declarations, self._repo, leads=leads
+                ).pane_payload(
                     installed,
                     choices=choices,
                     describe_shortcut=describe_shortcut,

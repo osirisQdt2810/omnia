@@ -94,6 +94,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
+- **Target Band**: set the IELTS band you aim for, once or for each skill; the Exam cards say what it needs and measure you against it.
 - **Idea by Idea**: Times and hears each idea of a lesson card, or each line of a film scene, on its own.
 - **Teacher's Note**: An AI model says how your own-words answer on a lesson card went, and what to fix first.
 - **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.

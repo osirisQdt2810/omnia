@@ -75,7 +75,7 @@ khung này, rồi bấm **Hướng dẫn**.
 - **Bản cập nhật có thêm field hoặc thẻ** thì Anki sẽ đòi đồng bộ toàn bộ một lần: hãy chọn **Upload** trên máy bạn đã cập nhật.
 - **Mỗi mẫu thành viên giữ thiết lập riêng:** Memory Stages, Voice Answer và Answer Grading chạy
   như hướng dẫn của chúng.
-- **Tắt Study Path** ở **Tính năng của note type** sẽ bỏ tạm hoãn mọi thẻ nó đã giữ.
+- **Tắt Study Path** ở trang của mẫu này sẽ bỏ tạm hoãn mọi thẻ nó đã giữ.
 
 ## Khi có gì đó không đúng
 

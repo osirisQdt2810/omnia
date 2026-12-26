@@ -78,7 +78,9 @@ def anki(monkeypatch):
         rec.mpv.append(rate)
         return rec.mpv_ok
 
-    def add_action(label, callback, *, checkable=False, checked=False, shortcut=None):
+    def add_action(label, callback, *, shortcut=None, listed=True):
+        # Keys only: the Tools menu never lists them.
+        assert listed is False
         action = SimpleNamespace(label=label, callback=callback, shortcut=shortcut)
         rec.actions.append(action)
         return action

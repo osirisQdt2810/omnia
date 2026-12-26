@@ -8,7 +8,8 @@
   named after a package of the section's plugins that is not a component (the Samples section's
   ``library`` and ``sample``, ADR-108); then every gui package below it sits at the same path
   as a plugins package (``gui/samples/sample/shared_features/study_path``). So a feature's views
-  sit where its plugin sits.
+  sit where its plugin sits. A mirroring package with views of its own to group names them in
+  ``VIEWS_OF_THEIR_OWN``.
 - R16: every file in a ``web/`` folder is named in some Python module (none is left behind by a
   move), and its name does not repeat its feature folder's (``answer_grading/web/stats.css``,
   not ``answer_grading/web/answer_grading.css``).
@@ -28,6 +29,9 @@ from tests.conftest import REPO_ROOT, SRC_ROOT
 SHELL = "shell"
 #: A section's own settings pane, a package under its gui section.
 SECTION_SETTINGS = "settings"
+#: Packages with no plugin of the same path: the views of the mirroring package they are in,
+#: grouped by what they draw (the Sample Library has more than one flat package can hold).
+VIEWS_OF_THEIR_OWN = frozenset({"omnia.gui.samples.library.leads"})
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +67,7 @@ def mirror_offenders(tree: SourceTree) -> set[str]:
     found = set()
     for package in tree.packages("omnia.gui"):
         parts = package.name.split(".")[2:]
-        if not parts or parts[0] == SHELL:
+        if not parts or parts[0] == SHELL or package.name in VIEWS_OF_THEIR_OWN:
             continue
         section = parts[0]
         if section not in ids:

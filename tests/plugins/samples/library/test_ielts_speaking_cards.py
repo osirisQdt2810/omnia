@@ -880,9 +880,11 @@ class TestTheSampleFeatures:
             )
 
     def test_the_lesson_and_its_teacher_are_on_when_it_is_installed(self):
-        for feature_id in ("lesson_walk", "teacher_note"):
-            decl = self._declared(feature_id)
-            assert decl.default_on and dict(decl.note_type) == {"enabled": True}
+        walk, teacher = map(self._declared, ("lesson_walk", "teacher_note"))
+        assert walk.default_on and teacher.default_on
+        # A Part 2 talk under half of its two minutes is short.
+        assert dict(walk.note_type) == {"enabled": True, "short_share": 0.5}
+        assert dict(teacher.note_type) == {"enabled": True}
 
     def test_conversation_view_reads_an_exam_as_a_mock_with_its_rubric(self):
         from omnia.plugins.samples.sample.shared_features.conversation_view.sources import (

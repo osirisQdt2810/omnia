@@ -50,6 +50,7 @@ class TestAFreeAnswer:
             "fix": "One detail.",
             "better": "",
             "error": "",
+            "more": (),
         }
 
     def test_with_nobody_to_write_one_there_is_no_note(self):

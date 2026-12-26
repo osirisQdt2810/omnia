@@ -7,11 +7,15 @@
   "manifest_version": 1,
   "id": "ielts-speaking",
   "title": "IELTS Speaking",
+  "intro": {
+    "en": "The examiner's questions, topic by topic. Answer, read what to fix, then talk as in the test.",
+    "vi": "Câu hỏi của giám khảo, theo từng chủ đề. Trả lời, xem cần sửa gì, rồi nói như trong bài thi."
+  },
   "summary": "IELTS Speaking in one note type. A lesson note holds a whole topic, or a Part 2 card with its Part 3 discussion, question by question, and makes three cards for each part that open one after another: Ask (the examiner asks; you answer in your own words, and a teacher's note says what to fix), Shadow (say a strong answer the same way) and Talk (as in the test, all notes at the end; Part 2 on its own clock). An exam note makes one Exam card: a whole test, Part 1, Part 2 and Part 3, in the examiner's voice, then you rate yourself on the four criteria. Smart Notes makes the audio. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note bài học chứa trọn một chủ đề, hoặc một thẻ đề Part 2 cùng phần thảo luận Part 3 của nó, chia theo từng câu hỏi, và tạo ba thẻ cho mỗi phần, lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời bằng lời của mình, rồi nhận xét của giáo viên cho biết cần sửa gì), Shadow (nói lại một câu trả lời hay theo đúng cách đó) và Talk (như bài thi thật, mọi nhận xét để đến cuối; Part 2 chạy theo đồng hồ riêng). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.0.3",
+  "version": "2.1.0",
   "quick_asks": [
     {
       "id": "study_this",
@@ -94,6 +98,21 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.1.0",
+      "en": [
+        "Idea by Idea's settings: choose what grades the card (the lowest idea, the average, the share right) and whether what is said first plays every time, the first time only, or when you press play. Nothing changes until you change it.",
+        "Teacher's Note can write in Vietnamese and name up to three things to fix, also for one card only.",
+        "How short a Part 2 talk may be before it is Hard at most is yours to set, under Fine tuning.",
+        "Target Band: set the band you aim for once, or one for each skill. The Exam card uses it instead of 7.5. Nothing changes until you change it."
+      ],
+      "vi": [
+        "Cài đặt của Idea by Idea: chọn thẻ được chấm theo gì (ý thấp nhất, trung bình, tỉ lệ đúng) và lời mở đầu phát mọi lần, chỉ lần đầu, hay khi bạn nhấn phát. Chưa đổi thì mọi thứ vẫn như cũ.",
+        "Teacher's Note viết được nhận xét bằng tiếng Việt và nêu tối đa ba điều cần sửa, cũng đặt được cho riêng một thẻ.",
+        "Bài nói Part 2 ngắn đến đâu thì cao nhất là Hard: bạn tự đặt, trong Tinh chỉnh.",
+        "Target Band: đặt một lần band bạn nhắm tới, hoặc mỗi kỹ năng một band. Thẻ Exam dùng nó thay cho 7.5. Chưa đổi thì mọi thứ vẫn như cũ."
+      ]
+    },
     {
       "version": "2.0.3",
       "en": [
@@ -570,8 +589,15 @@
     "lesson_walk": {
       "default_on": true,
       "note_type": {
-        "enabled": true
-      }
+        "enabled": true,
+        "short_share": 0.5
+      },
+      "unused": [
+        "voice_answer.match_coverage",
+        "voice_answer.say_again_tries",
+        "voice_answer.move_on_when_right",
+        "answer_grading.threshold"
+      ]
     },
     "teacher_note": {
       "default_on": true,
@@ -603,6 +629,12 @@
       "default_on": true,
       "note_type": {
         "skill": "speaking"
+      }
+    },
+    "target_band": {
+      "default_on": true,
+      "note_type": {
+        "enabled": true
       }
     }
   }
@@ -1509,6 +1541,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -1517,6 +1553,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -1579,10 +1617,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -1612,9 +1650,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -1624,6 +1667,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -1785,6 +1829,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -2076,6 +2121,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -2087,7 +2137,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -2114,9 +2164,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -2309,8 +2361,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -2358,7 +2411,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -2401,6 +2454,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -2416,8 +2470,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -2451,8 +2517,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -2774,6 +2841,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -2908,21 +2976,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -3308,7 +3379,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -4206,6 +4277,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -4214,6 +4289,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -4276,10 +4353,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -4309,9 +4386,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -4321,6 +4403,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -4482,6 +4565,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -4773,6 +4857,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -4784,7 +4873,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -4811,9 +4900,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -5006,8 +5097,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -5055,7 +5147,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -5098,6 +5190,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -5113,8 +5206,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -5148,8 +5253,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -5471,6 +5577,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -5605,21 +5712,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -6005,7 +6115,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -6903,6 +7013,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -6911,6 +7025,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -6973,10 +7089,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -7006,9 +7122,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -7018,6 +7139,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -7179,6 +7301,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -7470,6 +7593,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -7481,7 +7609,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -7508,9 +7636,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -7703,8 +7833,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -7752,7 +7883,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -7795,6 +7926,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -7810,8 +7942,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -7845,8 +7989,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -8168,6 +8313,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -8302,21 +8448,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -8702,7 +8851,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -9600,6 +9749,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -9608,6 +9761,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -9670,10 +9825,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -9703,9 +9858,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -9715,6 +9875,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -9876,6 +10037,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -10167,6 +10329,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -10178,7 +10345,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -10205,9 +10372,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -10400,8 +10569,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -10449,7 +10619,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -10492,6 +10662,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -10507,8 +10678,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -10542,8 +10725,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -10865,6 +11049,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -10999,21 +11184,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -11399,7 +11587,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -12297,6 +12485,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -12305,6 +12497,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -12367,10 +12561,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -12400,9 +12594,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -12412,6 +12611,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -12573,6 +12773,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -12864,6 +13065,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -12875,7 +13081,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -12902,9 +13108,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -13097,8 +13305,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -13146,7 +13355,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -13189,6 +13398,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -13204,8 +13414,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -13239,8 +13461,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -13562,6 +13785,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -13696,21 +13920,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -14096,7 +14323,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -14993,6 +15220,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -15001,6 +15232,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -15063,10 +15296,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -15096,9 +15329,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -15108,6 +15346,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -15269,6 +15508,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -15560,6 +15800,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -15571,7 +15816,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -15598,9 +15843,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -15793,8 +16040,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -15842,7 +16090,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -15885,6 +16133,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -15900,8 +16149,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -15935,8 +16196,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -16258,6 +16520,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -16392,21 +16655,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -16470,7 +16736,7 @@ window.LessonStudy = (function () {
    talk on the examiner's clock. Written in docs/samples/shared/lesson/speaking/talk.js: edit it
    there; it comes before SpeakingLesson, which draws the desk beside it. With Voice on, the whole
    talk is heard, pauses to think included; else the learner ticks the points they covered. A talk
-   of less than half its time is too short, whatever it covers: Hard at most. */
+   of less than half its time (the note type's own share) is too short, whatever it covers: Hard at most. */
 window.SpeakingTalk = (function () {
   var C = window.LessonCard, F = window.LessonFree, LONGEST = 90;
 
@@ -16592,7 +16858,7 @@ window.SpeakingTalk = (function () {
       F.verdict(side, m, {g: got, h: got, a: got}, time);
       F.mine(side, m);
       F.checks(side, 0, lesson());
-      if (m.short) F.small(side, "Under a minute is too short for Part 2, so it is Hard at most. Aim to talk past 1:45.", "lc-short");
+      if (m.short) F.small(side, "Under " + F.clock(o.cfg.TALK_SECONDS * lesson().share("short", 0.5)) + " is too short for Part 2, so it is Hard at most. Aim to talk past 1:45.", "lc-short");
       F.note(side, m, lesson(), {attempt: "Start with the first point and one detail from your notes. The clock helps: 25 seconds a point."});
       if (o.followUp) {
         var next = C.el(side, "p", "", "The examiner may round off with: ");
@@ -16611,7 +16877,7 @@ window.SpeakingTalk = (function () {
       },
       pause: function (on) { paused = on; },
       turn: show,
-      short: function () { return step === "over" && secs < o.cfg.TALK_SECONDS / 2; },
+      short: function () { return step === "over" && secs < o.cfg.TALK_SECONDS * lesson().share("short", 0.5); },
       running: function () { return step === "talk" || step === "over"; }
     };
   }
@@ -16947,7 +17213,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -17845,6 +18111,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -17853,6 +18123,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -17915,10 +18187,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -17948,9 +18220,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -17960,6 +18237,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -18121,6 +18399,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -18412,6 +18691,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -18423,7 +18707,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -18450,9 +18734,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -18645,8 +18931,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -18694,7 +18981,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -18737,6 +19024,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -18752,8 +19040,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -18787,8 +19087,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -19110,6 +19411,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -19244,21 +19546,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -19644,7 +19949,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -20542,6 +20847,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -20550,6 +20859,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -20612,10 +20923,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -20645,9 +20956,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -20657,6 +20973,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -20818,6 +21135,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -21109,6 +21427,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -21120,7 +21443,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -21147,9 +21470,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -21342,8 +21667,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -21391,7 +21717,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -21434,6 +21760,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -21449,8 +21776,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -21484,8 +21823,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -21807,6 +22147,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -21941,21 +22282,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -22341,7 +22685,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -23239,6 +23583,10 @@ window.LessonKeys = (function () {
    the same showing, the card goes on where it was: what was handed in, what stands in each box
    (LessonAttempt, before it), and nothing read out twice (lesson.resumed). The back is
    the front with an element #lc-back before it: every answer shown, the score on top.
+   With Omnia the note type's settings reach the card as it begins: whether what is said before the
+   first idea plays by itself (lesson.hushed: it does not; its words stay to read, its play button
+   plays it), the shares an answer is counted by (lesson.share(name, by default)), and once it is
+   over what grades the card (lesson.result() -> {by: "lowest" | "average" | "share", grade}).
    With Omnia (plugin lesson_walk) Voice Answer and Auto Flip do for each idea what they do for a
    card. The page says begin, ask (the idea's audio is over; typed: its box is written in already),
    shown (its answer is), away, typing, focus, answer, count, tick, hold, reading, switch and finish; it hears window.omniaLesson.take({type:
@@ -23247,6 +23595,8 @@ window.LessonKeys = (function () {
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
   var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
+  /* Seconds before the first idea where what is said first is not played: seen before, or new. */
+  var HUSHED = [3, 8];
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -23309,10 +23659,10 @@ window.LessonCard = (function () {
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
-    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
+    var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null, off = false, early = false;
     var notice = state.again === "edited" ? AGAIN[1] : "";
     /* kept: what a drawing keeps of this attempt for the back (a talk's notes, its seconds). */
-    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false};
+    var lesson = {back: back, seed: state.seed, count: ideas.length, kept: state.kept = state.kept || {}, resumed: false, hushed: false};
 
     var keys = window.LessonKeys.of({root: root, lesson: lesson, back: back, written: o.written, paragraphs: o.paragraphs, keyed: o.keyed,
       asking: function () { return !full && !opening && !done(index); }, plays: function () { return !!line; },
@@ -23342,9 +23692,14 @@ window.LessonCard = (function () {
     }
     function begin() {
       post("begin", {ideas: asked}, function (r) {
-        if (!r || !r.ok || !root.isConnected) return;
+        if (!r || !r.ok || !root.isConnected) {
+          start();
+          return;
+        }
         omnia = r;
         taught = !!r.teacher;
+        lesson.hushed = r.opening === false;
+        if (r.card) state.card = r.card;
         var lost = reconcile(r.marks || []);
         if (r.line) state.line = String(r.line);
         switches(r);
@@ -23354,6 +23709,7 @@ window.LessonCard = (function () {
           resume();
           return;
         }
+        start();
         if (back) index = firstMissed();
         if (back || marks.some(Boolean)) paint();
         if (phase) heard();
@@ -23515,6 +23871,7 @@ window.LessonCard = (function () {
       else {
         tell("finish", {}, function (r) {
           state.line = r && r.line || "";
+          state.card = r && r.card || state.card;
           T.save(state);
           if (root.isConnected) pycmd("ans");
         });
@@ -23806,6 +24163,11 @@ window.LessonCard = (function () {
     /* Whether Omnia runs the card, and whether somebody writes a note on a free answer. */
     lesson.omnia = function () { return !!omnia; };
     lesson.teacher = function () { return taught; };
+    lesson.share = function (name, own) {
+      var set = omnia ? (omnia["tuning"] || {})[name] : null;
+      return typeof set === "number" ? set : own;
+    };
+    lesson.result = function () { return omnia && state.card || {by: "lowest", grade: ""}; };
     /* The learner's own ticks on idea i, their last word on it. */
     lesson.tick = function (i, ticks) {
       var m = marks[i];
@@ -23817,7 +24179,7 @@ window.LessonCard = (function () {
       post("tick", {index: i, ticks: ticks}, function (r) {
         if (!r || !r.mark) return;
         merge(i, r.mark, false);
-        noted(r.line);
+        noted(r);
       });
     };
     /* The drawing times this answer: hear it from now (on), or no more; heard(ok): whether
@@ -23844,9 +24206,11 @@ window.LessonCard = (function () {
     };
     /* What is on screen again: its idea, or the whole lesson. */
     lesson.replay = function () {
+      var first = opening || early;   /* before the first idea: what is said first, from its start */
+      if (first) lesson.hushed = early = false;
       moved = true;
       if (full) run(0, "all");
-      else run(index, "again");
+      else run(index, first ? "" : "again");
     };
     lesson.playing = function (i) { return playing === i; };
     /* The player: the audio really sounds now. An app may block it until a tap. */
@@ -24039,8 +24403,9 @@ window.LessonCard = (function () {
     buttons.left = C.el(buttons.auto, "span", "lc-left");
 
     /* A teacher's note, or new ticks, on an answer that is on screen, or was. */
-    function noted(line) {
-      if (line) state.line = line;
+    function noted(told) {
+      if (told && told.line) state.line = told.line;
+      if (told && told.card) state.card = told.card;
       T.save(state);
       if (closing !== null && !awaited()) end();
       else if (!root.isConnected) return;
@@ -24088,7 +24453,7 @@ window.LessonCard = (function () {
         sound();
       } else if (d.type === "note" && marks[d.index]) {
         merge(d.index, d, false);
-        noted(d.line);
+        noted(d);
       } else if (d.type === "deaf") {
         if (here) hearing = again = speaking = checking = false;
         sound();
@@ -24131,6 +24496,7 @@ window.LessonCard = (function () {
     function read(n) {
       if (!root.isConnected || moved || paused) return;
       if (n <= 0) {
+        early = false;
         run(index);
         if (!intro) reach();
         return;
@@ -24146,8 +24512,20 @@ window.LessonCard = (function () {
     switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
-    if (card) begin();
-    if (!back && !moved) read(player || opening ? o.readSeconds : 0);
+    /* The lesson runs once Omnia has said how: the settings come first. Alone, or left without an
+       answer for a second, it runs as it is. */
+    function start() {
+      if (off) return;
+      off = true;
+      if (back || moved || !root.isConnected) return;
+      var wait = player && lesson.hushed && !o.readSeconds;
+      early = wait;
+      read(wait ? HUSHED[facts.reps ? 0 : 1] : player || opening ? o.readSeconds : 0);
+    }
+    if (card && C.live()) {
+      setTimeout(start, 1000);
+      begin();
+    } else start();
     return lesson;
   };
   return C;
@@ -24181,8 +24559,9 @@ window.LessonPlaylist = (function () {
        wakes the headphones before it. */
     var run = 0, now = null, playing = null, live = false;
 
-    /* Whether what comes before the first idea was heard, or skipped, before this drawing too. */
-    list.told = function () { return told || !!(o.lesson() || {}).resumed; };
+    /* Whether what comes before the first idea was heard, or skipped, before this drawing too,
+       or is not to be played by itself (lesson.hushed). */
+    list.told = function () { return told || !!(o.lesson() || {}).resumed || !!(o.lesson() || {}).hushed; };
     list.stop = function () {
       run += 1;
       if (now) clearTimeout(now.timer);
@@ -24504,6 +24883,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -24638,21 +25018,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();
@@ -25038,7 +25421,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {
@@ -25536,6 +25919,16 @@ window.IELTSShell = (function () {
     }
   }
 
+  /* The band the learner aims for: Omnia's Target Band, else the card's own. */
+  S.target = function (cfg) {
+    var told = window.omniaIelts;
+    return told && told.target || cfg.TARGET_BAND;
+  };
+  /* What a mean band comes to against it, the card's share: all of it at the target, 0.2 less for
+     each half band under it. */
+  S.against = function (mean, target) {
+    return Math.max(0, Math.min(1, 1 - (target - mean) / 2.5));
+  };
   /* The back: the front's attempt, or null when it was not sat on this page (another app, a
      preview). Turned over before Finish, the attempt is scored and reported here. o: score,
      graded(ease) (a grade that arrives after the back is drawn). */
@@ -26063,7 +26456,7 @@ window.IELTSSpeaking = (function () {
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    TARGET_BAND: 7.5,       // the band you aim for: your mean band against it grades the card
+    TARGET_BAND: 7.5,       // the band you aim for (Omnia: Target Band): your mean band against it grades the card
     AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
     AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
     AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
@@ -26502,6 +26895,16 @@ window.IELTSShell = (function () {
     }
   }
 
+  /* The band the learner aims for: Omnia's Target Band, else the card's own. */
+  S.target = function (cfg) {
+    var told = window.omniaIelts;
+    return told && told.target || cfg.TARGET_BAND;
+  };
+  /* What a mean band comes to against it, the card's share: all of it at the target, 0.2 less for
+     each half band under it. */
+  S.against = function (mean, target) {
+    return Math.max(0, Math.min(1, 1 - (target - mean) / 2.5));
+  };
   /* The back: the front's attempt, or null when it was not sat on this page (another app, a
      preview). Turned over before Finish, the attempt is scored and reported here. o: score,
      graded(ease) (a grade that arrives after the back is drawn). */
@@ -26877,7 +27280,7 @@ window.IELTSSpeaking = (function () {
    :: band 8"; tap the band you reached), the model answers (each examiner line, then its part
    of Parts with the key phrases marked and ▶ for its clip in Parts audio; Parts that do not
    pair one to one with the questions are shown as they are), and the questions, each with ▶
-   for the examiner's clip. Once every row has a band, the mean against CFG.TARGET_BAND is the
+   for the examiner's clip. Once every row has a band, the mean against S.target(CFG) is the
    share reported as the card's quiz, in hundredths: (mean - 5) / (target - 5), at most all of
    it. */
 (function () {
@@ -26962,9 +27365,9 @@ window.IELTSSpeaking = (function () {
       return;
     }
     var m = picked.reduce(function (a, b) { return a + b; }, 0) / picked.length;
-    var share = Math.max(0, Math.min(1, (m - 5) / Math.max(CFG.TARGET_BAND - 5, 0.5)));
+    var target = S.target(CFG), share = S.against(m, target);
     mean.textContent = "Mean band " + (m % 1 ? String(m) : m.toFixed(1)) + " · your target " +
-      CFG.TARGET_BAND;
+      target;
     var sent = K.report("omnia:answer:quiz", Math.round(share * 100), 100, elapsed,
       function (ease) {
         if (ease) grade.textContent = "Omnia graded this card " + K.EASE[ease];
@@ -27482,6 +27885,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .lc-note { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 6px 12px; margin: 0; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--lc-a) 9%, var(--lc-panel)); font-size: 16px; }
 .lc-note dt { font-weight: 650; }
 .lc-note dd { margin: 0; }
+.lc-note .lc-more { grid-column: 2; }
 .lc-note strong { color: var(--lc-ok); font-weight: 650; }
 .lc-better { font: 17px/1.5 var(--lc-serif); }
 .lc-model .lc-label { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }

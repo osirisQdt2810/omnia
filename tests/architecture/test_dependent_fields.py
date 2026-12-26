@@ -58,7 +58,9 @@ class TestDependentFields:
             (feature.id, field.key)
             for feature in registered_sample_features().values()
             for field in schema_from_model(feature.note_type_model)
-            if field.key != "enabled" and field.kind != "dict" and not field.requires
+            if field.key != "enabled"
+            and field.kind != "dict"
+            and not (field.requires or field.section_requires)
         ]
 
         # Off for a note type, a feature's entry shows its toggle alone.

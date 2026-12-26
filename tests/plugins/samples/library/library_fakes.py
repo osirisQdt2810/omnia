@@ -230,6 +230,9 @@ class FakeRepo:
         self.enabled: dict[str, bool] = dict(enabled or {})
         self.writes: list[tuple[str, dict[str, Any]]] = []
 
+    def is_enabled(self, _component_id: str) -> bool:
+        return True
+
     def stored_enabled(self, plugin_id: str) -> bool | None:
         return self.enabled.get(plugin_id)
 

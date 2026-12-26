@@ -132,3 +132,19 @@ class TestTheNote:
         (said,) = _ask(env)
 
         assert "JSON" in said["error"] and "ticks" not in said
+
+
+class TestHowItIsWritten:
+    def test_the_cards_style_is_asked_for_and_kept_to(self, env, monkeypatch):
+        entry = TeacherNoteNoteType(
+            enabled=True, language="vi", cards={"Talk 2": {"fixes": "three"}}
+        )
+        env.writer._scope = FeatureScope(TeacherNoteSettings(), {"Speaking": entry})
+        env.model.reply = json.dumps({**json.loads(_REPLY), "fix": ["One.", "Two."]})
+
+        (one,), env.card_name = _ask(env), "Talk 2"
+        (three,) = _ask(env)
+
+        assert all("in Vietnamese" in prompt for prompt in env.model.prompts)
+        assert one["fix"] == "One." and "more" not in one
+        assert (three["fix"], three["more"]) == ("One.", ["Two."])

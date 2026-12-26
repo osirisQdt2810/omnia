@@ -16,7 +16,9 @@
       ]
     }
   ],
-  "samples": [],
+  "samples": [
+    "ielts"
+  ],
   "shots": [
     {
       "id": "01-samples",
@@ -72,11 +74,19 @@
     {
       "id": "04-note-type-features",
       "surface": "settings",
-      "pane": "sample:interview-prep",
+      "pane": "sample:ielts-speaking",
       "steps": [
         {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-pane[data-pane=\"sample:ielts-speaking\"]:not([hidden]) .omnia-leads')"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-pane[data-pane=\"sample:ielts-speaking\"]:not([hidden]) .omnia-leads-head"
+        },
+        {
           "do": "js",
-          "code": "var s=document.querySelector('.omnia-pane[data-pane=\"sample:interview-prep\"]:not([hidden]) .omnia-sample-features, .omnia-pane[data-pane=\"sample:interview-prep\"]:not([hidden]) .omnia-sample-details'); if(s){s.scrollIntoView({block:'start'});}"
+          "code": "document.activeElement.blur(); document.querySelector('.omnia-pane[data-pane=\"sample:ielts-speaking\"]:not([hidden]) .omnia-sample-heading').scrollIntoView({block:'start'});"
         },
         {
           "do": "wait",

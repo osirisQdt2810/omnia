@@ -1,9 +1,8 @@
   /**
    * Settings page — a sample's pane (decision item 11, ADR-040): where the sample stands in this
-   * collection, the buttons that status calls for, and its note type features: its own, each a
-   * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`), then
-   * a row per feature it uses that is drawn elsewhere, opening that place on this sample's note
-   * type. Its study guide is read in place from its header's Guide (06-guide), and a feature's
+   * collection, the buttons that status calls for, every feature it uses in one list that leads to
+   * each (04-leads), then the ones that are its own, each a form kept saved as it changes
+   * (`save-sample-feature`) with Undo (`undo-sample-feature`). Its study guide is read in place from its header's Guide (06-guide), and a feature's
    * guide from the feature's Details. A button's questions are Qt dialogs: Python runs them on a
    * later turn (`sample-action`) and draws the pane again when they end (`showSample`).
    */
@@ -35,12 +34,20 @@
     }
     top.appendChild(sampleCard(payload));
     body.appendChild(el("h2", "omnia-sample-heading",
-      t("Note type features", "Tính năng của note type")));
+      t("Features this sample uses", "Tính năng mẫu này dùng")));
     if (payload.featuresNote) {
       body.appendChild(el("p", "omnia-sample-note", payload.featuresNote));
     }
+    if ((payload.used || []).length) {
+      body.appendChild(leadList(payload.used));
+    }
+    if ((payload.setUp || []).length) {
+      body.appendChild(leadFold(
+        t("Other features it sets up", "Tính năng khác được mẫu thiết lập"), payload.setUp, id
+      ));
+    }
     (payload.features || []).forEach(function (feature) {
-      body.appendChild(feature.link ? featureLink(feature) : featureBlock(pane, feature));
+      body.appendChild(featureBlock(pane, feature));
     });
     refuse(pane, "");
     restateSample(payload);
@@ -176,38 +183,54 @@
     return block;
   }
 
+  document.addEventListener("click", function (ev) {
+    const more = ev.target.closest(".omnia-pane-more");
+    if (more) {
+      const open = more.getAttribute("aria-expanded") !== "true";
+      more.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? t("Less", "Thu gọn") : t("More", "Xem thêm");
+      more.nextElementSibling.hidden = !open;
+    }
+  });
+
   /**
-   * A feature the sample uses that is drawn elsewhere, the one place its settings are: its name,
-   * its line, and a button that opens that place.
-   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, noteType, label}.
-   * @return {!Element}
+   * Go where a row leads (04-leads.js): a sample feature's form on its own page or on the Features
+   * pane, or one of Omnia's features with the note type (and card) open to be edited; then mark
+   * the setting, so the reader sees where they landed.
+   * @param {!Object} target pane, tab, key, note_type (its id in a feature, its name on a sample
+   *     feature's form), card.
    */
-  function featureLink(feature) {
-    const row = el("section", "omnia-group omnia-sample-elsewhere");
-    row.setAttribute("data-feature", feature.id);
-    const titles = el("div", "omnia-sample-feature-titles");
-    titles.appendChild(el("h3", "omnia-sample-feature-name", feature.name));
-    titles.appendChild(el("p", "omnia-sample-feature-desc", feature.description));
-    row.appendChild(titles);
-    const open = el("button", "omnia-btn", feature.link.label);
-    open.type = "button";
-    open.addEventListener("click", function () {
-      goTo(feature.link.pane, "", feature.link.tab, function () { showNoteTypeOf(feature.link); });
+  function openLead(target) {
+    goTo(target.pane, "", target.tab, function () {
+      if (target.tab) {
+        showNoteTypeOf(target);
+        return;
+      }
+      if (!target.note_type) {
+        flash(target.key, "");
+        return;
+      }
+      enterNoteType(target.pane, target.note_type, target.card, true, function () {
+        const form = paneOf(target.pane).querySelector(".omnia-nt-fields");
+        const row = target.key ? rowOf(form, target.key) : null;
+        const folded = row ? row.closest('.omnia-section-collapsible[data-open="false"]') : null;
+        if (folded) { folded.querySelector(".omnia-section-toggle").click(); }
+        if (row && row._reveal) { row._reveal(); }
+        pointAt(row, "center");
+      });
     });
-    row.appendChild(open);
-    return row;
   }
 
   /**
-   * Put the note type a link came for on screen, where its feature is drawn.
-   * @param {!Object} link pane, tab, noteType ("" for none).
+   * Put the note type a row came for on screen, where its feature is drawn.
+   * @param {!Object} target pane, tab, note_type ("" for none).
    */
-  function showNoteTypeOf(link) {
-    const pane = paneOf(link.pane);
-    const items = pane && link.noteType ? pane.querySelectorAll(".omnia-map-item") : [];
+  function showNoteTypeOf(target) {
+    const pane = paneOf(target.pane);
+    const items = pane && target.note_type ? pane.querySelectorAll(".omnia-map-item") : [];
     Array.prototype.forEach.call(items, function (item) {
-      const place = item.closest('[data-tab="' + link.tab + '"], [data-feature="' + link.tab + '"]');
-      if (place && item.getAttribute("data-name") === link.noteType) { item.click(); }
+      const place = item.closest('[data-tab="' + target.tab + '"], [data-feature="' + target.tab + '"]');
+      if (place && item.getAttribute("data-name") === target.note_type) { item.click(); }
     });
   }
 
@@ -225,6 +248,12 @@
     titles.appendChild(el("h3", "omnia-sample-feature-name", feature.name));
     titles.appendChild(el("p", "omnia-sample-feature-desc", feature.description));
     head.appendChild(titles);
+    if (feature.face) {
+      const face = el("div", "omnia-face");
+      face.setAttribute("aria-hidden", "true");
+      face.innerHTML = feature.face;  // a shipped drawing (``faces``), never a learner's text
+      head.appendChild(face);
+    }
     if (feature.guide) {
       const details = el("button", "omnia-btn omnia-sample-details", t("Details", "Chi tiết"));
       details.type = "button";
@@ -236,6 +265,9 @@
     container.setAttribute("data-fields", feature.id);
     block.appendChild(container);
     sample.forms.push(featureForm(pane, container, feature));
+    // Its one note type's settings are rows of the form: what is set elsewhere comes after them all.
+    const foot = container.querySelector(".omnia-map-foot");
+    if (foot) { block.appendChild(foot); }
     return block;
   }
 
@@ -251,6 +283,10 @@
     const form = buildForm(container, fields);
     const names = namesOf(fields);
     const open = sample;
+    const face = container.previousElementSibling;
+    followForm(face && face.querySelector(".omnia-face"), container, function () {
+      return formValues(form);
+    });
     const apply = autoApply(form, {
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {

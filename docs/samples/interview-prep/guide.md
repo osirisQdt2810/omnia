@@ -30,7 +30,7 @@ pane's status: your streak and what opened today, the **Next unlock**, then two 
 says where to study: each track and section with the cards **due** today, the **new** ones open
 to you and the **locked** ones still waiting. **Topics** says what you know: each topic's status
 and what it opens next; pick one to see its flow from lessons to the Mock cards, and under
-**Learn this → unlocks that** the same in numbers. Its settings are under **Note type features**:
+**Learn this → unlocks that** the same in numbers. Its settings are on this sample's page:
 one switch per note type (**Learning: Learning Quiz**, **Interview practice: Interview
 Speaking**), then the thresholds, the daily caps and the stage decks, each picked from your decks
 (**Add deck…** adds a new one). The [Study Path guide](../../guidance/study-path/README.md)
@@ -76,7 +76,7 @@ at the top of this pane, then **Guide**.
 - **An update that adds fields or cards** makes Anki ask for a full sync once: choose **Upload** on the computer you updated.
 - **Each member keeps its own setup:** Memory Stages, Voice Answer and Answer Grading work as
   their guides say.
-- **Turning Study Path off** under **Note type features** unsuspends every card it held.
+- **Turning Study Path off** on this sample's page unsuspends every card it held.
 
 ## When something looks wrong
 

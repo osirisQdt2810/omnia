@@ -36,6 +36,7 @@ This module imports nothing from ``aqt``/``anki`` so it tests headless.
 
 from __future__ import annotations
 
+import dataclasses
 import html
 from collections.abc import Sequence
 
@@ -159,7 +160,7 @@ class Panes:
         )
         word = t("On", "Bật") if feature.enabled else t("Off", "Tắt")
         return (
-            '<header class="omnia-pane-head">'
+            f'<header class="omnia-pane-head"{" data-faced" if feature.face else ""}>'
             f'<span class="omnia-pane-ico" aria-hidden="true">{icon_svg(feature.style.icon)}</span>'
             '<div class="omnia-pane-titles">'
             f'<div class="omnia-crumb">{html.escape(category.title)}</div>'
@@ -176,7 +177,7 @@ class Panes:
             f"{switch_html(feature.id, on=feature.enabled, label=feature.name, large=True)}"
             "</div></div>"
             f'<p class="omnia-pane-desc">{html.escape(description)}</p>'
-            "</header>"
+            f"{cls._face_html(feature.face)}</header>"
         )
 
     @staticmethod
@@ -372,8 +373,10 @@ class Panes:
             sample.pane_id,
             crumb=category.title + inside,
             title=sample.title,
-            look=SAMPLE_LOOK,
-            blurb=tr(sample.summary),
+            look=dataclasses.replace(SAMPLE_LOOK, hue=sample.hue),
+            face=sample.face,
+            blurb=tr(sample.intro or sample.summary),
+            more=tr(sample.summary) if sample.intro else "",
             actions=guide,
             body=(
                 '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
@@ -428,14 +431,14 @@ class Panes:
         )
         return (
             f'<div class="omnia-frow omnia-frow-sample" data-sample="{html.escape(sample.id)}" '
-            f'data-hue="{html.escape(SAMPLE_LOOK.hue)}">'
+            f'data-hue="{html.escape(sample.hue)}">'
             f'<button type="button" class="omnia-frow-open" '
             f'data-pane="{html.escape(sample.pane_id)}">'
             f'<span class="omnia-f-ico">{icon_svg(SAMPLE_LOOK.icon)}</span>'
             '<span class="omnia-frow-text">'
             f'<span class="omnia-frow-name">{html.escape(sample.title)}</span>'
-            f'<span class="omnia-frow-line omnia-frow-summary">{html.escape(tr(sample.summary))}'
-            "</span>"
+            f'<span class="omnia-frow-line omnia-frow-summary">'
+            f"{html.escape(tr(sample.intro or sample.summary))}</span>"
             '<span class="omnia-frow-line omnia-frow-status">'
             f'<span class="omnia-tone-dot" data-hue="{html.escape(sample.tone)}" '
             'aria-hidden="true"></span>'
@@ -529,18 +532,21 @@ class Panes:
         shown: bool,
         blurb: str = "",
         actions: str = "",
+        face: str = "",
+        more: str = "",
     ) -> str:
         """A pane that is not a feature: a header with no switch, then ``body``.
 
         ``blurb`` is the line under its title (its look's when empty); ``actions`` is TRUSTED
-        markup for its header's buttons.
+        markup for its header's buttons, ``face`` for the drawing beside that line; ``more``
+        is the rest of what ``blurb`` says in short, folded behind a button.
         """
         escaped = html.escape(pane_id)
         return (
             f'<section class="omnia-pane omnia-settings-pane" data-pane="{escaped}" '
             f'data-kind="{kind}" data-hue="{html.escape(look.hue)}" '
             f'aria-labelledby="omnia-pane-title-{escaped}"{"" if shown else " hidden"}>'
-            '<header class="omnia-pane-head">'
+            f'<header class="omnia-pane-head"{" data-faced" if face else ""}>'
             f'<span class="omnia-pane-ico" aria-hidden="true">{icon_svg(look.icon)}</span>'
             '<div class="omnia-pane-titles">'
             f'<div class="omnia-crumb">{html.escape(crumb)}</div>'
@@ -549,10 +555,29 @@ class Panes:
             f"{html.escape(title)}</h1>"
             "</div></div>"
             f'<div class="omnia-pane-actions">{actions}</div>'
-            f'<p class="omnia-pane-desc">{html.escape(blurb or tr(look.blurb))}</p>'
-            "</header>"
+            f'<div class="omnia-pane-desc">{html.escape(blurb or tr(look.blurb))}'
+            f"{Panes._more_html(escaped, more)}</div>"
+            f"{Panes._face_html(face)}</header>"
             f'<div class="omnia-pane-body">{body}</div>'
             "</section>"
+        )
+
+    @staticmethod
+    def _more_html(pane: str, more: str) -> str:
+        """The button that opens the long text of a page's head, and that text (06-samples)."""
+        if not more:
+            return ""
+        return (
+            f' <button type="button" class="omnia-pane-more" aria-expanded="false" '
+            f'aria-controls="omnia-more-{pane}">{html.escape(t("More", "Xem thêm"))}</button>'
+            f'<p class="omnia-pane-long" id="omnia-more-{pane}" hidden>{html.escape(more)}</p>'
+        )
+
+    @staticmethod
+    def _face_html(face: str) -> str:
+        """A page's drawing (``faces``), decoration to a reader; ``""`` for none."""
+        return (
+            f'<div class="omnia-face" aria-hidden="true">{face}</div>' if face else ""
         )
 
     @staticmethod
@@ -598,7 +623,7 @@ class Panes:
                 '<div class="omnia-tab-intro">'
                 f'<span class="omnia-tab-intro-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
                 f'<p class="omnia-tab-desc">{html.escape(tr(tab.description))}</p>'
-                f"{guide}</div>"
+                f"{guide}{Panes._face_html(tab.face)}</div>"
                 f'<div class="omnia-config-fields" data-fields="{tab_id}"></div>'
                 + (
                     Panes._frame_html(tab.id, tr(tab.name), fit=True)

@@ -18,7 +18,7 @@ idea the way they work on a whole card. It comes with the **IELTS (Academic)**, 
      is asked. The seconds left stand in the switch.
 3. **Go on to the end.** After the last idea the card turns over and shows the whole lesson, with
    each idea's grade on top.
-4. **The card gets its lowest idea's grade.** Each idea is graded as a card is: a typed or picked
+4. **The card gets its lowest idea's grade,** unless you choose otherwise ([Settings](#settings)). Each idea is graded as a card is: a typed or picked
    answer by [Answer Grading](../answer-grading/README.md), a spoken one by Voice Answer when **Grade
    spoken answers** is on.
 
@@ -33,6 +33,33 @@ The two switches are the same settings as in Voice Answer and Auto Flip under **
 so a change in one place shows in the other. How long an idea waits, whether a wrong answer is said
 again and what moves on by itself are set there too.
 
+### Settings
+
+*Tools → Omnia* → **Features** (right of **Samples & study**) → **Idea by Idea**. Pick a
+[note type](../glossary/README.md#note-type) on the left; each has its own:
+
+- **What grades the card.** Example: five gaps, four right (Good) and one wrong (Again).
+  - **The lowest idea** (at first): Again. One idea missed brings the whole lesson back.
+  - **The average**: Good. A slip among good answers passes.
+  - **The share right**: 80% right, graded by [Answer Grading](../answer-grading/README.md)'s marks for a
+    choice: Good from 80%, so Good; three of five would not be.
+- **Play the opening**: when what the teacher, examiner or narrator says first plays by itself: **Every
+  time**, **First time only**, or **When I press play**. When it does not play, its words stay on the card
+  for a moment, and `R` plays it.
+- **Fine tuning**, where a note type's cards count something themselves:
+  - **Too short under** (Speaking's Part 2, Writing): under this share of the usual length an answer is Hard at
+    most. Lower it if you are told so too often.
+  - **Counts as copied from** (Writing): from this share of your words taken from the question, it is Hard at most.
+  - **Suggest Good from** and **Suggest Hard from** (Movie Listening): which button the back suggests.
+
+![Idea by Idea's settings for one note type: what grades the card, and when the opening plays](images/01-settings.png)
+
+**Set in other features**, folded under the form, lists what decides the rest: how long a question waits, how the
+microphone opens, how close an answer must be. Each line says what it is now for this note type; **Open**
+takes you to that setting.
+
+![The settings of other features that act on this note type, with what each is now and Open](images/02-elsewhere.png)
+
 ## Watch out
 
 - **An answered idea is locked** until the card is shown again. You can look at it and replay it.
@@ -42,7 +69,8 @@ again and what moves on by itself are set there too.
   box. Anki's own, such as E to edit, work again once it is answered; its buttons always do.
 - **With both Voice and Auto on, whichever is done first goes on.** Give Auto Flip's front enough
   time to speak, or switch Auto off.
-- **On a card that asks for your own words** (the IELTS Speaking lessons, an open question of Learning Quiz) no key can judge you:
+- **On a card that asks for your own words** (the IELTS Speaking lessons, an open question of
+  Learning Quiz) no key can judge you:
   [Teacher's Note](../teacher-note/README.md) ticks each answer, or you do. The ticks give its grade.
 - **Speaking does not check your spelling.** The IELTS test does: type the answers when you want to
   practise that.
@@ -68,4 +96,4 @@ again and what moves on by itself are set there too.
 - The **Voice** and **Auto** switches at the top of a lesson card or a film scene.
 - *Tools → Omnia* → **Features** (right of **Samples & study**) → **Idea by Idea**: **Work idea
   by idea**, on or off for each [note type](../glossary/README.md#note-type).
-  The page of each sample that uses it has a button that opens it.
+  The page of each sample that uses it lists it, with **Open**.

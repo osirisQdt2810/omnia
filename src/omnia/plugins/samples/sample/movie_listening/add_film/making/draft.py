@@ -13,7 +13,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 
-TOO_LITTLE = Text("very little is said in it", "cảnh này có rất ít lời thoại")
+TOO_LITTLE = Text("very little is said in it", "có rất ít lời thoại")
 
 
 @dataclass(frozen=True)

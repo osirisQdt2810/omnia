@@ -514,19 +514,22 @@
   }
 
   /**
-   * Hide or show a dependent row. The last row of a group, hidden, would leave the row above it
-   * open at its foot: that row closes the group's frame while it is.
+   * Hide or show a dependent row. A group's last rows, hidden, would leave the row above them open
+   * at its foot: the last one still shown closes the group's frame meanwhile.
    * @param {!Element} row
    * @param {boolean} hidden
    */
   function hideRow(row, hidden) {
     row.hidden = hidden;
-    const siblings = row.parentNode ? row.parentNode.children : [];
-    const index = Array.prototype.indexOf.call(siblings, row);
-    const above = index > 0 ? siblings[index - 1] : null;
-    if (above && index === siblings.length - 1 && above.classList.contains("omnia-field")) {
-      above.classList.toggle("omnia-field-end", hidden);
-    }
+    const rows = Array.prototype.slice.call(row.parentNode ? row.parentNode.children : []).reverse();
+    let foot = null;
+    rows.some(function (each, below) {
+      if (!each.classList.contains("omnia-field")) { return true; }
+      const closes = !foot && !each.hidden;
+      each.classList.toggle("omnia-field-end", closes && below > 0);
+      foot = closes ? each : foot;
+      return false;
+    });
   }
 
   /**

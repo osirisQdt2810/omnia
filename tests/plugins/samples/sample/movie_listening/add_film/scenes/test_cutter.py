@@ -56,3 +56,33 @@ class TestCut:
 
     def test_no_lines_no_scenes(self):
         assert SceneCutter().cut([], 100) == []
+
+
+class TestAPodcast:
+    @staticmethod
+    def _speech(count, *, ends=5):
+        """People who talk on: three seconds a line, a breath between, a sentence every ``ends``."""
+        return [
+            line(
+                n * 3.4,
+                n * 3.4 + 3,
+                "so many words said" + ("." if n % ends == 4 else ","),
+            )
+            for n in range(count)
+        ]
+
+    def test_a_part_ends_with_a_sentence_at_the_first_breath_once_it_is_long_enough(
+        self,
+    ):
+        parts = SceneCutter.of_talk().cut(self._speech(60), 300)
+
+        assert all(part.lines[-1].text.endswith(".") for part in parts)
+        assert all(35 <= part.length <= 78 for part in parts[:-1])
+
+    def test_a_film_waits_for_a_real_pause(self):
+        assert len(SceneCutter().cut(self._speech(26), 300)) == 1
+
+    def test_a_sentence_with_no_end_is_still_cut(self):
+        parts = SceneCutter.of_talk().cut(self._speech(60, ends=100), 300)
+
+        assert len(parts) > 2 and all(part.length <= 78 for part in parts)

@@ -28,6 +28,18 @@ _SYSTEM = (
     "tell you who they are. Never quote or give away what is said, and never invent what you do "
     "not know."
 )
+_TALK_SYSTEM = (
+    "You introduce parts of a podcast episode to someone learning English, just before they "
+    "listen to the part. Use simple English. Name the speakers when the lines tell you who they "
+    "are. Never quote or give away what is said, and never invent what you do not know."
+)
+#: What is asked for of a film and of a podcast: its name's label, what it is made of, the sentence.
+_FILM_ASKS = ("Film", "scenes of the film", "who is there, where, and what is going on")
+_TALK_ASKS = (
+    "Podcast episode",
+    "parts of the episode",
+    "who is talking, and about what",
+)
 
 
 class SceneNamer:
@@ -36,6 +48,7 @@ class SceneNamer:
     Args:
         model: The text model.
         film: The film's name.
+        talk: Whether it is a podcast: people talking, with nothing to see.
         check: Called between two requests; raises to stop (the learner cancelled).
     """
 
@@ -44,10 +57,12 @@ class SceneNamer:
         model: TextGenerator,
         film: str = "",
         *,
+        talk: bool = False,
         check: Callable[[], None] = lambda: None,
     ) -> None:
         self._model = model
         self._film = film
+        self._talk = talk
         self._check = check
 
     def name(
@@ -64,7 +79,9 @@ class SceneNamer:
         for at in range(0, len(scenes), _BATCH):
             self._check()
             batch = scenes[at : at + _BATCH]
-            reply = self._model.generate_text(self._prompt(batch, at), system=_SYSTEM)
+            reply = self._model.generate_text(
+                self._prompt(batch, at), system=_TALK_SYSTEM if self._talk else _SYSTEM
+            )
             found = self.read(reply)
             for number, scene in enumerate(batch, at + 1):
                 title, about = found.get(str(number), ("", ""))
@@ -77,11 +94,12 @@ class SceneNamer:
             str(number): " / ".join(line.text for line in scene.lines)[:_MOST_TEXT]
             for number, scene in enumerate(batch, at + 1)
         }
-        film = f"Film: {self._film}\n\n" if self._film else ""
+        label, pieces, about = _TALK_ASKS if self._talk else _FILM_ASKS
+        film = f"{label}: {self._film}\n\n" if self._film else ""
         return (
-            f"{film}Below are scenes of the film, in order, by number, each with its lines. For "
+            f"{film}Below are {pieces}, in order, by number, each with its lines. For "
             'every number write {"title": 2 to 5 words, "about": one sentence of at most 20 '
-            "words: who is there, where, and what is going on}. Answer with one JSON object that "
+            f"words: {about}}}. Answer with one JSON object that "
             "has exactly the same keys, and nothing else.\n"
             + json.dumps(rows, ensure_ascii=False, indent=0)
         )

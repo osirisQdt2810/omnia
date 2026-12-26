@@ -7,6 +7,7 @@ import pytest
 from omnia.plugins.samples.sample import TeacherNoteFeature
 from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
     ModelChoice,
+    NoteStyle,
     TeacherNoteNoteType,
     TeacherNoteSettings,
 )
@@ -33,6 +34,37 @@ class TestWhichModel:
     @pytest.mark.parametrize("stored", ["big", 3, {"enabled": [1]}, None])
     def test_a_card_that_cannot_be_read_uses_the_note_types(self, stored):
         assert _entry(cards={"Ask 1": stored}).choice_for("Ask 1").model == "m"
+
+
+class TestHowItIsWritten:
+    def test_in_english_one_thing_to_fix_unless_said_otherwise(self):
+        assert _entry().style_for("Ask 1", "vi") == NoteStyle("en", 1, 0.3)
+
+    @pytest.mark.parametrize(
+        ("language", "interface", "written"),
+        [("vi", "en", "vi"), ("interface", "vi", "vi"), ("interface", "en", "en")],
+    )
+    def test_in_the_language_chosen(self, language, interface, written):
+        style = _entry(language=language).style_for("Ask 1", interface)
+
+        assert style.language == written
+
+    def test_a_card_has_its_own_and_blank_is_the_note_types(self):
+        entry = _entry(
+            language="vi",
+            fixes="three",
+            own_words=0.5,
+            cards={"Talk 2": {"fixes": "one"}, "Ask 2": {"language": "en"}},
+        )
+
+        assert entry.style_for("Ask 1", "en") == NoteStyle("vi", 3, 0.5)
+        assert entry.style_for("Talk 2", "en") == NoteStyle("vi", 1, 0.5)
+        assert entry.style_for("Ask 2", "en") == NoteStyle("en", 3, 0.5)
+
+    def test_a_value_this_build_does_not_know_is_the_default(self):
+        entry = _entry(language="tlh", fixes="nine")
+
+        assert entry.style_for("Ask 1", "en") == NoteStyle("en", 1, 0.3)
 
 
 class TestTheFeature:

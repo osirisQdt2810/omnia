@@ -64,8 +64,9 @@ from omnia.plugins.samples.sample.scope import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from omnia.gui.samples.library.leads import SettingLeads
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
-    from omnia.plugins.samples.library.catalog import Sample
+    from omnia.plugins.samples.library.catalog import Sample, SampleFeatureDecl
 
 #: The heading over the note types a feature is on, where there may be several.
 NOTE_TYPES = Text("Note types", "Note type")
@@ -108,6 +109,7 @@ class FeatureSettings:
         declarations: FeatureDeclarations,
         config: Any,
         sample: Optional[Sample] = None,
+        leads: Optional[SettingLeads] = None,
     ) -> None:
         """Read the feature's current state.
 
@@ -118,10 +120,14 @@ class FeatureSettings:
             sample: The sample whose pane draws the form; a bundle declaring the feature's
                 defaults has the form edit its own settings (installed or not), any other
                 (or none) the shared ones.
+            leads: What the feature leans on elsewhere, listed under each note type's entry;
+                None: it is not drawn (a save).
         """
         self.feature = feature
         self._config = config
         self._resolver = declarations.resolver(feature)
+        self._declarations = declarations.declared(feature)
+        self._leads = leads
         #: The bundle whose own settings the form edits; ``""``: the shared ones.
         self.bundle = FeatureDeclarations.settings_owner(feature, sample)
         # Read as the path runs on them: defaults that do not parse are none (ADR-128).
@@ -359,6 +365,13 @@ class FeatureSettings:
             fresh=self.new_row,
             models=models,
         )
+        for row in rows["noteTypes"]:
+            declared = self._declarations.get(row["name"])
+            unused = declared.unused if declared is not None else ()
+            hidden = self._idle(declared)
+            row["fields"] = [f for f in row["fields"] if f["key"] not in hidden]
+            if self._leads is not None and row["stored"]:
+                row["leads"] = self._leads.rows(self.feature, row["name"], unused)
         form = panel_payload(
             plugin_id=self.feature.id,
             name=self.feature.name,
@@ -369,6 +382,18 @@ class FeatureSettings:
             models=models,
         )
         return rows, form
+
+    def _idle(self, declared: Optional[SampleFeatureDecl]) -> set[str]:
+        """The entry's settings that change nothing on the note type's cards, so its form does
+        not draw them: those its sample says so of (``unused``), and those that only some cards
+        count by (``where_declared``) where its sample names none."""
+        named = declared.note_type if declared is not None else {}
+        special = {
+            key
+            for key, field in self.feature.note_type_model.__fields__.items()
+            if field.field_info.extra.get("where_declared") is True and key not in named
+        }
+        return special | set(declared.unused if declared is not None else ())
 
     def save_posted(self, values: Mapping[str, Any]) -> str:
         """Write what the page posted; return why nothing was written, or ``""``.

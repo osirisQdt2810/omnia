@@ -247,6 +247,8 @@ def _install_anki_stubs() -> None:
                 addAction=self._add, removeAction=self._remove, actions=list
             )
             self.form = types.SimpleNamespace(menuTools=menu)
+            # An action can also sit on the window itself: its key works, no menu lists it.
+            self.addAction, self.removeAction = self._add, self._remove
 
         def _add(self, action) -> None:
             action.parent = self

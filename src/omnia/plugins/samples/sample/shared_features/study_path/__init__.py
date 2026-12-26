@@ -69,6 +69,10 @@ class StudyPathFeature(SampleFeature):
         "Cài hoặc cập nhật Interview Prep, gắn tag topic::… cho note, rồi mở khung của nó "
         "để xem bản đồ.",
     )
+    brief = Text(
+        "Opens practice once its lessons are secure, a few a day.",
+        "Mở phần luyện tập khi bài học đã vững, mỗi ngày vài thẻ.",
+    )
     guide = "study-path"
     config_model = StudyPathSettings
     note_type_model = StudyPathNoteType

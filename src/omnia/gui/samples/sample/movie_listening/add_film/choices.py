@@ -22,9 +22,10 @@ from aqt.qt import (
     QWidget,
 )
 
-from omnia.core.language.i18n import message_of, t
+from omnia.core.language.i18n import message_of, t, tr
 from omnia.core.system import anki_compat
 from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo
+from omnia.gui.samples.sample.movie_listening.add_film.wording import Wording
 from omnia.gui.shell.kit.widgets import hint_label
 from omnia.plugins.samples.sample.movie_listening.add_film.config import (
     CLEAR,
@@ -56,6 +57,9 @@ if TYPE_CHECKING:
 _WEIGHTS = {SMALL: 2.0, CLEAR: 3.0, SOUND: 0.3}
 #: How much of a film is kept, at most: the rest has no dialogue.
 _KEPT = 0.75
+#: The files offered first; any other the codec reads can be picked too.
+VIDEOS = (".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".ts")
+PODCASTS = (".mp3", ".m4a", ".m4b", ".wav", ".aac", ".ogg", ".opus", ".flac")
 #: The combo entry that opens a file picker.
 _PICK = "pick"
 
@@ -108,14 +112,17 @@ class ChoicePage(QWidget):
         self._codec = self._codec_row()
         layout.addWidget(self._codec)
         form = QFormLayout()
-        self._path = QLabel(t("No film chosen", "Chưa chọn phim"), self)
+        self._path = QLabel(t("Nothing chosen", "Chưa chọn gì"), self)
         self._path.setWordWrap(True)
-        pick = QPushButton(t("Choose a video…", "Chọn video…"), self)
+        pick = QPushButton(
+            t("Choose a video or podcast…", "Chọn video hoặc podcast…"), self
+        )
         pick.clicked.connect(lambda: self._pick_film())
         film = QHBoxLayout()
         film.addWidget(self._path, 1)
         film.addWidget(pick)
-        form.addRow(t("Film", "Phim"), film)
+        self._kind = QLabel(tr(Wording.of(None).name), self)
+        form.addRow(self._kind, film)
         self._name = QLineEdit(self)
         self._name.textChanged.connect(lambda _text: self._refresh())
         form.addRow(t("Name", "Tên"), self._name)
@@ -151,10 +158,11 @@ class ChoicePage(QWidget):
             max(0, self._picture.findData(self._service.settings.picture))
         )
         self._picture.currentIndexChanged.connect(lambda _index: self._refresh())
-        form.addRow(t("Picture", "Hình"), self._picture)
+        self._picture_label = QLabel(t("Picture", "Hình"), self)
+        form.addRow(self._picture_label, self._picture)
         self._from, self._to = QLineEdit(self), QLineEdit(self)
-        self._from.setPlaceholderText(t("the start", "đầu phim"))
-        self._to.setPlaceholderText(t("the end", "cuối phim"))
+        self._from.setPlaceholderText(t("the start", "từ đầu"))
+        self._to.setPlaceholderText(t("the end", "đến hết"))
         part = QHBoxLayout()
         for box in (self._from, self._to):
             box.textChanged.connect(lambda _text: self._refresh())
@@ -171,7 +179,7 @@ class ChoicePage(QWidget):
         self._message.setWordWrap(True)
         self._message.setVisible(False)
         layout.addWidget(self._message)
-        self._go = QPushButton(t("Make the scenes", "Tạo các cảnh"), self)
+        self._go = QPushButton(tr(Wording.of(None).make), self)
         self._go.setDefault(True)
         self._go.clicked.connect(lambda: self._start())
         row = QHBoxLayout()
@@ -186,8 +194,8 @@ class ChoicePage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         self._codec_text = QLabel(
             t(
-                "Reading films needs Omnia's audio codec (about 40 MB, once).",
-                "Để đọc phim, cần bộ mã hóa âm thanh của Omnia (khoảng 40 MB, cài một lần).",
+                "Reading the file needs Omnia's audio codec (about 40 MB, once).",
+                "Để đọc file, cần bộ mã hóa âm thanh của Omnia (khoảng 40 MB, cài một lần).",
             ),
             row,
         )
@@ -234,12 +242,11 @@ class ChoicePage(QWidget):
 
     def _pick_film(self) -> None:
         path = anki_compat.pick_file(
-            title=t("Choose a video", "Chọn một video"),
+            title=t("Choose a video or podcast", "Chọn một video hoặc podcast"),
             file_filter=t(
-                "Videos and sound (*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.ts *.mp3 *.m4a);;"
-                "All files (*)",
-                "Video và âm thanh (*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.ts *.mp3 *.m4a);;"
-                "Mọi tệp (*)",
+                "Videos and podcasts ({files});;All files (*)",
+                "Video và podcast ({files});;Mọi tệp (*)",
+                files=" ".join("*" + suffix for suffix in (*VIDEOS, *PODCASTS)),
             ),
             parent=self,
         )
@@ -274,7 +281,13 @@ class ChoicePage(QWidget):
         english = [n for n, s in enumerate(film.sounds) if s.language in ("eng", "en")]
         self._sound.setCurrentIndex(english[0] if english else 0)
         if not film.sounds:
-            self.say(t("This film has no sound.", "Phim này không có âm thanh."))
+            self.say(t("This file has no sound.", "File này không có âm thanh."))
+        words = Wording.of(film)
+        self._kind.setText(tr(words.name))
+        self._go.setText(tr(words.make))
+        # A podcast has no picture to choose.
+        for part in (self._picture_label, self._picture):
+            part.setVisible(film.video >= 0)
         self._fill_sources(film)
         self._refresh()
 
@@ -405,10 +418,11 @@ class ChoicePage(QWidget):
 
     def _about_text(self, request: FilmRequest) -> str:
         minutes = (request.until - request.start) / 60
-        weight = minutes * _KEPT * _WEIGHTS[str(self._picture.currentData())]
-        text = t(
-            "{length} of film, at most about {size} MB. Deck: {deck}",
-            "{length} phim, nhiều nhất khoảng {size} MB. Deck: {deck}",
+        picture = SOUND if request.talk else str(self._picture.currentData())
+        # A podcast is talk from end to end.
+        weight = minutes * (1.0 if request.talk else _KEPT) * _WEIGHTS[picture]
+        words = Wording.of(request.film)
+        text = tr(words.length).format(
             length=clock(minutes * 60, tenths=False),
             size=max(1, round(weight)),
             deck=self._service.deck(request.name),
@@ -416,17 +430,7 @@ class ChoicePage(QWidget):
         known = self._service.known(slug_of(request.name))
         if not known:
             return text
-        return (
-            text
-            + "\n"
-            + t(
-                "{count} scenes of it are in your collection already: they stay as they are, and "
-                "only new ones are added.",
-                "{count} cảnh của phim đã có trong bộ sưu tập: chúng được giữ nguyên, chỉ thêm "
-                "cảnh mới.",
-                count=known,
-            )
-        )
+        return text + "\n" + tr(words.known).format(count=known)
 
     def _start(self) -> None:
         request = self.request()

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.intelligence.providers.llm import Fence
 from omnia.plugins.samples.sample.shared_features.teacher_note.asking import (
     NoteRequest,
+)
+from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
+    NoteStyle,
 )
 
 
@@ -18,6 +23,27 @@ def _request(text: str = "I like jazz.", **more) -> NoteRequest:
             **more,
         }
     )
+
+
+class TestHowItIsToBeWritten:
+    @staticmethod
+    def _prompt(kind: str = "", **style) -> str:
+        said = {"question": "Q?", "checks": ["A"], "text": "Yes.", "kind": kind}
+        return NoteRequest.of(said, NoteStyle(**style)).prompt()
+
+    @pytest.mark.parametrize("kind", ["", "facts"])
+    def test_in_vietnamese_but_the_better_version(self, kind):
+        assert "Vietnamese" not in self._prompt(kind)
+        prompt = self._prompt(kind, language="vi")
+        assert 'Write "good" and "fix" in Vietnamese' in prompt
+        assert '"quote" and "better" are in English' in prompt
+
+    @pytest.mark.parametrize("kind", ["", "facts"])
+    def test_one_thing_to_fix_or_up_to_three(self, kind):
+        assert "the ONE" in self._prompt(kind)
+        prompt = self._prompt(kind, fixes=3)
+        assert "up to three" in prompt and "the ONE" not in prompt
+        assert "$" not in prompt
 
 
 class TestThePrompt:

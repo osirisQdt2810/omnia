@@ -14,6 +14,7 @@ import pytest
 import omnia.plugins  # noqa: F401  (registers every component)
 from omnia.core.components.config.models import PROVIDER_SECTIONS
 from omnia.core.registry import get_registered
+from omnia.plugins.samples.sample import registered_sample_features
 from scripts.dev.guide_shots.shot_list import (
     EXAMPLES_DIR,
     ShotFile,
@@ -53,12 +54,15 @@ class TestTheShippedLists:
     @pytest.mark.parametrize("guide", _SHIPPED.guides())
     def test_each_switches_on_only_registered_components(self, guide):
         shots = _SHIPPED.load(guide)
-        named = {*shots.enable, *shots.config}
+        enabled, configured = {*shots.enable}, {*shots.config}
         for shot in shots.shots:
-            named |= {*shot.enable, *shot.config}
+            enabled |= {*shot.enable}
+            configured |= {*shot.config}
 
-        known = set(get_registered()) | set(PROVIDER_SECTIONS)
-        assert named <= known, sorted(named - known)
+        assert enabled <= set(get_registered())
+        # A sample's feature has a config section too, though no switch of its own.
+        known = {*get_registered(), *PROVIDER_SECTIONS, *registered_sample_features()}
+        assert configured <= known, sorted(configured - known)
 
     def test_every_swap_group_a_sample_list_writes_names_its_linked_pairs(self):
         # A group without "with" links every companion field Memory Stages can infer, so a

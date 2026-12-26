@@ -62,7 +62,7 @@ class TestTheNoteType:
 
     def test_its_version_offers_installed_copies_the_update(self, sample):
         # 2.0: a note is a round of a lesson, on one card.
-        assert sample.manifest.version == "2.0.2"
+        assert sample.manifest.version == "2.1.0"
         assert sample.manifest.is_newer_than("1.5.0")
 
 

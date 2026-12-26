@@ -4,7 +4,8 @@
 
 Không liên kết với, cũng không được các đối tác IELTS chứng thực.
 
-Bốn tab dùng chung một kế hoạch: band 7.5 trong khoảng ba tháng, khoảng hai giờ mỗi ngày. Anki
+Bốn tab dùng chung một kế hoạch: band 7.5 trong khoảng ba tháng, khoảng hai giờ mỗi ngày.
+Bạn nhắm band khác? Đặt trong [Target Band](../../guidance/target-band/README.vi.md): các thẻ Exam sẽ dùng nó. Anki
 chiếm khoảng một giờ mỗi ngày ở hai tuần đầu, hai giờ cho đến tuần 10 và hai giờ rưỡi ở ba tuần
 cuối, khi đến các bài thi trọn bộ; thêm 20–30 phút mỗi ngày nghe và đọc cho vui ngoài Anki. Mỗi kỹ năng đi
 theo nhịp riêng: bạn có thể đang làm thẻ Exam của Reading trong khi Speaking vẫn ở những thẻ đầu.
@@ -162,7 +163,8 @@ in vững nhất đạt 10 ngày và thẻ Dictation của chúng mở ra.
 ### Lưu ý
 
 - **Thẻ nhận điểm của ý thấp nhất.** Sai một trong năm đáp án là cả bài thành Again, và bài quay lại
-  từ ý đầu tiên.
+  từ ý đầu tiên. Thấy quá chặt?
+  [Idea by Idea](../../guidance/idea-by-idea/README.vi.md#cài-đặt) có thể lấy trung bình hoặc tỉ lệ đúng.
 - **Fill in được chấm như bài thi chấm:** chữ hoa, chữ thường không tính (*saturday* thay cho
   *Saturday* vẫn đúng), sai một chữ cái là Again. Nói đáp án thì không kiểm tra được chính tả.
 - **Ý đã trả lời thì khóa** cho đến khi thẻ quay lại: bạn xem lại và nghe lại được.
@@ -488,8 +490,8 @@ Plan của nó đạt 10 ngày, và vài tuần sau bạn viết cả bài báo 
 - **Các thẻ Frame, Fix, Plan và Draft cũ của bạn giữ nguyên.** Note mới không tạo chúng: trong note bài học hãy để
   trống **Frame**, **Weak** và **Outline**.
 - **Exam chấm bốn điểm bạn tự cho:** trung bình của chúng so với mục tiêu 7.5: Good từ 7.5 trở
-  lên, Hard ở 7 hoặc 7.25, thấp hơn là Again. Mục tiêu khác: sửa TARGET_BAND ở đầu template mặt
-  sau của thẻ Exam (*Tools → Manage Note Types → Cards*); một lần Update mẫu sẽ thay nó.
+  lên, Hard ở 7 hoặc 7.25, thấp hơn là Again. Mục tiêu khác: đặt
+  trong [Target Band](../../guidance/target-band/README.vi.md).
 - **Band của AI chỉ là ước lượng, không phải điểm chính thức,** và không bao giờ chấm thẻ. Hai
   model có thể lệch nhau nửa band trở lên: hãy dùng một model. AI không nhìn thấy biểu đồ của
   Task 1: nó đọc **Model** của note, và nếu note không có thì bỏ qua Task Achievement.
@@ -699,7 +701,7 @@ phần Speaking đã bền 7 ngày.
 - **Các thẻ Ask, Shadow và Talk cũ của bạn giữ nguyên.** Note mới không tạo chúng: trong một bài học, để
   trống **Prompt**, **Bullets** và **Answer audio**.
 - **Mục tiêu của Exam là 7.5:** trung bình bốn điểm bạn tự cho quyết định điểm của thẻ, như ở
-  Writing; sửa TARGET_BAND ở đầu template mặt sau của nó.
+  Writing. Đặt mục tiêu khác trong [Target Band](../../guidance/target-band/README.vi.md).
 - **Micro mở trong lúc thi Exam** khi Voice Answer đang bật: model giọng nói của nó, có thể là
   model trực tuyến, chép lại mọi câu trả lời, kể cả khi bạn không bấm **Ước lượng band**. Muốn
   dừng việc đó, tắt **Ước lượng band ở thẻ Exam** cho IELTS Speaking trong **Band Estimate**, ở

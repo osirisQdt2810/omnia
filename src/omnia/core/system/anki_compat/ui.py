@@ -233,6 +233,7 @@ def add_tools_menu_action(
     checkable: bool = False,
     checked: bool = False,
     shortcut: Optional[str] = None,
+    listed: bool = True,
 ) -> Any:
     """Add a ``QAction`` to Anki's Tools menu and return it (for later removal).
 
@@ -244,6 +245,8 @@ def add_tools_menu_action(
         checkable: Whether the action is a toggle.
         checked: Initial checked state when ``checkable``.
         shortcut: Optional key sequence (e.g. ``"Ctrl+J"``).
+        listed: Whether the menu shows it. False keeps only the shortcut: the action belongs to
+            the main window, for keys whose list in the menu would be longer than the menu.
 
     Returns:
         The created ``QAction`` (pass it to :func:`remove_tools_menu_action` to tear down).
@@ -258,6 +261,9 @@ def add_tools_menu_action(
     if shortcut:
         action.setShortcut(QKeySequence(shortcut))
     action.triggered.connect(lambda *_a: callback(action.isChecked()))
+    if not listed:
+        mw.addAction(action)
+        return action
     mw.form.menuTools.addAction(action)
     _tools_labels[action] = label
     _relabel_when_shown(mw.form.menuTools)
@@ -319,7 +325,10 @@ def remove_tools_menu_action(action: Any) -> None:
     """
     if action is None:
         return
-    _tools_labels.pop(action, None)
-    anki_compat.main_window().form.menuTools.removeAction(action)
+    mw = anki_compat.main_window()
+    if _tools_labels.pop(action, None) is None:
+        mw.removeAction(action)
+    else:
+        mw.form.menuTools.removeAction(action)
     action.setParent(None)
     action.deleteLater()

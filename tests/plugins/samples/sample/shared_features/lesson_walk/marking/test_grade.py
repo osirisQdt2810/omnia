@@ -35,26 +35,26 @@ class TestTheLowestIdea:
     def test_decides_the_card(self):
         mark = _mark(3, 1, 4)
 
-        label, ease = mark.lowest()
-        assert (label, int(ease), ease.source) == ("Day", 1, GradeSource.TYPED)
+        label, ease = mark.grade()
+        assert (label, int(ease), ease.source) == ("“Day”", 1, GradeSource.TYPED)
         assert mark.line() == "Name Good · Day Again · Time Easy → Again"
 
     def test_waits_for_the_last_one(self):
         mark = _mark(3, 1)
 
-        assert mark.lowest() is None and not mark.over
+        assert mark.grade() is None and not mark.over
         assert mark.line() == "Name Good · Day Again"
 
     def test_an_idea_nothing_graded_is_left_out(self):
         mark = _mark(3, None, 2)
 
-        assert mark.lowest()[0] == "Time"
+        assert mark.grade()[0] == "“Time”"
         assert mark.line() == "Name Good · Day ✓ · Time Hard → Hard"
 
     def test_with_nothing_graded_the_press_stands(self):
         mark = _mark(None, None, None, right=False)
 
-        assert mark.over and mark.lowest() is None
+        assert mark.over and mark.grade() is None
         assert mark.line() == "Name ✗ · Day ✗ · Time ✗"
 
 
@@ -62,13 +62,13 @@ class TestTurnedOverEarly:
     def test_what_was_not_answered_counts_as_again(self):
         mark = _mark(3, close=True)
 
-        label, ease = mark.lowest()
-        assert (label, int(ease), ease.score) == ("Day", 1, 0.0)
+        label, ease = mark.grade()
+        assert (label, int(ease), ease.score) == ("“Day”", 1, 0.0)
         assert mark.line() == "Name Good · Day Again · Time Again → Again"
 
     def test_but_not_when_nothing_was_graded(self):
-        assert _mark(None, close=True).lowest() is None
-        assert _mark(close=True).lowest() is None
+        assert _mark(None, close=True).grade() is None
+        assert _mark(close=True).grade() is None
         assert _mark(None, close=True).line() == "Name ✓"
 
 
@@ -94,13 +94,13 @@ class TestAnAnswerNobodyHasTicked:
     def test_may_be_the_lowest_so_the_lesson_is_the_learners(self, pending, low, name):
         mark = self._walk(3, None, low, pending=pending)
 
-        assert mark.lowest() is None and mark.waits
+        assert mark.grade() is None and mark.waits
         assert mark.line() == f"Name Good · Day not graded · Time {name}"
 
     def test_beside_again_nothing_can_be_lower(self):
         mark = self._walk(3, None, 1)
 
-        assert mark.lowest()[0] == "Time" and int(mark.lowest()[1]) == 1
+        assert mark.grade()[0] == "“Time”" and int(mark.grade()[1]) == 1
         assert not mark.waits
 
     def test_with_nothing_ticked_at_all_it_waits_too(self):
@@ -110,4 +110,55 @@ class TestAnAnswerNobodyHasTicked:
     def test_turned_over_early_beside_a_graded_one_is_still_again(self):
         mark = self._walk(3, None, close=True)
 
-        assert int(mark.lowest()[1]) == 1 and mark.lowest()[0] == "Time"
+        assert int(mark.grade()[1]) == 1 and mark.grade()[0] == "“Time”"
+
+
+class TestGradedAnotherWay:
+    @staticmethod
+    def _mark(by: str, *grades: int, close: bool = False, bands=None) -> LessonMark:
+        walk = LessonWalk(7, 3)
+        walk.grade_by = by
+        walk.begin([Idea(name, "a") for name in ("Name", "Day", "Time")])
+        for index, ease in enumerate(grades):
+            graded = MeasuredEase(ease, ease / 4, GradeSource.TYPED)
+            walk.record(IdeaMark(index, ease > 1, graded=graded))
+        if close:
+            walk.close()
+        return LessonMark(walk, bands or TestGradedAnotherWay._bands)
+
+    @staticmethod
+    def _bands(share: float) -> MeasuredEase:
+        ease = 4 if share == 1 else 3 if share >= 0.85 else 2 if share >= 0.6 else 1
+        return MeasuredEase(ease, share, GradeSource.TYPED)
+
+    @pytest.mark.parametrize(
+        ("by", "ease"), [("lowest", 1), ("average", 3), ("share", 2)]
+    )
+    def test_the_same_answers_grade_the_card_otherwise(self, by, ease):
+        mark = self._mark(by, 1, 4, 4)
+
+        assert int(mark.grade().ease) == ease
+        assert mark.told()["by"] == by
+
+    def test_half_way_between_two_grades_is_the_lower_one(self):
+        assert int(self._mark("average", 3, 2, close=True).grade().ease) == 2
+        walk_of_two = self._mark("average", 4, 3, 1)
+        assert int(walk_of_two.grade().ease) == 3
+
+    @pytest.mark.parametrize(("by", "ease"), [("average", 2), ("share", 1)])
+    def test_what_was_not_reached_counts_as_missed(self, by, ease):
+        assert int(self._mark(by, 4, close=True).grade().ease) == ease
+
+    def test_the_share_with_nothing_to_grade_it_leaves_the_press(self):
+        assert self._mark("share", 1, 4, 4, bands=lambda _share: None).grade() is None
+
+    @pytest.mark.parametrize("by", ["average", "share"])
+    def test_an_answer_not_ticked_yet_keeps_it_the_learners(self, by):
+        walk = LessonWalk(7, 3)
+        walk.grade_by = by
+        walk.begin([Idea("Name", "a"), Idea("Day", "a")])
+        walk.record(IdeaMark(0, True, graded=MeasuredEase(1, 0.0, GradeSource.TYPED)))
+        walk.record(IdeaMark(1, False, checked=True, own=True))
+        mark = LessonMark(walk, self._bands)
+
+        assert mark.grade() is None and mark.waits

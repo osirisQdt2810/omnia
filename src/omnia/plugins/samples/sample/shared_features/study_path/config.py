@@ -207,9 +207,9 @@ class StudyPathSettings(PersistedModel):
                 "Thẻ Mock chỉ đến khi phần luyện tập đã vững.",
             ),
             example=Text(
-                "At 7 days, an Ask card answered well for a week counts toward its "
+                "At 7 days, a question card answered well for a week counts toward its "
                 "topic's Mock card.",
-                "Với 7 ngày, một thẻ Ask đã trả lời tốt suốt một tuần được tính vào "
+                "Với 7 ngày, một thẻ câu hỏi đã trả lời tốt suốt một tuần được tính vào "
                 "thẻ Mock của chủ đề.",
             ),
         ),

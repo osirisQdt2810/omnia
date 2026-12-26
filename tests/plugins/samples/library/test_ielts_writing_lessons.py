@@ -617,6 +617,24 @@ class TestThePageCounts:
         assert short == "12 words. A part like this one has about 40."
 
     @pytest.mark.parametrize(
+        ("tuning", "said"),
+        [
+            ("{}", [True, True]),
+            ("{short: 0.2}", [True, False]),
+            ("{copied: 1}", [False, True]),
+        ],
+    )
+    def test_how_much_is_copied_or_short_is_the_note_types_to_say(self, tuning, said):
+        (facts,) = _run(
+            "Draft 2",
+            f'open(); fill({json.dumps(self._COPIED)}); check(); out.push(all(".lc-fact"));',
+            _TEACHER.replace("teacher: true,", f"teacher: true, tuning: {tuning},"),
+        )
+
+        text = " ".join(facts)
+        assert ["Copied from the task" in text, "has about 40" in text] == said
+
+    @pytest.mark.parametrize(
         "text",
         [
             # Names, years and a fixed phrase: nobody has other words for them.
@@ -898,7 +916,7 @@ class TestTheTemplates:
         front, back = _SAMPLE.templates[card]
 
         assert back == '<div id="lc-back" hidden></div>\n{{FrontSide}}'
-        assert len(front) < 141_000
+        assert len(front) < 144_000
 
     @pytest.mark.parametrize(("note", "task"), [(REPORT, 1), (ESSAY, 2)])
     def test_a_question_makes_the_four_cards_of_its_task(self, note, task):

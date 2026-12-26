@@ -399,6 +399,20 @@ class TestExamWithoutOmnia:
 
 
 class TestExamBack:
+    def test_the_back_says_what_the_band_omnia_tells_needs(self):
+        (line,) = run_page(
+            _card(),
+            _replying(2),
+            "window.omniaIelts = {target: 6.5};",
+            _front("Exam", _EXAM),
+            _ANSWER,
+            'answer(1, "ii"); fire(document.getElementById("ie-finish"), "click");',
+            _back("Exam", _EXAM),
+            'out.push(text("#ie-bandline"));',
+        )
+
+        assert line.endswith("band 6.5 needs about 27/40 (6 of 8 here)")
+
     def test_the_back_lists_every_question_with_the_key_and_the_time(self):
         (state,) = run_page(
             _card(),
