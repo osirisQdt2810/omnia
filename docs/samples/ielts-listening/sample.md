@@ -831,7 +831,7 @@ window.IELTSAudio = (function () {
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = {}, STORE = "omnia.lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -1011,8 +1011,8 @@ window.LessonCard = (function () {
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
-      if (on !== undefined) window.localStorage.setItem(STORE + ".auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + ".auto") === "1";
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
     } catch (e) { return !!on; }
   }
   /* One key listener for the page's life; it answers for the lesson on screen. */
@@ -2499,7 +2499,7 @@ window.IELTSAudio = (function () {
    again | tick | expire | next | pause | enter}). Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = {}, STORE = "omnia.lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
+  var C = {}, STORE = "omnia-lesson", MOST = 24, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
   C.live = function () { return typeof pycmd === "function"; };
   C.el = function (parent, tag, cls, text) {
@@ -2679,8 +2679,8 @@ window.LessonCard = (function () {
   /* The page's own Auto, kept on this device; off until it is switched on. */
   function kept(on) {
     try {
-      if (on !== undefined) window.localStorage.setItem(STORE + ".auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + ".auto") === "1";
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
     } catch (e) { return !!on; }
   }
   /* One key listener for the page's life; it answers for the lesson on screen. */

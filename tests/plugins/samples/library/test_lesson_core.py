@@ -370,7 +370,7 @@ class TestAutoWithoutOmnia:
     def test_a_whole_lesson_runs_to_its_result_by_itself(self):
         (score,) = run_page(
             LESSON_PAGE,
-            'window.localStorage.setItem("omnia.lesson.auto", "1");',
+            'window.localStorage.setItem("omnia-lesson-auto", "1");',
             _FRONT,
             """
             pass(3000);
