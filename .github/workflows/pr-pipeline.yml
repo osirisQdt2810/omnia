@@ -146,6 +146,12 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # Closed while this ran: GitHub would still merge it. Closing it means it is not wanted.
+          state=$(gh pr view "$PR" --repo "$REPO" --json state --jq .state)
+          if [ "$state" != OPEN ]; then
+            echo "PR #$PR is $state: not merged."
+            exit 0
+          fi
           # Re-read labels NOW — the event payload is stale by the time review finishes.
           labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')
           if printf '%s\n' "$labels" | grep -qx automerge; then
