@@ -16,7 +16,7 @@ Pure: no ``aqt``/``anki`` import.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -33,6 +33,12 @@ STANDARD_KIND = 0
 CLOZE_KIND = 1
 
 _TAG_RE = re.compile(r"\{\{([^{}]+)\}\}")
+#: A section with no other section in it.
+_SECTION_RE = re.compile(
+    r"\{\{(?P<kind>[#^])(?P<name>[^{}]+)\}\}(?P<body>(?:(?!\{\{[#^/]).)*)"
+    r"\{\{/(?P=name)\}\}",
+    re.DOTALL,
+)
 
 
 class NoteTypeSpecError(ValueError):
@@ -50,6 +56,20 @@ class TemplateSpec:
     def to_dict(self) -> dict[str, str]:
         """The JSON shape (``name``, ``front``, ``back``)."""
         return {"name": self.name, "front": self.front, "back": self.back}
+
+    def may_make_card(self, empty: Collection[str]) -> bool:
+        """Whether some note with nothing in the fields ``empty`` may get this card.
+
+        Anki makes a card when its front shows a field that is not empty. What the note holds
+        in its other fields is not known here, so each of them may be filled or not.
+        """
+        front = self.front
+        # The innermost sections first: one that holds no other.
+        while section := _SECTION_RE.search(front):
+            gone = section["kind"] == "#" and section["name"].strip() in empty
+            body = "" if gone else section["body"]
+            front = front[: section.start()] + body + front[section.end() :]
+        return any(name not in empty for name in _shown(front))
 
     def gap_refs(self) -> set[str]:
         """The fields this template shows where an empty value leaves a gap, on either side.
@@ -261,6 +281,8 @@ class NoteTypeDiff:
     Attributes:
         fields_to_add: Sample fields the note type lacks, in the sample's order.
         templates_to_add: Sample card types it lacks.
+        templates_waiting: Those of them that no existing note can have a card of yet: their
+            fronts need a field the update adds.
         templates_to_update: Card types both have (their front/back would be rewritten).
         templates_kept: The user's own card types, which an update leaves alone.
         css_changes: The styling differs, so an update would replace the user's.
@@ -280,6 +302,7 @@ class NoteTypeDiff:
 
     fields_to_add: tuple[str, ...] = ()
     templates_to_add: tuple[str, ...] = ()
+    templates_waiting: tuple[str, ...] = ()
     templates_to_update: tuple[str, ...] = ()
     templates_kept: tuple[str, ...] = ()
     css_changes: bool = False
@@ -306,12 +329,21 @@ class NoteTypeDiff:
         templates = [str(t.get("name", "")) for t in model.get("tmpls", [])]
         sample_templates = [t.name for t in spec.templates]
         fields_to_add = tuple(f for f in spec.fields if _match(f, fields) is None)
-        rendered = set().union(*(t.gap_refs() for t in spec.templates))
+        waiting = tuple(
+            t.name
+            for t in spec.templates
+            if _match(t.name, templates) is None and not t.may_make_card(fields_to_add)
+        )
+        # A card no existing note has shows nobody a gap.
+        rendered = set().union(
+            *(t.gap_refs() for t in spec.templates if t.name not in waiting)
+        )
         return cls(
             fields_to_add=fields_to_add,
             templates_to_add=tuple(
                 t for t in sample_templates if _match(t, templates) is None
             ),
+            templates_waiting=waiting,
             templates_to_update=tuple(
                 t for t in sample_templates if _match(t, templates) is not None
             ),

@@ -153,8 +153,26 @@ class InstallPlan:
                     "được giữ",
                 )
             )
-        if d.templates_to_add:
-            names = ", ".join(d.templates_to_add)
+        if d.templates_waiting:
+            lines.append(
+                t(
+                    "• add the card types {names} — your {notes} existing notes get no "
+                    "new card: these need the new fields",
+                    "• thêm các loại thẻ {names} — {notes} note hiện có của bạn không có "
+                    "thêm thẻ nào: các thẻ này cần những field mới",
+                    names=", ".join(d.templates_waiting),
+                    notes=notes,
+                )
+                if notes
+                else t(
+                    "• add the card types {names}",
+                    "• thêm các loại thẻ {names}",
+                    names=", ".join(d.templates_waiting),
+                )
+            )
+        making = [n for n in d.templates_to_add if n not in d.templates_waiting]
+        if making:
+            names = ", ".join(making)
             lines.append(
                 t(
                     "• add the card types {names} — this creates new cards for your "

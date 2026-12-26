@@ -1,7 +1,94 @@
 {
- "base_field": "Prompt",
+ "base_field": "Title",
  "decks": [],
  "fields": [
+  {
+   "applies_when": "Opening",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Opening",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Opening audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Opening}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "opening",
+      "provider": "edge_tts"
+     },
+     "tool": "user:interview-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Question 1",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Question 1",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Question audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Question 1}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "questions",
+      "provider": "edge_tts"
+     },
+     "tool": "user:interview-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "applies_when": "Question 1",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Question 1",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Model audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Question 1}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "answers",
+      "provider": "edge_tts"
+     },
+     "tool": "user:interview-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
   {
    "depends_on": [
     {
@@ -16,58 +103,6 @@
    "model": "",
    "overwrite": false,
    "prompt": "{{Prompt}}",
-   "prompt_locked": true,
-   "provider": "",
-   "tools": [
-    {
-     "params": {},
-     "tool": "ai"
-    }
-   ],
-   "type": "tts",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Answer",
-     "kind": "hard"
-    }
-   ],
-   "enabled": true,
-   "field": "Answer audio",
-   "language": "en",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Answer}}",
-   "prompt_locked": true,
-   "provider": "",
-   "tools": [
-    {
-     "params": {},
-     "tool": "ai"
-    }
-   ],
-   "type": "tts",
-   "voice": ""
-  },
-  {
-   "audio_split": "items",
-   "audio_tag": "html5",
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Parts",
-     "kind": "hard"
-    }
-   ],
-   "enabled": true,
-   "field": "Parts audio",
-   "language": "en",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Parts}}",
    "prompt_locked": true,
    "provider": "",
    "tools": [

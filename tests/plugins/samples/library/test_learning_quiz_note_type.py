@@ -60,9 +60,9 @@ class TestTheNoteType:
         assert sample.note_type.sort_field == "ID"
         assert sample.note_type.sort_index == 0
 
-    def test_version_2_0_0_offers_installed_copies_the_update(self, sample):
-        # 2.0.0: a note is a round of a lesson, on one card.
-        assert sample.manifest.version == "2.0.0"
+    def test_its_version_offers_installed_copies_the_update(self, sample):
+        # 2.0: a note is a round of a lesson, on one card.
+        assert sample.manifest.version == "2.0.2"
         assert sample.manifest.is_newer_than("1.5.0")
 
 

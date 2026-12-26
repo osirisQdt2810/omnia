@@ -1,0 +1,102 @@
+/* A job interview: a video call in the evening, warm and dark; CFG.LOOK "auto" (.lc-auto) is light
+   while Anki is. The desk itself is desk.css, before this one. Written in
+   docs/samples/shared/lesson/interview/interview.css: edit it there. */
+.lc-interview {
+  --lc-bg: #161412; --lc-panel: #1f1c19; --lc-raise: #2d2925; --lc-ink: #f8f3ea; --lc-soft: #bdb4a6; --lc-line: #3d3730;
+  --lc-edge: #82796b; --lc-a: #f3c257; --lc-on: #231800; --lc-ok: #7bdba0; --lc-no: #ff9f9f; --lc-mid: #ffcf80;
+  --lc-sky: linear-gradient(100deg, #161412 40%, #33271a); --lc-sheet-paper: #fff;
+}
+.card:not(.nightMode):not(.night_mode) .lc-interview.lc-auto {
+  --lc-bg: #faf6ee; --lc-panel: #ffffff; --lc-raise: #efe8da; --lc-ink: #221c12; --lc-soft: #655b4a; --lc-line: #e2d8c5;
+  --lc-edge: #8f836d; --lc-a: #8a5a00; --lc-on: #ffffff; --lc-ok: #14713f; --lc-no: #b42323; --lc-mid: #8a5200;
+  --lc-sky: linear-gradient(100deg, #faf6ee 40%, #efdcb4);
+}
+
+/* who is on the call; the one who speaks is lit */
+.lc-interview .lc-hero::after { display: none; }
+.lc-call { position: absolute; right: 24px; bottom: 16px; display: flex; gap: 10px; align-items: flex-end; }
+.lc-tile { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 12px; border: 3px solid transparent; background-color: #4c4234; background-position: center; background-size: cover; background-clip: padding-box; color: #fff; transition: border-color .2s; }
+.lc-them { width: 212px; height: 130px; }
+.lc-you { width: 132px; height: 84px; }
+.lc-tile b { font-size: 46px; }
+.lc-tile span { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 0 8px; border-radius: 6px; background: rgba(0, 0, 0, .74); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-lit { border-color: var(--lc-a); }
+
+/* the call so far: a list that scrolls where it is long, opened at its end */
+.lc-interview .lc-talk { position: relative; max-height: max(210px, calc(100vh - 336px)); padding-right: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lc-line) transparent; -webkit-mask-image: linear-gradient(transparent, #000 10px); mask-image: linear-gradient(transparent, #000 10px); }
+.lc-interview .lc-figure ~ .lc-talk { max-height: max(210px, calc(100vh - 590px)); }
+.lc-talk, .lc-parts, .lc-follow { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 2px; }
+.lc-interview .lc-talk > li { padding: 8px 12px; border-radius: 8px; font-size: 16px; }
+.lc-talk b { font-weight: 650; }
+.lc-interview :is(.lc-wait, .lc-brief) { color: var(--lc-soft); }
+.lc-interview .lc-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; font-size: 15px; font-weight: 400; }
+.lc-brief i { font-style: normal; font-weight: 600; }
+/* the question of now stands beside it in full */
+.lc-interview .lc-talk .lc-now > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lc-talk .lc-now { box-shadow: inset 0 0 0 2px var(--lc-a); }
+.lc-interview .lc-parts { margin: 6px 0 0; padding: 0; }
+.lc-interview .lc-parts li { padding: 3px 0 3px 14px; border-left: 2px solid var(--lc-line); border-radius: 0; font-size: 15px; color: var(--lc-soft); }
+.lc-interview .lc-parts .lc-here { border-color: var(--lc-a); color: var(--lc-ink); font-weight: 650; }
+
+/* what the interviewer says before a question, then the question, and the part of its answer that
+   is asked now; the box to answer in stays in sight, whatever its length */
+.lc-lead { display: block; font-size: 17px; font-weight: 400; }
+.lc-lead i { font-style: normal; font-weight: 650; color: var(--lc-soft); }
+.lc-interview .lc-talk .lc-lead { margin-bottom: 2px; font-size: 15px; color: var(--lc-soft); }
+.lc-asks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; overflow-wrap: anywhere; }
+.lc-interview .lc-long-q { font-size: 20px; line-height: 1.32; }
+.lc-interview .lc-how-words p { margin-bottom: 7px; }
+.lc .lc-pill { flex: none; width: fit-content; white-space: nowrap; min-height: 34px; padding: 0 12px; border: 1px solid var(--lc-edge); border-radius: 99px; background: none; font-size: 15px; font-weight: 600; }
+.lc .lc-pill:hover { border-color: var(--lc-a); }
+.lc-heads { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lc-answer { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: linear-gradient(transparent, var(--lc-panel) 8px); }
+.lc-interview .lc-turn { margin-top: 0; }
+.lc-cue-line { padding: 10px 14px; border-left: 3px solid var(--lc-a); background: color-mix(in srgb, var(--lc-a) 9%, transparent); font-size: 17px; }
+.lc-cue-line b { display: block; font-weight: 700; }
+.lc-shares { margin-bottom: 4px !important; }
+.lc-left-side .lc-figure { margin-bottom: 14px; }
+.lc-interview .lc-figure { padding: 10px; border-radius: 10px; background: #fff; color: #1b1a1f; color-scheme: light; }
+.lc-interview .lc-figure .lc-larger { color: #6b4500; }
+.lc-stage .lc-figure :is(svg, img) { max-height: 200px; }
+.lc-interview .lc-pairs { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.lc-interview .lc-before-this { display: block; padding-bottom: 0; border-bottom: 0; }
+.lc-follow li { padding: 4px 0; font-size: 16px; }
+
+@media (min-width: 721px) {
+  .lc-interview .lc-title { max-width: calc(100% - 420px); }
+  .lc-interview.lc-begun .lc-title { max-width: calc(100% - 366px); }
+  .lc-begun .lc-call { right: 22px; bottom: 12px; }
+  .lc-begun .lc-them { width: 142px; height: 88px; }
+  .lc-begun .lc-you { width: 96px; height: 62px; }
+  .lc-narrow-only { display: none !important; }
+}
+/* a small window: the head and the gaps make room for the question */
+@media (min-width: 721px) and (max-width: 1180px), (min-width: 721px) and (max-height: 760px) {
+  .lc-interview.lc-begun .lc-title h1 { font-size: 22px; }
+  .lc-interview.lc-begun .lc-situation { font-size: 15px; line-height: 1.4; }
+  .lc-interview.lc-begun .lc-task { display: none; }
+  .lc-interview.lc-begun .lc-right-side { gap: 8px; padding-block: 12px 14px; }
+  .lc-interview.lc-begun .lc-disc { width: 42px !important; height: 42px !important; }
+  .lc-interview.lc-begun .lc-cue-line { padding: 7px 12px; font-size: 16px; line-height: 1.4; }
+  .lc-interview .lc-long-q { font-size: 18px; }
+  .lc.lc-interview .lc-turn .lc-field { height: 64px; min-height: 0; }
+}
+@media (max-width: 720px) {
+  .lc-interview .lc-left-side .lc-talk { max-height: none; }
+  .lc-interview .lc-turn .lc-ask { flex-direction: row; align-items: center; }
+  .lc.lc-interview .lc-turn .lc-field { height: 78px; min-height: 0; }
+  .lc-lead { font-size: 16px; }
+  .lc-call { left: 14px; right: auto; top: 10px; bottom: auto; align-items: flex-start; }
+  .lc-them { width: 112px; height: 70px; }
+  .lc-you { width: 70px; height: 46px; }
+  .lc-tile span { left: 3px; bottom: 3px; padding: 0 5px; font-size: 12px; }
+  .lc-tile b { font-size: 28px; }
+  .lc-interview .lc-title { padding-top: 92px; }
+  .lc-interview:not(.lc-begun) .lc-switches { flex-direction: column; }
+  .lc-interview.lc-begun .lc-call { display: none; }
+  .lc-interview .lc-pairs { grid-template-columns: minmax(0, 1fr); }
+  .lc-interview .lc-question { font-size: 20px; }
+  .lc-interview .lc-long-q { font-size: 17px; }
+  .lc-wide-only { display: none !important; }
+  .lc-stage .lc-figure :is(svg, img) { max-height: 120px; }
+}

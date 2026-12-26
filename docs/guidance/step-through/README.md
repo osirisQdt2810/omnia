@@ -4,8 +4,9 @@
 
 A long interview answer is hard to say in one go, and impossible to pick from four whole
 paragraphs. Step-through asks it one part at a time, on the front of the card: answer a part,
-reveal it with its score, then the next. It comes with the **Interview Speaking** sample (and
-**Interview Prep**), and it is on for that sample's [note type](../glossary/README.md#note-type).
+reveal it with its score, then the next. It serves the **Ask** cards made with **Interview Speaking**
+before version 2.0, which stay in your collection. The cards of version 2.0 ask an answer part by part
+themselves ([Idea by Idea](../idea-by-idea/README.md)) and need none of this.
 
 A note is stepped when its **Parts** [field](../glossary/README.md#field) holds two parts or more,
 split by `||`, or, without Parts, when its **Answer** runs past 40 words (it is then cut into
@@ -68,7 +69,7 @@ They are on **Features → Step-through**, each with an ⓘ:
   is set to **One clip per item (split by ||)**). A clip missing simply plays nothing.
 - **A choice needs other notes** with parts: with too few, the part is asked as a cue instead.
 - **A card template of your own** steps only when its front holds the step container
-  (`data-omnia-step`), as Interview Speaking's Ask card does.
+  (`data-omnia-step`), as those Ask cards do.
 
 ## When something looks wrong
 

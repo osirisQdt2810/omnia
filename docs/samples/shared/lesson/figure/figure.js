@@ -21,6 +21,27 @@ window.LessonFigure = (function () {
     });
   }
   return {
+    /* The note's pictures in parent: those of node (a field that holds some) which the text says,
+       by their place there ("1, 2"). o as of()'s; cls: a class for each; above(parent): what
+       stands over one. */
+    pictures: function (parent, node, says, o) {
+      var all = node ? node.querySelectorAll("img, svg") : [];
+      (String(says || "").match(/\d+/g) || []).map(Number).forEach(function (n) {
+        var one = all[n - 1];
+        if (!one) {
+          C.el(parent, "p", "lc-small", "Figure " + n + " is not in the Figures field.");
+          return;
+        }
+        if (o.above) o.above(parent);
+        var box = C.el(parent, "div", "lc-figure" + (o.cls ? " " + o.cls : ""));
+        if (one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
+        else {
+          var img = C.el(box, "img");
+          ["src", "alt"].forEach(function (name) { img.setAttribute(name, one.getAttribute(name) || ""); });
+        }
+        window.LessonFigure.of(box, o);
+      });
+    },
     /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;

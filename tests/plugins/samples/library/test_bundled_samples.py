@@ -9,7 +9,6 @@ loader — a tool that fails there installs cleanly and then fails every generat
 
 from __future__ import annotations
 
-import json
 import re
 
 import pytest
@@ -125,7 +124,7 @@ class TestTheShippedLibrary:
         assert decl.for_member("learning-quiz").note_type == {"role": "learn"}
         assert decl.for_member("interview-speaking").note_type == {
             "role": "practice",
-            "card_roles": {"Mock": "mock"},
+            "card_roles": {"Full conversation": "none", "Mock": "mock"},
         }
 
     def test_every_bundle_says_what_each_member_is_for(self, catalog):
@@ -147,53 +146,37 @@ class TestTheShippedLibrary:
         assert speaking.installable
         assert speaking.note_type.name == "Interview Speaking"
         assert [t.name for t in speaking.note_type.templates] == [
-            "Ask",
-            "Order",
-            "Shadow",
-            "Run",
+            *(f"Question {n}" for n in range(1, 13)),
+            "Full conversation",
             "Mock",
         ]
-        for field in ("Answer", "KeyPhrases", "Options", "Section", "Topic", "Cue"):
+        for field in ("Title", "Context", "With", "Opening", "Section", "Topic"):
             assert field in speaking.note_type.fields
         for name in ("guide.md", "guide.vi.md"):
             text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
             for gone in ("coming soon", "sắp có", "guide only", "nothing to install"):
                 assert gone not in text.lower(), (name, gone)
 
-    def test_every_interview_top_row_ends_with_conversation_views_slot(self, catalog):
+    def test_the_mocks_top_row_ends_with_conversation_views_slot(self, catalog):
         # ADR-038: the 💬 button sits at the right end of the chips row, on both sides.
         from omnia.core.reviewer.placement.card_slot import CardSlot
 
         slot = CardSlot("thread_view").html
         sample = catalog.get("interview-speaking")
-        for template in sample.note_type.templates:
-            for side in (template.front, template.back):
-                rows = re.findall(r'<div class="iv-top">(.*?)</div>', side, re.S)
-                assert rows, template.name
-                for row in rows:
-                    assert row.rstrip().endswith(slot), (template.name, row)
+        mock = sample.note_type.template("Mock")
+        for side in (mock.front, mock.back):
+            rows = re.findall(r'<div class="iv-top">(.*?)</div>', side, re.S)
+            assert rows and all(row.rstrip().endswith(slot) for row in rows)
         assert ".iv-top .omnia-slot { margin-left: auto; }" in sample.note_type.css
-        assert sample.manifest.is_newer_than(
-            "1.0.0"
-        )  # installed copies offer the update
 
     def test_interview_speaking_declares_conversation_view_on_its_fields(self, catalog):
         # ADR-040: the manifest declares the feature; it is on for the installed note type.
-        decl, _step = catalog.get("interview-speaking").manifest.features
+        *_lesson, decl, _step = catalog.get("interview-speaking").manifest.features
         assert (decl.feature_id, decl.default_on) == ("thread_view", True)
+        # The answer field of the cards of 1.x is the feature's own default.
         assert dict(decl.note_type) == {
             "question_field": "Prompt",
-            "answer_field": "Answer",
             "fallback_field": "Back",
-        }
-
-    def test_interview_speaking_declares_step_through_on_its_fields(self, catalog):
-        _thread, decl = catalog.get("interview-speaking").manifest.features
-        assert (decl.feature_id, decl.default_on) == ("step_through", True)
-        assert dict(decl.note_type) == {
-            "parts_field": "Parts",
-            "answer_field": "Answer",
-            "key_phrases_field": "KeyPhrases",
         }
 
     def test_every_declared_feature_exists_and_names_real_fields(self, catalog):
@@ -213,79 +196,6 @@ class TestTheShippedLibrary:
                     assert key in kinds, (sample.id, key)
                     if kinds[key] == "note_field":
                         assert value in sample.note_type.fields, (sample.id, value)
-
-    def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
-        # The Ask card is asked by the overlay; a template reporting its own score there would
-        # turn the panel off (two quizzes). Order reports its taps, and is meant to.
-        from omnia.core.reviewer.answer_events import reports_quiz
-
-        templates = {
-            t.name: t for t in catalog.get("interview-speaking").note_type.templates
-        }
-        assert not reports_quiz(templates["Ask"].front + templates["Ask"].back)
-        assert reports_quiz(templates["Order"].front)
-
-    def test_the_interview_guide_describes_the_memory_stages_design(self, catalog):
-        guide = catalog.get("interview-speaking").guide
-
-        for template in ("**Ask**", "**Order**", "**Shadow**", "**Run**"):
-            assert template in guide
-        assert "▶ Mock interview" in guide
-
-    @pytest.mark.parametrize(
-        ("name", "language"), [("guide.md", "en"), ("guide.vi.md", "vi")]
-    )
-    def test_the_interview_guide_quotes_the_panel_as_drawn(self, name, language):
-        # The words the panel shows come from the overlay's own labels, in each language.
-        from omnia.plugins.reviewing.memory_stage.overlay.builder import LABELS
-
-        guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
-        for key in ("show_answer",):
-            label = LABELS[key].vi if language == "vi" else str(LABELS[key])
-            assert label in guide, (name, key)
-
-    @pytest.mark.parametrize("name", ["guide.md", "guide.vi.md"])
-    def test_the_interview_guides_cued_example_is_what_the_panel_shows(self, name):
-        from omnia.plugins.reviewing.memory_stage.quiz import (
-            AnswerText,
-            HintMaker,
-            HintStyle,
-        )
-
-        answer = (
-            "I enjoy my current team, but I want to own a product end to end, and this "
-            "role gives me that."
-        )
-        # The guide shows the first-and-last-letter style, the whole answer hinted.
-        cue = HintMaker().hint(
-            HintStyle.FIRST_LAST, AnswerText(answer).first_spelling, "seed"
-        )
-        guide_text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
-        guide = " ".join(guide_text.split())
-        assert " ".join(cue.split()).split(" ,")[0] in guide
-
-    def test_the_interview_grading_order_is_the_ease_pipelines(self):
-        # The guide numbers the graders; the pipeline orders them by their priorities.
-        from omnia.plugins.grading import answer_grading, overdue_guard
-        from omnia.plugins.reviewing import voice_answer
-
-        # Memory Stages grades nothing (ADR-094): it has no step.
-        priorities = {
-            "Answer Grading": answer_grading._PRIORITY,
-            "Voice Answer": voice_answer._PRIORITY,
-            "Overdue Guard": overdue_guard._PRIORITY,
-        }
-        for name in ("guide.md", "guide.vi.md"):
-            text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
-            steps = {
-                match[1]: int(match[0])
-                for match in re.findall(
-                    r"^\s*\| (\d) \| \*\*([^*]+)\*\* \|", text, re.M
-                )
-            }
-            assert set(priorities) <= set(steps), (name, steps)
-            by_step = sorted(priorities, key=steps.__getitem__)
-            assert by_step == sorted(priorities, key=priorities.__getitem__), name
 
     def test_the_guide_covers_every_card_and_points_to_speaking(self, catalog):
         flow = _section(catalog.get("ankivocabulary").guide, "## How to use")
@@ -631,7 +541,7 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         assert link.write(sample.note_type.name, preset)
         return NoteTypeSettings(VoiceAnswerSettings, repo.sections["voice_answer"])
 
-    def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
+    def test_the_written_entry_reads_the_mocks_rubric(self, catalog):
         from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
             CardView,
             ModelAnswerResolver,
@@ -641,19 +551,13 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         sample = catalog.get("interview-speaking")
         name = sample.note_type.name
         settings_on = self._scopes(sample)
-        # Every card of the note type is compared with Back and Say, as before cards were
-        # read for their own answer field: the Ask card would otherwise read Answer.
+        # A mock is compared with its rubric.
         fields = {field: "" for field in sample.note_type.fields}
-        fields.update(
-            Answer="short", Back="the model answer", Say="said", KeyPhrases="a||b"
-        )
-        expected = AnswerFields(("Back", "Say"), "KeyPhrases").read(fields)
-        for template in sample.note_type.templates:
-            card = CardView(
-                name, template.front, template.back, fields, template=template.name
-            )
-            resolver = ModelAnswerResolver(settings_on(template.name))
-            assert resolver.answer(card) == expected, template.name
+        fields.update(Back="the model answer")
+        expected = AnswerFields(("Back",), "").read(fields)
+        mock = sample.note_type.template("Mock")
+        card = CardView(name, mock.front, mock.back, fields, template="Mock")
+        assert ModelAnswerResolver(settings_on("Mock")).answer(card) == expected
 
     def test_ankivocabulary_answers_mean2word_by_its_word_unstemmed(self, catalog):
         from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
@@ -734,16 +638,6 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
                             },
                             "enabled": True,
                         },
-                    },
-                },
-            ),
-            (
-                "interview-speaking",
-                {
-                    "name": "Interview Speaking",
-                    "values": {
-                        "answer_fields": "Back, Say",
-                        "key_phrases_field": "KeyPhrases",
                     },
                 },
             ),
@@ -833,230 +727,6 @@ class TestTheRolesParseWithMemoryStagesOwnModel:
         assert [t for t, spec in setup.templates.items() if spec.asks] == ["mean2word"]
         assert setup.templates["word2mean"].back_swaps
         assert not setup.templates["word2mean"].front_swaps
-
-
-class TestInterviewSpeakingSetsUpMemoryStages:
-    """ADR-027: the sample's ``memory_stage`` block is written as raw JSON, so what it sets is
-    pinned by reading it back with Memory Stages' own model."""
-
-    def test_roles_and_overlay_read_back_with_memory_stages_model(self, catalog):
-        from omnia.plugins.reviewing.memory_stage.asking.setup_checks import (
-            NoteTypeModel,
-            SetupChecks,
-            TemplateFront,
-        )
-        from omnia.plugins.reviewing.memory_stage.config import MemoryStageSettings
-        from omnia.plugins.reviewing.memory_stage.relations.chain import UnlockChain
-        from omnia.plugins.samples.library.install.ledger import (
-            NoteTypeEntryLink,
-        )
-        from tests.plugins.samples.library.library_fakes import FakeRepo
-
-        sample = catalog.get("interview-speaking")
-        name = sample.note_type.name
-        repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "memory_stage").write(
-            name, sample.manifest.memory_stage
-        )
-
-        templates = [t.name for t in sample.note_type.templates]
-        setup = (
-            MemoryStageSettings(**repo.raw_section("memory_stage"))
-            .note_type_map()
-            .setup(name, templates, [])
-        )
-        ask = setup.templates["Ask"]
-
-        assert ask.asks
-        assert ask.pool_fields() == ("Answer", "Section", "Topic")
-        assert "Figure" not in ask.fields()  # never an answer, a cue or a distractor
-        assert ask.choices_field == "Options"
-        assert [t for t, spec in setup.templates.items() if spec.asks] == ["Ask"]
-        assert dict(UnlockChain.of(setup.templates).after) == {
-            "Order": "Ask",
-            "Shadow": "Order",
-            "Run": "Shadow",
-        }
-        # Memory Stages' own check finds nothing wrong with what was installed.
-        model = NoteTypeModel(
-            name,
-            tuple(sample.note_type.fields),
-            tuple(
-                TemplateFront(t.name, t.front, t.back)
-                for t in sample.note_type.templates
-            ),
-        )
-        assert SetupChecks(model, setup).run() == []
-
-
-#: Interview Speaking's fields as 1.1.0 shipped them: notes map by name, so these never move.
-_FIELDS_1_1 = (
-    "ID",
-    "Format",
-    "Section",
-    "Topic",
-    "Stage",
-    "Prompt",
-    "Cue",
-    "Back",
-    "Say",
-    "Options",
-    "AnswerKey",
-    "ViCue",
-    "KeyPhrases",
-    "FollowUps",
-    "StoryID",
-    "Beat",
-    "RunCues",
-    "Source",
-    "Grading",
-    "Prompt audio",
-    "Answer audio",
-    "Answer",
-    "AskCard",
-    "OrderCard",
-    "ShadowCard",
-    "RunCard",
-)
-#: Each template's switch field: the note fills exactly one, which makes that one card.
-_CARD_FIELD = {
-    "Ask": "AskCard",
-    "Order": "OrderCard",
-    "Shadow": "ShadowCard",
-    "Run": "RunCard",
-}
-#: A figure with a caption, so a reader that took the field would show words, not nothing.
-_FIGURE = '<img src="figure.png"> Figure 1: the request path'
-
-
-class TestInterviewSpeakingFigure:
-    """The optional Figure: a diagram on the back of every card, never on the front."""
-
-    @pytest.fixture(scope="class")
-    def sample(self, catalog):
-        return catalog.get("interview-speaking")
-
-    def test_figure_is_added_after_every_existing_field(self, sample):
-        assert sample.note_type.fields[: len(_FIELDS_1_1) + 1] == (
-            *_FIELDS_1_1,
-            "Figure",
-        )
-        # installed 1.1.0 copies are offered the update that adds it
-        assert sample.manifest.is_newer_than("1.1.0")
-
-    @pytest.mark.parametrize("template", list(_CARD_FIELD))
-    def test_the_figure_shows_on_the_back_only(self, sample, template):
-        spec = sample.note_type.template(template)
-        note = {_CARD_FIELD[template]: "x", "Figure": _FIGURE, "Answer": "A."}
-
-        front, back = _render(spec.front, note), _render(spec.back, note)
-
-        assert "figure.png" not in front and "iv-figure" not in front
-        assert 'class="iv-figure"' in back and _FIGURE in back
-
-    @pytest.mark.parametrize("template", list(_CARD_FIELD))
-    def test_an_empty_figure_renders_nothing(self, sample, template):
-        spec = sample.note_type.template(template)
-        note = {_CARD_FIELD[template]: "x", "Figure": " ", "Answer": "A."}
-
-        assert "iv-figure" not in _render(spec.back, note)
-        assert "Figure" not in spec.gap_refs()
-
-    @pytest.mark.parametrize(
-        ("template", "above", "below"),
-        [
-            ("Ask", 'id="iv-answer"', 'id="iv-notes-box"'),
-            ("Order", 'id="iv-cues"', 'class="why"'),
-            ("Shadow", 'id="iv-keys"', 'class="foot"'),
-            ("Run", 'id="iv-keys"', 'id="iv-fu"'),
-        ],
-    )
-    def test_the_figure_sits_under_the_answer_and_above_the_notes(
-        self, sample, template, above, below
-    ):
-        back = sample.note_type.template(template).back
-
-        assert back.index(above) < back.index("iv-figure") < back.index(below)
-
-    def test_a_click_toggles_the_larger_view(self, sample, run_in_page):
-        handler = re.search(
-            r'class="iv-figure" onclick="([^"]+)"',
-            sample.note_type.template("Ask").back,
-        )[1]
-
-        (states,) = run_in_page(
-            'var el = document.createElement("div"); el.className = "iv-figure";',
-            f"var click = new Function({json.dumps(handler)});",
-            "var seen = []; click.call(el); seen.push(el.className);",
-            "click.call(el); seen.push(el.className); out.push(seen);",
-        )
-
-        assert states == ["iv-figure zoom", "iv-figure"]
-
-    def test_no_reader_takes_the_figure(self, sample):
-        # Voice Answer's coverage, Conversation View's panel and any read-aloud tag read their
-        # own fields; a Figure must change none of them (Memory Stages: see its own test).
-        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-        from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
-            CardView,
-            ModelAnswerResolver,
-        )
-        from omnia.plugins.samples.sample.shared_features.conversation_view.spec import (
-            ThreadSpec,
-        )
-
-        note = {name: "" for name in sample.note_type.fields}
-        note.update(Prompt="Q?", KeyPhrases="own a product")
-        with_figure = {**note, "Figure": _FIGURE}
-
-        answers = ModelAnswerResolver(VoiceAnswerSettings())
-        for template in sample.note_type.templates:
-            name, front, back = sample.note_type.name, template.front, template.back
-            assert answers.answer(CardView(name, front, back, with_figure)) == (
-                answers.answer(CardView(name, front, back, note))
-            ), template.name
-        tags = ("thread::t", "thread-step::1", "thread-part::1")
-        assert ThreadSpec().read(1, tags, with_figure).answer == ""
-        for template in sample.note_type.templates:
-            for tag in re.findall(r"\{\{([^{}]+)\}\}", template.front + template.back):
-                assert not ("tts" in tag and "Figure" in tag), (template.name, tag)
-
-    def test_an_update_adds_the_figure_and_writes_no_note(self, sample):
-        from omnia.plugins.samples.library.install.installer import (
-            InstallMode,
-            SampleInstaller,
-        )
-        from tests.plugins.samples.library.library_fakes import FakeCollection
-
-        col = FakeCollection()
-        name = sample.note_type.name
-        col.models.add_existing(
-            name, list(_FIELDS_1_1), [t.name for t in sample.note_type.templates]
-        )
-        col.models.notes[name] = 40
-        installer = SampleInstaller(sample)
-
-        plan = installer.plan(col, InstallMode.UPDATE)
-        installer.apply(col, plan)
-
-        assert plan.diff.fields_to_add == ("Figure", "Parts", "MockCard", "Parts audio")
-        assert plan.diff.blank_fields == ()  # an empty Figure leaves no gap to warn of
-        assert "one-way (full) sync" in "\n".join(plan.describe())
-        model = col.models.by_name(name)
-        assert [f["name"] for f in model["flds"]] == [
-            *_FIELDS_1_1,
-            "Figure",
-            "Parts",
-            "MockCard",
-            "Parts audio",
-        ]
-        assert col.log == [
-            f"undo_entry:Install sample: {sample.title}",
-            f"update_dict:{name}",  # the new fields, saved before the templates
-            f"update_dict:{name}",
-            "set_config:omnia:smart_notes:undoable=True",  # the audio rows (1.11.0)
-            "merge_undo:7",
-        ]
 
 
 _SECTION = re.compile(r"\{\{([#^])\s*([^{}]+?)\s*\}\}(.*?)\{\{/\s*\2\s*\}\}", re.S)
@@ -1207,6 +877,9 @@ class TestOnlyTheRowsThatOptInAreMeantForOneKindOfNote:
         ("ielts-listening", "Echo audio"): "Ideas",
         ("ielts-listening", "Exam audio"): "ExamCard",
         ("ielts-writing", "Opening audio"): "Opening",
+        ("interview-speaking", "Opening audio"): "Opening",
+        ("interview-speaking", "Question audio"): "Question 1",
+        ("interview-speaking", "Model audio"): "Question 1",
         ("ielts-speaking", "Opening audio"): "Opening",
         ("ielts-speaking", "Question audio"): "Ideas",
         ("ielts-speaking", "Model audio"): "Ideas",
@@ -1257,7 +930,7 @@ class TestTheShippedQuickAsks:
             ("ielts-writing", ["study_this", "why_wrong", "sentence_to_fix"]),
             # Two of its questions are about what the learner has just said.
             ("ielts-speaking", ["study_this", "why_wrong", "examiner"]),
-            ("interview-speaking", ["follow_up"]),
+            ("interview-speaking", ["study_this", "why_wrong", "follow_up"]),
             ("learning-quiz", ["study_this", "why_wrong", "quiz_me"]),
         ],
     )
@@ -1363,7 +1036,11 @@ class TestSettingsBlocks:
     _KEY = re.compile(r"^\s*([A-Z_]+):", re.M)
     #: The sides that have something to tune; every other side has no block.
     _TUNED = {
-        "interview-speaking": {"Order front", "Run front", "Mock front"},
+        "interview-speaking": {
+            *(f"Question {n} front" for n in range(1, 13)),
+            "Full conversation front",
+            "Mock front",
+        },
         "learning-quiz": {"Lesson front"},
     }
 

@@ -61,7 +61,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   đếm lại từ đầu.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
   (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.
-- **Bài kiểm tra riêng của template** (thẻ Order của Interview Speaking) không được chờ: đồng hồ lật
+- **Bài kiểm tra riêng của template** (như thẻ Order làm trước Interview Speaking 2.0) không được chờ: đồng hồ lật
   nó khi chưa làm xong. Tắt Auto Flip cho thẻ đó.
 - **Voice Answer:** ở chế độ *Thủ công* của nó, đồng hồ vẫn chạy trong lúc bạn ghi âm. Chế độ *Tự
   động (rảnh tay)* giữ câu hỏi lại cho tới khi bạn trả lời xong.

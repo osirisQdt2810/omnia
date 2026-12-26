@@ -4,8 +4,9 @@
 
 Một câu trả lời phỏng vấn dài thì khó nói một mạch, và không thể chọn giữa bốn đoạn văn dài.
 Step-through hỏi nó từng phần một, ngay ở mặt trước của thẻ: trả lời một phần, mở phần đó kèm
-điểm, rồi tới phần sau. Tính năng này đi kèm mẫu **Interview Speaking** (và **Interview Prep**),
-và được bật cho [note type](../glossary/README.vi.md#note-type) của mẫu đó.
+điểm, rồi tới phần sau. Tính năng này phục vụ các thẻ **Ask** được làm bằng **Interview Speaking**
+trước bản 2.0, vẫn còn trong bộ sưu tập của bạn. Các thẻ của bản 2.0 tự hỏi từng phần
+([Idea by Idea](../idea-by-idea/README.vi.md)) và không cần tính năng này.
 
 Một note được hỏi theo từng phần khi [field](../glossary/README.vi.md#field) **Parts** có từ hai
 phần trở lên, ngăn bằng `||`, hoặc, khi không có Parts, khi **Answer** dài hơn 40 từ (khi đó nó
@@ -68,7 +69,7 @@ Nằm ở **Tính năng → Step-through**, mỗi mục có một ⓘ:
   của nó đặt **Mỗi mục một đoạn (tách bởi ||)**). Thiếu đoạn nào thì phần đó không phát gì.
 - **Choice cần các note khác** có chia phần: khi quá ít, phần đó được hỏi bằng cue.
 - **Card template của riêng bạn** chỉ được hỏi theo từng phần khi mặt trước có khung step
-  (`data-omnia-step`), như thẻ Ask của Interview Speaking.
+  (`data-omnia-step`), như các thẻ Ask đó.
 
 ## Khi có gì đó không đúng
 

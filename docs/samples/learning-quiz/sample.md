@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật theo từng bài. Một note là một vòng tối đa sáu câu hỏi của một bài, hỏi lần lượt: giáo viên mở bài, câu trả lời nào cũng có lý do, và điều bạn vừa học được giữ lại trên thẻ. Mỗi câu là chọn một phương án, gõ một giá trị, sắp xếp các dòng, hoặc câu hỏi mở trả lời bằng lời của bạn; có mã, các bước giải, hình và công thức khi cần. Sai một câu thì cả vòng quay lại. Mẫu không kèm note nào: hãy thêm note của bạn."
   },
-  "version": "2.0.0",
+  "version": "2.0.2",
   "quick_asks": [
     {
       "id": "study_this",
@@ -63,18 +63,40 @@
   ],
   "changes": [
     {
+      "version": "2.0.2",
+      "en": [
+        "Code with long lines no longer squeezes What you know so far: it scrolls in its own column, and Larger opens all of it."
+      ],
+      "vi": [
+        "Code có dòng dài không còn ép hẹp What you know so far: nó cuộn trong cột của mình, và Larger mở ra toàn bộ."
+      ]
+    },
+    {
+      "version": "2.0.1",
+      "en": [
+        "When a question or an option speaks of a line of code, each line has its number at the left, also when the code is opened large.",
+        "An answer you have typed is never lost: \"I said it aloud\" now hands in the words in the box.",
+        "The top of the card names the lesson as part of the sentence: “Five questions about the hash table.”"
+      ],
+      "vi": [
+        "Khi câu hỏi hay một phương án nhắc tới một dòng code, mỗi dòng có số của nó ở bên trái, kể cả khi mở code ra cỡ lớn.",
+        "Câu trả lời bạn đã gõ không bao giờ mất: nút \"I said it aloud\" giờ nộp luôn những chữ đang có trong ô.",
+        "Dòng đầu thẻ nêu tên bài học gọn trong câu: “Five questions about the hash table.”"
+      ]
+    },
+    {
       "version": "2.0.0",
       "en": [
         "A note is now a round of a lesson: up to six questions, asked in order. The teacher opens it, the title and the situation stay at the top, and what each question taught stays beside the next one.",
         "Pick, type, put in order, or answer in your own words. Every option says why it is right or wrong. One wrong answer brings the whole round back.",
         "Voice and Auto on the card switch Voice Answer and Auto Flip on for it. With a text model set up in Omnia, Teacher's Note ticks which key facts your own words state; you can change every tick, or tick them yourself. The (i) beside the title says how to study the card.",
-        "Your old Quiz and Self cards stay as they are; new notes do not make them. Anki may announce new cards for your old notes: there are none. The next sync is a full one."
+        "Your old Quiz and Self cards stay as they are; new notes do not make them. The next sync is a full one."
       ],
       "vi": [
         "Một note giờ là một vòng của bài học: tối đa sáu câu hỏi, hỏi lần lượt. Giáo viên mở bài, tên bài và tình huống luôn ở đầu thẻ, và điều mỗi câu vừa dạy nằm ngay cạnh câu tiếp theo.",
         "Chọn, gõ, sắp xếp, hoặc trả lời bằng lời của bạn. Phương án nào cũng nói vì sao đúng hay sai. Sai một câu thì cả vòng quay lại.",
         "Voice và Auto trên thẻ bật Voice Answer và Auto Flip cho thẻ đó. Khi Omnia đã có model văn bản, Teacher's Note đánh dấu những ý chính mà lời của bạn đã nêu; bạn đổi được từng dấu, hoặc tự đánh dấu. Nút (i) cạnh tên bài cho biết cách học thẻ này.",
-        "Các thẻ Quiz và Self cũ của bạn giữ nguyên; note mới không tạo chúng nữa. Anki có thể báo sẽ có thẻ mới cho note cũ: thực ra không có. Lần đồng bộ tới là đồng bộ toàn phần."
+        "Các thẻ Quiz và Self cũ của bạn giữ nguyên; note mới không tạo chúng nữa. Lần đồng bộ tới là đồng bộ toàn phần."
       ]
     },
     {
@@ -1840,6 +1862,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -1907,7 +1930,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -1996,7 +2020,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -2008,13 +2033,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -2280,6 +2309,24 @@ window.LessonFree = (function () {
       else if (on) show();
     };
   };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
+  };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
@@ -2376,6 +2423,27 @@ window.LessonFigure = (function () {
     });
   }
   return {
+    /* The note's pictures in parent: those of node (a field that holds some) which the text says,
+       by their place there ("1, 2"). o as of()'s; cls: a class for each; above(parent): what
+       stands over one. */
+    pictures: function (parent, node, says, o) {
+      var all = node ? node.querySelectorAll("img, svg") : [];
+      (String(says || "").match(/\d+/g) || []).map(Number).forEach(function (n) {
+        var one = all[n - 1];
+        if (!one) {
+          C.el(parent, "p", "lc-small", "Figure " + n + " is not in the Figures field.");
+          return;
+        }
+        if (o.above) o.above(parent);
+        var box = C.el(parent, "div", "lc-figure" + (o.cls ? " " + o.cls : ""));
+        if (one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
+        else {
+          var img = C.el(box, "img");
+          ["src", "alt"].forEach(function (name) { img.setAttribute(name, one.getAttribute(name) || ""); });
+        }
+        window.LessonFigure.of(box, o);
+      });
+    },
     /* node (what holds the note's figure, or null) ready to stand on the card. */
     of: function (node, o) {
       if (!node) return null;
@@ -2539,6 +2607,28 @@ window.QuizLesson = (function () {
     return {questions: questions.filter(function (q) { return q.kind; }).slice(0, 20), before: before, linked: linked, problems: problems};
   };
 
+  /* Code with the number of each line at its left, when the question's words speak of a line
+     ("line 7"). Counted from 1, or from where the code's own comments (# line 7) say; none at all
+     where the numbers would not be the ones meant. */
+  function numbered(code, words) {
+    var spoken = (words.match(/\blines?\s+\d+/gi) || []).map(function (one) { return Number(/\d+/.exec(one)[0]); });
+    var lines = code.split("\n"), first = null, open = [];
+    lines.forEach(function (line, k) {
+      var own = /(?:#|\/\/|--)\s*line\s+(\d+)\b/i.exec(line.replace(/<[^>]*>/g, ""));
+      if (own) first = first === null || first === own[1] - k ? own[1] - k : NaN;
+    });
+    if (first === null) first = 1;
+    var last = first + lines.length - 1;
+    if (!spoken.length || !(first > 0) || spoken.some(function (n) { return n < first || n > last; })) return code;
+    return '<span class="lc-numbered">' + lines.map(function (line, k) {
+      /* A colour that runs over the end of a line is closed there, and goes on in the next. */
+      var before = open.join("");
+      (line.match(/<[^>]*>/g) || []).forEach(function (tag) { if (/^<\//.test(tag)) open.pop(); else if (!/\/>$/.test(tag)) open.push(tag); });
+      var after = open.slice().reverse().map(function (tag) { return "</" + /^<([a-z0-9]+)/i.exec(tag)[1] + ">"; }).join("");
+      return '<span class="lc-code-line" data-n="' + (first + k) + '">' + before + line + after + (k < lines.length - 1 ? "\n" : "") + "</span>";
+    }).join("") + "</span>";
+  }
+
   /* A number of its own for text, to shuffle by. */
   function seed(text) {
     return text.split("").reduce(function (sum, c) { return (sum * 31 + c.charCodeAt(0)) % 1000003; }, 7);
@@ -2571,6 +2661,10 @@ window.QuizLesson = (function () {
     var path = C.el(root.querySelector(".lc-hero"), "ol", "lc-path");
     path.setAttribute("aria-label", "Your way through the round");
 
+    /* A lesson's name as it stands in a sentence: up to its colon, its first The small. */
+    function subject(name) {
+      return name.replace(/:\s.*$/, "").replace(/[:.\s]+$/, "").replace(/^(The|An?) /, function (word) { return word.toLowerCase(); });
+    }
     /* Which lesson and round this is, and what is asked, in the card's own words. */
     function heading() {
       var kind = document.getElementById("lc-kind"), number = /^0*(\d+)\b[.: ]*(.*)$/.exec(raw("module")), where = /(\d+)\D+(\d+)/.exec(raw("round"));
@@ -2580,7 +2674,7 @@ window.QuizLesson = (function () {
         return sum + ({choice: 35, text: 45, number: 60, order: 50, open: 90})[q.kind] + (q.code.length ? 20 : 0);
       }, 20), minutes = Math.max(1, Math.round(long / 60));
       document.getElementById("lc-task").textContent = (NUMBERS[n] || n) + (n > 1 ? " questions" : " question") +
-        (n > 1 && round.linked ? ", each built on the last." : number && number[2] ? " about " + number[2] + "." : ".") +
+        (n > 1 && round.linked ? ", each built on the last." : number && number[2] ? " about " + subject(number[2]) + "." : ".") +
         " About " + minutes + (minutes > 1 ? " minutes." : " minute.");
     }
     /* All that the learner sees of a question, in words: its code, its steps, what its pictures show. */
@@ -2667,19 +2761,7 @@ window.QuizLesson = (function () {
 
     /* --- the question ---------------------------------------------------------------------- */
     function pictures(parent, which) {
-      places(which).forEach(function (n) {
-        var one = drawings()[n - 1], box = C.el(parent, "div", "lc-figure");
-        if (!one) {
-          F.small(box, "Figure " + n + " is not in the Figures field.");
-          return;
-        }
-        if (one.tagName.toLowerCase() === "svg") box.innerHTML = one.outerHTML;
-        else {
-          var img = C.el(box, "img");
-          ["src", "alt"].forEach(function (name) { img.setAttribute(name, one.getAttribute(name) || ""); });
-        }
-        L.of(box, large);
-      });
+      L.pictures(parent, node("figures"), which, large);
     }
     function prompt(side, i, q) {
       C.el(side, "p", "lc-label", "Question " + (i + 1) + " of " + questions.length + (lesson.done(i) ? " \u00b7 " + q.label : ""));
@@ -2688,9 +2770,10 @@ window.QuizLesson = (function () {
     }
     /* What the question is asked about: its code, its worked steps, its pictures. */
     function given(side, q) {
+      var words = plain([q.html, q.why, q.say, q.answer].concat(q.check, q.step, q.options.map(function (one) { return one.html + " " + (one.because || ""); })).join(" "));
       q.code.forEach(function (code) {
         var pre = C.el(side, "pre", "lc-code");
-        pre.innerHTML = code;
+        pre.innerHTML = numbered(code, words);
         L.code(pre, large);
       });
       if (q.step.length) {
@@ -2717,7 +2800,7 @@ window.QuizLesson = (function () {
         rich(C.el(words, "span"), one.html);
         if (m && one.because) rich(C.el(words, "small"), one.because);
       });
-      if (!m) unsure(box, "0");
+      if (!m) F.unsure(box, lesson, "0");
     }
     /* What the learner did beside a wrong pick, for the whole lesson: why it is not right. */
     function reason(parent, q, m) {
@@ -2733,13 +2816,6 @@ window.QuizLesson = (function () {
       }
       return taps[i] || [];
     }
-    /* A guess teaches nothing: not knowing is an answer too. key: its key is shown; with a box on
-       screen a 0 is typed there. */
-    function unsure(box, key) {
-      var b = C.button(box, "lc-unsure", "", function () { lesson.pick(null); });
-      if (key) C.el(b, "kbd", "", key);
-      C.el(b, "span", "", "I don\u2019t know");
-    }
     /* Lines tapped in the order they go; the last one is the answer. */
     function lines(side, i, q) {
       var box = C.el(side, "div", "lc-options"), sofar = tapped(i);
@@ -2754,7 +2830,7 @@ window.QuizLesson = (function () {
           tapped(i, []);
           lesson.redraw();
         });
-      } else unsure(box, "0");
+      } else F.unsure(box, lesson, "0");
     }
     function tap(i, q, at) {
       var sofar = tapped(i);
@@ -2770,18 +2846,15 @@ window.QuizLesson = (function () {
         F.small(side, "Tap the lines in the order they go, or press their numbers.");
         lines(side, i, q);
       } else if (q.kind === "open") {
-        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS, hint: "Type your answer"}), row = C.el(side, "div", "lc-instead");
-        var aloud = C.button(row, "lc-unsure", "I said it aloud", lesson.aloud);
-        unsure(row);
+        var show = F.turn(side, lesson, {typed: true, goal: cfg.GOOD_SECONDS, hint: "Type your answer"}), instead = F.instead(side, lesson);
         turn = function (state) {
-          /* With Voice on it is heard: nobody has to say so. */
-          aloud.classList.toggle("lc-hide", state.voice);
+          instead(state);
           show(state);
         };
         return;
       } else {
         lesson.box(side, q.kind === "number" ? "Type one value" : "Type your answer");
-        unsure(side);
+        F.unsure(side, lesson);
       }
       lesson.status(side);
     }
@@ -2846,10 +2919,6 @@ window.QuizLesson = (function () {
       turn = null;
       left = sides.left;
       board("What you know so far");
-      /* Code with long lines has the wider column. */
-      box.classList.toggle("lc-long-lines", q.code.some(function (code) {
-        return code.split("\n").some(function (line) { return line.replace(/<[^>]*>/g, "").length > 66; });
-      }));
       if (lesson.done(i)) shown(sides.right, i, q);
       else ask(sides.right, i, q);
       maths(sides.right);
@@ -3441,6 +3510,12 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 .lc-length s { background: color-mix(in srgb, var(--lc-ok) 36%, transparent); }
 .lc-length i { width: 0; background: var(--lc-a); transition: width .25s linear; }
 
+/* in place of an answer */
+.lc-instead { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.lc .lc-unsure { display: flex; gap: 10px; width: fit-content; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 8px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc .lc-unsure:hover { color: var(--lc-ink); text-decoration: underline; text-underline-offset: 4px; }
+.lc-unsure kbd { font: 600 13px/1.8 system-ui, sans-serif; }
+
 /* what it came to */
 .lc-outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 22px; line-height: 1.3; }
 .lc-outcome b { font-weight: 700; }
@@ -3474,6 +3549,7 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 @media (max-width: 720px) {
   .lc-pairs { grid-template-columns: minmax(0, 1fr); }
   .lc-turn .lc-ask { flex-direction: column; align-items: stretch; }
+  .lc-unsure kbd { display: none; }
 }
 /* lesson-free-css:end */
 /* lesson-study-css:begin */
@@ -3535,10 +3611,6 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 
 /* the board: what was learned */
 .lc-quiz .lc-stage { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
-@media (min-width: 721px) {
-  .lc-quiz .lc-long-lines { grid-template-columns: minmax(0, .36fr) minmax(0, 1.64fr); }
-  .lc-long-lines .lc-code { font-size: 14px; }
-}
 .lc-known, .lc-before { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .lc-known li { padding: 8px 12px; border-radius: 8px; font-size: 16px; }
 .lc-known .lc-now { box-shadow: inset 0 0 0 2px var(--lc-a); font-weight: 650; }
@@ -3551,6 +3623,12 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 .lc-quiz .lc-long-q { font-size: 19px; font-weight: 600; line-height: 1.45; }
 .lc-quiz code { padding: 1px 5px; border-radius: 5px; background: var(--lc-raise); font: .92em/1.5 var(--lc-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lc-quiz .lc-code { margin: 0; padding: 12px 14px; border: 1px solid var(--lc-line); border-radius: 8px; background: var(--lc-code); font: 15px/1.55 var(--lc-mono); white-space: pre; overflow-x: auto; tab-size: 4; scrollbar-width: thin; scrollbar-color: var(--lc-edge) transparent; }
+/* the number of each line: it stays in sight when long lines are scrolled, and is not copied */
+.lc-quiz .lc-code:has(.lc-numbered) { padding-left: 0; }
+.lc-numbered { display: block; width: max-content; min-width: 100%; }
+.lc-code-line { display: block; padding-left: 46px; }
+.lc-code-line::before { content: attr(data-n); position: sticky; left: 0; display: inline-block; box-sizing: border-box; width: 46px; margin-left: -46px; padding-right: 14px; background: var(--lc-code); color: var(--lc-soft); text-align: right; -webkit-user-select: none; user-select: none; }
+.lc-large .lc-numbered { width: auto; }
 /* Pygments' short classes, for code highlighted before it was put in the field */
 .lc-code :is(.k, .kc, .kd, .kn, .kr, .kt, .ow) { color: var(--lc-c-k); }
 .lc-code :is(.nb, .bp, .nf, .fm, .nc) { color: var(--lc-c-n); }
@@ -3566,7 +3644,6 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 .lc-quiz .lc-code { color: var(--lc-ink); }
 .lc-quiz .lc-large .lc-how-words:has(.lc-code) { padding: 0; background: var(--lc-code); }
 .lc-quiz .lc-large .lc-code { border: 0; font-size: 16px; white-space: pre-wrap; }
-.lc-instead { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .lc-quiz table { border-collapse: collapse; font-size: 15px; }
 .lc-quiz :is(td, th) { padding: 4px 10px; border: 1px solid var(--lc-line); }
 
@@ -3582,9 +3659,6 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
 .lc-quiz .lc-option.lc-rest > span { color: var(--lc-soft); }
 .lc-quiz .lc-option.lc-tapped { border-color: var(--lc-a); }
 .lc-nth { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--lc-a); color: var(--lc-on); font-size: 15px; line-height: 26px; text-align: center; }
-.lc .lc-unsure { display: flex; gap: 10px; width: fit-content; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 8px; background: none; color: var(--lc-soft); font-size: 16px; }
-.lc .lc-unsure:hover { color: var(--lc-ink); text-decoration: underline; text-underline-offset: 4px; }
-.lc-unsure kbd { font: 600 13px/1.8 system-ui, sans-serif; }
 .lc-ordered { margin: 0; padding-left: 26px; display: grid; gap: 4px; font-size: 16px; }
 .lc .lc-ordered.lc-mine { padding-left: 34px; font: inherit; font-size: 16px; }
 .lc-quiz .lc-why { font-size: 17px; }
@@ -3602,7 +3676,6 @@ if (window.QuizLesson) window.QuizLesson.start({card: "Lesson", cfg: CFG});
   .lc-quiz .lc-code { font-size: 14px; }
   .lc-quiz .lc-question { font-size: 20px; }
   .lc-quiz .lc-long-q { font-size: 17px; }
-  .lc-unsure kbd { display: none; }
 }
 /* lesson-quiz-css:end */
 ```

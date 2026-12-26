@@ -15,23 +15,12 @@ _SVG = "<svg xmlns='http://www.w3.org/2000/svg'>\n  <path fill='#fff'\n    width
 def samples(tmp_path: Path) -> Path:
     """A folder of two samples carrying blocks, and the shared sources."""
     shared = tmp_path / "shared" / "lesson"
-    for folder in (
-        "scenes",
-        "places",
-        "attempt",
-        "keys",
-        "playing",
-        "desk",
-        "free",
-        "study",
-        "speaking",
-        "quiz",
-        "figure",
-        "writing",
-    ):
-        (shared / folder).mkdir(parents=True)
     for source in SampleBlocks.SOURCES.values():
-        (tmp_path / "shared" / source).write_text(f"new {source}\n", encoding="utf-8")
+        file = tmp_path / "shared" / source
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f"new {source}\n", encoding="utf-8")
+    for folder, *_ in SampleBlocks.PICTURES.values():
+        (tmp_path / "shared" / folder).mkdir(parents=True, exist_ok=True)
     (shared / "scenes" / "city.svg").write_text(_SVG, encoding="utf-8")
     (shared / "places" / "desk.svg").write_text(_SVG, encoding="utf-8")
     for name, body in {

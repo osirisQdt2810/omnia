@@ -89,7 +89,7 @@ Bạn học bài đầu tiên của một môn Python:
 | `1.` `2.` `3.` | các dòng cần sắp xếp, viết theo thứ tự đúng |
 | `say:` và `check:` | một câu trả lời đầy đủ, và từng ý chính của nó |
 | `why:` và `recap:` | vì sao câu trả lời đúng, và một dòng cần nhớ |
-| các dòng nằm giữa hai dòng ba dấu backtick, và `step: tên \| nội dung` | mã, và một bước giải (nội dung là `?` thì bước đó để trống) |
+| các dòng nằm giữa hai dòng ba dấu backtick, và `step: tên \| nội dung` | mã, và một bước giải (nội dung là `?` thì bước đó để trống). Viết “line 7” trong câu hỏi hay một phương án thì code hiện số dòng |
 | `figure: 1`, `after: 2` | hình trong field **Figures**, theo thứ tự: đi cùng câu hỏi, đi cùng câu trả lời |
 | `before:` và `linked: yes` | ở trên `##` đầu tiên: điều một vòng trước đã dạy, và việc câu sau có dùng câu trước (khi đó thẻ mới nói vậy) |
 

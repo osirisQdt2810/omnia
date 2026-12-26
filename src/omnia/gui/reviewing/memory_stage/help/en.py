@@ -372,7 +372,9 @@ _SETTINGS = {
             it never waits.
             """),
         effect=_md("""
-            A note without that card leaves this one open. A loop is refused. Each card
+            A note without that card leaves this one open. A loop is refused. Card templates
+            that differ only in their number (Question 1, Question 2…) can be waited for
+            together: *every Question card* opens it on the last of them to be secure. Each card
             template's tab shows its place: ● always open, 🔒 waiting, 🔓 open in some notes.
             """),
         example=_md("""
@@ -701,6 +703,7 @@ TEXT = HelpText(
         "card_order_hint": "What each card template opens after.",
         "always_open_choice": "always open",
         "opens_after": "opens after {template}",
+        "every_card": "every {name} card",
         "level_one": "Level 1",
         "level_two": "Level 2",
         "answer_levels": "Answer levels",

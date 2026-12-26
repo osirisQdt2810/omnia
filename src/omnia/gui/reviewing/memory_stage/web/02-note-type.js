@@ -89,13 +89,27 @@
     data.templates.forEach(function (template) {
       state.templates[template.name] = JSON.parse(JSON.stringify(template.values));
     });
+    // Templates that differ in their number are a series too ("Question *"): what waits for it
+    // opens once every card of it that the note has is secure.
+    const numbered = names.map(function (n) { return (/^(.*\S )\d+$/.exec(n) || [])[1]; });
+    const series = numbered.filter(function (n, i) {
+      return n && numbered.indexOf(n) === i && numbered.indexOf(n, i + 1) > 0;
+    }).map(function (n) { return n + "*"; });
+    const inSeries = function (after, name) {
+      return series.indexOf(after) >= 0 && numbered[names.indexOf(name)] === after.slice(0, -1);
+    };
+    const afterName = function (after) {
+      return series.indexOf(after) < 0 ? after :
+        ui.every_card.replace("{name}", after.slice(0, -2).trim());
+    };
     const order = group(data.name + "\u001forder", ui.card_order);
     order.body.appendChild(el("p", "ms-hint", ui.card_order_hint));
     data.templates.forEach(function (template) {
       const values = state.templates[template.name];
       const after = [{value: "", label: ui.always_open_choice}].concat(
         names.filter(function (n) { return n !== template.name; })
-          .map(function (n) { return {value: n, label: ui.opens_after.replace("{template}", n)}; }));
+          .concat(series.filter(function (one) { return !inSeries(one, template.name); }))
+          .map(function (n) { return {value: n, label: ui.opens_after.replace("{template}", afterName(n))}; }));
       order.body.appendChild(line(helpLink(template.name, "unlocks_after"), [
         select(after, values.unlocks_after, template.name, function (v) {
           values.unlocks_after = v;
@@ -189,7 +203,7 @@
       }
       const open = counts[name][0];
       const all = counts[name][1];
-      const words = ui.status_waits.replace("{template}", after);
+      const words = ui.status_waits.replace("{template}", afterName(after));
       if (!open) {
         return {icon: "🔒", count: "", words: said(words, "🔒")};  // i18n: keep (a symbol)
       }
@@ -213,9 +227,12 @@
           seen.indexOf(at) < 0; at = state.templates[at].unlocks_after) {
         seen.unshift(at);
       }
+      const first = state.templates[seen[0]].unlocks_after;
+      if (series.indexOf(first) >= 0) { seen.unshift(afterName(first)); }
       for (let at = name; ;) {
         const next = names.filter(function (n) {
-          return state.templates[n].unlocks_after === at && seen.indexOf(n) < 0;
+          const after = state.templates[n].unlocks_after;
+          return (after === at || inSeries(after, at)) && seen.indexOf(n) < 0;
         })[0];
         if (!next) { break; }
         seen.push(next);

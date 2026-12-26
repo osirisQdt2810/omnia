@@ -11,8 +11,34 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.6.0",
+  "version": "1.7.1",
   "changes": [
+    {
+      "version": "1.7.1",
+      "en": [
+        "Interview Speaking 2.0.1: what the interviewer says before a question stays in view, Full conversation can show the question you heard, and an emptied question no longer stops the ones after it.",
+        "Learning Quiz 2.0.2: code with long lines leaves What you know so far its width; Larger opens all of it."
+      ],
+      "vi": [
+        "Interview Speaking 2.0.1: lời người phỏng vấn nói trước câu hỏi luôn ở trước mắt, Full conversation viết ra được câu bạn vừa nghe, và một câu hỏi để trống không còn chặn các câu sau nó.",
+        "Learning Quiz 2.0.2: code có dòng dài không còn ép hẹp What you know so far; Larger mở ra toàn bộ."
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "en": [
+        "Interview Speaking 2.0.0: a note is a whole conversation on a video call. Each question is a card of its own, answered part by part, with what was said before in view; Full conversation asks them all in one go once each is secure.",
+        "Teacher's Note ticks the facts you stated there too, when a text model is set up; you can change every tick.",
+        "Learning Quiz 2.0.1: lines of code have their numbers when a question speaks of one, and an answer you have typed is never lost.",
+        "Your old Ask, Order, Shadow and Run cards stay. The next sync is a full one: choose Upload on the computer you updated."
+      ],
+      "vi": [
+        "Interview Speaking 2.0.0: một note là trọn một cuộc trò chuyện qua cuộc gọi video. Mỗi câu hỏi là một thẻ riêng, trả lời từng phần, với những gì đã nói trước đó luôn trước mắt; Full conversation hỏi tất cả liền một mạch khi mọi câu đã vững.",
+        "Teacher's Note cũng đánh dấu những ý bạn đã nêu ở đó, khi đã có model văn bản; bạn đổi được từng dấu.",
+        "Learning Quiz 2.0.1: các dòng code có số khi câu hỏi nhắc tới một dòng, và câu trả lời bạn đã gõ không bao giờ mất.",
+        "Các thẻ Ask, Order, Shadow và Run cũ của bạn giữ nguyên. Lần đồng bộ tới là đồng bộ toàn phần: hãy chọn Upload trên máy bạn vừa cập nhật."
+      ]
+    },
     {
       "version": "1.6.0",
       "en": [
@@ -125,8 +151,8 @@
         "vi": "Luyện phỏng vấn"
       },
       "help": {
-        "en": "What it is\n• Interview questions you answer aloud.\nWhat it's for\n• Each opens once its topic's lessons are secure, and its Mock card once its practice is.\nExample\n• “How does a DNS lookup work?”, then a timed mock interview.",
-        "vi": "Là gì\n• Các câu hỏi phỏng vấn bạn trả lời thành tiếng.\nĐể làm gì\n• Mỗi câu mở khi bài học của chủ đề đã vững, và thẻ Mock mở khi phần luyện tập đã vững.\nVí dụ\n• “Tra cứu DNS hoạt động thế nào?”, rồi một buổi phỏng vấn thử có giờ."
+        "en": "What it is\n• Interview conversations you answer aloud, a card for each question.\nWhat it's for\n• Each opens once its topic's lessons are secure, and its Mock card once its practice is.\nExample\n• Four questions on how a DNS lookup works, then a timed mock interview.",
+        "vi": "Là gì\n• Các cuộc trò chuyện phỏng vấn bạn trả lời thành tiếng, mỗi câu hỏi một thẻ.\nĐể làm gì\n• Mỗi câu mở khi bài học của chủ đề đã vững, và thẻ Mock mở khi phần luyện tập đã vững.\nVí dụ\n• Bốn câu hỏi về cách tra cứu DNS, rồi một buổi phỏng vấn thử có giờ."
       }
     }
   },
@@ -146,6 +172,7 @@
         "interview-speaking": {
           "role": "practice",
           "card_roles": {
+            "Full conversation": "none",
             "Mock": "mock"
           }
         }

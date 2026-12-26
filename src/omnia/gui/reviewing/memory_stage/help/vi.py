@@ -357,7 +357,9 @@ _SETTINGS = {
             không chờ thẻ nào.
             """),
         effect=_md("""
-            Note không có thẻ đó thì thẻ này luôn mở. Vòng lặp bị từ chối. Tab của mỗi card
+            Note không có thẻ đó thì thẻ này luôn mở. Vòng lặp bị từ chối. Các card template chỉ
+            khác nhau ở số thứ tự (Question 1, Question 2…) có thể được chờ cùng lúc: *mọi thẻ
+            Question* thì nó mở khi thẻ cuối cùng trong số đó vững. Tab của mỗi card
             template cho thấy vị trí của nó: ● luôn mở, 🔒 đang chờ, 🔓 đã mở ở một số note.
             """),
         example=_md("""
@@ -684,6 +686,7 @@ TEXT = HelpText(
         "card_order_hint": "Mỗi card template mở sau thẻ nào.",
         "always_open_choice": "luôn mở",
         "opens_after": "mở sau {template}",
+        "every_card": "mọi thẻ {name}",
         "level_one": "Level 1",
         "level_two": "Level 2",
         "answer_levels": "Mức trả lời",

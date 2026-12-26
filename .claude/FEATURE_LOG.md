@@ -19,6 +19,22 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-27 — Interview Speaking 2.0.1: what was said stays in view, and a series waits for no suspended card
+
+- **What:** the interviewer's words before a question stay above it, in the conversation and in what a model is told, and Replay says them; *Full conversation* writes a question down on request, after a redraw, or when it cannot be heard; an emptied Question field is passed over by the cards and by the audio tool; the answer box stays in sight in a small window. A card that waits for a numbered series no longer waits for one the learner suspended (all of them suspended, or a single prerequisite: as before). A lesson's pictures are drawn by `LessonFigure.pictures`.
+- **Why:** the review of 2.0.0: a question made no sense without the words before it, and one empty field or one suspended card stopped all that came after.
+- **Files:** `docs/samples/shared/lesson/{interview,figure,playing,desk,quiz}/`, `docs/samples/{interview-speaking,interview-prep}/`, `memory_stage/relations/{sweep,chain}.py`, `study_path/web/page.js`.
+- **How to verify:** `pytest tests/plugins/samples/library/test_interview_lessons.py tests/plugins/reviewing/memory_stage/relations`; then *Full conversation* by hand, and a note with its *Question 2* emptied.
+- **Notes / rollback:** the front of *Full conversation* holds its markup twice, for a note whose second question is *Question 2* or, that one emptied, *Question 3*: Anki has no "or" between fields. With both emptied the note has no such card.
+
+## 2026-12-27 — Interview Speaking 2.0.0: a note is a whole conversation
+
+- **What:** a note holds a conversation on a video call and makes a card for each question (*Question 1* to *Question 12*), answered part by part, then *Full conversation*, every question in one go. The facts of each part are ticked by Teacher's Note or the learner; the lowest part (question) grades the card. Interview Prep 1.7.0 carries it. Memory Stages can wait for a numbered series (`"Question *"`), and a sample's update no longer announces cards that no existing note gets.
+- **Why:** one question a note, in up to four cards, came with no interviewer, no situation and nothing of what was said before.
+- **Files:** `docs/samples/shared/lesson/{interview/,places/call-*.svg,free/free.js,desk/desk.js}`, `docs/samples/{interview-speaking,interview-prep}/`; `memory_stage/relations/{chain,gate,sweep}.py`, `gui/reviewing/memory_stage/web/02-note-type.js`; `samples/library/install/{note_type,installer}.py`.
+- **How to verify:** `pytest tests/plugins/samples tests/plugins/reviewing/memory_stage tests/gui`; `python -m scripts.dev.sample_blocks --check`; then a Question card by hand, with Voice, and with Auto.
+- **Notes / rollback:** ADR-162. 21 fields and 13 templates are added, so the next sync is a full one; the Ask, Order, Shadow and Run templates and their styling stay in installed collections, and are no longer shipped. No shipped card is stepped through any more: Step-through serves those cards, and the pictures of its guide and of Conversation View's cannot be taken again from the sample as it is (their shot lists fill fields it no longer has). Both can go once no collection keeps such cards.
+
 ## 2026-12-27 — The keyboard of the lesson cards is the card's while a question is asked
 
 - **What:** `lesson/keys/keys.js` (taken out of `lesson.js`) owns the keys of every lesson card: a number picks, Enter and Space are the main button, R replays, any other sign goes into the box on screen wherever the focus was. It has Anki's typing keys held (`focus {held}`, `hold_reviewer_typing_keys`) while a question is asked, a box holds words or something is open over the card, on either side, and only while the page has the keyboard.

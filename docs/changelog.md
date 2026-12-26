@@ -21,10 +21,18 @@
   type a value, put lines in order, or answer in your own words. A teacher opens the round, every option says
   why it is right or wrong, and what you learned stays beside the next question. One wrong answer brings the
   whole round back. Your old Quiz and Self cards stay as they are.
+- **Interview Speaking: a note is a whole conversation.** On a video call, each question is a card of its own,
+  with who asks, the situation and what was said before in view. You answer part by part, see which facts you
+  stated, and hear a strong answer. *Full conversation* asks every question in one go, once each is secure, and
+  shows a question you did not catch when you ask it to. Your old Ask, Order, Shadow and Run cards stay as they are.
+- **Memory Stages: a card can wait for a whole series.** Under **Card order**, card templates that differ only
+  in their number can be waited for together: *opens after every Question card*. One you suspend is not waited for.
+- **An update says when no card is made.** Before you update a sample, the summary no longer announces new cards
+  for your notes when the new cards need fields your notes do not have yet.
 - **A lesson card goes on where you were.** When Anki draws it again, or you leave for the deck list and come
-  back, the parts you handed in and the words you were typing are still there, in the four IELTS skills and Learning Quiz.
-  Their number keys pick, and what you type goes into the answer box even after a click beside it.
-- **Teacher's Note.** On the Speaking and Writing cards and on Learning Quiz's open questions an AI model reads
+  back, the parts you handed in and the words you were typing are still there, in the four IELTS skills, Learning Quiz and
+  Interview Speaking. Their number keys pick, and what you type goes into the answer box even after a click beside it.
+- **Teacher's Note.** On the Speaking, Writing and Interview cards and on Learning Quiz's open questions an AI model reads
   each answer: it ticks what the answer does, says one thing to fix and gives your own words back, better. You can
   change every tick.
   Without a model you tick them yourself. Each note type, and each card, can have a model of its own.

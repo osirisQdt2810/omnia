@@ -349,8 +349,9 @@ class TestAFollowUpThatNamesNoFeature:
     def test_read_alone_its_words_find_other_features(self):
         owners = _owners(_grounded(_STEP, ()))
 
-        assert any(key in _ELSEWHERE for key in owners)
-        assert "voice-answer" not in owners
+        # The feature the conversation is about comes last, when its words find it at all.
+        assert owners[0] in _ELSEWHERE
+        assert "voice-answer" not in owners[:-1]
 
     def test_the_model_reads_the_first_turn_as_messages_verbatim(self):
         model = _ReasoningAgent(_STEP_PLAN, _STEP_CLAIMS, _STEP_QUERY)

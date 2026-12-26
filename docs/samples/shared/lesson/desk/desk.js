@@ -24,7 +24,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -36,13 +37,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {

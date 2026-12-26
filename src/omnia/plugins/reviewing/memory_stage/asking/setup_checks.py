@@ -275,14 +275,16 @@ class SetupChecks:
     def chain(self) -> list[SetupWarning]:
         """A template opens after one the note type lacks, or the chain loops."""
         names = {front.name for front in self.model.fronts}
+        chain = UnlockChain.of(self.setup.templates)
         found = [
             SetupWarning.of(
                 "template_missing", template=spec.name, after=spec.unlocks_after
             )
             for spec in self._specs()
-            if spec.unlocks_after and spec.unlocks_after not in names
+            if spec.unlocks_after
+            and not any(chain.covers(spec.unlocks_after, name) for name in names)
         ]
-        loop = UnlockChain.of(self.setup.templates).cycle()
+        loop = chain.cycle()
         if loop:
             found.append(
                 SetupWarning.of("unlock_cycle", templates=" → ".join([*loop, loop[0]]))

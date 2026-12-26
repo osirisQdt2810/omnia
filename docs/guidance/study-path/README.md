@@ -57,7 +57,7 @@ practice is. It comes with the **Interview Prep** sample, for its two
 You add three Learning Quiz notes tagged `topic::networking::naming::dns`, and an Interview
 Speaking note *Walk me through what happens when you open a website* with the same tag. The
 practice note waits. A few days later the three lessons are secure: the note at the bottom says
-*Practice open: dns (+1)*, and its Ask card arrives with your new cards.
+*Practice open: dns (+1)*, and its question cards arrive with your new cards.
 
 ## Watch out
 
@@ -65,7 +65,7 @@ practice note waits. A few days later the three lessons are secure: the note at 
   started**.
 - **A note that opened is never locked again**, even when a lesson slips later.
 - **Your own suspensions are left alone**: Study Path unsuspends only the cards it held.
-- **Memory Stages still runs inside an opened note**: Order, Shadow and Run open after Ask.
+- **Memory Stages still runs inside an opened note**: Full conversation opens after its Question cards.
 - **Turning Study Path off** for every note type unsuspends every card it held. Closing Anki or
   saving a setting keeps them held.
 - **A topic tag no lesson carries holds nothing back**: the map lists it, so you can fix the

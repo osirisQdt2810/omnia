@@ -4,8 +4,9 @@
 
 An interviewer rarely stops at one question: they go deeper, step by step. Conversation View
 shows the whole conversation around a card, Q1 → A1 → Q2 → A2 …, and lets you practise it aloud
-from start to end. It comes with the **Interview Speaking** sample, and it is on for that
-sample's [note type](../glossary/README.md#note-type).
+from start to end. It serves the question cards made with **Interview Speaking** before version 2.0, one
+[note](../glossary/README.md#note) a question, and its **Mock** cards. A note of version 2.0 holds the whole
+conversation itself, on its own cards.
 
 1. **Write a conversation.** Give the main question and each deeper question after it a note of
    its own, with its own answer, and tag them alike:

@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "IELTS Speaking trong một note type. Một note bài học chứa trọn một chủ đề, hoặc một thẻ đề Part 2 cùng phần thảo luận Part 3 của nó, chia theo từng câu hỏi, và tạo ba thẻ cho mỗi phần, lần lượt mở ra: Ask (giám khảo hỏi; bạn trả lời bằng lời của mình, rồi nhận xét của giáo viên cho biết cần sửa gì), Shadow (nói lại một câu trả lời hay theo đúng cách đó) và Talk (như bài thi thật, mọi nhận xét để đến cuối; Part 2 chạy theo đồng hồ riêng). Một note bài thi tạo một thẻ Exam: cả một bài thi, Part 1, Part 2 và Part 3, bằng giọng giám khảo, rồi bạn tự chấm mình theo bốn tiêu chí. Smart Notes tạo audio. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.0.2",
+  "version": "2.0.3",
   "quick_asks": [
     {
       "id": "study_this",
@@ -94,6 +94,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.0.3",
+      "en": [
+        "Internal change shared with the interview cards; nothing to do."
+      ],
+      "vi": [
+        "Thay đổi bên trong, dùng chung với thẻ phỏng vấn; bạn không cần làm gì."
+      ]
+    },
     {
       "version": "2.0.2",
       "en": [
@@ -2427,6 +2436,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -2494,7 +2504,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -2585,7 +2596,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -2597,13 +2609,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -2870,6 +2886,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -5099,6 +5133,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -5166,7 +5201,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -5257,7 +5293,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -5269,13 +5306,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -5542,6 +5583,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -7771,6 +7830,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -7838,7 +7898,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -7929,7 +7990,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -7941,13 +8003,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -8214,6 +8280,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -10443,6 +10527,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -10510,7 +10595,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -10601,7 +10687,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -10613,13 +10700,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -10886,6 +10977,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -13115,6 +13224,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -13182,7 +13292,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -13273,7 +13384,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -13285,13 +13397,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -13558,6 +13674,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -15786,6 +15920,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -15853,7 +15988,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -15944,7 +16080,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -15956,13 +16093,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -16229,6 +16370,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -18613,6 +18772,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -18680,7 +18840,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -18771,7 +18932,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -18783,13 +18945,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -19056,6 +19222,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -21285,6 +21469,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -21352,7 +21537,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -21443,7 +21629,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -21455,13 +21642,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -21728,6 +21919,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -23957,6 +24166,7 @@ window.LessonCard = (function () {
      said(item, line, how): where the sound is: line is the last of the clip's lines that began, if
        it has any; told again and again while it plays;
      counting(n): the seconds left of a silence;
+     failed(item): its clip cannot be played;
      stopped(): nothing plays any more.
    An item is {clip} (the player's; clip.lines: [{at (s, in its file), line: {who}}]) or {wait:
    seconds}, with who: who speaks; intro: it is read out before the first idea, and skipped as one;
@@ -24024,7 +24234,8 @@ window.LessonPlaylist = (function () {
             if (n) begin(at + n);
           },
           /* The rest is heard all the same. */
-          failed: function (_, clip) {
+          failed: function (n, clip) {
+            if (o.failed) o.failed(items[at + n]);
             if (broken[clip.file]) return;
             broken[clip.file] = true;
             C.el(o.root.querySelector(".lc-problems"), "p", "", "This audio cannot be played: " + clip.file);
@@ -24115,7 +24326,8 @@ window.LessonDesk = (function () {
   };
 
   /* o: root, opening (from read), who (says it), first ("First question"), pause (the seconds of
-     silence after it). */
+     silence after it), and if somebody on the card is seen speaking, speaks(who): who does now, or "".
+     failed(item): as LessonPlaylist's. */
   D.of = function (o) {
     var words = o.opening.clips, lesson = null, spans = [], soon = null, desk = {};
     /* The lesson, once it draws: LessonCard hands it over with the first thing drawn. */
@@ -24127,13 +24339,17 @@ window.LessonDesk = (function () {
     /* What the card plays (LessonPlaylist): the opening's items first, then whatever the skill
        puts after them. An item of an idea names it (idea). */
     desk.list = window.LessonPlaylist.of({
-      root: o.root, lesson: function () { return lesson; }, told: !words.length,
+      root: o.root, lesson: function () { return lesson; }, told: !words.length, failed: o.failed,
       started: function (item, items) {
+        if (o.speaks) o.speaks(item.clip ? item.who : "");
         if (item.intro) light(item.line);
         else if (items.length > 2) lesson.reached(item.idea);
       },
       counting: function (n) { desk.soon(n); },
-      stopped: function () { light(-1); }
+      stopped: function () {
+        if (o.speaks) o.speaks("");
+        light(-1);
+      }
     });
     /* The opening as items: none once it was heard. */
     desk.items = function () {
@@ -24400,6 +24616,24 @@ window.LessonFree = (function () {
       if (on && !was) tick();
       else if (on) show();
     };
+  };
+  /* Under the box of an answer in one's own words (LessonCard's boxed): that it was said aloud with
+     nobody listening, or that it is not known. A guess teaches nothing: not knowing is an answer
+     too. Returns what turn(now) is told: with Voice on it is heard, so nobody has to say so. */
+  F.instead = function (parent, lesson) {
+    var row = C.el(parent, "div", "lc-instead"), aloud = C.button(row, "lc-unsure", "I said it aloud", function () {
+      /* Words in the box are the answer: they are never thrown away for it. */
+      if (lesson.begun(lesson.index())) lesson.press();
+      else lesson.aloud();
+    });
+    F.unsure(row, lesson);
+    return function (now) { aloud.classList.toggle("lc-hide", now.voice); };
+  };
+  /* key: its key is shown; with a box on screen a 0 is typed there. */
+  F.unsure = function (parent, lesson, key) {
+    var b = C.button(parent, "lc-unsure", "", function () { lesson.pick(null); });
+    if (key) C.el(b, "kbd", "", key);
+    C.el(b, "span", "", "I don\u2019t know");
   };
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
@@ -26967,6 +27201,9 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 
 /* lesson-places:begin */
 /* The places a lesson happens in (docs/samples/shared/lesson/places). */
+.lc-at-call-he { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150'%3E%3Cpath fill='%23b98a5e' d='M0 0h240v150H0z'/%3E%3Cpath d='M0 34h240M0 92h240' stroke='%237d5636' stroke-width='7'/%3E%3Cpath d='M12 4h12v27H12zM150 62h13v27h-13z' fill='%23a8432f'/%3E%3Cpath d='M28 8h10v23H28zM196 6h12v25h-12z' fill='%233f6b58'/%3E%3Cpath d='M212 4h14v27h-14zM170 66h11v23h-11zM14 66h12v23H14z' fill='%23f2d27c'/%3E%3Cg transform='translate(120 56) scale(.86)'%3E%3Cpath d='M-92 150C-92 88-52 70 0 70S92 88 92 150z' fill='%233b5b52'/%3E%3Cpath d='M-18 34h36v30a18 14 0 0 1-36 0z' fill='%238a5a3c'/%3E%3Cellipse cy='8' rx='34' ry='41' fill='%23a06c4a'/%3E%3Cpath d='M-36 0C-40-40-18-50 2-50S40-40 36 0C28-20 16-26 0-26S-28-20-36 0z' fill='%231d1714'/%3E%3Cpath d='M-37 10C-44-56 44-56 37 10' fill='none' stroke='%23e8e2d6' stroke-width='6'/%3E%3Cpath d='M-46 0h13v28h-13zM33 0h13v28H33z' fill='%23e8e2d6'/%3E%3Ccircle cx='-12' cy='8' r='3.4' fill='%231d1714'/%3E%3Ccircle cx='12' cy='8' r='3.4' fill='%231d1714'/%3E%3Cpath d='M-9 28q9 7 18 0' fill='none' stroke='%23512e1d' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
+.lc-at-call-she { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150'%3E%3Cpath fill='%235f7f86' d='M0 0h240v150H0z'/%3E%3Cpath fill='%23dfeef0' d='M18 14h62v74H18z'/%3E%3Cpath fill='%23a9cdd2' d='M18 58q30-18 62 4v26H18z'/%3E%3Cpath d='M49 14v74M18 50h62' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M196 150V96' stroke='%237a4b2a' stroke-width='6'/%3E%3Cpath d='M196 104c-26-4-30-24-22-36 14 4 22 18 22 36zM196 98c0-24 10-36 26-38 4 18-6 34-26 38z' fill='%233f7a55'/%3E%3Cg transform='translate(120 56) scale(.86)'%3E%3Cpath d='M-46 74C-58 0-40-56 4-56S58 0 46 74z' fill='%233a2119'/%3E%3Cpath d='M-92 150C-92 90-52 72 0 72S92 90 92 150z' fill='%238c3f4c'/%3E%3Cpath d='M-17 34h34v32a17 14 0 0 1-34 0z' fill='%23cf9f7c'/%3E%3Cellipse cy='8' rx='32' ry='40' fill='%23e3b894'/%3E%3Cpath d='M-35 8C-38-36-12-44 6-40 26-38 38-22 35 8 28-8 18-18 4-22-8-14-24-10-35 8z' fill='%233a2119'/%3E%3Cpath d='M-37 10C-44-56 44-56 37 10' fill='none' stroke='%23e8e2d6' stroke-width='6'/%3E%3Cpath d='M-46 0h13v28h-13zM33 0h13v28H33z' fill='%23e8e2d6'/%3E%3Ccircle cx='-12' cy='9' r='3.4' fill='%232b1a14'/%3E%3Ccircle cx='12' cy='9' r='3.4' fill='%232b1a14'/%3E%3Cpath d='M-9 28q9 7 18 0' fill='none' stroke='%23a04a4a' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
+.lc-at-call-you { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150'%3E%3Cpath fill='%238296ab' d='M0 0h240v150H0z'/%3E%3Cg transform='translate(120 56) scale(.86)'%3E%3Cpath d='M-92 150C-92 88-52 70 0 70S92 88 92 150z' fill='%236b5a86'/%3E%3Cpath d='M-18 34h36v30a18 14 0 0 1-36 0z' fill='%23c99670'/%3E%3Cellipse cy='8' rx='34' ry='41' fill='%23dcab85'/%3E%3Cpath d='M-37 14C-44-44-18-54 4-52S46-36 36 12C32-10 22-18 10-22-6-10-24-14-37 14z' fill='%2327201f'/%3E%3Ccircle cx='-12' cy='10' r='3.4' fill='%2327201f'/%3E%3Ccircle cx='12' cy='10' r='3.4' fill='%2327201f'/%3E%3Cpath d='M-8 29q8 6 16 0' fill='none' stroke='%238d4f3b' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
 .lc-at-exam-room-evening { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 260'%3E%3Crect width='1500' height='260' fill='%2323384a'/%3E%3Crect x='985' y='0' width='190' height='150' fill='%232f4766'/%3E%3Ccircle cx='1130' cy='34' r='15' fill='%23f4e3b8'/%3E%3Cpath d='M985 104q50-34 96-10t94-14v70H985z' fill='%231f3a3f'/%3E%3Cpath d='M1075 0h9v150h-9zM985 70h190v7H985zM977 0h8v158h-8zM1175 0h8v158h-8zM977 150h206v10H977z' fill='%23b7ab98'/%3E%3Cg transform='translate(886 72)'%3E%3Cg%3E%3Cpath d='M-92 150C-92 84-54 66 0 66S92 84 92 150z' fill='%232f4a63'/%3E%3Cpath d='M-22 66L0 100 22 66 14 50H-14z' fill='%23f3ede2'/%3E%3Cpath d='M-16 34h32v26a16 16 0 0 1-32 0z' fill='%23c98f6b'/%3E%3Cellipse cx='0' cy='8' rx='33' ry='40' fill='%23dca583'/%3E%3Cpath d='M-41 26C-50-38-24-52 2-52S50-38 41 26C38 34 32 34 31 24 34-6 22-18 4-22-14-18-30-8-31 24-32 34-38 34-41 26z' fill='%234b2f28'/%3E%3Cg fill='%232b1c18'%3E%3Ccircle cx='-13' cy='9' r='3'/%3E%3Ccircle cx='13' cy='9' r='3'/%3E%3C/g%3E%3Cg fill='none' stroke='%2322303c' stroke-width='3'%3E%3Ccircle cx='-14' cy='8' r='10'/%3E%3Ccircle cx='14' cy='8' r='10'/%3E%3Cpath d='M-4 8h8'/%3E%3C/g%3E%3Cpath d='M-9 30q9 7 18 0' fill='none' stroke='%238d4f3b' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M690 196H1500V260H672z' fill='%235b3b28'/%3E%3Cpath d='M690 196H1500v9H687z' fill='%2374503a'/%3E%3Cg transform='translate(728 176)'%3E%3Crect width='70' height='27' rx='5' fill='%2315191d'/%3E%3Crect x='7' y='7' width='34' height='13' rx='2' fill='%238fa7b8'/%3E%3Ccircle cx='56' cy='14' r='6' fill='%235a2020'/%3E%3C/g%3E%3Cpath d='M980 208l70-8 26 14-72 9z' fill='%23fff'/%3E%3Cpath d='M1090 216l50-12 3 4-50 12z' fill='%23d9a441'/%3E%3C/svg%3E"); }
 .lc-at-exam-room { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 260'%3E%3Crect width='1500' height='260' fill='%23dfe9ef'/%3E%3Crect x='985' y='0' width='190' height='150' fill='%23a9d3ea'/%3E%3Ccircle cx='1130' cy='34' r='17' fill='%23fff3c4'/%3E%3Cpath d='M985 104q50-34 96-10t94-14v70H985z' fill='%237fb08a'/%3E%3Cpath d='M1075 0h9v150h-9zM985 70h190v7H985zM977 0h8v158h-8zM1175 0h8v158h-8zM977 150h206v10H977z' fill='%23ffffff'/%3E%3Cg transform='translate(886 72)'%3E%3Cg%3E%3Cpath d='M-92 150C-92 84-54 66 0 66S92 84 92 150z' fill='%232f4a63'/%3E%3Cpath d='M-22 66L0 100 22 66 14 50H-14z' fill='%23f3ede2'/%3E%3Cpath d='M-16 34h32v26a16 16 0 0 1-32 0z' fill='%23c98f6b'/%3E%3Cellipse cx='0' cy='8' rx='33' ry='40' fill='%23dca583'/%3E%3Cpath d='M-41 26C-50-38-24-52 2-52S50-38 41 26C38 34 32 34 31 24 34-6 22-18 4-22-14-18-30-8-31 24-32 34-38 34-41 26z' fill='%234b2f28'/%3E%3Cg fill='%232b1c18'%3E%3Ccircle cx='-13' cy='9' r='3'/%3E%3Ccircle cx='13' cy='9' r='3'/%3E%3C/g%3E%3Cg fill='none' stroke='%2322303c' stroke-width='3'%3E%3Ccircle cx='-14' cy='8' r='10'/%3E%3Ccircle cx='14' cy='8' r='10'/%3E%3Cpath d='M-4 8h8'/%3E%3C/g%3E%3Cpath d='M-9 30q9 7 18 0' fill='none' stroke='%238d4f3b' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M690 196H1500V260H672z' fill='%23b98253'/%3E%3Cpath d='M690 196H1500v9H687z' fill='%23d09b6b'/%3E%3Cg transform='translate(728 176)'%3E%3Crect width='70' height='27' rx='5' fill='%2315191d'/%3E%3Crect x='7' y='7' width='34' height='13' rx='2' fill='%238fa7b8'/%3E%3Ccircle cx='56' cy='14' r='6' fill='%235a2020'/%3E%3C/g%3E%3Cpath d='M980 208l70-8 26 14-72 9z' fill='%23fff'/%3E%3Cpath d='M1090 216l50-12 3 4-50 12z' fill='%23d9a441'/%3E%3C/svg%3E"); }
 .lc-at-writing-desk { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1500 260'%3E%3Crect width='1500' height='260' fill='%23cfc5e4'/%3E%3Cpath d='M0 214H1500V260H0z' fill='%23beb2d9'/%3E%3Cg transform='rotate(-7 915 150)'%3E%3Cpath d='M828 44h190v240H828z' fill='%239f91bf' opacity='.5'/%3E%3Cpath d='M820 36h190v240H820z' fill='%23fff'/%3E%3Cpath d='M842 70h120M842 92h146M842 114h136M842 136h146M842 158h96M842 188h146M842 210h118' stroke='%238d86a0' stroke-width='5'/%3E%3Cg fill='none' stroke='%23c01f1f' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M910 114q34 11 68-1'/%3E%3Cpath d='M962 152l9 11 18-24'/%3E%3C/g%3E%3C/g%3E%3Cg transform='rotate(22 1130 150)'%3E%3Crect x='1072' y='138' width='112' height='13' rx='6' fill='%23c01f1f'/%3E%3Cpath d='M1074 138l-25 6 25 7z' fill='%23f1d9b4'/%3E%3Cpath d='M1057 142l-8 2 8 3z' fill='%233a2320'/%3E%3C/g%3E%3Ccircle cx='1262' cy='196' r='42' fill='%23fff'/%3E%3Ccircle cx='1262' cy='196' r='31' fill='%235a3524'/%3E%3Cpath d='M1300 182q34 4 22 26-8 13-26 8' fill='none' stroke='%23fff' stroke-width='9'/%3E%3C/svg%3E"); }
@@ -27226,6 +27463,12 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 .lc-length s { background: color-mix(in srgb, var(--lc-ok) 36%, transparent); }
 .lc-length i { width: 0; background: var(--lc-a); transition: width .25s linear; }
 
+/* in place of an answer */
+.lc-instead { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.lc .lc-unsure { display: flex; gap: 10px; width: fit-content; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 8px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc .lc-unsure:hover { color: var(--lc-ink); text-decoration: underline; text-underline-offset: 4px; }
+.lc-unsure kbd { font: 600 13px/1.8 system-ui, sans-serif; }
+
 /* what it came to */
 .lc-outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 22px; line-height: 1.3; }
 .lc-outcome b { font-weight: 700; }
@@ -27259,6 +27502,7 @@ mark.ie-missed { background: var(--ie-bad-bg); color: inherit; border-radius: 3p
 @media (max-width: 720px) {
   .lc-pairs { grid-template-columns: minmax(0, 1fr); }
   .lc-turn .lc-ask { flex-direction: column; align-items: stretch; }
+  .lc-unsure kbd { display: none; }
 }
 /* lesson-free-css:end */
 

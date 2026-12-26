@@ -14,8 +14,6 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     CardView,
     ModelAnswerResolver,
 )
-from omnia.plugins.samples.library.catalog.document import SampleDocument
-from tests.conftest import REPO_ROOT
 
 _BASIC_FRONT = "{{Front}}"
 _BASIC_BACK = "{{FrontSide}}<hr id=answer>{{Back}}"
@@ -79,25 +77,21 @@ class TestWhatTheCardShows:
         assert _resolver().answer(_card(back="", fields=fields)).text == ""
 
 
-class TestInterviewSpeakingsAskCard:
-    """Derived from the sample's real templates, with no setting at all."""
+class TestACardWhoseBackHasMoreThanItsAnswer:
+    """The Ask card collections keep from Interview Speaking 1.x: its answer, then its notes. Read
+    with no setting at all."""
 
     @pytest.fixture(scope="class")
     def ask(self):
-        text = (
-            REPO_ROOT / "docs" / "samples" / "interview-speaking" / "sample.md"
-        ).read_text(encoding="utf-8")
-        note_type = SampleDocument.parse(text).note_type
-        template = next(t for t in note_type["templates"] if t["name"] == "Ask")
-        fields = dict.fromkeys(note_type["fields"], "")
-        fields.update(
-            AskCard="1",
-            Prompt="Why should we train staff?",
-            Answer="Training pays off in the long run.",
-            Back="Why: retention",
-            KeyPhrases="pay off || in the long run",
-        )
-        return _card("Interview Speaking", template["front"], template["back"], fields)
+        fields = {
+            "Prompt": "Why should we train staff?",
+            "Answer": "Training pays off in the long run.",
+            "Back": "Why: retention",
+            "KeyPhrases": "pay off || in the long run",
+        }
+        front = "{{#Answer}}<div>{{Prompt}}</div>{{/Answer}}"
+        back = "{{Prompt}}<div>{{Answer}}</div><div>{{Back}}</div>{{KeyPhrases}}"
+        return _card("Interview Speaking", front, back, fields)
 
     def test_its_answer_is_the_answer_field(self, ask):
         assert _resolver().answer(ask).text == "Training pays off in the long run."
