@@ -196,6 +196,8 @@ class AutoFlipPlugin(FeaturePlugin):
         # it is released or answered.
         self._held_question: Optional[int] = None
         self._held_answer: Optional[int] = None
+        # The card its learner grades (``leave_grade``), until it is answered.
+        self._left_grade: Optional[int] = None
         # What is being read over a card (``ctx.reading``), and what ends following it.
         self._reading = ReadingPause()
         self._unfollow_reading: Callable[[], None] = lambda: None
@@ -294,6 +296,7 @@ class AutoFlipPlugin(FeaturePlugin):
                 self._flips_card_question,
                 self._hold_answer,
                 self._release_answer,
+                self._leave_grade,
             ),
         )
         CardSteps.follow(self.id, self._on_step)
@@ -318,7 +321,7 @@ class AutoFlipPlugin(FeaturePlugin):
         if web is not None:
             web.remove(self.id)  # drop the media watcher asset + pycmd handlers
         self._audio.media_busy = False
-        self._held_question = self._held_answer = None
+        self._held_question = self._held_answer = self._left_grade = None
         self._controls.remove()
         for hook_name, callback in self._subs:
             anki_compat.unsubscribe_hook(hook_name, callback)
@@ -367,6 +370,22 @@ class AutoFlipPlugin(FeaturePlugin):
         self._held_answer = int(card_id)
         if self._answer_held(anki_compat.current_card()) and self._side() == "answer":
             self._timer.hold()
+
+    def _leave_grade(self, card_id: int) -> None:
+        """``leave_grade``: ``card_id``'s learner grades it. Its question or step is timed on."""
+        if self._left_grade == int(card_id):
+            return
+        self._left_grade = int(card_id)
+        card = anki_compat.current_card()
+        back = self._side() == ANSWER and CardSteps.of(card) is None
+        if back and self._left_to_learner(card):
+            self._timer.cancel()
+        self._announce_status()
+
+    def _left_to_learner(self, card: Any) -> bool:
+        """Whether ``card`` is one its learner grades (``leave_grade``)."""
+        left = self._left_grade
+        return left is not None and getattr(card, "id", None) == left
 
     def _release_answer(self, card_id: int) -> None:
         """``release_answer``: the answer is timed again, its whole delay from now.
@@ -460,7 +479,12 @@ class AutoFlipPlugin(FeaturePlugin):
         )
 
     def _arm_answer(self, card: Any) -> None:
-        if not self._active or not self._grades_answer(card):
+        if (
+            not self._active
+            or not self._grades_answer(card)
+            # A step's answer is no back of the card: it is timed on to the next step.
+            or (self._left_to_learner(card) and CardSteps.of(card) is None)
+        ):
             # Semi-auto flip leaves the answer to the learner: a key, or moving on by voice.
             self._timer.cancel()
             return
@@ -489,7 +513,11 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def _grades(self, card: Any) -> bool:
         """The answer timer will run for ``card`` (the same gate as :meth:`_arm_answer`)."""
-        return self._times(card) and self._grades_answer(card)
+        return (
+            self._times(card)
+            and self._grades_answer(card)
+            and not self._left_to_learner(card)
+        )
 
     def _flips_card_question(self, card: Any) -> bool:
         """The question timer will run for ``card`` (the same gate as :meth:`_arm_question`)."""
@@ -510,6 +538,7 @@ class AutoFlipPlugin(FeaturePlugin):
             question_ms=q_delay,
             answer_ms=a_delay,
             cancelled=self._timer.enter_cancelled,
+            left_to_learner=self._left_to_learner(card),
         )
         return state.status(self.id, self.name)
 
@@ -551,7 +580,7 @@ class AutoFlipPlugin(FeaturePlugin):
         # A manual (or our own) answer fired — drop any pending timer and any hold.
         # Filter hook: pass the ease through unchanged.
         self._timer.cancel()
-        self._held_question = self._held_answer = None
+        self._held_question = self._held_answer = self._left_grade = None
         return ease
 
     def _on_state_change(self, new_state: Any, old_state: Any) -> None:

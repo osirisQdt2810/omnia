@@ -45,6 +45,7 @@ class FilmRequest:
         start: Where to begin, in seconds of the film.
         end: Where to stop, or None: at its end.
         compare: Whether a speech model also hears every clip, to compare it with the subtitle.
+        named: Whether a text model gives each scene a title and says what is happening in it.
     """
 
     film: FilmInfo
@@ -56,6 +57,7 @@ class FilmRequest:
     start: float = 0.0
     end: Optional[float] = None
     compare: bool = True
+    named: bool = True
 
     @property
     def until(self) -> float:

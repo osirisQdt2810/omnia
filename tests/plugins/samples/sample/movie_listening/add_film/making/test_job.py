@@ -37,10 +37,10 @@ from tests.plugins.samples.sample.movie_listening.add_film.fakes import (
 
 #: Where the film speaks, and what is said there.
 SPOKEN = {
-    (5.0, 8.0): "Where are you going today?",
-    (9.0, 12.0): "Back to the old shop.",
-    (60.0, 63.0): "I never said that to anyone.",
-    (64.0, 67.0): "You said so yourself.",
+    (5.0, 8.0): "When is lunch served today?",
+    (9.0, 12.0): "After the noon boat.",
+    (60.0, 63.0): "My umbrella dries by the door.",
+    (64.0, 67.0): "Mine is still wet.",
 }
 DURATION = 100.0
 
@@ -96,6 +96,9 @@ class _Llm:
         if self.fails:
             raise ProviderError("no key")
         asked = json.loads(prompt[prompt.rindex("{") :])
+        if '"title"' in prompt:
+            named = {"title": "At the door", "about": "Two friends meet."}
+            return json.dumps(dict.fromkeys(asked, named))
         return json.dumps({key: "tiếng Việt" for key in asked}, ensure_ascii=False)
 
 
@@ -135,8 +138,8 @@ class TestAModelWritesTheLines:
     def _heard(self):
         return _by_piece(
             [
-                said("Where are you going today? Back to the old shop.", each=0.7),
-                said("I never said that to anyone. You said so yourself.", each=0.7),
+                said("When is lunch served today? After the noon boat.", each=0.7),
+                said("My umbrella dries by the door. Mine is still wet.", each=0.7),
             ]
         )
 
@@ -153,7 +156,7 @@ class TestAModelWritesTheLines:
 
         assert [len(made.scene.lines) for made in draft.scenes] == [2, 2]
         first = draft.scenes[0].scene.lines[0]
-        assert first.text == "Where are you going today?"
+        assert first.text == "When is lunch served today?"
         assert first.vi == "tiếng Việt" and first.timed
         assert first.start == pytest.approx(5, abs=0.4)
         assert draft.source == "Lines written by scripted-1"
@@ -190,7 +193,7 @@ class TestAModelWritesTheLines:
             FilmJob(_request(tmp_path, LineSource(MODEL)), _Tool()).run()
 
     def test_a_part_keeps_the_films_times(self, tmp_path):
-        ear = _by_piece([said("I never said that to anyone.", each=0.5)])
+        ear = _by_piece([said("My umbrella dries by the door.", each=0.5)])
 
         draft = FilmJob(
             _request(tmp_path, LineSource(MODEL), start=50.0, end=90.0),
@@ -252,6 +255,26 @@ class TestASubtitle:
 
         assert len(draft.scenes) == 2
         assert any("no key" in remark for remark in draft.remarks)
+        draft.discard()
+
+    @pytest.mark.parametrize(("named", "title"), [(True, "At the door"), (False, "")])
+    def test_a_text_model_names_the_scenes_unless_switched_off(
+        self, tmp_path, named, title
+    ):
+        draft = FilmJob(
+            _request(tmp_path, _file(tmp_path), named=named), _Tool(), llm=_Llm()
+        ).run()
+
+        assert [made.scene.title for made in draft.scenes] == [title, title]
+        draft.discard()
+
+    def test_naming_that_fails_is_said_and_the_scenes_keep_their_number(self, tmp_path):
+        draft = FilmJob(
+            _request(tmp_path, _file(tmp_path)), _Tool(), llm=_Llm(fails=True)
+        ).run()
+
+        assert len(draft.scenes) == 2
+        assert any("have no title" in remark for remark in draft.remarks)
         draft.discard()
 
     def test_sound_only_writes_mp3(self, tmp_path):

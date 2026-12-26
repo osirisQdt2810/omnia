@@ -118,6 +118,12 @@ class CardSteps(ABC):
         it heard, and otherwise from nothing."""
         return True
 
+    @property
+    def timed_only(self) -> bool:
+        """Whether the step on screen asks for no answer (something was read or watched to its
+        end): its question is timed, and nobody listens for one."""
+        return False
+
     def ask_now(self) -> None:  # noqa: B027 - optional, a no-op
         """The learner wants to answer aloud before the step is asked (its audio still plays):
         ask it now. Nothing by default."""

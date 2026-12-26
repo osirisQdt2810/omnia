@@ -131,7 +131,16 @@ class FilmNotes:
             # the same one again, finds the scenes that are there.
             "ID": f"{draft.request.slug}-{int(scene.start):05d}",
             "Film": html.escape(draft.request.name, quote=False),
-            "Scene": f"{made.number} / {len(draft.scenes)}",
+            # "3 / 24 | On the bridge | Two friends say goodbye.": the card reads its parts.
+            "Scene": " | ".join(
+                part
+                for part in (
+                    f"{made.number} / {len(draft.scenes)}",
+                    html.escape(scene.title, quote=False),
+                    html.escape(scene.about, quote=False) if scene.title else "",
+                )
+                if part
+            ),
             "Starts at": clock(scene.start, tenths=False),
             "Lines": written.lines_field,
             "Words": written.words_field,

@@ -290,7 +290,6 @@ class TestTheSamplesCategorysPanes:
             "wordweb_voice",
             "band_estimate",
             "add_film",
-            "shadowing",
             "lesson_walk",
         ]
         # The collection's Interview Speaking was not installed by the library.

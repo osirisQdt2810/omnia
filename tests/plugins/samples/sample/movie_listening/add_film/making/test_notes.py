@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -121,6 +122,14 @@ class TestWrite:
         assert note["Film"] == "Tom &amp; Co" and note["Scene"] == "1 / 2"
         assert note["Lines"] == "0:01.0 - 0:02.0 | Hello there"
         assert note["Check"] == "1: listen" and note["Starts at"] == "0:20"
+
+    def test_a_named_scene_says_where_we_are_beside_its_number(self, draft):
+        first = draft.scenes[0]
+        scene = replace(first.scene, title="At the door", about="Tom & Jo meet.")
+
+        fields = FilmNotes.fields(draft, replace(first, scene=scene))
+
+        assert fields["Scene"] == "1 / 2 | At the door | Tom &amp; Jo meet."
 
     def test_a_scene_added_before_is_left_as_it_is_and_new_ones_join_it(self, draft):
         # Wherever its deck is now: not under the parent the settings name today.

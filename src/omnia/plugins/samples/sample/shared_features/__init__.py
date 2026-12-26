@@ -5,5 +5,7 @@ imports neither. Which note types a feature is on, and with which settings, is e
 
 - ``study_path``: opens practice, then the Mock card, once their topics are learned (ADR-107);
 - ``conversation_view``: the whole conversation around a card (id ``thread_view``, ADR-040);
-- ``step_through``: a long answer asked part by part on the front, graded from its parts.
+- ``step_through``: a long answer asked part by part on the front, graded from its parts;
+- ``lesson_walk``: Idea by Idea, a card asked in steps (an IELTS lesson's ideas, a film scene's
+  lines), each timed and heard as a card is (ADR-152).
 """

@@ -68,7 +68,7 @@ class StepListening:
         """The step on ``card`` changed: whatever ran for the one before stops, then its own
         side starts as a card's does."""
         steps = CardSteps.of(card)
-        side = steps.side if steps is not None else None
+        side = steps.side if steps is not None and not steps.timed_only else None
         self._stop()
         verdict = self._verdict()
         if verdict is not None:
@@ -87,6 +87,8 @@ class StepListening:
             return
         self._draw(card)
         steps = CardSteps.of(card)
+        if steps is not None and steps.timed_only:
+            return
         side = steps.side if steps is not None else anki_compat.reviewer_side()
         if side == QUESTION:
             self._question(card)
@@ -99,6 +101,8 @@ class StepListening:
         steps = CardSteps.of(card)
         if steps is None:
             return True
+        if steps.timed_only:
+            return False
         if steps.side is None:
             steps.ask_now()
         return steps.side is not None

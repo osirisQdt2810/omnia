@@ -14,6 +14,15 @@
 - **Idea by Idea.** On those cards Auto Flip and Voice Answer work part by part with the settings you
   already have: they go on to the next part, and turn the card after the last. **Voice** and
   **Auto** switch them on the card itself. The lesson's grade is that of its weakest part.
+- **Movie Listening: a new card.** The scene's title and what is going on, the film, then its lines running
+  with the sound. Five modes, *Listen first* to *Fill in*, and you answer inside the line itself. Go from
+  line to line with the buttons or the arrow keys; hold **R** to repeat one. **Voice** and **Auto** work
+  line by line, and the card turns over at the end. The back suggests a button; you still grade the card.
+  Films you added keep working.
+- **Shadowing is part of the card now.** Press **Voice** on a film scene instead of *Say it*: the separate
+  feature is gone, and your lines are heard with Voice Answer's own settings.
+- **Add a Film names each scene** with the model that translates: a title and who is there. Switch it off
+  under **Name each scene**.
 - **Voice Answer: more words to say, judged more loosely.** When you say one more item in Round 1 or
   Round 2, another form of the word counts (*disturbed* for *disturb*), whatever **Reduce words to
   their stem** says. The card's own answer stays as strict as you set it.

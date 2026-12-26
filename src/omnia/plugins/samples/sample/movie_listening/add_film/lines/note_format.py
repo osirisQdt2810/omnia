@@ -2,7 +2,7 @@
 
 ``Lines`` is what the learner reads and corrects in Anki's editor, one row a line::
 
-    0:22.4 - 0:24.1 | Let's start small. | Bắt đầu từ việc nhỏ thôi.
+    0:12.0 - 0:13.6 | The boat leaves at noon. | Thuyền đi vào buổi trưa.
 
 ``Words`` holds when each word begins, in hundredths of a second from the line's start, under the
 line's own start time: a row moved or deleted takes nothing from the others, and a line whose

@@ -4,7 +4,8 @@
 
 Một thẻ bài học chứa cả một bài: chẳng hạn năm chỗ trống của một đoạn hội thoại, hay bảy đoạn của một bài
 đọc. Bạn trả lời lần lượt từng ý. Idea by Idea làm cho các tính năng ôn tập của Omnia chạy cho từng ý
-đúng như chúng chạy cho cả một thẻ. Tính năng này đi kèm mẫu **IELTS (Academic)**.
+đúng như chúng chạy cho cả một thẻ. Tính năng này đi kèm hai mẫu **IELTS
+(Academic)** và **Movie Listening**; trên một cảnh phim, mỗi ý là một câu thoại.
 
 1. **Ôn một thẻ bài học.** Ý đầu tiên được hỏi và audio của nó phát. Gõ hoặc chọn đáp án rồi nhấn
    Enter. Bạn thấy mình đúng hay sai, và Enter đi tiếp sang ý sau.
@@ -19,6 +20,9 @@ Một thẻ bài học chứa cả một bài: chẳng hạn năm chỗ trống 
 4. **Thẻ nhận điểm của ý thấp nhất.** Mỗi ý được chấm như một thẻ: câu gõ hoặc chọn do [Answer
    Grading](../answer-grading/README.vi.md) chấm, câu nói do Voice Answer chấm khi **Chấm câu trả lời
    nói** đang bật.
+
+Với cảnh phim, bạn tự chấm thẻ: có hàng chục câu thoại, câu thấp nhất gần như lúc nào cũng là Again. Mặt
+sau của thẻ gợi ý một nút thay cho điểm đó.
 
 Ví dụ: một phiếu đặt chỗ có *Name*, *Day* và *Time*. Bạn gõ *Harlow* ✓, nói *Saturday* ✓, và hết giờ ở ý
 cuối ✗. Đầu mặt sau ghi `Name Good · Day Good · Time Again → Again`, và bài sớm quay lại.
@@ -52,6 +56,6 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
 
 ## Ở đâu
 
-- Công tắc **Voice** và **Auto** ở đầu thẻ bài học.
-- *Tools → Omnia* → **Samples** → **IELTS (Academic)**, hoặc **Tính năng** → **Idea by Idea**: **Chạy theo từng
-  ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).
+- Công tắc **Voice** và **Auto** ở đầu thẻ bài học hoặc cảnh phim.
+- *Tools → Omnia* → **Samples** → **IELTS (Academic)** hoặc **Movie Listening**, hoặc **Tính năng** →
+  **Idea by Idea**: **Chạy theo từng ý**, bật hoặc tắt cho từng [note type](../glossary/README.vi.md#note-type).

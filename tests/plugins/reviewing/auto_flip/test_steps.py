@@ -121,6 +121,14 @@ class TestAStepIsTimedAsACard:
         assert r.steps.turns == [None]
         assert ("answer", 3) not in r.calls
 
+    def test_its_answer_is_timed_on_a_card_whose_learner_grades_it(self, rig):
+        r = rig()
+        r.plugin._leave_grade(r.card.id)
+
+        r.steps.show(r.card, ANSWER)
+
+        assert r.live() == [5000]
+
     def test_an_answer_given_first_stops_the_timer(self, rig):
         r = rig()
         r.steps.show(r.card, QUESTION)
