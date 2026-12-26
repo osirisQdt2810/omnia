@@ -16,7 +16,7 @@ from omnia.plugins.samples.library.catalog import Sample, SampleCatalog
 from omnia.plugins.samples.library.install.ledger import SampleStatus
 from omnia.plugins.samples.library.install.note_type import NoteTypeNames
 from tests.conftest import REPO_ROOT
-from tests.plugins.samples.library.library_fakes import FakeRepo
+from tests.plugins.samples.library.library_fakes import FakeRepo, write_member
 
 _INTERVIEW = "Interview Speaking"
 _HEADING = re.compile(r"^## (.+)$", re.MULTILINE)
@@ -276,9 +276,9 @@ class TestABundle:
         assert _ops(payload) == [("update", True, True)]
         # Before its first Update, every change of the bundle is news (the newest three).
         assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.6.0",
             "Version 1.5.0",
             "Version 1.4.1",
-            "Version 1.4.0",
         ]
 
     def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
@@ -469,8 +469,11 @@ class TestWhatAnUpdateBrings:
 
 
 class TestItsFeatures:
-    def test_a_sample_with_none_says_so(self, catalog, tmp_path):
-        payload = _panes(catalog, tmp_path).payload(catalog.get("learning-quiz"))
+    def test_a_sample_with_none_says_so(self, tmp_path):
+        write_member(tmp_path / "samples", "plain", "Plain")
+        catalog = SampleCatalog(tmp_path / "samples")
+
+        payload = _panes(catalog, tmp_path).payload(catalog.get("plain"))
 
         assert payload["features"] == []
         assert payload["featuresNote"].startswith(
@@ -527,9 +530,7 @@ class TestItsFeatures:
     ):
         panes = _panes(catalog, tmp_path)
 
-        every = panes.payload(catalog.get("ielts-speaking"))["features"]
-        (own,) = [f for f in every if "link" not in f]
-        blocks = [f for f in every if "link" in f]
+        blocks = panes.payload(catalog.get("ielts-speaking"))["features"]
 
         assert [(f["id"], f["link"]) for f in blocks] == [
             (
@@ -538,15 +539,14 @@ class TestItsFeatures:
             )
             for feature_id, pane, label in (
                 ("lesson_walk", "samples:features", "Open Features"),
+                ("teacher_note", "samples:features", "Open Features"),
                 ("thread_view", "samples:features", "Open Features"),
                 ("step_through", "samples:features", "Open Features"),
                 ("band_estimate", "sample:ielts", "Open IELTS (Academic)"),
             )
         ]
         assert not any("fields" in f for f in blocks)
-        assert all(f["name"] and f["description"] for f in every)
-        # Only Speaking has a teacher's note yet, so its page draws it.
-        assert own["id"] == "teacher_note" and "fields" in own
+        assert all(f["name"] and f["description"] for f in blocks)
 
     def test_the_path_a_bundle_gives_its_member_is_on_the_bundles_page(
         self, catalog, tmp_path
@@ -557,7 +557,9 @@ class TestItsFeatures:
         blocks = panes.payload(catalog.get("learning-quiz"))["features"]
 
         assert [(f["id"], f["link"]["pane"]) for f in blocks] == [
-            ("study_path", "sample:interview-prep")
+            ("lesson_walk", "samples:features"),
+            ("teacher_note", "samples:features"),
+            ("study_path", "sample:interview-prep"),
         ]
 
     def test_search_finds_a_feature_on_the_page_that_draws_it(self, catalog, tmp_path):
@@ -568,9 +570,7 @@ class TestItsFeatures:
             ("band_estimate", "Band Estimate"),
         )
         assert models["movie-listening"].features == (("add_film", "Add a Film"),)
-        assert models["ielts-speaking"].features == (
-            ("teacher_note", "Teacher's Note"),
-        )
+        assert models["ielts-speaking"].features == ()
         assert models["ielts-reading"].features == ()
         assert models["ielts-speaking"].bundle_pane == "sample:ielts"
         assert models["ielts"].bundle_pane == ""

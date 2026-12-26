@@ -770,6 +770,7 @@ class TestTheSharedBlocks:
     _BUDGETS = {
         "lesson-text": 7_500,
         "lesson-core": 40_500,
+        "ielts-audio": 8_500,
         "lesson-playlist": 8_500,
         "lesson-sound": 9_000,
         "lesson-recording": 13_000,
@@ -781,6 +782,7 @@ class TestTheSharedBlocks:
         "lesson-desk": 5_500,
         "lesson-free": 14_500,
         "lesson-study": 2_000,
+        "lesson-quiz": 25_500,
         "lesson-speaking": 21_000,
         "lesson-talk": 7_000,
         "lesson-free-css": 5_000,
@@ -788,6 +790,7 @@ class TestTheSharedBlocks:
         "lesson-desk-css": 7_500,
         "lesson-speaking-css": 6_000,
         "lesson-places": 12_000,
+        "lesson-quiz-css": 7_500,
     }
 
     def test_every_copy_is_what_its_source_says(self):

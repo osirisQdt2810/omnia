@@ -140,6 +140,7 @@ class TestItsTabs:
             ("thread_view", "Conversation View"),
             ("step_through", "Step-through"),
             ("lesson_walk", "Idea by Idea"),
+            ("teacher_note", "Teacher's Note"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 

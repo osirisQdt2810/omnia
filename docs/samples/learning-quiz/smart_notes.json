@@ -1,0 +1,36 @@
+{
+ "base_field": "Title",
+ "decks": [],
+ "fields": [
+  {
+   "applies_when": "Opening",
+   "audio_split": "items",
+   "audio_tag": "html5",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Opening",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Opening audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Opening}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-GB-OliverNeural"
+  }
+ ],
+ "node_positions": {},
+ "note_type": "Learning Quiz"
+}

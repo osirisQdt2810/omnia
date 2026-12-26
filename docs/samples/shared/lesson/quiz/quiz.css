@@ -1,0 +1,88 @@
+/* A quiz lesson: a code board, dark in both Anki themes; CFG.LOOK "auto" (.lc-auto) follows them.
+   It lies after the desk's sheet (.lc-desk), which draws the head and the two columns. Written in
+   docs/samples/shared/lesson/quiz/quiz.css: edit it there. */
+.lc-quiz {
+  --lc-bg: #0d1415; --lc-panel: #152022; --lc-raise: #1f2e31; --lc-ink: #edf5f4; --lc-soft: #a5b7b7; --lc-line: #2a3c3f;
+  --lc-edge: #688082; --lc-a: #5fd3cb; --lc-on: #032220; --lc-ok: #8fe08f; --lc-no: #ff9f9f; --lc-mid: #ffcf80; --lc-code: #081011;
+  --lc-c-k: #d7a6f2; --lc-c-n: #8fd3ff; --lc-c-s: #a9dc8e; --lc-c-m: #f3bd84; --lc-c-c: #8ba0a1;
+  --lc-sky: linear-gradient(100deg, #0d1415 36%, #17383a); --lc-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+.card:not(.nightMode):not(.night_mode) .lc-quiz.lc-auto {
+  --lc-bg: #f2f7f6; --lc-panel: #ffffff; --lc-raise: #e2ecea; --lc-ink: #13211f; --lc-soft: #4d6260; --lc-line: #d0dedb;
+  --lc-edge: #75898a; --lc-a: #0b6f69; --lc-on: #ffffff; --lc-ok: #14713f; --lc-no: #b42323; --lc-mid: #8a5200; --lc-code: #eef4f3;
+  --lc-c-k: #8b2fb0; --lc-c-n: #1c62b9; --lc-c-s: #357a2c; --lc-c-m: #9a5200; --lc-c-c: #5f7271;
+  --lc-sky: linear-gradient(100deg, #f2f7f6 36%, #cfe6e2);
+}
+
+/* the head: the way through the round, in place of a drawing */
+.lc-quiz .lc-hero::after { display: none; }
+.lc-path { position: absolute; right: 26px; bottom: 26px; display: flex; margin: 0; padding: 0; list-style: none; }
+.lc-path li { position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin-left: 24px; border: 2px solid var(--lc-edge); border-radius: 50%; background: var(--lc-bg); color: var(--lc-soft); font-size: 16px; font-weight: 700; }
+.lc-path li + li::before { content: ""; position: absolute; right: calc(100% + 2px); top: 50%; width: 24px; height: 2px; background: var(--lc-edge); }
+.lc-path .lc-now { background: var(--lc-a); border-color: var(--lc-a); color: var(--lc-on); }
+.lc-path li[class*="lc-t-"] { border-color: currentColor; }
+.lc-path .lc-t-g { color: var(--lc-ok); } .lc-path .lc-t-h { color: var(--lc-mid); } .lc-path .lc-t-a { color: var(--lc-no); }
+.lc-path .lc-sign { margin: 0; }
+
+/* the board: what was learned */
+.lc-quiz .lc-stage { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
+.lc-known, .lc-before { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.lc-known li { padding: 8px 12px; border-radius: 8px; font-size: 16px; }
+.lc-known .lc-now { box-shadow: inset 0 0 0 2px var(--lc-a); font-weight: 650; }
+.lc-quiz :is(.lc-wait, .lc-brief) { color: var(--lc-soft); }
+.lc-quiz .lc-brief { display: block; white-space: normal; font-size: 15px; font-weight: 400; }
+.lc-before { margin-bottom: 14px; }
+.lc-before li { padding: 5px 12px; border-left: 2px solid var(--lc-line); font-size: 15px; color: var(--lc-soft); }
+
+/* the question */
+.lc-quiz .lc-long-q { font-size: 19px; font-weight: 600; line-height: 1.45; }
+.lc-quiz code { padding: 1px 5px; border-radius: 5px; background: var(--lc-raise); font: .92em/1.5 var(--lc-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lc-quiz .lc-code { margin: 0; padding: 12px 14px; border: 1px solid var(--lc-line); border-radius: 8px; background: var(--lc-code); font: 15px/1.55 var(--lc-mono); white-space: pre; overflow-x: auto; tab-size: 4; scrollbar-width: thin; scrollbar-color: var(--lc-edge) transparent; }
+/* Pygments' short classes, for code highlighted before it was put in the field */
+.lc-code :is(.k, .kc, .kd, .kn, .kr, .kt, .ow) { color: var(--lc-c-k); }
+.lc-code :is(.nb, .bp, .nf, .fm, .nc) { color: var(--lc-c-n); }
+.lc-code :is(.s, .s1, .s2, .sa, .sb, .sd, .se, .sh, .si, .sr) { color: var(--lc-c-s); }
+.lc-code :is(.m, .mb, .mf, .mh, .mi, .mo) { color: var(--lc-c-m); }
+.lc-code :is(.c, .c1, .ch, .cm, .cp) { color: var(--lc-c-c); font-style: italic; }
+.lc-worked { list-style: none; counter-reset: lc-w; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 16px; }
+.lc-worked li { counter-increment: lc-w; padding-left: 28px; position: relative; }
+.lc-worked li::before { content: counter(lc-w); position: absolute; left: 4px; font-weight: 700; color: var(--lc-a); }
+.lc-worked b { margin-right: 8px; font-weight: 650; }
+.lc-worked .lc-gap { text-align: center; }
+.lc-figure :is(img, svg) { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 10px; }
+.lc-quiz table { border-collapse: collapse; font-size: 15px; }
+.lc-quiz :is(td, th) { padding: 4px 10px; border: 1px solid var(--lc-line); }
+
+/* the options, and what became of them */
+.lc-quiz .lc-options { margin: 0; }
+.lc-quiz .lc-option { align-items: baseline; padding: 10px 14px; border-width: 1px; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
+.lc-option > span:not(.lc-sign) { flex: 1; }
+.lc-quiz .lc-option :is(kbd, .lc-sign) { flex: none; width: 15px; margin: 0; }
+.lc-option small { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; line-height: 1.45; color: var(--lc-soft); }
+.lc-quiz .lc-option:disabled { cursor: default; background: none; }
+.lc-quiz .lc-option.lc-right { border-color: var(--lc-ok); background: color-mix(in srgb, var(--lc-ok) 9%, transparent); }
+.lc-quiz .lc-option.lc-wrong { border-color: var(--lc-no); background: color-mix(in srgb, var(--lc-no) 9%, transparent); }
+.lc-quiz .lc-option.lc-rest > span { color: var(--lc-soft); }
+.lc-quiz .lc-option.lc-tapped { border-color: var(--lc-a); }
+.lc-nth { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--lc-a); color: var(--lc-on); font-size: 15px; line-height: 26px; text-align: center; }
+.lc .lc-unsure { display: flex; gap: 10px; width: fit-content; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 8px; background: none; color: var(--lc-soft); font-size: 16px; }
+.lc .lc-unsure:hover { color: var(--lc-ink); text-decoration: underline; text-underline-offset: 4px; }
+.lc-unsure kbd { font: 600 13px/1.8 system-ui, sans-serif; }
+.lc-ordered { margin: 0; padding-left: 26px; display: grid; gap: 4px; font-size: 16px; }
+.lc .lc-ordered.lc-mine { padding-left: 34px; font: inherit; font-size: 16px; }
+.lc-quiz .lc-why { font-size: 17px; }
+.lc-pairs :is(.lc-code, .lc-worked, .lc-figure) { margin-top: 8px; }
+.lc-quiz .lc-pairs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+@media (max-width: 720px) {
+  .lc-quiz .lc-title { padding: 104px 16px 12px; }
+  .lc-path { left: 16px; right: auto; top: 58px; bottom: auto; }
+  .lc-path li { width: 32px; height: 32px; margin-left: 16px; }
+  .lc-path li:first-child { margin-left: 0; }
+  .lc-path li + li::before { width: 16px; }
+  .lc-quiz.lc-begun .lc-path { display: none; }
+  .lc-quiz .lc-stage, .lc-quiz .lc-pairs { grid-template-columns: minmax(0, 1fr); }
+  .lc-quiz .lc-code { font-size: 14px; }
+  .lc-quiz .lc-question { font-size: 20px; }
+  .lc-quiz .lc-long-q { font-size: 17px; }
+}

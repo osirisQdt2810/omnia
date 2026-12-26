@@ -114,7 +114,7 @@
     {
       "id": "02-models",
       "surface": "settings",
-      "pane": "sample:ielts-speaking",
+      "pane": "samples:features",
       "langs": [
         "en",
         "vi"
@@ -122,7 +122,15 @@
       "steps": [
         {
           "do": "wait_for",
-          "js": "!!document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"] .omnia-map-form')"
+          "js": "!!document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
+        },
+        {
+          "do": "js",
+          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); tabs.filter(function (x) { return x.textContent.indexOf(\"Teacher\") >= 0; })[0].click();"
+        },
+        {
+          "do": "click",
+          "selector": ".omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-item[data-name=\"IELTS Speaking\"]"
         },
         {
           "do": "wait",
@@ -130,7 +138,7 @@
         },
         {
           "do": "js",
-          "code": "var box = document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"] [data-control=\"card_map\"] .omnia-map-add-input'); box.focus(); box.value = 'Talk 2'; box.dispatchEvent(new Event('input', {bubbles: true})); box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); document.activeElement.blur();"
+          "code": "var box = document.querySelector('.omnia-tab-panel[data-tab=\"teacher_note\"] [data-control=\"card_map\"] .omnia-map-add-input'); box.focus(); box.value = 'Talk 2'; box.dispatchEvent(new Event('input', {bubbles: true})); box.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); document.activeElement.blur();"
         },
         {
           "do": "wait",
@@ -138,7 +146,7 @@
         },
         {
           "do": "js",
-          "code": "document.querySelector('.omnia-sample-feature[data-feature=\"teacher_note\"]').scrollIntoView({block: 'start'}); var t = document.getElementById('omnia-toast'); if (t) { t.hidden = true; }"
+          "code": "document.querySelector('.omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-form').scrollIntoView({block: 'start'}); var t = document.getElementById('omnia-toast'); if (t) { t.hidden = true; }"
         },
         {
           "do": "wait",
@@ -146,8 +154,8 @@
         }
       ],
       "crop": {
-        "selector": ".omnia-sample-feature[data-feature=\"teacher_note\"]",
-        "pad": 10,
+        "selector": ".omnia-tab-panel[data-tab=\"teacher_note\"] .omnia-map-form",
+        "pad": 8,
         "height": 470
       }
     }

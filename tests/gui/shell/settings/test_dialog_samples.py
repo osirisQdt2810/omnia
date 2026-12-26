@@ -285,6 +285,7 @@ class TestTheSamplesCategorysPanes:
             "thread_view",
             "step_through",
             "lesson_walk",
+            "teacher_note",
         ]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]

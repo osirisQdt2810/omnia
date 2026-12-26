@@ -64,8 +64,8 @@ You review a listening deck hands-free:
   It starts counting again when you close the panel.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
   [typing box](../glossary/README.md#typing-box) do not wait.
-- **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer
-  turns it over unfinished. Turn Auto Flip off for those decks.
+- **A template's own quiz** (the Interview Speaking Order card) is not held: the timer turns it over
+  unfinished. Turn Auto Flip off for that card.
 - **Voice Answer:** in its *Manual* mode the timer keeps running while you record. Its *Auto
   (hands-free)* mode holds the question until you have answered.
 - **A card asked in steps** (a lesson card, [Idea by Idea](../idea-by-idea/README.md)) is timed step by step:

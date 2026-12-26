@@ -29,6 +29,7 @@ class TestTheShippedSamples:
             "thread_view",
             "step_through",
             "lesson_walk",
+            "teacher_note",
         ]
 
     @pytest.mark.parametrize(
