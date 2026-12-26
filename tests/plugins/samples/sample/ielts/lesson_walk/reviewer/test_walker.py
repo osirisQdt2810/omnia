@@ -343,6 +343,20 @@ class TestTheSteps:
 
         assert not CardSteps.of(env.card).aloud
 
+    def test_the_assistant_is_told_where_the_learner_is(self, env):
+        assert CardSteps.progress_of(env.card) == ""
+
+        env.show()
+        env.page.begin()
+        env.page.play_and_ask()
+        env.page.check()
+        env.page.index = 1
+        env.page.play_and_ask()
+        told = CardSteps.progress_of(env.card).splitlines()
+
+        assert len(told) == 4 and told[1].startswith("1. Name: ")
+        assert told[2] == "2. Day (on the screen now): not answered"
+
     def test_the_record_key_asks_the_first_idea_that_waits(self, env):
         env.show()
         env.page.begin()

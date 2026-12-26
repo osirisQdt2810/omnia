@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.stt.upload import TakeUpload
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.intelligence.speech.listening.pipelines import (
     HandsFreePipeline,
@@ -84,6 +85,8 @@ class BackTake:
         self._on_failed = on_failed
         self._on_stalled = on_stalled
         self._interim = interim
+        # When speech began in the take, in milliseconds of its listen (None: not heard yet).
+        self._speech_at: Optional[int] = None
         # The take is with the speech provider (no longer waiting for the recorder).
         self._transcribing = False
 
@@ -94,6 +97,7 @@ class BackTake:
 
     def record(self) -> Optional[Exception]:
         """Start Anki's recorder; what kept it from starting (None: it records)."""
+        self._speech_at = None
         try:
             self._recorder.start()
         # Boundary: whatever the platform's recorder raises is a message, not a crash.
@@ -101,6 +105,10 @@ class BackTake:
             logger.warning("voice_answer: could not record on the back: %s", exc)
             return exc
         return None
+
+    def speech_began(self, at_ms: int) -> None:
+        """The listen heard speech begin ``at_ms`` into the take."""
+        self._speech_at = at_ms
 
     def arm(
         self,
@@ -179,6 +187,8 @@ class BackTake:
                 error or t("Nothing was recorded.", "Không ghi âm được gì.")
             )
             return
+        if self._speech_at is not None:
+            TakeUpload.shared().speech_began(data, self._speech_at / 1000)
         pin = self._card.speech_pin(self._bridge.current_card())
         try:
             # The card's own speech model: the one its question was heard with, never a swap.

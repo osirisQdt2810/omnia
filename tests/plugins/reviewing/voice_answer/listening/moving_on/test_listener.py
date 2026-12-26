@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from omnia.core.intelligence.providers.infer.hearing import ScoreSheet
+from omnia.core.intelligence.providers.stt.upload import TakeUpload
 from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
@@ -1258,3 +1259,18 @@ class TestTheItemsLanguage:
 
         assert rig.bridge.default_answers == 1
         assert rig.stt.calls[0][1]["language"] == "vi"
+
+
+def test_the_upload_is_told_where_speech_began(monkeypatch):
+    """The wait before a word said on the back is not sent to the speech model."""
+    told = []
+    monkeypatch.setattr(
+        TakeUpload, "speech_began", lambda _self, _audio, at: told.append(at)
+    )
+    rig = _Rig()
+    rig.show_answer()
+    rig.settle()
+
+    rig.say("done")
+
+    assert told == [0.3]

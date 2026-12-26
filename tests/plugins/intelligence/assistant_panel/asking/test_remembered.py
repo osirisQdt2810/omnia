@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from omnia.core.intelligence.assistant.collection import CardQuestion
 from omnia.plugins.intelligence.assistant_panel.asking import RememberedAnswers
 from tests.plugins.intelligence.assistant_panel.asking.panel_fakes import answer, card
@@ -20,9 +22,10 @@ class TestTheKey:
             _key(language="vi"),
             _key(selection="tough"),
             _key(card=card(Word="other")),
+            _key(card=replace(card(), progress="1. Day: not answered")),
         }
 
-        assert len(keys) == 5 and _key() == _key(card=card(card_id=999))
+        assert len(keys) == 6 and _key() == _key(card=card(card_id=999))
 
 
 class TestTheFile:

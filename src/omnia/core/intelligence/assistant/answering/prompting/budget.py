@@ -43,7 +43,8 @@ the rest with its tools, and their results share the request: 6,000 tokens in al
 question about a language, or about the card on the screen, looks up no guide and no code, and
 is sent no facts sheet, setup or collection facts. What it may hold is the card (or the
 learner's notes that match), so a source may be long, and the answer may be: comparing five
-synonyms with examples takes more than 500 tokens. 4,000 in and 1,500 out.
+synonyms with examples takes more than 500 tokens, and a reading lesson is 4,000 by itself.
+5,600 in and 1,500 out, what 8,192 tokens hold.
 
 **Fitted to the model's window** (:meth:`ContextBudget.within`): the numbers above are for
 8,192 tokens, the window assumed when a model's own is unknown. A known window scales the input
@@ -86,8 +87,8 @@ class ContextBudget:
 
     passages: int = 7
     #: The most shown of the card on the screen a question is about (its other sources:
-    #: :attr:`passage_chars`): a whole vocabulary note, beside three guide passages at least.
-    card_chars: int = 4000
+    #: :attr:`passage_chars`): a whole vocabulary note, beside guide passages.
+    card_chars: int = 6000
     passage_chars: int = 1500
     #: Every source the prompt may hold, of every kind (the input budget trims it first).
     sources: int = 16
@@ -125,7 +126,7 @@ class ContextBudget:
         """The agent's pack: a few guide passages; its tools read the rest (ADR-070)."""
         return cls(
             passages=4,
-            card_chars=2500,
+            card_chars=4000,
             sources=6,
             input_tokens=3200,
             code_passages=0,
@@ -141,11 +142,11 @@ class ContextBudget:
         return cls(
             passages=0,
             passage_chars=6000,
-            card_chars=6000,
+            card_chars=20_000,
             sources=6,
             carried=0,
             collection_chars=0,
-            input_tokens=4000,
+            input_tokens=5600,
             max_tokens=1500,
             code_passages=0,
             max_code_passages=0,
@@ -163,6 +164,11 @@ class ContextBudget:
             self,
             input_tokens=int(self.input_tokens * scale),
             card_chars=int(self.card_chars * min(1.0, scale)),
+            # A long answer takes its share of a small window too, never under a short one's.
+            max_tokens=min(
+                self.max_tokens,
+                max(ContextBudget.max_tokens, int(self.max_tokens * scale)),
+            ),
             window_tokens=window.context_tokens,
         )
 

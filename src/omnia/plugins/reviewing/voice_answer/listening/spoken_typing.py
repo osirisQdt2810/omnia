@@ -82,13 +82,53 @@ _TRAILING_STOPS = ".…。"
 #: ellipses, with the spaces between them; never the point of a number (".5") (ADR-117).
 _LEADING_DOTS = re.compile(r"^(?:[\s…]|\.(?!\d))+")
 
+_WORD = re.compile(r"[\w'’-]+")
+
+
+class StuckRun:
+    """What a speech model writes for a sound with no words in it: it repeats itself, alone ("You
+    can chop chop chop chop chop…") or after an answer ("Paris. Thank you. Thank you. …"). Nobody
+    answers a card so: the same few words said :data:`TIMES` or more in a row are taken out, and
+    what was said around them stays."""
+
+    #: The most words that repeat as one, and how often in a row makes a run.
+    MOST_WORDS = 4
+    TIMES = 5
+
+    @classmethod
+    def cut(cls, text: str) -> str:
+        """``text`` without its stuck runs."""
+        words = list(_WORD.finditer(text))
+        said = [word.group().casefold() for word in words]
+        kept, at, index = [], 0, 0
+        while index < len(said):
+            length = cls._run(said[index:])
+            if length:
+                kept.append(text[at : words[index].start()])
+                after = index + length
+                at = words[after].start() if after < len(words) else len(text)
+            index += length or 1
+        return "".join([*kept, text[at:]]).strip()
+
+    @classmethod
+    def _run(cls, said: list[str]) -> int:
+        """How many words the run ``said`` opens with has (0: it opens with none)."""
+        for size in range(1, cls.MOST_WORDS + 1):
+            times = 1
+            while said[times * size : (times + 1) * size] == said[:size]:
+                times += 1
+            if times >= cls.TIMES:
+                return times * size
+        return 0
+
 
 class TranscriptCleaner:
     """Trivial normalisation of a transcript before it is used as a typed answer."""
 
     def clean(self, text: str) -> str:
-        """Collapse whitespace, and drop leading dots and ellipses and sentence-final full
-        stops: "…. mat" is "mat", both where it is matched and where "Heard" shows it.
+        """Collapse whitespace, and drop leading dots and ellipses, sentence-final full stops
+        and what a stuck model repeats (:class:`StuckRun`): "…. mat" is "mat", both where it
+        is matched and where "Heard" shows it.
 
         Args:
             text: The raw transcript.
@@ -97,4 +137,5 @@ class TranscriptCleaner:
             The cleaned text; ``""`` for silence.
         """
         collapsed = _LEADING_DOTS.sub("", _SPACES.sub(" ", text or "").strip())
+        collapsed = StuckRun.cut(collapsed)
         return collapsed.rstrip(_TRAILING_STOPS).rstrip()

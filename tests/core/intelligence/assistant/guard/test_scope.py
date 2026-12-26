@@ -305,6 +305,7 @@ class TestTheLearnersHistoryWithTheCard:
             "Thẻ này khi nào đến hạn?",
             "Mình đã học từ này chưa?",
             "Sao thẻ tự lật?",
+            "Học phần này xong thì lịch ôn tiếp của thẻ ra sao, khi nào đến hạn?",
         ],
     )
     def test_it_is_not_the_models_own_to_answer(self, guard, question):
@@ -323,6 +324,12 @@ class TestTheLearnersHistoryWithTheCard:
             "Từ này dùng khi nào?",
             "Người ta có hay dùng từ này không?",
             "Quiz me",
+            "How should I study this?",
+            "How do I practise saying this?",
+            "Why was my answer wrong?",
+            "Vì sao tôi sai câu vừa rồi?",
+            "Tôi nên tập nói câu này thế nào cho tự nhiên?",
+            "Với dạng bài này thì nên học như nào?",
         ],
     )
     def test_what_the_card_teaches_still_is(self, guard, question):

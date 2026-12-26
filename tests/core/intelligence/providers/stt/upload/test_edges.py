@@ -37,6 +37,25 @@ class TestSpeechEdges:
         assert abs(span.start - (2.0 - LEAD_MARGIN) * RATE) <= RATE * 0.02
         assert abs(span.end - (2.8 + TAIL_MARGIN) * RATE) <= RATE * 0.02
 
+    def test_a_click_long_before_the_speech_does_not_keep_the_wait(self):
+        rate = 16000
+        click, wait = [9000] * 160, [20, -20] * (rate * 2)
+        word = [6000, -6000] * (rate // 4)
+        samples = click + wait + word + [20, -20] * (rate // 2)
+        began = (len(click) + len(wait)) / rate
+
+        assert SpeechEdges(rate).span(samples).start == 0
+        kept = SpeechEdges(rate).span(samples, began)
+
+        assert kept.start == int(began * rate) - int(LEAD_MARGIN * rate)
+        assert kept.end >= len(click) + len(wait) + len(word)
+
+    def test_a_start_past_the_speech_cuts_nothing_more(self):
+        rate = 16000
+        samples = [6000, -6000] * (rate // 4) + [20, -20] * rate
+
+        assert SpeechEdges(rate).span(samples, 9.0) == SpeechEdges(rate).span(samples)
+
     def test_a_soft_sound_inside_the_speech_is_never_cut(self):
         samples = _take(1.0, 0.5, 0.0) + _take(0.0, 0.0, 0.7) + _take(0.0, 0.5, 2.0)
 

@@ -48,7 +48,7 @@ Pure: stdlib only.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Optional
 
@@ -116,7 +116,9 @@ _STYLE_OWN = (
     "An example is a whole, natural sentence in the language being studied, never one "
     "that mixes two languages; when the answer is in another language, its translation "
     "follows in brackets. Do not repeat what the note already lists. Be no longer than the "
-    "question needs; compare words in a list or a small table."
+    "question needs; compare words in a list or a small table. Asked how to study or practise, "
+    "answer as their teacher, about what is on the card and what they missed: a few short "
+    "titled lists of steps they can do today."
 )
 #: Rules 1 and 2 when the whole answer is the model's own knowledge.
 _USE_OWN = "Answer from your own knowledge; say so when you are not sure."
@@ -136,7 +138,12 @@ _USE_MIXED = (
 )
 _MIXED_NEVER = " Never use [OWN] for Omnia, for Anki, or for what the learner's notes and cards hold."
 _MIXED_OFF = "Answer about Omnia and Anki only from the sources and facts."
-_THE_CARD = " [S1] is the note of the card on the learner's screen."
+_THE_CARD = (
+    " [S1] is the note of the card on the learner's screen; where the learner is in it, and "
+    "what they answered, is said first when known. Asked why an answer of theirs was wrong, never "
+    "only repeat the right one: quote from [S1] the words that mislead and the words that give "
+    "the answer, then say in one line how to catch it next time."
+)
 _GENERAL_ON = (
     "If the question is about Anki itself (scheduling, FSRS, deck options, note types, "
     "filtered decks, sync...) and the sources do not cover it, you may add one paragraph "
@@ -209,6 +216,10 @@ class OwnKnowledge(Enum):
     MARKED = "marked"
     #: All of it: nothing in the question touches Omnia or Anki.
     WHOLE = "whole"
+
+
+#: The least of the card's note that is sent, however small the model's window (characters).
+LEAST_OF_A_CARD = 500
 
 
 @dataclass(frozen=True)
@@ -323,9 +334,15 @@ class PromptBuilder:
                 first = card and self._is_note(slots)
                 suffix = self._sources(slots, budget, first) + tail
             total = ContextBudget.tokens(system + prefix + suffix)
-            if total <= limit or len(slots) <= 1:
+            if total <= limit:
                 break
-            slots.pop()
+            if len(slots) > 1:
+                slots.pop()
+                continue
+            shorter = self._shorter(slots, budget, total - limit) if card else None
+            if shorter is None:
+                break
+            slots = [shorter]
         # The rule about kinds of source only while one is still there (it only shortens).
         system = self._system(
             [Hit(slot.passage, 0.0) for slot in slots],
@@ -343,6 +360,25 @@ class PromptBuilder:
             history=earlier,
             history_tokens=history_tokens,
         )
+
+    @staticmethod
+    def _shorter(
+        slots: list[SourceSlot], budget: ContextBudget, over: int
+    ) -> Optional[SourceSlot]:
+        """The card's note, the one source left, cut so that ``over`` tokens go: no window may
+        be asked for more than it holds (None: there is nothing worth cutting)."""
+        if not PromptBuilder._is_note(slots):
+            return None
+        text = slots[0].passage.text[: budget.card_chars]
+        tokens = ContextBudget.tokens(text)
+        # A little more than asked: the estimate is by line, and a cut line counts whole.
+        keep = int(len(text) * (tokens - over) / tokens) - 40 if tokens else 0
+        if keep < LEAST_OF_A_CARD:
+            keep = LEAST_OF_A_CARD
+        if keep >= len(text):
+            return None
+        passage = replace(slots[0].passage, text=text[:keep])
+        return replace(slots[0], passage=passage)
 
     @staticmethod
     def _system(

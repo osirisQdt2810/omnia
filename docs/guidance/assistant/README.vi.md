@@ -160,7 +160,8 @@ Hỏi về thẻ đang hiện mà không cần rời thẻ.
 - **Model không tự tra cứu được** (một số server chạy trên máy) thì trả lời một lần, từ hướng dẫn và
   những phần bộ sưu tập mà câu hỏi nhắc tới, như trước.
 - **Hỏi về một thẻ thì chữ trong note đó được gửi** tới model bạn đã chọn, kể cả khi tắt **Bộ sưu tập**
-  và **Đọc thẻ**: các field, phần bạn bôi chọn và câu hỏi. Note dài bị cắt bớt, và bảng báo điều đó.
+  và **Đọc thẻ**: các field, phần bạn bôi chọn, câu hỏi và, ở thẻ bài học,
+  các câu trả lời của bạn tới lúc đó. Note rất dài (hơn khoảng 2.500 từ) bị cắt bớt, và bảng báo điều đó.
   Hình ảnh và âm thanh không được gửi.
 - **Bảng đóng khi sang thẻ sau**, và cuộc hội thoại trong đó không nằm trong **Lịch sử**.
 - **Nó không giấu đáp án.** Hỏi ở mặt trước, nó có thể nói ra điều ở mặt sau.

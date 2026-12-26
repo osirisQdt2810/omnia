@@ -479,6 +479,7 @@ class HandsFreeController(VoiceController):
             return
         self._take += 1
         self._latency_s = None
+        self._speech_at = None
         self._endpointing = Endpointing.from_settings(self._card.settings(card))
         self._arm_interim(card)
         try:
@@ -536,6 +537,7 @@ class HandsFreeController(VoiceController):
             # listening after) to where its first sound began; none for one begun sooner.
             ready = event.at_ms if self._ready_ms is None else self._ready_ms
             self._latency_s = max(0, event.at_ms - ready) / 1000
+            self._speech_at = event.at_ms
             self._phase = RECORDING
             self._push(
                 RECORDING,
