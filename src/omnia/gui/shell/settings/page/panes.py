@@ -26,8 +26,8 @@ summary under its title; its body — where it stands, its install buttons and i
 features — is drawn by the page from what Python sends when it opens.
 
 The Samples category has two panes of its own, drawn the same way: **Samples**, a row per sample
-(its status, and the button that status points at), and the **Features** pane, a tab per sample
-feature whose forms the page fills when it opens (``save-sample-feature``). The AI category's
+(its status, and the button that status points at), and the **Features** pane, a tab per
+feature samples share, whose forms the page fills when it opens (``save-sample-feature``). The AI category's
 **Features** pane is drawn like that one, a tab per page with no switch (Clippers), each page in
 a frame of the pane (``gui/shell/kit/embedded``).
 
@@ -349,7 +349,8 @@ class Panes:
     def _sample_html(
         cls, sample: SampleModel, category: CategoryModel, *, shown: bool
     ) -> str:
-        """A sample's pane: its Guide in the header, its summary under its title.
+        """A sample's pane: its Guide in the header, its summary under its title, and above it
+        where it is (a bundle's member: inside its bundle).
 
         Its body is filled from what Python sends when it opens (``open-pane``, 06-samples): a
         change Python refuses is said above it, then where the sample stands (``.omnia-sample-
@@ -366,9 +367,10 @@ class Panes:
             if sample.has_guide
             else ""
         )
+        inside = f" › {sample.part_of}" if sample.part_of else ""
         return cls._page_pane_html(
             sample.pane_id,
-            crumb=category.title,
+            crumb=category.title + inside,
             title=sample.title,
             look=SAMPLE_LOOK,
             blurb=tr(sample.summary),
@@ -454,7 +456,7 @@ class Panes:
     def _features_html(
         cls, category: CategoryModel, pane: OmniaPane, *, shown: bool
     ) -> str:
-        """A category's Features pane: a tab per sample feature, each form filled when it
+        """A category's Features pane: a tab per feature samples share, each form filled when it
         opens, or a tab per page with no switch (Clippers), each drawn in a frame."""
         if pane is SAMPLE_FEATURES_PANE:
             body, kind = cls._tabs_html(category.sample_features), "sample-features"

@@ -357,12 +357,13 @@ def write_bundle(
     return folder
 
 
-def write_member(root: Path, sample_id: str, note_type: str) -> Path:
-    """Write a plain sample whose note type is ``note_type`` (a bundle member, say)."""
+def write_member(root: Path, sample_id: str, note_type: str, *features: str) -> Path:
+    """Write a plain sample whose note type is ``note_type`` (a bundle member, say),
+    declaring the sample ``features``."""
     return write_sample(
         root,
         sample_id,
-        manifest={"title": note_type},
+        manifest={"title": note_type, "features": {f: {} for f in features}},
         note_type={
             "name": note_type,
             "fields": FIELDS,

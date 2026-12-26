@@ -354,6 +354,7 @@ class FakeListener:
     """The turn listener: ``emit`` plays what the detector would post on the main thread."""
 
     def __init__(self) -> None:
+        self.peak_db = -30.0
         self.starts = 0
         self.stops = 0
         self.listening = False
@@ -406,7 +407,7 @@ class FakeListener:
         self._on_meter(reading)
 
     def summary(self) -> dict:
-        return {"heard_ms": self.heard_ms}
+        return {"heard_ms": self.heard_ms, "peak_db": self.peak_db}
 
 
 class FakeGate:

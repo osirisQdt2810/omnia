@@ -43,7 +43,8 @@ class SearchEntry:
         where: Where it lives: a setting's feature (and section), a feature's category.
         pane: The pane it opens: a feature's, a sample's, or a category's settings.
         key: The setting's key, so the page can point at its row ("" for a whole feature).
-        tab: The tab of a settings pane the setting is on ("" elsewhere).
+        tab: The tab of a settings pane the setting is on, or the feature a sample's pane
+            draws ("" elsewhere).
     """
 
     label: str
@@ -84,14 +85,20 @@ class SearchIndex:
             entries.extend(cls._samples_panes(category))
             if category.pages_pane is not None and category.pages:
                 entries.extend(cls._pages(category, category.pages_pane))
-            entries.extend(
-                SearchEntry(
-                    label=sample.title,
-                    where=cls._sample_where(category, sample),
-                    pane=sample.pane_id,
+            for sample in category.samples:
+                entries.append(
+                    SearchEntry(
+                        label=sample.title,
+                        where=cls._sample_where(category, sample),
+                        pane=sample.pane_id,
+                    )
                 )
-                for sample in category.samples
-            )
+                entries.extend(
+                    SearchEntry(
+                        label=name, where=sample.title, pane=sample.pane_id, tab=feature
+                    )
+                    for feature, name in sample.features
+                )
             if category.settings is not None:
                 entries.extend(cls._settings_pane(category, category.settings, fields))
         entries.extend(
@@ -111,7 +118,7 @@ class SearchIndex:
 
     @staticmethod
     def _samples_panes(category: CategoryModel) -> list[SearchEntry]:
-        """Samples, and the Features pane with each sample feature on its tab."""
+        """Samples, and the Features pane with each feature samples share on its tab."""
         if not category.listed_samples:
             return []
         entries = [

@@ -1,8 +1,8 @@
   /**
    * Settings page — a sample's pane (decision item 11, ADR-040): where the sample stands in this
-   * collection, the buttons that status calls for, and the note type features it brings, each a
-   * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`). Its
-   * study guide is read in place from its header's Guide (06-guide), and a feature's guide from
+   * collection, the buttons that status calls for, and its note type features: its own, each a
+   * form kept saved as it changes (`save-sample-feature`) with Undo (`undo-sample-feature`), then
+   * a row per feature it uses that is drawn elsewhere, opening that place. Its study guide is read in place from its header's Guide (06-guide), and a feature's guide from
    * the feature's Details. A button's questions are Qt dialogs: Python runs them on a later turn
    * (`sample-action`) and draws the pane again when they end (`showSample`).
    */
@@ -39,7 +39,7 @@
       body.appendChild(el("p", "omnia-sample-note", payload.featuresNote));
     }
     (payload.features || []).forEach(function (feature) {
-      body.appendChild(featureBlock(pane, feature));
+      body.appendChild(feature.link ? featureLink(feature) : featureBlock(pane, feature));
     });
     refuse(pane, "");
     restateSample(payload);
@@ -101,9 +101,9 @@
   }
 
   /**
-   * A bundle's members (ADR-107), installed and updated with it: each a short role title, its
-   * ⓘ (what the role is for, with an example), then its note type, opening its pane (its
-   * guide, its own features), and its own state.
+   * A bundle's members (ADR-107), installed and updated with it, drawn inside it, set
+   * in one level: each a short role title, its ⓘ (what the role is for, with an example), then
+   * its note type, opening its pane, and its own state.
    * @param {!Array<!Object>} members Python's `members`: id, pane, title, noteType, role,
    *     roleHelp, version, status, tone.
    * @return {!Element}
@@ -176,7 +176,29 @@
   }
 
   /**
-   * One feature the sample brings: its name and line, its guide, and its form.
+   * A feature the sample uses that is drawn elsewhere, the one place its settings are: its name,
+   * its line, and a button that opens that place.
+   * @param {!Object} feature Its payload: id, name, description, link {pane, tab, label}.
+   * @return {!Element}
+   */
+  function featureLink(feature) {
+    const row = el("section", "omnia-group omnia-sample-elsewhere");
+    row.setAttribute("data-feature", feature.id);
+    const titles = el("div", "omnia-sample-feature-titles");
+    titles.appendChild(el("h3", "omnia-sample-feature-name", feature.name));
+    titles.appendChild(el("p", "omnia-sample-feature-desc", feature.description));
+    row.appendChild(titles);
+    const open = el("button", "omnia-btn", feature.link.label);
+    open.type = "button";
+    open.addEventListener("click", function () {
+      goTo(feature.link.pane, "", feature.link.tab);
+    });
+    row.appendChild(open);
+    return row;
+  }
+
+  /**
+   * One feature that is the sample's own: its name and line, its guide, and its form.
    * @param {!Element} pane
    * @param {!Object} feature Its payload: id, name, description, guide, fields.
    * @return {!Element}

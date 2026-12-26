@@ -1,11 +1,11 @@
-"""One sample feature's settings as a sample's pane edits them (pure).
+"""One sample feature's settings, as the one page that draws them edits them (pure).
 
-A sample's pane in Omnia's settings window lists the features the sample brings, each with a
-form: the feature is the sample's own there, so the form is about the sample's note type alone,
-its entry and the feature's settings as one list. The Features pane, where a feature is given to
-another note type, draws the same form for every sample feature, one tab each
-(:meth:`FeatureSettings.pane_payload`), offering only the installed samples' note types to add;
-both read and write the same stored values. What the form shows comes from the same resolver the reviewer runs on
+A sample's own feature is drawn on that sample's pane (:meth:`FeatureSettings.payload`): the
+form is about the sample's note types alone, with nothing to add. A feature samples share is a
+tab of the Features pane (:meth:`FeatureSettings.pane_payload`), where it is given to other
+note types: only the installed samples' are offered. Which of the two a feature gets is
+:class:`~omnia.gui.samples.library.places.FeaturePlaces`' to say; both read and write
+the same stored values. What the form shows comes from the same resolver the reviewer runs on
 (:class:`~omnia.plugins.samples.sample.scope.FeatureScopeResolver`), so the form and the
 cards cannot disagree about where a feature is on. What a save writes follows the config rules
 every settings dialog follows (CONVENTIONS, "Config schema"; ADR-010):
@@ -63,11 +63,17 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
     from omnia.plugins.samples.library.catalog import Sample
 
-#: The heading over the note types a feature is added to, on the Features pane.
+#: The heading over the note types a feature is on, where there may be several.
 NOTE_TYPES = Text("Note types", "Note type")
 
 #: The heading over a bundle's members, each with its switch (:meth:`FeatureSettings.members_payload`).
 MEMBERS = Text("Note types in this bundle", "Các note type trong gói này")
+
+#: The heading, on a bundle's page, over the note types drawn with their whole entry: a member
+#: whose entry holds more than its switch, and a note type that is not the bundle's.
+OWN_ENTRIES = Text(
+    "Note types with settings of their own", "Các note type có cài đặt riêng"
+)
 
 #: The key a bundle member's switch is posted under: this, then its note type's name. A config
 #: key never holds a colon, so it cannot meet a setting's key.
@@ -166,7 +172,8 @@ class FeatureSettings:
 
     def payload(
         self,
-        note_type: str = "",
+        note_types: Collection[str] = (),
+        others: Collection[str] = (),
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
@@ -175,26 +182,34 @@ class FeatureSettings:
         """The feature's form on its sample's own pane, as the page draws it.
 
         Args:
-            note_type: The note type the sample is installed as, or would be; one the
-                collection does not have draws no entry.
+            note_types: The sample's note types the feature is for, as installed or as they
+                would be; one the collection does not have draws no entry.
+            others: The note types the learner gave the feature to, listed after them: this is
+                the only page that shows those.
             choices: The collection's note types and their fields, for the list and the field
                 pickers; without it only the listed note types are drawn.
             describe_shortcut: How a stored shortcut reads on this platform.
             models: This computer's endpoints and Omnia's defaults, for a model field.
 
         Returns:
-            ``{"id", "name", "description", "fields"}``: ``note_type``'s own entry, alone and
-            with nothing to add or remove (``fixed``), then the feature's settings, under no
-            heading. Another note type the feature was given to is on the Features pane; what
-            is stored for it stays.
+            ``{"id", "name", "description", "fields"}``, with nothing to add or remove
+            (``fixed``). The sample's one note type alone (``lone``): its entry, then the
+            feature's settings, as one list under no heading. Else the settings, then the note
+            types under a heading.
         """
         rows, form = self._parts(choices, describe_shortcut, models)
-        own = [row for row in rows["noteTypes"] if row["name"] == note_type]
-        entry = [{**rows, "noteTypes": own, "fixed": True}] if own else []
+        fixed = self._fixed(rows, [*note_types, *others])
+        listed = fixed["noteTypes"]
+        if not listed:
+            fields = form["fields"]
+        elif len(listed) == 1 and listed[0]["name"] in note_types:
+            fields = [{**fixed, "lone": True}, *form["fields"]]
+        else:
+            fields = [*form["fields"], {**fixed, "section": tr(NOTE_TYPES)}]
         return {
             **form,
             "description": tr(self.feature.description),
-            "fields": [*entry, *form["fields"]],
+            "fields": fields,
         }
 
     def pane_payload(
@@ -205,7 +220,7 @@ class FeatureSettings:
         describe_shortcut: ShortcutDescriber = str,
         models: Optional[ModelChoices] = None,
     ) -> dict[str, Any]:
-        """The feature's form as the Features pane draws it: the same values, the same saves.
+        """The form of a feature samples share, as its tab of the Features pane draws it.
 
         Args:
             offer: The note types it may be added to there: the installed samples'. Only
@@ -233,6 +248,7 @@ class FeatureSettings:
     def members_payload(
         self,
         members: Sequence[BundleMember],
+        others: Sequence[str] = (),
         *,
         choices: Optional[CollectionChoices] = None,
         describe_shortcut: ShortcutDescriber = str,
@@ -246,14 +262,20 @@ class FeatureSettings:
         under their own headings. A member not installed here has
         no row. The switches post under :data:`MEMBER_KEY` (:meth:`save_posted`).
 
+        Last, under a heading and with nothing to add or remove, come the note types whose whole
+        entry has to stay in reach: a member whose stored entry says more than on or off (it is
+        drawn there and not as a switch), then ``others``, the ones the learner gave the feature
+        to that are no bundle's.
+
         Returns:
             As :meth:`payload`.
         """
+        installed = [m for m in members if m.note_type in self._rows]
+        whole = [m.note_type for m in installed if self._says_more(m.note_type)]
         switches = [
-            (field, value)
-            for member in members
-            if member.note_type in self._rows
-            for field, value in (self._member_switch(member),)
+            self._member_switch(member)
+            for member in installed
+            if member.note_type not in whole
         ]
         form = panel_payload(
             plugin_id=self.feature.id,
@@ -267,7 +289,28 @@ class FeatureSettings:
             choices=choices,
             models=models,
         )
+        rows, _form = self._parts(choices, describe_shortcut, models)
+        entries = self._fixed(rows, [*whole, *others])
+        if entries["noteTypes"]:
+            form["fields"] = [
+                *form["fields"],
+                {**entries, "section": tr(OWN_ENTRIES)},
+            ]
         return {**form, "description": tr(self.feature.description)}
+
+    @staticmethod
+    def _fixed(rows: Mapping[str, Any], names: Sequence[str]) -> dict[str, Any]:
+        """The map ``rows`` as exactly the note types ``names``, in that order, with nothing to
+        add or remove; one with no row is left out."""
+        by_name = {row["name"]: row for row in rows["noteTypes"]}
+        listed = [by_name[name] for name in dict.fromkeys(names) if name in by_name]
+        return {**rows, "noteTypes": listed, "fixed": True}
+
+    def _says_more(self, note_type: str) -> bool:
+        """Whether ``note_type``'s stored entry holds a drawn key beside its switch."""
+        raw = self._config.raw_section(self.feature.id)
+        entry = NoteTypeMap.entries(raw.get(NOTE_TYPES_KEY)).get(note_type, {})
+        return any(f.key in entry for f in self.entry_fields if f.key != ENABLED_KEY)
 
     def _member_switch(self, member: BundleMember) -> tuple[ConfigField, bool]:
         """A member's switch and its value now: on when the feature is on there."""

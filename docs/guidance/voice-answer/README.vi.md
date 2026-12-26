@@ -1074,7 +1074,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | *"… giờ chạy trong omnia-infer: hãy cài nó …"* | Một lựa chọn từ bản cũ trỏ tới engine cục bộ đã bị xóa. Hãy chọn một model nhận dạng giọng nói (bước 1). |
 | *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn một model ở **Model nhúng câu (sentence embedding)**, ngay bên dưới **Kiểm tra cả nghĩa** trong trang Voice Answer. Danh sách trống? Hãy cài một model trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**. Hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
-| *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
+| *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. Khi dòng này nói thêm rằng micro đang thu quá nhỏ, hãy cắm giắc vào hết cỡ, xem nút tắt micro trên dây, hoặc chọn micro khác ở **Micro**. |
 | *"… không gửi âm thanh nào tới máy tính này"* | Micro không gửi gì tới. Bấm **Dùng** *(micro có sẵn của máy)*, hoặc xem thanh mức âm đầu vào trong cài đặt âm thanh của hệ thống; tai nghe Bluetooth: ngắt kết nối khỏi điện thoại, hoặc tắt multipoint và Speak-to-Chat. |
 | *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại ngay. Nhấn Esc để dừng, hoặc tắt **Khi không nghe thấy gì, nghe lại**. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, thanh đang bị ẩn, hoặc **Hiện nút 🎤** đang tắt. Mở rộng cửa sổ, hoặc bật nút. Phím tắt vẫn dùng được. |

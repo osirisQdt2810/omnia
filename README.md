@@ -106,8 +106,8 @@ missed.
 *Samples, under Samples & study in the sidebar of Omnia's settings.* Install a finished
 note type in one click: its fields, its card designs, the Smart Notes setup that fills it, and a
 guide to studying with it. The first sample, AnkiVocabulary, has three cards per English word.
-**Features**, beside it, adds a sample's note type features (Conversation View) to the note types
-of the samples you installed.
+**Features**, beside it, adds the note type features that several samples use (Conversation View) to
+the note types of the samples you installed.
 
 ![A sample's pane in Omnia's settings: its status, its buttons and its note type features](docs/guidance/sample-library/images/02-pane.png)
 

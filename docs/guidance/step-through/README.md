@@ -83,4 +83,4 @@ They are on **Features → Step-through**, each with an ⓘ:
 ## Where
 
 - Tools → Omnia → **Features** (right of **Samples & study**) → **Step-through**.
-- The same settings: Tools → Omnia → **Samples** → **Interview Speaking** → **Note type features**.
+  The page of each sample that uses it has a button that opens it.

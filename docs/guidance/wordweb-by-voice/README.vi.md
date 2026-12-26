@@ -63,6 +63,5 @@ phát lên, “The bridge was built to last, its ___ was tested”, với tiến
 
 ## Ở đâu
 
-- Tools → Omnia → **Samples** → **AnkiVocabulary** → **Trả lời wordweb bằng giọng nói**.
-- Cùng các cài đặt đó: Tools → Omnia → **Features** (bên phải **Mẫu & cách học**) → **Wordweb by
-  voice**.
+- Tools → Omnia → **Mẫu** → **AnkiVocabulary** → **Wordweb by voice**: **Trả lời wordweb bằng giọng
+  nói** và các cài đặt của nó.

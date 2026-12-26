@@ -2,14 +2,16 @@
 
 Each sample is a row of the Samples pane (opened from the Samples item of the sidebar), and its
 pane says where it stands in this collection, offers the buttons that status calls for (Install,
-Update, Install tools, Mark as installed), lists the note type features on its note type — the
-ones it declares, and any added to it from the Features pane (:mod:`.features_pane`), each a form
-saved as it changes, with Undo — and reads its study guide in place, one tab per section
-(decision items 14 and 15).
+Update, Install tools, Mark as installed), lists the note type features on its note type, and
+reads its study guide in place, one tab per section (decision items 14 and 15). A feature that is
+the sample's own is a form there, saved as it changes, with Undo; one drawn elsewhere (samples
+share it, or its bundle holds it) is a row that opens the place it is drawn in, the one place it
+has (:mod:`.places`).
 
 A bundle (ADR-107) is one pane for its members: its status sums theirs, its buttons install and
-update them all, and it lists them; a member keeps its pane (its guide, its own features), found
-by search, which sends the learner to its bundle to install or update it. A member that ships no
+update them all, it lists them, and it draws the features its members alone use; a member keeps
+its pane (its guide), found by search, which sends the learner to its bundle to install or update
+it. A member that ships no
 guide of its own reads its bundle's, on its own tab (ADR-130).
 
 :class:`SamplePanes` decides all of that from the catalog, the install record and the collection;
@@ -35,11 +37,14 @@ from omnia.gui.samples.library.feature_settings import (
     FeatureSettings,
 )
 from omnia.gui.samples.library.features_pane import FeaturesPane
+from omnia.gui.samples.library.places import FeaturePlaces
 from omnia.gui.samples.library.update_notes import UpdateNotes
 from omnia.gui.shell.guides.tabs import GuideTabs
 from omnia.gui.shell.settings.form import ShortcutDescriber
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.page.entries import (
+    FEATURES_BUTTON,
+    SAMPLE_FEATURES_PANE,
     SAMPLE_PANE_PREFIX,
     SampleAction,
     SampleModel,
@@ -164,9 +169,10 @@ class SamplePanes:
         self.library = SampleLibrary.build(
             repo, self._catalog, UserToolFolder(tools_dir)
         )
-        #: The Features pane: every sample feature, one tab each.
+        self._places = FeaturePlaces(self._catalog)
+        #: The Features pane: the features samples share, one tab each.
         self.features_pane = FeaturesPane(
-            repo, guides, self._catalog, self._reader, self.library
+            repo, guides, self._catalog, self._reader, self.library, self._places
         )
         #: What the last feature save replaced: ``(feature id, {key: value before})``.
         self._undo: Optional[tuple[str, dict[str, Any]]] = None
@@ -193,6 +199,12 @@ class SamplePanes:
                 action=self._primary(sample, status),
                 news=self._news(sample, status),
                 part_of=bundle.title if bundle is not None else "",
+                bundle_pane=(
+                    SAMPLE_PANE_PREFIX + bundle.id if bundle is not None else ""
+                ),
+                features=tuple(
+                    (feature.id, feature.name) for feature in self._places.owned(sample)
+                ),
                 framed=self.framed(sample),
             )
             for sample in self.library.samples(include_hidden=True)
@@ -337,8 +349,9 @@ class SamplePanes:
             "features": [...], "featuresNote"}``: with an update available, ``whatsNew`` is
             what it brings (:meth:`UpdateNotes.payload`, else None) and ``news`` its newest
             change in one line for the sample's rows; each feature's form
-            (:meth:`FeatureSettings.payload`, with ``guide`` when its guide ships), and the line
-            said in their place when there are none or they cannot be read.
+            (:meth:`FeatureSettings.payload`, with ``guide`` when its guide ships) or the way to
+            it (``link``, :meth:`_link`), and the line said in their place when there are none or
+            they cannot be read.
         """
         names = self._reader.note_types()
         status = self.status(sample, names)
@@ -514,54 +527,96 @@ class SamplePanes:
         choices: Optional[CollectionChoices],
         describe_shortcut: ShortcutDescriber,
     ) -> tuple[list[dict[str, Any]], str]:
-        """Each feature on ``sample``'s note type as its form, and the line said when none is.
+        """Each feature of ``sample``'s page, and the line said when there is none.
 
-        The features it declares, then those added to the note type it is installed as (from
-        the Features pane), in registration order. A bundle's form names its members, each
-        with its switch, and no note type list (:meth:`FeatureSettings.members_payload`).
+        Its own features as forms, then a row leading to each one drawn elsewhere: those it
+        declares, and those added to the note type it is installed as.
         """
         # Decoration like the list: a section that cannot be read must not stop the pane.
         try:
             declarations = FeatureDeclarations(self._catalog, self._repo, names)
-            features = [
-                feature for feature, _decl in FeatureDeclarations.offered(sample)
-            ]
+            used = [feature for feature, _decl in FeatureDeclarations.offered(sample)]
             installed = self.library.installed_as(sample)
             if installed and installed in names:
-                features += [
-                    feature
-                    for feature in declarations.features_on(installed)
-                    if feature not in features
-                ]
-            members = self._bundle_members(sample)
-            models = ModelChoices.read(self._repo)
-            forms = []
-            for feature in features:
-                settings = FeatureSettings(feature, declarations, self._repo, sample)
-                form = (
-                    settings.members_payload(
-                        members,
-                        choices=choices,
-                        describe_shortcut=describe_shortcut,
-                        models=models,
-                    )
-                    if sample.is_bundle
-                    else settings.payload(
-                        installed or sample.note_type.name,
-                        choices=choices,
-                        describe_shortcut=describe_shortcut,
-                        models=models,
-                    )
-                )
-                guide = bool(feature.guide) and self._guides.has(feature.guide)
-                forms.append({**form, "guide": guide})
+                used += declarations.features_on(installed)
+            drawing = {
+                "choices": choices,
+                "describe_shortcut": describe_shortcut,
+                "models": ModelChoices.read(self._repo),
+            }
+            owned = self._places.owned(sample)
+            blocks = [
+                self._form(sample, feature, declarations, drawing) for feature in owned
+            ]
+            blocks += [
+                self._link(sample, feature)
+                for feature in dict.fromkeys(used)
+                if feature not in owned
+            ]
         except Exception:
             logger.exception("sample_library: could not read the sample features")
             return [], t(
                 "The note type features could not be read — see the Omnia log.",
                 "Không đọc được tính năng của note type — xem log của Omnia.",
             )
-        return forms, "" if forms else tr(NONE_DECLARED)
+        return blocks, "" if blocks else tr(NONE_DECLARED)
+
+    def _form(
+        self,
+        sample: Sample,
+        feature: type[SampleFeature],
+        declarations: FeatureDeclarations,
+        drawing: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """``feature``'s form on ``sample``'s page, the one place it is drawn in.
+
+        A bundle that declares the feature itself says what each member is for, so its form has
+        one switch per member (:meth:`FeatureSettings.members_payload`); one its members declare
+        keeps each member's own entry (Band Estimate's skill).
+        """
+        settings = FeatureSettings(feature, declarations, self._repo, sample)
+        declaring = self._places.declaring(feature)
+        others: list[str] = []
+        if self._places.keeper(feature) is sample:
+            # A bundle's own page speaks for its members; any other entry is drawn here.
+            held = {
+                self.update_target(member)
+                for bundle in declaring
+                for member in self.library.members(bundle)
+            }
+            others = [name for name in settings.rows() if name not in held]
+        if sample.is_bundle and sample in declaring:
+            form = settings.members_payload(
+                self._bundle_members(sample), others, **drawing
+            )
+        else:
+            form = settings.payload(
+                [self.update_target(each) for each in declaring if not each.is_bundle],
+                others,
+                **drawing,
+            )
+        guide = bool(feature.guide) and self._guides.has(feature.guide)
+        return {**form, "guide": guide}
+
+    def _link(self, sample: Sample, feature: type[SampleFeature]) -> dict[str, Any]:
+        """The row of a feature ``sample`` uses that is drawn elsewhere: ``{"id", "name",
+        "description", "link": {"pane", "tab", "label"}}``, where its button leads."""
+        home = self._places.home(feature, sample)
+        place: str
+        if home is None:
+            pane, place = SAMPLE_FEATURES_PANE.id, FEATURES_BUTTON
+        else:
+            pane, place = SAMPLE_PANE_PREFIX + home.id, home.title
+        return {
+            "id": feature.id,
+            "name": feature.name,
+            "description": tr(feature.description),
+            "link": {
+                "pane": pane,
+                "tab": feature.id,
+                "label": t("Open {title}", "Mở {title}", title=place),
+            },
+        }
 
     # --- its guide -----------------------------------------------------------------------
     def guide(
@@ -610,7 +665,7 @@ class SamplePanes:
 
     # --- its features' forms -------------------------------------------------------------
     def feature(self, feature_id: str) -> Optional[type[SampleFeature]]:
-        """The sample feature ``feature_id`` (each has a form on the Features pane), or None."""
+        """The sample feature ``feature_id`` (drawn on the Features pane or a sample's), or None."""
         return registered_sample_features().get(feature_id)
 
     def feature_refusal(

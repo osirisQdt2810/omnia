@@ -29,7 +29,7 @@ You take today's mock interview:
    **Overdue Guard**, **Answer Grading** (it grades a pick and the Order taps) and Voice Answer's
    **Grade spoken answers**.
 
-   ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
+   ![The Interview Speaking pane: installed, with the way to Conversation View and Step-through](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
    card, or one under **Choice when recall is below** (70% by default), shows four answers: yours and
    three wrong ones from **Options** (else other notes' answers in the same **Section**, never the
@@ -144,7 +144,8 @@ Guard comes last (Grading Status' **Grading order**):
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install and update (with Learning Quiz).
-- **Interview Speaking**'s own pane (search for it in Samples): Conversation View, Step-through.
+- *Tools → Omnia* → **Features** (right of **Samples & study**): **Conversation View** and
+  **Step-through**. **Interview Speaking**'s own pane (search for it in Samples) leads there.
 - *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**;
   **Auto Flip**: **How cards are flipped**; **Voice Answer**: **Grade spoken answers**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.

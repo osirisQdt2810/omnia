@@ -43,7 +43,7 @@ The words are compared only when a speech model is set.
 
 ### Settings
 
-They are on the sample's pane, and on *Tools → Omnia* → **Features** → **Add a Film**:
+They are on the page of the sample: *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a Film**:
 
 - **Model that hears the film** (Omnia's default speech model). Whisper and Parakeet models time each word.
 - **Model that translates** (Omnia's default text model).
@@ -52,7 +52,7 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
   added before stays in the deck it is in, and its new scenes go there too.
 - **Compare a subtitle with the sound** (on).
 - **Name each scene** (on): a title and one sentence on what is going on, at the top of its card.
-- For each note type: **Add films to this note type**.
+- **Add films to this note type** (on).
 
 ## Watch out
 
@@ -78,7 +78,7 @@ They are on the sample's pane, and on *Tools → Omnia* → **Features** → **A
 ## Where
 
 - *Tools* → **Add a film…**
-- *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**
-- *Tools → Omnia* → **Features** → **Add a Film**.
+- *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**, with the settings of
+  **Add a Film** below it.
 
 Picture: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

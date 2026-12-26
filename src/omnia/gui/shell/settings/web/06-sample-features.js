@@ -1,9 +1,9 @@
   /**
-   * Settings page — the Features pane (ADR-040): every sample feature, one tab each (06-sections
-   * wires the tabs). Each tab's form — the settings the feature shares on every note type, then
-   * the note types it is added to, each with its own — is drawn from what Python sends when the
-   * pane opens, and kept saved as it changes with `save-sample-feature`, the op a sample's pane
-   * saves with: both edit the same stored values. Undo is `undo-sample-feature`. A change Python
+   * Settings page — the Features pane (ADR-040): the features samples share, one tab each
+   * (06-sections wires the tabs). Each tab's form — the settings the feature shares on every note
+   * type, then the note types it is added to, each with its own — is drawn from what Python sends
+   * when the pane opens, and kept saved as it changes with `save-sample-feature`, the op a
+   * sample's pane saves its own features with. Undo is `undo-sample-feature`. A change Python
    * refuses is said above the tabs, and its tab is put on screen.
    */
 

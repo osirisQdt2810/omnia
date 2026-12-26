@@ -100,4 +100,4 @@ They are on **Features → Conversation View**, each with an ⓘ:
 ## Where
 
 - Tools → Omnia → **Features** (right of **Samples & study**) → **Conversation View**.
-- The same settings: Tools → Omnia → **Samples** → **Interview Speaking** → **Note type features**.
+  The page of each sample that uses it has a button that opens it.
