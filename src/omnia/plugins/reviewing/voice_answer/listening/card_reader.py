@@ -13,7 +13,8 @@ controller and its hands-free extension ask it; the plugin asks it through the c
 When the question on screen declared the answers its box accepts (core's
 :class:`~omnia.core.reviewer.answer_events.AcceptedAnswers`: Memory Stages' Level 2 accepts any
 synonym its note lists), the hint lists them all, and a take is typed and checked against the
-one it is closest to.
+one it is closest to. A card asked in steps (:class:`~omnia.core.reviewer.side.CardSteps`) declares each
+step's answers so; its note's own answer fields and key phrases are the whole card's, never a step's.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.answer_events import AcceptedAnswers
+from omnia.core.reviewer.side import CardSteps
 from omnia.plugins.reviewing.voice_answer.cards.after_transcribing import (
     AfterTranscribing,
 )
@@ -88,7 +90,10 @@ class CardReader:
         if not self.runs_on(card):
             return ModelAnswer()
         try:
-            return self._resolver(card).answer(self._bridge.card_view(card))
+            answer = self._resolver(card).answer(self._bridge.card_view(card))
+            if CardSteps.of(card) is None:
+                return answer
+            return replace(answer, text=self.expected(card), key_phrases=())
         # Boundary: a note that cannot be read still shows what was said.
         except Exception:
             logger.exception("voice_answer: could not read the note's answer fields")
@@ -229,6 +234,7 @@ class CardReader:
         try:
             settings = self.settings(card)
             view = self._bridge.card_view(card)
+            steps = CardSteps.of(card)
             read = HintCard(
                 expected=self.expected(card) if expected is None else expected,
                 language=self.language(card),
@@ -238,8 +244,8 @@ class CardReader:
                 # A lender that names no context ("") leaves the card's own Context fields.
                 context=(
                     context
-                    if context
-                    else ContextFields(settings.context_fields).text(view.fields)
+                    or (steps.context if steps is not None else "")
+                    or ContextFields(settings.context_fields).text(view.fields)
                 ),
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),

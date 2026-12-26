@@ -94,6 +94,8 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
   unless you tick **Choices and quizzes keep their grade** there.
 - **Only Anki's own typing box counts.** A template's own boxes are not seen. The box Memory
   Stages adds is Anki's own. A box Memory Stages fills with your click is not graded as typing.
+- **A card asked in steps** (a lesson card, [Idea by Idea](../idea-by-idea/README.md)) has each answer
+  graded by these bands, its own boxes included; the card gets the lowest grade.
 - **Auto Flip:** in *Auto* mode it turns the card over while you type. An **Answer shown for** of
   `0` may grade before the score arrives.
 - **An empty answer** scores 0: it falls in the lowest band (Hard out of the box).

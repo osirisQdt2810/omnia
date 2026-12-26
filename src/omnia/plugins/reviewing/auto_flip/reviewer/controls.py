@@ -22,6 +22,8 @@ class FlipControls:
         is_active: Whether the Ctrl+J toggle is on.
         announce: Tells the graders' status display that Auto Flip's status changed.
         context: The plugin's live context (None once disabled), for the deck dialog.
+        passes: Whether Enter is not Auto Flip's now: a card asked in steps takes it as the
+            answer to the step, and the countdown goes on meanwhile.
     """
 
     def __init__(
@@ -31,11 +33,13 @@ class FlipControls:
         is_active: Callable[[], bool],
         announce: Callable[[], None],
         context: Callable[[], Optional[Any]],
+        passes: Callable[[], bool] = lambda: False,
     ) -> None:
         self._timer = timer
         self._is_active = is_active
         self._announce = announce
         self._context = context
+        self._passes = passes
         self._tools_action: Optional[Any] = None
 
     def install(self, on_toggle: Callable[[bool], None], *, active: bool) -> None:
@@ -49,6 +53,11 @@ class FlipControls:
         )
         anki_compat.wrap_reviewer_enter_key(self.on_enter_key)
 
+    def show_active(self, active: bool) -> None:
+        """Tick or untick the Tools action: the toggle was changed elsewhere."""
+        if self._tools_action is not None:
+            self._tools_action.setChecked(active)
+
     def remove(self) -> None:
         """Restore Anki's Enter key and remove the Tools action."""
         anki_compat.restore_reviewer_enter_key()
@@ -57,7 +66,7 @@ class FlipControls:
 
     def on_enter_key(self, _reviewer: Any, original: Callable[[], None]) -> None:
         """First Enter while a step is pending cancels it; the second does Anki's action."""
-        if not self._is_active() or not self._timer.armed:
+        if not self._is_active() or not self._timer.armed or self._passes():
             original()  # nothing pending (or suspended): exactly Anki's Enter
             return
         if not self._timer.enter_cancelled:

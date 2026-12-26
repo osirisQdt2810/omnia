@@ -20,6 +20,9 @@ When the card is answered, its grader (``measures`` typed and choice) hands the 
 the shared pipeline as a :class:`MeasuredEase`; Overdue Guard weighs it by its source. Every
 outcome is logged to a table in the collection that the Statistics panel's two tabs read.
 
+A feature that asks its card in steps has each answer graded by the same bands through the core
+``AnswerMarks`` seam (:mod:`.scoring.given`), and grades the card itself.
+
 The grade lands LATE, and that is visible: it is measured after ``reviewer_did_show_answer`` (or
 on the question side, by a click), so staging announces it on the pipeline's status bus
 (``announce_status_change``); whoever draws from the pipeline (display_interval's label, the
@@ -64,6 +67,7 @@ from omnia.plugins.grading.answer_grading.scoring.comparison import (
     GradingBands,
     result_code,
 )
+from omnia.plugins.grading.answer_grading.scoring.given import GivenAnswerMarks
 from omnia.plugins.grading.answer_grading.staging import StagedGrades
 from omnia.plugins.grading.answer_grading.stats.choice_log import ChoiceAnswerLog
 from omnia.plugins.grading.answer_grading.stats.store import (
@@ -173,6 +177,8 @@ class AnswerGradingPlugin(FeaturePlugin):
         self._staged = StagedGrades()
         self._ease: Optional[EasePipeline] = None
         self._answers: Optional[AnswerEvents] = None
+        # One given answer graded for a feature that asks its card in steps.
+        self._given: Optional[GivenAnswerMarks] = None
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
         # The settings per note type (ADR-090): each card is graded by its note type's bands.
@@ -250,6 +256,13 @@ class AnswerGradingPlugin(FeaturePlugin):
         self._ease = ctx.ease
         self._answers = ctx.answers
         ctx.answers.subscribe(self.id, self._on_answer)
+        self._given = GivenAnswerMarks(
+            self._settings_on,
+            self._adjust,
+            lambda card, result: self._insert_log(int(card.id), result),
+            self._insert_choice_log,
+        )
+        self._given.publish()
 
         # Clear any stale pending ease when a card's question is shown, so a score from a
         # prior (abandoned) review can never leak onto a later answer of the same card.
@@ -267,6 +280,9 @@ class AnswerGradingPlugin(FeaturePlugin):
         ctx.web.remove(self.id)
         ctx.ease.remove_transformer(self.id)
         ctx.answers.unsubscribe(self.id)
+        if self._given is not None:
+            self._given.withdraw()
+        self._given = None
         self._ease = None
         self._answers = None
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
@@ -321,10 +337,13 @@ class AnswerGradingPlugin(FeaturePlugin):
         )
         if choice is not None:
             return choice
+        has_typing_box = anki_compat.card_has_typing_box(card)
+        if not has_typing_box and self._asked_elsewhere(card):
+            return None  # whoever asks it says how it is graded
         return self._bands_for(card).status(
             self.id,
             self.name,
-            has_typing_box=anki_compat.card_has_typing_box(card),
+            has_typing_box=has_typing_box,
             ratio=self._staged.ratio(getattr(card, "id", 0)),
         )
 
@@ -337,6 +356,17 @@ class AnswerGradingPlugin(FeaturePlugin):
     def _off_on(self, card: Any) -> bool:
         """``card``'s note type or card is switched off: nothing is graded or logged there."""
         return self._per_type is not None and not self._per_type.enabled_on(card)
+
+    def _asked_elsewhere(self, card: Any) -> bool:
+        """Another feature asks ``card``'s question itself."""
+        answers = self._answers
+        return answers is not None and answers.askers.asker_of(card) is not None
+
+    def _settings_on(self, card: Any) -> Optional[AnswerGradingSettings]:
+        """The settings ``card`` reads; None where it is switched off."""
+        if self._per_type is None or self._off_on(card):
+            return None
+        return self._per_type.for_card(card)
 
     def _bands_for(self, card: Any) -> GradingBands:
         """The Typing bands ``card``'s note type grades by (its own, or the feature's)."""

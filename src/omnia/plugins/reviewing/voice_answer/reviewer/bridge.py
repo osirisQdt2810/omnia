@@ -2,6 +2,9 @@
 
 The controller talks to this object rather than to Anki, so its whole record → transcribe →
 deliver flow runs headless in tests against a fake with the same methods.
+
+On a card asked in steps (:class:`~omnia.core.reviewer.side.CardSteps`) the side is the step's,
+moving on from the back turns the step, and the step takes its answer as a typing box does.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from typing import Any, Optional
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.card_template import type_answer_fields
+from omnia.core.reviewer.side import CardSteps
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 from omnia.plugins.reviewing.voice_answer.matching.reference import field_text
@@ -31,8 +35,10 @@ class ReviewerBridge:
         return anki_compat.current_card()
 
     def side(self) -> Optional[str]:
-        """``"question"`` / ``"answer"``, or None outside the reviewer."""
-        return anki_compat.reviewer_side()
+        """``"question"`` / ``"answer"``, or None outside the reviewer (or while a step of the
+        card is on neither)."""
+        steps = CardSteps.of(self.current_card())
+        return steps.side if steps is not None else anki_compat.reviewer_side()
 
     def eval(self, js: str) -> None:
         """Run ``js`` in the card webview (a no-op outside the reviewer)."""
@@ -45,8 +51,13 @@ class ReviewerBridge:
     def answer_default(self) -> None:
         """Answer the card on screen as Enter / Space does on its back (Good, by default).
 
-        Through the reviewer's own answer, so the ease pipeline folds it like any key press.
+        Through the reviewer's own answer, so the ease pipeline folds it like any key press. A
+        card asked in steps goes on to its next step instead.
         """
+        steps = CardSteps.of(self.current_card())
+        if steps is not None:
+            steps.go_on()
+            return
         anki_compat.reviewer_answer_card(anki_compat.reviewer_default_ease())
 
     def hold_typing_keys(self, held: bool) -> None:
@@ -160,8 +171,9 @@ class ReviewerBridge:
             logger.exception("voice_answer: Auto Flip's %s failed", call)
 
     def has_typing_box(self, card: Any) -> bool:
-        """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``)."""
-        return anki_compat.card_has_typing_box(card)
+        """Whether ``card``'s front template asks for a typed answer (``{{type:…}}``), or a step
+        of the card takes one."""
+        return CardSteps.of(card) is not None or anki_compat.card_has_typing_box(card)
 
     def note_type(self, card: Any) -> str:
         """The name of ``card``'s note type (``""`` when it cannot be read)."""
@@ -194,7 +206,10 @@ class ReviewerBridge:
         )
 
     def typed_answer(self, card: Any) -> str:
-        """The plain text ``card``'s first typing box expects (``""`` when it has none)."""
+        """The plain text ``card``'s first typing box expects (``""`` when it has none; a step
+        declares its own)."""
+        if CardSteps.of(card) is not None:
+            return ""
         front, _back = anki_compat.card_template_sources(card)
         fields = type_answer_fields(front)
         if not fields:

@@ -304,9 +304,14 @@ def play_audio_files(paths: list[str]) -> None:
     """Play the audio files at absolute ``paths`` one after another through Anki's player,
     in place of what it was playing (its ``av_player_did_end_playing`` fires after each).
     """
+    play_audio_tags([sound_tag(path) for path in paths])
+
+
+def play_audio_tags(tags: list[Any]) -> None:
+    """Play what :func:`sound_tag` made, one after another, in place of what was playing."""
     from aqt.sound import av_player
 
-    av_player.play_tags([sound_tag(path) for path in paths])
+    av_player.play_tags(tags)
 
 
 def sound_tag(path: str) -> Any:

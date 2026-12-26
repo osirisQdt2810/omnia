@@ -97,6 +97,7 @@ from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.cards.item_marks.keeper import (
     ItemMarkKeeper,
 )
+from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import OwnSettings
 from omnia.plugins.reviewing.voice_answer.cards.scoring_form import ScoringFormNotes
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
@@ -123,7 +124,10 @@ from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
-from omnia.plugins.reviewing.voice_answer.listening.lent import LentAnswers
+from omnia.plugins.reviewing.voice_answer.listening.lent import (
+    LentAnswers,
+    StepListening,
+)
 from omnia.plugins.reviewing.voice_answer.listening.moving_on import BackListener
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
@@ -186,16 +190,6 @@ _OFF_FORM_FIELDS = (
     "sounds_provider",
     "sounds_mode",
     "sounds_model",
-)
-#: What the Assistant is told of a note type's or a card's own settings: picked, never typed.
-_DESCRIBED = (
-    "answer_fields",
-    "key_phrases_field",
-    "stem",
-    "language",
-    "mode",
-    "hint_strength",
-    "grade_from_coverage",
 )
 #: Its line on the settings overview (``status_summary``).
 _SUMMARY_RECORD = Text("Record with {keys}", "Ghi âm bằng {keys}")
@@ -340,6 +334,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._practice: Optional[SpokenPractice] = None
         # One answer at a time lent to a feature that asks a card itself (ADR-124).
         self._lent: Optional[LentAnswers] = None
+        # The same listeners, step by step, on a card asked in steps.
+        self._steps: Optional[StepListening] = None
         # Nothing listens while the learner reads something over the card.
         self._rest: Optional[ReadingRest] = None
         self._settings = VoiceAnswerSettings()
@@ -405,17 +401,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         scopes = [e for e in overrides.entries() if e.name == target.note_type]
         if not scopes:
             return "no settings of its own for this note type (the global ones apply)"
-        parts = []
-        for scope in scopes:
-            values = ", ".join(
-                f"{key}={str(scope.values[key])[:60]}"
-                for key in _DESCRIBED
-                if key in scope.values
-            )
-            where = f"card {scope.card}" if scope.card else "the note type"
-            where += " (off)" if scope.enabled is False else ""
-            parts.append(f"{where}: {values}" if values else where)
-        return "its own settings for " + "; ".join(parts)
+        return OwnSettings.described(scopes)
 
     def status_summary(
         self,
@@ -539,6 +525,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             hint_aids=hint_aids,
             listen_note=listening_model.take_note,
             resting=rest.held,
+            measures=self._measured,
         )
         # The verdict's clips: said as the answer shows, between tries of saying it again, and
         # after an item said (TODO 58).
@@ -694,6 +681,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ]
         for hook, callback in self._hooks:
             anki_compat.subscribe_hook(hook, callback)
+        self._steps = StepListening(
+            self.id,
+            question=self._on_question,
+            answer=self._on_answer,
+            stop=self._drop_own_takes,
+            verdict=lambda: self._verdict,
+            draw=lambda card: self._bridge.eval(controller.question_js(card)),
+        )
+        self._steps.start(self._scoped, getattr(ctx, "config", None))
 
     def on_disable(self, ctx: PluginContext) -> None:
         if self._rest is not None:
@@ -711,6 +707,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._lent.cancel()
             self._lent.withdraw()
         self._lent = None
+        if self._steps is not None:
+            self._steps.stop()
+        self._steps = None
         ctx.web.remove(self.id)
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
@@ -847,6 +846,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # The microphone is the check's ↻ Try again's: the key stops that take.
             self._check.retake()
             return IDLE
+        if not StepListening.may_record(self._bridge.current_card()):
+            return IDLE  # every step is answered
         if self._done is not None and self._done.claims():
             self._done.toggle()
             return self._done.phase
@@ -920,10 +921,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._asked_elsewhere(card) or not controller.card.runs_on(card):
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
+        return self._measured(card, result)
+
+    def _measured(self, card: Any, result: Any) -> Any:
+        """What ``result`` grades ``card`` at, by its bands and knobs; None: nothing."""
         # ``grades`` is ``CardReader.grades`` taken with the answer: something to grade by
         # (a card not answered by voice has nothing) and the card's "Grade spoken answers".
         # Without either, no grade.
-        if result is None or not result.grades:
+        if not self._grading or result is None or not result.grades:
             return None
         # The spoken score reads the report, everything heard and how soon, by the card's
         # own bands and knobs.

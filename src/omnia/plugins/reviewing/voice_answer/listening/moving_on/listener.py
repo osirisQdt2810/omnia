@@ -46,8 +46,7 @@ changes, Voice Answer or its switch is turned off, the tries of saying it again 
 intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
 again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
-never a loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗, while the
-back says its result.
+never a loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
 
 With **Speak aloud with the items** on a card that has items (TODO 58,
 :mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
@@ -739,8 +738,10 @@ class BackListener:
     # --- what the take heard (the pipeline's hooks, main thread) ------------------------
     def _hears(self, _event: TurnEvent) -> None:
         """A word said from now on is heard: the 🎤 asks for it."""
-        if self._prompt is not None and self._phase == LISTENING:
-            self._feedback.push(LISTENING, *self._prompt)
+        if self._phase == LISTENING:
+            self._reader.hears(self._bridge.current_card())
+            if self._prompt is not None:
+                self._feedback.push(LISTENING, *self._prompt)
 
     def _speech_started(self, _event: TurnEvent) -> None:
         if self._phase == LISTENING:

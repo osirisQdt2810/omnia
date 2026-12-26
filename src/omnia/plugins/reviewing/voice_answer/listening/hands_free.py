@@ -106,6 +106,7 @@ from omnia.core.intelligence.speech.listening.runtime import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.core.reviewer.side import QUESTION, CardSteps
 from omnia.plugins.reviewing.voice_answer.feedback.take import short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
     CORRECT,
@@ -234,6 +235,9 @@ class HandsFreeController(VoiceController):
         self._rested = None
         if not self.hands_free(card):
             return
+        steps = CardSteps.of(card)
+        if steps is not None and steps.side != QUESTION:
+            return  # shown, and no step asked yet: each is a question of its own
         if self._resting(card):
             self._rested = int(card.id)
             return
@@ -517,6 +521,7 @@ class HandsFreeController(VoiceController):
             return
         if self._ready_ms is not None:
             self._ready_ms = max(self._ready_ms, event.at_ms)
+        self._tell_step(self._bridge.current_card())
         self._push(
             LISTENING,
             t("Listening…", "Đang nghe…"),

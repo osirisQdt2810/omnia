@@ -35,6 +35,8 @@ Modules:
 - ``showing``: Pure: :class:`Showing`, one showing of a card.
 - ``adjustments``: Pure: the penalties and rewards declared per showing, applied per grader.
 - ``fold``: Pure: the fold (:func:`trace_ease`), its trace and :class:`MeasuredEase`.
+- ``marks``: Pure: :class:`AnswerMarks`, one given answer graded for a feature that asks a card in
+  steps.
 - ``status``: Pure: what a grader says about a card (:class:`GraderStatus`) and its place.
 - ``seam``: :class:`EasePipeline`, the thin Anki glue that owns the single patch.
 """
@@ -59,6 +61,7 @@ from omnia.core.reviewer.ease_pipeline.fold import (
     fold_ease,
     trace_ease,
 )
+from omnia.core.reviewer.ease_pipeline.marks import ANSWER_MARKS, AnswerMarks
 from omnia.core.reviewer.ease_pipeline.seam import EasePipeline
 from omnia.core.reviewer.ease_pipeline.showing import Showing
 from omnia.core.reviewer.ease_pipeline.sources import GradeSource
@@ -69,6 +72,7 @@ from omnia.core.reviewer.ease_pipeline.status import (
 )
 
 __all__ = [
+    "ANSWER_MARKS",
     "EASE_MAX",
     "EASE_MIN",
     "EASE_NAMES",
@@ -77,6 +81,7 @@ __all__ = [
     "AdjustmentCombiner",
     "AdjustmentDeclarations",
     "AdjustmentTotals",
+    "AnswerMarks",
     "DifficultyReward",
     "EaseDecision",
     "EasePipeline",

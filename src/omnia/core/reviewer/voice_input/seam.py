@@ -75,6 +75,10 @@ class VoiceInput:
         """``card_id``'s question is answered with ``expectation`` (declared as it is drawn)."""
         self._expected[int(card_id)] = expectation
 
+    def forget(self, card_id: int) -> None:
+        """``card_id``'s question expects nothing declared any more (safe when it never did)."""
+        self._expected.pop(int(card_id), None)
+
     def expected(self, card_id: int) -> Optional[Expectation]:
         """What ``card_id``'s question was declared to expect, if anything."""
         return self._expected.get(int(card_id))

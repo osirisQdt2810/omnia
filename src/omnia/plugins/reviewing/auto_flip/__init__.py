@@ -25,6 +25,9 @@ answer_grading / overdue_guard). On top of the plain delay this feature adds:
 * **Nothing moves while something is read over the card** (``ctx.reading``): both sides wait
   while a panel is open over the card, and the side on screen is timed from the start again once it
   is closed.
+* **A card asked in steps** (``core.reviewer.side.CardSteps``) is timed step by step: the
+  question's delay turns the step to its answer, the answer's delay turns it to the next one,
+  with the same settings, waits and toggle.
 * **Two-stage Enter cancel**: the first Enter while a timer is pending cancels it (the
   countdown ring turns "cancelled") without flipping/grading; a second Enter performs the
   real action.
@@ -49,6 +52,7 @@ from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.components.config.note_types import (
+    CardSwitch,
     NoteTypeOverrides,
     NoteTypeSettings,
 )
@@ -58,6 +62,7 @@ from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import GraderStatus
 from omnia.core.reviewer.reading_pause import ReadingPause
+from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
@@ -173,15 +178,18 @@ class AutoFlipPlugin(FeaturePlugin):
         # each session (set again in on_enable) so a fresh launch never auto-flips until Ctrl+J.
         self._active = False
         # The pending flip/grade, the audio wait that arms it, and the learner's controls.
-        self._timer = FlipTimer()
+        self._timer = FlipTimer(side=self._side)
         self._audio = AudioWait(
-            self._timer, {"question": self._arm_question, "answer": self._arm_answer}
+            self._timer,
+            {"question": self._arm_question, "answer": self._arm_answer},
+            self._side,
         )
         self._controls = FlipControls(
             self._timer,
             is_active=lambda: self._active,
             announce=self._announce_status,
             context=lambda: self._ctx,
+            passes=lambda: CardSteps.of(anki_compat.current_card()) is not None,
         )
         # A card whose question must not be flipped by timer (``hold_question``), until it is
         # answered; and one whose answer must not be graded by timer (``hold_answer``), until
@@ -288,11 +296,21 @@ class AutoFlipPlugin(FeaturePlugin):
                 self._release_answer,
             ),
         )
+        CardSteps.follow(self.id, self._on_step)
+        CardSwitch(
+            self.id,
+            self._per_type,
+            getattr(ctx, "config", None),
+            is_on=self._times,
+            on_set=self._on_card_switch,
+        ).publish()
         # Listed first (a presser's default place): the Good it presses is what is then graded.
         ctx.ease.add_describer(self.id, self._status)
 
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)
+        CardSteps.unfollow(self.id)
+        CardSwitch.withdraw(self.id)
         self._unfollow_reading()
         ctx.ease.remove_describer(self.id)
         self._timer.cancel()
@@ -328,16 +346,16 @@ class AutoFlipPlugin(FeaturePlugin):
         the hold). An answer releases it.
         """
         self._held_question = int(card_id)
-        if (
-            self._is_held(anki_compat.current_card())
-            and anki_compat.reviewer_side() == "question"
-        ):
+        if self._is_held(anki_compat.current_card()) and self._side() == "question":
             self._timer.hold()
 
     def _is_held(self, card: Any) -> bool:
+        """``card``'s question waits for the learner. A card asked in steps never does: each step
+        turns with whatever is done first, the timer or the learner."""
         return (
             self._held_question is not None
             and getattr(card, "id", None) == self._held_question
+            and CardSteps.of(card) is None
         )
 
     def _hold_answer(self, card_id: int) -> None:
@@ -347,9 +365,7 @@ class AutoFlipPlugin(FeaturePlugin):
         timer's hold (which keeps the side), and ``_arm_answer`` sees the hold.
         """
         self._held_answer = int(card_id)
-        if self._answer_held(anki_compat.current_card()) and (
-            anki_compat.reviewer_side() == "answer"
-        ):
+        if self._answer_held(anki_compat.current_card()) and self._side() == "answer":
             self._timer.hold()
 
     def _release_answer(self, card_id: int) -> None:
@@ -363,7 +379,7 @@ class AutoFlipPlugin(FeaturePlugin):
         card = anki_compat.current_card()
         if getattr(card, "id", None) != int(card_id):
             return
-        if anki_compat.reviewer_side() != "answer" or self._timer.enter_cancelled:
+        if self._side() != "answer" or self._timer.enter_cancelled:
             return
         self._arm_side_on_screen(card)
 
@@ -388,8 +404,37 @@ class AutoFlipPlugin(FeaturePlugin):
             and getattr(card, "id", None) == self._held_answer
         )
 
+    # --- a card asked in steps ------------------------------------------------------
+    @staticmethod
+    def _side() -> Optional[str]:
+        """The side on screen: the step's, on a card asked in steps, else the reviewer's."""
+        steps = CardSteps.of(anki_compat.current_card())
+        return steps.side if steps is not None else anki_compat.reviewer_side()
+
+    def _on_step(self, card: Any) -> None:
+        """The step on screen changed: time its side as a card's just shown, or nothing."""
+        self._timer.cancel()
+        side = self._side()
+        if side is not None:
+            self._timer.new_side(side)
+            self._arm_side_on_screen(card)
+
+    @staticmethod
+    def _turns_step(side: str) -> bool:
+        """Turn the step on screen, whose ``side``'s time is up; False on an ordinary card."""
+        steps = CardSteps.of(anki_compat.current_card())
+        if steps is None:
+            return False
+        if steps.side == side:
+            steps.go_on()
+        return True
+
     # --- arming helpers -------------------------------------------------------------
     def _arm_question(self, card: Any) -> None:
+        steps = CardSteps.of(card)
+        if steps is not None and steps.side != QUESTION:
+            self._timer.cancel()  # shown, and no step asked yet
+            return
         if not self._active or not self._flips_question(card):
             # Semi-auto leaves the question to the user: their own flip arms the answer side.
             self._timer.cancel()
@@ -408,9 +453,11 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer.hold()
             self._timer.pending_side = "question"
             return
-        extra_ms = self._mpv_extra_ms(card, "question")
+        extra_ms = self._mpv_extra_ms(card, "question") if steps is None else 0
         self._timer.pending_side = "question"
-        self._timer.schedule(q_delay + extra_ms, self._flip)
+        self._timer.schedule(
+            q_delay + extra_ms, self._flip, steps.counting if steps else None
+        )
 
     def _arm_answer(self, card: Any) -> None:
         if not self._active or not self._grades_answer(card):
@@ -429,9 +476,12 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer.hold()
             self._timer.pending_side = "answer"
             return
-        extra_ms = self._mpv_extra_ms(card, "answer")
+        steps = CardSteps.of(card)
+        extra_ms = self._mpv_extra_ms(card, "answer") if steps is None else 0
         self._timer.pending_side = "answer"
-        self._timer.schedule(a_delay + extra_ms, self._grade)
+        self._timer.schedule(
+            a_delay + extra_ms, self._grade, steps.counting if steps else None
+        )
 
     def _times(self, card: Any) -> bool:
         """The runtime toggle is on and ``card``'s deck auto-flips."""
@@ -511,6 +561,18 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer.cancel()
 
     # --- Ctrl+J runtime toggle ------------------------------------------------------
+    def _on_card_switch(self, card: Any, on: bool) -> None:
+        """The card's own switch was pressed: on, it runs now (out of its session pause)."""
+        if on and not self._active:
+            self._controls.show_active(True)
+            self._on_toggle(True)
+            return
+        self._announce_status()
+        if on:
+            self._arm_side_on_screen(card)
+        else:
+            self._timer.cancel()
+
     def _on_toggle(self, active: bool) -> None:
         self._active = active
         self._announce_status()
@@ -524,7 +586,7 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def _arm_side_on_screen(self, card: Any) -> None:
         """Time ``card``'s side on screen, its whole delay from now."""
-        side = anki_compat.reviewer_side()
+        side = self._side()
         # Respect wait_for_audio: if a clip is still playing (av_player queue or template-JS
         # HTML5 media), don't arm now — record the side and let the audio wait arm it once
         # everything drains (mirrors the sounds path).
@@ -538,6 +600,8 @@ class AutoFlipPlugin(FeaturePlugin):
 
     # --- actions --------------------------------------------------------------------
     def _flip(self) -> None:
+        if self._turns_step(QUESTION):
+            return
         if anki_compat.reviewer_side() == "question":
             anki_compat.reviewer_show_answer()
 
@@ -547,6 +611,8 @@ class AutoFlipPlugin(FeaturePlugin):
         # Only tear down when our fired timer is still the current one (nothing re-armed);
         # otherwise an unconditional cancel would stop the just-armed next timer and stall
         # the auto-grade chain. Mirrors _flip's re-schedule reasoning.
+        if self._turns_step(ANSWER):
+            return
         fired = self._timer.timer
         if anki_compat.reviewer_side() == "answer":
             anki_compat.reviewer_answer_card(_EASE_GOOD)

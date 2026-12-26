@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-26 — Cards asked in steps: Idea by Idea
+
+- **What:** a card whose question is a run of steps is timed, heard, said again and moved on from step by step, by Auto Flip's and Voice Answer's own settings. `lesson_walk` (Idea by Idea) asks the IELTS lesson cards so and grades the card at its lowest idea. The card's Voice and Auto switches change those features' stored setting for its template.
+- **Why:** one note now holds a whole lesson, and the reviewing features assumed one answer per card.
+- **Files:** `core/reviewer/side.py` (`CardSteps`, what turning means), `core/components/config/note_types/card_switch.py`, `core/reviewer/ease_pipeline/marks.py` and `answer_grading/scoring/given.py` (one given answer graded), `auto_flip/`, `voice_answer/listening/lent/steps.py`, `plugins/samples/sample/ielts/lesson_walk/`; `tests/architecture/test_base_plugins_generic.py`.
+- **How to verify:** `pytest tests/plugins/samples/sample/ielts/lesson_walk tests/plugins/reviewing tests/plugins/grading tests/architecture/test_base_plugins_generic.py`; then a lesson card with Voice and Auto on.
+- **Notes / rollback:** new section `[lesson_walk]` (on or off per note type only). With both on, whichever is done first turns the step: Auto Flip is not held on a stepped card. Nothing changes on any other card.
+
 ## 2026-12-26 — Smart Notes: the text in a picture fills a field
 
 - **What:** a built-in tool, `picture_text` (**Text in a picture**): a text field gets the words read off the pictures in another field, through `ProviderHub.page_reader()` (ADR-148's first use). For one note, a batch and every other Smart Notes entry point.
