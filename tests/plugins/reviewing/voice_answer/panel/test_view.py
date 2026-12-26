@@ -104,7 +104,6 @@ class TestTheCardWatch:
     def test_a_press_and_a_key_in_a_side_panel_are_the_panels_own(self, run_in_page):
         (sent,) = run_in_page(
             VoiceView.watch_js(),
-            VoiceView.retry_js(True),
             "var panel = make(document.body, 'aside', {class: 'omnia-drawer'});"
             "var chip = make(panel, 'button', {}, 'Compare');"
             "var box = make(panel, 'textarea', {});"
@@ -132,24 +131,6 @@ class TestTheCardWatch:
         )
 
         assert sent == ["omnia:voice_answer:interact"]
-
-    def test_while_it_waits_to_listen_again_any_key_or_click_takes_over(
-        self, run_in_page
-    ):
-        armed, disarmed = run_in_page(
-            VoiceView.watch_js(),
-            VoiceView.retry_js(True),
-            "var text = make(document.body, 'div', {}, 'Why train staff?');"
-            "fire(document.body, 'keydown', {key: 'j'}); fire(text, 'pointerdown');"
-            "var mic = make(document.body, 'button', {id: 'omnia-voice-btn'});"
-            "fire(mic, 'pointerdown'); out.push(calls.splice(0));",
-            VoiceView.retry_js(False),
-            "fire(document.body, 'keydown', {key: 'j'}); fire(text, 'pointerdown');"
-            "out.push(calls);",
-        )
-
-        assert armed == ["omnia:voice_answer:interact"] * 2
-        assert disarmed == []
 
     def test_it_is_installed_once_and_removed_with_the_rest(self, run_in_page):
         twice, removed = run_in_page(

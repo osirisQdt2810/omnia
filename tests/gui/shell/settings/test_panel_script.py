@@ -358,7 +358,7 @@ class TestTheShippedPanel:
             "question_overlap",
             "listen_after_seconds",
             "start_timeout_seconds",
-            "listen_again_seconds",
+            "listen_again",
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
@@ -806,7 +806,7 @@ class TestTheShippedPanel:
         "listen_after_seconds",
         "end_silence_seconds",
         "start_timeout_seconds",
-        "listen_again_seconds",
+        "listen_again",
         "max_duration_seconds",
         "sensitivity",
     )

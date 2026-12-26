@@ -35,7 +35,7 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeVoiceInput,
 )
 
-AUTO = VoiceAnswerSettings(mode="auto", listen_again_seconds=0)
+AUTO = VoiceAnswerSettings(mode="auto", listen_again=False)
 #: Voice Answer's own speech model, as the speed knows it (no note type pins one).
 OWN_MODEL = TranscriptionSpeed.model_of({})
 #: A word card: its answer is one word.

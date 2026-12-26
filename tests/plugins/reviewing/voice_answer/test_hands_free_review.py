@@ -219,14 +219,12 @@ class TestHandsFreeReview:
         assert rev.card.id == 2 and _phase(review) == "waiting"
         assert not rev.live(3000)
 
-        # Card 2: nothing said within the start timeout listens again 3 s later, three times
+        # Card 2: nothing said within the start timeout listens again at once, three times
         # (ADR-117); still nothing is an empty answer, graded Again.
         rev.fire(SETTLE_MS)
         for _ in range(MAX_SILENT_RETRIES):
             listener.emit(NO_SPEECH, 6000)
-            assert rev.state == "question" and _phase(review) == "waiting"
-            rev.fire(3000)
-            assert _phase(review) == "listening"
+            assert rev.state == "question" and _phase(review) == "listening"
         listener.emit(NO_SPEECH, 6000)
         assert rev.state == "answer"
         rev.fire(ANSWER_DELAY_MS)

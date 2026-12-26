@@ -359,47 +359,33 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
     # A new key (ADR-117): an older build ignores it and stops at the first silence. 0 = Stop.
-    listen_again_seconds: float = Field(
-        3.0,
+    listen_again: bool = Field(
+        True,
         per_note_type=True,
-        ge=0.0,
-        le=10.0,
-        step=0.5,
         title=Text(
-            "When nothing is heard, listen again after",
-            "Khi không nghe thấy gì, nghe lại sau",
+            "When nothing is heard, listen again", "Khi không nghe thấy gì, nghe lại"
         ),
-        unit=_SECONDS,
-        off_label=Text("Stop", "Dừng"),
-        on_value=3.0,
         section=_LISTENING,
         requires=_IN_AUTO,
         view=_ON_THE_QUESTION,
         description=Help(
             what=Text(
-                "When a listen ends with nothing heard, it listens again by itself "
-                "after this wait, up to 3 times on a card.",
-                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó tự nghe lại sau "
-                "khoảng chờ này, tối đa 3 lần trên một thẻ.",
+                "When a listen ends with nothing heard, it listens again at once, up to 3 "
+                "times on a card.",
+                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó nghe lại ngay, tối đa 3 "
+                "lần trên một thẻ.",
             ),
             why=Text(
                 "A moment's silence does not cost you the card.",
                 "Một lúc im lặng không làm bạn mất lượt thẻ.",
             ),
-            details=(
-                Text(
-                    "Then it stops as below (When still nothing is heard).",
-                    "Sau đó nó dừng như bên dưới (Khi vẫn không nghe thấy gì).",
-                ),
-                Text(
-                    "Any key, a click on the card or showing the answer stops the "
-                    "waiting.",
-                    "Nhấn phím bất kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ.",
-                ),
+            details=Text(
+                "Then it stops as below (When still nothing is heard).",
+                "Sau đó nó dừng như bên dưới (Khi vẫn không nghe thấy gì).",
             ),
             watch_out=Text(
-                "Stop: it stops at the first silence.",
-                "Dừng: nó dừng ngay lần im lặng đầu tiên.",
+                "Off: it stops at the first silence.",
+                "Tắt: nó dừng ngay lần im lặng đầu tiên.",
             ),
         ),
     )
@@ -951,6 +937,14 @@ class VoiceAnswerSettings(PersistedModel):
         is Off. Read before parsing, so each note type or card stored with the switch reads its
         own level (and the full-copy completion stores it, ADR-098)."""
         return dict(HintStrength.migrated(dict(values)))
+
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _read_former_wait(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Listen again from ``listen_again_seconds``, the wait it replaced: 0 was Stop."""
+        if values.get("listen_again_seconds") == 0:
+            return {"listen_again": False, **values}
+        return values
 
     @root_validator(skip_on_failure=True)  # type: ignore[misc]
     @classmethod

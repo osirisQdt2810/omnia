@@ -120,7 +120,7 @@ class TestTheForm:
             "listen_after_seconds",
             "end_silence_seconds",
             "start_timeout_seconds",
-            "listen_again_seconds",
+            "listen_again",
             "max_duration_seconds",
             "sensitivity",
             # The answer side: its panel, the verdict, moving on after it, then "done", the
@@ -233,7 +233,7 @@ class TestTheForm:
             "listen_after_seconds": "question",
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
-            "listen_again_seconds": "question",
+            "listen_again": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
             "answer_panel": "answer",
@@ -410,7 +410,7 @@ class TestTheForm:
             "question_overlap": ("mode", "auto"),
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
-            "listen_again_seconds": ("mode", "auto"),
+            "listen_again": ("mode", "auto"),
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
@@ -971,19 +971,16 @@ class TestHandsFree:
         with pytest.raises(ValidationError):
             VoiceAnswerSettings(done_tries=-1)
 
-    def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
-        row = _rows()["listen_again_seconds"]
+    def test_listening_again_after_a_silence_is_a_switch(self):
+        assert _rows()["listen_again"]["control"] == "switch"
+        assert VoiceAnswerSettings().listen_again is True
 
-        assert VoiceAnswerSettings().listen_again_seconds == 3.0
-        assert (row["control"], row["unit"], row["offLabel"], row["onValue"]) == (
-            "number",
-            "s",
-            "Stop",
-            3.0,
-        )
-        assert (row["min"], row["max"]) == (0.0, 10.0)
-        with pytest.raises(ValidationError):
-            VoiceAnswerSettings(listen_again_seconds=-1)
+    @pytest.mark.parametrize(
+        ("stored", "again"), [(0, False), (0.5, True), (3.0, True)]
+    )
+    def test_the_wait_it_replaced_is_read(self, stored, again):
+        # 0 s was "Stop": it stays off; any wait is now none at all.
+        assert VoiceAnswerSettings(listen_again_seconds=stored).listen_again is again
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.

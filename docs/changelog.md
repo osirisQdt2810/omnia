@@ -8,6 +8,8 @@
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
+- **Nothing heard: it listens again at once.** The wait in between (3 s) is gone;
+  **When nothing is heard, listen again** is now a switch.
 - **Listening over the audio works with a wired headset on a USB adapter.** Omnia could not tell
   such an adapter from speakers, so it always waited for the audio to end.
 - **Voice Answer: each note type and card can have its own model that detects speech**, as it could

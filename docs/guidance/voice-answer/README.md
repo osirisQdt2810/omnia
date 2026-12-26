@@ -356,9 +356,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
      (●●●○○); they fill up as you get close to the level an answer starts at. Hover the 🎤 to
      read why it has not started: *Too quiet*, *Loud enough, but not voice-like*, or *No sound
      comes from the microphone*.
-3. **Say nothing, and it listens again.** **When nothing is heard, listen again after** (3 s)
-   shows *Nothing heard*, waits, then listens once more, up to 3 times on a card. Any key, a
-   click on the card or showing the answer stops the waiting; *Stop* turns it off.
+3. **Say nothing, and it listens again.** **When nothing is heard, listen again**
+   starts the next listen at once, up to 3 times on a card. Off, it stops at the first silence.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 4. **A right short answer ends at once.** When the card's answer is a word or a short phrase
@@ -1056,7 +1055,7 @@ Items: the field named in **Fields whose items move on** holds *ban, prohibit, f
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
 | *"… sends no sound to this computer"* | The microphone delivers nothing. Click **Use** *(your computer's own microphone)*, or check its input meter in the system's sound settings; a Bluetooth headset: disconnect it from your phone, or turn off multipoint and Speak-to-Chat. |
-| *Nothing heard*, then it listens again | You said nothing in time; it listens again after **When nothing is heard, listen again after**. Press any key to stop it, or set it to *Stop*. |
+| *Nothing heard*, then it listens again | You said nothing in time; it listens again at once. Press Esc to stop it, or turn off **When nothing is heard, listen again**. |
 | No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Shortcut to record an answer**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **How recording starts** to *Auto (hands-free)*. |

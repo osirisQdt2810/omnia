@@ -352,9 +352,8 @@ Answer Grading đo thêm chính tả.
      chấm đầy dần khi bạn gần tới mức bắt đầu một câu trả lời. Rê chuột lên 🎤 để đọc vì sao nó
      chưa bắt đầu: *Quá nhỏ*, *Đủ to nhưng chưa giống giọng nói*, hoặc *Micro không gửi âm thanh
      nào tới*.
-3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại sau** (3 giây) hiện
-   *Không nghe thấy gì*, chờ, rồi nghe thêm một lần, tối đa 3 lần trên một thẻ. Nhấn phím bất
-   kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ; *Dừng* tắt tính năng này.
+3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại** bắt đầu
+   lượt nghe kế ngay, tối đa 3 lần trên một thẻ. Tắt đi thì nó dừng ngay lần im lặng đầu tiên.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 4. **Đáp án ngắn nói đúng thì dừng ngay.** Khi đáp án của thẻ là một từ hoặc một cụm ngắn và
@@ -1042,7 +1041,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
 | *"… không gửi âm thanh nào tới máy tính này"* | Micro không gửi gì tới. Bấm **Dùng** *(micro có sẵn của máy)*, hoặc xem thanh mức âm đầu vào trong cài đặt âm thanh của hệ thống; tai nghe Bluetooth: ngắt kết nối khỏi điện thoại, hoặc tắt multipoint và Speak-to-Chat. |
-| *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại sau **Khi không nghe thấy gì, nghe lại sau**. Nhấn phím bất kỳ để dừng, hoặc đặt nó thành *Dừng*. |
+| *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại ngay. Nhấn Esc để dừng, hoặc tắt **Khi không nghe thấy gì, nghe lại**. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, thanh đang bị ẩn, hoặc **Hiện nút 🎤** đang tắt. Mở rộng cửa sổ, hoặc bật nút. Phím tắt vẫn dùng được. |
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím tắt để ghi âm câu trả lời** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Cách bắt đầu ghi âm** sang *Tự động (rảnh tay)*. |

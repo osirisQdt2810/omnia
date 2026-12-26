@@ -162,7 +162,7 @@ def _hands_free(stt_text="banana"):
     voice = FakeVoiceInput()
     listener = FakeListener()
     # Stopping at the first silence: the page's own asking again is what these tests follow.
-    settings = VoiceAnswerSettings(mode="auto", listen_again_seconds=0)
+    settings = VoiceAnswerSettings(mode="auto", listen_again=False)
     controller = HandsFreeController(
         settings,
         bridge=bridge,
