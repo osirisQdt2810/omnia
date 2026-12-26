@@ -399,7 +399,7 @@ danh sách bộ thẻ rồi quay lại, bạn viết tiếp từ chỗ đang d�
 
 - **[Teacher's Note](../../guidance/teacher-note/README.vi.md)** đánh dấu và viết nhận xét. Nó cần một model văn bản đã
   thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời. Bạn đổi được mọi dấu.
-- **Thẻ tự đếm:** những từ chép lại từ đề, số liệu trong overview, và phần viết quá ngắn. Có một
+- **Thẻ tự đếm:** phần chép lại từ đề là chính, số liệu trong overview, và phần viết quá ngắn. Có một
   trong số đó thì phần ấy cao nhất là Hard, dù đánh dấu thế nào, và thẻ nói rõ điều này.
 - **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói; ở Fix, câu cần sửa khi đó
   nằm ngay trên micro. Auto cho bạn 2 phút mỗi

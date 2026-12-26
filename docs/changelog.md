@@ -14,7 +14,7 @@
 - **IELTS Writing: a card is a whole question.** A note is one essay question, or one Task 1 figure, and the
   question stays in view while you work on the parts of its answer. *Plan* them in a few words, write the key
   sentences on a *Frame*, *Fix* another student's, then *Draft* the whole text part by part; each opens the next.
-  The card itself points out words copied from the question, figures in an overview and a part far too short, and
+  The card itself points out a part mostly copied from the question, figures in an overview and a part far too short, and
   grades such a part Hard at most. Press a figure to see it large. The Exam stays whole, and your old cards stay
   as they are.
 - **Learning Quiz: a card is a round of a lesson.** Up to six questions, asked in order: pick an option,

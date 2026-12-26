@@ -410,8 +410,8 @@ or you leave for the deck list and come back, you go on where you were.
 
 - **[Teacher's Note](../../guidance/teacher-note/README.md)** sets the ticks and writes the note. It needs a
   text model set up in Omnia; without one you tick your answers yourself. You can change every tick.
-- **Counted by the card itself:** words copied from the question, figures in an overview, and a part that is
-  far too short. With one of them the part is Hard at most, whatever is ticked, and the card says so.
+- **Counted by the card itself:** a part that is mostly copied from the question, figures in an overview, and a
+  part that is far too short. With one of them the part is Hard at most, whatever is ticked, and the card says so.
 - **Voice** and **Auto** are on the card and off. Voice hears a plan or a sentence said aloud; on Fix the
   sentence to correct then stands above the microphone. Auto gives you
   2 minutes for a part, then goes on. On Draft it is 5 minutes in Task 1 and 8 in Task 2; to change it, see

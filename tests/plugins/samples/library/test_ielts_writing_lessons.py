@@ -616,6 +616,21 @@ class TestThePageCounts:
         )
         assert short == "12 words. A part like this one has about 40."
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Names, years and a fixed phrase: nobody has other words for them.
+            "The line graph shows how many people went to three different museums, year by year, "
+            "over a period of fourteen years.",
+            "More and more cities are closing their streets, and I think that it is right to do so.",
+        ],
+    )
+    def test_a_run_that_is_less_than_most_of_it_is_left_alone(self, text):
+        assert self._facts("Draft 1" if "graph" in text else "Draft 2", text)[:1] in (
+            [],
+            ["18 words. A part like this one has about 40."],
+        )
+
     def test_not_those_the_teacher_keeps_too(self):
         """A place and its years cannot be said in other words."""
         text = (
@@ -643,13 +658,21 @@ class TestThePageCounts:
             ("Of the 3 museums, 1 grew.", []),
             ("It fell by 3 million, or 5%.", ["3", "5%"]),
             ("In 2024, 25 were left.", ["25"]),
+            (
+                "People aged 18 to 25 spent most, the over-65s and the 65+ group least.",
+                [],
+            ),
+            ("The 15-24 age group in all 12 countries lost.", []),
+            ("The process has 12 stages over a 24-hour period, from 7:30 a.m.", []),
+            ("The EU-27 and the G20 grew to 38 per cent.", ["38"]),
+            ("Of the 160 seats, 45 were taken.", ["45"]),
         ],
     )
     def test_a_number_that_counts_things_is_no_figure(self, text, figures):
         (facts,) = _run(
             "Frame 1",
             f"""var idea = window.WritingLesson.read({{exercise: "frame", task: 1, card: "Frame 1"}}).ideas[0];
-            out.push(window.WritingLesson.counted(idea, {json.dumps(text)}, "", "frame").facts);""",
+            out.push(window.WritingLesson.counted(idea, {json.dumps(text)}, "There are 160 seats.", "frame").facts);""",
         )
 
         assert facts == (
@@ -875,7 +898,7 @@ class TestTheTemplates:
         front, back = _SAMPLE.templates[card]
 
         assert back == '<div id="lc-back" hidden></div>\n{{FrontSide}}'
-        assert len(front) < 134_000
+        assert len(front) < 136_000
 
     @pytest.mark.parametrize(("note", "task"), [(REPORT, 1), (ESSAY, 2)])
     def test_a_question_makes_the_four_cards_of_its_task(self, note, task):

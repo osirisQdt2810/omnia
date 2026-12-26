@@ -3,7 +3,8 @@
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -18,6 +19,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -33,7 +35,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");

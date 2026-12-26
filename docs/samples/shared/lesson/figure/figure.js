@@ -33,13 +33,13 @@ window.LessonFigure = (function () {
       }
       node.classList.add("tappable");
       node.addEventListener("click", open);
-      C.button(node, "lc-larger", "Larger", open);
+      C.button(node, "lc-larger lc-opener", "Larger", open);
       return node;
     },
     /* pre (code already on the card): with lines longer than its place, a button under it opens
        all of it, its long lines wrapped. */
     code: function (pre, o) {
-      var button = C.button(pre.parentNode, "lc-larger lc-hide", "Larger", function () {
+      var button = C.button(pre.parentNode, "lc-larger lc-opener lc-hide", "Larger", function () {
         window.LessonStudy.show(o.lesson(), o.root, "The code, larger", "lc-large", function (box) {
           C.el(box, "pre", pre.className).innerHTML = pre.innerHTML;
         });

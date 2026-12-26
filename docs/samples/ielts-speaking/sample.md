@@ -1138,11 +1138,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -1286,7 +1294,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -1302,6 +1311,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -1388,7 +1403,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -1429,22 +1444,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -1481,6 +1481,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -1817,6 +1818,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -1858,7 +1864,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -1887,7 +1893,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -1914,8 +1920,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -2088,14 +2101,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -2314,7 +2330,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -2335,7 +2355,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -2832,7 +2852,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -2847,6 +2868,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -2862,7 +2884,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -3748,11 +3770,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -3896,7 +3926,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -3912,6 +3943,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -3998,7 +4035,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -4039,22 +4076,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -4091,6 +4113,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -4427,6 +4450,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -4468,7 +4496,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -4497,7 +4525,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -4524,8 +4552,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -4698,14 +4733,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -4924,7 +4962,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -4945,7 +4987,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -5442,7 +5484,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -5457,6 +5500,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -5472,7 +5516,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -6358,11 +6402,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -6506,7 +6558,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -6522,6 +6575,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -6608,7 +6667,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -6649,22 +6708,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -6701,6 +6745,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -7037,6 +7082,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -7078,7 +7128,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -7107,7 +7157,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -7134,8 +7184,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -7308,14 +7365,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -7534,7 +7594,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -7555,7 +7619,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -8052,7 +8116,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -8067,6 +8132,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -8082,7 +8148,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -8968,11 +9034,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -9116,7 +9190,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -9132,6 +9207,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -9218,7 +9299,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -9259,22 +9340,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -9311,6 +9377,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -9647,6 +9714,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -9688,7 +9760,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -9717,7 +9789,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -9744,8 +9816,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -9918,14 +9997,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -10144,7 +10226,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -10165,7 +10251,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -10662,7 +10748,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -10677,6 +10764,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -10692,7 +10780,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -11578,11 +11666,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -11726,7 +11822,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -11742,6 +11839,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -11828,7 +11931,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -11869,22 +11972,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -11921,6 +12009,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -12257,6 +12346,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -12298,7 +12392,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -12327,7 +12421,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -12354,8 +12448,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -12528,14 +12629,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -12754,7 +12858,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -12775,7 +12883,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -13272,7 +13380,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -13287,6 +13396,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -13302,7 +13412,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -14187,11 +14297,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -14335,7 +14453,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -14351,6 +14470,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -14437,7 +14562,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -14478,22 +14603,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -14530,6 +14640,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -14866,6 +14977,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -14907,7 +15023,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -14936,7 +15052,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -14963,8 +15079,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -15137,14 +15260,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -15363,7 +15489,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -15384,7 +15514,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -15881,7 +16011,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -15896,6 +16027,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -15911,7 +16043,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -16952,11 +17084,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -17100,7 +17240,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -17116,6 +17257,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -17202,7 +17349,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -17243,22 +17390,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -17295,6 +17427,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -17631,6 +17764,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -17672,7 +17810,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -17701,7 +17839,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -17728,8 +17866,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -17902,14 +18047,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -18128,7 +18276,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -18149,7 +18301,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -18646,7 +18798,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -18661,6 +18814,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -18676,7 +18830,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -19562,11 +19716,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -19710,7 +19872,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -19726,6 +19889,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -19812,7 +19981,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -19853,22 +20022,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -19905,6 +20059,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -20241,6 +20396,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -20282,7 +20442,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -20311,7 +20471,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -20338,8 +20498,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -20512,14 +20679,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -20738,7 +20908,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -20759,7 +20933,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -21256,7 +21430,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -21271,6 +21446,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -21286,7 +21462,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
@@ -22172,11 +22348,19 @@ window.IELTSAudio = (function () {
    Written in docs/samples/shared/lesson/text.js and copied into the templates by
    scripts/dev/sample_blocks.py: edit it there, never here. LessonCard has all of it.
    parse(node, keys) reads a field of idea blocks; pieces(text, needles) finds the words to hide;
-   compare(key, said) says which words of an answer were said again.
+   compare(key, said) says which words of an answer were said again; tone(mark), what one came to.
    Never write a field reference inside a script: Anki fills it in, even inside a comment. */
 window.LessonText = (function () {
   var C = {}, LETTER = /[0-9A-Za-z\u00c0-\u024f]/;
 
+  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
+  C.tone = function (m) {
+    if (!m) return "";
+    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
+    if (!m.free) return m.right ? "g" : "a";
+    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
+    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
+  };
   C.clean = function (text) { return String(text || "").replace(/\s+/g, " ").trim(); };
   /* A text of its own lines: the spaces of each tidied, one empty line at most between two. */
   C.tidy = function (text) {
@@ -22320,7 +22504,8 @@ window.LessonText = (function () {
    count, "" where nobody says them), ideas [{label}], print (what they ask), back.
      kept.again: "" a new one, "same" gone on with, "edited" the note asks other things now: only
      what was written is carried over, to the ideas of the same name.
-   save(kept) keeps it as it is now. */
+   save(kept) keeps it as it is now.
+   auto(on) is the page's own Auto, kept on this device; off until it is switched on. */
 window.LessonAttempt = (function () {
   var STORE = "omnia-lesson", MOST = 6, A = {};
 
@@ -22336,6 +22521,12 @@ window.LessonAttempt = (function () {
     var list = all().filter(function (one) { return one.key !== kept.key; }).concat(kept).slice(-MOST);
     window.__lessonAttempts = list;
     try { window.sessionStorage.setItem(STORE, JSON.stringify(list)); } catch (e) { /* none */ }
+  };
+  A.auto = function (on) {
+    try {
+      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
+      return window.localStorage.getItem(STORE + "-auto") === "1";
+    } catch (e) { return !!on; }
   };
   /* What the learner wrote for each idea of kept: handed in, or still in its box. */
   function written(kept, ideas) {
@@ -22422,7 +22613,7 @@ window.LessonAttempt = (function () {
    Never write a field reference inside a script:
    Anki fills it in, even inside a comment. */
 window.LessonCard = (function () {
-  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, STORE = "omnia-lesson", MOST = 24, LOOK = 1500, NOTE = 5000;
+  var C = Object.assign({}, window.LessonText), T = window.LessonAttempt, MOST = 24, LOOK = 1500, NOTE = 5000;
   var AGAIN = ["This lesson starts again.", "This lesson starts again. What you wrote is still in the boxes."];
 
   C.live = function () { return typeof pycmd === "function"; };
@@ -22463,22 +22654,7 @@ window.LessonCard = (function () {
     });
     return parent;
   };
-  /* What mark m comes to: "g" right, "h" nearly, "a" missed, "o" not graded; "" not answered. */
-  C.tone = function (m) {
-    if (!m) return "";
-    if (m.grade) return m.grade === "Again" ? "a" : m.grade === "Hard" ? "h" : "g";
-    if (!m.free) return m.right ? "g" : "a";
-    var ticks = m.ticks || [], share = ticks.filter(Boolean).length / ticks.length;
-    return !ticks.length ? "o" : share >= 0.8 ? "g" : share >= 0.5 ? "h" : "a";
-  };
 
-  /* The page's own Auto, kept on this device; off until it is switched on. */
-  function kept(on) {
-    try {
-      if (on !== undefined) window.localStorage.setItem(STORE + "-auto", on ? "1" : "");
-      return window.localStorage.getItem(STORE + "-auto") === "1";
-    } catch (e) { return !!on; }
-  }
   /* One key listener for the page's life; it answers for the lesson on screen. */
   function listen(lesson, root) {
     window.__lessonKeys = {root: root, run: lesson.key, over: function () { return !!lesson.over; }};
@@ -22515,6 +22691,7 @@ window.LessonCard = (function () {
     var turn = 0, phase = "", since = 0, spent = {}, moved = false, typed = false, held = false;
     var playing = -1, sounds = 0, paused = false, waiting = null, hearing = false, again = false, pressed = 0;
     var intro = false, skip = -1, field = null, given = "", check = null, status = null, line = null, tabs = [], rail = null;
+    var writing = null;   /* the text box on screen, whoever drew it (lesson.owns) */
     var voice = false, auto = false, taught = false, left = null, counting = null, buttons = {};
     var opening = !back && !!draw.opening, speaking = false, checking = false, closing = null;
     var notice = state.again === "edited" ? AGAIN[1] : "";
@@ -22851,6 +23028,11 @@ window.LessonCard = (function () {
       if (joined) return false;
       if (key === "Enter" || key === " ") {
         if (back || tag === "BUTTON" && root.contains(target)) return false;
+        /* Space goes on with what is being written: it is typed there, and never hands it in. */
+        if (key === " " && wrote()) {
+          writing.focus({preventScroll: true});
+          return false;
+        }
         if (target && target.classList && target.classList.contains("lc-choose")) target.click();
         else press();
         return true;
@@ -22892,7 +23074,7 @@ window.LessonCard = (function () {
         });
         return;
       }
-      switches({voice: false, auto: kept(on)});
+      switches({voice: false, auto: T.auto(on)});
       count();
     }
     /* The seconds left, in the Auto switch; null: none are counted. */
@@ -22921,7 +23103,7 @@ window.LessonCard = (function () {
       hide();
       if (held) tell("focus", {held: false});
       held = false;
-      field = check = status = line = null;
+      field = check = status = line = writing = null;
       given = "";
       tabs.forEach(function (b, i) {
         var m = marks[i], now = full ? i === ideas.length : i === index;
@@ -22948,8 +23130,15 @@ window.LessonCard = (function () {
     }
     /* The keyboard to the answer box on a computer; on a phone it would hide the task. */
     function focus() {
-      if (field && C.live()) field.focus({preventScroll: true});
+      if (field && C.live() && !lesson.over) field.focus({preventScroll: true});
     }
+    /* Whether the box on screen holds words. */
+    function wrote() { return !!writing && !!C.clean(writing.value); }
+    /* What was over the card is closed: the keyboard goes on where it was, the cursor in its place. */
+    lesson.refocus = function () {
+      var to = writing || body.querySelector(".lc-wide");
+      if (to && C.live()) to.focus({preventScroll: true});
+    };
     /* The play line and the microphone as they stand. */
     function sound() {
       var on = playing >= 0 && sounds > 0;
@@ -23122,14 +23311,17 @@ window.LessonCard = (function () {
       var side = C.el(row, "div", "lc-line"), who = C.el(side, "span", "lc-who");
       line = {disc: disc, who: who, bar: C.el(C.el(side, "div", "lc-track"), "i")};
     };
-    /* A box the learner types in: the keyboard is its own while it has it. */
+    /* A box the learner types in: the keyboard is its own while it has it, or holds their words
+       (else Anki would take a Space outside it for Enter, and a letter for a command). */
     lesson.owns = function (box) {
+      writing = box;
       box.addEventListener("focus", function () {
         held = true;
         tell("focus", {held: true});
       });
       box.addEventListener("blur", function () {
-        if (held) tell("focus", {held: false});
+        if (!held || wrote()) return;
+        tell("focus", {held: false});
         held = false;
       });
     };
@@ -23348,7 +23540,11 @@ window.LessonCard = (function () {
         if (here) goOn();
       } else if (d.type === "pause") {
         pause(!!d.on);
-      } else if (d.type === "enter") press();
+      } else if (d.type === "enter") {
+        var on = document.activeElement;   /* Anki took the key from what opens over the card */
+        if (!lesson.over && on && on.classList && on.classList.contains("lc-opener")) on.click();
+        else press();
+      }
     }};
 
     /* --- off it goes ------------------------------------------------------------------------ */
@@ -23369,7 +23565,7 @@ window.LessonCard = (function () {
     listen(lesson, root);
     index = back ? firstMissed() : state.begun ? Math.min(state.at, ideas.length - 1) : 0;
     if (!back) T.save(state);
-    switches({auto: kept()});
+    switches({auto: T.auto()});
     if (!back && state.begun) resume();
     else paint();
     if (card) begin();
@@ -23866,7 +24062,8 @@ window.LessonFree = (function () {
    docs/samples/shared/lesson/study/study.js: edit it there. The words of the (i) are the
    template's own, in a hidden element #lc-how: sections of a heading (h2) and a short list. While
    something is open nothing plays, is timed or listens (LessonCard's reading), and Esc, Enter, a
-   tap beside it or its button closes it, and only it. */
+   tap beside it or its button closes it, and only it: the learner goes on typing where they were.
+   A button that opens something has the class lc-opener. */
 window.LessonStudy = (function () {
   var C = window.LessonCard, S = {};
   /* Open over the card what fill(box) draws; label: what it is; cls: a look of its own; closed():
@@ -23881,6 +24078,7 @@ window.LessonStudy = (function () {
       lesson.over = null;
       if (closed) closed();
       lesson.reading(false);
+      lesson.refocus();
     }
     veil.addEventListener("click", function (ev) { if (ev.target === veil) shut(); });
     box.setAttribute("role", "dialog");
@@ -23896,7 +24094,7 @@ window.LessonStudy = (function () {
   S.attach = function (lesson, root) {
     var words = document.getElementById("lc-how"), title = root.querySelector("h1"), says = "How to study this";
     if (!words || !title || !lesson) return;
-    var button = C.button(title, "lc-info", "i", function () {
+    var button = C.button(title, "lc-info lc-opener", "i", function () {
       var open = S.show(lesson, root, says, "", function (box) { box.innerHTML = words.innerHTML; },
         function () { button.setAttribute("aria-expanded", "false"); });
       if (open) button.setAttribute("aria-expanded", "true");
