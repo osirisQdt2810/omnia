@@ -588,6 +588,42 @@ class TestARefusedSwitch:
             "saved": [{"feature": "thread_view", "values": {"show_later_turns": True}}],
         }
 
+    def test_its_former_form_hears_no_recorded_shortcut(self, run_in_page):
+        feature = {
+            **_SAMPLE["features"][0],
+            "fields": [
+                *_SAMPLE["features"][0]["fields"],
+                {
+                    "key": "open_key",
+                    "label": "Open it",
+                    "kind": "shortcut",
+                    "control": "shortcut",
+                    "help": "",
+                    "value": "",
+                    "display": "",
+                    "section": "",
+                },
+            ],
+        }
+        two = {**_SAMPLE, "features": [feature]}
+        (keys,) = _run(
+            run_in_page,
+            "replies['save-sample-feature'] = {error: 'Not now.', sample: "
+            + json.dumps(two)
+            + "};"
+            "fire(navVocab, 'click');"
+            "const keyOf = () => body.querySelector('.omnia-keys-value');"
+            "const former = keyOf(); const box = body.querySelector('input');"
+            "box.checked = true; fire(box, 'change'); saveNow();"
+            "const now = keyOf();"
+            "window.omniaSettings.setShortcut('open_key',"
+            " {value: 'Ctrl+K', display: 'Ctrl+K', takenBy: []});"
+            "out.push([former !== now, former.textContent, now.textContent]);",
+            sample=two,
+        )
+
+        assert keys == [True, "Not set", "Ctrl+K"]
+
 
 class TestPythonsWord:
     def test_after_a_button_ran_the_open_pane_is_drawn_again(self, run_in_page):
