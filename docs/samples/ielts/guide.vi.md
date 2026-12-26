@@ -397,8 +397,9 @@ thấp nhất. Nút **(i)** cạnh tên bài cho biết cách học thẻ đó.
   thiết lập trong Omnia; chưa có thì bạn tự đánh dấu câu trả lời. Bạn đổi được mọi dấu.
 - **Thẻ tự đếm:** những từ chép lại từ đề, số liệu trong overview, và phần viết quá ngắn. Các dòng này không bao giờ
   đánh dấu thay bạn.
-- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói. Auto cho bạn 120 giây mỗi
-  phần rồi đi tiếp: hãy để tắt ở Draft, vì một đoạn văn cần lâu hơn.
+- **Voice** và **Auto** có trên thẻ và đang tắt. Voice nghe một dàn ý hay một câu bạn nói. Auto cho bạn 2 phút mỗi
+  phần rồi đi tiếp. Ở Draft là 5 phút với Task 1 và 8 phút với Task 2; muốn đổi thì xem **Câu hỏi hiện trong** ở
+  Auto Flip.
 
 1. **Plan 1**: biểu đồ ở ngay đó; hãy quyết định mỗi phần của bài báo cáo sẽ nói gì.
    - Mặt trước: *Visitors to three museums*, một biểu đồ đường. Cho phần mở bài bạn ghi *visitors, three museums in

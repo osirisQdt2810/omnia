@@ -569,9 +569,12 @@ class TestTheFeaturePresets:
         ):
             settings = self._settings(section)
             assert not any(settings.enabled_for(77, card) for card in self._CARDS)
+            long = {"Draft 1": 300, "Draft 2": 480} if section == "auto_flip" else {}
+            usual = {"voice_answer": 3.0, "auto_flip": 120}[section]
             assert {
-                getattr(settings.for_note_type(77, card), key) for card in self._LESSONS
-            } == {{"voice_answer": 3.0, "auto_flip": 120}[section]}
+                card: getattr(settings.for_note_type(77, card), key)
+                for card in self._LESSONS
+            } == {card: long.get(card, usual) for card in self._LESSONS}
 
     def test_the_switch_on_a_card_turns_it_on_for_that_card_alone(self):
         """What the card's Voice or Auto does, though the note type is off as a whole."""

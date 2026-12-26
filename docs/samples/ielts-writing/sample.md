@@ -352,7 +352,7 @@
         },
         "Draft 1": {
           "mode": "auto",
-          "delay_question_seconds": 120,
+          "delay_question_seconds": 300,
           "delay_answer_seconds": 45
         },
         "Plan 2": {
@@ -372,7 +372,7 @@
         },
         "Draft 2": {
           "mode": "auto",
-          "delay_question_seconds": 120,
+          "delay_question_seconds": 480,
           "delay_answer_seconds": 45
         }
       },

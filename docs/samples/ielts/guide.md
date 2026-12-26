@@ -409,7 +409,8 @@ the grade of your lowest one. The **(i)** beside the title says how to study tha
 - **Counted by the card itself:** words copied from the question, figures in an overview, and a part that is
   far too short. These lines never tick anything.
 - **Voice** and **Auto** are on the card and off. Voice hears a plan or a sentence said aloud. Auto gives you
-  120 seconds for a part, then goes on: leave it off on Draft, where a paragraph takes longer.
+  2 minutes for a part, then goes on. On Draft it is 5 minutes in Task 1 and 8 in Task 2; to change it, see
+  **Question shown for** in Auto Flip.
 
 1. **Plan 1**: the figure is there; decide what each part of the report will say.
    - Front: *Visitors to three museums*, a line graph. For the introduction you note *visitors, three museums

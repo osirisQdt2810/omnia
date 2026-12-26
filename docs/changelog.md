@@ -6,6 +6,7 @@
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*
   and *True or False*; both have an *Exam* card laid out like the computer test.
+- **Auto Flip can wait up to 15 minutes** (was 2), for a card that asks you to write.
 - **IELTS Speaking: a card is a whole lesson, across the desk from the examiner.** A note is a topic, or a
   Part 2 card with its discussion. *Ask* has you answer in your own words, *Shadow* say a strong answer the
   same way, *Talk* do it as in the test, Part 2 on its own clock. Each part of the test has its three cards,
