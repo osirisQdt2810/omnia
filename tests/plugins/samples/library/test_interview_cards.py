@@ -256,6 +256,24 @@ class TestTheVoices:
     def test_there_is_a_clip_for_each_thing_the_cards_wait_for(self, tool, mode, field):
         assert len(self._said(tool, mode)) == CALL[field].count("<audio ")
 
+    @pytest.mark.parametrize("field", ["Question audio", "Model audio"])
+    def test_a_short_conversation_waits_for_no_question_it_lacks(self, tool, field):
+        """The tool looks into all twelve fields; most conversations fill four to eight."""
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            blocking_prerequisites,
+            compile_field_rule,
+        )
+
+        (row,) = (
+            row
+            for row in _sample().smart_notes_entry["fields"]
+            if row["field"] == field
+        )
+        rule = compile_field_rule(SmartNotesFieldConfig(**row), "Title")
+
+        assert sorted(blocking_prerequisites(rule)) == ["Question 1", "With"]
+
     @pytest.mark.parametrize("n", WITHOUT)
     def test_an_emptied_question_is_passed_over(self, tool, n):
         note = WITHOUT[n]

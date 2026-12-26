@@ -38,6 +38,61 @@
      "auto": false,
      "field": "Question 1",
      "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Question 2",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 3",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 4",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 5",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 6",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 7",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 8",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 9",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 10",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 11",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 12",
+     "kind": "soft"
     }
    ],
    "enabled": true,
@@ -67,6 +122,61 @@
      "auto": false,
      "field": "Question 1",
      "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Question 2",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 3",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 4",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 5",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 6",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 7",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 8",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 9",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 10",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 11",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Question 12",
+     "kind": "soft"
     }
    ],
    "enabled": true,
