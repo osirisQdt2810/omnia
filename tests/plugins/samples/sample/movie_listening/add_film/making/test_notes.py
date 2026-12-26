@@ -7,7 +7,10 @@ from types import SimpleNamespace
 import pytest
 
 from omnia.core.language.i18n import Text
-from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo
+from omnia.core.system.native_runtimes.audio_codec.film import (
+    FilmInfo,
+    FilmTrack,
+)
 from omnia.plugins.samples.sample.movie_listening.add_film.checking import (
     Finding,
     SceneReport,
@@ -122,6 +125,25 @@ class TestWrite:
         assert note["Film"] == "Tom &amp; Co" and note["Scene"] == "1 / 2"
         assert note["Lines"] == "0:01.0 - 0:02.0 | Hello there"
         assert note["Check"] == "1: listen" and note["Starts at"] == "0:20"
+
+    @pytest.mark.parametrize("talk", [True, False])
+    def test_a_podcasts_part_says_so_to_its_card(self, draft, tmp_path, talk):
+        """A film whose sound alone was kept is still a film: it draws no wave."""
+        clip = tmp_path / "part.mp3"
+        clip.write_bytes(b"x")
+        sound = (FilmTrack(1, "audio"),)
+        film = FilmInfo(tmp_path / "f.mp4", 100, 0, 640, 360, sound)
+        episode = FilmInfo(tmp_path / "f.m4a", 100, tracks=sound)
+        request = replace(draft.request, film=episode if talk else film)
+        col, parts = _Collection(), [replace(draft.scenes[0], clip=clip)]
+
+        FilmNotes("Movie Listening").write(
+            col, replace(draft, request=request, scenes=parts), parts
+        )
+
+        clip_field = col.added[0][0]["Clip"]
+        assert clip_field.startswith("<audio ")
+        assert ('data-kind="podcast"' in clip_field) is talk
 
     def test_a_named_scene_says_where_we_are_beside_its_number(self, draft):
         first = draft.scenes[0]

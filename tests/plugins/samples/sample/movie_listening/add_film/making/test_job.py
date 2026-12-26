@@ -92,10 +92,11 @@ class _Tool:
 class _Llm:
     def __init__(self, fails=False):
         self.fails = fails
-        self.prompts = []
+        self.prompts, self.systems = [], []
 
     def generate_text(self, prompt, *, system):
         self.prompts.append(prompt)
+        self.systems.append(system)
         if self.fails:
             raise ProviderError("no key")
         asked = json.loads(prompt[prompt.rindex("{") :])
@@ -303,6 +304,8 @@ class TestASubtitle:
         assert {made.clip.suffix for made in draft.scenes} == {".mp3"}
         assert all("Podcast episode: A Film" in asked for asked in llm.prompts)
         assert any("parts of the episode" in asked for asked in llm.prompts)
+        assert len(llm.systems) >= 2, "the lines, and the titles"
+        assert all("podcast" in told and "film" not in told for told in llm.systems)
         draft.discard()
 
     def test_a_subtitle_with_nothing_said_stops_it(self, tmp_path):

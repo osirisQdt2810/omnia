@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
+
+import pytest
 
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import SceneCutter
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
@@ -66,7 +69,7 @@ class TestAPodcast:
             line(
                 n * 3.4,
                 n * 3.4 + 3,
-                "so many words said" + ("." if n % ends == 4 else ","),
+                "so many words said" + ("." if ends and n % ends == 4 else ","),
             )
             for n in range(count)
         ]
@@ -83,6 +86,16 @@ class TestAPodcast:
         assert len(SceneCutter().cut(self._speech(26), 300)) == 1
 
     def test_a_sentence_with_no_end_is_still_cut(self):
-        parts = SceneCutter.of_talk().cut(self._speech(60, ends=100), 300)
+        parts = SceneCutter.of_talk().cut(self._speech(60, ends=0), 300)
 
         assert len(parts) > 2 and all(part.length <= 78 for part in parts)
+
+    @pytest.mark.parametrize("end", ['."', "?”", "!)", "…"])
+    def test_a_sentence_may_end_in_a_quote_or_an_ellipsis(self, end):
+        lines = [
+            replace(one, text=one.text.replace(".", end)) for one in self._speech(60)
+        ]
+
+        parts = SceneCutter.of_talk().cut(lines, 300)
+
+        assert all(part.lines[-1].text.endswith(end) for part in parts)

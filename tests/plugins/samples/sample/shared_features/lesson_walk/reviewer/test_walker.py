@@ -189,20 +189,21 @@ class TestTheNoteTypesSettings:
         assert env.page.begin()["opening"] is plays
 
     @pytest.mark.parametrize(
-        ("by", "final"), [("lowest", 1), ("average", 2), ("share", 1)]
+        ("by", "final"), [("lowest", 1), ("average", 2), ("share", 3)]
     )
     def test_what_grades_the_card(self, env, by, final):
-        """Name missed, Day and Time right (Good): Again, or their average, 7 of 12."""
+        """Name missed, Day and Time right (Good): Again, their average,
+        7 of 12, or two of three right."""
         self._set(env, grade_by=by)
         env.marks.typed = lambda _card, expected, text, *, loose=False: MeasuredEase(
             3 if text else 1, float(bool(text)), GradeSource.TYPED
         )
         env.marks.share = lambda _card, share: MeasuredEase(
-            1 if share < 0.7 else 3, share, GradeSource.CHOICE
+            1 if share < 0.6 else 3, share, GradeSource.CHOICE
         )
         env.show()
         env.page.begin()
-        for text in ("", "Monday", "7.30"):
+        for text in ("", "Saturday", "7.30"):
             env.page.index = len(env.page.marks)
             env.page.box = text
             env.page.check()

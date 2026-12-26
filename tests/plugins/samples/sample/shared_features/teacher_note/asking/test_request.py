@@ -28,7 +28,8 @@ def _request(text: str = "I like jazz.", **more) -> NoteRequest:
 class TestHowItIsToBeWritten:
     @staticmethod
     def _prompt(kind: str = "", **style) -> str:
-        said = {"question": "Q?", "checks": ["A"], "text": "Yes.", "kind": kind}
+        said = {"question": "Q?", "checks": ["A"], "text": "Yes."}
+        said["facts"] = kind == "facts"
         return NoteRequest.of(said, NoteStyle(**style)).prompt()
 
     @pytest.mark.parametrize("kind", ["", "facts"])

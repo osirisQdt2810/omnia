@@ -115,10 +115,16 @@ class TestAnAnswerNobodyHasTicked:
 
 class TestGradedAnotherWay:
     @staticmethod
-    def _mark(by: str, *grades: int, close: bool = False, bands=None) -> LessonMark:
+    def _mark(
+        by: str,
+        *grades: int,
+        close: bool = False,
+        bands=None,
+        ideas=("Name", "Day", "Time"),
+    ) -> LessonMark:
         walk = LessonWalk(7, 3)
         walk.grade_by = by
-        walk.begin([Idea(name, "a") for name in ("Name", "Day", "Time")])
+        walk.begin([Idea(name, "a") for name in ideas])
         for index, ease in enumerate(grades):
             graded = MeasuredEase(ease, ease / 4, GradeSource.TYPED)
             walk.record(IdeaMark(index, ease > 1, graded=graded))
@@ -141,9 +147,12 @@ class TestGradedAnotherWay:
         assert mark.told()["by"] == by
 
     def test_half_way_between_two_grades_is_the_lower_one(self):
-        assert int(self._mark("average", 3, 2, close=True).grade().ease) == 2
-        walk_of_two = self._mark("average", 4, 3, 1)
-        assert int(walk_of_two.grade().ease) == 3
+        two = ("Name", "Day")
+        assert int(self._mark("average", 3, 2, ideas=two).grade().ease) == 2
+        assert int(self._mark("average", 4, 3, ideas=two).grade().ease) == 3
+
+    def test_an_average_nearer_the_upper_grade_is_the_upper_one(self):
+        assert int(self._mark("average", 4, 3, 1).grade().ease) == 3
 
     @pytest.mark.parametrize(("by", "ease"), [("average", 2), ("share", 1)])
     def test_what_was_not_reached_counts_as_missed(self, by, ease):
