@@ -14,7 +14,7 @@ năng này đi kèm mẫu **IELTS (Academic)** và bật sẵn cho các bài h�
    - **Fix**: điều nên sửa đầu tiên;
    - **Better**: chính câu của bạn nói lại hay hơn, phần mới có màu xanh.
 
-   ![Một câu trả lời đã gõ với các dấu, nhận xét, và câu trả lời mẫu bên dưới](images/01-note.png)
+   ![Một câu trả lời đã gõ với các dấu và nhận xét](images/01-note.png)
 4. **Đổi dấu nào bạn không đồng ý.** Bấm vào dấu đó. Dấu của bạn được tính, không phải của model.
 5. **Đi tiếp.** Câu trả lời mẫu có ngay: bạn không bao giờ phải chờ nhận xét.
 

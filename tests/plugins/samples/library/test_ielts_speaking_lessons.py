@@ -489,6 +489,31 @@ class TestTheWholeLesson:
         assert "ukulele" in whole and "I like jazz." in whole
 
 
+class TestPointingAtAQuestion:
+    """Requirement of every lesson: pointing at an idea shows its lines, once they are earned."""
+
+    def _peek(self, card: str, answer: str) -> str:
+        (seen,) = _run(
+            card,
+            "open(); "
+            + answer
+            + """fire(document.querySelector(".lc-asked .lc-row"), "pointerenter", {pointerType: "mouse"});
+            out.push(words(".lc-peek"));""",
+        )
+        return seen
+
+    def test_the_strong_answer_once_it_was_answered(self):
+        answered = 'type("I like jazz."); check(); '
+
+        assert self._peek("Ask 1", answered).startswith("A bit of everything, really.")
+        assert self._peek("Ask 1", "") == "Answer it first."
+
+    def test_in_talk_not_before_the_end(self):
+        answered = 'type("I like jazz."); check(); '
+
+        assert self._peek("Talk 1", answered) == "The answers come at the end."
+
+
 class TestHowToStudyThis:
     @pytest.mark.parametrize("card", _CARDS)
     def test_every_card_has_its_own_sections(self, card):

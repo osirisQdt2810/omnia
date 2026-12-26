@@ -551,7 +551,7 @@ thẻ đó; khi nó đang mở, không có gì nghe hay đếm giờ.
    ![Ask 1: một câu trả lời với các dấu và nhận xét của giáo viên](images/14-ask-1.png)
 2. **Shadow 1**: nghe một câu trả lời hay, chữ bị che; chữ hiện khi đến lượt bạn. Nói lại với cùng trọng âm và
    chỗ ngừng.
-   - Mặt trước: *Yes, the ukulele…*: Hard · 18 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
+   - Mặt trước: *Yes, the ukulele…*: Hard · 19 of 21 words, các từ không nghe được gạch chân đỏ. Đúng chín
      phần mười số từ là Good.
    - Mặt sau: mọi câu hỏi với câu mẫu và những gì đã nghe được.
 

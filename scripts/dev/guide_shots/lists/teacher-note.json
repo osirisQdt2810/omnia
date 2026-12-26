@@ -103,7 +103,7 @@
       "crop": {
         "selector": ".lc-right-side",
         "pad": 0,
-        "height": 462
+        "height": 298
       },
       "enable": [
         "answer_grading",
@@ -146,7 +146,7 @@
         },
         {
           "do": "js",
-          "code": "Array.from(document.querySelectorAll('.omnia-map-detail')).filter(function (n) { return n.offsetParent; })[0].scrollIntoView({block: 'start'});"
+          "code": "Array.from(document.querySelectorAll('.omnia-map .omnia-field[data-control=\\\"model_source\\\"]')).filter(function (n) { return n.offsetParent; })[0].scrollIntoView({block: 'start'});"
         },
         {
           "do": "wait",
@@ -155,7 +155,7 @@
       ],
       "crop": {
         "region": "pane",
-        "height": 640
+        "height": 440
       }
     }
   ],

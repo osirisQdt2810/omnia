@@ -561,7 +561,7 @@ or counts.
    ![Ask 1: an answer with its ticks and the teacher's note](images/14-ask-1.png)
 2. **Shadow 1**: hear a strong answer, its text hidden; the text comes when it is your turn. Say it with the
    same stress and pauses.
-   - Front: *Yes, the ukulele…*: Hard · 18 of 21 words, the words that were not heard underlined in red. Nine
+   - Front: *Yes, the ukulele…*: Hard · 19 of 21 words, the words that were not heard underlined in red. Nine
      words in ten is Good.
    - Back: every question with the strong answer and what was heard.
 

@@ -14,7 +14,7 @@ you give it. It comes with the **IELTS (Academic)** sample and is on for its Spe
    - **Fix**: the one thing to change first;
    - **Better**: your own answer again, with what is new in green.
 
-   ![A typed answer with its ticks, the note, and a strong answer under it](images/01-note.png)
+   ![A typed answer with its ticks and the note](images/01-note.png)
 4. **Change a tick you do not agree with.** Click it. Your ticks count, not the model's.
 5. **Go on.** The strong answer is there at once: you never have to wait for the note.
 
