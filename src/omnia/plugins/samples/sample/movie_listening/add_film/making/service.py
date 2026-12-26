@@ -31,6 +31,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.job import Fil
 from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import (
     FIELDS,
     FilmNotes,
+    deck_of,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FilmRequest,
@@ -177,6 +178,13 @@ class AddFilmService:
         note_type = self.note_type
         return len(FilmNotes(note_type).known(slug)) if note_type else 0
 
+    def deck(self, name: str) -> str:
+        """The deck the scenes of the film ``name`` go to."""
+        note_type, parent = self.note_type, self.settings.parent_deck
+        if not note_type:
+            return deck_of(name, parent)
+        return FilmNotes(note_type, parent).deck(name)
+
     # --- the work --------------------------------------------------------------------------
     def probe(
         self,
@@ -236,7 +244,7 @@ class AddFilmService:
         on_failed: Callable[[Exception], None],
     ) -> None:
         """Add ``scenes`` to the film's deck, one undo step; ``on_done`` gets how many."""
-        notes = FilmNotes(self.note_type)
+        notes = FilmNotes(self.note_type, self.settings.parent_deck)
         anki_compat.run_collection_op(
             lambda col: notes.write(col, draft, scenes),
             on_success=lambda _changes: on_done(notes.added),

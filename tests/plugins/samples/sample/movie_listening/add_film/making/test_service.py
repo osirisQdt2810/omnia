@@ -101,6 +101,38 @@ class TestWhatItUses:
 
         assert found == "Films"
 
+    def test_the_deck_the_settings_name(self, monkeypatch):
+        running = AddFilmService(
+            SimpleNamespace(providers=_Hub()), _scope(parent_deck="English::Films")
+        )
+        monkeypatch.setattr(anki_compat, "find_note_ids", lambda _query, _col: [])
+        fields = {"Other": [], "Films": []}
+        monkeypatch.setattr(anki_compat, "note_type_field_names", fields.__getitem__)
+        assert running.deck("Alien") == "English::Films::Alien"
+
+        fields["Films"] = FIELDS
+        assert running.deck("Alien") == "English::Films::Alien"
+
+    def test_scenes_are_added_where_the_settings_say(self, monkeypatch):
+        running = AddFilmService(
+            SimpleNamespace(providers=_Hub()), _scope(parent_deck="English::Films")
+        )
+        written = []
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _name: FIELDS)
+        monkeypatch.setattr(
+            service.FilmNotes, "write", lambda self, *_: written.append(self._parent)
+        )
+        monkeypatch.setattr(
+            anki_compat,
+            "run_collection_op",
+            lambda op, on_success, on_failure: on_success(op(None)),
+        )
+        counts = []
+
+        running.add(None, [], counts.append, counts.append)
+
+        assert written == ["English::Films"] and counts == [0]
+
     def test_the_models_the_settings_name_or_why_there_is_none(self):
         hub = _Hub()
         running = AddFilmService(

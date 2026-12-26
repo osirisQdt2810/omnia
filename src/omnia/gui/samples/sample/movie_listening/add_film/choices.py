@@ -32,7 +32,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
     SOUND,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import clock
-from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import deck_of
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FILE,
     MODEL,
@@ -411,7 +410,7 @@ class ChoicePage(QWidget):
             "{length} phim, nhiều nhất khoảng {size} MB. Deck: {deck}",
             length=clock(minutes * 60, tenths=False),
             size=max(1, round(weight)),
-            deck=deck_of(request.name),
+            deck=self._service.deck(request.name),
         )
         known = self._service.known(slug_of(request.name))
         if not known:

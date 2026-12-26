@@ -5,6 +5,9 @@
 - **Smart Notes: read the text in a picture.** A field can now be filled with the words on the
   picture in another field, for one note or many at once. Tick the tool **Text in a picture** on its
   row. It needs an omnia-infer with a Text-in-pictures model.
+- **Add a Film: choose the deck films go under.** Pick it as **Deck new films go under**, in the
+  feature's settings; without one, films still go under *Movie Listening*. A film you added before
+  keeps its deck, even one you moved, and its new scenes join it there.
 
 ## New in 0.8.0
 

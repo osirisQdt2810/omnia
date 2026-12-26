@@ -55,6 +55,7 @@ class TestDeckSettings:
         keys = {name for name, field in _fields() if _names_a_deck(field)}
 
         assert {
+            "AddFilmSettings.parent_deck",
             "StudyPathSettings.learn_deck",
             "StudyPathSettings.tracks_deck",
             "ClipperFeatures.save_deck",
