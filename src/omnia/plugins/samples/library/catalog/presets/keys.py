@@ -84,6 +84,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "lead_in_fields",
             "listen_after_seconds",
             "listen_again",
+            "listen_again_seconds",
             "llm_feedback",
             "match_coverage",
             "match_strategy",

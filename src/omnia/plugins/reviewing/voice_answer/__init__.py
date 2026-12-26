@@ -169,7 +169,7 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the switch Bias recognition replaced (read as its level),
+#: the switch Bias recognition replaced (read as its level), the wait Listen again replaced,
 #: and the Pronunciation check's own picks: its
 #: width (set by dragging it), its last re-check model, its hint, what it listens to and its
 #: sounds model (each made in its window; a check-only setting lives there, never here).
@@ -177,6 +177,7 @@ _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
     "bias_recognition",
+    "listen_again_seconds",
     "check_panel_width",
     "check_provider",
     "check_model",

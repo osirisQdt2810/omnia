@@ -982,6 +982,21 @@ class TestHandsFree:
         # 0 s was "Stop": it stays off; any wait is now none at all.
         assert VoiceAnswerSettings(listen_again_seconds=stored).listen_again is again
 
+    def test_a_note_type_stored_with_stop_stays_off(self):
+        # A scope is a full copy of the old keys: its own 0 s is read, not the new default.
+        section = {
+            "listen_again_seconds": 3.0,
+            OVERRIDES_KEY: {
+                "1": {"name": "Basic", "values": {"listen_again_seconds": 0.0}},
+                "2": {"name": "Cloze", "values": {"listen_again_seconds": 1.5}},
+            },
+        }
+        settings = NoteTypeSettings(VoiceAnswerSettings, section)
+
+        assert settings.base.listen_again is True
+        assert settings.for_note_type(1).listen_again is False
+        assert settings.for_note_type(2).listen_again is True
+
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.
         from omnia.plugins.reviewing.voice_answer.listening.controller import (

@@ -358,7 +358,7 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # A new key (ADR-117): an older build ignores it and stops at the first silence. 0 = Stop.
+    # A new key (ADR-117): an older build ignores it and stops at the first silence.
     listen_again: bool = Field(
         True,
         per_note_type=True,
@@ -535,6 +535,10 @@ class VoiceAnswerSettings(PersistedModel):
     # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
     bias_recognition: bool = Field(
         True, per_note_type=True, description=LEGACY_FIELD_NOTE
+    )
+    # Off the form too: the wait ``listen_again`` replaced (``_read_former_wait``).
+    listen_again_seconds: float = Field(
+        3.0, per_note_type=True, description=LEGACY_FIELD_NOTE
     )
     ignore_speech_case: bool = recognition_fields.TIDY
     # A note type's or card's own speech model (blank: Voice Answer's Speech model), ADR-115.
@@ -941,7 +945,9 @@ class VoiceAnswerSettings(PersistedModel):
     @root_validator(pre=True)  # type: ignore[misc]
     @classmethod
     def _read_former_wait(cls, values: dict[str, Any]) -> dict[str, Any]:
-        """Listen again from ``listen_again_seconds``, the wait it replaced: 0 was Stop."""
+        """Listen again from ``listen_again_seconds``, the wait it replaced, where none is
+        stored yet: 0 was Stop. Read before parsing, so each note type or card stored with it
+        keeps its own."""
         if values.get("listen_again_seconds") == 0:
             return {"listen_again": False, **values}
         return values
