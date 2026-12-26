@@ -338,6 +338,8 @@ class RegenerationService:
                     # "a clipper can rewrite a field you edited by hand" warning it appears to
                     # answer.
                     overwrite_scope=scope,
+                    # A refresh nobody watches must not empty what the note already holds.
+                    keep_filled=compare_and_set,
                     materialize=lambda rule, result: self._notes.on_main(
                         lambda: materialize_once(rule, result)
                     ),

@@ -10,6 +10,12 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
+- **Items stay hidden for 4 seconds** (was 3) while you recall them, unless you chose another time.
+- **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
+  word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
+  block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.
+- **An edit while reviewing never empties a field.** When a field made again after your edit comes back
+  empty, the one you had stays.
 - **AnkiVocabulary: a click in a box no longer changes the note.** With the *Edit Field During Review*
   add-on, clicking the synonyms, antonyms, word family or phrases could save the drawn table over your
   list. The box now shows the list while you edit it and saves only what you changed.

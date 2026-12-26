@@ -138,6 +138,7 @@ class GenerationService:
         allow_empty_fields: bool = False,
         force_overwrite: bool = False,
         overwrite_scope: str = ALWAYS,
+        keep_filled: bool = False,
         materialize: Optional[
             Callable[[SmartNotesFieldRule, GenerationResult], str]
         ] = None,
@@ -159,6 +160,7 @@ class GenerationService:
             allow_empty_fields=allow_empty_fields,
             force_overwrite=force_overwrite,
             overwrite_scope=overwrite_scope,
+            keep_filled=keep_filled,
             materialize=materialize,
         )
 
@@ -206,6 +208,7 @@ class GenerationService:
         allow_empty_fields: bool = False,
         force_overwrite: bool = False,
         overwrite_scope: str = ALWAYS,
+        keep_filled: bool = False,
         materialize: Optional[
             Callable[[SmartNotesFieldRule, GenerationResult], str]
         ] = None,
@@ -244,6 +247,8 @@ class GenerationService:
             allow_empty_fields: Generate even when all referenced source fields are blank.
             force_overwrite: Regenerate every field even if its target is already non-empty
                 (the batch "regenerate when batching" path), ignoring per-field ``overwrite``.
+            keep_filled: An AI answer that comes back empty leaves a filled field as it is (a
+                refresh nobody asked for by name); a free step still clears its own.
             materialize: Turns a media result into the string the note will hold; called on
                 THIS thread, never on a dispatch worker.
             note_id: The note being generated, carried into every log line so a run with
@@ -276,6 +281,7 @@ class GenerationService:
             allow_empty_fields=allow_empty_fields,
             force_overwrite=force_overwrite,
             overwrite_scope=overwrite_scope,
+            keep_filled=keep_filled,
             materialize=materialize,
             note_id=note_id,
         )
