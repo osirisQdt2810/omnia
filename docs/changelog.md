@@ -10,7 +10,6 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
-- **Items stay hidden for 4 seconds** (was 3) while you recall them, unless you chose another time.
 - **Smart Notes keeps the gaps of a quiz.** A gap written `___` in an AI answer was read as italics, so a
   word-family question showed its gap at the end of the sentence; and a quiz the model put in a code
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.
