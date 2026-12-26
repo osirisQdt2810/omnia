@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.presets import AIChoice
 
 
 @dataclass(frozen=True)
@@ -27,9 +28,12 @@ class Voice:
     speed: float = 1.0
 
     @classmethod
-    def of(cls, hub: Any, language: str, speed: float) -> Voice:
-        """The sound choice of ``hub``'s feature for ``language`` (main thread: it reads the settings)."""
-        choice = hub.sound_choice()
+    def of(
+        cls, hub: Any, language: str, speed: float, own: Optional[AIChoice] = None
+    ) -> Voice:
+        """What speaks ``language``: a note type's or card's ``own`` sound choice, else that of
+        ``hub``'s feature (main thread: it reads the settings)."""
+        choice = own if own is not None and not own.inherits else hub.sound_choice()
         if not choice.auto_voice:
             # A chosen voice fixes the language; without one the model's own voice speaks it.
             own = "" if choice.voice else language

@@ -203,6 +203,25 @@ class TestEdgeCuratedVoices:
         assert missing == []
 
 
+class TestTheVoicesAPickerOffers:
+    """More than the curated ones, which stay as they are: a random voice picks among those."""
+
+    def test_edge_offers_english_by_country_beside_its_curated_voices(self):
+        from omnia.core.intelligence.providers import tts
+
+        offered = [v.voice for v in tts.offered_voices("edge_tts")]
+        curated = [v.voice for v in tts.voices_for("edge_tts")]
+
+        assert offered[: len(curated)] == curated
+        assert {"en-GB-HollieNeural", "en-US-AvaNeural"} <= set(offered) - set(curated)
+        assert len(offered) == len(set(offered))
+
+    def test_a_provider_with_no_more_offers_its_curated_ones(self):
+        from omnia.core.intelligence.providers import tts
+
+        assert tts.offered_voices("google_cloud") == tts.voices_for("google_cloud")
+
+
 class TestAggregatedVoices:
     """The tts-package aggregation is the single voice source (no concrete-provider import)."""
 

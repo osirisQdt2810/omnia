@@ -134,3 +134,39 @@ class TestWordSounds:
 
         assert rig.heard == [None, None, None] and rig.bridge.deferred == []
         assert rig.sounds.find("medley") is None
+
+
+class TestAVoiceOfItsOwn:
+    """A note type or card with a voice of its own has that voice's file, not the shared one."""
+
+    _OWN = AIChoice("edge_tts", "", "", "en-GB-HollieNeural")
+
+    def _get(self, rig, own):
+        rig.sounds.get("Medley", "en", rig.heard.append, own=own)
+        rig.bridge.run_deferred()
+        return rig.heard[-1].name
+
+    def test_is_spoken_by_it_and_kept_beside_the_shared_one(self, rig):
+        (rig.bridge.media / "_omnia_tts_medley.mp3").write_bytes(b"ID3shared")
+
+        assert self._get(rig, self._OWN) == "_omnia_tts_medley@en-gb-hollieneural.mp3"
+        assert rig.hub.built[-1]["provider"] == "edge_tts"
+        assert rig.hub.spoken == [("Medley", None, "en-GB-HollieNeural", 1.0)]
+        assert self._get(rig, self._OWN) == "_omnia_tts_medley@en-gb-hollieneural.mp3"
+        assert len(rig.hub.spoken) == 1
+
+    def test_a_model_without_a_voice_is_told_apart_by_its_name(self, rig):
+        own = AIChoice("custom:home", "kokoro-82m", "cpu")
+
+        assert self._get(rig, own) == "_omnia_tts_medley@kokoro-82m.mp3"
+
+    @pytest.mark.parametrize("own", [None, AIChoice()])
+    def test_none_of_its_own_is_the_shared_sound(self, rig, own):
+        assert self._get(rig, own) == "_omnia_tts_medley.mp3"
+
+    def test_auto_detect_is_the_shared_sound(self, rig):
+        rig.hub.auto["en"] = ("edge_tts", "en-US-AriaNeural")
+        own = AIChoice("edge_tts", "", "", AUTO_VOICES)
+
+        assert self._get(rig, own) == "_omnia_tts_medley.mp3"
+        assert rig.hub.spoken[-1][2] == "en-US-AriaNeural"

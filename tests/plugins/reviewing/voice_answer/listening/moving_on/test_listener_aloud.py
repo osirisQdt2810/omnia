@@ -101,11 +101,11 @@ class _Aloud:
         self.defer = False
         self.held: list[tuple[Any, Optional[Path]]] = []
 
-    def prompt(self, words: str, then) -> None:
+    def prompt(self, words: str, then, own=None) -> None:
         self.asked.append(words)
         self._answer(None if self.no_prompt else Path("prompt.mp3"), then)
 
-    def item(self, item: str, language: str, make: bool, then) -> None:
+    def item(self, item: str, language: str, make: bool, then, own=None) -> None:
         self.items.append((item, language, make))
         found = None if item in self.missing else Path(f"_omnia_tts_{item}.mp3")
         self._answer(found, then)

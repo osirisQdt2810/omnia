@@ -60,6 +60,9 @@ class TTSProvider(ProviderBase):
     # can't be enumerated offline (google_translate is language-only; piper is a local .onnx
     # path). Subclasses override this; :meth:`list_voices` reads it.
     CURATED_VOICES: ClassVar[list[TTSVoice]] = []
+    #: More voices to pick by hand (:func:`~.voices.offered_voices`), never a random choice's:
+    #: that one is made among :attr:`CURATED_VOICES`, which are part of its contract (ADR-025).
+    MORE_VOICES: ClassVar[list[TTSVoice]] = []
 
     @abstractmethod
     def synthesize(

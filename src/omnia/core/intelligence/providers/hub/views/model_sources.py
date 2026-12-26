@@ -114,8 +114,8 @@ class ModelSources:
         remote_voices: Optional[Callable[[str], Sequence[Any]]] = None,
     ) -> None:
         from omnia.core.intelligence.providers.tts.voices import (
+            offered_voices,
             tts_models,
-            voices_for,
         )
 
         self._registry = registry
@@ -126,7 +126,7 @@ class ModelSources:
             if kind == "tts"
             else lambda name: tuple(getattr(registry.get(name), "offered_models", ()))
         )
-        self._remote_voices = remote_voices or voices_for
+        self._remote_voices = remote_voices or offered_voices
         self._endpoint_kinds = endpoint_kinds or (lambda _name: None)
         self._labels = ProviderLabels(registry, endpoint_kinds)
         self._endpoints = list(endpoints)

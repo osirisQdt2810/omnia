@@ -430,9 +430,7 @@ class Component:
         """
         for field in self.config_schema(repo):
             if field.kind == "model_source" and field.key == place.key:
-                blank = {field.provider_key: "", field.key: ""}
-                if field.mode_key:
-                    blank[field.mode_key] = ""
+                blank = dict.fromkeys((field.key, *field.halves), "")
                 repo.update_section(self.id, blank)
                 return
 

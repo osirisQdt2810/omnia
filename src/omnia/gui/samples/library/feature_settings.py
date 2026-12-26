@@ -456,7 +456,7 @@ class FeatureSettings:
         # A model choice's other halves are not fields, but are drawn and saved with it.
         for field in self.form_fields:
             if field.kind == "model_source":
-                for half in filter(None, (field.provider_key, field.mode_key)):
+                for half in field.halves:
                     values[half] = current.get(half, "")
         return values
 
