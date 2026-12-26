@@ -93,6 +93,11 @@ class LessonGrader:
                 "Thẻ nhận điểm của ý thấp nhất: “{label}”.",
                 label=lowest[0],
             )
+        elif mark.waits:
+            reason = t(
+                "An answer has no ticks yet. Tick it for a grade, or press a button yourself.",
+                "Có câu trả lời chưa được đánh dấu. Hãy đánh dấu để có điểm, hoặc tự nhấn nút.",
+            )
         elif mark.over:
             reason = t(
                 "Nothing graded these ideas: the button you press decides.",

@@ -178,6 +178,7 @@ class TestBeginning:
             "ok": True,
             "voice": False,
             "auto": True,
+            "teacher": False,
             "marks": [],
         }
 
@@ -533,7 +534,11 @@ class TestACardTheLearnerGrades:
 
         steps.go_on()
 
-        assert env.page.told[-1] == {"type": "expire", "index": None}
+        assert env.page.told[-1] == {
+            "type": "expire",
+            "index": None,
+            "listened": False,
+        }
         assert steps.side is None and not steps.timed_only
 
     def test_played_again_that_time_stops(self, env):

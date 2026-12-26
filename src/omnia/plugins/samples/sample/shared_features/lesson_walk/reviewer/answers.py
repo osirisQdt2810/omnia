@@ -62,6 +62,16 @@ class IdeaAnswers:
             walk.amend(mark)
         return walk.mark_of(mark.index)
 
+    def teaches(self, card: Any) -> bool:
+        """Whether a teacher's note is written on the answers of ``card``."""
+        writer: Any = services.lookup(self.WRITER)
+        try:
+            return writer is not None and bool(writer.writes(card))
+        # Broad at this boundary, as in _ask().
+        except Exception:
+            logger.exception("lesson_walk: who writes the notes could not say")
+            return False
+
     def correct(
         self, card: Any, walk: LessonWalk, index: int, ticks: Any
     ) -> Optional[IdeaMark]:

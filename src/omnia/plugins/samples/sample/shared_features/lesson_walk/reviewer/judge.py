@@ -29,6 +29,8 @@ MAX_ANSWER = 4000
 MAX_ELAPSED_MS = 3_600_000
 #: From this grade on (Good), an answer that is right by its share counts as right.
 _RIGHT_FROM = 3
+#: The most an answer far too short comes to (Hard), whatever it covers.
+_SHORT_AT_MOST = 2
 #: The share that counts as right where nothing grades it.
 _RIGHT_SHARE = 0.9
 
@@ -87,7 +89,15 @@ class IdeaJudge:
         """``mark`` with these ``ticks``, and the grade they give; ``own``: the learner's."""
         met = tuple(ticks)
         graded = self._share(card, sum(met) / len(met)) if met else None
-        right = int(graded) >= _RIGHT_FROM if graded is not None else all(met)
+        if mark.short and graded is not None and int(graded) > _SHORT_AT_MOST:
+            graded = MeasuredEase(
+                _SHORT_AT_MOST, graded.score, graded.source, adjusted=graded.adjusted
+            )
+        right = (
+            int(graded) >= _RIGHT_FROM
+            if graded is not None
+            else all(met) and not mark.short
+        )
         return replace(
             mark, right=right and bool(met), ticks=met, graded=graded, own=own
         )

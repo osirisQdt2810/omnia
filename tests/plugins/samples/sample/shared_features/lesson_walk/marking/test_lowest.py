@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+import pytest
+
 from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
@@ -68,3 +70,44 @@ class TestTurnedOverEarly:
         assert _mark(None, close=True).lowest() is None
         assert _mark(close=True).lowest() is None
         assert _mark(None, close=True).line() == "Name ✓"
+
+
+class TestAnAnswerNobodyHasTicked:
+    @staticmethod
+    def _walk(*grades: Optional[int], close: bool = False, pending: bool = False):
+        """Graded answers, and None for one whose checks nobody has ticked."""
+        walk = LessonWalk(7, 3)
+        walk.begin([Idea(name, "a") for name in ("Name", "Day", "Time")])
+        for index, ease in enumerate(grades):
+            if ease is None:
+                mark = IdeaMark(index, False, checked=True, pending=pending)
+            else:
+                graded = MeasuredEase(ease, ease / 4, GradeSource.CHOICE)
+                mark = IdeaMark(index, True, graded=graded, checked=True, ticks=(True,))
+            walk.record(mark)
+        if close:
+            walk.close()
+        return LessonMark(walk)
+
+    @pytest.mark.parametrize("pending", [False, True])
+    def test_may_be_the_lowest_so_a_good_lesson_is_the_learners_to_grade(self, pending):
+        mark = self._walk(3, None, 3, pending=pending)
+
+        assert mark.lowest() is None and mark.waits
+        assert mark.line() == "Name Good · Day not graded · Time Good"
+
+    @pytest.mark.parametrize("low", [1, 2])
+    def test_beside_a_lower_one_that_one_decides(self, low):
+        mark = self._walk(3, None, low)
+
+        assert mark.lowest()[0] == "Time" and int(mark.lowest()[1]) == low
+        assert not mark.waits
+
+    def test_with_nothing_ticked_at_all_it_waits_too(self):
+        assert self._walk(None, None, None).waits
+        assert not self._walk(None, None).waits, "the lesson is not over"
+
+    def test_turned_over_early_beside_a_graded_one_is_still_again(self):
+        mark = self._walk(3, None, close=True)
+
+        assert int(mark.lowest()[1]) == 1 and mark.lowest()[0] == "Time"

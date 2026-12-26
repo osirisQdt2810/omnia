@@ -3,6 +3,8 @@ comes, a long answer held open, and what is read over the card."""
 
 from __future__ import annotations
 
+import types
+
 import pytest
 
 from omnia.core.components import services
@@ -328,6 +330,132 @@ class TestALongAnswerHeldOpen:
 
         assert [m for m in talk.page.told if m["type"] == "mark"] == []
         assert practice.released == 1
+
+
+class TestAnswersNobodyTicked:
+    """The press stands and Auto Flip waits: a Good nobody meant must never be recorded."""
+
+    @pytest.fixture
+    def flip(self):
+        """What Auto Flip was told of the card's back."""
+        told: list[str] = []
+        runtime = types.SimpleNamespace(
+            **{
+                call: lambda _card_id, call=call: told.append(call)
+                for call in ("leave_grade", "hold_answer", "release_answer")
+            }
+        )
+        services.provide("auto_flip.runtime", runtime)
+        yield told
+        services.revoke("auto_flip.runtime")
+
+    def _over(self, env) -> None:
+        env.page.send("finish")
+        env.back()
+
+    def test_one_good_and_one_unticked_leaves_the_press_as_it_is(self, free, flip):
+        _give(free, "I like jazz.")
+        free.page.send("tick", index=0, ticks=[True] * 3)
+        _give(free, "I like films.", index=1)
+        self._over(free)
+
+        assert flip == ["leave_grade"]
+        for pressed in (1, 2, 3, 4):
+            decided = free.ctx.ease.decide(free.card, pressed, ease_max=4)
+            assert decided.final == pressed
+        (status,) = free.ctx.ease.describe_all(free.card)
+        assert "no ticks yet" in status.reason
+
+    def test_ticked_on_the_back_it_is_graded_after_all(self, free, flip):
+        _give(free, aloud=True)
+        _give(free, aloud=True, index=1)
+        self._over(free)
+        free.page.send("tick", index=0, ticks=[True] * 3)
+        free.page.send("tick", index=1, ticks=[True, True, False])
+
+        assert int(_lowest(free)) == 2
+
+    def test_a_note_still_coming_holds_the_timer_until_it_is_there(
+        self, free, writer, flip
+    ):
+        _give(free, "I like jazz.")
+        _give(free, "I like films.", index=1)
+        self._over(free)
+        assert flip == ["hold_answer"]
+
+        writer.write(0)
+        assert flip == ["hold_answer"] * 2
+        writer.write(1)
+
+        assert flip[-1] == "release_answer" and int(_lowest(free)) == 3
+
+    def test_a_note_that_fails_leaves_the_card_to_the_learner(self, free, writer, flip):
+        _give(free, "I like jazz.")
+        _give(free, "I like films.", index=1)
+        writer.write(0)
+        self._over(free)
+        writer.write(1, ticks=None, error="overloaded")
+
+        assert flip == ["hold_answer", "leave_grade"] and _lowest(free) is None
+
+    def test_a_lesson_all_ticked_is_nobody_elses_business(self, free, flip):
+        for index in (0, 1):
+            _give(free, "I like jazz.", index=index)
+            free.page.send("tick", index=index, ticks=[True] * 3)
+        self._over(free)
+
+        assert flip == [] and int(_lowest(free)) == 3
+
+
+class TestWhenTheTimeRunsOut:
+    """With nobody listening an empty box is no missing answer: it may have been said."""
+
+    @pytest.mark.parametrize(
+        ("heard", "listened"),
+        [((), False), (("listening",), True), (("listening", "deaf"), False)],
+    )
+    def test_the_page_is_told_whether_somebody_listened(self, free, heard, listened):
+        free.page._on_expire = lambda _message: None
+        free.page.play_and_ask()
+        steps = CardSteps.of(free.card)
+        for what in heard:
+            getattr(steps, what)()
+        steps.go_on()
+
+        assert free.page.told[-1]["type"] == "expire"
+        assert free.page.told[-1]["listened"] is listened
+
+    def test_said_aloud_meanwhile_it_waits_for_the_ticks(self, free):
+        mark = _give(free, expired=True, aloud=True)
+
+        assert (mark["own"], mark["ticks"], mark["grade"]) == (True, [], "")
+
+
+class TestATalkFarTooShort:
+    def test_is_hard_at_most_whoever_ticks_it(self, free, practice, writer):
+        free.switches["voice_answer"].on = True
+        free.page.send("hold", index=0, on=True)
+        free.page.send("hold", index=0, on=False, short=True)
+        practice.heard("An old lamp.")
+        writer.write()
+
+        told = _noted(free)[-1]
+        assert (told["grade"], told["right"], told["short"]) == ("Hard", False, True)
+        ticked = free.page.send("tick", index=0, ticks=[True] * 3)["mark"]
+        assert ticked["grade"] == "Hard"
+
+    def test_covering_little_it_is_still_again(self, free):
+        _give(free, aloud=True, short=True)
+
+        reply = free.page.send("tick", index=0, ticks=[True, False, False])
+        assert reply["mark"]["grade"] == "Again"
+
+
+class TestWhetherSomebodyTeaches:
+    def test_the_page_learns_it_as_it_begins(self, free, writer):
+        assert free.page.begin()["teacher"] is True
+        writer.on = False
+        assert free.page.begin()["teacher"] is False
 
 
 class TestReadingOverTheCard:

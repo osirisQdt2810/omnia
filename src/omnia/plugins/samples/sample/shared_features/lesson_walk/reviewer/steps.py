@@ -68,6 +68,8 @@ class IdeaSteps(CardSteps):
         self._asked_at = 0.0
         # The idea last answered aloud: a voice goes on from what it heard of that one alone.
         self._said: Optional[Idea] = None
+        # Whether a microphone hears the idea asked now.
+        self._hears = False
         # Nothing was asked, and what the card shows is over: only the time after it runs.
         self._lingers = False
 
@@ -123,8 +125,9 @@ class IdeaSteps(CardSteps):
             self.rest()
             anki_compat.reviewer_eval(LessonPage.next(index))
         elif self._side == QUESTION and spoken is None:
+            listened = self._hears  # resting closes the microphone
             self.rest()
-            anki_compat.reviewer_eval(LessonPage.expire(index))
+            anki_compat.reviewer_eval(LessonPage.expire(index, listened=listened))
         elif self._side == QUESTION and spoken is not None:
             self._answered_aloud(index, spoken)
 
@@ -153,9 +156,11 @@ class IdeaSteps(CardSteps):
             self.ask(index)
 
     def listening(self, *, again: bool = False) -> None:
+        self._hears = True
         anki_compat.reviewer_eval(LessonPage.listening(self._index, again=again))
 
     def deaf(self) -> None:
+        self._hears = False
         anki_compat.reviewer_eval(LessonPage.deaf(self._index))
 
     def speaking(self) -> None:
@@ -203,6 +208,7 @@ class IdeaSteps(CardSteps):
 
     def _turn(self, side: Optional[str]) -> None:
         self._side = side
+        self._hears = False
         self.changed(anki_compat.current_card())
 
     def _declare(self) -> None:

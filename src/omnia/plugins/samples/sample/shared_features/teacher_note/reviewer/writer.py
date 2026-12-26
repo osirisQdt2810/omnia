@@ -91,6 +91,8 @@ class NoteWriter:
             return NoteReply.parse(reply, request)
 
         def written(reply: NoteReply) -> None:
+            if reply.error:
+                logger.info("teacher_note: a tick with nothing said for it: left out")
             done({**reply.payload(), "error": tr(reply.error)})
 
         def failed(exc: Exception) -> None:

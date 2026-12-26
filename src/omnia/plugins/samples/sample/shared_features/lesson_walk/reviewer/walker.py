@@ -32,6 +32,7 @@ early, the walk closes. Imports Anki only through ``anki_compat``, and no other 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components import services
@@ -117,6 +118,10 @@ class LessonReviewer:
         self._walk: Optional[LessonWalk] = None
         # The long answer being said now.
         self._held: Optional[HeldAnswer] = None
+        # Whether the last one was over far too soon.
+        self._short = False
+        # Whether the back waits for a teacher's note still on its way.
+        self._holds = False
         # Whether a showing is a lesson's, decided once per showing: every asker asks.
         self._asks: dict[tuple[int, int], bool] = {}
         self._unfollow: Callable[[], None] = lambda: None
@@ -189,6 +194,7 @@ class LessonReviewer:
     def forget(self, *_args: Any) -> None:
         """The card was answered, or the reviewer left: no walk is kept (an Undo starts over)."""
         self._walk = None
+        self._holds = False
         self._asks.clear()
         anki_compat.hold_reviewer_typing_keys(False, self._id)
         self._let_go()
@@ -253,15 +259,35 @@ class LessonReviewer:
             self._steps.rest()
         if walk.self_graded:
             self._leave_to_learner(walk.card_id)
+        self._wait_for_ticks(walk)
         self._announce()
 
-    @staticmethod
-    def _leave_to_learner(card_id: int) -> None:
+    def _wait_for_ticks(self, walk: LessonWalk) -> None:
+        """An answer turned over with no ticks may yet be the lowest: Auto Flip presses nothing
+        meanwhile. It waits for a teacher's note on its way, then goes on; ticks only the
+        learner can set leave the card to them."""
+        waits = LessonMark(walk).waits
+        if waits and any(mark.unticked and not mark.pending for mark in walk.marks):
+            self._leave_to_learner(walk.card_id)
+        elif waits:
+            self._holds = True
+            self._auto_flip("hold_answer", walk.card_id)
+        elif self._holds:
+            self._holds = False
+            self._auto_flip("release_answer", walk.card_id)
+
+    @classmethod
+    def _leave_to_learner(cls, card_id: int) -> None:
         """The learner grades this card: Auto Flip, while it runs, presses no button on its back,
         and does not say that it will."""
-        leave = getattr(services.lookup(AUTO_FLIP), "leave_grade", None)
-        if callable(leave):
-            leave(card_id)
+        cls._auto_flip("leave_grade", card_id)
+
+    @staticmethod
+    def _auto_flip(call: str, card_id: int) -> None:
+        """One of the calls Auto Flip publishes while it runs; nothing when it does not."""
+        run = getattr(services.lookup(AUTO_FLIP), call, None)
+        if callable(run):
+            run(card_id)
 
     def on_enter(self, reviewer: Any, original: Callable[[], None]) -> None:
         """Enter on a lesson under way is the page's Check or Next."""
@@ -370,7 +396,10 @@ class LessonReviewer:
         if index is None or not walk.waits(index):
             return _refused("no such idea waits")  # i18n: keep
         self._drop_held()
-        judged = self._answers.judge.by_hand(card, walk.ideas[index], index, data)
+        judged = replace(
+            self._answers.judge.by_hand(card, walk.ideas[index], index, data),
+            short=data.get("short") is True,
+        )
         mark = self._answers.take(card, walk, judged) or judged
         self._steps.rest()
         self._announce()
@@ -397,6 +426,8 @@ class LessonReviewer:
         if walk is not self.walk_of(anki_compat.current_card()):
             return
         line = LessonMark(walk).line() if walk.closed else ""
+        if walk.closed and anki_compat.reviewer_side() == ANSWER:
+            self._wait_for_ticks(walk)
         anki_compat.reviewer_eval(LessonPage.note(mark, exercise, line))
         self._announce()
 
@@ -411,6 +442,7 @@ class LessonReviewer:
         if data.get("on") is not True:
             if self._held is None:
                 return _refused("nobody listened")  # i18n: keep
+            self._short = data.get("short") is True
             self._held.finish()
             return {"ok": True}
         self._drop_held()
@@ -434,7 +466,7 @@ class LessonReviewer:
             if text
             else judge.by_hand(card, idea, index, {"aloud": True})
         )
-        mark = self._answers.take(card, walk, judged)
+        mark = self._answers.take(card, walk, replace(judged, short=self._short))
         if mark is None:
             return
         anki_compat.reviewer_eval(LessonPage.mark(mark, walk.exercise))
@@ -529,6 +561,7 @@ class LessonReviewer:
         return {
             "ok": True,
             **{what: self._on(what, card) for what in SWITCHES},
+            "teacher": self._answers.teaches(card),
             "marks": [mark.payload() for mark in walk.marks],
             **more,
         }

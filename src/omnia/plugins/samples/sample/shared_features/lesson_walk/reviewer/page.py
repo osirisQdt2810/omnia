@@ -63,10 +63,11 @@ class LessonPage:
         return cls.take("mark", **mark.payload(), **named)
 
     @classmethod
-    def expire(cls, index: Optional[int]) -> str:
-        """Idea ``index``'s time is up: submit what is in the box. None: the time after
-        something read or watched to its end is up: turn the card over."""
-        return cls.take("expire", index=index)
+    def expire(cls, index: Optional[int], *, listened: bool = False) -> str:
+        """Idea ``index``'s time is up: submit what is in the box; ``listened``: a microphone
+        heard the learner out, so an empty box is no answer. None: the time after something
+        read or watched to its end is up: turn the card over."""
+        return cls.take("expire", index=index, listened=listened)
 
     @classmethod
     def next(cls, index: int) -> str:

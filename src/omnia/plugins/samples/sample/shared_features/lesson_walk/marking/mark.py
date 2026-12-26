@@ -58,6 +58,7 @@ class IdeaMark:
         own: The ticks are the learner's.
         pending: A teacher's note is on its way; it brings the ticks and the grade.
         note: What the teacher said.
+        short: It was far too short for what was asked: Hard at most, whatever it covers.
     """
 
     index: int
@@ -71,6 +72,12 @@ class IdeaMark:
     own: bool = False
     pending: bool = False
     note: Optional[TeacherNote] = None
+    short: bool = False
+
+    @property
+    def unticked(self) -> bool:
+        """Whether its checks still wait for somebody to tick them (a note, or the learner)."""
+        return self.checked and not self.ticks
 
     @property
     def grade(self) -> str:
@@ -99,4 +106,5 @@ class IdeaMark:
             "own": self.own,
             "pending": self.pending,
             "note": asdict(self.note) if self.note is not None else None,
+            "short": self.short,
         }
