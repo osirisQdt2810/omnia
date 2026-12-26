@@ -16,6 +16,9 @@
   block asked nothing. Both are read as they are now. For notes made before, generate the quiz again.
 - **An edit while reviewing never empties a field.** When a field made again after your edit comes back
   empty, the one you had stays.
+- **AnkiVocabulary: a click in a box no longer changes the note.** With the *Edit Field During Review*
+  add-on, clicking the synonyms, antonyms, word family or phrases could save the drawn table over your
+  list. The box now shows the list while you edit it and saves only what you changed.
 - **Say a word to move on always waits for the card's audio.** Its box **while the audio plays** is gone;
   saying the answer again keeps its own.
 - **IELTS Listening opens like the real test.** A narrator says who is speaking and what to do, a short

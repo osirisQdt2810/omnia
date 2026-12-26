@@ -650,12 +650,12 @@ said aloud.
    *The answer is “…”*, with **Say the result and the item** on a voice says *The answer is*
    and plays that item's sound first, and typed, the item is shown against what you typed.
 
-   ![A note type's page, On the answer, the Round 1 tab: Fields whose items move on with Hide ticked and 4 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
+   ![A note type's page, On the answer, the Round 1 tab: Fields whose items move on with Hide ticked and 3 s to recall them, the Synonyms card open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card folded, then Tries at most and “done” moves on too](images/17-words.png)
 6. **Hide them while you recall.** Tick **Hide** on the same row (off by
    default)<!-- setting: voice_answer.done_hide_items -->: as soon as the back asks for an item (the
    moment listening starts or the typing bar opens, after the verdict, the card's audio and *Say it
    again*), each listed field's box on the card folds into a small *Show Synonyms* button. The boxes
-   open by themselves after the seconds set beside the tick (**4** *s to recall them*, from 1 to
+   open by themselves after the seconds set beside the tick (**3** *s to recall them*, from 1 to
    60)<!-- setting: voice_answer.done_hide_seconds --> and stay open; click a button to look sooner.
    A right item, the answer given after the last try, or the next card shows them too.
 

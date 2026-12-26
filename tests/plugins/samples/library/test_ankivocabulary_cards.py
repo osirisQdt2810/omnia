@@ -1007,10 +1007,6 @@ class TestEachSideHasOneSettingsBlock:
 _TABLES = r"""
 Node.prototype.insertRow = function () { return make(this, "tr", {}); };
 Node.prototype.insertCell = function () { return make(this, "td", {}); };
-Node.prototype.replaceWith = function (other) {
-  this.parentNode.insertBefore(other, this);
-  this.parentNode.removeChild(this);
-};
 function rows(sel) {
   var table = document.querySelectorAll(sel)[0];
   if (!table) { return null; }
@@ -1683,7 +1679,7 @@ class TestASpeakerIsNeverSavedInAField:
         return result
 
     @pytest.mark.parametrize("card", _CARDS)
-    def test_the_box_saves_the_field_and_has_its_speakers_back_after(
+    def test_a_box_left_as_it_was_saves_nothing_and_has_its_speakers_back(
         self, run_in_page, backs, card
     ):
         steps = self._run(
@@ -1699,7 +1695,7 @@ class TestASpeakerIsNeverSavedInAField:
             self._LIST,
         )
 
-        assert steps == [[2, 0, 2], [self._LIST], ["fragile"]]
+        assert steps == [[2, 0, 2], [], ["fragile"]]
 
     @pytest.mark.parametrize("card", _CARDS)
     def test_a_box_that_never_said_it_was_entered_saves_none_either(
@@ -1713,22 +1709,6 @@ class TestASpeakerIsNeverSavedInAField:
         )
 
         assert saved == [self._LIST]
-
-    @pytest.mark.parametrize("box", [".famSide", ".pvList", ".synSide"])
-    def test_a_box_drawn_as_a_table_saves_none(self, run_in_page, backs, box):
-        fields = TestTheWordsSpeakers._LISTS
-        drawn, saved = run_in_page(
-            PRELUDE,
-            _PAGE,
-            _TABLES,
-            PageScript.side(backs["word2mean"].render({**_FIELDS, **fields})),
-            _EDITABLE,
-            f"""
-            out.push(says("{box}")); focused("{box}"); left("{box}"); out.push(saved);
-            """,
-        )
-
-        assert drawn > 0 and "<table" in saved[0] and "sayWord" not in saved[0]
 
     @pytest.mark.parametrize("card", _CARDS)
     def test_a_speaker_left_in_the_field_is_not_drawn_and_goes_at_the_save(
@@ -1763,7 +1743,7 @@ class TestASpeakerIsNeverSavedInAField:
             self._LIST,
         )
 
-        assert steps == [[2, 2, 2], [self._LIST, self._LIST]]
+        assert steps == [[2, 2, 2], []]
 
     def test_an_edited_line_waits_for_the_next_drawing(self, run_in_page, backs):
         says = self._run(
@@ -1772,12 +1752,13 @@ class TestASpeakerIsNeverSavedInAField:
             """
             focused(".antSide");
             box(".antSide").querySelectorAll("li")[0].textContent = "feeble";
-            left(".antSide"); tap(".antSide"); out.push([says(".antSide"), asked]);
+            left(".antSide"); tap(".antSide"); out.push([says(".antSide"), asked, saved]);
             """,
             self._LIST,
         )
 
-        assert says == [1, ["fragile"]]
+        edited = self._LIST.replace("weak", "feeble")
+        assert says == [1, ["fragile"], [edited]]
 
     def test_leaving_the_window_keeps_them_out_until_the_box_is_left(
         self, run_in_page, backs
@@ -1795,6 +1776,105 @@ class TestASpeakerIsNeverSavedInAField:
         )
 
         assert steps == [0, 2]
+
+
+class TestADrawnTableIsNeverSavedInAField:
+    """A table is how a list looks: what is edited, and what is saved, is the list."""
+
+    _BOXES: ClassVar[list[tuple[str, str, str]]] = [
+        *(
+            (card, ".synSide", "Synonyms")
+            for card in ("word2mean", "mean2word", "wordweb")
+        ),
+        ("word2mean", ".famSide", "Word (family)"),
+        ("word2mean", ".pvList", "Phrasal Verb"),
+        ("mean2word", ".famSide", "Word (family)"),
+        ("mean2word", ".pvList", "Phrasal Verb"),
+    ]
+
+    backs = TestASpeakerIsNeverSavedInAField.backs
+
+    @staticmethod
+    def _run(run_in_page, back: CardTemplate, box: str, check: str, **fields: str):
+        values = {**_FIELDS, **TestTheWordsSpeakers._LISTS, **fields}
+        return run_in_page(
+            PRELUDE,
+            _PAGE,
+            _TABLES,
+            PageScript.side(back.render(values)),
+            _EDITABLE,
+            f"""
+            function tables() {{ return box("{box}").querySelectorAll("table").length; }}
+            function lists() {{ return box("{box}").querySelectorAll("li").length; }}
+            """,
+            check.replace("BOX", f'"{box}"'),
+        )
+
+    @pytest.mark.parametrize(("card", "box", "field"), _BOXES)
+    def test_entering_the_box_shows_the_list_and_leaving_it_saves_nothing(
+        self, run_in_page, backs, card, box, field
+    ):
+        drawn, inside, after, saved = self._run(
+            run_in_page,
+            backs[card],
+            box,
+            """
+            out.push([tables(), says(BOX)]);
+            focused(BOX); out.push([tables(), lists() > 0]);
+            left(BOX); out.push([tables(), says(BOX)]); out.push(saved);
+            """,
+        )
+
+        assert drawn[0] == 1 and drawn[1] > 0
+        assert inside == [0, True]
+        assert after == drawn and saved == []
+
+    @pytest.mark.parametrize(("card", "box", "field"), _BOXES)
+    def test_an_edit_is_saved_as_the_list(self, run_in_page, backs, card, box, field):
+        saved, tables = self._run(
+            run_in_page,
+            backs[card],
+            box,
+            """
+            focused(BOX); box(BOX).querySelectorAll("li")[0].textContent = "mine (của tôi)";
+            left(BOX); out.push(saved, tables());
+            """,
+        )
+
+        first = re.sub(
+            r"<li>.*?</li>",
+            "<li>mine (của tôi)</li>",
+            TestTheWordsSpeakers._LISTS[field],
+            count=1,
+        )
+        assert saved == [first] and tables == 0
+
+    @pytest.mark.parametrize(("card", "box", "field"), _BOXES)
+    def test_a_box_that_never_said_it_was_entered_saves_the_list(
+        self, run_in_page, backs, card, box, field
+    ):
+        (saved,) = self._run(
+            run_in_page, backs[card], box, "left(BOX); out.push(saved);"
+        )
+
+        assert saved == [TestTheWordsSpeakers._LISTS[field]]
+
+    def test_leaving_the_window_keeps_the_list_until_the_box_is_left(
+        self, run_in_page, backs
+    ):
+        steps, saved = self._run(
+            run_in_page,
+            backs["word2mean"],
+            ".synSide",
+            """
+            focused(BOX);
+            fire(box(BOX), "blur", {bubbles: false}); runTimers();
+            var away = tables();
+            focused(BOX); left(BOX); out.push([away, tables()], saved);
+            """,
+        )
+
+        assert steps == [0, 1] and saved == []
 
 
 class TestAPhraseAsItIsSaid:
