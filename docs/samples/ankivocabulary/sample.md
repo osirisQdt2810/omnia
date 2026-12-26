@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.15.0",
+  "version": "1.16.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -137,6 +137,17 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.16.0",
+      "en": [
+        "Clicking a synonym, antonym, word family or phrase box no longer changes the note. With the “Edit Field During Review” add-on, a click could save the drawn table in place of your list: the speakers went and Voice Answer read the row as one long word.",
+        "The box now shows your own list while you edit it, and saves only what you changed."
+      ],
+      "vi": [
+        "Bấm vào ô từ đồng nghĩa, trái nghĩa, họ từ hay cụm từ không còn làm đổi note. Khi dùng add-on “Edit Field During Review”, một cú bấm có thể lưu cái bảng đang vẽ thay cho danh sách của bạn: mất loa, và Trả lời bằng giọng nói đọc cả dòng thành một từ dài.",
+        "Giờ ô hiện đúng danh sách của bạn khi sửa, và chỉ lưu phần bạn đã đổi."
+      ]
+    },
     {
       "version": "1.15.0",
       "en": [
@@ -935,7 +946,43 @@
        the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
        it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
     function omniaSayClean(){
-        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+        document.querySelectorAll(".sayWord").forEach(function(btn){
+            if (btn.omniaSays) return;
+            var box = btn.parentNode;
+            while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
+            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            btn.parentNode.removeChild(btn);
+        });
+    }
+    /* A table is only how a list looks. It stands in for the field's own lines, which are kept with it. */
+    function omniaDraw(box, table){
+        var list = box.querySelector("ul"), holder = list ? list.parentNode : box.querySelector("[contenteditable]") || box;
+        table.omniaOwn = list ? [list] : Array.prototype.slice.call(holder.childNodes || holder.children);
+        holder.insertBefore(table, table.omniaOwn[0] || null);
+        table.omniaOwn.forEach(function(node){ holder.removeChild(node); });
+    }
+    function omniaText(box){ return typeof box.innerHTML === "string" ? box.innerHTML : box.textContent; }
+    /* The box holds the field's own lines from the moment it gets the focus until it is saved. */
+    function omniaTablesOut(box){
+        var out = box.omniaTablesOut = box.omniaTablesOut || [];
+        box.querySelectorAll("table").forEach(function(table){
+            if (!table.omniaOwn) return;
+            var host = table.parentNode;
+            table.omniaOwn.forEach(function(node){ host.insertBefore(node, table); });
+            host.removeChild(table);
+            out.push(table);
+        });
+        if (out.length && box.omniaOwnText === undefined) box.omniaOwnText = omniaText(box);
+    }
+    function omniaTablesBack(box){
+        var out = box.omniaTablesOut || [], same = omniaText(box) === box.omniaOwnText;
+        box.omniaTablesOut = []; box.omniaOwnText = undefined;
+        if (!same) return;                               /* edited lines: their table comes with the next drawing */
+        out.forEach(function(table){
+            var first = table.omniaOwn[0];
+            if (first && first.parentNode) first.parentNode.insertBefore(table, first);
+            table.omniaOwn.forEach(function(node){ if (node.parentNode) node.parentNode.removeChild(node); });
+        });
     }
     function omniaSayOut(box){
         var out = box.omniaSaysOut = box.omniaSaysOut || [];
@@ -947,7 +994,6 @@
         });
     }
     function omniaSayBack(box){
-        if (document.activeElement === box) return;       /* only the window lost the focus */
         var out = box.omniaSaysOut || [];
         box.omniaSaysOut = [];
         out.forEach(function(it){
@@ -963,8 +1009,19 @@
             document.addEventListener(type, function(e){
                 var box = e.target;
                 if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaTablesOut(box);
                 omniaSayOut(box);
-                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+                if (type === "focus") { if (box.omniaEntered === undefined) box.omniaEntered = omniaText(box); return; }
+                /* entered and left as it was: nothing to save, so nothing is written again after it */
+                if (box.omniaEntered === omniaText(box) && !box.omniaMended) e.stopImmediatePropagation();
+                else box.omniaEntered = omniaText(box);
+                box.omniaMended = false;
+                setTimeout(function(){
+                    if (document.activeElement === box) return;       /* only the window lost the focus */
+                    box.omniaEntered = undefined;
+                    omniaSayBack(box);
+                    omniaTablesBack(box);
+                }, 0);
             }, true);
         });
         window.addEventListener("omnia:word-sound", function(e){
@@ -1357,13 +1414,6 @@
         }
         return { word: word, ipa: ipa, vi: vi };
     }
-    function put(box, table){
-        var list = box.querySelector("ul");
-        if (list) { list.replaceWith(table); return; }
-        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
-        while (kids.length) holder.removeChild(kids[0]);
-        holder.appendChild(table);
-    }
     function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
     function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
     omniaSayClean();
@@ -1394,7 +1444,7 @@
             if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
             var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
         });
-        put(box, table);
+        omniaDraw(box, table);
     });
     document.querySelectorAll(".pvList").forEach(function(box){
         var rows = lines(box);
@@ -1408,7 +1458,7 @@
             omniaSayIcon(w, omniaPhrase(parts[0]));
             var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
         });
-        put(box, table);
+        omniaDraw(box, table);
     });
 })();
 </script>
@@ -1779,8 +1829,7 @@
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
         });
-        var list = box.querySelector("ul");
-        if (list) list.replaceWith(table);
+        if (box.querySelector("ul")) omniaDraw(box, table);
     });
 })();
 </script>
@@ -2044,7 +2093,43 @@
        the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
        it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
     function omniaSayClean(){
-        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+        document.querySelectorAll(".sayWord").forEach(function(btn){
+            if (btn.omniaSays) return;
+            var box = btn.parentNode;
+            while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
+            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            btn.parentNode.removeChild(btn);
+        });
+    }
+    /* A table is only how a list looks. It stands in for the field's own lines, which are kept with it. */
+    function omniaDraw(box, table){
+        var list = box.querySelector("ul"), holder = list ? list.parentNode : box.querySelector("[contenteditable]") || box;
+        table.omniaOwn = list ? [list] : Array.prototype.slice.call(holder.childNodes || holder.children);
+        holder.insertBefore(table, table.omniaOwn[0] || null);
+        table.omniaOwn.forEach(function(node){ holder.removeChild(node); });
+    }
+    function omniaText(box){ return typeof box.innerHTML === "string" ? box.innerHTML : box.textContent; }
+    /* The box holds the field's own lines from the moment it gets the focus until it is saved. */
+    function omniaTablesOut(box){
+        var out = box.omniaTablesOut = box.omniaTablesOut || [];
+        box.querySelectorAll("table").forEach(function(table){
+            if (!table.omniaOwn) return;
+            var host = table.parentNode;
+            table.omniaOwn.forEach(function(node){ host.insertBefore(node, table); });
+            host.removeChild(table);
+            out.push(table);
+        });
+        if (out.length && box.omniaOwnText === undefined) box.omniaOwnText = omniaText(box);
+    }
+    function omniaTablesBack(box){
+        var out = box.omniaTablesOut || [], same = omniaText(box) === box.omniaOwnText;
+        box.omniaTablesOut = []; box.omniaOwnText = undefined;
+        if (!same) return;                               /* edited lines: their table comes with the next drawing */
+        out.forEach(function(table){
+            var first = table.omniaOwn[0];
+            if (first && first.parentNode) first.parentNode.insertBefore(table, first);
+            table.omniaOwn.forEach(function(node){ if (node.parentNode) node.parentNode.removeChild(node); });
+        });
     }
     function omniaSayOut(box){
         var out = box.omniaSaysOut = box.omniaSaysOut || [];
@@ -2056,7 +2141,6 @@
         });
     }
     function omniaSayBack(box){
-        if (document.activeElement === box) return;       /* only the window lost the focus */
         var out = box.omniaSaysOut || [];
         box.omniaSaysOut = [];
         out.forEach(function(it){
@@ -2072,8 +2156,19 @@
             document.addEventListener(type, function(e){
                 var box = e.target;
                 if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaTablesOut(box);
                 omniaSayOut(box);
-                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+                if (type === "focus") { if (box.omniaEntered === undefined) box.omniaEntered = omniaText(box); return; }
+                /* entered and left as it was: nothing to save, so nothing is written again after it */
+                if (box.omniaEntered === omniaText(box) && !box.omniaMended) e.stopImmediatePropagation();
+                else box.omniaEntered = omniaText(box);
+                box.omniaMended = false;
+                setTimeout(function(){
+                    if (document.activeElement === box) return;       /* only the window lost the focus */
+                    box.omniaEntered = undefined;
+                    omniaSayBack(box);
+                    omniaTablesBack(box);
+                }, 0);
             }, true);
         });
         window.addEventListener("omnia:word-sound", function(e){
@@ -2445,13 +2540,6 @@
         }
         return { word: word, ipa: ipa, vi: vi };
     }
-    function put(box, table){
-        var list = box.querySelector("ul");
-        if (list) { list.replaceWith(table); return; }
-        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
-        while (kids.length) holder.removeChild(kids[0]);
-        holder.appendChild(table);
-    }
     function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
     function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
     omniaSayClean();
@@ -2482,7 +2570,7 @@
             if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
             var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
         });
-        put(box, table);
+        omniaDraw(box, table);
     });
     document.querySelectorAll(".pvList").forEach(function(box){
         var rows = lines(box);
@@ -2496,7 +2584,7 @@
             omniaSayIcon(w, omniaPhrase(parts[0]));
             var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
         });
-        put(box, table);
+        omniaDraw(box, table);
     });
 })();
 </script>
@@ -2755,8 +2843,7 @@
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
         });
-        var list = box.querySelector("ul");
-        if (list) list.replaceWith(table);
+        if (box.querySelector("ul")) omniaDraw(box, table);
     });
 })();
 </script>
@@ -3483,7 +3570,43 @@
        the box loses the focus, so the box's speakers are out of it from the moment it gets the focus until
        it is saved. One that is in the field's own text (it says no word) goes before the lists are drawn. */
     function omniaSayClean(){
-        document.querySelectorAll(".sayWord").forEach(function(btn){ if (!btn.omniaSays) btn.parentNode.removeChild(btn); });
+        document.querySelectorAll(".sayWord").forEach(function(btn){
+            if (btn.omniaSays) return;
+            var box = btn.parentNode;
+            while (box && box.getAttribute && box.getAttribute("contenteditable") !== "true") box = box.parentNode;
+            if (box) box.omniaMended = true;             /* saved without it the next time the box is left */
+            btn.parentNode.removeChild(btn);
+        });
+    }
+    /* A table is only how a list looks. It stands in for the field's own lines, which are kept with it. */
+    function omniaDraw(box, table){
+        var list = box.querySelector("ul"), holder = list ? list.parentNode : box.querySelector("[contenteditable]") || box;
+        table.omniaOwn = list ? [list] : Array.prototype.slice.call(holder.childNodes || holder.children);
+        holder.insertBefore(table, table.omniaOwn[0] || null);
+        table.omniaOwn.forEach(function(node){ holder.removeChild(node); });
+    }
+    function omniaText(box){ return typeof box.innerHTML === "string" ? box.innerHTML : box.textContent; }
+    /* The box holds the field's own lines from the moment it gets the focus until it is saved. */
+    function omniaTablesOut(box){
+        var out = box.omniaTablesOut = box.omniaTablesOut || [];
+        box.querySelectorAll("table").forEach(function(table){
+            if (!table.omniaOwn) return;
+            var host = table.parentNode;
+            table.omniaOwn.forEach(function(node){ host.insertBefore(node, table); });
+            host.removeChild(table);
+            out.push(table);
+        });
+        if (out.length && box.omniaOwnText === undefined) box.omniaOwnText = omniaText(box);
+    }
+    function omniaTablesBack(box){
+        var out = box.omniaTablesOut || [], same = omniaText(box) === box.omniaOwnText;
+        box.omniaTablesOut = []; box.omniaOwnText = undefined;
+        if (!same) return;                               /* edited lines: their table comes with the next drawing */
+        out.forEach(function(table){
+            var first = table.omniaOwn[0];
+            if (first && first.parentNode) first.parentNode.insertBefore(table, first);
+            table.omniaOwn.forEach(function(node){ if (node.parentNode) node.parentNode.removeChild(node); });
+        });
     }
     function omniaSayOut(box){
         var out = box.omniaSaysOut = box.omniaSaysOut || [];
@@ -3495,7 +3618,6 @@
         });
     }
     function omniaSayBack(box){
-        if (document.activeElement === box) return;       /* only the window lost the focus */
         var out = box.omniaSaysOut || [];
         box.omniaSaysOut = [];
         out.forEach(function(it){
@@ -3511,8 +3633,19 @@
             document.addEventListener(type, function(e){
                 var box = e.target;
                 if (!box || !box.getAttribute || box.getAttribute("contenteditable") !== "true") return;
+                omniaTablesOut(box);
                 omniaSayOut(box);
-                if (type === "blur") setTimeout(function(){ omniaSayBack(box); }, 0);
+                if (type === "focus") { if (box.omniaEntered === undefined) box.omniaEntered = omniaText(box); return; }
+                /* entered and left as it was: nothing to save, so nothing is written again after it */
+                if (box.omniaEntered === omniaText(box) && !box.omniaMended) e.stopImmediatePropagation();
+                else box.omniaEntered = omniaText(box);
+                box.omniaMended = false;
+                setTimeout(function(){
+                    if (document.activeElement === box) return;       /* only the window lost the focus */
+                    box.omniaEntered = undefined;
+                    omniaSayBack(box);
+                    omniaTablesBack(box);
+                }, 0);
             }, true);
         });
         window.addEventListener("omnia:word-sound", function(e){
@@ -3971,8 +4104,7 @@
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
         });
-        var list = box.querySelector("ul");
-        if (list) list.replaceWith(table);
+        if (box.querySelector("ul")) omniaDraw(box, table);
     });
     /* Word family ("Label: word (IPA) (vi)") and Phrasal Verb ("phrase: meaning") stay lists here. */
     function listed(li){ return (li.textContent || "").replace(/\s+/g, " ").trim(); }

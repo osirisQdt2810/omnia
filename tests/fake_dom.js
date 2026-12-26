@@ -135,6 +135,7 @@ function dispatch(target, ev) {
   ev.target = target;
   var own = ev.stopPropagation;
   ev.stopPropagation = function () { stopped = true; if (own) { own(); } };
+  ev.stopImmediatePropagation = ev.stopPropagation;  // enough here: one listener per node and type
   ev.preventDefault = ev.preventDefault || function () {};
   var path = [];
   for (var n = target; n; n = n.parentNode) {
