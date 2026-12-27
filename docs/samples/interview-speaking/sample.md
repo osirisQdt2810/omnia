@@ -118,11 +118,15 @@
       "version": "2.1.0",
       "en": [
         "Idea by Idea's settings: choose what grades the card (the lowest part, the average, the share right) and whether what is said first plays every time, the first time only, or when you press play. Nothing changes until you change it.",
-        "Teacher's Note can write in Vietnamese and name up to three things to fix, also for one card only."
+        "Teacher's Note can write in Vietnamese and name up to three things to fix, also for one card only.",
+        "A conversation with fewer than twelve questions gets its question and answer audio; before, only its opening was made.",
+        "Every interviewer has a voice of their own, and the strong answers are said by another; voices and model can be changed in the audio fields' tool, and an update keeps them."
       ],
       "vi": [
         "Cài đặt của Idea by Idea: chọn thẻ được chấm theo gì (phần thấp nhất, trung bình, tỉ lệ đúng) và lời mở đầu phát mọi lần, chỉ lần đầu, hay khi bạn nhấn phát. Chưa đổi thì mọi thứ vẫn như cũ.",
-        "Teacher's Note viết được nhận xét bằng tiếng Việt và nêu tối đa ba điều cần sửa, cũng đặt được cho riêng một thẻ."
+        "Teacher's Note viết được nhận xét bằng tiếng Việt và nêu tối đa ba điều cần sửa, cũng đặt được cho riêng một thẻ.",
+        "Cuộc phỏng vấn ít hơn mười hai câu hỏi cũng có âm thanh cho câu hỏi và câu trả lời; trước đây chỉ có lời mở đầu.",
+        "Mỗi người phỏng vấn có một giọng riêng, câu trả lời mẫu do một giọng khác đọc; đổi được giọng và model trong công cụ của các field âm thanh, và bản cập nhật giữ nguyên lựa chọn đó."
       ]
     },
     {

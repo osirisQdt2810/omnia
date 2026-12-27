@@ -106,6 +106,7 @@ và giọng), **Opening** (các câu ngăn bằng `||`) và mỗi câu hỏi m�
 | Một dòng màu vàng dưới tên bài | Nó nói note còn thiếu gì: một dòng `link:`, `say:` hay `fact:`, một field |
 | “No audio yet” | Chạy Smart Notes cho note: **Opening audio**, **Question audio**, **Model audio** |
 | “Question audio has 5 clips for 7” | Bạn đã sửa hoặc xóa trống một câu hỏi: xóa field đó rồi tạo lại |
+| Bạn muốn giọng khác | *Tools → Omnia* → **Smart Notes** → Interview Speaking, trong công cụ của từng field âm thanh: **he** và **she** (nhiều giọng, cách nhau bằng dấu phẩy), **speaker** (đáp nam \| đáp nữ), **provider** và **model** |
 | Full conversation không bao giờ đến | Còn một thẻ câu hỏi chưa vững, hoặc Memory Stages đang tắt. Thẻ câu hỏi bạn tự tạm ngưng thì không cần chờ |
 | Các câu của một cuộc trò chuyện đến vào những ngày khác nhau | Đặt deck options như bước 1; sau một lần sai, câu đó quay lại một mình, kèm những gì đã nói trước đó |
 | Không ý nào được đánh dấu | Chưa có model văn bản, hoặc Teacher's Note đang tắt: xem [hướng dẫn](../../guidance/teacher-note/README.vi.md) của nó |
