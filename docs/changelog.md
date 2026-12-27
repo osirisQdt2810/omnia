@@ -140,6 +140,11 @@
 - **Add a Film: choose the deck films go under.** Pick it as **Deck new films go under**, in the
   feature's settings; without one, films still go under *Movie Listening*. A film you added before
   keeps its deck, even one you moved, and its new scenes join it there.
+- **Smart Notes keeps a model's own thinking out of your notes.** A small model sometimes answers
+  "Wait, the prompt asks for…" or "Please provide the word…". Omnia now asks it once more, and says
+  so if that happens again, instead of saving it.
+- **sb and sth are read in full.** Audio made for "attribute sth to sb" says "attribute something to
+  someone"; the note keeps what you typed.
 
 ## New in 0.8.0
 

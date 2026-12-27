@@ -15,7 +15,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.16.0",
+  "version": "1.17.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -141,6 +141,17 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.17.0",
+      "en": [
+        "New phrases are written with “someone” and “something” in full instead of So and Sth, so they read and sound right.",
+        "Phrases already on your notes stay as they are; generate the field again to have them in full."
+      ],
+      "vi": [
+        "Cụm từ mới được viết đầy đủ “someone”, “something” thay cho So, Sth, nên đọc và nghe đều đúng.",
+        "Cụm từ đã có trên note vẫn giữ nguyên; tạo lại ô đó nếu bạn muốn viết đầy đủ."
+      ]
+    },
     {
       "version": "1.16.0",
       "en": [

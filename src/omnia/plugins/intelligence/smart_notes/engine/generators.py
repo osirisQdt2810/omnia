@@ -20,6 +20,7 @@ from omnia.plugins.intelligence.smart_notes.engine.markdown import (
 )
 from omnia.plugins.intelligence.smart_notes.engine.models import (
     ImagePromptMode,
+    ReplyCheck,
     VisualPromptWriter,
 )
 from omnia.plugins.intelligence.smart_notes.engine.rules import (
@@ -31,6 +32,7 @@ from omnia.plugins.intelligence.smart_notes.engine.rules import (
 from omnia.plugins.intelligence.smart_notes.engine.voice.language import (
     LanguageDetector,
 )
+from omnia.plugins.intelligence.smart_notes.engine.voice.spoken_text import SpokenText
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers import ProviderHub
@@ -70,10 +72,15 @@ class Generator(ABC):
 
 
 class TextGenerator(Generator):
-    """Generates Markdown→HTML text from the rule's interpolated prompt."""
+    """Generates Markdown→HTML text from the rule's interpolated prompt.
+
+    A reply that is the model's own thinking is asked for once more; a second one is an error, so
+    the field stays as it was and the note says why.
+    """
 
     def __init__(self, providers: ProviderHub) -> None:
         self._providers = providers
+        self._check = ReplyCheck()
 
     def generate(
         self, rule: SmartNotesFieldRule, fields: dict[str, str]
@@ -83,7 +90,12 @@ class TextGenerator(Generator):
         # template, so the instructions ahead of the first {{ref}} are the same bytes on every
         # call and are worth offering a provider as a cacheable prefix. A provider that cannot
         # cache concatenates the two parts and sends the identical request.
-        text, _usage = llm.generate_cached_text(prompt_parts_for(rule, fields))
+        parts = prompt_parts_for(rule, fields)
+        text, _usage = llm.generate_cached_text(parts)
+        if self._check.is_thinking(text):
+            text, _usage = llm.generate_cached_text(parts)
+            if self._check.is_thinking(text):
+                raise self._check.refused()
         return GenerationResult("text", text=answer_to_html(text))
 
 
@@ -224,9 +236,12 @@ class ResolvedVoice:
         return self.provider.audio_ext
 
     def synthesize(self, text: str) -> bytes:
-        """Speak ``text`` with this resolved provider/voice/language/pace."""
+        """Speak ``text`` with this resolved provider/voice/language/pace, short forms in full."""
         return self.provider.synthesize(
-            text, lang=self.lang, voice=self.voice, speed=self.speed
+            SpokenText.for_voice(text, self.lang, self.voice),
+            lang=self.lang,
+            voice=self.voice,
+            speed=self.speed,
         )
 
 

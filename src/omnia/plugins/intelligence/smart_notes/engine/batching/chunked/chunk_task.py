@@ -38,6 +38,7 @@ from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
     answer_to_html,
 )
+from omnia.plugins.intelligence.smart_notes.engine.models import ReplyCheck
 from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
     PipelineResult,
     ToolAttempt,
@@ -91,6 +92,7 @@ class ChunkTask(WaveTask):
         self._providers = providers
         self._budget = budget
         self._key = key
+        self._check = ReplyCheck()
 
     def run(self) -> list[Union[PipelineResult, Exception]]:
         """Resolve every note in the chunk, one way or another, in slot order."""
@@ -192,6 +194,11 @@ class ChunkTask(WaveTask):
                 for index, content in matched.items()
                 if index not in collapsed
             }
+        thinking = {i for i, text in matched.items() if self._check.is_thinking(text)}
+        if thinking:
+            # Unmatched, as above: each of these notes is asked on its own.
+            self._log("the model's own thinking, discarding", sorted(thinking), None)
+            matched = {i: text for i, text in matched.items() if i not in thinking}
         if matched:
             self._budget.observe(
                 self._key, max(len(content) for content in matched.values())
