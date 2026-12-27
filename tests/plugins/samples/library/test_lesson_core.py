@@ -806,7 +806,12 @@ class TestTheSharedBlocks:
         "lesson-figure-css": 1_000,
         "lesson-places": 12_000,
         "lesson-quiz-css": 8_000,
+        "sample-words": 8_000,
+        "sample-stretch": 3_500,
+        "sample-steps": 4_000,
     }
+    #: The film card is cut into many small parts: each, and the script and style they make.
+    _FILM_PART, _FILM = 9_500, 110_000
 
     def test_every_copy_is_what_its_source_says(self):
         assert SampleBlocks().stale() == [], "run python -m scripts.dev.sample_blocks"
@@ -814,8 +819,12 @@ class TestTheSharedBlocks:
     def test_each_keeps_to_its_size(self):
         sizes = {name: len(text) for name, text in SampleBlocks().blocks().items()}
 
+        film = {name: sizes.pop(name) for name in [*sizes] if name.startswith("movie-")}
+
         assert set(sizes) == set(self._BUDGETS)
         assert {n: s for n, s in sizes.items() if s > self._BUDGETS[n]} == {}
+        assert {n: s for n, s in film.items() if s > self._FILM_PART} == {}
+        assert sum(film.values()) <= self._FILM
 
     def test_there_is_a_scene_for_each_topic(self):
         scenes = SampleBlocks().blocks()["lesson-scenes"]

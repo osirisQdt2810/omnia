@@ -1,0 +1,103 @@
+/* Movie Listening: light or dark as Anki is; the film always on black. Every class starts with mv-. */
+.card {
+  --mv-bg: #f4f7f7; --mv-soft: #ffffff; --mv-lift: #ffffff; --mv-line: #d5dfe1; --mv-edge: #7d8f96; --mv-ink: #0f1c20; --mv-ink-2: #526269;
+  --mv-a: #0b6b61; --mv-a-bg: #d9eeea; --mv-a-edge: #6fb0a7; --mv-on: #ffffff; --mv-now: #ad4409; --mv-now-bg: rgba(173, 68, 9, .09); --mv-on-now: #ffffff;
+  --mv-ok: #12693b; --mv-bad: #b3261e; --mv-warn: #8a5a00; --mv-ok-bg: rgba(18, 105, 59, .09); --mv-bad-bg: rgba(179, 38, 30, .08);
+  --mv-field: rgba(15, 28, 32, .04); --mv-ghost: #dfe7e9; --mv-shade: 0 10px 30px rgba(15, 28, 32, .18); --mv-focus: #1f6feb;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px; line-height: 1.45; color: var(--mv-ink); background: var(--mv-bg); margin: 0; padding: 0; text-align: left; color-scheme: light;
+}
+.card.nightMode, .card.night_mode, .nightMode .card, .night_mode .card {
+  --mv-bg: #070b10; --mv-soft: #101922; --mv-lift: #0d1c22; --mv-line: #22303b; --mv-edge: #5f717d; --mv-ink: #f3f6f8; --mv-ink-2: #a3b0ba;
+  --mv-a: #7fe0d0; --mv-a-bg: #0d2f2e; --mv-a-edge: #3c8a80; --mv-on: #04211d; --mv-now: #ffb27a; --mv-now-bg: rgba(255, 178, 122, .13); --mv-on-now: #2a1200;
+  --mv-ok: #6fdd9f; --mv-bad: #ff9a9a; --mv-warn: #f2c14e; --mv-ok-bg: rgba(111, 221, 159, .12); --mv-bad-bg: rgba(255, 154, 154, .12);
+  --mv-field: rgba(255, 255, 255, .05); --mv-ghost: #1c2832; --mv-shade: 0 10px 34px rgba(0, 0, 0, .55); --mv-focus: #6aa8ff;
+  color: var(--mv-ink); background: var(--mv-bg); color-scheme: dark;
+}
+body.card, .card #qa { margin: 0; padding: 0; }
+.mv { position: relative; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; height: 100vh; min-height: 540px; container-type: inline-size; overflow: hidden; }
+.mv, .mv * { box-sizing: border-box; min-width: 0; }
+.mv-hide, .mv-data { display: none !important; }
+.mv button, .mv input, .mv textarea { font: inherit; color: inherit; margin: 0; }
+/* Anki draws every button of a card as its own: what it adds is taken off. */
+.mv button { cursor: pointer; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.mv :focus-visible { outline: 3px solid var(--mv-focus); outline-offset: 1px; }
+.mv-icon, .mv-icon svg { display: block; flex: none; width: 20px; height: 20px; }
+
+/* the scene's title and the two switches */
+.mv-head { flex: none; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 9px 16px; }
+.mv-title { display: flex; align-items: center; gap: 6px; }
+.mv-title h1 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 700; }
+.mv .mv-i { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: var(--mv-ink-2); }
+.mv .mv-i:hover { color: var(--mv-a); }
+.mv-from { font-size: 15px; color: var(--mv-ink-2); }
+.mv-about { grid-column: 1 / -1; margin: 2px 0 0; font-size: 16px; color: var(--mv-ink-2); }
+.mv-about b { display: block; font-weight: 650; color: var(--mv-ink); }
+.mv-switches { display: flex; gap: 8px; }
+.mv .mv-switch { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 9px; border: 1px solid var(--mv-edge); border-radius: 99px; font-size: 15px; font-weight: 600; }
+.mv-switch::before { content: ""; flex: none; width: 28px; height: 16px; border-radius: 8px; background: radial-gradient(circle at 8px 8px, var(--mv-soft) 5px, transparent 5.5px) var(--mv-edge); }
+.mv .mv-switch[aria-pressed="true"] { border-color: var(--mv-a); }
+.mv-switch[aria-pressed="true"]::before { background: radial-gradient(circle at 20px 8px, var(--mv-on) 5px, transparent 5.5px) var(--mv-a); }
+.mv-left { font-size: 14px; font-variant-numeric: tabular-nums; }
+.mv-left:empty { display: none; }
+
+/* the film */
+.mv-media { flex: none; position: relative; display: flex; justify-content: center; background: #000; }
+.mv-media video { display: block; width: 100%; height: 35vh; object-fit: contain; background: #000; cursor: pointer; }
+.mv-asking .mv-media video { height: 25vh; }
+.mv-big { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; display: grid; place-items: center; border-radius: 50%; background: rgba(4, 12, 16, .62); color: #fff; pointer-events: none; transition: opacity .2s; }
+.mv-big .mv-icon, .mv-big svg { width: 30px; height: 30px; }
+.mv-playing .mv-big { opacity: 0; }
+.mv-tap .mv-big { box-shadow: 0 0 0 5px var(--mv-now); }
+.mv-sound .mv-media { display: none; }
+.mv-talk .mv-media { display: block; padding: 4px 16px 0; background: none; }
+.mv-wave { position: relative; height: 72px; cursor: pointer; }
+.mv-wave svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mv-wave path { fill: none; stroke: var(--mv-line); stroke-width: 4; stroke-linecap: round; }
+.mv-heard { position: absolute; left: 0; top: 0; width: 100%; height: 100%; clip-path: inset(0 100% 0 0); z-index: 1; }
+.mv-heard path { stroke: var(--mv-a); }
+.mv-problem { flex: none; padding: 14px 16px; font-size: 15px; color: var(--mv-warn); }
+
+/* the scene cut into its lines */
+.mv-strip { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 16px 6px; }
+.mv-strip:empty { display: none; }
+.mv-clock { font-size: 13px; color: var(--mv-ink-2); font-variant-numeric: tabular-nums; }
+.mv-cuts { flex: 1; position: relative; height: 22px; }
+.mv .mv-cut { position: absolute; top: 0; height: 22px; }
+.mv-cut::before { content: ""; position: absolute; left: 1px; right: 1px; top: 7px; height: 8px; border-radius: 3px; background: var(--mv-line); transition: background .15s, top .15s, height .15s; }
+.mv-cut:hover::before { background: var(--mv-edge); }
+.mv-cut.mv-here::before { top: 3px; height: 16px; background: var(--mv-a-bg); box-shadow: 0 0 0 2px var(--mv-bg), 0 0 0 3.5px var(--mv-a); }
+.mv-cut.mv-said::before { background: var(--mv-a-edge); }
+.mv-cut.mv-ok::before { background: var(--mv-ok); }
+.mv-cut.mv-no::before { background: var(--mv-bad); }
+.mv-head-at { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--mv-now); pointer-events: none; }
+
+/* the modes */
+.mv-modes { position: relative; flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 6px 16px 11px; border-bottom: 1px solid var(--mv-line); scrollbar-width: none; }
+.mv-modes:empty { display: none; }
+.mv-modes::-webkit-scrollbar { display: none; }
+.mv .mv-mode { flex: none; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 10px; border: 1px solid var(--mv-line); border-radius: 99px; background: var(--mv-soft); color: var(--mv-ink-2); font-size: 16px; font-weight: 550; }
+.mv-mode .mv-icon, .mv-mode svg { width: 18px; height: 18px; }
+.mv .mv-mode:hover { color: var(--mv-ink); border-color: var(--mv-edge); }
+.mv .mv-mode[aria-pressed="true"] { border-color: var(--mv-a-edge); background: var(--mv-a-bg); color: var(--mv-a); font-weight: 650; }
+
+/* under the lines */
+.mv-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 7px 16px; border-top: 1px solid var(--mv-line); background: var(--mv-soft); }
+.mv .mv-ctl { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 11px; }
+.mv .mv-ctl:hover { background: var(--mv-field); }
+.mv-ctl .mv-icon, .mv-ctl svg { width: 23px; height: 23px; }
+.mv .mv-round { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--mv-a); color: var(--mv-on); }
+.mv .mv-round:hover { background: var(--mv-a); filter: brightness(1.07); }
+.mv-bar .mv-round { margin: 0 4px; }
+.mv-tap .mv-round { box-shadow: 0 0 0 4px var(--mv-now); }
+.mv .mv-tool { min-width: 46px; height: 38px; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; color: var(--mv-ink-2); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.mv .mv-tool:hover { background: var(--mv-field); color: var(--mv-ink); }
+.mv .mv-tool[aria-pressed="true"] { background: var(--mv-a-bg); color: var(--mv-a); }
+.mv-count { font-size: 15px; color: var(--mv-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mv-count b { color: var(--mv-ink); }
+.mv-bar .mv-count { flex: 1; text-align: right; }
+
+/* the back */
+.mv-after { max-width: 900px; margin: 0 auto; padding: 12px 16px; box-sizing: border-box; font-size: 16px; }
+.mv-notes { background: var(--mv-soft); border: 1px solid var(--mv-line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; }
+.mv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--mv-ink-2); }
