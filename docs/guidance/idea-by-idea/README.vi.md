@@ -42,6 +42,9 @@ nơi thì nơi kia đổi theo. Mỗi ý chờ bao lâu, câu sai có được n
   - **Trung bình**: Good. Một lỗi giữa nhiều ý tốt thì bỏ qua.
   - **Tỉ lệ đúng**: đúng 80%, chấm theo mốc cho câu chọn của [Answer Grading](../answer-grading/README.vi.md):
     Good từ 80%, nên là Good; đúng ba trên năm thì không.
+  - **Tỉ lệ từ**: cho những câu bạn chép lại. Mọi từ của thẻ tính chung, nên sai một từ trong bốn câu ngắn là
+    đúng 15 trên 16, tức 94%, chứ không phải hỏng cả một câu. [Dictation
+    Notebook](../sample-library/README.vi.md) dùng cách này ngay từ đầu.
 - **Phát lời mở đầu**: khi nào lời của giáo viên, giám khảo hay người dẫn tự phát: **Mọi lần**, **Chỉ lần
   đầu**, hoặc **Khi tôi nhấn phát**. Khi không tự phát, lời đó vẫn hiện trên thẻ một lúc để đọc, và `R`
   phát nó.

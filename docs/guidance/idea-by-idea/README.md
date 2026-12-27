@@ -43,6 +43,9 @@ again and what moves on by itself are set there too.
   - **The average**: Good. A slip among good answers passes.
   - **The share right**: 80% right, graded by [Answer Grading](../answer-grading/README.md)'s marks for a
     choice: Good from 80%, so Good; three of five would not be.
+  - **The share of words**: for lines you write down. All the words of the card count together, so one word
+    missed in four short lines is 15 of 16, 94%, and not a line failed. [Dictation
+    Notebook](../sample-library/README.md) starts with it.
 - **Play the opening**: when what the teacher, examiner or narrator says first plays by itself: **Every
   time**, **First time only**, or **When I press play**. When it does not play, its words stay on the card
   for a moment, and `R` plays it.

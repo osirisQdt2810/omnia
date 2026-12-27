@@ -75,6 +75,19 @@ def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
     return int(mod) * 1000 if mod else None
 
 
+def card_answers(card: Any, col: Optional[Any] = None) -> tuple[int, ...]:
+    """Every answer the learner gave ``card``, Again to Easy as 1 to 4, the oldest first.
+
+    Learning steps and filtered decks included; a reschedule by hand is no answer.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    given = col.db.list(
+        "select ease from revlog where cid = ? and ease > 0 order by id", card.id
+    )
+    return tuple(int(ease) for ease in given)
+
+
 # --- card memory, queue and custom data ------------------------------------------------
 _SECS_PER_DAY = 86_400
 

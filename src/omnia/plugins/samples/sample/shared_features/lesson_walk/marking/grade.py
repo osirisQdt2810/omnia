@@ -6,7 +6,9 @@ Each idea is graded as a card's one answer is, and the learner chose what the ca
 * :data:`LOWEST`: the lowest of those grades, so an idea that failed brings the whole lesson back;
 * :data:`AVERAGE`: their average, Again to Easy counted 1 to 4;
 * :data:`SHARE`: the share of ideas that were right, by the card's own bands
-  (:meth:`~omnia.core.reviewer.ease_pipeline.AnswerMarks.share`).
+  (:meth:`~omnia.core.reviewer.ease_pipeline.AnswerMarks.share`);
+* :data:`WORDS`: the share of all their words that were right, by the same bands: short lines written
+  from hearing them, where one word is much of a line and little of the card.
 
 An idea nothing graded is left out. A card turned over early counts its unanswered ideas as Again,
 but only when at least one idea was graded: with nothing graded at all, the learner's own press
@@ -31,6 +33,7 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.showing im
 
 AVERAGE = "average"
 SHARE = "share"
+WORDS = "words"
 
 #: The grade a share of right ideas earns on the card; None: nothing grades it.
 Bands = Callable[[float], Optional[MeasuredEase]]
@@ -83,6 +86,8 @@ class LessonMark:
             return self._average(graded)
         if self._walk.grade_by == SHARE:
             return self._share(graded)
+        if self._walk.grade_by == WORDS:
+            return self._words()
         return self._lowest(graded)
 
     def _lowest(self, graded: list[IdeaMark]) -> Optional[CardGrade]:
@@ -122,6 +127,24 @@ class LessonMark:
             return None
         named = Text("{right} of {count} ideas right", "đúng {right} trên {count} ý")
         return CardGrade(named.format(right=right, count=count), ease)
+
+    def _words(self) -> Optional[CardGrade]:
+        """Every idea's words together; an idea left out, or not judged word by word, counts too."""
+        if self._unticked:
+            return None
+        got = of = 0
+        for index, idea in enumerate(self._walk.ideas):
+            mark = self._walk.mark_of(index)
+            if mark is not None and mark.words is not None:
+                got, of = got + mark.words[0], of + mark.words[1]
+                continue
+            of += idea.words
+            got += idea.words if mark is not None and mark.right else 0
+        ease = self._bands(got / of)
+        if ease is None:
+            return None
+        named = Text("{right} of {count} words right", "đúng {right} trên {count} từ")
+        return CardGrade(named.format(right=got, count=of), ease)
 
     @staticmethod
     def _least(graded: list[IdeaMark]) -> tuple[MeasuredEase, int]:

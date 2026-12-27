@@ -41,3 +41,15 @@ class TestPageFacts:
         assert (
             show(PageFacts("omniaAny", lambda _n: {}), "Film", "previewQuestion") == ""
         )
+
+    def test_a_card_is_told_of_itself_beside_its_note_type(self, show):
+        facts = PageFacts(
+            "omniaAny",
+            {"Film": {"a": 1}}.get,
+            of_card=lambda card: {"card": card.id},
+        )
+
+        assert show(facts, "Film") == (
+            '<script>window.omniaAny = {"a": 1, "card": 1};</script>'
+        )
+        assert show(facts, "Basic") == "<script>window.omniaAny = null;</script>"

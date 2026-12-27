@@ -33,6 +33,7 @@ class TestWhatGradesTheCard:
         assert LessonWalkNoteType().grades_by == "lowest"
         assert LessonWalkNoteType(grade_by="a coin").grades_by == "lowest"
         assert LessonWalkNoteType(grade_by="share").grades_by == "share"
+        assert LessonWalkNoteType(grade_by="words").grades_by == "words"
 
 
 class TestTheShares:

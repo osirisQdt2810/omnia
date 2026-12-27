@@ -23,6 +23,8 @@ logger = get_logger("sample_library")
 
 #: ``(note type name)``: what its cards are told, or None: nothing.
 FactsOf = Callable[[str], Optional[Mapping[str, Any]]]
+#: ``(card)``: what this very card is told beside that (how it was answered before).
+CardFactsOf = Callable[[Any], Mapping[str, Any]]
 
 
 class PageFacts:
@@ -32,12 +34,20 @@ class PageFacts:
         variable: The page's global, a name on ``window``.
         facts_of: What the cards of a note type are told.
         part: The key of the global that is this feature's; ``""``: all of it.
+        of_card: What one card is told beside its note type's; asked only where that is told.
     """
 
-    def __init__(self, variable: str, facts_of: FactsOf, part: str = "") -> None:
+    def __init__(
+        self,
+        variable: str,
+        facts_of: FactsOf,
+        part: str = "",
+        of_card: Optional[CardFactsOf] = None,
+    ) -> None:
         self._variable = variable
         self._facts_of = facts_of
         self._part = part
+        self._of_card = of_card
         #: Whether the page may still hold what this feature told it.
         self._told = False
 
@@ -56,6 +66,8 @@ class PageFacts:
         # A filter: Anki drops one that raises, and the card would be drawn without the others'.
         try:
             facts = self._facts_of(anki_compat.card_note_type_name(card))
+            if facts is not None and self._of_card is not None:
+                facts = {**facts, **self._of_card(card)}
         except Exception:
             logger.exception("%s: could not read the card on screen", self._variable)
             return text

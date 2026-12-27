@@ -158,10 +158,47 @@ class TestGradedAnotherWay:
     def test_what_was_not_reached_counts_as_missed(self, by, ease):
         assert int(self._mark(by, 4, close=True).grade().ease) == ease
 
+    def test_the_words_of_every_line_count_together(self):
+        walk = LessonWalk(7, 3)
+        walk.grade_by = "words"
+        walk.begin(
+            [
+                Idea("A", "one two three", by_words=True, of=2),
+                Idea("B", "a b c d", by_words=True),
+                Idea("C", "x"),
+            ]
+        )
+        walk.record(self._line(0, 1, 2))
+        walk.record(self._line(1, 4, 4))
+        walk.record(IdeaMark(2, True))
+        found = LessonMark(walk, self._bands).grade()
+
+        assert (found.named.format(), int(found.ease)) == ("6 of 7 words right", 3)
+
+    def test_the_words_of_a_line_not_reached_are_missed(self):
+        walk = LessonWalk(7, 3)
+        walk.grade_by = "words"
+        walk.begin(
+            [
+                Idea("A", "one two three", by_words=True, of=2),
+                Idea("B", "a b c d", by_words=True),
+            ]
+        )
+        walk.record(self._line(0, 2, 2))
+        walk.close()
+        found = LessonMark(walk, self._bands).grade()
+
+        assert found.ease.score == pytest.approx(2 / 6)
+
+    @staticmethod
+    def _line(index: int, got: int, of: int) -> IdeaMark:
+        graded = MeasuredEase(3, got / of, GradeSource.TYPED)
+        return IdeaMark(index, got == of, graded=graded, words=(got, of))
+
     def test_the_share_with_nothing_to_grade_it_leaves_the_press(self):
         assert self._mark("share", 1, 4, 4, bands=lambda _share: None).grade() is None
 
-    @pytest.mark.parametrize("by", ["average", "share"])
+    @pytest.mark.parametrize("by", ["average", "share", "words"])
     def test_an_answer_not_ticked_yet_keeps_it_the_learners(self, by):
         walk = LessonWalk(7, 3)
         walk.grade_by = by

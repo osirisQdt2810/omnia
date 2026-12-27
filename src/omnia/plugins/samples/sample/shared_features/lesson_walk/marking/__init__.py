@@ -6,7 +6,7 @@
 - ``words``: :class:`WordsSaid`, an answer said again compared word by word.
 - ``showing``: :class:`LessonWalk`, the ideas and marks of one showing of the card.
 - ``grade``: :class:`LessonMark`, the card's grade: its lowest idea's, their average, or by the
-  share right.
+  share of ideas or of words right.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -14,6 +14,7 @@ Pure: no ``aqt``/``anki`` import.
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.grade import (
     AVERAGE,
     SHARE,
+    WORDS,
     LessonMark,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.idea import Idea
@@ -33,6 +34,7 @@ __all__ = [
     "AVERAGE",
     "LOWEST",
     "SHARE",
+    "WORDS",
     "Idea",
     "IdeaMark",
     "LessonMark",

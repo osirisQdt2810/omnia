@@ -93,9 +93,15 @@ class IdeaAnswers:
         """What the page counted in answer ``index``, which was said aloud; None: it has no
         such answer."""
         mark = walk.mark_of(index)
-        if mark is None or not mark.checked:
+        if mark is None:
             return None
-        counted = self.judge.counted(card, mark, data)
+        counted = (
+            self.judge.counted(card, mark, data)
+            if mark.checked
+            else self.judge.in_words(card, walk.ideas[index], mark, data)
+        )
+        if counted is None:
+            return None
         walk.amend(counted)
         return counted
 
