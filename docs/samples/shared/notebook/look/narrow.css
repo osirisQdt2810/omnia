@@ -1,0 +1,49 @@
+/* a window of middling width: a smaller player */
+.dn-tight .dn-cassette { width: 84px; }
+.dn-tight .dn-key { padding: 1px 8px 0; font-size: 13px; }
+.dn.dn-tight .dn-key.dn-go { min-width: 108px; }
+.dn-tight .dn-clock { min-width: 56px; }
+/* narrow, or a phone: the picture scrolls away, the player stays, the notebook runs under both */
+.dn-phone .dn-set { display: flex; flex-direction: column; overflow-y: auto; }
+.dn-phone .dn-side, .dn-phone .dn-room, .dn-phone .dn-wall { display: contents; }
+.dn-phone .dn-head, .dn-phone .dn-hang, .dn-phone .dn-deck, .dn-phone .dn-foot { flex: none; }
+.dn-phone .dn-head { order: 1; padding: 12px 13px 10px; }
+.dn-phone .dn-hang { order: 2; height: min(56vw, 34vh); padding: 26px 0 12px; border-top: 1px solid var(--dn-wall-edge); background: repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
+.nightMode .dn-phone:not(.dn-day) .dn-hang, .night_mode .dn-phone:not(.dn-day) .dn-hang { background: radial-gradient(60% 90% at 50% 45%, rgba(255, 205, 120, .4), transparent), repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
+.dn-phone.dn-bare .dn-hang { display: none; }
+.dn-phone .dn-frame { width: min(78cqw, calc((100cqh - 40px) * var(--dn-ratio, 1.5) + 26px)); padding: 5px; border-width: 8px; }
+.dn-phone .dn-cord { height: 14px; bottom: calc(100% + 8px); }
+.dn-phone .dn-frame::after { width: 9px; height: 9px; bottom: calc(100% + 17px); }
+.dn-phone .dn-deck { order: 3; position: sticky; top: 0; z-index: 4; padding: 0 8px 13px; border-bottom: 1px solid var(--dn-shelf-edge); background: linear-gradient(var(--dn-shelf-edge), var(--dn-shelf-edge)) 0 calc(100% - 18px) / 100% 1.5px no-repeat, linear-gradient(var(--dn-shelf), var(--dn-shelf)) 0 100% / 100% 18px no-repeat, repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
+.dn-phone .dn-player { max-width: 664px; margin: 0 auto; padding: 6px 6px 7px; border-width: 3px; border-radius: 15px; box-shadow: 0 4px 0 var(--dn-bark); }
+.dn-phone .dn-player::before, .dn-phone .dn-player::after { bottom: -11px; height: 6px; }
+.dn-phone .dn-panel { gap: 7px 6px; padding: 6px; }
+.dn-phone .dn-cassette { width: 66px; }
+.dn-phone .dn-tape { grid-row: 1; }
+.dn-phone .dn-keys { grid-column: 1 / 4; gap: 6px; }
+.dn-phone .dn-strip, .dn-phone .dn-clock { height: 42px; }
+.dn-phone .dn-clock { min-width: 52px; font-size: 14px; }
+.dn-phone .dn-part { padding-left: 6px; gap: 2px; }
+.dn-phone .dn-part .dn-icon, .dn-phone .dn-part svg { width: 13px; height: 13px; }
+.dn-phone .dn-key { padding: 1px 9px 0; font-size: 13.5px; }
+.dn.dn-phone .dn-key.dn-go { flex: 1; min-width: 0; }
+.dn-phone .dn-plant { right: 9%; width: 42px; height: 47px; }
+.dn-phone .dn-scroll { order: 4; flex: 1 0 auto; overflow: visible; padding: 14px 11px 16px; }
+.dn-phone .dn-notes > *, .dn-phone .dn-page, .dn-phone .dn-under { max-width: 640px; margin-left: auto; margin-right: auto; }
+.dn-phone .dn-foot { order: 5; position: sticky; bottom: 0; z-index: 4; grid-template-columns: 40px auto minmax(0, 1fr) 40px; gap: 7px; padding: 9px 11px 10px; background: var(--dn-paper); }
+.dn-phone .dn-button { padding: 0 10px; }
+.dn-phone .dn-page { background-position: 44px 0; }
+.dn-phone .dn-line { grid-template-columns: 44px minmax(0, 1fr); }
+.dn-phone .dn-side-mark { flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 1px 0 0; }
+.dn.dn-phone .dn-hand { font-size: 25px; }
+.dn.dn-phone .dn-chip.dn-hand { font-size: 21px; }
+.dn-phone .dn-write { padding: 0 10px 0 11px; }
+.dn-phone .dn-boxes { gap: 6px 9px; }
+.dn-phone .dn-blank { min-width: calc(var(--dn-b, 78px) * .86); }
+.dn-phone .dn-tools { flex-wrap: nowrap; align-items: flex-start; }
+.dn-phone .dn-link, .dn-phone .dn-soon { flex: none; white-space: nowrap; }
+.dn-phone .dn-sticky { margin: 14px 0 6px; padding: 12px 12px 10px; font-size: 14.5px; }
+.dn-phone .dn-guide { top: 8px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 16px); }
+.dn-phone .dn-kind { font-size: 12px; letter-spacing: .05em; }
+.dn-phone .dn-pill { padding: 0 9px; font-size: 13.5px; }
+@media (prefers-reduced-motion: reduce) { .dn *, .dn *::before { animation-duration: .01s !important; transition-duration: .01s !important; } .dn .dn-reel { animation: none; } }

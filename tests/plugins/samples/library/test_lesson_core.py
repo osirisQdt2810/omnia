@@ -810,8 +810,10 @@ class TestTheSharedBlocks:
         "sample-stretch": 3_500,
         "sample-steps": 4_000,
     }
-    #: The film card is cut into many small parts: each, and the script and style they make.
-    _FILM_PART, _FILM = 9_500, 130_000
+    #: The cards cut into many small parts: the most one part, and all of them, may weigh.
+    _PARTS = {"movie-": (9_500, 130_000), "notebook-": (9_500, 95_000)}
+    #: Fonts are no script: two of them, each cut to the letters of English.
+    _FONTS = 46_000
 
     def test_every_copy_is_what_its_source_says(self):
         assert SampleBlocks().stale() == [], "run python -m scripts.dev.sample_blocks"
@@ -819,12 +821,14 @@ class TestTheSharedBlocks:
     def test_each_keeps_to_its_size(self):
         sizes = {name: len(text) for name, text in SampleBlocks().blocks().items()}
 
-        film = {name: sizes.pop(name) for name in [*sizes] if name.startswith("movie-")}
+        assert sizes.pop("notebook-fonts") <= self._FONTS
+        for card, (most, whole) in self._PARTS.items():
+            parts = {n: sizes.pop(n) for n in [*sizes] if n.startswith(card)}
+            assert {n: s for n, s in parts.items() if s > most} == {}
+            assert sum(parts.values()) <= whole
 
         assert set(sizes) == set(self._BUDGETS)
         assert {n: s for n, s in sizes.items() if s > self._BUDGETS[n]} == {}
-        assert {n: s for n, s in film.items() if s > self._FILM_PART} == {}
-        assert sum(film.values()) <= self._FILM
 
     def test_there_is_a_scene_for_each_topic(self):
         scenes = SampleBlocks().blocks()["lesson-scenes"]
