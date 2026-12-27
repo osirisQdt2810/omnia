@@ -15,8 +15,17 @@
   "summaries": {
     "vi": "Chép chính tả, mỗi note là một cuốn băng. Một bức ảnh treo phía trên máy cassette; băng đọc vài câu ngắn, và bạn chép chúng vào cuốn vở bên cạnh. Lúc đầu mỗi câu chỉ thiếu cụm từ chính, phần còn lại có sẵn; khi đã thuộc, bạn chép trọn từng từ. Mỗi từ được kiểm tra ngay khi viết xong, kèm lời nhắc sai ở đâu chứ không bao giờ cho sẵn từ đó. Chính tả Anh hay Mỹ, dạng viết tắt và số đều được tính là đúng. Câu xong hiện bằng chữ viết tay, cụm từ được tô, bên dưới là tiếng Việt. Dùng được cả trên điện thoại, không cần Omnia. Mẫu không kèm cuốn băng nào: hãy thêm của bạn."
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "changes": [
+    {
+      "version": "1.0.1",
+      "en": [
+        "A tape with many lines: the letters on the player are no longer cut in half, and the line you are on always shows its letter."
+      ],
+      "vi": [
+        "Băng có nhiều câu: chữ cái trên máy cassette không còn bị cắt đôi, và câu đang làm luôn hiện chữ cái của nó."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [
@@ -860,7 +869,8 @@ function drawStrip() {
   empty(strip);
   lines.forEach(function (line, i) {
     var begun = state.marks[i].some(function (m) { return !m.given && !waits(m); });
-    var b = button(strip, "dn-part dn-big" + (state.done[i] ? " dn-done" : begun ? " dn-begun" : "") + (i === now ? " dn-now" : ""), line.name, function () { pressLine(i); }, "Part " + line.name);
+    var b = button(strip, "dn-part dn-big" + (state.done[i] ? " dn-done" : begun ? " dn-begun" : "") + (i === now ? " dn-now" : ""), "", function () { pressLine(i); }, "Part " + line.name);
+    el(b, "span", "dn-mark", line.name);
     b.style.flexGrow = String(Math.max(0.5, line.end - line.from));
     if (state.done[i] && tally(i).share === 1) icon(b, "check");
   });
@@ -1820,11 +1830,14 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .dn-playing .dn-reel { animation-play-state: running; }
 @keyframes dn-spin { to { transform: rotate(-360deg); } }
 .dn-strip { position: relative; display: flex; gap: 3px; height: 46px; padding: 4px; border: 2px solid var(--dn-bark); border-radius: 9px; background: var(--dn-dark); }
-.dn .dn-part { flex: 1 1 0; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 0 7px 8px; border-radius: 6px; color: var(--dn-mint); font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; }
+.dn .dn-part { flex: 1 1 0; min-width: 0; container-type: inline-size; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 0 7px 8px; border-radius: 6px; color: var(--dn-mint); font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; }
 .dn-part::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 4px; opacity: .6; background: repeating-linear-gradient(90deg, currentColor 0 1.3px, transparent 1.3px 9px); }
 .dn .dn-part.dn-begun { background: rgba(110, 150, 125, .28); }
 .dn .dn-part.dn-done, .dn .dn-part:hover { background: var(--dn-cell); }
-.dn .dn-part.dn-now { background: var(--dn-sun); color: #33260c; }
+.dn .dn-part.dn-now { min-width: 30px; background: var(--dn-sun); color: #33260c; }
+/* A long tape: a part too narrow for its letter shows none, never half of one. */
+@container (max-width: 14px) { .dn-part .dn-mark, .dn-part .dn-icon { display: none; } }
+@container (min-width: 14.1px) and (max-width: 32px) { .dn-part .dn-icon { display: none; } }
 .dn-part .dn-icon, .dn-part svg { width: 15px; height: 15px; }
 .dn-part path { stroke-width: 3; }
 .dn-needle { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--dn-tip); pointer-events: none; }
