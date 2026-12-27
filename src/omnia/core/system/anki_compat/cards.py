@@ -75,6 +75,14 @@ def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
     return int(mod) * 1000 if mod else None
 
 
+def card_styling(card: Any) -> str:
+    """The styling (CSS) of ``card``'s note type; ``""`` when it cannot be read."""
+    try:
+        return str(card.note_type().get("css") or "")
+    except Exception:  # a card whose note type has just gone
+        return ""
+
+
 def card_answers(card: Any, col: Optional[Any] = None) -> tuple[int, ...]:
     """Every answer the learner gave ``card``, Again to Easy as 1 to 4, the oldest first.
 
