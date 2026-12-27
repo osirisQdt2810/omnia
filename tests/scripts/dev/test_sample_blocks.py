@@ -21,6 +21,10 @@ def samples(tmp_path: Path) -> Path:
         file.write_text(f"new {source}\n", encoding="utf-8")
     for folder, *_ in SampleBlocks.PICTURES.values():
         (tmp_path / "shared" / folder).mkdir(parents=True, exist_ok=True)
+    for folder, fonts, _says in SampleBlocks.FONTS.values():
+        (tmp_path / "shared" / folder).mkdir(parents=True, exist_ok=True)
+        for _family, _weight, name in fonts:
+            (tmp_path / "shared" / folder / name).write_bytes(b"wOF2")
     (shared / "scenes" / "city.svg").write_text(_SVG, encoding="utf-8")
     (shared / "places" / "desk.svg").write_text(_SVG, encoding="utf-8")
     for name, body in {
@@ -63,6 +67,12 @@ class TestSampleBlocks:
         assert rule.startswith(
             '.lc-at-desk { background-image: url("data:image/svg+xml,'
         )
+
+    def test_a_font_is_drawn_in_with_its_licence(self, samples):
+        says, *rules = SampleBlocks(samples).blocks()["notebook-fonts"].split("*/\n")
+
+        assert "SIL Open Font License" in says
+        assert 'src: url(data:font/woff2;base64,d09GMg==) format("woff2")' in rules[0]
 
     def test_a_copy_with_no_end_marker_is_an_error_not_up_to_date(self, samples):
         document = samples / "one" / "sample.md"

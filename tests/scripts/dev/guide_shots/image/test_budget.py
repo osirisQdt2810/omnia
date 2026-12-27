@@ -7,8 +7,6 @@ that grew past the budget fails here rather than in the package.
 
 from __future__ import annotations
 
-import struct
-
 import pytest
 
 from scripts.dev.guide_shots.image import ImageBudget, PngEncoder, PngHeader
@@ -88,12 +86,13 @@ class TestThePublishedPictures:
     def test_every_published_picture_keeps_the_budget(self):
         assert ImageBudget().check_files(_harness_pictures()) == []
 
-    def test_every_published_picture_is_an_opaque_rgb_png(self):
-        # Colour type 2 (RGB) at byte 25: the encoder's, never a grab saved with alpha.
+    def test_every_published_picture_is_an_opaque_png(self):
+        # Colour type 2 (RGB) or 3 (a palette) at byte 25, no transparency beside the palette:
+        # the encoder's, never a grab saved with alpha.
         wrong = [
             path.name
             for path in _harness_pictures()
-            if struct.unpack(">B", path.read_bytes()[25:26])[0] != 2
+            if path.read_bytes()[25] not in (2, 3) or b"tRNS" in path.read_bytes()[:900]
         ]
 
         assert wrong == []

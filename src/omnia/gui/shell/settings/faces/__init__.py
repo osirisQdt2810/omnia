@@ -78,6 +78,14 @@ class Faces:
             "M4 5h16v11H11l-4.5 3.5V16H4z M8.500 9h7 M8.500 12h4",
             "indigo",
         ),
+        "tape_notebook": FeatureStyle(
+            "M3 6h18v12H3z M8.5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M15.5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8.5 14h7",
+            "ochre",
+        ),
+        "add_tapes": FeatureStyle(
+            "M3 6h13v10H3z M7 12.500h5 M7 9.500h.01 M12 9.500h.01 M19 13v8 M15 17h8",
+            "green",
+        ),
         "wordweb_voice": FeatureStyle(
             "M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M9.5 10L5 6 M14.5 10L19 6 M12 15v5",
             "rose",

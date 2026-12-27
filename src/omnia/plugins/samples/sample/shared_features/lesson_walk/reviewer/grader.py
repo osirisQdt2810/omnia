@@ -21,6 +21,7 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     AVERAGE,
     LOWEST,
     SHARE,
+    WORDS,
     LessonWalk,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.judge import (
@@ -49,6 +50,10 @@ DECIDED = {
         "The card is graded by the share of its ideas you got right: {named}.",
         "Thẻ được chấm theo tỉ lệ ý bạn làm đúng: {named}.",
     ),
+    WORDS: Text(
+        "The card is graded by the share of its words you got right: {named}.",
+        "Thẻ được chấm theo tỉ lệ từ bạn làm đúng: {named}.",
+    ),
 }
 #: What will grade it, while it is under way.
 COMING = {
@@ -63,6 +68,11 @@ COMING = {
     SHARE: Text(
         "Each idea is judged as you answer it; the share you get right grades the card.",
         "Mỗi ý được xét khi bạn trả lời; tỉ lệ ý đúng chấm điểm thẻ.",
+    ),
+    WORDS: Text(
+        "Each idea is judged as you answer it; the share of all words you get right grades the "
+        "card.",
+        "Mỗi ý được xét khi bạn trả lời; tỉ lệ từ đúng trên mọi từ chấm điểm thẻ.",
     ),
 }
 
@@ -131,11 +141,11 @@ class LessonGrader:
                 "An answer has no ticks yet. Tick it for a grade, or press a button yourself.",
                 "Có câu trả lời chưa được đánh dấu. Hãy đánh dấu để có điểm, hoặc tự nhấn nút.",
             )
-        elif mark.over and by == SHARE and any(m.graded for m in walk.marks):
+        elif mark.over and by in (SHARE, WORDS) and any(m.graded for m in walk.marks):
             reason = t(
-                "Answer Grading is off for this card, so nothing grades the share of ideas "
+                "Answer Grading is off for this card, so nothing grades the share you got "
                 "right: the button you press decides.",
-                "Answer Grading đang tắt cho thẻ này, nên không gì chấm tỉ lệ ý đúng: nút bạn "
+                "Answer Grading đang tắt cho thẻ này, nên không gì chấm tỉ lệ đúng: nút bạn "
                 "nhấn quyết định mức chấm.",
             )
         elif mark.over:

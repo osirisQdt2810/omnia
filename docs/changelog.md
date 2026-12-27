@@ -2,6 +2,14 @@
 
 ## New in 0.9.0
 
+- **Dictation Notebook, a new sample.** A picture, a cassette player and a notebook: hear a sentence, write its key
+  phrase, and once you know the tape, every word. Each word is checked as you finish it, British or American, *he's* or
+  *he is*. **Add tapes…** makes tapes from listening notes you have, and shows the lines whose text is not what the
+  sound says. Your notes stay as they are.
+- **Idea by Idea can grade a card by the share of its words**, all of them together, beside its weakest line.
+- **Samples keep their own colours when Anki turns dark while it runs.** Faces and drawings no longer look like
+  negatives. AnkiVocabulary looks as it did.
+- **Add a film… with more than about thirty scenes** no longer ends in *They could not be added* although they were.
 - **IELTS Listening and Reading: one card is a whole lesson.** It opens with its title, what is
   happening and what to do, then asks part by part, with the whole conversation or passage one
   click away. Listening has *Fill in* and *Dictation*; Reading has *Main idea*, *Find the sentence*

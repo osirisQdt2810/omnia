@@ -121,6 +121,7 @@ def _install_anki_stubs() -> None:
         overview_will_render_content=FakeHook(),
         deck_browser_will_show_options_menu=FakeHook(),
         state_did_change=FakeHook(),
+        theme_did_change=FakeHook(),
         state_shortcuts_will_change=FakeHook(),
         state_did_undo=FakeHook(),
         webview_did_inject_style_into_page=FakeHook(),
@@ -248,6 +249,8 @@ def _install_anki_stubs() -> None:
             )
             self.form = types.SimpleNamespace(menuTools=menu)
             # An action can also sit on the window itself: its key works, no menu lists it.
+            # Both are recorded alike here: a test that must tell a listed action from an
+            # unlisted one watches the menu's own call (tests/core/system/anki_compat/test_ui.py).
             self.addAction, self.removeAction = self._add, self._remove
 
         def _add(self, action) -> None:
@@ -312,6 +315,14 @@ def _install_anki_stubs() -> None:
         """Stand-in for ``anki.collection.OpChanges`` (an empty 'nothing changed')."""
 
     anki_collection_mod.OpChanges = OpChanges
+
+    class AddNoteRequest:
+        """Stand-in for ``anki.collection.AddNoteRequest``: a note and its deck."""
+
+        def __init__(self, note, deck_id):
+            self.note, self.deck_id = note, deck_id
+
+    anki_collection_mod.AddNoteRequest = AddNoteRequest
     anki_mod.collection = anki_collection_mod
     sys.modules["anki"] = anki_mod
     sys.modules["anki.hooks"] = anki_hooks_mod

@@ -96,6 +96,10 @@ class TestAnAnswerInTheLearnersOwnWords:
         said = {"label": "1", "words": True, "answer": "It is mine."}
 
         assert Idea.parse(said, 0).by_words
+        assert Idea.parse(said, 0).words == 3
+        assert Idea.parse({**said, "of": 2}, 0).words == 2
+        assert Idea.parse({**said, "of": "2"}, 0).words == 3
+        assert Idea.parse({**said, "words": False, "of": 2}, 0).words == 1
         assert not Idea.parse({**said, "answer": ""}, 0).by_words
 
     def test_a_long_spoken_answer_fits(self):

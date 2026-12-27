@@ -15,6 +15,7 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 - **AnkiVocabulary**: a word from meaning to usage, with synonyms, word family, examples and audio.
 - **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. Exam cards open once the skill is solid, and AI can estimate your Writing and Speaking band.
 - **Movie Listening**: a film or podcast you have, cut into scenes. Seven ways to work on each one, from listening to talking about it.
+- **Dictation Notebook**: a picture, a cassette and a notebook. Hear a sentence and write what is missing.
 
 ### 🎬 Movie Listening: learn from a film you like
 
@@ -27,6 +28,16 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 **Quiz** asks what people mean, not only what they say. **Chat** lets you talk about the scene with the Assistant, in English, and says your sentence better. Or read along and click a word for its meaning, write what you hear, and fill in what is missing.
 
 Recording a line, a word's meaning and Chat need Omnia on a computer; the rest works on AnkiDroid and AnkiMobile too.
+
+### 📼 Dictation Notebook: write what the tape says
+
+![A picture over a cassette player, and a notebook with two finished lines, a wrong word in red and blanks still to fill](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/dictation-notebook.png)
+
+**The key phrases first, then every word.** At first only the words worth learning are blank. Once you get a tape *Good*, it asks for the whole sentence. Each word is checked as you finish it: you are told what is wrong, and never the word itself.
+
+**Tapes from notes you have.** Omnia finds each sentence in the sound of your listening notes, and shows you where the old text is not what the voice says. Your notes stay as they are.
+
+It plays on AnkiDroid and AnkiMobile too.
 
 ## 🎤 Voice Answer: say it instead of typing it
 
@@ -111,6 +122,8 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Shadowing**: On a computer, say a film's line after the actor; it shows the words heard, your pace and what to improve first.
 - **Scene Quiz**: A few questions on what a film scene means, with a hint that plays the right line.
 - **Scene Chat**: On a computer, talk in English with the Assistant about the scene you just saw.
+- **Add Tapes**: Makes dictation tapes from listening notes you have, and finds where their text and sound differ.
+- **Tape & Notebook**: Dictation from a tape: which words you write, how strictly they are checked, and how the tape plays.
 - **Scene Player**: How a film scene opens and plays, and what a word you click means in its line.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.

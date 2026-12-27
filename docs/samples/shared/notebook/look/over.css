@@ -1,0 +1,35 @@
+/* notes, slips and what opens over the card */
+.dn-sticky { position: relative; margin: 9px 6% 16px 3px; padding: 15px 16px 13px; border: 1px solid var(--dn-note-edge); border-radius: 3px; background: var(--dn-note); box-shadow: 0 3px 0 -1px var(--dn-note-edge), 0 8px 14px -8px var(--dn-shade); font-size: 15.5px; font-weight: 600; transform: rotate(-.7deg); animation: dn-stick .3s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes dn-stick { from { transform: rotate(-3deg) translateY(-14px); opacity: 0; } }
+.dn-sticky::before { content: ""; position: absolute; top: -10px; left: 44%; width: 76px; height: 18px; border: 1px solid rgba(80, 110, 150, .28); background: var(--dn-tape); opacity: .92; transform: rotate(-2.5deg); }
+.dn kbd { display: inline-block; margin: 0 1px; padding: 4px 8px 3px; border: 1px solid var(--dn-edge); border-radius: 6px; background: var(--dn-lift); box-shadow: 0 2px 0 var(--dn-edge); font: 700 13px/1.2 ui-rounded, system-ui, sans-serif; }
+.dn-nowrap { white-space: nowrap; }
+.dn-slip { margin: 4px 0 14px; padding: 13px 16px 12px; border: 1px solid var(--dn-ok); border-radius: 12px; background: var(--dn-ok-bg); }
+.dn-slip.dn-warn { border-color: var(--dn-note-edge); background: var(--dn-note); }
+.dn-under .dn-slip { margin: 14px 0 2px; }
+.dn h2 { margin: 0; font: 800 23px/1.2 var(--dn-print); text-align: left; }
+.dn-slip p { margin: 3px 0 0; font-size: 15px; }
+.dn-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; font-size: 14px; }
+.dn .dn-chip { display: flex; align-items: center; gap: 6px; padding: 3px 10px 2px; border: 1px solid var(--dn-edge); border-radius: 8px; background: var(--dn-lift); }
+.dn .dn-chip.dn-hand { font-size: 21px; line-height: 1.15; }
+.dn-chip .dn-icon, .dn-chip svg { width: 14px; height: 14px; color: var(--dn-ink); }
+.dn-letters { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+.dn .dn-pick { width: 42px; height: 42px; padding-top: 2px; border: 2px solid var(--dn-red); border-radius: 50%; background: var(--dn-lift); color: var(--dn-red); font-size: 18px; }
+.dn .dn-pick:hover { background: var(--dn-red); color: var(--dn-paper); }
+.dn-pop { position: absolute; z-index: 9; padding: 14px 17px; border: 1px solid var(--dn-edge); border-radius: 14px; background: var(--dn-lift); box-shadow: 0 14px 34px -8px var(--dn-shade), 0 3px 0 var(--dn-shade); font-size: 15px; }
+.dn-sure { left: 20px; right: 18px; bottom: calc(100% + 8px); }
+.dn-sure p { margin: 0 0 9px; }
+.dn-two { display: flex; flex-wrap: wrap; gap: 8px; }
+.dn-sheet { position: absolute; inset: 0; z-index: 8; }
+.dn-guide { top: 56px; right: 18px; width: min(410px, calc(100% - 28px)); max-height: calc(100% - 74px); overflow-y: auto; }
+.dn .dn-guide h2 { margin: 0 0 6px; font-size: 18px; }
+.dn-guide h3 { margin: 11px 0 2px; font-size: 14.5px; font-weight: 800; }
+.dn-guide ul { margin: 0; padding-left: 18px; }
+.dn-guide li { margin: 1px 0; }
+.dn-guide dl { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; margin: 6px 0 0; }
+.dn-guide dt { justify-self: start; white-space: nowrap; }
+.dn-guide dd { margin: 0; }
+.dn-guide .dn-two { margin-top: 13px; }
+.dn .dn-close { float: right; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--dn-edge); border-radius: 50%; }
+.dn-after { max-width: 900px; margin: 0 auto; padding: 14px 20px 22px; font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.dn-source { opacity: .7; font-size: 13.5px; }

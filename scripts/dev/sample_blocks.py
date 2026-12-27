@@ -8,7 +8,8 @@ add-on build leaves it out), and this tool copies it. A test runs :meth:`SampleB
 a copy never differs from its source.
 
 The drawings of a folder become one style block, a rule per drawing: ``scenes/<topic>.svg`` by the
-topic of the card, ``places/<name>.svg`` by the place a lesson happens in.
+topic of the card, ``places/<name>.svg`` by the place a lesson happens in. Fonts are drawn in too: a
+card may load nothing from the network.
 
 Usage:
     python -m scripts.dev.sample_blocks            # write every copy
@@ -18,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import re
 import sys
 from pathlib import Path
@@ -99,6 +101,27 @@ class SampleBlocks:
         "movie-chat-css": "movie/look/chat.css",
         "movie-result-css": "movie/look/result.css",
         "movie-over-css": "movie/look/over.css",
+        "notebook-elements": "notebook/note/elements.js",
+        "notebook-note": "notebook/note/note.js",
+        "notebook-state": "notebook/walk/state.js",
+        "notebook-link": "notebook/omnia/link.js",
+        "notebook-drawings": "notebook/player/drawings.js",
+        "notebook-deck": "notebook/player/deck.js",
+        "notebook-rows": "notebook/page/rows.js",
+        "notebook-box": "notebook/page/box.js",
+        "notebook-head": "notebook/page/head.js",
+        "notebook-study": "notebook/page/study.js",
+        "notebook-advice": "notebook/writing/advice.js",
+        "notebook-checks": "notebook/writing/checks.js",
+        "notebook-walk": "notebook/walk/walk.js",
+        "notebook-result": "notebook/walk/result.js",
+        "notebook-start": "notebook/walk/start.js",
+        "notebook-room-css": "notebook/look/room.css",
+        "notebook-player-css": "notebook/look/player.css",
+        "notebook-page-css": "notebook/look/page.css",
+        "notebook-writing-css": "notebook/look/writing.css",
+        "notebook-over-css": "notebook/look/over.css",
+        "notebook-narrow-css": "notebook/look/narrow.css",
     }
     #: The blocks drawn from pictures: each one's folder, the selector of a drawing named
     #: ``{name}`` in it, and what the block says of itself.
@@ -115,6 +138,21 @@ class SampleBlocks:
             "The places a lesson happens in (docs/samples/shared/lesson/places).",
         ),
     }
+    #: The blocks of fonts, drawn in so that a card looks the same with no network: each one's
+    #: folder, its fonts (the name a card calls it by, its weight, its file), and what the block
+    #: says of itself, its licence included.
+    FONTS: ClassVar[dict[str, tuple[str, tuple[tuple[str, int, str], ...], str]]] = {
+        "notebook-fonts": (
+            "notebook/fonts",
+            (
+                ("Dictation Hand", 400, "patrick-hand.woff2"),
+                ("Dictation Print", 800, "baloo-2.woff2"),
+            ),
+            "Patrick Hand, copyright 2010-2012 Patrick Wagesreiter; Baloo 2, copyright 2019\n"
+            "   The Baloo 2 Project Authors. Both cut to English, under the SIL Open Font License 1.1\n"
+            "   (openfontlicense.org).",
+        ),
+    }
 
     def __init__(self, samples_dir: Path = REPO_ROOT / "docs" / "samples") -> None:
         self._samples = samples_dir
@@ -128,6 +166,8 @@ class SampleBlocks:
         }
         for name, (folder, selector, says) in self.PICTURES.items():
             found[name] = self._drawn(self._shared / folder, selector, says)
+        for name, (folder, fonts, says) in self.FONTS.items():
+            found[name] = self._lettered(self._shared / folder, fonts, says)
         return found
 
     def stale(self) -> list[str]:
@@ -165,7 +205,7 @@ class SampleBlocks:
             ValueError: a copy has no end marker: it would pass for no copy at all.
         """
         copies = []
-        for name in [*self.SOURCES, *self.PICTURES]:
+        for name in [*self.SOURCES, *self.PICTURES, *self.FONTS]:
             found = [m[2].strip() for m in self._pattern(name).finditer(document)]
             if len(found) != document.count(f"/* {name}:begin */"):
                 raise ValueError(f"a copy of {name} has no '/* {name}:end */'")
@@ -185,6 +225,20 @@ class SampleBlocks:
             uri = cls.data_uri(path.read_text(encoding="utf-8"))
             named = selector.format(name=path.stem)
             rules.append(f'{named} {{ background-image: url("{uri}"); }}')
+        return "\n".join(rules)
+
+    @staticmethod
+    def _lettered(
+        folder: Path, fonts: tuple[tuple[str, int, str], ...], says: str
+    ) -> str:
+        """A rule per font, its file inside it."""
+        rules = [f"/* {says} */"]
+        for family, weight, name in fonts:
+            data = base64.b64encode((folder / name).read_bytes()).decode("ascii")
+            rules.append(
+                f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-display: swap; '
+                f'src: url(data:font/woff2;base64,{data}) format("woff2"); }}'
+            )
         return "\n".join(rules)
 
     @staticmethod

@@ -1,0 +1,32 @@
+/* the words: blanks, the box over the one at work, a finished sentence */
+.dn-boxes { display: flex; flex-wrap: wrap; gap: 7px 10px; align-items: flex-end; }
+.dn-blank { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 40px; min-width: var(--dn-b, 78px); padding: 0 5px 1px; border-bottom: 2px solid var(--dn-rule); white-space: nowrap; }
+.dn .dn-given { display: flex; align-items: flex-end; min-height: 40px; padding: 0 0 1px; white-space: nowrap; color: var(--dn-pen); opacity: .72; }
+.dn-blank.dn-here { border: solid var(--dn-box-edge); border-width: 0 0 2.5px 2.5px; background: var(--dn-box); }
+.dn-blank.dn-bad { border-color: var(--dn-red); }
+.dn-blank.dn-here.dn-bad { animation: dn-no .28s; }
+@keyframes dn-no { 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+.dn-ghost { color: var(--dn-ink-2); opacity: .75; }
+.dn-fit { visibility: hidden; white-space: pre; }
+.dn-ink { display: inline-block; transform: rotate(var(--dn-tilt, 0deg)); }
+.dn-blank.dn-new .dn-ink { animation: dn-ink .3s ease-out both; }
+@keyframes dn-ink { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -5% -10% 0); } }
+.dn-missed .dn-ink { color: var(--dn-red); }
+.dn .dn-field { position: absolute; height: 40px; padding: 0 5px 1px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; caret-color: var(--dn-pen); -webkit-appearance: none; appearance: none; }
+.dn .dn-field:focus { outline: none; }
+.dn .dn-field.dn-away { left: 60px; top: 10px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.dn-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 26px; margin-top: 6px; font-size: 14.5px; color: var(--dn-ink-2); }
+.dn-told { flex: 1 1 auto; }
+.dn-told.dn-wrong { color: var(--dn-red); font-weight: 600; }
+.dn .dn-link { padding: 2px 0; font-size: 14.5px; font-weight: 700; color: var(--dn-ink); text-decoration: underline; text-decoration-color: var(--dn-edge); text-underline-offset: 3px; }
+.dn-stamp { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 3px 1px; padding: 1px 11px 0 9px; border: 1.6px solid var(--dn-ok); border-radius: 6px; color: var(--dn-ok); font-size: 14px; transform: rotate(-1.6deg); }
+.dn-stamp.dn-some { border-color: var(--dn-red); color: var(--dn-red); }
+.dn-stamp .dn-icon, .dn-stamp svg { width: 14px; height: 14px; }
+.dn-new .dn-stamp { animation: dn-stamp .32s cubic-bezier(.2, 1.4, .4, 1) .12s both; }
+@keyframes dn-stamp { from { transform: rotate(7deg) scale(1.9); opacity: 0; } }
+.dn-fits { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 3px 8px; vertical-align: middle; font-size: 13.5px; font-weight: 700; color: var(--dn-ink-2); }
+.dn-fits .dn-icon, .dn-fits svg { width: 15px; height: 15px; }
+.dn-said { margin: 0; }
+.dn-said mark { padding: 1px 6px 0; margin: 0 1px; border-radius: 5px; background: var(--dn-key); color: var(--dn-key-ink); box-shadow: 0 2px 0 var(--dn-key-line); -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-text-stroke: .5px currentColor; }
+.dn-said u { text-decoration: none; color: var(--dn-red); border-bottom: 2px solid var(--dn-red); }
+.dn-vi { margin: 5px 0 0; font-size: 15px; color: var(--dn-ink-2); }

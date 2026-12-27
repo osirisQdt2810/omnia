@@ -13,10 +13,11 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
   the card shows has ended, and only a timer turns it over; ``shown {card_id, index}``: its answer is on
   screen; ``away {card_id, index}``: neither, for now (a replay, a done idea, the whole lesson);
   ``index``, when given: the idea whose audio plays meanwhile;
-* ``answer {card_id, index, text, option, right, elapsed_ms, expired, aloud, short, unmet}``:
+* ``answer {card_id, index, text, option, right, elapsed_ms, expired, aloud, short, unmet, got}``:
   answered by hand; ``aloud``: said with nobody listening, so the learner ticks how it went;
   ``short`` and ``unmet``: what the page counted in it (Hard at most; the checks it does not do);
-* ``count {card_id, index, short, unmet}``: the same, of an answer that was said aloud;
+  ``got``: how many of the words it asked were right, by its own rules (a hint, a try too many);
+* ``count {card_id, index, short, unmet, got}``: the same, of an answer that was said aloud;
 * ``tick {card_id, index, ticks}``: the learner set the ticks of a free answer, on either side;
 * ``hold {card_id, index, on}``: a long answer begins, heard until it is said to be over;
 * ``reading {card_id, on}``: something is read over the card: nothing is timed or heard meanwhile;
@@ -26,7 +27,7 @@ it, ``omnia:{"plugin": "lesson_walk", "op": …, "data": {…}}`` (a template co
 * ``finish {card_id}``: the last idea is done, and the page turns the card over next.
 
 An idea of ``begin`` has a key (``answer``, ``accepts``, ``options``), or is said again word for word
-(``words``), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
+(``words``, ``of`` of its words asked and the others shown), or is ``free``: the learner's own words, with the ``question`` asked, the ``role`` of the
 idea and the ``checks`` a good answer meets (:mod:`.answers`), which are ``facts`` it must state, all of
 them in its ``full`` answer. Its
 ``kind`` may be ``number`` (one value, ``near`` how far from it still counts) or ``order`` (its

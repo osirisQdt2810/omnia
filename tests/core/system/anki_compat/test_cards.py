@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import types
 
 import pytest
@@ -390,3 +391,23 @@ class TestCardRetrievability:
         from omnia.core.system import anki_compat
 
         assert anki_compat.card_retrievability(self._card(0, 3)) is None
+
+
+class TestCardAnswers:
+    def test_the_answers_given_in_order_and_no_reschedule(self):
+        from omnia.core.system.anki_compat import card_answers
+
+        db = sqlite3.connect(":memory:")
+        db.execute("create table revlog (id integer, cid integer, ease integer)")
+        db.executemany(
+            "insert into revlog values (?, ?, ?)",
+            [(3, 7, 3), (1, 7, 1), (2, 8, 4), (4, 7, 0), (5, 7, 2)],
+        )
+        col = types.SimpleNamespace(
+            db=types.SimpleNamespace(
+                list=lambda sql, *args: [row[0] for row in db.execute(sql, args)]
+            )
+        )
+
+        card = types.SimpleNamespace(id=7)
+        assert card_answers(card, col) == (1, 3, 2)

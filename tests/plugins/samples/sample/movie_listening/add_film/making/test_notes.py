@@ -84,8 +84,10 @@ class _Collection:
     def new_note(self, _model):
         return dict.fromkeys(self.fields, "")
 
-    def add_note(self, note, deck_id):
-        self.added.append((note, deck_id))
+    def add_notes(self, requests):
+        """All at once: added one by one, a long list pushes the undo step out."""
+        assert not self.added
+        self.added = [(request.note, request.deck_id) for request in requests]
 
     def add_custom_undo_entry(self, label):
         self.steps.append(label)

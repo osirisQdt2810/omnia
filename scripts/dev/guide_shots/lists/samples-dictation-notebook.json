@@ -1,0 +1,190 @@
+{
+  "guide": "samples/dictation-notebook",
+  "samples": [
+    "dictation-notebook"
+  ],
+  "media": [
+    "street-cafe.jpg",
+    "street-cafe.mp3"
+  ],
+  "config": {
+    "sample_library": {}
+  },
+  "notes": [
+    {
+      "key": "tape",
+      "note_type": "Dictation Notebook",
+      "fields": {
+        "ID": "set-01-test-01-03",
+        "Title": "At a street café",
+        "Context": "",
+        "Tape": "T1 · Q3",
+        "Photo": "<img src=\"street-cafe.jpg\">",
+        "Audio": "<audio src=\"street-cafe.mp3\" preload=\"metadata\"></audio>",
+        "Answer": "A",
+        "Source": "Invented for this guide",
+        "Notes": "",
+        "Lines": "0:01.2 - 0:02.9 | The waiter's [[carrying a tray]]. | Người phục vụ đang bưng một cái khay.<br>0:04.6 - 0:06.9 | Some chairs have been [[stacked against the wall]]. | Mấy chiếc ghế đã được xếp chồng sát tường.<br>0:08.7 - 0:11.0 | A bicycle is [[leaning on a lamp post]]. | Một chiếc xe đạp đang dựa vào cột đèn.<br>0:12.7 - 0:14.5 | Customers are [[waiting for their coffee]]. | Khách đang chờ cà phê."
+      }
+    }
+  ],
+  "deck": {
+    "name": "Dictation Notebook::Set 1"
+  },
+  "enable": [
+    "answer_grading"
+  ],
+  "shots": [
+    {
+      "id": "01-writing",
+      "surface": "reviewer",
+      "cards": [
+        "tape"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "zoom",
+          "percent": 58
+        },
+        {
+          "do": "js",
+          "code": "var s=document.createElement('style');s.textContent='#dn{width:1010px!important;height:636px!important;min-height:0!important;margin:0 auto!important}.dn *{animation:none!important;transition:none!important}';document.head.appendChild(s);window.dispatchEvent(new Event('resize'));"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.dn-field') && document.querySelector('#dn-audio audio').readyState > 0"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "window.__put=function(t){t.split(' ').forEach(function(w){var f=document.querySelector('.dn-field');f.value=w+' ';f.dispatchEvent(new Event('input',{bubbles:true}));});};var a=document.querySelector('#dn-audio audio');a.pause();"
+        },
+        {
+          "do": "js",
+          "code": "__put('carrying a tray');"
+        },
+        {
+          "do": "wait",
+          "ms": 1900
+        },
+        {
+          "do": "js",
+          "code": "var a=document.querySelector('#dn-audio audio');a.pause();__put('stacked agianst');"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "var a=document.querySelector('#dn-audio audio');a.pause();"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('#dn-audio audio').currentTime=4.6;"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        }
+      ],
+      "crop": {
+        "selector": "#dn",
+        "pad": 0
+      }
+    },
+    {
+      "id": "02-back",
+      "surface": "reviewer",
+      "cards": [
+        "tape"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "zoom",
+          "percent": 66
+        },
+        {
+          "do": "js",
+          "code": "var s=document.createElement('style');s.textContent='.dn-foot{display:none!important}';document.head.appendChild(s);"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.dn-field') && document.querySelector('#dn-audio audio').readyState > 0"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "window.__put=function(t){t.split(' ').forEach(function(w){var f=document.querySelector('.dn-field');f.value=w+' ';f.dispatchEvent(new Event('input',{bubbles:true}));});};var a=document.querySelector('#dn-audio audio');a.pause();"
+        },
+        {
+          "do": "js",
+          "code": "__put('carrying a tray');"
+        },
+        {
+          "do": "wait",
+          "ms": 1900
+        },
+        {
+          "do": "js",
+          "code": "__put('stackt stacks stacked against the wall');"
+        },
+        {
+          "do": "wait",
+          "ms": 1900
+        },
+        {
+          "do": "js",
+          "code": "__put('leaning on a lamp post');"
+        },
+        {
+          "do": "wait",
+          "ms": 1900
+        },
+        {
+          "do": "js",
+          "code": "__put('waiting for their coffee');"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "show_answer"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.dn-scroll').scrollTop=0;"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('#dn-audio audio').pause();"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".dn-page",
+        "pad": 0
+      }
+    }
+  ]
+}
