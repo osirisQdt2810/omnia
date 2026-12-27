@@ -38,7 +38,7 @@ Example: *The waiter's ____ _ ____.* You write *carrying a tray*.
 | **↓** or **Skip line** | the next line; this one comes back after the others |
 
 Capitals, commas and apostrophes do not count. *He's* and *he is*, *2* and *two*, *harbour* and *harbor* are the same. A missing
-*-s* or *-ed* does count: that is what you train.
+*-s* or *-ed* does count: that is what you practise.
 
 ### Voice and Auto
 

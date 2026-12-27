@@ -36,7 +36,7 @@ Ví dụ: hôm nay bạn chép *washing a boat* trong *The man is ____ _ ____.* 
 
 ## Lưu ý
 
-- **Trên điện thoại, thẻ dùng mặc định của nó** và luôn hỏi các cụm từ chính: nó không biết lần trước bạn làm thế nào.
+- **Trên AnkiDroid và AnkiMobile, thẻ dùng mặc định của nó** và luôn hỏi các cụm từ chính: nó không biết lần trước bạn làm thế nào.
 - **Chỉ từ để trống mới tính điểm.** Có mười sáu từ phải chép thì sai một từ vẫn Good, sai hai từ là Hard.
 - **Audio Speed không liên quan.** Cuốn băng có tốc độ riêng.
 

@@ -13,7 +13,7 @@ Chép chính tả, mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là 
    ngắn. Bấm **Space** sau mỗi từ: từ đúng ở lại trong vở, từ sai chuyển đỏ và được nhắc là sai ở đâu.
 5. **Đi tiếp.** Câu đã xong hiện bằng chữ viết tay, cụm từ chính được tô, bên dưới là tiếng Việt. Rồi câu sau phát.
 6. **Xem lại cuốn băng.** Sau câu cuối, bấm Enter. Mặt sau cho biết bạn tự viết đúng bao nhiêu từ, thẻ được chấm thế
-   nào, câu nào đúng với bức ảnh, và những từ nên nghe lại.
+   nào, câu nào đúng với bức ảnh, và những từ cần nghe lại.
 
 ![Đang chép một cuốn băng: một câu đã xong, một từ sai màu đỏ, và những chỗ còn trống](images/01-writing.png)
 
@@ -62,7 +62,7 @@ Thêm một note thuộc note type **Dictation Notebook** và điền:
 - **Câu đã xong được khóa** cho đến khi thẻ quay lại. Bạn vẫn đọc và nghe lại được.
 - **Bộ gõ tiếng Việt làm hỏng từ tiếng Anh.** Khi một từ có dấu tiếng Việt, tờ giấy vàng nhắc cách tắt bộ gõ; từ đó không bị tính là
   một lần sai.
-- **Trên điện thoại** thẻ chạy không cần Omnia: nó hỏi các cụm từ chính, gợi ý một nút, và bạn tự chấm. Chạm vào một câu để mở bàn
+- **Trên AnkiDroid và AnkiMobile** thẻ chạy không cần Omnia: nó hỏi các cụm từ chính, gợi ý một nút, và bạn tự chấm. Chạm vào một câu để mở bàn
   phím.
 
 ## Khi có gì đó không ổn
