@@ -21,6 +21,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     slug_of,
 )
 from omnia.plugins.samples.sample.movie_listening.scene.fields import NoteLines
+from omnia.plugins.samples.sample.movie_listening.scene.writing import SpokenIpa
 
 #: The deck every film's deck is under, unless the settings name another.
 PARENT_DECK = "Movie Listening"
@@ -110,7 +111,9 @@ class FilmNotes:
             values["Clip"] = self.clip_html(clip, talk=draft.request.talk)
             note = col.new_note(model)
             for name, value in values.items():
-                note[name] = value
+                # A note type of an older version has no field for the questions yet.
+                if name in FIELDS or name in note:
+                    note[name] = value
             col.add_note(note, deck_id)
             self.added += 1
         return col.merge_undo_entries(step)
@@ -144,6 +147,9 @@ class FilmNotes:
             "Words": written.words_field,
             "Check": written.check_field,
             "Source": html.escape(draft.source, quote=False),
+            "IPA": SpokenIpa().field(written.lines),
+            "Quiz": made.asked.quiz_field,
+            "Talk": made.asked.talk.field,
         }
 
     @staticmethod

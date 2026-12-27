@@ -28,6 +28,8 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     FilmRequest,
     LineSource,
 )
+from omnia.plugins.samples.sample.movie_listening.scene.fields import SceneTalk
+from omnia.plugins.samples.sample.movie_listening.scene.writing import Asked
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import (
     ScriptedEar,
     levels,
@@ -279,6 +281,54 @@ class TestASubtitle:
 
         assert len(draft.scenes) == 2
         assert any("No titles were written" in remark for remark in draft.remarks)
+        draft.discard()
+
+    def test_the_scenes_offered_get_their_questions_in_the_clips_own_time(
+        self, tmp_path
+    ):
+        asked = []
+
+        class _Writer:
+            def write(self, scenes, on_done):
+                asked.extend(scenes)
+                on_done(len(scenes), len(scenes))
+                return [Asked(talk=SceneTalk("Why?")) for _scene in scenes]
+
+        def questions(film, _check):
+            assert film == "A Film"
+            return _Writer()
+
+        draft = FilmJob(
+            _request(tmp_path, _file(tmp_path)),
+            _Tool(),
+            llm=_Llm(),
+            questions=questions,
+        ).run()
+
+        assert [made.asked.talk.asks for made in draft.scenes] == ["Why?", "Why?"]
+        assert asked[1].title == "At the door"
+        first, scene = asked[1].lines[0], draft.scenes[1].scene
+        assert first.start == pytest.approx(scene.lines[0].start - scene.start)
+        draft.discard()
+
+    def test_a_scene_that_failed_costs_no_question_and_a_model_that_fails_is_said(
+        self, tmp_path
+    ):
+        def fails(_film, _check):
+            raise ProviderError("no key")
+
+        silent = FilmJob(
+            _request(tmp_path, _file(tmp_path)),
+            _Tool(silent=True),
+            questions=lambda _film, _check: None,
+        ).run()
+        draft = FilmJob(
+            _request(tmp_path, _file(tmp_path)), _Tool(), questions=fails
+        ).run()
+
+        assert all(not made.asked.whole for made in silent.scenes)
+        assert any("were not written (no key)" in remark for remark in draft.remarks)
+        silent.discard()
         draft.discard()
 
     def test_sound_only_writes_mp3(self, tmp_path):

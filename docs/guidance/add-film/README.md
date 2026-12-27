@@ -10,7 +10,8 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
 1. **Install the sample once.** *Tools → Omnia* → **Samples** → **Movie Listening** → **Install**.
 2. **Choose the models**, on the same pane, under **Add a Film**: the **Model that hears the film** and the
    **Model that translates**, which also names the scenes. With an English and a Vietnamese subtitle you
-   need neither, and the scenes then only have a number.
+   need neither, and the scenes then only have a number. The questions for [Quiz and Chat](../scene-quiz/README.md) are
+   written too, by the model chosen under **Scene Quiz**.
 3. **Press Add a film…** there, or *Omnia: Add a film…* in Anki's *Tools* menu. The first time, press **Install** in the window:
    Omnia needs its audio codec to read films.
 4. **Press Choose a video or podcast…** Omnia reads what is in it and fills the rest in:

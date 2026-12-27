@@ -12,6 +12,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     FilmRequest,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.scene.writing import Asked
 
 TOO_LITTLE = Text("very little is said in it", "có rất ít lời thoại")
 
@@ -25,12 +26,14 @@ class DraftScene:
         scene: Its times (in seconds of the film) and lines.
         clip: The clip's file, in the draft's folder.
         report: What the check found.
+        asked: The questions about it, and what a chat opens with.
     """
 
     number: int
     scene: Scene
     clip: Path
     report: SceneReport
+    asked: Asked = field(default_factory=Asked)
 
     @property
     def offered(self) -> bool:

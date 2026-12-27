@@ -70,6 +70,10 @@ from omnia.plugins.samples.sample.movie_listening.add_film.translating.translato
     TextGenerator,
 )
 from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.writing import (
+    QuestionWriter,
+    SceneText,
+)
 
 logger = get_logger("add_film")
 
@@ -79,6 +83,7 @@ TIMING = Text("Checking the subtitle's times", "Đang kiểm tra mốc giờ c�
 TRANSLATING = Text("Writing the Vietnamese lines", "Đang viết các câu tiếng Việt")
 NAMING = Text("Writing the titles", "Đang viết tiêu đề")
 CUTTING = Text("Cutting the clips", "Đang cắt các đoạn")
+ASKING = Text("Writing the questions", "Đang viết câu hỏi")
 CHECKING = Text("Checking each clip's sound", "Đang kiểm tra âm thanh từng đoạn")
 
 NO_LINES = Text(
@@ -123,10 +128,17 @@ NOT_NAMED = Text(
     "No titles were written ({error}): the cards only show their number.",
     "Chưa viết được tiêu đề ({error}): thẻ chỉ hiện số thứ tự.",
 )
+NOT_ASKED = Text(
+    "The questions for the Quiz were not written ({error}). Complete older scenes… writes them "
+    "later.",
+    "Chưa viết được câu hỏi cho Quiz ({error}). Bổ sung cảnh cũ… sẽ viết sau.",
+)
 FROM_FILE = "Subtitle: {name}"
 FROM_TRACK = "Subtitle inside the film"
 FROM_MODEL = "Lines written by {name}"
 
+#: ``(film, check)`` → who writes its questions; None: nobody is to.
+Questions = Callable[[str, Callable[[], None]], Optional[QuestionWriter]]
 #: Told the stage, how much of it is done, and out of how much (0: not known).
 Progress = Callable[[Text, int, int], None]
 
@@ -148,6 +160,8 @@ class FilmJob:
         tool: Reads and cuts the film.
         stt: The speech model, or None: none is set up.
         llm: The text model that translates and names the scenes, or None.
+        questions: Who writes the questions about the scenes, given the film and what stops the
+            work; None: they are not asked about.
         progress: Told where the work is, on the calling thread.
         cancelled: Polled all along; True stops the work.
     """
@@ -159,6 +173,7 @@ class FilmJob:
         *,
         stt: Optional[STTProvider] = None,
         llm: Optional[TextGenerator] = None,
+        questions: Optional[Questions] = None,
         progress: Progress = lambda _stage, _done, _all: None,
         cancelled: Callable[[], bool] = lambda: False,
     ) -> None:
@@ -166,6 +181,7 @@ class FilmJob:
         self._tool = tool
         self._stt = stt
         self._llm = llm
+        self._questions = questions
         self._progress = progress
         self._cancelled = cancelled
 
@@ -200,7 +216,7 @@ class FilmJob:
         scenes = cutter.cut(lines, self._request.until)
         scenes = self._named(scenes, draft.remarks)
         clips = self._cut(scenes, draft.folder)
-        draft.scenes = self._checked(scenes, clips, draft)
+        draft.scenes = self._asked(self._checked(scenes, clips, draft), draft.remarks)
         # Only the clips are kept: the film's sound is 2 MB a minute.
         sound.wav.path.unlink(missing_ok=True)
 
@@ -372,6 +388,41 @@ class FilmJob:
             logger.warning("add_film: the scenes could not be named: %s", exc)
             remarks.append(NOT_NAMED.format(error=text_of(exc)))
             return scenes
+
+    def _asked(self, made: list[DraftScene], remarks: list[Text]) -> list[DraftScene]:
+        """The scenes with their questions; only those that will be offered cost a request."""
+        if self._questions is None:
+            return made
+        asked = [scene for scene in made if scene.offered]
+        self._progress(ASKING, 0, len(asked))
+        try:
+            writer = self._questions(self._request.name, self._check)
+            if writer is None:
+                return made
+            written = writer.write(
+                [
+                    SceneText(
+                        tuple(
+                            line.moved(-each.scene.start) for line in each.scene.lines
+                        ),
+                        each.scene.title,
+                        each.scene.about,
+                    )
+                    for each in asked
+                ],
+                lambda done, total: self._progress(ASKING, done, total),
+            )
+        # A scene without questions is still a scene: said, not fatal.
+        except ProviderError as exc:
+            logger.warning("add_film: the questions could not be written: %s", exc)
+            remarks.append(NOT_ASKED.format(error=text_of(exc)))
+            return made
+        by_number = {
+            each.number: found for each, found in zip(asked, written, strict=True)
+        }
+        return [
+            replace(each, asked=by_number.get(each.number, each.asked)) for each in made
+        ]
 
     # --- the clips and their check --------------------------------------------------------
     def _cut(self, scenes: Sequence[Scene], folder: Path) -> list[Path]:

@@ -876,6 +876,9 @@ class TestTheButtonOfAFeature:
         after = _panes(catalog, tmp_path, repo=_installed(sample), reader=reader)
 
         assert _ops(before) == [("install", True, True)]
-        (button,) = after.payload(sample)["actions"]
-        assert (button["op"], button["label"]) == ("feature:add_film", "Add a film…")
-        assert button["tip"] and not button["primary"]
+        buttons = after.payload(sample)["actions"]
+        assert [(button["op"], button["label"]) for button in buttons] == [
+            ("feature:add_film", "Add a film…"),
+            ("feature:scene_quiz", "Complete older scenes…"),
+        ]
+        assert all(button["tip"] and not button["primary"] for button in buttons)

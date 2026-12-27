@@ -10,7 +10,8 @@ Biến một video hoặc podcast bạn có thành một deck gồm nhiều cả
 1. **Cài mẫu một lần.** *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Cài**.
 2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**, model
    này cũng đặt tên cho các cảnh. Nếu đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào, khi đó
-   các cảnh chỉ có số thứ tự.
+   các cảnh chỉ có số thứ tự. Câu hỏi cho [Quiz và Chat](../scene-quiz/README.md) cũng được viết luôn, bằng model chọn
+   trong phần **Scene Quiz**.
 3. **Bấm Thêm phim…** ở đó, hoặc *Omnia: Thêm phim…* trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
    cần bộ mã hóa âm thanh để đọc phim.
 4. **Bấm Chọn video hoặc podcast…** Omnia đọc những gì có trong phim và điền phần còn lại:
