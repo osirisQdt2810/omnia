@@ -54,6 +54,15 @@
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
 - **Audio Speed leaves the Tools menu.** Its seven entries are gone; its shortcuts work as before.
+- **Voice Answer's settings are easier to read.** Under **Grading**, and where you list the fields to say,
+  everything is on one surface: a line, a heading and the indent say what belongs to what, with no box
+  inside a box. Nothing you have set changes.
+- **Interview Speaking: every conversation has its sound.** One with fewer than twelve questions gets its
+  question and answer audio too; before, only its opening was made. Each interviewer has a voice of their own,
+  and the strong answers are said by another.
+- **Interview Speaking says rates in words.** "5 TB/s" is said as "5 terabytes per second", "40 tok/s" as "40
+  tokens per second" and "20 µs" as "20 microseconds". Only lines with such a unit get a new clip, the next
+  time their audio is made.
 - **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the media
   folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file
   now goes to Anki's media trash (*Tools → Check Media* can bring it back).

@@ -280,9 +280,9 @@ class TestABundle:
         assert _ops(payload) == [("update", True, True)]
         # Before its first Update, every change of the bundle is news (the newest three).
         assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.8.1",
             "Version 1.8.0",
             "Version 1.7.1",
-            "Version 1.7.0",
         ]
 
     def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
