@@ -36,10 +36,12 @@ otherwise hand back another model's transcript for the learner's pick.
 from __future__ import annotations
 
 import copy
+import io
 import math
 import threading
 import time
 import urllib.parse
+import wave
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
@@ -180,6 +182,17 @@ def upload_http_client() -> HttpClient:
     )
 
 
+def _hum(seconds: float = 0.5, rate: int = 16_000) -> bytes:
+    """A WAV too faint to be a word: enough for a server to load the model that hears it."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(rate)
+        writer.writeframes(b"\x08\x00\xf8\xff" * int(seconds * rate / 2))
+    return out.getvalue()
+
+
 @register_stt("openai", "openai_compatible", "groq")
 class OpenAICompatibleSTT(STTProvider):
     """Transcribes through any ``/audio/transcriptions`` compatible API."""
@@ -217,6 +230,8 @@ class OpenAICompatibleSTT(STTProvider):
         self._mode = mode
         # Sent as the ``prompt`` form field when set (:meth:`with_prompt`).
         self._prompt = ""
+        # A server of the learner's own, which loads a model when it is asked for.
+        self._own_server = False
 
     @classmethod
     def from_config(
@@ -224,17 +239,28 @@ class OpenAICompatibleSTT(STTProvider):
     ) -> OpenAICompatibleSTT:
         # Two config names share this class; the name inside the config is what picks the
         # default base URL (openai -> api.openai.com, openai_compatible -> none, must be set).
-        return cls(
+        built = cls(
             api_key=str(config.get("api_key", "") or ""),
             base_url=openai_family_base_url(config),
             model=str(config.get("model") or _DEFAULT_MODEL),
             http=http,
             mode=str(config.get("mode", "") or ""),
         )
+        built._own_server = config.get("provider") not in CLOUD_STT_MODELS
+        return built
 
     @property
     def model(self) -> str:
         return self._model
+
+    def warm(self) -> None:
+        """One request with half a second of a very faint hum: the server loads the model."""
+        if not self._own_server:
+            return
+        try:
+            self._post(_hum(), "audio/wav", "en", {"response_format": "verbose_json"})
+        except ProviderError as exc:
+            _logger.info("stt: %s was not loaded early: %s", self._model, exc)
 
     def with_prompt(self, prompt: str) -> OpenAICompatibleSTT:
         prompted = copy.copy(self)

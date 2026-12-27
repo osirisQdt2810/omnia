@@ -60,3 +60,9 @@ function setting(part, name, fallback) {
   var here = given[part];
   return here && here[name] !== undefined && here[name] !== null ? here[name] : fallback;
 }
+/* What this card listens to outside itself, let go of when the next one is drawn. */
+var undo = [];
+function listen(node, name, run, capture) {
+  node.addEventListener(name, run, !!capture);
+  undo.push(function () { if (node.removeEventListener) node.removeEventListener(name, run, !!capture); });
+}

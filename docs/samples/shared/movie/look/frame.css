@@ -70,6 +70,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-cut.mv-said::before { background: var(--mv-a-edge); }
 .mv-cut.mv-ok::before { background: var(--mv-ok); }
 .mv-cut.mv-no::before { background: var(--mv-bad); }
+.mv-cut.mv-near::before { background: var(--mv-warn); }
 .mv-head-at { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--mv-now); pointer-events: none; }
 
 /* the modes */

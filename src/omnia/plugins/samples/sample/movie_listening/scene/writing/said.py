@@ -103,6 +103,11 @@ class SpokenIpa:
         """The IPA field of ``lines`` (in the clip's time)."""
         return IpaRows.write((line, self.words(line.text)) for line in lines)
 
+    @classmethod
+    def weak(cls, word: str) -> bool:
+        """Whether ``word`` is said shorter inside a sentence than by itself."""
+        return cls._bare(word) in cls._WEAK
+
     def words(self, text: str) -> tuple[str, ...]:
         """How each word of ``text``, cut at spaces as the card cuts it, is said; ``""`` for one
         the dictionary does not list."""

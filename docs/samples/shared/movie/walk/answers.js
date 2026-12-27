@@ -41,6 +41,11 @@ function press() {
   if (!ASKING[mode] || Date.now() - pressed < 400) return;
   pressed = Date.now();
   var given = written();
+  if (RECORDS && mode === "shadow" && place(at) >= 0) {   /* the button that stands out */
+    if (rec || !mark(at) || main && main.classList.contains("mv-go") && weak(mark(at)) && !mark(at).done) pressRecord();
+    else next();
+    return;
+  }
   if (mark(at) || place(at) < 0) next();
   else if (mode === "shadow") answer("", false);
   else if (![].concat(given).join("").trim() && skip !== at) {

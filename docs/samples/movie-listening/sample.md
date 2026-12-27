@@ -65,6 +65,14 @@
       "default_on": true,
       "note_type": {}
     },
+    "scene_player": {
+      "default_on": true,
+      "note_type": {}
+    },
+    "scene_shadowing": {
+      "default_on": true,
+      "note_type": {}
+    },
     "lesson_walk": {
       "default_on": true,
       "note_type": {
@@ -172,6 +180,7 @@
     READ_SECONDS: 2,       // ... after this long, to read what is going on
     SPEED: 1,              // the speed a scene opens with
     REPEAT: 3,             // how often the Repeat button plays a line; -1: until it is pressed again
+    TAP: true,             // Subtitles: a click on a word shows how it is said and the line in Vietnamese; with Omnia, its meaning
     GAPS: "length",        // Fill in, the words a line misses: "length" (1 to 3, by how long it is) or "one"
     IPA: true,             // Shadowing: show how each word is said
     LINE_TAIL_MS: 150,     // a line plays this much past its end, so its last sound is not cut
@@ -195,7 +204,7 @@
   <div class="mv-problem mv-hide" id="mv-problem"></div>
   <div class="mv-strip" id="mv-strip"></div>
   <div class="mv-modes" id="mv-modes" role="group" aria-label="Practice"></div>
-  <div class="mv-work">
+  <div class="mv-work" id="mv-work">
     <div class="mv-score" id="mv-score" aria-live="polite"></div>
     <div class="mv-list" id="mv-list"></div>
   </div>
@@ -461,11 +470,12 @@ function SampleSteps(options) {
   "use strict";
   var o = options || {}, facts = window.omniaCard, card = facts && facts.card_id ? facts.card_id : null;
   var steps = {omnia: null, voice: false, auto: false, live: true}, typing = false, timer = 0;
-  function post(op, data, reply) {
+  function to(plugin, op, data, reply) {
     if (typeof pycmd !== "function" || !card) return;
     data.card_id = card;
-    pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}), reply || function () { /* nothing to do */ });
+    pycmd("omnia:" + JSON.stringify({plugin: plugin, op: op, data: data}), reply || function () { /* nothing to do */ });
   }
+  function post(op, data, reply) { to("lesson_walk", op, data, reply); }
   function keep(value) {
     try {
       if (value === undefined) return window.localStorage.getItem(o.auto) === "1";
@@ -480,6 +490,7 @@ function SampleSteps(options) {
     if (o.switched) o.switched();
   }
   steps.post = post;
+  steps.to = to;   /* another feature of Omnia, by its id */
   steps.tell = function (op, data, reply) { if (steps.omnia) post(op, data || {}, reply); };
   /* Without Omnia Auto is this device's own. */
   steps.alone = function () { take({auto: keep()}); };
@@ -620,6 +631,12 @@ var given = window.omniaMovie || {};
 function setting(part, name, fallback) {
   var here = given[part];
   return here && here[name] !== undefined && here[name] !== null ? here[name] : fallback;
+}
+/* What this card listens to outside itself, let go of when the next one is drawn. */
+var undo = [];
+function listen(node, name, run, capture) {
+  node.addEventListener(name, run, !!capture);
+  undo.push(function () { if (node.removeEventListener) node.removeEventListener(name, run, !!capture); });
 }
 /* movie-page:end */
 /* movie-note:begin */
@@ -965,8 +982,16 @@ function measureStrip() {
 function drawCut(i) {
   if (!cuts[i]) return;
   var m = BACK ? (state.marks[worked] || {})[i] : mark(i);
-  cuts[i].className = "mv-cut tappable" + (i === active ? " mv-here" : "") +
-    (!m ? "" : m.right === true ? " mv-ok" : m.right === false ? " mv-no" : " mv-said");
+  cuts[i].className = "mv-cut tappable" + (i === active ? " mv-here" : "") + cameTo(m);
+}
+/* The colour of what a line came to. One that was measured: green said well, amber not there yet,
+   red only when hardly half of it was said. */
+function cameTo(m) {
+  if (!m) return "";
+  if (m.how && m.how.overall !== undefined) {
+    return !weak(m) ? " mv-ok" : m.how.completeness.share < 0.5 ? " mv-no" : " mv-near";
+  }
+  return m.waits || typeof m.right !== "boolean" ? " mv-said" : m.right ? " mv-ok" : " mv-no";
 }
 function passed(t) {
   if (!head) return;
@@ -1036,7 +1061,9 @@ function centre() {
 /* movie-rows:begin */
 /* ----- the lines ----- */
 function drawList() {
+  closeLook();
   empty(list);
+  drawTip();
   drawn = [];
   active = activeWord = -1;
   note.bad.forEach(function (row) { el(list, "div", "mv-badline", "This line cannot be read: " + row); });
@@ -1054,6 +1081,14 @@ function drawList() {
   });
   light(at);
 }
+/* Said once on this device: that words can be looked up. */
+function drawTip() {
+  if (mode !== "subs" || !TAP || recall("tip")) return;
+  var tip = el(list, "div", "mv-tip");
+  el(tip, "span", "", LIVE && facts ? "Click a word for its meaning. Drag over several for a phrase."
+    : "Click a word to see how it is said, with the line in Vietnamese.");
+  icon(button(tip, "mv-tool", "", function () { remember("tip", 1); list.removeChild(tip); }, "Close"), "close");
+}
 /* The exercise whose marks the lines show: this one, or on the back the one worked on last. */
 var worked = !BACK ? "" : [state.mode, "dict", "fill", "shadow"].filter(function (name) {
   return Object.keys(state.marks[name] || {}).length;
@@ -1069,14 +1104,12 @@ function drawRow(i) {
   empty(box);
   row.words = [];
   box.className = "mv-line tappable" + (i === active ? " mv-on" : "") + (panel ? " mv-panel" : "") +
-    (line.timed ? "" : " mv-guess") + (m && m.right === true ? " mv-ok" : m && m.right === false ? " mv-no" : "");
+    (line.timed ? "" : " mv-guess") + cameTo(m);
   drawCut(i);
   if (panel) { drawPanel(row, i, m); return; }
   var time = button(box, "mv-time", stamp(line.start), function () { touched = 0; go(i); });
-  if (m && typeof m.right === "boolean") {
-    var sign = el(time, "span", "mv-sign", m.right ? " \u2713" : " \u2717");
-    sign.setAttribute("aria-label", m.right ? "right" : "missed");
-  }
+  var came = cameTo(m).trim(), signs = {"mv-ok": [" \u2713", "right"], "mv-no": [" \u2717", "missed"], "mv-near": [" \u007e", "not there yet"]};
+  if (signs[came]) el(time, "span", "mv-sign", signs[came][0]).setAttribute("aria-label", signs[came][1]);
   var body = el(box, "div", "mv-text");
   if (hidden) {   /* as long as what it hides, so nothing jumps when it shows */
     var bars = el(body, "div", "mv-bars"), n = line.en.length;
@@ -1096,6 +1129,7 @@ function drawWords(en, row, i, m, name) {
     if (n) en.appendChild(document.createTextNode(" "));
     var span = el(en, "span", "mv-w", word), ok = okAt(lines[i], m, name, n);
     if (typeof ok === "boolean") span.classList.add(ok ? "mv-right" : "mv-wrong");
+    if (lookable()) takesTaps(span, i, n);
     row.words.push(span);
   });
 }
@@ -1113,6 +1147,156 @@ function drawVi(body, line) {
   el(body, "div", "mv-vi", line.vi).setAttribute("lang", "vi");
 }
 /* movie-rows:end */
+/* movie-looking:begin */
+/* ----- a word, or a phrase, looked up ----- */
+/* A click on a word shows its meaning, a drag over several the phrase's; beside the words a click
+   plays the line, as ever. With Omnia the meaning is asked for; else the line's Vietnamese stands. */
+var TAP = setting("player", "tap", CFG.TAP) !== false, dragged = null, swallow = false, asks = 0, pop = null;
+var WHOLE = "The whole line";   /* whose Vietnamese stands where the word's own is not known */
+function lookable() { return TAP && (mode === "subs" || BACK); }
+function takesTaps(span, i, n) {
+  span.classList.add("mv-tapped");
+  span.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    if (swallow) { swallow = false; return; }
+    look(i, n, n);
+  });
+  span.addEventListener("pointerdown", function (ev) {
+    if (ev.button) return;
+    dragged = {line: i, from: n, to: n, live: ev.pointerType === "mouse"};
+    var mine = dragged;
+    /* A finger may be scrolling: only one that stays picks words. */
+    if (!mine.live) mine.wait = setTimeout(function () { mine.live = true; paint(); }, 340);
+  });
+}
+function wordUnder(ev) {
+  var under = document.elementFromPoint && document.elementFromPoint(ev.clientX, ev.clientY);
+  return under && dragged ? drawn[dragged.line].words.indexOf(under) : -1;
+}
+function paint() {
+  var d = dragged, low = Math.min(d.from, d.to), high = Math.max(d.from, d.to);
+  drawn[d.line].words.forEach(function (w, n) { if (w) w.classList.toggle("mv-pick", n >= low && n <= high); });
+}
+function unpaint() {
+  Array.prototype.forEach.call(root.querySelectorAll(".mv-pick"), function (w) { w.classList.remove("mv-pick"); });
+}
+function dragTo(ev) {
+  if (!dragged) return;
+  if (!dragged.live) { stopDrag(); return; }
+  var n = wordUnder(ev);
+  if (n < 0 || n === dragged.to) return;
+  dragged.to = n;
+  paint();
+}
+function stopDrag() {
+  if (dragged) clearTimeout(dragged.wait);
+  dragged = null;
+}
+function dropDrag() {
+  var d = dragged;
+  stopDrag();
+  if (!d || !d.live || d.from === d.to) return;
+  swallow = true;   /* the click that ends the drag */
+  setTimeout(function () { swallow = false; }, 0);
+  look(d.line, Math.min(d.from, d.to), Math.max(d.from, d.to));
+}
+function look(i, from, to) {
+  var line = lines[i], one = from === to;
+  var text = line.words.slice(from, to + 1).join(" ").replace(/^[^A-Za-z0-9\u00c0-\u024f]+|[^A-Za-z0-9\u00c0-\u024f]+$/g, "");
+  closeLook();
+  if (!text) return;
+  hold();
+  clip.halt();
+  asks += 1;
+  drawn[i].words.forEach(function (w, n) { if (w) w.classList.toggle("mv-pick", n >= from && n <= to); });
+  pop = el($("mv-work"), "div", "mv-pop");
+  pop.line = line;
+  pop.at = [i, from];
+  pop.addEventListener("click", function (ev) { ev.stopPropagation(); });   /* a click beside it closes it */
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", text);
+  var top = el(pop, "div", "mv-pop-top");
+  el(top, "b", "", text);
+  el(top, "i", "", one && line.ipa && line.ipa[from] ? "/" + line.ipa[from] + "/" : "");
+  if (LIVE && facts) icon(button(top, "mv-tool", "", function () { hearWord(text); }, "Hear it"), "say");
+  icon(button(top, "mv-tool", "", closeLook, "Close"), "close");
+  pop.said = el(pop, "div", "mv-meaning");
+  pop.from = el(pop, "p", "mv-from-where");
+  meant({vi: line.vi}, line.vi ? WHOLE : "");
+  var acts = el(pop, "div", "mv-pop-acts");
+  icon(button(acts, "mv-link", "Play the line", function () { closeLook(); touched = 0; playOnce(i); }), "play", true);
+  placeLook(i, from);
+  askMeaning(line, i, text);
+}
+function askMeaning(line, i, text) {
+  var mine = String(asks), around = [i - 2, i - 1, i + 1, i + 2].filter(function (n) { return lines[n]; }).map(function (n) { return lines[n].en; });
+  steps.to("scene_player", "look", {text: text, line: line.en, around: around, ask: mine}, function (r) {
+    if (!pop || mine !== String(asks) || !r || !r.ok) return;
+    if (r.mine) meant({vi: r.mine.meaning}, "In your cards: " + r.mine.source);
+    else if (r.asking) meant({vi: ""}, "Looking it up\u2026");
+    else answered(r);
+  });
+}
+function answered(d) {
+  if (d.error) meant({vi: pop.line.vi}, WHOLE + ". " + d.error);
+  else meant(d, "From your text model");
+}
+/* What it means, and who says so. */
+function meant(says, source) {
+  empty(pop.said);
+  if (says.vi) el(pop.said, "p", "", says.vi).setAttribute("lang", "vi");
+  if (says.en) el(pop.said, "p", "", says.en);
+  pop.from.textContent = source;
+  placeLook(pop.at[0], pop.at[1]);   /* it is as tall as what it says */
+}
+/* Under the word, or over it (over the picture, in a low window), or at the foot of a narrow card. */
+function placeLook(i, from) {
+  var work = $("mv-work"), word = drawn[i].words[from];
+  if (!work.getBoundingClientRect || !word) return;
+  var all = work.getBoundingClientRect(), small = all.width < 620;
+  if (small || word.getBoundingClientRect().bottom - all.top + 14 + pop.offsetHeight > all.height)
+    list.scrollTop = Math.max(0, drawn[i].box.offsetTop - 6);   /* the line on top, the room under it */
+  if (small) return;
+  var r = word.getBoundingClientRect(), under = r.bottom - all.top + 8;
+  pop.style.left = Math.max(12, Math.min(all.width - pop.offsetWidth - 12, r.left - all.left - 14)) + "px";
+  pop.style.top = (under + pop.offsetHeight < all.height - 6 ? under : Math.max(6 - all.top, r.top - all.top - pop.offsetHeight - 8)) + "px";
+}
+function closeLook() {
+  if (!pop) return;
+  pop.parentNode.removeChild(pop);
+  pop = null;
+  unpaint();
+}
+/* The line once, and the film stays there. */
+function playOnce(i) {
+  if (at !== i && !BACK) at = i;
+  playLine(i, function () { /* it stays on the line */ });
+  light(i);
+}
+/* Word Sound: a file that is there plays at once; one being made is told by an event. */
+function hearWord(text) {
+  steps.to("word_sound", "say", {text: text, lang: "en"}, function (r) { if (r && r.file) playSound(r.file); });
+}
+function playSound(file) {
+  var sound = document.createElement("audio");
+  sound.src = file;
+  sound.play();
+}
+listen(window, "omnia:word-sound", function (ev) {
+  var made = ev.detail || {};
+  if (pop && made.file && pop.getAttribute("aria-label") === made.text) playSound(made.file);
+});
+listen(document, "pointermove", dragTo);
+listen(document, "pointerup", dropDrag);
+listen(document, "pointercancel", stopDrag);
+/* The page hears Scene Player and the other features of the film. */
+window.omniaScene = {take: function (message) {
+  var d = message || {};
+  if (!live) return;
+  if (d.type === "meaning" && pop && d.ask === String(asks)) answered(d);
+  else if (d.type === "take") heardTake(d);
+}};
+/* movie-looking:end */
 /* movie-panel:begin */
 /* ----- the panel of the line at work ----- */
 /* fields: its answer boxes; typed: what stands in them, kept when it is drawn again. */
@@ -1128,11 +1312,14 @@ function drawPanel(row, i, m) {
   if (!m) drawAsked(box);
   tellState();
 }
-function drawTools(tools) {
-  playButton(tools, "mv-round");
+function drawTools(tools, m) {
+  /* How a line went stands where its play button was: the lanes play it. */
+  var judged = mode === "shadow" && m && m.how && !rec && drawOverall(tools, m);
+  if (judged) el(tools, "span", "mv-gapto");
+  else playButton(tools, "mv-round");
   rateButton(tools);
   loopButton(tools, true);
-  el(tools, "span", "mv-gapto");
+  if (!judged) el(tools, "span", "mv-gapto");
   if (mode === "shadow" && lines[at].ipa) {
     button(tools, "mv-tool", "IPA", function () { showIpa = !showIpa; drawAgain(); }, "How it is said")
       .setAttribute("aria-pressed", String(showIpa));
@@ -1244,6 +1431,11 @@ function drawAgain() {
 function tellState() {
   if (!status) return;
   var m = mark(at), text = "";
+  if (RECORDS && mode === "shadow" && !hearing && !saidAgain && (rec || !m)) {
+    status.textContent = recordSays();
+    status.className = "mv-say" + (rec === "listening" || rec === "recording" ? " mv-yours" : "");
+    return;
+  }
   if (saidAgain) text = "Say it again";
   else if (hearing) text = "Listening";
   else if (m && typeof m.right === "boolean") text = verdict(m);
@@ -1264,8 +1456,12 @@ function verdict(m) {
 var showIpa = setting("shadow", "ipa", CFG.IPA) !== false, turnBar = null;
 function drawSaying(row, i, m) {
   var box = row.box, line = lines[i];
-  drawSaid(row, i, m);
+  if (m && m.how && !rec) { drawTake(row, i, m); return; }
+  drawSaid(row, i, rec ? null : m);
   drawVi(box, line);
+  if (RECORDS && (rec || !m)) { drawRecord(box); tellState(); return; }
+  if (!m && !RECORDS) el(box, "p", "mv-note", LIVE && facts && given.shadow
+    ? "To record your line, turn on Voice Answer in Omnia." : LIVE ? "" : "Say the line in the pause. Recording it needs Omnia, on a computer.");
   status = el(box, "div", "mv-say");
   status.setAttribute("aria-live", "polite");
   if (m && m.right === false) el(box, "div", "mv-given", givenText(m));
@@ -1282,11 +1478,244 @@ function drawSaid(row, i, m) {
     var one = el(large, "span", "mv-word"), ok = okAt(line, m, "shadow", n);
     if (typeof ok === "boolean") one.classList.add(ok ? "mv-right" : "mv-wrong");
     el(one, "b", "", word);
-    if (showIpa && line.ipa) el(one, "i", "", line.ipa[n] || "\u00a0");
+    var slip = m && slipped(m.how, n);
+    if (slip && ok !== false) { one.classList.remove("mv-right"); one.classList.add("mv-slip"); };
+    if (showIpa && line.ipa) el(one, "i", "", slip ? slip[1] + " \u2192 " + (slip[2] || "not heard") : line.ipa[n] || "\u00a0");
     row.words.push(one);
   });
 }
 /* movie-shadowing:end */
+/* movie-recording:begin */
+/* ----- Shadowing with Omnia: a line recorded, and how it went ----- */
+/* Voice Answer's microphone, through the feature Shadowing (omnia:scene_shadowing). A line may be
+   said again until it is left: the last take counts, and the others are gone. */
+var RECORDS = !BACK && LIVE && !!facts && !!setting("shadow", "records", false);
+var LOOK_RESULT = 4000;   /* how long a result stays when Omnia goes on by itself, in ms */
+var WELL = Number(setting("shadow", "well", 0.85)) || 0.85;
+/* rec: "", "opening", "listening", "recording", "measuring"; mine: the line whose take can be played. */
+var rec = "", failure = "", mine = -1, lights = [];
+if (RECORDS && setting("shadow", "measures", true)) TASKS.shadow = "Hear a line, say it, see how close you were.";
+function toShadowing(op, data, reply) { steps.to("scene_shadowing", op, data || {}, reply); }
+/* The line as it was heard, for its pace: its words' times only where they were measured. */
+function asLine(line) {
+  return {words: line.words, starts: line.timed ? line.at : [], start: 0, end: line.end - line.start, speed: clip.rate()};
+}
+function askLine() {
+  if (!RECORDS || mode !== "shadow") return;
+  if (mine !== at) mine = -1;
+  toShadowing("line", {index: place(at), line: asLine(lines[at])});
+}
+function pressRecord() {
+  if (rec === "listening" || rec === "recording") { toShadowing("stop"); return; }
+  if (rec || place(at) < 0) return;
+  hold();
+  leave();
+  clip.halt();
+  rec = "opening";
+  failure = "";
+  tell("away", {index: place(at)});
+  toShadowing("record", {index: place(at), line: asLine(lines[at])}, function (r) {
+    if (rec && (!r || !r.ok)) recordingOver("Voice Answer is off: turn it on in Tools, Omnia.");
+  });
+  drawAgain();
+}
+function dropRecording() {
+  if (!rec) return;
+  if (rec !== "measuring") toShadowing("drop");
+  rec = "";
+}
+function recordingOver(says) {
+  rec = "";
+  failure = says;
+  phase = mark(at) ? "shown" : "ask";
+  drawAgain();
+  if (phase === "ask" && steps.auto) ask();
+}
+/* What Omnia says of the take. */
+function heardTake(d) {
+  if (mode !== "shadow" || d.index !== place(at)) return;
+  var m = mark(at);
+  if (d.state === "listening" || d.state === "recording") rec = d.state;
+  else if (d.state === "measuring") {
+    /* Said while Voice Answer listened: its mark is there already, and the measure joins it. */
+    if (rec || !m) rec = "measuring";
+    else m.waits = true;
+    mine = at;
+  } else if (d.state === "nothing") { recordingOver("Nothing was heard. Say it again, closer to the microphone."); return; }
+  else if (d.state === "failed") {
+    recordingOver("Not measured: " + d.error);
+    if (m && m.waits) { m.waits = false; if (m.onward) goOn(); }
+    return;
+  }
+  else if (d.state === "kept") { mine = at; keepTake({text: "", ok: null, right: null, how: {}}); return; }
+  else if (d.state === "result") {
+    var how = d.result, told = m && m.said && !m.own;
+    how.rate = clip.rate();
+    how.pending = !!d.pending;
+    how.noSounds = d.no_sounds || "";
+    keepTake({text: how.heard, ok: how.ok, right: told ? m.right : !!d.right, how: how});
+    return;
+  }
+  drawAgain();
+}
+/* The take's result is the line's, until another take or the next line. */
+function keepTake(m) {
+  var before = mark(at), first = !!rec, onward = !!before && before.onward;
+  m.said = true;
+  m.own = !before || !!before.own;
+  m.sent = !!before && before.sent !== false;
+  state.marks.shadow[at] = m;
+  save();
+  rec = failure = "";
+  drawRow(at);
+  if (onward) { since = Date.now(); goOn(); }
+  if (!first) return;
+  phase = "shown";
+  since = Date.now();
+  centre();
+  if (steps.auto) { sendTake(); show(); }
+}
+/* Told to Omnia once: when the line is left, or at once while Auto goes on by itself. */
+function sendTake() {
+  var m = state.marks.shadow[at];
+  if (!m || m.sent !== false) return;
+  m.sent = true;
+  tell("answer", {index: place(at), text: m.text, option: null, right: m.right === true, elapsed_ms: 0, expired: false});
+}
+/* The line is left: its take stands. */
+function settle() {
+  dropRecording();
+  failure = "";
+  var m = mode === "shadow" && state.marks.shadow[at];
+  if (!m || !m.how) return;
+  sendTake();
+  m.done = true;
+  save();
+}
+function weak(m) { return m.how.overall !== undefined && m.how.overall < WELL; }
+/* Record, or Stop; the first thing on the panel until the line is said. */
+function drawRecord(box) {
+  var bar = el(box, "div", "mv-rec"), live = rec === "listening" || rec === "recording", busy = rec === "measuring" || rec === "opening";
+  var middle = el(bar, "div", "mv-rec-mid");
+  main = button(middle, "mv-mike" + (live ? " mv-live" : busy ? " mv-busy" : ""), "", pressRecord, live ? "Stop" : "Record");
+  main.disabled = busy;
+  icon(main, live ? "stop" : "mic");
+  status = el(middle, "div", "mv-say");
+  status.setAttribute("aria-live", "polite");
+  if (!live && !busy) icon(button(el(bar, "div", "mv-rec-end"), "mv-link", left().length > 1 || mark(at) ? "Next" : "See result", next), "go");
+}
+function recordSays() {
+  if (rec === "listening") return "Listening: say the line";
+  if (rec === "recording") return "Press to stop";
+  if (rec) return rec === "measuring" ? "Checking your line\u2026" : "One moment\u2026";
+  return failure || (phase === "ask" ? "Your turn: press and say it" : "Record");
+}
+/* ----- the result ----- */
+function drawTake(row, i, m) {
+  var box = row.box, how = m.how, two = el(box, "div", "mv-went"), numbers = el(two, "div"), text = el(two, "div");
+  if (how.completeness) drawParts(numbers, how);
+  else two.classList.add("mv-alone");
+  drawSaid({box: text, words: row.words}, i, m);
+  drawVi(text, lines[i]);
+  if (failure) el(box, "p", "mv-note", failure);
+  drawLanes(box, i, how);
+  var acts = el(box, "div", "mv-acts"), low = weak(m);
+  if (m.done) el(acts, "span", "mv-note mv-wide", "This line is done.");
+  else {
+    var again = button(acts, "mv-go mv-wide" + (low ? "" : " mv-quiet"), "Record again", pressRecord);
+    icon(again, "again", true);
+    if (low) main = again;
+  }
+  var on = drawNext(acts, low && !m.done);
+  on.classList.add("mv-wide");
+}
+function drawOverall(tools, m) {
+  if (m.how.overall === undefined) return false;
+  var all = el(tools, "span", "mv-all");
+  el(el(all, "strong", "", String(Math.round(m.how.overall * 100))), "small", "", "%");
+  el(all, "span", "", weak(m) ? "Not there yet" : "Said well");
+  return true;
+}
+function drawParts(box, how) {
+  var table = el(box, "div", "mv-parts"), c = how.completeness, s = how.sounds, p = how.pace;
+  function part(name, id, share, said) {
+    var cls = how.part === id ? " mv-low" : "";
+    el(table, "span", "mv-part" + cls, name);
+    var meter = el(table, "span", "mv-meter" + cls);
+    if (share !== null) el(meter, "i").style.width = Math.round(share * 100) + "%";
+    el(table, "span", "mv-part-says", said);
+  }
+  part("Completeness", "completeness", c.share, c.got + " of " + c.of + (c.of === 1 ? " word" : " words"));
+  if (s) part("Sounds", "sounds", s.share, "~" + s.got + " of " + s.of);
+  else if (how.pending) part("Sounds", "", null, "checking\u2026");
+  else if (how.noSounds) part("Sounds", "", null, "no answer");
+  if (p) part("Pace", "pace", p.share, p.pauses.length
+    ? p.pauses.length + (p.pauses.length === 1 ? " extra pause" : " extra pauses") : p.mine.toFixed(1) + " s for " + p.theirs.toFixed(1) + " s");
+  var fix = el(box, "p", "mv-fix" + (how.part ? "" : " mv-fine"));
+  el(fix, "b", "", how.part ? "Improve this first." : "Well said.");
+  fix.appendChild(document.createTextNode(" " + how.advice));
+}
+/* movie-recording:end */
+/* movie-lanes:begin */
+/* ----- the two lanes: a block a word, on one scale; a dashed box is a pause the original has not ----- */
+function drawLanes(box, i, how) {
+  var line = lines[i], rate = how.rate || 1, long = (line.end - line.start) / rate, said = how.said || [];
+  var spoken = said.filter(Boolean), from = spoken.length ? spoken[0][0] : 0;
+  var took = spoken.length ? spoken[spoken.length - 1][1] - from : 0, whole = Math.max(long, took) || 1;
+  if (mine !== i && !took) return;
+  var lanes = el(box, "div", "mv-lanes"), pauses = how.pace ? how.pace.pauses : [];
+  function lane(name, label, play, seconds) {
+    if (play) icon(button(lanes, "mv-hear", "", play, label), "play");
+    else el(lanes, "span");
+    el(lanes, "span", "mv-lane-name", name);
+    var bar = el(lanes, "div", "mv-lane");
+    el(lanes, "span", "mv-lane-time", seconds ? seconds.toFixed(1) + " s" : "");
+    return bar;
+  }
+  function piece(bar, tag, cls, a, b) {
+    var one = el(bar, tag, cls);
+    one.style.left = a / whole * 100 + "%";
+    one.style.width = "calc(" + Math.max(0.5, (b - a) / whole * 100) + "% - 2px)";
+    return one;
+  }
+  var film = lane("Original", "Play the original", function () { hushMine(); playOnce(i); }, long);
+  line.words.forEach(function (_, n) {
+    piece(film, "i", "", line.at[n] / rate, n + 1 < line.words.length ? line.at[n + 1] / rate : long);
+  });
+  var own = lane("You", "Play your recording", mine === i ? function () { playMine(own, said); } : null, took);
+  said.forEach(function (when, n) {
+    if (!when) return;
+    var stop = pauses.filter(function (p) { return p[0] === n; })[0], after = said.slice(n + 1).filter(Boolean)[0];
+    if (stop) piece(own, "s", "", when[0] - from - stop[1], when[0] - from).textContent = stop[1].toFixed(1);
+    var gap = pauses.filter(function (p) { return p[0] === n + 1; })[0];
+    var end = gap && after ? Math.min(when[1], after[0] - gap[1]) : when[1];
+    piece(own, "i", slipped(how, n) ? "mv-slip" : "mv-right", when[0] - from, Math.max(end, when[0] + 0.05) - from);
+  });
+}
+/* The sound of word n that was heard as another: [expected, heard], or nothing. */
+function slipped(how, n) {
+  return how && how.sounds ? how.sounds.slips.filter(function (s) { return s[0] === n; })[0] : null;
+}
+function playMine(lane, said) {
+  hushMine();
+  clip.halt();
+  var blocks = lane.querySelectorAll("i"), k = 0;
+  toShadowing("play", {}, function (r) {
+    if (!r || !r.ok || !live) return;
+    said.forEach(function (when) {
+      if (!when) return;
+      var one = blocks[k++];
+      lights.push(setTimeout(function () { one.classList.add("mv-lit"); }, when[0] * 1000));
+      lights.push(setTimeout(function () { one.classList.remove("mv-lit"); }, when[1] * 1000));
+    });
+  });
+}
+function hushMine() {
+  lights.forEach(clearTimeout);
+  lights = [];
+  Array.prototype.forEach.call(root.querySelectorAll(".mv-lit"), function (b) { b.classList.remove("mv-lit"); });
+}
+/* movie-lanes:end */
 /* movie-walk:begin */
 /* ----- one line after another ----- */
 /* phase: "" while a line plays, "ask" once it waits for its answer, "shown" with its answer, "over"
@@ -1300,6 +1729,7 @@ function later(ms, run) {
 function leave() {
   hold();
   closeMenu();
+  closeLook();
   if (phase === "over") {
     tell("away");
     if (!LIVE) empty($("mv-score"));
@@ -1319,6 +1749,9 @@ function leave() {
 function go(i) {
   if (!lines[i]) return;
   var before = at;
+  if (i !== at) settle();
+  else dropRecording();
+  hushMine();
   leave();
   if (BACK || !ASKING[mode]) {
     playFrom(lines[i].start);
@@ -1332,6 +1765,7 @@ function go(i) {
   if (active === i) centre();
   else light(i);
   if (place(i) >= 0) tell("away", {index: place(i)});
+  askLine();
   playLine(i, played);
   focus();
 }
@@ -1374,7 +1808,7 @@ function show() {
 }
 /* Shadowing with nobody listening or counting: a pause as long as the line asks for. */
 function ownTurn() {
-  if (mode !== "shadow" || own || phase !== "ask") return;
+  if (mode !== "shadow" || own || phase !== "ask" || RECORDS) return;
   var line = lines[at], ms = Math.max(CFG.REPEAT_LEAST_MS, (line.end - line.start) * CFG.REPEAT_SHARE * 1000);
   own = true;
   tellState();
@@ -1410,6 +1844,7 @@ function toTheEnd() {
   closing = true;
 }
 function finish() {
+  settle();
   leave();
   clip.halt();
   save();
@@ -1463,6 +1898,11 @@ function press() {
   if (!ASKING[mode] || Date.now() - pressed < 400) return;
   pressed = Date.now();
   var given = written();
+  if (RECORDS && mode === "shadow" && place(at) >= 0) {   /* the button that stands out */
+    if (rec || !mark(at) || main && main.classList.contains("mv-go") && weak(mark(at)) && !mark(at).done) pressRecord();
+    else next();
+    return;
+  }
   if (mark(at) || place(at) < 0) next();
   else if (mode === "shadow") answer("", false);
   else if (![].concat(given).join("").trim() && skip !== at) {
@@ -1537,6 +1977,12 @@ function wait(on) {
   else if (waited) start();
   waited = unread = false;
 }
+/* Omnia goes on, once the learner has had a look: at a line said, at how it went. */
+function goOn() {
+  var m = mark(at);
+  if (m.waits) { m.onward = true; return; }   /* being measured: heardTake goes on with it */
+  later(Math.max(0, phase === "shown" ? (m.how ? LOOK_RESULT : LOOK) - (Date.now() - since) : 0), next);
+}
 steps.hear(function (d) {
   var here = ASKING[mode] && d.index === place(at);
   if (BACK) return;
@@ -1561,7 +2007,7 @@ steps.hear(function (d) {
     if (phase === "over" && d.index === null) finish();
     else if (here && !mark(at)) answer(written(), true);
   } else if (d.type === "next") {
-    if (here && mark(at)) later(Math.max(0, phase === "shown" ? LOOK - (Date.now() - since) : 0), next);
+    if (here && mark(at)) goOn();
   } else if (d.type === "pause") {
     wait(!!d.on);
   } else if (d.type === "enter") press();
@@ -1585,6 +2031,8 @@ function drawModes() {
   });
 }
 function open(name) {
+  settle();
+  hushMine();
   leave();
   clip.halt();
   held = -1;
@@ -1750,6 +2198,7 @@ function drawResult(table, r, weak) {
 /* The keys: true when the card took it. */
 function key(ev) {
   var target = ev.target, tag = target && target.tagName || "", name = ev.key;
+  if (pop && name === "Escape") { closeLook(); return true; }
   if (reading) {
     if (name === "Escape") closeStudy();
     return name === "Escape" || /^(Arrow|r$)/i.test(name);
@@ -1770,11 +2219,6 @@ function key(ev) {
   else return false;
   return true;
 }
-var undo = [];
-function listen(node, name, run, capture) {
-  node.addEventListener(name, run, !!capture);
-  undo.push(function () { if (node.removeEventListener) node.removeEventListener(name, run, !!capture); });
-}
 window.__mvStop = function () {
   closeStudy();
   leave();
@@ -1791,7 +2235,7 @@ listen(document, "keydown", function (ev) {
 }, true);
 listen(document, "keyup", function (ev) { if (/^r$/i.test(ev.key || "")) clip.hold(null); }, true);
 listen(window, "blur", function () { clip.hold(null); });
-root.addEventListener("click", closeMenu);
+root.addEventListener("click", function () { closeMenu(); closeLook(); });
 /* Anki's R: Omnia calls this; Anki alone has no sound of its own to play again. */
 window.omniaReplay = function () { if (lines.length) repeat(); };
 ["wheel", "touchmove"].forEach(function (kind) { list.addEventListener(kind, function () { touched = Date.now(); }, {passive: true}); });
@@ -1925,6 +2369,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-cut.mv-said::before { background: var(--mv-a-edge); }
 .mv-cut.mv-ok::before { background: var(--mv-ok); }
 .mv-cut.mv-no::before { background: var(--mv-bad); }
+.mv-cut.mv-near::before { background: var(--mv-warn); }
 .mv-head-at { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--mv-now); pointer-events: none; }
 
 /* the modes */
@@ -1959,7 +2404,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 /* movie-frame-css:end */
 /* movie-lines-css:begin */
 /* the lines */
-.mv-work { flex: 1 1 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.mv-work { flex: 1 1 0; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .mv-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 0 10vh; position: relative; scrollbar-width: thin; scrollbar-color: var(--mv-line) transparent; }
 .mv-asking .mv-list { padding-bottom: 0; }
 .mv-line { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 2px 10px; padding: 9px 16px; border-block: 1px solid transparent; cursor: pointer; }
@@ -1970,6 +2415,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-sign { font-weight: 700; }
 .mv-ok .mv-sign { color: var(--mv-ok); }
 .mv-no .mv-sign { color: var(--mv-bad); }
+.mv-near .mv-sign { color: var(--mv-warn); }
 .mv-en { font-size: 20px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 .mv-on .mv-en { font-weight: 700; }
 .mv-vi, .mv-given { margin-top: 2px; font-size: 16px; color: var(--mv-ink-2); overflow-wrap: anywhere; }
@@ -2027,6 +2473,59 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-word.mv-now b { color: var(--mv-now); }
 .mv-turn { height: 5px; margin-top: 12px; border-radius: 3px; background: var(--mv-line); overflow: hidden; }
 .mv-turn-on { width: 0; height: 100%; background: var(--mv-now); }
+.mv-note { margin: 10px 0 0; font-size: 15px; color: var(--mv-ink-2); }
+.mv-note:empty { display: none; }
+
+/* a line recorded */
+.mv-rec { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--mv-line); }
+.mv-rec-mid { grid-column: 2; display: flex; flex-direction: column; align-items: center; min-width: 120px; text-align: center; }
+.mv-rec-mid .mv-say { margin-top: 12px; font-size: 15px; font-weight: 500; color: var(--mv-ink-2); }
+.mv-rec-mid .mv-yours { color: var(--mv-now); font-weight: 650; }
+.mv-rec-end { justify-self: end; }
+.mv .mv-mike { padding: 0; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--mv-a); color: var(--mv-on); box-shadow: 0 0 0 7px var(--mv-a-bg); }
+.mv-mike .mv-icon { width: 32px; height: 32px; }
+.mv-mike svg { width: 32px; height: 32px; }
+.mv .mv-mike.mv-live { background: var(--mv-now); color: var(--mv-on-now); animation: mv-breathe 1.1s ease-in-out infinite alternate; }
+.mv .mv-mike.mv-busy { background: var(--mv-ghost); color: var(--mv-ink-2); box-shadow: none; }
+@keyframes mv-breathe { from { box-shadow: 0 0 0 6px var(--mv-now-bg); } to { box-shadow: 0 0 0 16px var(--mv-now-bg); } }
+
+/* how it went */
+.mv-all { display: flex; align-items: baseline; gap: 11px; font-size: 16px; color: var(--mv-ink-2); }
+.mv-all strong { font-size: 42px; line-height: 1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--mv-ink); }
+.mv-all small { font-size: 23px; font-weight: 650; letter-spacing: 0; }
+.mv-went { display: grid; grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); gap: 0 30px; align-items: start; }
+.mv-went.mv-alone { grid-template-columns: minmax(0, 1fr); }
+.mv-went .mv-said-line { gap: 2px 9px; margin: 4px 0 4px; }
+.mv-went .mv-word b { font-size: 21px; }
+.mv-parts { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 5px 12px; align-items: center; margin-top: 8px; font-size: 15px; }
+.mv-part.mv-low { color: var(--mv-now); font-weight: 650; }
+.mv-parts .mv-meter { height: 7px; }
+.mv-meter.mv-low i { background: var(--mv-now); }
+.mv-part-says { text-align: right; color: var(--mv-ink-2); font-variant-numeric: tabular-nums; }
+.mv-fix { margin: 8px 0 0; padding: 7px 12px; border-radius: 10px; background: var(--mv-now-bg); font-size: 16px; }
+.mv-fix b { color: var(--mv-now); }
+.mv-fix.mv-fine { background: var(--mv-ok-bg); }
+.mv-fix.mv-fine b { color: var(--mv-ok); }
+.mv-word.mv-slip b { color: var(--mv-warn); text-decoration: underline 2px dotted var(--mv-warn); text-underline-offset: 5px; }
+.mv-lanes { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; margin-top: 6px; font-size: 15px; }
+.mv .mv-hear { padding: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--mv-a-bg); color: var(--mv-a); }
+.mv-hear .mv-icon { width: 17px; height: 17px; }
+.mv-hear svg { width: 17px; height: 17px; }
+.mv-lane { position: relative; height: 24px; }
+.mv-lane i { position: absolute; top: 5px; height: 14px; border-radius: 3px; background: var(--mv-edge); }
+.mv-lane i.mv-right { background: var(--mv-ok); }
+.mv-lane i.mv-slip { background: var(--mv-warn); }
+.mv-lane i.mv-lit { box-shadow: 0 0 0 2px var(--mv-lift), 0 0 0 4px var(--mv-now); }
+.mv-lane s { position: absolute; top: 3px; height: 18px; border: 1.5px dashed var(--mv-now); border-radius: 4px; font-size: 12px; line-height: 15px; text-align: center; text-decoration: none; color: var(--mv-now); overflow: hidden; white-space: nowrap; }
+.mv-lane-time { color: var(--mv-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mv-acts .mv-wide { flex: 1; }
+@container (max-width: 620px) {
+  .mv-went { grid-template-columns: minmax(0, 1fr); }
+  .mv-lanes { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mv-lane-name { display: none; }
+  .mv-all strong { font-size: 36px; }
+  .mv-all ~ .mv-rate, .mv-all ~ .mv-loop { display: none; }
+}
 /* movie-panel-css:end */
 /* movie-result-css:begin */
 /* how it went */
@@ -2059,6 +2558,23 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-page ul { margin: 0; padding-left: 20px; }
 .mv-page li { margin: 3px 0; }
 
+/* a word looked up */
+.mv-tapped { border-radius: 5px; cursor: help; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.mv-tapped:hover { background: var(--mv-field); }
+.mv-w.mv-pick { background: var(--mv-now-bg); box-shadow: 0 0 0 1px var(--mv-now); }
+.mv-tip { display: flex; align-items: center; gap: 10px; margin: 2px 16px 4px; padding: 3px 4px 3px 12px; border-radius: 9px; background: var(--mv-soft); font-size: 15px; color: var(--mv-ink-2); }
+.mv-tip span:first-child { flex: 1; }
+.mv-pop { position: absolute; z-index: 6; width: min(340px, calc(100% - 24px)); padding: 11px 15px 8px; border: 1px solid var(--mv-edge); border-radius: 13px; background: var(--mv-soft); box-shadow: var(--mv-shade); font-size: 16px; }
+.mv-pop-top { display: flex; align-items: center; gap: 4px; }
+.mv-pop-top b { font-size: 21px; line-height: 1.25; }
+.mv-pop-top i { flex: 1; margin-left: 5px; font-style: normal; color: var(--mv-ink-2); }
+.mv .mv-pop-top .mv-tool { min-width: 34px; padding: 0 6px; }
+.mv-meaning p { margin: 5px 0 0; }
+.mv-from-where { margin: 4px 0 0; font-size: 14px; color: var(--mv-ink-2); }
+.mv-from-where:empty { display: none; }
+.mv-pop-acts { display: flex; gap: 14px; margin-top: 6px; padding-top: 2px; border-top: 1px solid var(--mv-line); }
+.mv .mv-pop-acts .mv-link { min-height: 38px; padding: 0; font-size: 15px; }
+
 /* a phone, or a narrow window */
 @container (max-width: 620px) {
   .mv-head { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px 7px; gap: 0 8px; }
@@ -2081,6 +2597,8 @@ body.card, .card #qa { margin: 0; padding: 0; }
   .mv .mv-bar .mv-tool { min-width: 40px; padding: 0 8px; }
   .mv-bar .mv-count { padding-right: 4px; }
   .mv-wide { display: none; }
+  .mv-tip { margin: 2px 12px 4px; }
+  .mv-pop { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; }
   .mv-score { padding: 12px; }
   .mv-results { gap: 8px 12px; font-size: 16px; }
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import ClassVar, Optional
+from typing import ClassVar, Optional, Union
 
 from omnia.core.language.spelling.written import WrittenWord
 
@@ -17,6 +17,9 @@ class WordMatch:
         ok: For each word of the line whether it was given; None for a mark ("—"), which nobody
             says.
         extra: Whether something was given that belongs to no word.
+        given: For each word of the line, the first and the last given word that stand for it, by
+            their places; None for a word that was not given, and for the second of two words
+            given as one ("he is" said "he's").
     """
 
     #: How many words each side may give up for one another: "he's" for "he is", "lamp post" for
@@ -25,6 +28,7 @@ class WordMatch:
 
     ok: tuple[Optional[bool], ...]
     extra: bool = False
+    given: tuple[Optional[tuple[int, int]], ...] = ()
 
     @property
     def got(self) -> int:
@@ -37,14 +41,19 @@ class WordMatch:
         return sum(1 for ok in self.ok if ok is not None)
 
     @classmethod
-    def compare(cls, line: Sequence[str], given: str) -> WordMatch:
-        """``given`` held against the words of ``line``: the most of them that stand in it in
-        their order."""
+    def compare(
+        cls, line: Sequence[str], given: Union[str, Sequence[str]]
+    ) -> WordMatch:
+        """``given``, a text or its words, held against the words of ``line``: the most of them
+        that stand in it in their order."""
         at = [i for i, word in enumerate(line) if WrittenWord.forms(word)]
         asked = [line[i] for i in at]
-        said = [word for word in given.split() if WrittenWord.forms(word)]
+        words = given.split() if isinstance(given, str) else list(given)
+        places = [j for j, word in enumerate(words) if WrittenWord.forms(word)]
+        said = [words[j] for j in places]
         best = cls._table(asked, said)
         ok: list[Optional[bool]] = [None] * len(line)
+        by: list[Optional[tuple[int, int]]] = [None] * len(line)
         for i in at:
             ok[i] = False
         i = j = used = 0
@@ -53,13 +62,14 @@ class WordMatch:
             if span is not None:
                 for n in range(span[0]):
                     ok[at[i + n]] = True
+                by[at[i]] = (places[j], places[j + span[1] - 1])
                 used += span[1]
                 i, j = i + span[0], j + span[1]
             elif best[i][j + 1] >= best[i + 1][j]:
                 j += 1
             else:
                 i += 1
-        return cls(tuple(ok), used < len(said))
+        return cls(tuple(ok), used < len(said), tuple(by))
 
     @classmethod
     def _table(cls, asked: list[str], said: list[str]) -> list[list[int]]:

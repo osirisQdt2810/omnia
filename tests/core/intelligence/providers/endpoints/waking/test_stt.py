@@ -111,3 +111,20 @@ class TestTheInterface:
         }
 
         assert missing == set()
+
+
+class TestLoadingEarly:
+    def test_the_runtime_is_woken_then_the_model(self):
+        inner, waker = _Inner(), _Waker()
+        inner.warm = lambda: inner.calls.append("warm")  # type: ignore[method-assign]
+
+        RuntimeWakingSTTProvider(inner, waker).warm()
+
+        assert (waker.wakes, inner.calls) == (1, ["warm"])
+
+    def test_a_runtime_that_may_not_start_is_no_error(self):
+        inner = _Inner()
+
+        RuntimeWakingSTTProvider(inner, _Waker(refuse=True)).warm()
+
+        assert inner.calls == []

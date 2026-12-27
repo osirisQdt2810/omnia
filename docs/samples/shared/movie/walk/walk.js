@@ -10,6 +10,7 @@ function later(ms, run) {
 function leave() {
   hold();
   closeMenu();
+  closeLook();
   if (phase === "over") {
     tell("away");
     if (!LIVE) empty($("mv-score"));
@@ -29,6 +30,9 @@ function leave() {
 function go(i) {
   if (!lines[i]) return;
   var before = at;
+  if (i !== at) settle();
+  else dropRecording();
+  hushMine();
   leave();
   if (BACK || !ASKING[mode]) {
     playFrom(lines[i].start);
@@ -42,6 +46,7 @@ function go(i) {
   if (active === i) centre();
   else light(i);
   if (place(i) >= 0) tell("away", {index: place(i)});
+  askLine();
   playLine(i, played);
   focus();
 }
@@ -84,7 +89,7 @@ function show() {
 }
 /* Shadowing with nobody listening or counting: a pause as long as the line asks for. */
 function ownTurn() {
-  if (mode !== "shadow" || own || phase !== "ask") return;
+  if (mode !== "shadow" || own || phase !== "ask" || RECORDS) return;
   var line = lines[at], ms = Math.max(CFG.REPEAT_LEAST_MS, (line.end - line.start) * CFG.REPEAT_SHARE * 1000);
   own = true;
   tellState();
@@ -120,6 +125,7 @@ function toTheEnd() {
   closing = true;
 }
 function finish() {
+  settle();
   leave();
   clip.halt();
   save();

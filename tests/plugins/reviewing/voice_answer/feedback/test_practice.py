@@ -9,6 +9,7 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.practice import SpokenPractice
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
+from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 
 
 class _Turn:
@@ -88,6 +89,7 @@ class TestSpokenPractice:
 
     def test_it_is_built_on_voice_answers_settings(self):
         settings = VoiceAnswerSettings(language="en")
+        model = CoverageGrader.from_settings(settings).model()
         practice = SpokenPractice.of(
             settings,
             recorder=object(),
@@ -95,7 +97,9 @@ class TestSpokenPractice:
             transcriber=lambda: None,
             check=lambda *_a: None,
             before=lambda: None,
+            model=model,
         )
+        assert practice._model is model, "what scores is not what hears"
         turn = practice._dictation()
         assert turn._endpointing.max_speech_ms >= 180_000
         assert turn._endpointing.start_timeout_ms >= 15_000
@@ -199,6 +203,57 @@ class TestHoldingATurn:
         told = len(first)
         turns[0].report(TurnUpdate("idle", text="late", done=True))
         assert len(first) == told
+
+
+class TestRecordingATurn:
+    @staticmethod
+    def _rig():
+        made: list[_Turn] = []
+
+        def turn() -> _Turn:
+            made.append(_Turn())
+            return made[-1]
+
+        return SpokenPractice(turn, _checker().first, "en", recorded=turn), made
+
+    def test_the_last_update_has_the_recording(self):
+        practice, made = self._rig()
+        updates: list[dict] = []
+
+        release = practice.record(updates.append)
+        release()
+        release()  # pressed again while it is written
+        made[0].report(TurnUpdate("idle", done=True, audio=b"RIFF"))
+
+        assert made[0].calls == ["press", "press"]
+        assert (updates[-1]["done"], updates[-1]["audio"]) == (True, b"RIFF")
+
+    @pytest.mark.parametrize("other", ["record", "listen", "hold", "cancel"])
+    def test_one_microphone_serves_one_turn(self, other):
+        practice, made = self._rig()
+        practice.record(lambda _u: None)
+
+        if other == "cancel":
+            practice.cancel()
+        else:
+            getattr(practice, other)(lambda _u: None)
+
+        assert made[0].calls[-1] == "cancel"
+
+    def test_a_practice_that_cannot_record_says_so(self):
+        with pytest.raises(RuntimeError):
+            _practice(_Turn()).record(lambda _u: None)
+
+    def test_the_model_and_the_rule_are_the_cards(self):
+        practice = SpokenPractice(
+            _Turn,
+            _checker().first,
+            transcriber=lambda: "the card's model",
+            judge=lambda said, answer: said == answer,
+        )
+
+        assert practice.model() == "the card's model"
+        assert practice.says("home", "home") and not practice.says("x", "home")
 
 
 class TestScoringWhatAnotherFeatureHeard:

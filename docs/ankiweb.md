@@ -98,6 +98,8 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Idea by Idea**: Times and hears each idea of a lesson card, or each line of a film scene, on its own.
 - **Teacher's Note**: An AI model says how your own-words answer on a lesson card went, and what to fix first.
 - **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.
+- **Shadowing**: On a computer, say a film's line after the actor; it shows the words heard, your pace and what to improve first.
+- **Scene Player**: How a film scene opens and plays, and what a word you click means in its line.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.

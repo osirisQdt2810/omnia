@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components import services
 from omnia.core.reviewer.side import ANSWER, QUESTION, CardSteps, SpokenStep
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
@@ -32,6 +33,10 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.page impo
 
 if TYPE_CHECKING:
     from omnia.core.plugin import PluginContext
+
+#: Who measures how an answer was said, by name (ADR-019): ``measure(card, index, take)`` gets the
+#: recording of an idea's answer once it is marked, and tells the page what it finds by itself.
+MEASURER = "spoken_take.measurer"
 
 
 class IdeaSteps(CardSteps):
@@ -155,6 +160,9 @@ class IdeaSteps(CardSteps):
         self.rest()
         anki_compat.reviewer_eval(LessonPage.mark(mark, walk.exercise))
         self._on_mark()
+        measurer: Any = services.lookup(MEASURER) if spoken.take else None
+        if measurer is not None:
+            measurer.measure(card, index, spoken.take)
 
     def ask_now(self) -> None:
         walk = self._walk_of(anki_compat.current_card())

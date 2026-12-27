@@ -76,6 +76,8 @@ class TestRegistration:
             "lesson_walk",
             "teacher_note",
             "target_band",
+            "scene_player",
+            "scene_shadowing",
         )
 
 

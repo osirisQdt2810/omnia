@@ -2,6 +2,7 @@
 /* The keys: true when the card took it. */
 function key(ev) {
   var target = ev.target, tag = target && target.tagName || "", name = ev.key;
+  if (pop && name === "Escape") { closeLook(); return true; }
   if (reading) {
     if (name === "Escape") closeStudy();
     return name === "Escape" || /^(Arrow|r$)/i.test(name);
@@ -22,11 +23,6 @@ function key(ev) {
   else return false;
   return true;
 }
-var undo = [];
-function listen(node, name, run, capture) {
-  node.addEventListener(name, run, !!capture);
-  undo.push(function () { if (node.removeEventListener) node.removeEventListener(name, run, !!capture); });
-}
 window.__mvStop = function () {
   closeStudy();
   leave();
@@ -43,7 +39,7 @@ listen(document, "keydown", function (ev) {
 }, true);
 listen(document, "keyup", function (ev) { if (/^r$/i.test(ev.key || "")) clip.hold(null); }, true);
 listen(window, "blur", function () { clip.hold(null); });
-root.addEventListener("click", closeMenu);
+root.addEventListener("click", function () { closeMenu(); closeLook(); });
 /* Anki's R: Omnia calls this; Anki alone has no sound of its own to play again. */
 window.omniaReplay = function () { if (lines.length) repeat(); };
 ["wheel", "touchmove"].forEach(function (kind) { list.addEventListener(kind, function () { touched = Date.now(); }, {passive: true}); });

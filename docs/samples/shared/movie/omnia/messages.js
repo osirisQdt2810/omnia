@@ -9,6 +9,12 @@ function wait(on) {
   else if (waited) start();
   waited = unread = false;
 }
+/* Omnia goes on, once the learner has had a look: at a line said, at how it went. */
+function goOn() {
+  var m = mark(at);
+  if (m.waits) { m.onward = true; return; }   /* being measured: heardTake goes on with it */
+  later(Math.max(0, phase === "shown" ? (m.how ? LOOK_RESULT : LOOK) - (Date.now() - since) : 0), next);
+}
 steps.hear(function (d) {
   var here = ASKING[mode] && d.index === place(at);
   if (BACK) return;
@@ -33,7 +39,7 @@ steps.hear(function (d) {
     if (phase === "over" && d.index === null) finish();
     else if (here && !mark(at)) answer(written(), true);
   } else if (d.type === "next") {
-    if (here && mark(at)) later(Math.max(0, phase === "shown" ? LOOK - (Date.now() - since) : 0), next);
+    if (here && mark(at)) goOn();
   } else if (d.type === "pause") {
     wait(!!d.on);
   } else if (d.type === "enter") press();

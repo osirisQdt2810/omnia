@@ -14,11 +14,12 @@ function SampleSteps(options) {
   "use strict";
   var o = options || {}, facts = window.omniaCard, card = facts && facts.card_id ? facts.card_id : null;
   var steps = {omnia: null, voice: false, auto: false, live: true}, typing = false, timer = 0;
-  function post(op, data, reply) {
+  function to(plugin, op, data, reply) {
     if (typeof pycmd !== "function" || !card) return;
     data.card_id = card;
-    pycmd("omnia:" + JSON.stringify({plugin: "lesson_walk", op: op, data: data}), reply || function () { /* nothing to do */ });
+    pycmd("omnia:" + JSON.stringify({plugin: plugin, op: op, data: data}), reply || function () { /* nothing to do */ });
   }
+  function post(op, data, reply) { to("lesson_walk", op, data, reply); }
   function keep(value) {
     try {
       if (value === undefined) return window.localStorage.getItem(o.auto) === "1";
@@ -33,6 +34,7 @@ function SampleSteps(options) {
     if (o.switched) o.switched();
   }
   steps.post = post;
+  steps.to = to;   /* another feature of Omnia, by its id */
   steps.tell = function (op, data, reply) { if (steps.omnia) post(op, data || {}, reply); };
   /* Without Omnia Auto is this device's own. */
   steps.alone = function () { take({auto: keep()}); };

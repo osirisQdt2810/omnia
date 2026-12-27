@@ -492,9 +492,10 @@ class TestItsFeatures:
         )
 
         payload = panes.payload(catalog.get("movie-listening"), choices=choices)
-        (own,) = payload["features"]
+        own, player, _shadowing = payload["features"]
+        assert player["id"] == "scene_player"
         assert payload["used"][0]["target"]["pane"] == "sample:movie-listening"
-        walk = payload["used"][1]["target"]
+        walk = payload["used"][-1]["target"]
 
         assert (own["id"], own["name"], own["guide"]) == (
             "add_film",
@@ -565,7 +566,11 @@ class TestItsFeatures:
             ("band_estimate", "Band Estimate"),
             ("target_band", "Target Band"),
         )
-        assert models["movie-listening"].features == (("add_film", "Add a Film"),)
+        assert models["movie-listening"].features == (
+            ("add_film", "Add a Film"),
+            ("scene_player", "Scene Player"),
+            ("scene_shadowing", "Shadowing"),
+        )
         assert models["ielts-speaking"].features == ()
         assert models["ielts-reading"].features == ()
         assert models["ielts-speaking"].bundle_pane == "sample:ielts"

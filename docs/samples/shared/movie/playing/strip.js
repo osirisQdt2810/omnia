@@ -39,8 +39,16 @@ function measureStrip() {
 function drawCut(i) {
   if (!cuts[i]) return;
   var m = BACK ? (state.marks[worked] || {})[i] : mark(i);
-  cuts[i].className = "mv-cut tappable" + (i === active ? " mv-here" : "") +
-    (!m ? "" : m.right === true ? " mv-ok" : m.right === false ? " mv-no" : " mv-said");
+  cuts[i].className = "mv-cut tappable" + (i === active ? " mv-here" : "") + cameTo(m);
+}
+/* The colour of what a line came to. One that was measured: green said well, amber not there yet,
+   red only when hardly half of it was said. */
+function cameTo(m) {
+  if (!m) return "";
+  if (m.how && m.how.overall !== undefined) {
+    return !weak(m) ? " mv-ok" : m.how.completeness.share < 0.5 ? " mv-no" : " mv-near";
+  }
+  return m.waits || typeof m.right !== "boolean" ? " mv-said" : m.right ? " mv-ok" : " mv-no";
 }
 function passed(t) {
   if (!head) return;

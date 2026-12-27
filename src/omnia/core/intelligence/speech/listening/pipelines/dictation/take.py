@@ -35,7 +35,7 @@ card's audio, holds Auto Flip and delivers into a card; this is the shape withou
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -85,6 +85,7 @@ class TurnUpdate:
             (ADR-120).
         live_lost: A live turn could not hear the microphone live: the next turn is better
             taken from a whole recording.
+        audio: The recording itself (WAV), when the turn hands it over instead of its text.
     """
 
     phase: str
@@ -94,6 +95,7 @@ class TurnUpdate:
     note: str = ""
     tentative: bool = False
     live_lost: bool = False
+    audio: bytes = field(default=b"", repr=False)
 
 
 class DictationPipeline(ListenPipeline):
@@ -114,6 +116,7 @@ class DictationPipeline(ListenPipeline):
         endpointing: When a turn starts and ends.
         check_input: Whether a live stream that sends no audio is given up early, by
             ``NO_AUDIO_MS``, for press-to-talk: for a turn whose start timeout is far off.
+        as_audio: The turn ends with its recording, which nobody transcribes here.
     """
 
     def __init__(
@@ -127,8 +130,10 @@ class DictationPipeline(ListenPipeline):
         language: Callable[[], str] = lambda: "",
         endpointing: Optional[Endpointing] = None,
         check_input: bool = False,
+        as_audio: bool = False,
     ) -> None:
         super().__init__()
+        self._as_audio = as_audio
         self._check_input = check_input
         self._recorder = recorder
         self._turns = HandsFreePipeline(listener, timer)
@@ -286,6 +291,10 @@ class DictationPipeline(ListenPipeline):
             return
         if error or not data:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
+            return
+        if self._as_audio:
+            self._phase = IDLE
+            self._report(TurnUpdate(IDLE, done=True, audio=data))
             return
         self._busy = True
         try:

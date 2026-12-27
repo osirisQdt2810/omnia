@@ -12,11 +12,14 @@ function drawPanel(row, i, m) {
   if (!m) drawAsked(box);
   tellState();
 }
-function drawTools(tools) {
-  playButton(tools, "mv-round");
+function drawTools(tools, m) {
+  /* How a line went stands where its play button was: the lanes play it. */
+  var judged = mode === "shadow" && m && m.how && !rec && drawOverall(tools, m);
+  if (judged) el(tools, "span", "mv-gapto");
+  else playButton(tools, "mv-round");
   rateButton(tools);
   loopButton(tools, true);
-  el(tools, "span", "mv-gapto");
+  if (!judged) el(tools, "span", "mv-gapto");
   if (mode === "shadow" && lines[at].ipa) {
     button(tools, "mv-tool", "IPA", function () { showIpa = !showIpa; drawAgain(); }, "How it is said")
       .setAttribute("aria-pressed", String(showIpa));
@@ -128,6 +131,11 @@ function drawAgain() {
 function tellState() {
   if (!status) return;
   var m = mark(at), text = "";
+  if (RECORDS && mode === "shadow" && !hearing && !saidAgain && (rec || !m)) {
+    status.textContent = recordSays();
+    status.className = "mv-say" + (rec === "listening" || rec === "recording" ? " mv-yours" : "");
+    return;
+  }
   if (saidAgain) text = "Say it again";
   else if (hearing) text = "Listening";
   else if (m && typeof m.right === "boolean") text = verdict(m);

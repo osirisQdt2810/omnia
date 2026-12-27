@@ -19,3 +19,14 @@ class TestCompare:
         found = WordMatch.compare(["Fine", "—", "go", "home"], "fine home")
 
         assert (found.got, found.of) == (2, 3)
+
+    def test_which_given_words_stand_for_which(self):
+        found = WordMatch.compare(
+            ["He's", "—", "at", "the", "lamppost"],
+            ["so", "he", "is", "the", "lamp", "post"],
+        )
+
+        assert found.given == ((1, 2), None, None, (3, 3), (4, 5))
+
+    def test_two_words_given_as_one_have_it_at_the_first(self):
+        assert WordMatch.compare(["he", "is"], "he's").given == ((0, 0), None)

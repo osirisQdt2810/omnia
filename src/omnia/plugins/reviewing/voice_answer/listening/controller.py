@@ -178,6 +178,8 @@ class VoiceController:
         # The recording being transcribed, its card's check prompt and what its hint said of
         # it, handed to ``on_take``; what a check after hearing accepted, for the result.
         self._recording = b""
+        # The last answer's recording, for the step it answers.
+        self._heard = b""
         self._prompt = ""
         self._note: Any = None
         self._listen_note = listen_note
@@ -470,7 +472,7 @@ class VoiceController:
             self._on_take(
                 int(card.id), self._recording, self._language, self._prompt, self._note
             )
-        self._recording, self._prompt = b"", ""
+        self._heard, self._recording, self._prompt = self._recording, b"", ""
         self._deliver(
             card,
             text,
@@ -548,7 +550,10 @@ class VoiceController:
             # Its page writes it down; a step always turns on it, and is graded as it stands.
             right = VerdictJudge().judge(result) == CORRECT
             measured = self._measures(card, result)
-            steps.go_on(SpokenStep(result.transcript, right=right, graded=measured))
+            take, self._heard = self._heard, b""
+            steps.go_on(
+                SpokenStep(result.transcript, right=right, graded=measured, take=take)
+            )
             return
         typed = SpokenTyping(
             self._language or language, tidy=settings.ignore_speech_case

@@ -1,6 +1,8 @@
 /* ----- the lines ----- */
 function drawList() {
+  closeLook();
   empty(list);
+  drawTip();
   drawn = [];
   active = activeWord = -1;
   note.bad.forEach(function (row) { el(list, "div", "mv-badline", "This line cannot be read: " + row); });
@@ -18,6 +20,14 @@ function drawList() {
   });
   light(at);
 }
+/* Said once on this device: that words can be looked up. */
+function drawTip() {
+  if (mode !== "subs" || !TAP || recall("tip")) return;
+  var tip = el(list, "div", "mv-tip");
+  el(tip, "span", "", LIVE && facts ? "Click a word for its meaning. Drag over several for a phrase."
+    : "Click a word to see how it is said, with the line in Vietnamese.");
+  icon(button(tip, "mv-tool", "", function () { remember("tip", 1); list.removeChild(tip); }, "Close"), "close");
+}
 /* The exercise whose marks the lines show: this one, or on the back the one worked on last. */
 var worked = !BACK ? "" : [state.mode, "dict", "fill", "shadow"].filter(function (name) {
   return Object.keys(state.marks[name] || {}).length;
@@ -33,14 +43,12 @@ function drawRow(i) {
   empty(box);
   row.words = [];
   box.className = "mv-line tappable" + (i === active ? " mv-on" : "") + (panel ? " mv-panel" : "") +
-    (line.timed ? "" : " mv-guess") + (m && m.right === true ? " mv-ok" : m && m.right === false ? " mv-no" : "");
+    (line.timed ? "" : " mv-guess") + cameTo(m);
   drawCut(i);
   if (panel) { drawPanel(row, i, m); return; }
   var time = button(box, "mv-time", stamp(line.start), function () { touched = 0; go(i); });
-  if (m && typeof m.right === "boolean") {
-    var sign = el(time, "span", "mv-sign", m.right ? " \u2713" : " \u2717");
-    sign.setAttribute("aria-label", m.right ? "right" : "missed");
-  }
+  var came = cameTo(m).trim(), signs = {"mv-ok": [" \u2713", "right"], "mv-no": [" \u2717", "missed"], "mv-near": [" \u007e", "not there yet"]};
+  if (signs[came]) el(time, "span", "mv-sign", signs[came][0]).setAttribute("aria-label", signs[came][1]);
   var body = el(box, "div", "mv-text");
   if (hidden) {   /* as long as what it hides, so nothing jumps when it shows */
     var bars = el(body, "div", "mv-bars"), n = line.en.length;
@@ -60,6 +68,7 @@ function drawWords(en, row, i, m, name) {
     if (n) en.appendChild(document.createTextNode(" "));
     var span = el(en, "span", "mv-w", word), ok = okAt(lines[i], m, name, n);
     if (typeof ok === "boolean") span.classList.add(ok ? "mv-right" : "mv-wrong");
+    if (lookable()) takesTaps(span, i, n);
     row.words.push(span);
   });
 }

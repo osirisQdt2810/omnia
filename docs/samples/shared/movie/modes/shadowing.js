@@ -2,8 +2,12 @@
 var showIpa = setting("shadow", "ipa", CFG.IPA) !== false, turnBar = null;
 function drawSaying(row, i, m) {
   var box = row.box, line = lines[i];
-  drawSaid(row, i, m);
+  if (m && m.how && !rec) { drawTake(row, i, m); return; }
+  drawSaid(row, i, rec ? null : m);
   drawVi(box, line);
+  if (RECORDS && (rec || !m)) { drawRecord(box); tellState(); return; }
+  if (!m && !RECORDS) el(box, "p", "mv-note", LIVE && facts && given.shadow
+    ? "To record your line, turn on Voice Answer in Omnia." : LIVE ? "" : "Say the line in the pause. Recording it needs Omnia, on a computer.");
   status = el(box, "div", "mv-say");
   status.setAttribute("aria-live", "polite");
   if (m && m.right === false) el(box, "div", "mv-given", givenText(m));
@@ -20,7 +24,9 @@ function drawSaid(row, i, m) {
     var one = el(large, "span", "mv-word"), ok = okAt(line, m, "shadow", n);
     if (typeof ok === "boolean") one.classList.add(ok ? "mv-right" : "mv-wrong");
     el(one, "b", "", word);
-    if (showIpa && line.ipa) el(one, "i", "", line.ipa[n] || "\u00a0");
+    var slip = m && slipped(m.how, n);
+    if (slip && ok !== false) { one.classList.remove("mv-right"); one.classList.add("mv-slip"); };
+    if (showIpa && line.ipa) el(one, "i", "", slip ? slip[1] + " \u2192 " + (slip[2] || "not heard") : line.ipa[n] || "\u00a0");
     row.words.push(one);
   });
 }

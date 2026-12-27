@@ -15,6 +15,8 @@ function drawModes() {
   });
 }
 function open(name) {
+  settle();
+  hushMine();
   leave();
   clip.halt();
   held = -1;

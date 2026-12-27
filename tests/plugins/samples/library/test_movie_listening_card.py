@@ -7,6 +7,7 @@ the page runs by itself, as on a phone.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -702,6 +703,104 @@ class TestHowToStudy:
         assert parts == 4
 
 
+class TestAWordLookedUp:
+    """Subtitles: a click on a word, or a drag over several."""
+
+    _LOOK = """
+    function word(i, n) { return document.querySelectorAll(".mv-line")[i].querySelectorAll(".mv-w")[n]; }
+    function look(i, n) { fire(word(i, n), "click"); }
+    function shown() { return document.querySelector(".mv-pop") && [text(".mv-pop b"), all(".mv-meaning p"), text(".mv-from-where")]; }
+    """
+
+    def _words(self, *chunks, before="", **fields):
+        return _run(self._LOOK, 'mode("subs");', *chunks, before=before, **fields)
+
+    def test_without_omnia_the_whole_line_is_there(self):
+        shown, paused, said = self._words(
+            """start_(); look(0, 2); out.push(shown(), film().paused, all(".mv-pop-top .mv-tool").length);
+               function start_() { film().play(); }"""
+        )
+
+        assert shown == ["lunch", ["Mấy giờ dọn bữa trưa?"], "The whole line"]
+        assert paused and said == 1, "no sound to ask for: only Close"
+
+    @pytest.mark.parametrize(
+        ("reply", "shown"),
+        [
+            (
+                "{ok: true, mine: {word: 'lunch', meaning: 'bữa trưa', source: 'Words'}}",
+                ["lunch", ["bữa trưa"], "In your cards: Words"],
+            ),
+            ("{ok: true, asking: true}", ["lunch", [], "Looking it up…"]),
+            (
+                "{ok: true, error: 'no key'}",
+                ["lunch", ["Mấy giờ dọn bữa trưa?"], "The whole line. no key"],
+            ),
+            ("{ok: false}", ["lunch", ["Mấy giờ dọn bữa trưa?"], "The whole line"]),
+        ],
+    )
+    def test_omnia_answers(self, reply, shown):
+        assert self._words(
+            "look(0, 2); out.push(shown());",
+            before=f"omnia({{look: function () {{ return {reply}; }}}});",
+        ) == [shown]
+
+    def test_the_models_answer_comes_later_and_only_for_the_word_asked(self):
+        waiting, later = self._words(
+            """look(0, 2); look(0, 3); var ask = last("look").ask;
+               window.omniaScene.take({type: "meaning", ask: "1", vi: "cũ"}); out.push(shown()[1]);
+               window.omniaScene.take({type: "meaning", ask: ask, vi: "dọn", en: "put on the table"}); out.push(shown());""",
+            before="omnia({look: function () { return {ok: true, asking: true}; }});",
+        )
+
+        assert waiting == []
+        assert later == ["served", ["dọn", "put on the table"], "From your text model"]
+
+    def test_a_click_beside_it_or_escape_closes_it_and_one_inside_does_not(self):
+        assert (
+            self._words(
+                """look(0, 2); click(".mv-meaning"); out.push(!!shown()); key("Escape"); out.push(!!shown());
+               look(0, 2); click("#mv-about"); out.push(!!shown());"""
+            )
+            == [True, False, False]
+        )
+
+    def test_a_click_beside_the_words_still_plays_the_line(self):
+        time, shown = self._words("line(1); out.push(film().currentTime, shown());")
+
+        assert (time, shown) == (4, None)
+
+    @pytest.mark.parametrize("name", ["listen", "shadow", "dict", "fill"])
+    def test_only_in_subtitles(self, name):
+        assert _run(f'mode("{name}"); out.push(all(".mv-tapped").length);') == [0]
+
+    def test_switched_off_a_click_on_a_word_plays_the_line(self):
+        assert _run(
+            'mode("subs"); out.push(all(".mv-tapped").length, all(".mv-tip").length);',
+            before="window.omniaMovie = {player: {tap: false}};",
+        ) == [0, 0]
+
+    def test_it_is_said_once_that_words_can_be_clicked(self):
+        assert (
+            self._words(
+                """out.push(all(".mv-tip").length); click(".mv-tip button"); mode("dict"); mode("subs");
+               out.push(all(".mv-tip").length);"""
+            )
+            == [1, 0]
+        )
+
+
+class TestWhereASceneOpens:
+    def test_always_on_the_mode_that_was_chosen(self):
+        here = '.mv-mode[aria-pressed="true"], .mv-mode.mv-on'
+        chosen, own = (
+            _run(f"out.push(text('{here}'));", before=before)[0]
+            for before in ('window.omniaMovie = {player: {opens_on: "fill"}};', "")
+        )
+
+        assert (chosen, own) == ("Fill in", "Listen first")
+
+
 class TestHowALineIsSaid:
     _IPA = "0:01.0 = wɛn ɪz lʌntʃ sɝvd<br>0:04.0 = ðə boʊt"
 
@@ -1175,6 +1274,237 @@ class TestTheApp:
         )
 
         assert "Sound only" in said and right == 4
+
+
+class TestALineRecorded:
+    """Shadowing with Omnia: Record, the result, the last take, and going on."""
+
+    _RECORD = """
+    var results_ = {
+      good: {heard: "When is lunch served", ok: [true, true, true, true], overall: 0.95, completeness: {share: 1, got: 4, of: 4},
+        sounds: {share: 0.9, got: 9, of: 10, slips: [[1, "\u026a", "i\u02d0"]]}, pace: {share: 0.95, mine: 1.4, theirs: 1.3, pauses: []},
+        said: [[1, 1.2], [1.4, 1.6], [1.8, 2], [2.2, 2.6]], advice: "Nothing to fix.", part: ""},
+      weak: {heard: "When lunch served", ok: [true, false, true, true], overall: 0.6, completeness: {share: 0.75, got: 3, of: 4},
+        sounds: null, pace: {share: 0.6, mine: 2, theirs: 1.3, pauses: [[2, 0.8]]},
+        said: [[1, 1.2], null, [2.6, 2.8], [3, 3.4]], advice: "Say it in one go.", part: "pace"}};
+    function news(state, more) { window.omniaScene.take(Object.assign({type: "take", index: 0, state: state}, more)); }
+    function result(name, more) { news("result", Object.assign({right: name === "good", pending: false, result: results_[name]}, more)); }
+    function say(name, more) { click(".mv-mike, .mv-again, .mv-acts .mv-go"); news("listening"); news("recording"); news("measuring"); result(name, more); }
+    function parts_() { return all(".mv-part").map(function (n, k) { return n + " " + all(".mv-part-says")[k]; }); }
+    """
+
+    def _said(self, *chunks, voice=False, auto=False, shadow="", **fields):
+        before = (
+            "window.omniaMovie = {shadow: {records: true, measures: true, well: 0.85, "
+            + shadow
+            + "}};"
+            + _omnia(voice=voice, auto=auto).replace(
+                "begin:",
+                "record: function () { return {ok: true}; }, play: function () { return {ok: true}; }, "
+                "stop: function () { return {ok: true}; }, drop: function () { return {ok: true}; }, "
+                "line: function () { return {ok: true}; }, begin:",
+            )
+        )
+        return _run(self._RECORD, 'mode("shadow");', *chunks, before=before, **fields)
+
+    def test_the_button_records_then_stops_and_says_what_it_does(self):
+        assert (
+            self._said(
+                """heard(); pass(9000); out.push(lit(), text(".mv-say")); click(".mv-mike"); news("listening"); out.push(text(".mv-say"));
+               news("recording"); out.push(text(".mv-say")); click(".mv-mike"); out.push(told("stop").length);
+               news("measuring"); out.push(text(".mv-say"), document.querySelector(".mv-mike").disabled);"""
+            )
+            == [
+                "00:01",
+                "Your turn: press and say it",
+                "Listening: say the line",
+                "Press to stop",
+                1,
+                "Checking your line…",
+                True,
+            ]
+        )
+
+    def test_the_film_stops_and_omnia_gets_the_line_as_it_was_heard(self):
+        paused, sent = self._said(
+            'click(".mv-rate"); click(".mv-menu button", 0); film().play(); click(".mv-mike"); '
+            'out.push(film().paused, last("record"));'
+        )
+
+        assert paused
+        assert sent["index"] == 0
+        assert sent["line"] == {
+            "words": ["When", "is", "lunch", "served?"],
+            "starts": [0, 0.5, 1, 1.4],
+            "start": 0,
+            "end": 2,
+            "speed": 0.5,
+        }
+
+    def test_the_result_stands_in_numbers_words_and_lanes(self):
+        overall, parts, fix, words, pause, main = self._said(
+            """say("weak"); out.push(text(".mv-all"), parts_(), text(".mv-fix"),
+                 document.querySelectorAll(".mv-word").map(function (n) { return n.className.split(" ")[1]; }),
+                 all(".mv-lane s"), text(".mv-acts .mv-go"));"""
+        )
+
+        assert overall == "60%Not there yet"
+        assert parts == ["Completeness 3 of 4 words", "Pace 1 extra pause"]
+        assert fix == "Improve this first. Say it in one go."
+        assert words == ["mv-right", "mv-wrong", "mv-right", "mv-right"]
+        assert (pause, main) == (["0.8"], "Record again")
+
+    def test_a_sound_heard_as_another_is_under_its_word(self):
+        parts, ipa, slips = self._said(
+            """say("good"); out.push(parts_(), all(".mv-word i"), all(".mv-slip").length);""",
+            IPA="0:01.0 = wɛn ɪz lʌntʃ sɝvd",
+        )
+
+        assert parts[1] == "Sounds ~9 of 10"
+        assert ipa == ["wɛn", "ɪ → iː", "lʌntʃ", "sɝvd"]
+        assert slips == 2, "the word, and its block in the lane"
+
+    def test_the_sounds_may_come_later_or_not_at_all(self):
+        waiting, none = self._said(
+            """say("weak", {pending: true}); out.push(parts_()[1]);
+               result("weak", {no_sounds: "too old"}); out.push(parts_()[1]);"""
+        )
+
+        assert (waiting, none) == ("Sounds checking…", "Sounds no answer")
+
+    def test_the_last_take_counts_and_is_told_once_the_line_is_left(self):
+        before, told_, right, done = self._said(
+            """say("weak"); say("good"); out.push(told("answer").length); pass(500); click(".mv-acts .mv-go", 1);
+               out.push(told("answer").length, last("answer").right);
+               click(".mv-cut", 0); out.push(all(".mv-acts .mv-go").length === 1 && text(".mv-acts .mv-note"));"""
+        )
+
+        assert (before, told_, right) == (0, 1, True)
+        assert done == "This line is done."
+
+    @pytest.mark.parametrize(
+        ("name", "records", "line_"), [("weak", 2, "00:01"), ("good", 1, "00:04")]
+    )
+    def test_enter_is_the_button_that_stands_out(self, name, records, line_):
+        assert self._said(
+            f"""say("{name}"); pass(500); key("Enter"); out.push(told("record").length, lit());"""
+        ) == [records, line_]
+
+    def test_nothing_heard_and_a_failure_keep_what_was_there(self):
+        nothing, failed, kept = self._said(
+            """click(".mv-mike"); news("nothing"); out.push(text(".mv-say"));
+               click(".mv-mike"); news("failed", {error: "busy"}); out.push(text(".mv-say"));
+               say("good"); click(".mv-acts .mv-go"); news("nothing"); out.push(text(".mv-all"));"""
+        )
+
+        assert nothing == "Nothing was heard. Say it again, closer to the microphone."
+        assert (failed, kept) == ("Not measured: busy", "95%Said well")
+
+    def test_a_line_left_while_it_is_recorded_is_forgotten(self):
+        assert self._said(
+            """click(".mv-mike"); news("recording"); line(1); out.push(told("drop").length, told("answer").length, lit());"""
+        ) == [1, 0, "00:04"]
+
+    def test_ones_own_recording_is_played_and_lights_its_words(self):
+        played, lit_, over = self._said(
+            """say("good"); click(".mv-hear", 1); pass(1450); out.push(told("play").length, all(".mv-lit").length);
+               click(".mv-hear", 0); out.push(all(".mv-lit").length);"""
+        )
+
+        assert (played, lit_, over) == (1, 1, 0)
+
+    def test_with_auto_the_line_is_told_at_once_so_it_goes_on(self):
+        assert (
+            self._said(
+                """say("good"); out.push(told("answer").length, told("shown").length);
+               tell({type: "next", index: 0}); pass(4500); out.push(lit());""",
+                auto=True,
+            )
+            == [1, 1, "00:04"]
+        )
+
+    def test_said_while_voice_answer_listens_its_mark_stays_and_the_measure_joins_it(
+        self,
+    ):
+        shown, right, told_ = self._said(
+            """heard(); tell({type: "mark", index: 0, right: true, heard: "when lunch served", percent: 80});
+               news("measuring"); result("weak"); out.push(text(".mv-all"), lit(), told("answer").length);""",
+            voice=True,
+        )
+
+        assert (shown, right, told_) == ("60%Not there yet", "00:01", 0)
+
+    def test_omnia_goes_on_only_once_the_result_was_seen(self):
+        measuring, seen, on = self._said(
+            """heard(); tell({type: "mark", index: 0, right: true, heard: "when is lunch served", percent: 100});
+               news("measuring"); tell({type: "next", index: 0}); pass(6000); out.push(lit());
+               result("good"); pass(3000); out.push(lit()); pass(1500); out.push(lit());""",
+            voice=True,
+        )
+
+        assert (measuring, seen, on) == ("00:01", "00:01 ✓", "00:04")
+
+    @pytest.mark.parametrize(
+        ("name", "got", "colour"),
+        [("good", 4, "mv-ok"), ("weak", 3, "mv-near"), ("weak", 1, "mv-no")],
+    )
+    def test_a_line_that_came_close_is_not_a_line_missed(self, name, got, colour):
+        (classes,) = self._said(
+            f"""results_.{name}.completeness.share = {got} / 4; say("{name}");
+               out.push(document.querySelector(".mv-cut").className);"""
+        )
+
+        found = {c for c in classes.split() if c in ("mv-ok", "mv-near", "mv-no")}
+        assert found == {colour}
+
+    def test_only_to_hear_oneself_there_is_no_number(self):
+        numbers, lanes, main = self._said(
+            """click(".mv-mike"); news("kept"); out.push(all(".mv-all, .mv-parts").length, all(".mv-hear").length, text(".mv-acts"));""",
+            shadow="measures: false",
+        )
+
+        assert (numbers, lanes) == (0, 2) and "Record again" in main
+
+    def test_the_result_is_on_the_back(self):
+        front = _side()
+        back = _side(back=True)
+        shown = run_page(
+            _PAGE,
+            "window.omniaMovie = {shadow: {records: true}};"
+            + _omnia().replace(
+                "begin:", "record: function () { return {ok: true}; }, begin:"
+            ),
+            front,
+            self._RECORD,
+            'mode("shadow"); say("weak");',
+            back,
+            "out.push(results());",
+        )
+
+        assert shown == [["Shadowing 21%3 of 14 words, 2 lines not answered"]]
+
+    def test_with_voice_answer_off_it_says_so_and_goes_on_by_itself(self):
+        note, mikes = _run(
+            'mode("shadow"); out.push(text(".mv-note"), all(".mv-mike").length);',
+            before="window.omniaMovie = {shadow: {records: false}};" + _omnia(),
+        )
+
+        assert "turn on Voice Answer" in note and mikes == 0
+
+    def test_on_a_phone_it_says_where_recording_is(self):
+        (note,) = _run('mode("shadow"); out.push(text(".mv-note"));')
+
+        assert "needs Omnia, on a computer" in note
+
+
+def test_no_two_parts_of_the_script_define_the_same_name():
+    """They share one scope: the later one would quietly take the place of the earlier."""
+    scripts = re.findall(r"<script>(.*?)</script>", _CARD["front"], re.S)
+    film = next(text for text in scripts if "mv-work" in text)
+    names = re.findall(r"^function (\w+)", film, re.M)
+    names += re.findall(r"^var (\w+)", film, re.M)
+
+    assert sorted({n for n in names if names.count(n) > 1}) == []
 
 
 def test_every_setting_of_the_card_is_used():

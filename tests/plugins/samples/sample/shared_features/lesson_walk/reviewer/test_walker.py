@@ -29,6 +29,9 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.config import (
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer import (
     LessonReviewer,
 )
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.steps import (
+    MEASURER,
+)
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.walker import (
     MARKER,
     MOST_LEFT,
@@ -773,6 +776,24 @@ class TestACardTheLearnerGrades:
         CardSteps.of(env.card).go_on(SpokenStep("Harlow", right=True))
 
         assert env.page.told[-1]["exercise"] == "say"
+
+    def test_the_recording_of_an_answer_goes_to_whoever_measures_one(self, env):
+        measured: list = []
+        services.provide(
+            MEASURER,
+            types.SimpleNamespace(
+                measure=lambda card, index, take: measured.append((card, index, take))
+            ),
+        )
+        env.show()
+        self._begin(env, "say")
+        env.page._on_mark = lambda _message: None
+        env.page.play_and_ask()
+        CardSteps.of(env.card).go_on(SpokenStep("Harlow", right=True, take=b"RIFF"))
+        services.revoke(MEASURER)
+
+        assert measured == [(env.card, 0, b"RIFF")]
+        assert env.page.told[-1]["type"] == "mark", "it is marked before it is measured"
 
     def test_the_film_waits_while_something_is_read_over_it(self, env):
         env.show()
