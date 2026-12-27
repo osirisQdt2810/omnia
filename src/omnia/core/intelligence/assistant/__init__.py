@@ -12,7 +12,8 @@ Pure logic and services (ADR-047); the pane is ``gui/shell/assistant``. Nothing 
 * :mod:`.collection` — the learner's own collection as read-only, size-bounded facts (ADR-058);
 * :mod:`.guard` — the guardrails before, during and after the model call;
 * :mod:`.answering` — the ways a question is answered (by the agent, in one call, small
-  talk) and what the model is sent (``answering.prompting``);
+  talk), a talk about a card in the language it teaches (``answering.talk``), and what the model
+  is sent (``answering.prompting``);
 * :mod:`.agent` — the generic tool-calling agent the Assistant runs (ADR-070);
 * :mod:`.model_chooser` — :class:`AssistantModelChooser`, which model answers;
 * :mod:`.settings` — :class:`AssistantSettings`, ``[assistant]`` ("Use my collection", "Let the

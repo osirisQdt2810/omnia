@@ -6,6 +6,7 @@ function drawList() {
   drawn = [];
   active = activeWord = -1;
   if (mode === "quiz") { drawQuiz(); return; }
+  if (mode === "chat") drawChat();
   note.bad.forEach(function (row) { el(list, "div", "mv-badline", "This line cannot be read: " + row); });
   if (!lines.length) el(list, "div", "mv-badline", NO_LINES);
   lines.forEach(function (_, i) {

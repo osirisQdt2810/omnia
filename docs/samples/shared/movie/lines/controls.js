@@ -27,11 +27,12 @@ function howFar(name) {
 function open(name) {
   settle();
   hushMine();
+  leaveChat();
   leave();
   clip.halt();
   held = -1;
   mode = name;
-  remember("mode", mode);
+  if (mode !== "chat") remember("mode", mode);   /* a new card is seen before it is talked about */
   asked = places(mode);
   typed = [];
   told = false;
@@ -44,6 +45,7 @@ function open(name) {
   letGo();
   drawList();
   if (mode === "quiz") { openQuiz(); return; }
+  if (mode === "chat") { openChat(); return; }
   go(at);
 }
 function step(by) {

@@ -240,6 +240,7 @@ class TestOpening:
             "Dictation",
             "Fill in",
             "Quiz",
+            "Chat",
         ]
         assert (picked, playing) == ("Listen first", True)
 
@@ -1626,6 +1627,81 @@ class TestTheQuiz:
         (modes,) = _run('out.push(all(".mv-mode"));', before=_omnia(), Quiz=self._QUIZ)
 
         assert "Quiz" not in modes
+
+
+class TestTheChat:
+    """Talking about the scene: the Assistant's panel beside the lines, or a question alone."""
+
+    _TALK = "Why is she early? | I think she …"
+    _ON = """
+    function chat(d) { window.omniaScene.take(Object.assign({type: "chat"}, d)); }
+    function asked_() { return sent.map(function (s) { return s[0]; }).filter(function (op) { return op === "open" || op === "close"; }); }
+    """
+    _WITH = "window.omniaMovie = {chat: {starts: 'assistant'}};" + _omnia().replace(
+        "begin:",
+        "open: function () { return {ok: false, error: 'Restart Anki.'}; }, "
+        "close: function () { return {ok: true}; }, begin:",
+    )
+
+    def _chat(self, *chunks, before="", talk=_TALK, **fields):
+        return _run(
+            self._ON, 'mode("chat");', *chunks, before=before, Talk=talk, **fields
+        )
+
+    def test_alone_the_card_asks_and_helps_to_begin(self):
+        asked, task, lines_, help_, playing = self._chat(
+            """out.push(text(".mv-chat h2"), text("#mv-task"), all(".mv-line").length); click(".mv-chat button");
+               out.push(text(".mv-chat p"), film().paused === false);"""
+        )
+
+        assert asked == "Why is she early?" and lines_ == 3
+        assert task == "Answer aloud, in two or three sentences."
+        assert help_ == "You can begin: “I think she …”" and playing is False
+
+    def test_with_omnia_the_panel_opens_and_the_question_is_in_it(self):
+        said, before_, after, closed = self._chat(
+            """out.push(asked_(), all(".mv-chat").length);
+               chat({on: true}); out.push([all(".mv-chat").length, all(".mv-line").length]);
+               chat({on: false}); out.push(all(".mv-chat button"));""",
+            before=self._WITH,
+        )
+
+        assert said == ["open"] and before_ == 1 and after == [0, 3]
+        assert closed == ["How to begin", "Open the chat"]
+
+    def test_the_panels_button_plays_the_line_and_another_mode_closes_it(self):
+        assert (
+            self._chat(
+                """chat({on: true}); line(1); film().pause();
+               chat({on: true, act: "line"}); out.push(!film().paused, lit()); mode("subs"); out.push(asked_());""",
+                before=self._WITH,
+            )
+            == [True, "00:04", ["open", "close"]]
+        )
+
+    def test_a_reason_is_shown_when_there_is_no_panel(self):
+        (said,) = self._chat(
+            'out.push(text(".mv-chat p"));',
+            before=self._WITH,
+        )
+
+        assert said == "Restart Anki."
+
+    def test_the_next_scene_is_seen_first(self):
+        chat, subs = self._chat(
+            """out.push(window.localStorage.getItem("movie.mode") || ""); mode("subs"); out.push(window.localStorage.getItem("movie.mode"));"""
+        )
+
+        assert chat != "chat" and subs == "subs"
+
+    def test_a_scene_with_no_question_or_a_learner_who_starts(self):
+        own = "window.omniaMovie = {chat: {starts: 'learner'}};" + _omnia()
+        said = 'out.push(text(".mv-chat h2"));'
+
+        assert self._chat(said, talk="") == self._chat(said, before=own)
+
+    def test_switched_off_there_is_no_chat(self):
+        assert "Chat" not in _run('out.push(all(".mv-mode"));', before=_omnia())[0]
 
 
 def test_no_two_parts_of_the_script_define_the_same_name():

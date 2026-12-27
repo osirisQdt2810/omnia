@@ -167,7 +167,9 @@ function drawQuizDone(box) {
     el(one, "span", "", (state.quiz[n].right ? "\u2713 " : "\u2717 ") + q.right);
     icon(button(one, "mv-link", stamp(lines[q.line].start), function () { playOnce(q.line); }, "Play the line"), "play", true);
   });
-  main = button(el(box, "div", "mv-acts"), "mv-go mv-wide", "See result", finish);
+  var acts = el(box, "div", "mv-acts");
+  if (featureOn("chat")) icon(button(acts, "mv-go mv-quiet", "Talk about it", function () { open("chat"); }), "chat", true);
+  main = button(acts, "mv-go mv-wide", "See result", finish);
   icon(main, "go");
 }
 /* As an exercise's result, in questions. */

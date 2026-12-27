@@ -83,6 +83,7 @@ class SampleBlocks:
         "movie-recording": "movie/modes/recording.js",
         "movie-lanes": "movie/modes/lanes.js",
         "movie-quiz": "movie/modes/quiz.js",
+        "movie-chat": "movie/modes/chat.js",
         "movie-walk": "movie/walk/walk.js",
         "movie-answers": "movie/walk/answers.js",
         "movie-switches": "movie/omnia/switches.js",
@@ -95,6 +96,7 @@ class SampleBlocks:
         "movie-lines-css": "movie/look/lines.css",
         "movie-panel-css": "movie/look/panel.css",
         "movie-quiz-css": "movie/look/quiz.css",
+        "movie-chat-css": "movie/look/chat.css",
         "movie-result-css": "movie/look/result.css",
         "movie-over-css": "movie/look/over.css",
     }

@@ -392,7 +392,7 @@ class TestItsFeatures:
         # The form of each feature of its own (Add a Film, Scene Player …) draws the
         # sample's own entry, with no list of note types, nothing to add and nothing to remove;
         # Idea by Idea, drawn elsewhere, has no form.
-        assert drawn == [4, 4, 0, 0, 0]
+        assert drawn == [5, 5, 0, 0, 0]
 
     def test_a_feature_it_uses_is_a_row_that_opens_its_place(
         self, run_in_page, tmp_path
@@ -402,7 +402,7 @@ class TestItsFeatures:
             "fire(navVocab, 'click');"
             "const away = body.querySelector('.omnia-leads');"
             "out.push(away.textContent, away.querySelectorAll('.omnia-config-fields').length);"
-            "const go = away.querySelectorAll('.omnia-lead-go')[4];"
+            "const go = away.querySelectorAll('.omnia-lead-go')[5];"
             "out.push(go.getAttribute('aria-label'));"
             "const target = make(main, 'section', {class: 'omnia-pane',"
             " 'data-pane': 'samples:features'}); target.hidden = true; make(target, 'h1', {});"

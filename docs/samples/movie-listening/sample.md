@@ -77,6 +77,10 @@
       "default_on": true,
       "note_type": {}
     },
+    "scene_chat": {
+      "default_on": true,
+      "note_type": {}
+    },
     "lesson_walk": {
       "default_on": true,
       "note_type": {
@@ -733,6 +737,7 @@ var facts = window.omniaCard;
 /* A mode that is a feature of its own: there where the card is alone, and with Omnia where it is on. */
 function featureOn(part) { return !(LIVE && facts) || !!given[part]; }
 if (featureOn("quiz")) MODES.push(["quiz", "Quiz"]);
+if (featureOn("chat")) MODES.push(["chat", "Chat"]);
 function saved() {
   var s = window.__mvLast;
   if (!s || s.id !== note.id) {
@@ -870,7 +875,7 @@ function tick() {
   if (!live) return;
   if (heard && media.duration > 0) heard.style.clipPath = "inset(0 " + (100 - clip.now() / media.duration * 100) + "% 0 0)";
   clip.beat();
-  if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) { if (mode === "quiz") sceneWatched(); else sceneOver(); }
+  if (!phase && !BACK && !ASKING[mode] && mode !== "chat" && lines.length && media && media.ended) { if (mode === "quiz") sceneWatched(); else sceneOver(); }
   follow(clip.now());
   passed(clip.now());
   var on = clip.on();
@@ -1082,6 +1087,7 @@ function drawList() {
   drawn = [];
   active = activeWord = -1;
   if (mode === "quiz") { drawQuiz(); return; }
+  if (mode === "chat") drawChat();
   note.bad.forEach(function (row) { el(list, "div", "mv-badline", "This line cannot be read: " + row); });
   if (!lines.length) el(list, "div", "mv-badline", NO_LINES);
   lines.forEach(function (_, i) {
@@ -1169,7 +1175,7 @@ function drawVi(body, line) {
    plays the line, as ever. With Omnia the meaning is asked for; else the line's Vietnamese stands. */
 var TAP = setting("player", "tap", CFG.TAP) !== false, dragged = null, swallow = false, asks = 0, pop = null;
 var WHOLE = "The whole line";   /* whose Vietnamese stands where the word's own is not known */
-function lookable() { return TAP && (mode === "subs" || BACK); }
+function lookable() { return TAP && (mode === "subs" || mode === "chat" || BACK); }
 function takesTaps(span, i, n) {
   span.classList.add("mv-tapped");
   span.addEventListener("click", function (ev) {
@@ -1311,6 +1317,7 @@ window.omniaScene = {take: function (message) {
   if (!live) return;
   if (d.type === "meaning" && pop && d.ask === String(asks)) answered(d);
   else if (d.type === "take") heardTake(d);
+  else if (d.type === "chat") hearChat(d);
 }};
 /* movie-looking:end */
 /* movie-panel:begin */
@@ -1902,7 +1909,9 @@ function drawQuizDone(box) {
     el(one, "span", "", (state.quiz[n].right ? "\u2713 " : "\u2717 ") + q.right);
     icon(button(one, "mv-link", stamp(lines[q.line].start), function () { playOnce(q.line); }, "Play the line"), "play", true);
   });
-  main = button(el(box, "div", "mv-acts"), "mv-go mv-wide", "See result", finish);
+  var acts = el(box, "div", "mv-acts");
+  if (featureOn("chat")) icon(button(acts, "mv-go mv-quiet", "Talk about it", function () { open("chat"); }), "chat", true);
+  main = button(acts, "mv-go mv-wide", "See result", finish);
   icon(main, "go");
 }
 /* As an exercise's result, in questions. */
@@ -1912,6 +1921,47 @@ function quizResult() {
     right: right, all: QUIZ.length, share: QUIZ.length ? right / QUIZ.length : 0, shown: setting("quiz", "counts", "shown") !== "same"};
 }
 /* movie-quiz:end */
+/* movie-chat:begin */
+/* ----- Chat: talking about the scene ----- */
+/* With Omnia the Assistant's panel opens beside the card (omnia:scene_chat) and the lines stay here to
+   look at. Alone, the card shows its question, to answer aloud. */
+var OPENING = parts(rows("talk")[0] || ""), CHATS = !BACK && LIVE && !!facts, chatting = false, begins = false;
+if (!OPENING[0] || setting("chat", "starts", "") === "learner") OPENING = ["What happens in this scene? Tell it in your own words."];
+TASKS.chat = CHATS ? "Talk about the scene in English." : "Answer aloud, in two or three sentences.";
+function openChat() {
+  hold();
+  light(at);
+  list.scrollTop = 0;   /* the question first */
+  if (CHATS) toChat("open");
+}
+function toChat(op) { steps.to("scene_chat", op, {}, function (r) { if (r && r.error) sayChat(r.error); }); }
+function leaveChat() { if (mode === "chat" && CHATS) toChat("close"); }
+/* The panel is open, or no more. */
+function hearChat(d) {
+  if (d.act === "line") { touched = 0; go(at); return; }
+  chatting = !!d.on;
+  if (mode !== "chat") return;
+  drawList();
+  if (!chatting) list.scrollTop = 0;
+}
+function sayChat(text) {
+  var said_ = list.querySelector(".mv-chat p");
+  if (said_) said_.textContent = text;
+}
+/* Above the lines: the question, and how to begin or where the panel is. */
+function drawChat() {
+  if (chatting) return;
+  var box = el(list, "div", "mv-chat");
+  el(box, "small", "", "To talk about");
+  el(box, "h2", "", OPENING[0]);
+  el(box, "p", "", begins ? "You can begin: \u201c" + OPENING[1] + "\u201d" : "");
+  var acts = el(box, "div", "mv-acts");
+  if (OPENING[1] && !begins) {
+    icon(button(acts, "mv-go mv-quiet", "How to begin", function () { begins = true; drawList(); list.scrollTop = 0; }), "bulb", true);
+  }
+  if (CHATS) icon(button(acts, "mv-go mv-wide", "Open the chat", openChat), "chat", true);
+}
+/* movie-chat:end */
 /* movie-walk:begin */
 /* ----- one line after another ----- */
 /* phase: "" while a line plays, "ask" once it waits for its answer, "shown" with its answer, "over"
@@ -2243,11 +2293,12 @@ function howFar(name) {
 function open(name) {
   settle();
   hushMine();
+  leaveChat();
   leave();
   clip.halt();
   held = -1;
   mode = name;
-  remember("mode", mode);
+  if (mode !== "chat") remember("mode", mode);   /* a new card is seen before it is talked about */
   asked = places(mode);
   typed = [];
   told = false;
@@ -2260,6 +2311,7 @@ function open(name) {
   letGo();
   drawList();
   if (mode === "quiz") { openQuiz(); return; }
+  if (mode === "chat") { openChat(); return; }
   go(at);
 }
 function step(by) {
@@ -2319,7 +2371,9 @@ var STUDY = {
   fill: ["Catching the words that carry the meaning.", ["Read the line before it plays.", "Guess the missing words, then listen."],
     "Say the whole line aloud with the right words.", "You guess most words before you hear them."],
   quiz: ["What people mean, not only what they say.", ["Watch the scene once, then read a question.", "Choose before you ask for a hint.", "Read why, even when you were right."],
-    "The hint plays the line that holds the answer. Listen to how it is said.", "You answer without a hint."]};
+    "The hint plays the line that holds the answer. Listen to how it is said.", "You answer without a hint."],
+  chat: ["Saying what you think, in your own words.", ["Answer in two or three sentences.", "Use one phrase from the scene.", "Read the better version aloud before you go on."],
+    "Ask for a hint, then try again without your first language.", "You keep talking without stopping to translate."]};
 var reading = null;
 function study() {
   var says = STUDY[mode], name = MODES.filter(function (m) { return m[0] === mode; })[0];
@@ -2332,7 +2386,7 @@ function study() {
   el(top, "h2", "", "How to study: " + name[1]);
   var close = button(top, "mv-ctl", "", closeStudy, "Close");
   icon(close, "close");
-  [["What it trains", says[0]], ["How to do it", says[1]], [mode === "quiz" ? "If you are not sure" : "If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
+  [["What it trains", says[0]], ["How to do it", says[1]], [mode === "chat" ? "If you cannot find the words" : mode === "quiz" ? "If you are not sure" : "If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
     el(page, "h3", "", part[0]);
     if (!Array.isArray(part[1])) { el(page, "p", "", part[1]); return; }
     var steps = el(page, "ul");
@@ -2787,6 +2841,16 @@ body.card, .card #qa { margin: 0; padding: 0; }
   .mv .mv-opt { padding: 9px 11px 9px 9px; font-size: 17px; }
 }
 /* movie-quiz-css:end */
+/* movie-chat-css:begin */
+/* the chat's question, above the lines */
+.mv-chat { margin: 0 0 6px; padding: 16px 16px 4px; border-bottom: 1px solid var(--mv-line); }
+.mv-chat small { font-size: 15px; color: var(--mv-ink-2); }
+.mv-chat h2 { margin: 6px 0 10px; font-size: 23px; line-height: 1.35; font-weight: 700; text-wrap: balance; }
+.mv-chat p { margin: 0 0 10px; font-size: 17px; color: var(--mv-ink-2); }
+.mv-chat p:empty { display: none; }
+.mv-chat .mv-acts { position: static; background: none; }
+@container (max-width: 620px) { .mv-chat h2 { font-size: 20px; } }
+/* movie-chat-css:end */
 /* movie-result-css:begin */
 /* how it went */
 .mv-score { flex: none; max-height: 60%; overflow-y: auto; padding: 14px 16px 12px; border-bottom: 1px solid var(--mv-line); }

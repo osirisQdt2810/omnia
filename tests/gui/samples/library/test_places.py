@@ -43,7 +43,13 @@ class TestTheShippedSamples:
             ("learning-quiz", []),
             (
                 "movie-listening",
-                ["add_film", "scene_player", "scene_shadowing", "scene_quiz"],
+                [
+                    "add_film",
+                    "scene_player",
+                    "scene_shadowing",
+                    "scene_quiz",
+                    "scene_chat",
+                ],
             ),
         ],
     )

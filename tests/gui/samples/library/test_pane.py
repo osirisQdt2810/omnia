@@ -571,6 +571,7 @@ class TestItsFeatures:
             ("scene_player", "Scene Player"),
             ("scene_shadowing", "Shadowing"),
             ("scene_quiz", "Scene Quiz"),
+            ("scene_chat", "Scene Chat"),
         )
         assert models["ielts-speaking"].features == ()
         assert models["ielts-reading"].features == ()

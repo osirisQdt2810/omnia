@@ -1,0 +1,8 @@
+/* the chat's question, above the lines */
+.mv-chat { margin: 0 0 6px; padding: 16px 16px 4px; border-bottom: 1px solid var(--mv-line); }
+.mv-chat small { font-size: 15px; color: var(--mv-ink-2); }
+.mv-chat h2 { margin: 6px 0 10px; font-size: 23px; line-height: 1.35; font-weight: 700; text-wrap: balance; }
+.mv-chat p { margin: 0 0 10px; font-size: 17px; color: var(--mv-ink-2); }
+.mv-chat p:empty { display: none; }
+.mv-chat .mv-acts { position: static; background: none; }
+@container (max-width: 620px) { .mv-chat h2 { font-size: 20px; } }

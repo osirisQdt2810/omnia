@@ -5,6 +5,7 @@ var facts = window.omniaCard;
 /* A mode that is a feature of its own: there where the card is alone, and with Omnia where it is on. */
 function featureOn(part) { return !(LIVE && facts) || !!given[part]; }
 if (featureOn("quiz")) MODES.push(["quiz", "Quiz"]);
+if (featureOn("chat")) MODES.push(["chat", "Chat"]);
 function saved() {
   var s = window.__mvLast;
   if (!s || s.id !== note.id) {

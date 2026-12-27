@@ -79,6 +79,7 @@ class TestRegistration:
             "scene_player",
             "scene_shadowing",
             "scene_quiz",
+            "scene_chat",
         )
 
 

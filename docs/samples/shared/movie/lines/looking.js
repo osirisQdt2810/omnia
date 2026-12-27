@@ -3,7 +3,7 @@
    plays the line, as ever. With Omnia the meaning is asked for; else the line's Vietnamese stands. */
 var TAP = setting("player", "tap", CFG.TAP) !== false, dragged = null, swallow = false, asks = 0, pop = null;
 var WHOLE = "The whole line";   /* whose Vietnamese stands where the word's own is not known */
-function lookable() { return TAP && (mode === "subs" || BACK); }
+function lookable() { return TAP && (mode === "subs" || mode === "chat" || BACK); }
 function takesTaps(span, i, n) {
   span.classList.add("mv-tapped");
   span.addEventListener("click", function (ev) {
@@ -145,4 +145,5 @@ window.omniaScene = {take: function (message) {
   if (!live) return;
   if (d.type === "meaning" && pop && d.ask === String(asks)) answered(d);
   else if (d.type === "take") heardTake(d);
+  else if (d.type === "chat") hearChat(d);
 }};

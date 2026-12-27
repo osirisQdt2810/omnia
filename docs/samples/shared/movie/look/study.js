@@ -11,7 +11,9 @@ var STUDY = {
   fill: ["Catching the words that carry the meaning.", ["Read the line before it plays.", "Guess the missing words, then listen."],
     "Say the whole line aloud with the right words.", "You guess most words before you hear them."],
   quiz: ["What people mean, not only what they say.", ["Watch the scene once, then read a question.", "Choose before you ask for a hint.", "Read why, even when you were right."],
-    "The hint plays the line that holds the answer. Listen to how it is said.", "You answer without a hint."]};
+    "The hint plays the line that holds the answer. Listen to how it is said.", "You answer without a hint."],
+  chat: ["Saying what you think, in your own words.", ["Answer in two or three sentences.", "Use one phrase from the scene.", "Read the better version aloud before you go on."],
+    "Ask for a hint, then try again without your first language.", "You keep talking without stopping to translate."]};
 var reading = null;
 function study() {
   var says = STUDY[mode], name = MODES.filter(function (m) { return m[0] === mode; })[0];
@@ -24,7 +26,7 @@ function study() {
   el(top, "h2", "", "How to study: " + name[1]);
   var close = button(top, "mv-ctl", "", closeStudy, "Close");
   icon(close, "close");
-  [["What it trains", says[0]], ["How to do it", says[1]], [mode === "quiz" ? "If you are not sure" : "If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
+  [["What it trains", says[0]], ["How to do it", says[1]], [mode === "chat" ? "If you cannot find the words" : mode === "quiz" ? "If you are not sure" : "If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
     el(page, "h3", "", part[0]);
     if (!Array.isArray(part[1])) { el(page, "p", "", part[1]); return; }
     var steps = el(page, "ul");

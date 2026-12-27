@@ -15,7 +15,9 @@ from omnia.core.intelligence.assistant.answering.quick_asks import (
     QuickAsk,
     QuickAskBook,
 )
+from omnia.core.intelligence.assistant.answering.talk import CardTalk, TalkAsk
 from omnia.core.intelligence.assistant.knowledge import SourceRef
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.reading_pause import ReadingPause
 from omnia.plugins.intelligence.assistant_panel.asking import (
     CardConversation,
@@ -402,3 +404,100 @@ class TestTheKeyboard:
         rig.talk.focus(True)
 
         assert rig.held == [True, False, False, False]
+
+
+class TestATalk:
+    """A talk a feature opens about the card, beside the card's questions."""
+
+    @pytest.fixture
+    def heard(self):
+        return []
+
+    @pytest.fixture
+    def talk(self, heard):
+        return CardTalk(
+            note_id=601,
+            title=Text("Chat about it", "Trò chuyện"),
+            about="A scene.",
+            opening="Why is he late?",
+            asks=(
+                TalkAsk(Text("A hint", "Gợi ý"), "Give me a hint."),
+                TalkAsk(Text("Play", "Phát"), act=lambda: heard.append("played")),
+            ),
+            placeholder=Text("Speak", "Nói"),
+            remark=Text("It can be wrong.", "Có thể sai."),
+            heard=heard.append,
+            ended=lambda: heard.append("ended"),
+        )
+
+    def test_its_words_stand_in_the_panel_and_nothing_can_be_saved(self, rig, talk):
+        assert rig.talk.open_talk(talk) is True
+
+        [payload] = rig.surface.opened
+        assert payload["talk"]["opening"] == "Why is he late?"
+        assert payload["labels"]["title"] == "Chat about it"
+        assert [a["name"] for a in payload["asks"]] == ["A hint", "Play"]
+        assert payload["fields"] == [] and rig.reading.held(701)
+
+    def test_what_is_said_goes_to_the_partner_and_its_answer_is_heard(
+        self, rig, talk, heard
+    ):
+        rig.talk.open_talk(talk)
+
+        assert rig.talk.send(" He sleep. ", "tough") == {"request": 1}
+        rig.session.finish(answer("Why?"))
+
+        assert rig.session.asked == [("He sleep.", (talk, ""))] and heard == ["Why?"]
+        assert not rig.path.exists(), "nothing of a talk is remembered"
+
+    def test_a_button_says_its_words_or_acts(self, rig, talk, heard):
+        rig.talk.open_talk(talk)
+
+        assert rig.talk.ask("1", "") == {"done": True} and heard == ["played"]
+        rig.talk.ask("0", "")
+        assert rig.session.asked == [("A hint", (talk, "Give me a hint."))]
+        assert "error" in rig.talk.ask("0", ""), "an answer is on its way"
+        assert "error" in rig.talk.ask("9", "")
+
+    def test_opened_again_it_goes_on_and_the_cards_questions_wait_apart(
+        self, rig, talk, heard
+    ):
+        rig.talk.open()
+        rig.session.kept.append(answer("About tough."))
+
+        rig.talk.open_talk(talk)
+        assert rig.surface.opened[-1]["thread"] == []
+        rig.session.kept.append(answer("Why?"))
+        rig.talk.open_talk(replace(talk))
+        assert len(rig.surface.opened) == 2, "it is open already"
+
+        rig.talk.open()
+        assert heard == ["ended"] and "talk" not in rig.surface.opened[-1]
+        assert [r.markdown for r in rig.session.kept] == ["About tough."]
+        rig.talk.open_talk(talk)
+        assert [r.markdown for r in rig.session.kept] == ["Why?"]
+
+    def test_other_rules_start_it_anew(self, rig, talk):
+        rig.talk.open_talk(talk)
+        rig.session.kept.append(answer("Why?"))
+
+        rig.talk.open_talk(replace(talk, corrects=False))
+
+        assert rig.session.kept == []
+
+    def test_only_about_the_card_on_screen_and_over_with_it(self, rig, talk, heard):
+        assert rig.talk.open_talk(replace(talk, note_id=5)) is False
+        rig.talk.open_talk(talk)
+
+        rig.talk.on_card(_shown(card(702)))
+
+        assert heard == ["ended"] and not rig.talk.is_open
+
+    def test_only_a_talk_is_closed_by_who_opened_it(self, rig, talk):
+        rig.talk.open()
+        rig.talk.close_talk()
+        assert rig.talk.is_open
+
+        rig.talk.open_talk(talk)
+        rig.talk.close_talk()
+        assert not rig.talk.is_open

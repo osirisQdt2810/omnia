@@ -263,3 +263,57 @@ class TestThePanelItself:
         )
 
         assert left == [False, "undefined"]
+
+
+class TestATalk:
+    """The panel on a talk about the card, not on questions."""
+
+    _TALK = {
+        "asks": [
+            {**_ASKS[0], "name": "A hint", "act": False},
+            {**_ASKS[0], "id": "1", "name": "Play the line", "act": True},
+        ],
+        "fields": [],
+        "talk": {"opening": "Why is he late?", "better": "Better:"},
+        "labels": {"title": "Chat about it", "placeholder": "Speak"},
+    }
+
+    def test_its_question_stands_there_under_its_own_title(self, run):
+        title, opening, placeholder, icons = run(
+            "out.push(at('omnia-ask-title').textContent);"
+            "out.push(at('omnia-ask-opening').textContent);"
+            "out.push(at('omnia-ask-input').placeholder);"
+            "out.push(all('omnia-ask-icon').map(function (b) { return b.textContent; }));",
+            **self._TALK,
+        )
+
+        assert (title, opening) == ("Chat about it", "Why is he late?")
+        assert placeholder == "Speak" and "⚙" not in icons
+
+    def test_a_button_that_acts_leaves_no_turn(self, run):
+        turns, asked = run(
+            "fire(drawer(), 'keydown', {key: '2'});"
+            "out.push(all('omnia-ask-turn').length); out.push(data('ask'));",
+            **self._TALK,
+        )
+
+        assert turns == 0 and asked == {"id": "1"}
+
+    def test_what_is_spoken_is_said_at_once_but_not_over_what_was_typed(self, run):
+        sent, kept = run(
+            "panel().mic({phase: 'idle', done: true, text: 'He sleeps.'});"
+            "out.push(data('send').text); panel().final({request: 9, reply: {}});"
+            "at('omnia-ask-input').value = 'I think';"
+            "panel().mic({phase: 'idle', done: true, text: 'he sleeps.'});"
+            "out.push(at('omnia-ask-input').value);",
+            **self._TALK,
+        )
+
+        assert sent == "He sleeps." and kept == "I think he sleeps."
+
+    def test_a_question_by_voice_is_still_read_before_it_is_sent(self, run):
+        (asked,) = run(
+            "panel().mic({phase: 'idle', done: true, text: 'why'}); out.push(ops());"
+        )
+
+        assert "send" not in asked

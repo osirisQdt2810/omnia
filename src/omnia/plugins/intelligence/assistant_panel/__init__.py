@@ -16,9 +16,11 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any, Optional
 
+from omnia.core.components import services
 from omnia.core.components.sections import SectionFacility
 from omnia.core.intelligence.assistant import AssistantSettings
 from omnia.core.intelligence.assistant.answering.quick_asks import QuickAskBook
+from omnia.core.intelligence.assistant.answering.talk import CardTalk
 from omnia.core.language.i18n import Text, shortcut_label, t
 from omnia.core.plugin import PluginContext
 from omnia.core.registry import register
@@ -42,6 +44,9 @@ from omnia.plugins.intelligence.assistant_panel.page.view import CSS
 from omnia.plugins.intelligence.assistant_panel.saving import AnswerWriter
 
 _ICON = "💬"
+#: The name a talk about the card on screen is opened by: ``(talk) -> bool``
+#: (:meth:`~.asking.CardConversation.open_talk`), and closed: ``None`` in place of the talk.
+TALK_CAPABILITY = "assistant_panel.talk"
 #: Its place in the bar: right after Anki's Edit, before Voice Answer's 🎤 (10) (ADR-038).
 _BAR_ORDER = 5
 
@@ -101,6 +106,7 @@ class AssistantPanelFacility(SectionFacility):
             windows=PanelWindows(talk.refresh),
         )
         ctx.web.add_asset(self.id, WebAsset(css=CSS))
+        services.provide(TALK_CAPABILITY, self._open_talk)
         for op, handler in ops.handlers().items():
             ctx.web.add_handler(self.id, op, handler)
         ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
@@ -114,7 +120,16 @@ class AssistantPanelFacility(SectionFacility):
             anki_compat.subscribe_hook(hook, callback)
         self._stop_pausing = ctx.reading.subscribe(self._on_reading)
 
+    def _open_talk(self, talk: Optional[CardTalk]) -> bool:
+        if self._talk is None:
+            return False
+        if talk is not None:
+            return self._talk.open_talk(talk)
+        self._talk.close_talk()
+        return True
+
     def on_disable(self, ctx: PluginContext) -> None:
+        services.revoke(TALK_CAPABILITY)
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []

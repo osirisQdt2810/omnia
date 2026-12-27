@@ -15,6 +15,10 @@ out of the newest 50. What is added here:
   settings is out of date by the next one;
 * **the reading hold**: from the panel opening until it closes, nothing else moves the card
   (``ctx.reading``);
+* **a talk** a feature opens about the card (:meth:`CardConversation.open_talk`): the partner's
+  opening is on the panel at once, what is typed or spoken is said in the talk, and nothing of it
+  is kept or saved. The card's questions and its talk are two conversations, side by side for as
+  long as the card is;
 * **the card**: turning it over, or drawing it again, changes nothing; another card, or leaving
   the review, stops an answer on its way, closes the panel and forgets the conversation. Closed
   and opened again on the same card, the conversation is still there.
@@ -35,6 +39,7 @@ from omnia.core.intelligence.assistant.answering.quick_asks import (
     QuickAsk,
     QuickAskBook,
 )
+from omnia.core.intelligence.assistant.answering.talk import CardTalk
 from omnia.core.intelligence.assistant.collection import CardOnScreen, CardQuestion
 from omnia.core.language import i18n
 from omnia.core.language.i18n import t, tr
@@ -122,6 +127,11 @@ class CardConversation:
         self._key = ""
         # The note the answer on its way is about.
         self._asked_note = 0
+        # The talk a feature opened about the card, and whether the panel is on it now.
+        self._talk: Optional[CardTalk] = None
+        self._talking = False
+        # The other of the card's two conversations.
+        self._aside: Any = None
 
     @property
     def is_open(self) -> bool:
@@ -151,10 +161,68 @@ class CardConversation:
                 )
             )
             return
-        if self._is_open:
+        if self._is_open and not self._talking:
             if ask is not None:
                 self._surface.call("run", {"id": ask.id})
             return
+        self._show(
+            card,
+            None,
+            {
+                "asks": self._asks(card),
+                "fields": list(card.fields),
+                "run": ask.id if ask is not None else "",
+            },
+        )
+
+    def open_talk(self, talk: CardTalk) -> bool:
+        """Open the panel on ``talk``, about the card on screen; one that is open goes on.
+
+        Returns:
+            Whether it is on screen: not when another card is.
+        """
+        card = self._read(self._card())
+        if card is None or card.note_id != talk.note_id:
+            return False
+        if self._is_open and self._talking and talk.same(self._talk):
+            return True
+        self._show(
+            card,
+            talk,
+            {
+                "asks": [
+                    {
+                        "id": str(n),
+                        "name": tr(ask.name),
+                        "text": "",
+                        "selection": False,
+                        "problem": "",
+                        "act": ask.act is not None,
+                    }
+                    for n, ask in enumerate(talk.asks)
+                ],
+                "fields": [],
+                "run": "",
+                "talk": {"opening": talk.opening, "better": talk.BETTER},
+                "labels": {
+                    "title": tr(talk.title),
+                    "placeholder": tr(talk.placeholder),
+                    "empty": tr(talk.remark),
+                },
+            },
+        )
+        return True
+
+    def close_talk(self) -> None:
+        """Close the panel when it is on a talk."""
+        if self._talking:
+            self.close()
+
+    def _show(
+        self, card: CardOnScreen, talk: Optional[CardTalk], payload: dict[str, Any]
+    ) -> None:
+        """Draw the panel on the card's questions, or on ``talk``."""
+        self.close()
         if self._session is None:
             self._session = self._build_session()
             self._session.attach(self._on_event)
@@ -163,16 +231,17 @@ class CardConversation:
         if card.card_id != self._card_id:
             self._session.new_conversation()
             self._card_id, self._note_id = card.card_id, card.note_id
+        if (talk is not None) != self._talking:
+            self._talking = talk is not None
+            self._aside = self._session.swap(self._aside)
+        if talk is not None:
+            if not talk.same(self._talk):
+                self._session.new_conversation()
+            self._talk = talk
         self._is_open = True
         self._reading.hold(OWNER, card.card_id)
-        self._surface.open(
-            {
-                "asks": self._asks(card),
-                "fields": list(card.fields),
-                "thread": self._session.state()["thread"],
-                "run": ask.id if ask is not None else "",
-            }
-        )
+        thread = self._session.state()["thread"]
+        self._surface.open({**payload, "thread": thread})
 
     def close(self) -> None:
         """Close the panel: an answer on its way is stopped, the card moves again."""
@@ -184,6 +253,8 @@ class CardConversation:
         self._mic.cancel()
         self._hold_keys(False)
         self._surface.call("close")
+        if self._talking and self._talk is not None:
+            self._talk.ended()
         # Last: what moves the card by itself starts again on a page the panel has left.
         self._reading.release(OWNER)
 
@@ -206,13 +277,15 @@ class CardConversation:
 
     def refresh(self) -> None:
         """The quick asks may have been edited: draw the open panel's chips again."""
-        card = self._read(self._card()) if self._is_open else None
+        asking = self._is_open and not self._talking
+        card = self._read(self._card()) if asking else None
         if card is not None:
             self._surface.call("asks", {"asks": self._asks(card)})
 
     def _forget(self) -> None:
         self.close()
         self._card_id, self._note_id = None, 0
+        self._talk = self._aside = None
 
     def _asks(self, card: CardOnScreen) -> list[dict[str, Any]]:
         """The chips of ``card``: every quick ask offered on it, and why one cannot be asked."""
@@ -237,6 +310,8 @@ class CardConversation:
             ``{"request": id, "note"?}`` while the answer comes, ``{"reply", "turn",
             "remembered", "question", "again"}`` for one kept from before, or ``{"error"}``.
         """
+        if self._talking:
+            return self._press_talk(ask_id)
         card = self._read(self._card()) if self._is_open else None
         ask = self._book.find(ask_id)
         if card is None or ask is None or not ask.applies_to(card):
@@ -259,12 +334,31 @@ class CardConversation:
         """Ask typed words, about the card and what is selected on it (as :meth:`ask`)."""
         card = self._read(self._card()) if self._is_open else None
         words = str(text or "").strip()[:TYPED_CHARS]
+        if self._talking and words:
+            return self._say(words)
         if card is None or not words:
             return {"error": t("Type a question first.", "Hãy nhập câu hỏi trước.")}
         picked = _clean(selection, SELECTED_CHARS)
         found = self._ask(words, CardQuestion(card, words, words, picked), again)
         repeat = {"text": words, "selection": picked, "again": True}
         return {**found, "again": {"op": "send", "data": repeat}}
+
+    def _say(self, shown: str, sent: str = "") -> dict[str, Any]:
+        """Say something in the talk."""
+        if self._session.busy or not self._is_open:
+            return {"error": _wait()}
+        return dict(self._session.ask(shown, talk=self._talk, sent=sent))
+
+    def _press_talk(self, place: str) -> dict[str, Any]:
+        """Press one of the talk's buttons: something is said, or the feature acts."""
+        asks = self._talk.asks if self._talk is not None and self._is_open else ()
+        ask = asks[int(place)] if place.isdigit() and int(place) < len(asks) else None
+        if ask is None:
+            return {"error": _wait()}
+        if ask.act is not None:
+            ask.act()
+            return {"done": True}
+        return self._say(tr(ask.name), ask.text)
 
     def stop(self) -> None:
         """The learner pressed Stop."""
@@ -331,12 +425,7 @@ class CardConversation:
                 follow-up.
         """
         if self._session.busy:
-            return {
-                "error": t(
-                    "Wait for the answer, or press Stop.",
-                    "Hãy chờ câu trả lời, hoặc bấm Dừng.",
-                )
-            }
+            return {"error": _wait()}
         if again and len(self._session.replies) <= 1:
             self._session.new_conversation()
         first = not self._session.has_context
@@ -388,8 +477,17 @@ class CardConversation:
             if key and replies and self._keeps(replies[-1], self._asked_note):
                 self._remembered.put(key, replies[-1])
             payload = {**payload, "turn": len(replies) - 1}
+            talk = self._talk if self._talking and self._is_open else None
+            if talk is not None and replies and replies[-1].kind is ReplyKind.ANSWER:
+                talk.heard(replies[-1].markdown)
         if self._is_open:
             self._surface.call(method, payload)
+
+
+def _wait() -> str:
+    return t(
+        "Wait for the answer, or press Stop.", "Hãy chờ câu trả lời, hoặc bấm Dừng."
+    )
 
 
 def _clean(text: object, most: int) -> str:
