@@ -2,7 +2,7 @@
 
 # Omnia
 
-**One Anki add-on, many study features. Switch on the ones you want from one settings page.**
+**Speak your answers. Let AI fill your notes. Study with note types made for the job.**
 
 [![CI](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/osirisQdt2810/omnia/actions/workflows/ci.yml)
 [![Anki](https://img.shields.io/badge/Anki-25.09%2B-brightgreen)](https://apps.ankiweb.net/)
@@ -11,16 +11,18 @@
 
 </div>
 
-## What Omnia is
+One Anki add-on, many study features. Switch on the ones you want from one settings page; the rest
+cost you nothing. English and Tiếng Việt.
 
-Omnia adds study features to Anki: cards that fill themselves in from one word, questions that
-change with how well you remember a card, hands-free review that still grades you honestly,
-answers you can say out loud, and more.
-
-It is a single add-on. Every feature sits on one settings page with its own switch: turn on what
-helps you, and everything else stays out of your way.
-
-![Omnia's settings: the sidebar lists every feature; the overview shows how each one is set up](docs/guidance/images/settings-home.png)
+- [Samples: beautiful note types, ready to study](#samples-beautiful-note-types-ready-to-study)
+- [Voice Answer: say it instead of typing it](#voice-answer-say-it-instead-of-typing-it)
+- [Smart Notes: type one word, get the whole note](#smart-notes-type-one-word-get-the-whole-note)
+- [Omnia Assistant: just ask](#omnia-assistant-just-ask)
+- [Memory Stages: cards that grow with your memory](#memory-stages-cards-that-grow-with-your-memory)
+- [Grades you earned](#grades-you-earned)
+- [Sync: only the decks you choose](#sync-only-the-decks-you-choose)
+- [Cultivation: see your level grow](#cultivation-see-your-level-grow)
+- [Everything else](#everything-else)
 
 ## Get started in 3 steps
 
@@ -32,114 +34,153 @@ helps you, and everything else stays out of your way.
    Pick the feature to open its page: its options, the **(i)** beside its name that explains it,
    and **Guide** for its full guide.
 
-![A feature's page: its switch at the top, its options below](docs/guidance/auto-flip/images/01-pane.png)
-
 Most features start switched off, and a feature that is off does nothing at all. The AI features
 also need a provider key or a local engine: see [Setting up AI](#setting-up-ai).
 
 ---
 
-## The standout features
+## Samples: beautiful note types, ready to study
 
-- [Smart Notes: a whole card from one word](#smart-notes-a-whole-card-from-one-word)
-- [Note clippers: send any word to Anki from wherever you read](#note-clippers-send-any-word-to-anki-from-wherever-you-read)
-- [Memory Stages: cards that ask the way your memory needs today](#memory-stages-cards-that-ask-the-way-your-memory-needs-today)
-- [Hands-free review that still grades you honestly](#hands-free-review-that-still-grades-you-honestly)
-- [Voice Answer: say the answer out loud](#voice-answer-say-the-answer-out-loud)
-- [Sample Library: a ready-made vocabulary deck with a study guide](#sample-library-a-ready-made-vocabulary-deck-with-a-study-guide)
-- [Cultivation: see your level grow](#cultivation-see-your-level-grow)
+![Four sample cards: AnkiVocabulary, and IELTS Reading, Writing and Speaking](docs/images/ankiweb/samples.png)
 
-### Smart Notes: a whole card from one word
+Install one in a click. Fields, templates, styling, AI prompts and a study guide come with it, and
+an update never deletes your fields or notes.
 
-*AI category.* Type the word and press ✨: Omnia writes the rest of the card, from the definition,
-pronunciation, examples, translation and cloze to the audio of every part and a picture.
+### AnkiVocabulary
 
-![The Smart Notes window: one row per field, each with its prompt, provider and voice](docs/guidance/smart-notes/images/window.png)
+A word from meaning to usage, with synonyms, word family, examples and audio.
 
-**[Full guide →](docs/guidance/smart-notes/README.md)**
+| The word and all it means | Its synonym, its opposite, its family |
+|---|---|
+| ![The back of a vocabulary card: meaning, pattern, examples, synonyms and opposites](docs/samples/ankivocabulary/images/03-word2mean.png) | ![A card that asks for a synonym, an opposite and a word of the family](docs/samples/ankivocabulary/images/08-wordweb-cued.png) |
 
-### Note clippers: send any word to Anki from wherever you read
+### IELTS (Academic)
 
-*Companion apps.* Select a word in a web page, a PDF or any other app, and one click sends it to
-Anki with the sentence it came from. The same small pill tells you whether the word is already in
-your collection, and fixes a sentence you wrote.
+Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. An exam
+card opens once its skill is solid.
 
-![The Web Clipper's pill under a selected word: add, look up (with a 1 badge) and fix](docs/guidance/clippers/images/pill.png)
+| Listening | Reading | Speaking |
+|---|---|---|
+| ![A Listening lesson: a form filled in while the conversation plays](docs/samples/ielts/images/02-fill-in.png) | ![A Reading lesson: the sentence that says the same is marked in the passage](docs/samples/ielts/images/06-find-the-sentence.png) | ![A Speaking lesson: the examiner asks, and the card listens to the answer](docs/samples/ielts/images/20-talk-1.png) |
 
-**[Full guide →](docs/guidance/clippers/README.md)**
+### Movie Listening
 
-### Memory Stages: cards that ask the way your memory needs today
+A film you have, cut into scenes. Read along, repeat each line, write what you hear, or fill in the
+missing words.
 
-*Reviewing category.* Each card is asked the way your memory of it needs right now: four choices
-while it is shaky, a hint as it gets stronger, typed with no help once you know it, sometimes from
-an example sentence with the word hidden. A card can wait until another card of its note is
-secure. It works on any note type, with no template editing.
+![One film scene in three modes of its card: reading along, saying the line, and writing what you hear](docs/images/ankiweb/movie-listening.png)
 
-![A vocabulary card asked as a choice of four words, its typing box hidden](docs/guidance/memory-stages/images/06-choice.png)
+**[The Sample Library's guide →](docs/guidance/sample-library/README.md)**
 
-**[Full guide →](docs/guidance/memory-stages/README.md)**
+## Voice Answer: say it instead of typing it
 
-### Hands-free review that still grades you honestly
+![Voice Answer listening, the key phrases found in an answer, and the pronunciation check](docs/images/ankiweb/voice-answer.png)
 
-*Reviewing and Grading categories.* **Auto Flip** turns cards over and answers them on a timer,
-**Answer Grading** grades a typed answer by how much of it was right, and **Grading Status**
-shows in Anki's bottom bar, after Edit, which feature decides the grade, and why.
+- **Hands-free.** It listens when the card opens, tells you *Correct* or *Not quite*, and moves on.
+- **Works on any card.** Short answers are matched word by word, by spelling and by sound; long ones
+  by the key phrases you covered.
+- **Keeps you talking.** Before the next card, say a synonym, then an antonym, while the fields stay
+  hidden.
+- **Pronunciation check.** See which words were heard and which were not.
 
-![A typed answer with one missing letter, graded Good by Answer Grading; the label explains why](docs/guidance/answer-grading/images/03-graded.png)
-
-**Full guides →** [Auto Flip](docs/guidance/auto-flip/README.md) ·
-[Answer Grading](docs/guidance/answer-grading/README.md) ·
-[Grading Status](docs/guidance/grading-status/README.md)
-
-### Voice Answer: say the answer out loud
-
-*Reviewing category.* Say your answer instead of typing it. Your speech is recognised on your own
-computer, and on a speaking card the back shows which key points you covered and which you
-missed.
-
-![After speaking: "You said:", 3 of 4 key phrases, and the one that was missed](docs/guidance/voice-answer/images/05-result.png)
+Use a cloud speech model, or a free one on your own computer.
 
 **[Full guide →](docs/guidance/voice-answer/README.md)**
 
-### Sample Library: a ready-made vocabulary deck with a study guide
+## Smart Notes: type one word, get the whole note
 
-*Samples, under Samples & study in the sidebar of Omnia's settings.* Install a finished
-note type in one click: its fields, its card designs, the Smart Notes setup that fills it, and a
-guide to studying with it. The first sample, AnkiVocabulary, has three cards per English word.
-**Features**, beside it, adds the note type features that several samples use (Conversation View) to
-the note types of the samples you installed.
+![The dependency graph: Word leads to Definition, Example, Synonyms, Picture and audio](docs/images/ankiweb/smart-notes.png)
 
-![A sample's pane in Omnia's settings: its status, its buttons and its note type features](docs/guidance/sample-library/images/02-pane.png)
+Definitions, examples, translations, pictures and audio, written by the AI model you choose.
 
-**[Full guide →](docs/guidance/sample-library/README.md)**
+- **You draw the order.** In the dependency graph, each field waits for the ones it reads, so the
+  example fits the definition and the audio reads the example.
+- **AI only when needed.** Free tools, such as hiding a word in its own sentence, run first.
+- **One note or a thousand.** Fill notes as you add them, or select them in the Browser.
 
-### Cultivation: see your level grow
+**[Full guide →](docs/guidance/smart-notes/README.md)**
 
-*Progress category.* Your reviews become a level you can watch: how many English words you can
-recall today, as a CEFR level (A1 to C2) and a cultivation realm. It only reads your collection.
+### Capture words where you read
+
+![The web clipper: looking a word up, and Phrase Check correcting a sentence](docs/images/ankiweb/clippers.png)
+
+Select a word in the browser or on the desktop: the **clippers** say whether you already have it and
+send it to Anki, where Smart Notes fills the rest. Select a sentence, and **Phrase Check** lists each
+mistake with its reason.
+
+**Full guides →** [Clippers](docs/guidance/clippers/README.md) · [Phrase Check](docs/guidance/phrase-check/README.md)
+
+## Omnia Assistant: just ask
+
+![The Assistant answering a question, with numbered sources](docs/images/ankiweb/assistant.png)
+
+*"Which words do I keep forgetting?" "How do these two features work together?"* It reads Omnia's
+guides and, if you allow it, your decks and cards. Those answers show their sources, and it never
+changes anything.
+
+**Ask while you review.** One key opens it beside the card. Select a word, or press a saved question
+such as *How do these synonyms differ?*, and read the answer without leaving the card.
+
+**[Full guide →](docs/guidance/assistant/README.md)**
+
+## Memory Stages: cards that grow with your memory
+
+![The same card as four options, then a hint, then a typing box](docs/images/ankiweb/memory-stages.png)
+
+A new card asks you to pick the answer, later to recall it from a hint, and at last to type it.
+Omnia chooses from how well you remember the card right now. Cards of a note can also open in order:
+word, then meaning, then usage.
+
+**[Full guide →](docs/guidance/memory-stages/README.md)**
+
+## Grades you earned
+
+![Grade bands, a typed answer graded Good, a spoken one graded Hard, and a late card kept close](docs/images/ankiweb/grading.png)
+
+Pressing *Good* out of habit makes you forget. Omnia sets the grade from what you really did.
+
+- **Typed or picked**: Answer Grading sets the grade from how much you got right and, for a choice,
+  how fast.
+- **Spoken**: Voice Answer grades what you said, by the words or key phrases you covered, how soon
+  you started and how much you hesitated.
+- **Your bands**: you decide what counts as Hard, Good or Easy.
+- **Overdue Guard**: one lucky *Good* on a card you left for weeks no longer sends it months away.
+- **Always explained**: a label shows the grade you are about to get, and why.
+
+**Full guides →** [Answer Grading](docs/guidance/answer-grading/README.md) ·
+[Overdue Guard](docs/guidance/overdue-guard/README.md) · [Grading Status](docs/guidance/grading-status/README.md)
+
+## Sync: only the decks you choose
+
+![Sync: the other computer's ID and code, then the list of its decks](docs/images/ankiweb/sync.png)
+
+Copy decks, media, note types and Omnia settings straight from one computer to another: no export
+file, no cloud. Type an ID and a code, pick, copy. A backup is made first, and API keys never travel.
+
+**[Full guide →](docs/guidance/sync/README.md)**
+
+## Cultivation: see your level grow
 
 ![Cultivation: 15 words recalled so far, level A1, with today's gain and streak](docs/guidance/cultivation/images/vocabulary.png)
 
+Your reviews become a level you can watch: how many English words you can recall today, as a CEFR
+level (A1 to C2) and a cultivation realm. It only reads your collection.
+
 **[Full guide →](docs/guidance/cultivation/README.md)**
 
----
+## Everything else
 
-## Also included
-
-- **Display Interval**: shows on the answer side when you will see the card again.
-  [Guide](docs/guidance/display-interval/README.md)
-- **Overdue Guard**: a card you left for months cannot jump straight to a long interval with one
-  lucky answer. [Guide](docs/guidance/overdue-guard/README.md)
-- **Audio Speed**: separate playback speeds for the front and the back of a card, with shortcuts.
+- **Auto Flip**: turns cards and answers for you after a delay, once the audio ends.
+  [Guide](docs/guidance/auto-flip/README.md)
+- **Audio Speed**: plays audio faster or slower, set apart for front and back.
   [Guide](docs/guidance/audio-speed/README.md)
-- **Note Maintenance**: tidy text your notes already contain, with a preview first. No AI, no
-  network. [Guide](docs/guidance/note-maintenance/README.md)
-- **Sync**: copy the decks you choose straight from one of your computers to another, without
-  AnkiWeb or export files. [Guide](docs/guidance/sync/README.md)
-- **Assistant**: ask how Omnia's features work, or how they combine, and get an answer from these
-  guides that says where it comes from; type the question or say it. While reviewing, press 💬 to ask
-  about the card on screen: compare its synonyms, hear when natives use it, be quizzed.
-  [Guide](docs/guidance/assistant/README.md)
+- **Display Interval**: shows when the card comes back, on the answer side.
+  [Guide](docs/guidance/display-interval/README.md)
+- **Note Maintenance**: cleans up fields in bulk, and shows every change before it is made.
+  [Guide](docs/guidance/note-maintenance/README.md)
+
+The samples bring features of their own, such as Study Path, Idea by Idea and Band Estimate. All of
+them are in [the feature guides](docs/guidance/README.md).
 
 ---
 
