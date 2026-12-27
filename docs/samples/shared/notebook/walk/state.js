@@ -6,8 +6,10 @@ function saved() {
   if (!s || s.id !== note.id) {
     try { s = JSON.parse(window.sessionStorage.getItem(STORE)); } catch (e) { s = null; }
   }
-  return s && s.id === note.id && s.marks && s.marks.length === lines.length ? s : null;
+  return s && s.id === note.id && s.marks && s.marks.length === lines.length && s.marks.every(fitting) ? s : null;
 }
+/* The note may have been edited since: a row of marks is of use only while its line has as many words. */
+function fitting(row, i) { return row.length === lines[i].words.length; }
 /* A new showing. ``every``: every word is written, as the learner set it, or because the card's last
    answer was Good; else the marked phrases, and a line with none asks all of its words.
    marks: what each word came to: {given: it stands there already, ok: true | false (shown) | null,

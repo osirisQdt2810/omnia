@@ -61,7 +61,7 @@ function check(space) {
   viet = false;
   var two = next && !SampleWords.same(words[spot].text, text) && SampleWords.compare([words[spot].text, words[spot + 1].text], text);
   if (two && two.ok[0] && two.ok[1] && !two.extra) right([spot, spot + 1]);
-  else if (SampleWords.same(words[spot].text, text) || SampleWords.compare([words[spot].text], text).ok[0] && !SampleWords.compare([words[spot].text], text).extra) right([spot]);
+  else if (fits(words[spot].text, text)) right([spot]);
   else {
     m.tries += 1;
     m.bad = wrong = true;
@@ -73,6 +73,11 @@ function check(space) {
     select();
   }
 }
+/* The word itself, in any of its forms, and nothing beside it. */
+function fits(word, text) {
+  var found = SampleWords.compare([word], text);
+  return SampleWords.same(word, text) || found.ok[0] && !found.extra;
+}
 function number(n) { return boxes(at).indexOf(n) + 1; }
 function right(places) {
   places.forEach(function (n) { mark(at, n).ok = true; });
@@ -82,11 +87,11 @@ function right(places) {
   onward();
   fresher = -1;
 }
-/* To the next blank of the line, or the line is done. */
+/* To the next blank of the line, with what already stands in it, or the line is done. */
 function onward() {
   save();
-  field.value = "";
   var n = firstWaiting(at);
+  field.value = n < 0 ? "" : mark(at, n).text;
   if (n < 0) { finish(at); return; }
   spot = n;
   drawAll();
@@ -119,16 +124,17 @@ function checkLine() {
   marks.forEach(function (m, n) { if (first < 0 && waits(m) && isVietnamese(words[n].text, m.text)) first = n; });
   if (first >= 0) { spot = first; field.value = marks[first].text; foreign(); return; }
   viet = false;
+  /* An empty box was not tried yet: Enter may come before the line is full. */
   marks.forEach(function (m, n) {
-    if (!waits(m)) return;
-    if (m.text && SampleWords.compare([words[n].text], m.text).ok[0]) m.ok = true;
+    if (!waits(m) || !m.text) return;
+    if (fits(words[n].text, m.text)) m.ok = true;
     else { m.tries += 1; m.bad = true; }
   });
   save();
   first = firstWaiting(at);
   if (first < 0) { finish(at); return; }
-  wrong = true;
-  message = boxes(at).filter(function (n) { return marks[n].ok; }).length + " of " + boxes(at).length + " are right. Correct the rest.";
+  wrong = marks.some(function (m) { return m.bad; });
+  message = boxes(at).filter(function (n) { return marks[n].ok; }).length + " of " + boxes(at).length + " are right. " + (wrong ? "Correct the rest." : "Write the rest.");
   toBox(first);
   select();
 }

@@ -168,7 +168,7 @@ class AddTapesWindow(QDialog):
             self.accept()
             anki_compat.show_tooltip(
                 t(
-                    "{count} tapes added to {deck}.",
+                    "Tapes added to {deck}: {count}",
                     "Đã thêm {count} băng vào {deck}.",
                     count=count,
                     deck=self._service.notes().deck(self._deck),

@@ -5,7 +5,8 @@ switches Chromium's forced dark mode on for its webviews; started dark, it does 
 recolours what is dark on bright and turns grey photos into negatives, whatever ``color-scheme`` the
 page declares (measured on Qt 6.8). A card without a dark look gains by it, and so does one that has
 it in parts (AnkiVocabulary). A card drawn for the dark as a whole says so with ``color-scheme: dark``
-in its styling: the mode is off while such a card is on screen, and as Anki has it for every other.
+in its styling: the mode is off while such a card is on screen, and as Anki has it for every other,
+and for the deck list, which Anki draws in the same webview once the review ends.
 """
 
 from __future__ import annotations
@@ -50,6 +51,7 @@ class OwnDarkLook:
             return
         for hook in _HOOKS:
             anki_compat.subscribe_hook(hook, self._on_card)
+        anki_compat.subscribe_hook("reviewer_will_end", self._give_back)
         # Anki's own webviews subscribed as they were made, so they have switched it by now.
         anki_compat.subscribe_hook("theme_did_change", self._on_theme)
         self._installed = True
@@ -60,6 +62,7 @@ class OwnDarkLook:
             return
         for hook in _HOOKS:
             anki_compat.unsubscribe_hook(hook, self._on_card)
+        anki_compat.unsubscribe_hook("reviewer_will_end", self._give_back)
         anki_compat.unsubscribe_hook("theme_did_change", self._on_theme)
         self._installed = False
         self._give_back()

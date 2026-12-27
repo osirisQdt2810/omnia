@@ -110,7 +110,7 @@ class DoubtsPage(QWidget):
         self._summary.setText(self.told(draft))
         ready = len(draft.ready)
         self._add.setEnabled(bool(ready))
-        self._add.setText(t("Add {count} tapes", "Thêm {count} băng", count=ready))
+        self._add.setText(t("Add tapes: {count}", "Thêm {count} băng", count=ready))
 
     @staticmethod
     def told(draft: TapesDraft) -> str:

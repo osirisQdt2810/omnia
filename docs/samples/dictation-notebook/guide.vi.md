@@ -5,7 +5,7 @@
 Chép chính tả, mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là một cuốn băng. Một bức ảnh treo phía trên máy cassette. Băng
 đọc vài câu ngắn về bức ảnh, và bạn chép chúng vào cuốn vở bên cạnh.
 
-1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **Dictation Notebook** rồi bấm **Cài đặt**.
+1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **Dictation Notebook** rồi bấm **Cài**.
 2. **Thêm băng.** Ở cùng trang đó, bấm **Thêm băng…** và chọn một deck câu hỏi nghe bạn đã có: mỗi câu hỏi thành một cuốn
    băng. Chi tiết: [Add Tapes](../../guidance/add-tapes/README.vi.md). Bạn cũng có thể [tự viết một cuốn](#băng-của-riêng-bạn).
 3. **Nhìn bức ảnh.** Gọi tên những gì bạn thấy bằng tiếng Anh trước khi nghe.

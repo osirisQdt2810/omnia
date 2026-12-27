@@ -432,6 +432,32 @@ class TestTheWholeLine:
         ]
         assert said[4] == ["Correct"]
 
+    def test_enter_before_the_line_is_full_costs_the_empty_boxes_no_try(self):
+        said = _run(
+            """type("leaving"); key("Enter"); out.push(told(), all(".dn-bad").length);
+               type("the"); key("Enter"); type("harbour"); key("Enter"); out.push(stamps());""",
+            before=self._LINE,
+        )
+
+        assert said == ["1 of 3 are right. Write the rest.", 0, ["Correct"]]
+
+    def test_a_word_too_many_in_a_box_is_wrong_as_it_is_word_by_word(self):
+        said = _run(
+            """write("leaving the"); type("the harbour"); key("Enter"); out.push(told());""",
+            before=self._LINE,
+        )
+
+        assert said == ["2 of 3 are right. Correct the rest."]
+
+    def test_a_word_shown_leaves_what_stands_in_the_other_boxes(self):
+        said = _run(
+            f"""write("{_ALL}"); key("?"); key("?"); out.push(box().value);
+               key("Enter"); out.push(stamps());""",
+            before=_DESK + 'window.omniaDictation = {check: "line", hint: 0};',
+        )
+
+        assert said == ["leaving", ["2 of 3 words"]]
+
     def test_backspace_in_an_empty_box_goes_back(self):
         assert _run(
             """write("leaving"); key("Backspace"); out.push(row(0), box().value);""",
@@ -537,6 +563,20 @@ class TestTheBack:
         )
 
         assert said == ["The boat's [ ] ___ ___"]
+
+    def test_a_line_edited_between_the_sides_starts_afresh(self):
+        longer = _FIELDS["Lines"].replace("The boat's", "The big boat's")
+        said = run_page(
+            _PAGE,
+            _DESK,
+            _side(),
+            self._WRITTEN,
+            _side(back=True, Lines=longer),
+            "out.push(row(0), all('.dn-slip').length);",
+        )
+
+        assert said[0].startswith("The big boat's")
+        assert said[1] == 1
 
     def test_a_word_to_hear_again_plays_its_line(self):
         said = run_page(

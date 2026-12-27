@@ -20,6 +20,8 @@ class TestRead:
             "<div>8. A) She's planting a tree</div><div>* B)A boat is leaving</div>",
             "<div>10 A)She's planting&nbsp;a tree.</div><div>*(B) A boat is leaving.</div>",
             "<div>1.) She's planting a tree</div><div>B) A boat is leaving</div>",
+            "8.<br>A) She's planting a tree<br>B) A boat is leaving",
+            "A) She's planting a tree<br>2)<br>B) A boat is leaving",
             "(A) She's planting a<br>tree.<br>(B) A boat is<br>leaving.",
             "(A) She 's planting a tree.<br>(B) A boat /bəʊt/ is leaving.",
         ],

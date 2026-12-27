@@ -45,6 +45,7 @@ function measure() {
   place();
 }
 window.__dnStop = function () {
+  if (window.omniaReplay === replay) window.omniaReplay = undefined;
   closeStudy();
   quiet();
   live = false;
@@ -59,7 +60,8 @@ listen(document, "keydown", function (ev) {
   ev.stopPropagation();
 }, true);
 /* Anki's R: Omnia calls this; Anki alone has no sound of its own to play again. */
-window.omniaReplay = function () { if (lines.length) playLine(); };
+function replay() { if (lines.length) playLine(); }
+window.omniaReplay = replay;
 
 var photo = $("dn-photo").querySelector("img");
 root.classList.toggle("dn-bare", !photo);

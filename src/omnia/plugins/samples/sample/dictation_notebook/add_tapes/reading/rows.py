@@ -35,7 +35,8 @@ class LetteredRows:
         A row without a letter goes on with the line above when it starts small, and is the next
         line, its letter lost, when it starts like a sentence.
         """
-        rows = [cls._NUMBER.sub("", row) for row in FieldRows.read(field)]
+        read = (cls._NUMBER.sub("", row) for row in FieldRows.read(field))
+        rows = [row for row in read if row]  # the question's number may stand alone
         if not rows or not any(map(cls._ROW.match, rows)):
             return {}
         found: dict[str, str] = {}

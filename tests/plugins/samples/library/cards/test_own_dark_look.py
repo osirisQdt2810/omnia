@@ -66,6 +66,11 @@ class TestOwnDarkLook:
         look.uninstall()
         assert forced.on
 
+    def test_the_deck_list_after_the_review_is_as_anki_has_it(self, look, forced):
+        _show(_OWN)
+        anki_compat.gui_hooks().reviewer_will_end.fire()
+        assert forced.on
+
     @pytest.mark.parametrize(
         ("css", "own"),
         [
