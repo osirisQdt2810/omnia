@@ -6,11 +6,13 @@ Chép chính tả, mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là 
 đọc vài câu ngắn về bức ảnh, và bạn chép chúng vào cuốn vở bên cạnh.
 
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **Dictation Notebook** rồi bấm **Cài đặt**.
-2. **Nhìn bức ảnh.** Gọi tên những gì bạn thấy bằng tiếng Anh trước khi nghe.
-3. **Nghe một câu rồi chép.** Câu đầu tự phát. Ô vàng là từ bạn đang chép; chỗ trống rộng hay hẹp tùy từ dài hay
+2. **Thêm băng.** Ở cùng trang đó, bấm **Thêm băng…** và chọn một deck câu hỏi nghe bạn đã có: mỗi câu hỏi thành một cuốn
+   băng. Chi tiết: [Add Tapes](../../guidance/add-tapes/README.vi.md). Bạn cũng có thể [tự viết một cuốn](#băng-của-riêng-bạn).
+3. **Nhìn bức ảnh.** Gọi tên những gì bạn thấy bằng tiếng Anh trước khi nghe.
+4. **Nghe một câu rồi chép.** Câu đầu tự phát. Ô vàng là từ bạn đang chép; chỗ trống rộng hay hẹp tùy từ dài hay
    ngắn. Bấm **Space** sau mỗi từ: từ đúng ở lại trong vở, từ sai chuyển đỏ và được nhắc là sai ở đâu.
-4. **Đi tiếp.** Câu đã xong hiện bằng chữ viết tay, cụm từ chính được tô, bên dưới là tiếng Việt. Rồi câu sau phát.
-5. **Xem lại cuốn băng.** Sau câu cuối, bấm Enter. Mặt sau cho biết bạn tự viết đúng bao nhiêu từ, thẻ được chấm thế
+5. **Đi tiếp.** Câu đã xong hiện bằng chữ viết tay, cụm từ chính được tô, bên dưới là tiếng Việt. Rồi câu sau phát.
+6. **Xem lại cuốn băng.** Sau câu cuối, bấm Enter. Mặt sau cho biết bạn tự viết đúng bao nhiêu từ, thẻ được chấm thế
    nào, câu nào đúng với bức ảnh, và những từ nên nghe lại.
 
 ### Bạn chép những từ nào

@@ -102,10 +102,14 @@ from omnia.plugins.samples.sample.movie_listening.chat import (  # isort: skip
 from omnia.plugins.samples.sample.dictation_notebook.tape import (  # isort: skip
     TapeNotebookFeature,
 )
+from omnia.plugins.samples.sample.dictation_notebook.add_tapes import (  # isort: skip
+    AddTapesFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
     "AddFilmFeature",
+    "AddTapesFeature",
     "BandEstimateFeature",
     "ConversationViewFeature",
     "FeatureDeclarations",

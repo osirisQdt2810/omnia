@@ -33,6 +33,10 @@
     "vi": "guide.vi.md"
   },
   "features": {
+    "add_tapes": {
+      "default_on": true,
+      "note_type": {}
+    },
     "tape_notebook": {
       "default_on": true,
       "note_type": {}

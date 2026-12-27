@@ -6,12 +6,14 @@ Dictation, one tape a [card](../../guidance/glossary/README.md#card). A picture 
 says a few short sentences about it, and you write them in the notebook beside it.
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **Dictation Notebook** and press **Install**.
-2. **Look at the picture.** Name what you see in English before you listen.
-3. **Hear a line, then write.** The first line plays by itself. The yellow box is the word you write now; a blank is
+2. **Add tapes.** On the same pane press **Add tapes…** and choose a deck of listening questions you have: each becomes a
+   tape. Details: [Add Tapes](../../guidance/add-tapes/README.md). You can also [write one yourself](#your-own-tapes).
+3. **Look at the picture.** Name what you see in English before you listen.
+4. **Hear a line, then write.** The first line plays by itself. The yellow box is the word you write now; a blank is
    about as wide as its word is long. Press **Space** after each word: a right one stays in the notebook, a wrong one turns
    red and is told what is wrong with it.
-4. **Go on.** A finished line stands in handwriting, its key phrase marked, the Vietnamese under it. Then the next line plays.
-5. **See your tape.** After the last line press Enter. The back says how many words were your own, how the card is graded,
+5. **Go on.** A finished line stands in handwriting, its key phrase marked, the Vietnamese under it. Then the next line plays.
+6. **See your tape.** After the last line press Enter. The back says how many words were your own, how the card is graded,
    which line fits the picture, and which words to hear again.
 
 ### Which words you write

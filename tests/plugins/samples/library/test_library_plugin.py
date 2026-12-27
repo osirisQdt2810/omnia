@@ -81,6 +81,7 @@ class TestRegistration:
             "scene_quiz",
             "scene_chat",
             "tape_notebook",
+            "add_tapes",
         )
 
 
