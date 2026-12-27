@@ -255,7 +255,9 @@ class SampleActions:
         replace = self._choose_conflicts(conflicts)
         if replace is None:
             return
-        notes = self._panes.update_notes(bundle)
+        # On a first install nothing is new, and there is nothing yet to keep.
+        updating = any(run.plan.mode is InstallMode.UPDATE for run in runs)
+        notes = self._panes.update_notes(bundle) if updating else None
         lines = [*notes.lines(), ""] if notes and notes.changes else []
         for run in runs:
             lines += [

@@ -46,7 +46,8 @@ class UpdateNotes:
             type.
     """
 
-    #: The entries the pane lists in full; older ones are counted on one line.
+    #: The entries listed in full, in the pane and in the confirmation, which must keep its
+    #: buttons on a small screen; older ones are counted on one line.
     SHOWN = 3
 
     changes: tuple[SampleChange, ...]
@@ -65,6 +66,18 @@ class UpdateNotes:
             note=newest.notes[0],
         )
 
+    @property
+    def _older(self) -> str:
+        """The line that counts the entries left out (``""`` when none is)."""
+        hidden = len(self.changes) - self.SHOWN
+        if hidden <= 0:
+            return ""
+        return t(
+            "…and {count} earlier update(s).",
+            "…và {count} bản cập nhật trước đó.",
+            count=hidden,
+        )
+
     def payload(self) -> dict[str, Any]:
         """What the pane's "What's new" block draws.
 
@@ -72,7 +85,6 @@ class UpdateNotes:
             ``{"title", "entries": [{"version", "notes"}], "more", "reassure": [lines]}``;
             ``more`` counts the entries left out (``""`` when none is).
         """
-        hidden = len(self.changes) - self.SHOWN
         return {
             "title": t("What's new", "Có gì mới"),
             "entries": [
@@ -84,26 +96,18 @@ class UpdateNotes:
                 }
                 for c in self.changes[: self.SHOWN]
             ],
-            "more": (
-                t(
-                    "…and {count} earlier update(s).",
-                    "…và {count} bản cập nhật trước đó.",
-                    count=hidden,
-                )
-                if hidden > 0
-                else ""
-            ),
+            "more": self._older,
             "reassure": [tr(REASSURANCE)]
             + ([tr(FULL_SYNC)] if self.adds_structure else []),
         }
 
     def lines(self) -> list[str]:
-        """The confirmation's opening lines: every change, then what the update keeps.
+        """The confirmation's opening lines: the newest changes, then what the update keeps.
 
         The full-sync line is left to the install plan, which states it itself.
         """
         lines = [t("What's new:", "Có gì mới:")] if self.changes else []
-        for change in self.changes:
+        for change in self.changes[: self.SHOWN]:
             lines.append(change.version)
             lines.extend(f"• {tr(note)}" for note in change.notes)
-        return [*lines, tr(REASSURANCE)]
+        return [*lines, *filter(None, [self._older]), tr(REASSURANCE)]
