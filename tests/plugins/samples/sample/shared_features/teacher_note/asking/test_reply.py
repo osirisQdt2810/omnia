@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 
 import pytest
@@ -10,6 +11,9 @@ from omnia.core.intelligence.providers.llm import ReplyError
 from omnia.plugins.samples.sample.shared_features.teacher_note.asking import (
     NoteReply,
     NoteRequest,
+)
+from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
+    NoteStyle,
 )
 
 _REQUEST = NoteRequest(
@@ -82,3 +86,33 @@ class TestTheBetterVersion:
             "better": "",
             "error": "",
         }
+
+
+class TestHowMuchItSays:
+    @staticmethod
+    def _parse(reply: str, **style) -> NoteReply:
+        request = dataclasses.replace(_REQUEST, style=NoteStyle(**style))
+        return NoteReply.parse(reply, request)
+
+    @pytest.mark.parametrize(("most", "more"), [(1, ()), (3, ("Two.", "Three."))])
+    def test_no_more_things_to_fix_than_it_may_name(self, most, more):
+        reply = _reply(
+            (False, ""), (False, ""), fix=["One.", "Two.", "Three.", "Four."]
+        )
+
+        note = self._parse(reply, fixes=most)
+
+        assert (note.fix, note.more) == ("One.", more)
+        assert ("more" in note.payload()) is bool(more)
+
+    def test_one_line_where_a_list_was_asked_for_is_that_one(self):
+        note = self._parse(_reply((False, ""), (False, ""), fix="One."), fixes=3)
+
+        assert (note.fix, note.more) == ("One.", ())
+
+    @pytest.mark.parametrize(("own", "shown"), [(0.0, True), (0.3, True), (0.9, False)])
+    def test_a_better_version_keeps_the_share_of_their_words(self, own, shown):
+        better = "I have lived there for three years."
+        reply = _reply((False, ""), (False, ""), better=better)
+
+        assert self._parse(reply, own_words=own).better == (better if shown else "")

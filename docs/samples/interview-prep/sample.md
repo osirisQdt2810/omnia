@@ -7,12 +7,31 @@
   "manifest_version": 1,
   "id": "interview-prep",
   "title": "Interview Prep",
+  "intro": {
+    "en": "Get ready for job interviews. Learn a topic by quiz, practise saying it, then sit a timed mock.",
+    "vi": "Chuẩn bị phỏng vấn xin việc. Học một chủ đề bằng quiz, luyện nói về nó, rồi thử một buổi có giờ."
+  },
   "summary": "Prepare for job interviews in three steps that open one after another: Learning Quiz cards teach a topic, Interview Speaking cards practise saying it, and a timed Mock card checks you are ready. Installs and updates both note types together, and its Study Path opens each step once the one before is secure, with a map of where you are.",
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.7.1",
+  "version": "1.8.0",
   "changes": [
+    {
+      "version": "1.8.0",
+      "en": [
+        "Idea by Idea's settings: choose what grades the card (the lowest part, the average, the share right) and whether what is said first plays every time, the first time only, or when you press play. Nothing changes until you change it.",
+        "Teacher's Note can write in Vietnamese and name up to three things to fix, also for one card only.",
+        "A conversation with fewer than twelve questions gets its question and answer audio; before, only its opening was made.",
+        "Every interviewer has a voice of their own, and the strong answers are said by another; voices and model can be changed in the audio fields' tool, and an update keeps them."
+      ],
+      "vi": [
+        "Cài đặt của Idea by Idea: chọn thẻ được chấm theo gì (phần thấp nhất, trung bình, tỉ lệ đúng) và lời mở đầu phát mọi lần, chỉ lần đầu, hay khi bạn nhấn phát. Chưa đổi thì mọi thứ vẫn như cũ.",
+        "Teacher's Note viết được nhận xét bằng tiếng Việt và nêu tối đa ba điều cần sửa, cũng đặt được cho riêng một thẻ.",
+        "Cuộc phỏng vấn ít hơn mười hai câu hỏi cũng có âm thanh cho câu hỏi và câu trả lời; trước đây chỉ có lời mở đầu.",
+        "Mỗi người phỏng vấn có một giọng riêng, câu trả lời mẫu do một giọng khác đọc; đổi được giọng và model trong công cụ của các field âm thanh, và bản cập nhật giữ nguyên lựa chọn đó."
+      ]
+    },
     {
       "version": "1.7.1",
       "en": [

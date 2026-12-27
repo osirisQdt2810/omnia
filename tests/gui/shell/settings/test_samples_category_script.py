@@ -173,6 +173,7 @@ function saved() {
 def _features(tmp_path, installed: tuple[str, ...] = ("ankivocabulary",)) -> dict:
     """What Python sends for the Features pane: the shipped feature, real forms."""
     from omnia.core.language.guides import GuideCatalog
+    from omnia.gui.samples.library.leads import CardFronts
     from omnia.gui.samples.library.pane import SamplePanes
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
     from omnia.plugins.samples.library.catalog import SampleCatalog
@@ -185,6 +186,7 @@ def _features(tmp_path, installed: tuple[str, ...] = ("ankivocabulary",)) -> dic
         note_types = staticmethod(lambda: list(names))
         same_name = staticmethod(lambda _sample, _names: None)
         names_of = staticmethod(lambda _name: None)
+        fronts = staticmethod(lambda _name: CardFronts())
 
     catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     record = {
@@ -465,6 +467,19 @@ class TestTheFeaturesPane:
         assert values["note_types"]["entries"]["AnkiVocabulary"]["enabled"] is True
         assert values["note_types"]["removed"] == []
         assert values["position"] == "card_slot"
+
+    def test_the_drawing_at_the_head_follows_the_note_type_on_screen(self, run):
+        on, off = run(
+            "const face = make(panel.querySelector('.omnia-tab-intro'), 'div', {class: 'omnia-face'});"
+            "const yes = make(face, 'g', {'data-when': 'enabled=true'});"
+            "const no = make(face, 'g', {'data-when': 'enabled=false'});"
+            "const parts = () => [yes, no].map((p) => p.getAttribute('display'));"
+            "fire(featuresButton, 'click'); out.push(parts());"
+            "const box = map().querySelector('.omnia-map-form').querySelector('input');"
+            "box.checked = !box.checked; fire(box, 'change'); out.push(parts());"
+        )
+
+        assert sorted(on) == ["inline", "none"] and off == on[::-1]
 
     def test_removing_a_note_type_is_sent_as_removed(self, run):
         (sent,) = run(

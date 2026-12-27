@@ -7,12 +7,27 @@
   "manifest_version": 1,
   "id": "movie-listening",
   "title": "Movie Listening",
-  "summary": "Learn English from a film you have, scene by scene. Each card is one scene: the film on top and its lines running under it, English with Vietnamese, the word being said underlined. Five ways to work on it: Listen first, Subtitles, Shadowing, Dictation and Fill in, where you answer inside the line itself. Voice and Auto on the card let Voice Answer hear you and Auto Flip go on from line to line. Add a Film turns one video into one deck, with or without a subtitle file, and checks every clip's sound first. No film is included: add your own.",
-  "summaries": {
-    "vi": "Học tiếng Anh từ một bộ phim bạn có, từng cảnh một. Mỗi thẻ là một cảnh: phim ở trên, các câu thoại chạy ở dưới, tiếng Anh kèm tiếng Việt, từ đang nói được gạch chân. Có năm cách học: Listen first, Subtitles, Shadowing, Dictation và Fill in, và bạn trả lời ngay trong câu thoại. Voice và Auto trên thẻ để Voice Answer nghe bạn và Auto Flip tự đi từ câu này sang câu khác. Add a Film biến một video thành một deck, có hoặc không có file phụ đề, và kiểm tra âm thanh của từng đoạn trước. Mẫu không kèm phim nào: hãy thêm phim của bạn."
+  "intro": {
+    "en": "A film or a podcast you have, cut into short cards. Listen, repeat the lines, then write what you hear.",
+    "vi": "Phim hoặc podcast bạn có, cắt thành các thẻ ngắn. Nghe, nói theo lời thoại, rồi viết lại điều bạn nghe."
   },
-  "version": "1.1.0",
+  "summary": "Learn English from a film or a podcast you have, scene by scene. Each card is one scene: the film, or the podcast's wave, on top and its lines running under it, English with Vietnamese, the word being said underlined. Five ways to work on it: Listen first, Subtitles, Shadowing, Dictation and Fill in, where you answer inside the line itself. Voice and Auto on the card let Voice Answer hear you and Auto Flip go on from line to line. Add a Film turns one video or episode into one deck, with or without a subtitle file, and checks every clip's sound first. Nothing to listen to is included: add your own.",
+  "summaries": {
+    "vi": "Học tiếng Anh từ một bộ phim hoặc podcast bạn có, từng cảnh một. Mỗi thẻ là một cảnh: phim, hoặc sóng âm của podcast, ở trên, các câu thoại chạy ở dưới, tiếng Anh kèm tiếng Việt, từ đang nói được gạch chân. Có năm cách học: Listen first, Subtitles, Shadowing, Dictation và Fill in, và bạn trả lời ngay trong câu thoại. Voice và Auto trên thẻ để Voice Answer nghe bạn và Auto Flip tự đi từ câu này sang câu khác. Add a Film biến một video hoặc một tập podcast thành một deck, có hoặc không có file phụ đề, và kiểm tra âm thanh của từng đoạn trước. Mẫu không kèm gì để nghe: hãy thêm phim hoặc podcast của bạn."
+  },
+  "version": "1.2.0",
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Podcasts too: Add a Film takes a sound file and cuts it into parts at the end of a sentence. Its card shows a wave that fills as you listen.",
+        "From which share right the back suggests Good or Hard is yours to set: Features → Idea by Idea → Fine tuning. The card counts as before until you change it."
+      ],
+      "vi": [
+        "Có cả podcast: Add a Film nhận file âm thanh và cắt thành từng phần ở cuối câu. Thẻ của nó có hình sóng âm đầy dần khi bạn nghe.",
+        "Đúng từ bao nhiêu thì mặt sau gợi ý Good hay Hard: bạn tự đặt, ở Tính năng → Idea by Idea → Tinh chỉnh. Chưa đổi thì thẻ vẫn tính như cũ."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [
@@ -53,8 +68,15 @@
     "lesson_walk": {
       "default_on": true,
       "note_type": {
-        "enabled": true
-      }
+        "enabled": true,
+        "suggest_good_from": 0.9,
+        "suggest_hard_from": 0.7
+      },
+      "unused": [
+        "grade_by",
+        "opening",
+        "answer_grading.choice_good_from"
+      ]
     }
   },
   "settings": {
@@ -150,7 +172,7 @@
     REPEAT_LEAST_MS: 1500, // ... and at least this long
     ASK_SECONDS: 15,       // Auto without Omnia: time to answer a line, or after the scene has played
     ANSWER_SECONDS: 5,     // Auto without Omnia: time to read its answer
-    GOOD_FROM: 0.9,        // the back suggests Good from this share right
+    GOOD_FROM: 0.9,        // the back suggests Good from this share right (with Omnia: Idea by Idea's settings)
     HARD_FROM: 0.7         // ... and Hard from this one, else Again
   };
   /* ===== end of settings ===== */
@@ -410,6 +432,21 @@
 
   /* ----- the clip ----- */
   var media = $("mv-media") && $("mv-media").querySelector("video, audio");
+  /* A podcast has nothing to watch: a wave stands for the picture, filled as far as it was heard. */
+  var TALK = !!media && media.getAttribute("data-kind") === "podcast", heard = TALK ? wave() : null;
+  function wave() {
+    var d = "", seed = chance(note.id) * 9;
+    for (var i = 0; i < 60; i++) {
+      var half = 4 + Math.round(24 * Math.abs(Math.sin(i * 1.9 + seed) * Math.sin(i * 0.37 + seed * 3)));
+      d += "M" + (5 + i * 10) + " " + (32 - half) + "v" + 2 * half;
+    }
+    var svg = '<svg viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"></path></svg>';
+    var box = el($("mv-media"), "div", "mv-wave"), over = el(box, "div", "mv-heard");
+    el(box, "div").innerHTML = over.innerHTML = svg;
+    box.addEventListener("click", function () { toggle(); });
+    return over;
+  }
+  if (TALK) TASKS.subs = "Listen and read along.";
   var rate = Number(recall("rate")) || 1, showVi = recall("vi") !== "0";
   var stopAt = null, onStop = null, held = -1, looped = -1, frame = 0, active = -1, activeWord = -1, touched = 0, opening = 0;
   function trouble(text) {
@@ -472,6 +509,7 @@
   }
   function tick() {
     if (!live) return;
+    if (heard && media.duration > 0) heard.style.clipPath = "inset(0 " + (100 - now() / media.duration * 100) + "% 0 0)";
     over(now());
     if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) sceneOver();
     follow(now());
@@ -1044,6 +1082,8 @@
     var hidden = some.filter(function (r) { return r.name !== "shadow"; });
     return Math.min.apply(null, (hidden.length ? hidden : some).map(function (r) { return r.share; }));
   }
+  /* From which share right each button is suggested, where Idea by Idea's settings say. */
+  var shares = {};
   function drawScore() {
     var box = $("mv-score");
     empty(box);
@@ -1055,10 +1095,11 @@
       el(p, "span", "", r.right + " of " + r.all + (r.name === "fill" ? " lines" : " words") + (missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
     });
     if (!results.length) {
-      el(box, "p", "mv-result", "No line was checked: grade how well you followed the scene.");
+      el(box, "p", "mv-result", "No line was checked: grade how well you followed the " + (TALK ? "part." : "scene."));
       return;
     }
-    var worst = weakest(results), name = worst >= CFG.GOOD_FROM ? "Good" : worst >= CFG.HARD_FROM ? "Hard" : "Again";
+    var worst = weakest(results), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
+    var name = worst >= good ? "Good" : worst >= hard ? "Hard" : "Again";
     var advice = el(box, "p", "mv-advice", "Suggested button: ");
     el(advice, "b", "", name);
   }
@@ -1109,7 +1150,7 @@
   /* The Scene field: "3 / 24", and when the scene was named "3 / 24 | title | what is going on". */
   var parts = $("mv-scene").textContent.split("|").map(function (s) { return s.trim(); });
   var numbered = /^(\d+)\s*\/\s*(\d+)$/.exec(parts[0]);
-  if (numbered) parts[0] = "Scene " + numbered[1] + " of " + numbered[2];
+  if (numbered) parts[0] = (TALK ? "Part " : "Scene ") + numbered[1] + " of " + numbered[2];
   $("mv-scene").textContent = parts[1] || parts[0];
   if (parts[1]) $("mv-film").textContent += ", " + parts[0].toLowerCase();
   $("mv-about").textContent = parts[2] || "";
@@ -1119,6 +1160,7 @@
   drawList();
   if (media) {
     root.classList.toggle("mv-sound", String(media.tagName).toUpperCase() === "AUDIO");
+    root.classList.toggle("mv-talk", TALK);
     media.removeAttribute("controls");
     media.setAttribute("playsinline", "");
     media.preload = "auto";
@@ -1129,6 +1171,11 @@
   }
   if (BACK) {
     drawScore();
+    post("begin", {grade: "learner", exercise: state.mode, ideas: []}, function (r) {
+      if (!r || !r.ok || !r.tuning || !live) return;
+      shares = r.tuning;
+      drawScore();
+    });
     if (media && lines[at]) media.currentTime = lines[at].start;
   } else {
     save();
@@ -1188,6 +1235,13 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-media { flex: none; display: flex; justify-content: center; background: #000; }
 .mv-media video { display: block; width: 100%; max-height: 35vh; object-fit: contain; background: #000; cursor: pointer; }
 .mv-sound .mv-media { display: none; }
+.mv-talk .mv-media { display: block; padding: 4px 16px 0; background: none; }
+.mv-wave { position: relative; height: 72px; cursor: pointer; }
+.mv-wave svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mv-wave path { fill: none; stroke: var(--mv-line); stroke-width: 4; stroke-linecap: round; }
+.mv-heard { position: absolute; left: 0; top: 0; width: 100%; height: 100%; clip-path: inset(0 100% 0 0); }
+.mv-heard { z-index: 1; }
+.mv-heard path { stroke: var(--mv-a); }
 .mv-problem { flex: none; padding: 14px 16px; font-size: 15px; color: var(--mv-warn); }
 
 /* the five modes */

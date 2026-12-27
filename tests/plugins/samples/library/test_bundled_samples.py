@@ -1357,3 +1357,16 @@ class TestTheIeltsGuideShape:
         assert len(re.findall(r"^- ", watch_out, re.M)) <= 6
         rows = [line for line in trouble.splitlines() if line.startswith("|")]
         assert 3 <= len(rows) <= 12, len(rows)
+
+
+class TestTheHeadOfEachPage:
+    """What a learner reads first: two lines, written for it, not a paragraph cut off."""
+
+    @pytest.mark.parametrize("language", ["en", "vi"])
+    def test_every_sample_says_what_it_is_and_what_you_do_in_two_lines(self, language):
+        for sample in SampleCatalog(SHIPPED).samples(include_hidden=True):
+            intro = sample.manifest.intro
+            assert intro is not None, sample.id
+            said = intro if language == "en" else intro.vi
+            assert 40 <= len(said) <= 110, (sample.id, len(said))
+            assert said.count(".") == 2, "what it is, then what you do"

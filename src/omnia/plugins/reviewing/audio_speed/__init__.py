@@ -218,7 +218,7 @@ class AudioSpeedPlugin(FeaturePlugin):
             )
 
         # Seven actions: the three that move both sides, and two per side. Every one is the
-        # same handler shape — a target and a direction — so the menu stays a table.
+        # same handler shape — a target and a direction — so they stay a table.
         moves: list[tuple[str, str, str, str]] = [
             (_ACTION_SPEED_UP, BOTH, "up", settings.speed_up_shortcut),
             (_ACTION_SLOW_DOWN, BOTH, "down", settings.slow_down_shortcut),
@@ -243,6 +243,8 @@ class AudioSpeedPlugin(FeaturePlugin):
                 label,
                 self._make_handler(target, move),
                 shortcut=shortcut or None,
+                # Keys, not commands to look for: seven lines would fill the Tools menu.
+                listed=False,
             )
             for label, target, move, shortcut in moves
         ]

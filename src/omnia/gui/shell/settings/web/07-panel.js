@@ -109,6 +109,9 @@
         "div", "omnia-config-empty", t("This feature has no options.", "Tính năng này không có tùy chọn nào.")
       ));
     }
+    followForm(pane.querySelector(".omnia-face"), container, function () {
+      return formValues(form);
+    });
     const names = namesOf(fields);
     const open = {id: id, pane: pane, form: form, apply: null,
       preview: attachPreview(id, container, form)};

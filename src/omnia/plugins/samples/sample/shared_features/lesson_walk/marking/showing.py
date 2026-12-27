@@ -17,6 +17,9 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.mark impor
     IdeaMark,
 )
 
+#: How a card is graded until the learner says otherwise: at its lowest idea.
+LOWEST = "lowest"
+
 
 class LessonWalk:
     """The ideas of one showing (``card_id``, ``reps``) and their marks.
@@ -37,6 +40,8 @@ class LessonWalk:
         self._closed = False
         #: The learner grades the card: its ideas are judged one by one, and grade nothing.
         self.self_graded = False
+        #: What the card's grade is made of (:mod:`.grade`).
+        self.grade_by = LOWEST
 
     @property
     def showing(self) -> tuple[int, int]:
@@ -176,7 +181,8 @@ class LessonWalk:
             )
             parts.append(f"{who}: {ticks}")
         if mark.note is not None:
-            said = (("to fix", mark.note.fix), ("better", mark.note.better))
+            fixes = "; ".join(filter(None, (mark.note.fix, *mark.note.more)))
+            said = (("to fix", fixes), ("better", mark.note.better))
             parts.extend(f"{what}: {words}" for what, words in said if words)
         return "; ".join(parts)
 

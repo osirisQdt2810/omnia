@@ -26,6 +26,7 @@ from omnia.core.system import anki_compat
 from omnia.core.system.native_runtimes.audio_codec.film import FilmCancelledError
 from omnia.gui.samples.sample.movie_listening.add_film.choices import ChoicePage
 from omnia.gui.samples.sample.movie_listening.add_film.review import ReviewPage
+from omnia.gui.samples.sample.movie_listening.add_film.wording import Wording
 from omnia.gui.shell.kit.widgets import hint_label
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     FilmDraft,
@@ -85,9 +86,9 @@ class AddFilmWindow(QDialog):
                 page,
                 t(
                     "You can go on using Anki meanwhile. Nothing is added until you have "
-                    "seen the scenes.",
+                    "seen what was made.",
                     "Bạn vẫn dùng Anki được trong lúc này. Chưa có gì được thêm cho tới khi "
-                    "bạn xem các cảnh.",
+                    "bạn xem kết quả.",
                 ),
             )
         )
@@ -169,9 +170,7 @@ class AddFilmWindow(QDialog):
             self._drop()
             self.accept()
             anki_compat.show_tooltip(
-                t(
-                    "Scenes added to “{deck}”: {count}.",
-                    "Số cảnh đã thêm vào “{deck}”: {count}.",
+                tr(Wording.of(draft.request.film).added).format(
                     count=count,
                     deck=self._service.deck(draft.request.name),
                 ),
@@ -183,8 +182,8 @@ class AddFilmWindow(QDialog):
             self.review.setEnabled(True)
             self.review.say(
                 t(
-                    "The scenes could not be added: {error}",
-                    "Không thêm được các cảnh: {error}",
+                    "They could not be added: {error}",
+                    "Không thêm được: {error}",
                     error=exc,
                 )
             )
@@ -204,10 +203,7 @@ class AddFilmWindow(QDialog):
             from aqt.utils import askUser
 
             if not askUser(
-                t(
-                    "Close and throw these scenes away? None of them has been added.",
-                    "Đóng và bỏ các cảnh này? Chưa có cảnh nào được thêm.",
-                ),
+                tr(Wording.of(self._draft.request.film).lost),
                 parent=self,
                 defaultno=True,
             ):

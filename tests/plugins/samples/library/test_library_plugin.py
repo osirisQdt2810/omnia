@@ -75,6 +75,7 @@ class TestRegistration:
             "add_film",
             "lesson_walk",
             "teacher_note",
+            "target_band",
         )
 
 

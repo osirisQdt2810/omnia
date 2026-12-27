@@ -6869,3 +6869,32 @@ Interview Speaking asked one question a note, on up to four cards (Ask, Order, S
 - Two cards, short answers and full answers: rejected by the maintainer for the same reason.
 - A field that lists the questions, with marker fields to make the cards: rejected; a script would have to fill the markers, and a question is edited more easily in a field of its own.
 - A sample feature that opens *Full conversation*: rejected; it would hold and release cards beside Memory Stages, which already does that.
+
+## ADR-163: A sample feature declares the settings elsewhere it leans on, and pages show and lead to them (extends ADR-040, ADR-107, ADR-159)
+
+**Date:** 2026-12-27
+**Status:** Accepted
+
+### Context
+Idea by Idea runs on Auto Flip's times, Voice Answer's microphone and Answer Grading's bands. Its page said none of it, so a learner looking for "how long does a question wait" did not find it where they looked. A sample's page listed only some of the features the sample uses. And the numbers that decide what a learner is told (too short, copied, which button is suggested) were fixed in the card's code.
+
+### Decision
+- **A setting has one place.** What another feature owns is never set twice. A sample feature declares it as data: `SettingElsewhere(owner, key, here)`, `here` being what it does for this feature in a few words. The form shows it folded under the note type: the setting, whose it is, its value now for that note type and its cards, and **Open**, which puts that very setting on screen, ready to be changed. The row has no control and does not look as if it had one.
+- **What does nothing is not offered.** A sample's manifest names, per feature, the settings and rows its cards never use (`"unused"`). A setting only some cards count by (`where_declared`) is drawn where the sample's declaration gives it a value.
+- **A sample's page lists every feature it uses,** its own, its bundle's and those the learner added, worked out from the declarations; Omnia's features the sample presets follow, folded.
+- **The card's grade is the learner's choice, the lowest idea its default.** Average: Again to Easy as 1 to 4, half way goes down. Share: the ideas right, by the card's own bands. An answer nobody ticked leaves either to the learner. A film scene is still graded by the learner.
+- **The page asks before it speaks.** The settings reach the card in the reply to `begin`, so the opening waits for that reply, a second at most; without Omnia the card runs as before. The page and Python read the same numbers.
+- **One family, a face each.** Layout, words and controls are the same everywhere; a sample or a sample feature has a hue, an icon and a small drawing in the settings' own colours (`face.svg` in a sample's folder). The drawings of features, plugins' too, are in `gui/shell/settings/faces/<feature id>.svg`. A drawing may follow the settings of its page as they are changed: shown for a value (`data-when`), a number written out (`data-text`), a length or an angle between two (`data-bind`); the file itself shows the defaults, and tests hold it to them. It is decoration, hidden from a screen reader.
+- **Two frames at most.** A page that sets up note types draws the section's frame and the controls' own; the rest is told by space, a line or the indent. The note types stand in a row above the form, so it has the page's width.
+- **A sample's page opens with two lines.** The manifest's `intro` (EN and VI) is written for it, required of every sample; **More** shows the summary, which the Sample Library keeps whole.
+- **The target band is one setting, with an exception per skill** (`target_band`, a feature of the IELTS sample). Exam cards read it from `window.omniaIelts`; without Omnia they aim for 7.5. The verdict keeps its distance from the target, so half a band under is Hard whatever the target is.
+
+### Consequences
+- (+) A new sample feature gets both lists by declaring; tests fail when a key is gone, when a sample uses a feature its page does not show, or when a drawing is missing.
+- (−) A plugin that renames a setting must update the declarations that name it.
+- (−) A setting that differs between cards takes a line for each value, so such a row is tall.
+
+### Alternatives considered
+- The other features' controls on this page too: rejected by the maintainer; two switches for one thing.
+- Grouping the rows by feature: rejected; a learner looks for the setting, not for who owns it.
+- One drawing or colour for all samples: rejected; the pages could not be told apart.

@@ -107,6 +107,7 @@ portrait and the voice), **Opening** (sentences split by `||`) and a field for e
 | A line in yellow under the title | It names what the note lacks: a `link:`, a `say:` or a `fact:` line, a field |
 | “No audio yet” | Run Smart Notes on the note: **Opening audio**, **Question audio**, **Model audio** |
 | “Question audio has 5 clips for 7” | You changed or emptied a question: clear that field and generate it again |
+| You want other voices | *Tools → Omnia* → **Smart Notes** → Interview Speaking, in the tool of each audio field: **he** and **she** (several, by comma), **speaker** (to a man \| to a woman), **provider** and **model** |
 | Full conversation never comes | One question card is not secure yet, or Memory Stages is off. A question card you suspend is not waited for |
 | The questions of a conversation come on different days | Set the deck options of step 1; after a miss a question comes back on its own, with what was said before on it |
 | The facts are never ticked | No text model is set up, or Teacher's Note is off: see its [guide](../../guidance/teacher-note/README.md) |

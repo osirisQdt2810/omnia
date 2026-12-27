@@ -355,7 +355,7 @@
         },
         {
           "do": "js",
-          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); var t = tabs.filter(function (x) { return x.textContent.indexOf('Step-through') >= 0; })[0]; if (t) t.click();"
+          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); tabs.filter(function (x) { return x.textContent.indexOf('Step-through') >= 0; })[0].click();"
         },
         {
           "do": "click",

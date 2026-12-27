@@ -2,15 +2,16 @@
 
 ## How to use
 
-Learn English from a film you have. Each [card](../../guidance/glossary/README.md#card) is one scene of 30
+Learn English from a film or a podcast you have. Each [card](../../guidance/glossary/README.md#card) is one scene of 30
 to 90 seconds. Its title and what is going on are at the top, then the film, then its lines, which run with the
 sound: the line being said is lit, the word being said is underlined.
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **Movie Listening** and press **Install**.
-2. **Add a film.** On the same pane press **Add a film…**, choose a video and press **Make the scenes**. A
+2. **Add a film.** On the same pane press **Add a film…**, choose a video or a podcast and press **Make the scenes**. A
    subtitle file is optional. Details: [Add a Film](../../guidance/add-film/README.md). The film becomes a
    deck of its own.
-3. **Study a scene.** Pick one of the five modes under the film. A new scene opens on **Listen first**.
+3. **Study a scene.** Pick one of the five modes under the film. A new scene opens on **Listen first**,
+   one you met before on the mode you used last.
 
    ![A scene in Subtitles: its title, the film, the five modes, and the line being said](images/01-subtitles.png)
 
@@ -84,6 +85,6 @@ Start with 1 or 2 new scenes a day.
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Movie Listening**.
-- *Tools* → **Add a film…**
+- *Tools* → **Omnia: Add a film…**
 
 Pictures: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

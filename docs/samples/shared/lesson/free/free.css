@@ -48,6 +48,7 @@
 .lc-note { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 6px 12px; margin: 0; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--lc-a) 9%, var(--lc-panel)); font-size: 16px; }
 .lc-note dt { font-weight: 650; }
 .lc-note dd { margin: 0; }
+.lc-note .lc-more { grid-column: 2; }
 .lc-note strong { color: var(--lc-ok); font-weight: 650; }
 .lc-better { font: 17px/1.5 var(--lc-serif); }
 .lc-model .lc-label { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }

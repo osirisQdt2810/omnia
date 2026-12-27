@@ -2,7 +2,7 @@
 
 A lesson card asks for answers in the learner's own words, which no key can mark. With this
 feature on for the note type, a text model reads each one: it ticks the things a good answer to
-that question does, and says what was good, the one thing to fix and the learner's own answer
+that question does, and says what was good, what to fix and the learner's own answer
 said better. The learner has the last word: they can change every tick. With it off, with no
 model set up, or when the model fails, the learner ticks the answer and the card works the same.
 
@@ -16,7 +16,8 @@ Modules and packages:
 
 - ``asking``: The request to the model and its reply read (pure).
 - ``reviewer``: Who writes the notes: the card's model, off the main thread.
-- ``config``: The settings: on or off, and a model, for each note type and card.
+- ``config``: The settings, for each note type and card: on or off, a model, the note's language
+  and how much it says.
 """
 
 from __future__ import annotations
@@ -24,6 +25,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.language.i18n import Text
+from omnia.plugins.samples.sample.elsewhere import (
+    DEFAULT_MODELS,
+    SettingElsewhere,
+)
 from omnia.plugins.samples.sample.feature import SampleFeature
 from omnia.plugins.samples.sample.registry import register_sample_feature
 from omnia.plugins.samples.sample.shared_features.teacher_note.config import (
@@ -58,6 +63,38 @@ class TeacherNoteFeature(SampleFeature):
         "Thiết lập một model văn bản trong Omnia, rồi trả lời một câu hỏi trên thẻ bài học: "
         "nhận xét hiện dưới câu trả lời sau vài giây.",
     )
+    brief = Text(
+        "An AI model reads the answers you give in your own words.",
+        "Model AI đọc các câu bạn trả lời bằng lời của mình.",
+    )
+    elsewhere = (
+        SettingElsewhere(
+            DEFAULT_MODELS,
+            "text",
+            Text(
+                "Writes the note, unless you choose another above.",
+                "Viết nhận xét, trừ khi bạn chọn model khác ở trên.",
+            ),
+            name=Text("Text model", "Model văn bản"),
+        ),
+        SettingElsewhere(
+            "answer_grading",
+            "choice_good_from",
+            Text(
+                "From this share of ticks an answer is Good.",
+                "Từ tỉ lệ dấu này, câu trả lời được Good.",
+            ),
+        ),
+        SettingElsewhere(
+            "answer_grading",
+            "choice_hard_from",
+            Text(
+                "From here it is Hard; under it, Again.",
+                "Từ đây là Hard; dưới đó là Again.",
+            ),
+        ),
+    )
+    card_mark = "data-omnia-walk"
     guide = "teacher-note"
     config_model = TeacherNoteSettings
     note_type_model = TeacherNoteNoteType

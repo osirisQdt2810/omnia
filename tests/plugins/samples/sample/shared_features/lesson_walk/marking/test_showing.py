@@ -111,14 +111,16 @@ class TestTold:
         walk.begin(
             (Idea("Music", "", free=True, checks=("Answers first", "A detail")),)
         )
-        note = TeacherNote(fix="Say when.", better="Yes, on Sundays.")
+        note = TeacherNote(
+            fix="Say when.", better="Yes, on Sundays.", more=("Say why.", "Slower.")
+        )
         walk.record(
             IdeaMark(0, False, "Yes.", checked=True, ticks=(True, False), note=note)
         )
 
         assert walk.told(None).splitlines()[1] == (
             '1. Music: the learner answered "Yes."; the teacher\'s ticks: Answers first: yes; '
-            "A detail: no; to fix: Say when.; better: Yes, on Sundays."
+            "A detail: no; to fix: Say when.; Say why.; Slower.; better: Yes, on Sundays."
         )
 
     def test_one_said_aloud_that_nobody_heard(self):

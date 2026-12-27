@@ -314,6 +314,36 @@ class TestUpdate:
         assert rows["Word (audio)"]["tools"] == [{"tool": "user:say-it", "params": {}}]
         assert rows["My own field"] == {"field": "My own field", "prompt": "mine"}
 
+    def test_the_voices_chosen_in_a_tools_options_outlive_an_update(
+        self, col, sample, existing
+    ):
+        """A sample's audio tool names its provider and voices itself, not the row."""
+        mine = {"provider": "custom:mine", "she": "a_voice", "speed": "fast"}
+        rows = [
+            {
+                "field": "Word (audio)",
+                "tools": [
+                    {"tool": "user:say-it", "params": mine},
+                    {"tool": "user:gone", "params": {"voice": "x"}},
+                    "not a tool",
+                ],
+            }
+        ]
+        col.config[SMART_NOTES_CONFIG_KEY] = {
+            "note_types": [{"note_type": "Vocab", "fields": rows}]
+        }
+
+        _install(col, sample, InstallMode.UPDATE)
+
+        row, *_rest = col.config[SMART_NOTES_CONFIG_KEY]["note_types"][0]["fields"]
+        # The options that are not a voice are the sample's to decide.
+        assert row["tools"] == [
+            {
+                "tool": "user:say-it",
+                "params": {"provider": "custom:mine", "she": "a_voice"},
+            }
+        ]
+
     def test_an_update_of_an_earlier_copy_targets_the_copy(self, col, sample):
         col.models.add_existing("Vocab (Omnia sample)", ["Word"], ["Recall"])
 

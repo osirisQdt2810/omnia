@@ -319,8 +319,9 @@
    * @param {string} noteTypeId
    * @param {string} card A card template's name, or "" for the note type itself.
    * @param {boolean} editing Edit mode, else view mode.
+   * @param {function()=} then Runs once it is drawn.
    */
-  function enterNoteType(id, noteTypeId, card, editing) {
+  function enterNoteType(id, noteTypeId, card, editing, then) {
     flushNoteType();
     const open = function () {
       send("note-type", {id: id, action: "open", noteType: noteTypeId, card: card},
@@ -330,6 +331,7 @@
             return;
           }
           drawNoteType(id, payload, null, editing);
+          if (then) { then(); }
         });
     };
     if (config && config.id === id) {
@@ -527,6 +529,9 @@
     });
     lockPage(pane, true, editing);
     pane.setAttribute("data-nt", editing ? "edit" : "view");
+    followForm(pane.querySelector(".omnia-face"), container, function () {
+      return formValues(form);
+    });
     container.hidden = false;
     banner.hidden = false;
     banner.querySelector(".omnia-nt-editing").textContent = editing ? t(
@@ -958,6 +963,9 @@
     open.container.hidden = true;
     open.banner.hidden = true;
     refuse(open.pane, "");
+    if (config && config.pane === open.pane) {
+      paintFace(open.pane.querySelector(".omnia-face"), formValues(config.form));
+    }
     if (open.machineWritten) {
       // The feature's own form still shows what this computer had: drawn again as stored.
       send("open-pane", {id: open.id}, function (payload) {

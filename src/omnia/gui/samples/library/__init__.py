@@ -5,5 +5,6 @@
 - ``places``: :class:`FeaturePlaces`, the one place each sample feature is drawn in.
 - ``features_pane``: :class:`FeaturesPane`, the features samples share, one tab each.
 - ``feature_settings``: :class:`FeatureSettings`, one sample feature's form.
+- :mod:`.leads`: the rows that show what a sample uses, and what is set elsewhere, and lead there.
 - ``update_notes``: :class:`UpdateNotes`, what an update brings, said before Update.
 """

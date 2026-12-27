@@ -352,6 +352,15 @@
   line-height: 1.2;
 }
 .omnia-pane-desc { grid-column: 2 / -1; max-width: 620px; margin: 3px 0 0; color: var(--fg-muted); }
+/* A sample's page: two lines of what it is, the rest behind More. */
+.omnia-pane-more {
+  padding: 0 2px; font: inherit; color: var(--accent-text); background: none; border: 0;
+  border-radius: 4px; cursor: pointer;
+}
+.omnia-pane-more:hover { text-decoration: underline; }
+.omnia-pane-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.omnia-pane-long { margin: 8px 0 0; }
+.omnia-pane-long[hidden] { display: none; }
 .omnia-pane-actions { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
 .omnia-pane-actions .omnia-guide {
   border-color: transparent; box-shadow: none; background: transparent;
@@ -454,13 +463,7 @@
 .omnia-sample-tip { max-width: 80ch; margin: 8px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-sample-heading { margin: 26px 2px 10px; font-size: var(--t-lead); font-weight: 650; }
 .omnia-sample-note { margin: 0 2px; color: var(--fg-muted); }
-.omnia-sample-feature + .omnia-sample-feature { margin-top: 26px; }
-/* A feature drawn elsewhere: one row, its button at the end. */
-.omnia-sample-elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
-.omnia-sample-elsewhere .omnia-sample-feature-titles { flex: 1 1 280px; }
-.omnia-sample-elsewhere .omnia-sample-feature-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.omnia-sample-feature + .omnia-sample-elsewhere { margin-top: 26px; }
-.omnia-sample-elsewhere + .omnia-sample-elsewhere { margin-top: 8px; }
+.omnia-sample .omnia-sample-feature { margin-top: 26px; }
 .omnia-sample-feature-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 2px 10px; }
 .omnia-sample-feature-titles { flex: 1; min-width: 0; }
 .omnia-sample-feature-name { margin: 0; font-size: var(--t-body); font-weight: 650; }
@@ -563,7 +566,10 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-result-label { font-weight: 500; }
 .omnia-result-where { font-size: var(--t-help); color: var(--fg-muted); }
 /* The row a result pointed at: lit for a moment, so the eye finds it. */
-.omnia-field.omnia-flash, .omnia-sample-feature.omnia-flash { animation: omnia-flash 1.6s var(--ease); }
+.omnia-field.omnia-flash, .omnia-sample-feature.omnia-flash {
+  /* The edge is there while it is lit, whether or not things may move. */
+  animation: omnia-flash 1.6s var(--ease); box-shadow: inset 3px 0 0 var(--accent);
+}
 @keyframes omnia-flash {
   0%, 40% { background: rgba(var(--accent-rgb), .16); }
 }
@@ -1200,8 +1206,11 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-blocks .omnia-chip { max-width: 240px; }
 .omnia-blocks .omnia-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* -- a setting per note type: the note types beside the open one's own form ------------ */
-.omnia-map { display: flex; gap: 12px; align-items: flex-start; }
+/* -- a setting per note type: the note types, then the open one's own form -------------- */
+/* Two frames at most: the block the map is in, and a control inside it. The note type's form has
+   none of its own: its name, its groups and its rows are told apart by space, a line and the indent,
+   and have the block's whole width. */
+.omnia-map { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
 /* One note type's entry alone: its settings are rows like any other of the form, with neither the
    list's title nor a frame inside the frame. */
 .omnia-field[data-variant="entry"] { display: block; padding: 0; }
@@ -1217,19 +1226,17 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-variant="entry"]:first-child .omnia-field:first-child {
   border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group);
 }
+.omnia-field[data-variant="entry"]:last-child .omnia-field.omnia-field-end,
 .omnia-field[data-variant="entry"]:last-child .omnia-field:last-child {
   border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group);
 }
-.omnia-map-side { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* The cards inside a note type's entry: a narrow place, so the list stands above the open card. */
-.omnia-field[data-control="card_map"] .omnia-map { flex-direction: column; align-items: stretch; }
-.omnia-field[data-control="card_map"] .omnia-map-side { flex: none; }
+.omnia-map-side { display: flex; flex-flow: row wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 /* A model inside an entry never runs out of its row: its button is as wide as the row at most. */
 .omnia-map .omnia-mm { display: flex; justify-content: flex-start; }
 .omnia-map .omnia-mm-button { max-width: 100%; }
-.omnia-map-list { display: flex; flex-direction: column; gap: 2px; }
+.omnia-map-list { display: flex; flex-flow: row wrap; gap: 2px; margin-left: -10px; }
 .omnia-map-item {
-  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 10px;
+  display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px;
   font: inherit; text-align: left; color: var(--fg); cursor: pointer;
   background: transparent; border: 0; border-radius: var(--r-ctl);
 }
@@ -1240,18 +1247,32 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-map-flag { flex: none; color: var(--warn); }
 .omnia-map-empty { padding: 4px 2px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-map-empty[hidden], .omnia-map-add[hidden], .omnia-map-entry[hidden] { display: none; }
-.omnia-map-add { width: 100%; }
-.omnia-map-detail { flex: 1; min-width: 0; }
-.omnia-map-entry {
-  padding: 10px 12px 12px; border-radius: var(--r-group);
-  border: 1px solid var(--hairline); background: var(--surface-2);
-}
+.omnia-map-add { width: 170px; }
+.omnia-map-detail { min-width: 0; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.omnia-map-detail[hidden] { display: none; }
 .omnia-map-entry-head { display: flex; align-items: center; gap: 10px; }
 .omnia-map-entry-name { flex: 1; min-width: 0; margin: 0; font-size: var(--t-body); font-weight: 650; }
 .omnia-map-remove { height: 26px; padding: 0 10px; font-size: var(--t-help); }
 .omnia-map-entry-note { margin-top: 4px; font-size: var(--t-help); color: var(--warn); }
-/* The entry's rows: a boxed list of their own, inside the open entry. */
-.omnia-map-form { display: flex; flex-direction: column; margin-top: 8px; }
+.omnia-map-form { display: flex; flex-direction: column; margin-top: 4px; }
+.omnia-map-form .omnia-field {
+  padding-left: 0; padding-right: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0;
+  background: none;
+}
+.omnia-map-form .omnia-field[data-child] { padding-left: calc(18px * var(--omnia-depth, 1)); }
+.omnia-map-form .omnia-field[data-child]::before { left: calc(18px * var(--omnia-depth, 1) - 15px); }
+.omnia-map-form .omnia-field:first-child, .omnia-map-form :not(.omnia-field) + .omnia-field { border-top-color: transparent; }
+.omnia-map-form .omnia-section, .omnia-map-form .omnia-switch-frame {
+  margin: 0; padding: 0; border: 0; background: none;
+}
+.omnia-map-form .omnia-field + .omnia-section, .omnia-map-form .omnia-section + .omnia-section {
+  margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--hairline);
+}
+.omnia-map-form .omnia-section-head { margin: 0; font-size: var(--t-body); }
+/* The cards with settings of their own, inside a note type's: under their row, along one line. */
+.omnia-map-form .omnia-map .omnia-map-detail { padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--hairline-strong); }
+/* The choices side by side while there is room for what each does. */
+@media (max-width: 880px) { .omnia-map-form .omnia-choices { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 .omnia-chip:focus-visible, .omnia-map-item:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }

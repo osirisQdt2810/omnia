@@ -33,7 +33,7 @@ class LineSource:
 
 @dataclass(frozen=True)
 class FilmRequest:
-    """One film to add.
+    """One film, or one podcast episode, to add.
 
     Attributes:
         film: The film, as probed.
@@ -63,6 +63,11 @@ class FilmRequest:
     def until(self) -> float:
         """Where it stops, in seconds of the film."""
         return min(self.end or self.film.duration, self.film.duration)
+
+    @property
+    def talk(self) -> bool:
+        """Whether it is a podcast: a file with no picture, whose parts are not scenes."""
+        return self.film.video < 0
 
     @property
     def slug(self) -> str:

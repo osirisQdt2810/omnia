@@ -324,7 +324,7 @@ window.SpeakingLesson = (function () {
       C.el(parent, "b", "", tone === "o" ? "Not graded yet:" : {g: "Good", h: "Hard", a: "Again"}[tone] + ":");
       C.el(parent, "span", "", (tone === "o" ? "tick the points you covered" : got + " of " + note.points.length + " points covered") +
         (lesson.kept.secs ? " \u00b7 " + F.clock(lesson.kept.secs) + " of " + F.clock(cfg.TALK_SECONDS) : ""));
-      C.el(parent, "small", "", m.short ? "Under a minute is too short: Hard at most" : "");
+      C.el(parent, "small", "", m.short ? "Under " + F.clock(cfg.TALK_SECONDS * lesson.share("short", 0.5)) + " is too short: Hard at most" : "");
     }
 
     if (talk) {

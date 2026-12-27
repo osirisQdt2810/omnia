@@ -2,14 +2,15 @@
 
 ## Cách dùng
 
-Học tiếng Anh từ một bộ phim bạn có. Mỗi [thẻ](../../guidance/glossary/README.md#card) là một cảnh dài 30 đến
+Học tiếng Anh từ một bộ phim hoặc podcast bạn có. Mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là một cảnh dài 30 đến
 90 giây. Trên cùng là tên cảnh và chuyện đang diễn ra, rồi đến phim, rồi các câu thoại chạy theo tiếng: câu đang
 nói sáng lên, từ đang nói được gạch chân.
 
 1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **Movie Listening** rồi bấm **Cài**.
-2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video rồi bấm **Tạo các cảnh**. File phụ đề là
-   tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.md). Phim trở thành một deck riêng.
-3. **Học một cảnh.** Chọn một trong năm chế độ dưới phim. Cảnh mới mở ra ở **Listen first**.
+2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video hoặc podcast rồi bấm **Tạo các cảnh**. File phụ đề là
+   tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.vi.md). Phim trở thành một deck riêng.
+3. **Học một cảnh.** Chọn một trong năm chế độ dưới phim. Cảnh mới mở ra ở **Listen first**,
+   cảnh đã gặp mở ra ở chế độ bạn dùng lần cuối.
 
    ![Một cảnh ở Subtitles: tên cảnh, phim, năm chế độ, và câu đang nói](images/01-subtitles.png)
 
@@ -28,9 +29,9 @@ nói sáng lên, từ đang nói được gạch chân.
 
    ![Dictation: một câu đã kiểm tra với từ sai màu đỏ, các câu sau vẫn ẩn](images/02-dictation.png)
 6. **Để Omnia giúp**, bằng hai công tắc ở trên cùng:
-   - **Voice** là [Voice Answer](../../guidance/voice-answer/README.md) cho thẻ này: khi câu thoại hết, nó nghe
+   - **Voice** là [Voice Answer](../../guidance/voice-answer/README.vi.md) cho thẻ này: khi câu thoại hết, nó nghe
      bạn. Ở Shadowing bạn thấy từ nào của mình được nghe ra.
-   - **Auto** là [Auto Flip](../../guidance/auto-flip/README.md) cho thẻ này: hết giờ thì đáp án hiện, rồi câu sau
+   - **Auto** là [Auto Flip](../../guidance/auto-flip/README.vi.md) cho thẻ này: hết giờ thì đáp án hiện, rồi câu sau
      phát. Số giây còn lại nằm trong công tắc. Ở **Listen first** và **Subtitles**, thời gian bắt đầu đếm
      khi cảnh phim phát xong, rồi thẻ lật lại.
    - Bật cả hai: cái nào xong trước thì đi tiếp.
@@ -71,7 +72,7 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 
 | Bạn thấy | Cần làm gì |
 |---|---|
-| Không có công tắc **Voice** | Bật **Chạy theo từng ý** cho note type này: [Idea by Idea](../../guidance/idea-by-idea/README.md). |
+| Không có công tắc **Voice** | Bật **Chạy theo từng ý** cho note type này: [Idea by Idea](../../guidance/idea-by-idea/README.vi.md). |
 | *Voice Answer đang tắt* hoặc *Auto Flip đang tắt* | Bật nó trong *Tools → Omnia* → **Ôn tập**. |
 | *This app cannot play the clip* | Thêm lại phim ở dạng **Chỉ âm thanh**, với tên khác. |
 | *This line cannot be read* | Một dòng của **Lines** mất dấu gạch đứng hoặc mốc giờ: hãy thêm lại. |
@@ -81,6 +82,6 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Movie Listening**.
-- *Tools* → **Thêm phim…**
+- *Tools* → **Omnia: Thêm phim…**
 
 Hình: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).

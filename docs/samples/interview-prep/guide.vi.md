@@ -29,8 +29,7 @@ phần trạng thái của khung: chuỗi ngày học và những gì mở hôm 
 xem. **Deck** cho biết học ở đâu: mỗi nhánh và mỗi phần kèm số thẻ **đến hạn** hôm nay, thẻ **mới**
 đã mở cho bạn và thẻ **đang khóa** còn chờ. **Chủ đề** cho biết bạn đã biết gì: trạng thái từng chủ
 đề và phần nó mở tiếp theo; chọn một chủ đề để xem luồng từ bài học tới các thẻ Mock, và ở **Học
-phần này → mở khóa phần kia** cũng điều đó bằng con số. Các cài đặt nằm ở **Tính năng của note
-type**: mỗi note type một công tắc (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview
+phần này → mở khóa phần kia** cũng điều đó bằng con số. Các cài đặt nằm ở trang của mẫu này: mỗi note type một công tắc (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview
 Speaking**), rồi các ngưỡng, hạn mức mỗi ngày và các deck giai đoạn, mỗi deck chọn từ các deck của
 bạn (**Thêm deck…** thêm một deck mới). [Hướng dẫn Study Path](../../guidance/study-path/README.vi.md)
 giải thích từng mục. **Sắp xếp deck…** đặt phần luyện phỏng vấn của mỗi chủ đề cạnh bài học của
@@ -75,7 +74,7 @@ khung này, rồi bấm **Hướng dẫn**.
 - **Bản cập nhật có thêm field hoặc thẻ** thì Anki sẽ đòi đồng bộ toàn bộ một lần: hãy chọn **Upload** trên máy bạn đã cập nhật.
 - **Mỗi mẫu thành viên giữ thiết lập riêng:** Memory Stages, Voice Answer và Answer Grading chạy
   như hướng dẫn của chúng.
-- **Tắt Study Path** ở **Tính năng của note type** sẽ bỏ tạm hoãn mọi thẻ nó đã giữ.
+- **Tắt Study Path** ở trang của mẫu này sẽ bỏ tạm hoãn mọi thẻ nó đã giữ.
 
 ## Khi có gì đó không đúng
 

@@ -5,6 +5,7 @@
 Not affiliated with or endorsed by the IELTS partners.
 
 One plan runs through the four tabs: band 7.5 in about three months, about two hours a day.
+Aiming for another band? Set it in [Target Band](../../guidance/target-band/README.md): the Exam cards then use it.
 Anki takes about an hour a day in the first two weeks, two hours until week 10 and two and a
 half in the last three weeks, when full tests come; add 20–30 minutes a day of listening and
 reading for pleasure outside Anki. Each skill moves on its own: you can be taking Reading Exams while Speaking is
@@ -164,7 +165,8 @@ Fill in cards reach 10 days and their Dictation cards open.
 ### Watch out
 
 - **The card gets its lowest part's grade.** One missed answer of five makes the lesson Again, and
-  it comes back from the first part.
+  it comes back from the first part. Too strict? [Idea by Idea](../../guidance/idea-by-idea/README.md#settings) can
+  take the average or the share right instead.
 - **Fill in is marked as the test marks it:** letter case does not count (*saturday* for
   *Saturday* is right), one wrong letter is Again. Saying an answer does not check its spelling.
 - **An answered part is locked** until the card comes again: look at it and replay it.
@@ -500,8 +502,7 @@ as its Plan reaches 10 days, and a few weeks later you write that report whole.
 - **Your older Frame, Fix, Plan and Draft cards stay as they were.** New notes do not make them: leave **Frame**,
   **Weak** and **Outline** empty in a lesson.
 - **The Exam grades your four ratings:** their mean against your target, 7.5: Good at 7.5 or
-  above, Hard at 7 or 7.25, lower Again. Another target: change TARGET_BAND at the top of the
-  Exam card's back template (*Tools → Manage Note Types → Cards*); a sample Update replaces it.
+  above, Hard at 7 or 7.25, lower Again. Another target: set it in [Target Band](../../guidance/target-band/README.md).
 - **The AI band is an estimate, not an official score,** and never grades the card. Two models
   may differ by half a band or more: keep to one. The AI does not see a Task 1 figure: it reads
   the note's **Model**, and without one leaves Task Achievement out. **Band Estimate**, on
@@ -713,8 +714,8 @@ Speaking section's Ask cards have lasted 7 days.
   which button to press at the end.
 - **Your older Ask, Shadow and Talk cards stay as they were.** New notes do not make them: leave **Prompt**,
   **Bullets** and **Answer audio** empty in a lesson.
-- **The Exam's target is 7.5:** your four ratings' mean grades it, as in Writing; change
-  TARGET_BAND at the top of its back template.
+- **The Exam's target is 7.5:** your four ratings' mean grades it, as in Writing. Set
+  another in [Target Band](../../guidance/target-band/README.md).
 - **The microphone opens during the Exam** when Voice Answer is on: its speech model, which may
   be an online one, writes down every answer, even if you never press **Estimate my band**. To
   stop that, turn off **Estimate my band on the Exam card** for IELTS Speaking in **Band

@@ -164,6 +164,39 @@ class TestTheNote:
         assert "English | Vietnamese" in said
 
 
+class TestAPodcast:
+    _CLIP = FilmNotes.clip_html("a.mp3", talk=True)
+
+    def test_a_wave_stands_for_the_picture_and_fills_as_it_plays(self):
+        before, half, on = _run(
+            """var over = document.querySelector(".mv-heard");
+            out.push(over.style.clipPath || "");
+            film().duration = 8; film().currentTime = 4; fire(film(), "timeupdate");
+            out.push(over.style.clipPath);
+            film().paused = true; fire(document.querySelector(".mv-wave"), "click");
+            out.push(film().paused);""",
+            Clip=self._CLIP,
+        )
+
+        assert "50" not in before and half == "inset(0 50% 0 0)" and on is False
+
+    def test_it_has_parts_and_nothing_to_watch(self):
+        scene, task = _run(
+            'mode("subs"); out.push(text("#mv-scene"), text("#mv-task"));',
+            Clip=self._CLIP,
+        )
+
+        assert (scene, task) == ("Part 1 of 2", "Listen and read along.")
+
+    def test_a_films_sound_alone_is_still_a_film(self):
+        scene, waves = _run(
+            'out.push(text("#mv-scene"), all(".mv-wave").length);',
+            Clip=FilmNotes.clip_html("a.mp3"),
+        )
+
+        assert (scene, waves) == ("Scene 1 of 2", 0)
+
+
 class TestOpening:
     _MODE = "out.push(text('.mv-mode[aria-pressed=\"true\"]'));"
 
@@ -804,6 +837,27 @@ class TestTheBack:
 
         assert results == ["Dictation: 100% right14 of 14 words"]
         assert advice == "Suggested button: Good"
+
+    @pytest.mark.parametrize(
+        ("tuning", "advice"),
+        [
+            ("{}", "Again"),
+            ("{good: 0.9, hard: 0.2}", "Hard"),
+            ("{good: 0.25, hard: 0.2}", "Good"),
+        ],
+    )
+    def test_from_which_share_is_the_note_types_to_say(self, tuning, advice):
+        (told,) = run_page(
+            _PAGE,
+            _side(),
+            self._DICTATE,
+            "omnia({begin: function () { return {ok: true, voice: false, auto: false,"
+            f" marks: [], tuning: {tuning}}}; }}}});",
+            _side(back=True),
+            'out.push(text(".mv-advice"));',
+        )
+
+        assert told == f"Suggested button: {advice}"
 
     def test_lines_said_with_nobody_to_judge_them_are_no_exercise(self):
         (said,), advice, *_ = self._back('mode("shadow"); at(3.2); pass(3000);')

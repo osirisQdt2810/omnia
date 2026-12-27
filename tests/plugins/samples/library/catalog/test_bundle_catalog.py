@@ -52,6 +52,19 @@ class TestTheManifest:
         with pytest.raises(ManifestError):
             SampleManifest.from_dict(_manifest(members=members), folder_name="prep")
 
+    @pytest.mark.parametrize("unused", ["opening", [1], {"opening": True}])
+    def test_settings_a_feature_leaves_out_are_a_list_of_names(self, unused):
+        """A bare word would be read as its letters."""
+        with pytest.raises(ManifestError, match="'unused'"):
+            SampleFeatureDecl.all_from({"echo": {"unused": unused}})
+
+    @pytest.mark.parametrize(
+        "intro", ["Two lines.", {"en": "Two lines."}, {"en": "Two lines.", "vi": " "}]
+    )
+    def test_an_intro_is_written_in_both_languages(self, intro):
+        with pytest.raises(ManifestError, match="'intro'"):
+            SampleManifest.from_dict(_manifest(intro=intro), folder_name="prep")
+
     def test_a_feature_may_name_only_members(self):
         features = {"echo": {"members": {"other": {"role": "learn"}}}}
 

@@ -36,6 +36,9 @@ from omnia.plugins.samples.sample.ankivocabulary.wordweb_voice.config import (
 from omnia.plugins.samples.sample.ankivocabulary.wordweb_voice.reviewer import (
     WordwebReviewer,
 )
+from omnia.plugins.samples.sample.elsewhere import (
+    SettingElsewhere,
+)
 from omnia.plugins.samples.sample.feature import SampleFeature
 from omnia.plugins.samples.sample.registry import (
     register_sample_feature,
@@ -62,6 +65,39 @@ class WordwebVoiceFeature(SampleFeature):
         "card: say each word when its blank is asked.",
         "Bật Voice Answer, rồi bật mục này cho AnkiVocabulary và ôn một thẻ wordweb: nói từng "
         "từ khi chỗ trống của nó được hỏi.",
+    )
+    brief = Text(
+        "Asks the wordweb card's blanks aloud and hears your answers.",
+        "Đọc từng chỗ trống của thẻ wordweb và nghe bạn trả lời.",
+    )
+    elsewhere = (
+        SettingElsewhere(
+            "voice_answer",
+            "end_silence_seconds",
+            Text(
+                "After this pause your word is taken.",
+                "Ngừng nói chừng này thì từ của bạn được ghi nhận.",
+            ),
+            by_card=False,
+        ),
+        SettingElsewhere(
+            "voice_answer",
+            "word_match",
+            Text(
+                "How near a word must be to count.",
+                "Từ phải giống tới đâu mới được tính.",
+            ),
+            by_card=False,
+        ),
+        SettingElsewhere(
+            "voice_answer",
+            "good_from",
+            Text(
+                "From this mean of the blanks the card is Good.",
+                "Từ điểm trung bình này, thẻ được Good.",
+            ),
+            by_card=False,
+        ),
     )
     guide = "wordweb-by-voice"
     config_model = WordwebVoiceSettings

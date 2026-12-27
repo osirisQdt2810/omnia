@@ -26,8 +26,8 @@ from omnia.core.system.native_runtimes.audio_codec.transcoder import (
 _CLI_SCRIPT = Path(__file__).with_name("cli.py")
 
 _FAILED = Text(
-    "The film could not be read: {error}",
-    "Không đọc được phim: {error}",
+    "The file could not be read: {error}",
+    "Không đọc được file: {error}",
 )
 
 

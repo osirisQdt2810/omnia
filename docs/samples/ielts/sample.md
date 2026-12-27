@@ -7,12 +7,31 @@
   "manifest_version": 1,
   "id": "ielts",
   "title": "IELTS (Academic)",
+  "intro": {
+    "en": "The four skills of IELTS Academic, a note type each. Learn from short lessons, then sit timed exams.",
+    "vi": "Bốn kỹ năng của IELTS Academic, mỗi kỹ năng một note type. Học qua bài ngắn, rồi làm bài thi có giờ."
+  },
   "summary": "Prepare for IELTS Academic in its four skills, one note type each: Listening, Reading, Writing and Speaking. Each skill's lesson cards open one after another, and its Study Path opens timed Exam cards, two a day, once most of the first cards on what they test are secure, with a map of where you are. Installs and updates the four note types together, each with its cards and its graders set up. No notes are included: add your own. Not affiliated with or endorsed by the IELTS partners.",
   "summaries": {
     "vi": "Luyện IELTS Academic qua bốn kỹ năng, mỗi kỹ năng một note type: Listening, Reading, Writing và Speaking. Các thẻ bài học của mỗi kỹ năng lần lượt mở ra, và Study Path của nó mở các thẻ Exam có giờ, hai thẻ mỗi ngày, khi phần lớn các thẻ đầu tiên về nội dung mà chúng kiểm tra đã vững, kèm bản đồ cho biết bạn đang ở đâu. Cài và cập nhật cả bốn note type cùng lúc, mỗi note type đã thiết lập sẵn thẻ và các bộ chấm của nó. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "1.6.2",
+  "version": "1.7.0",
   "changes": [
+    {
+      "version": "1.7.0",
+      "en": [
+        "Lesson cards of all four skills: Idea by Idea's settings: choose what grades the card (the lowest idea, the average, the share right) and whether what is said first plays every time, the first time only, or when you press play. Nothing changes until you change it.",
+        "Teacher's Note can write in Vietnamese and name up to three things to fix, also for one card only.",
+        "Each sample's page lists every feature it uses, on or off, with Open.",
+        "Target Band: set the band you aim for once, or one for each skill. The four Exam cards use it instead of 7.5. Nothing changes until you change it."
+      ],
+      "vi": [
+        "Thẻ bài học của cả bốn kỹ năng. Cài đặt của Idea by Idea: chọn thẻ được chấm theo gì (ý thấp nhất, trung bình, tỉ lệ đúng) và lời mở đầu phát mọi lần, chỉ lần đầu, hay khi bạn nhấn phát. Chưa đổi thì mọi thứ vẫn như cũ.",
+        "Teacher's Note viết được nhận xét bằng tiếng Việt và nêu tối đa ba điều cần sửa, cũng đặt được cho riêng một thẻ.",
+        "Trang của mỗi mẫu liệt kê mọi tính năng nó dùng, bật hay tắt, kèm nút Mở.",
+        "Target Band: đặt một lần band bạn nhắm tới, hoặc mỗi kỹ năng một band. Bốn thẻ Exam dùng nó thay cho 7.5. Chưa đổi thì mọi thứ vẫn như cũ."
+      ]
+    },
     {
       "version": "1.6.2",
       "en": [

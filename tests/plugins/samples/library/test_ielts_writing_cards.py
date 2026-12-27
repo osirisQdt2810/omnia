@@ -347,6 +347,27 @@ class TestExamBack:
         assert state["mean"] == f"Mean band {mean} · your target 7.5"
         assert state["grade"] == "Omnia graded this card Hard"
 
+    @pytest.mark.parametrize(
+        ("target", "bands", "share"),
+        [
+            (6.5, (7, 6, 7, 6), 100),
+            (6.5, (6, 6, 6, 6), 80),
+            (8, (7, 7, 7, 7), 60),
+            (5.5, (6, 6, 6, 6), 100),
+        ],
+    )
+    def test_the_target_omnia_tells_is_the_one_it_is_measured_against(
+        self, target, bands, share
+    ):
+        state = self._sat(
+            f"window.omniaIelts = {{target: {target}}};"
+            + "".join(f"rate({row}, {band});" for row, band in enumerate(bands)),
+            'out.push({mean: text("#ie-mean"), calls: calls.slice()});',
+        )
+
+        assert _scores(state["calls"]) == [(share, 100)]
+        assert state["mean"].endswith(f"your target {target}")
+
     def test_a_change_is_reported_again_and_a_band_tapped_twice_is_taken_back(self):
         state = self._sat("""
             rate(0, 7); rate(1, 7); rate(2, 7); rate(3, 7);

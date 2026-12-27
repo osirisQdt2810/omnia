@@ -146,6 +146,7 @@ def _run(run_in_page, *steps: str, sample: dict = _SAMPLE) -> list:
 def _shipped(tmp_path) -> dict:
     """What Python sends for the shipped Movie Listening sample, its note type here."""
     from omnia.core.language.guides import GuideCatalog
+    from omnia.gui.samples.library.leads import CardFronts
     from omnia.gui.samples.library.pane import SamplePanes
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
     from omnia.plugins.samples.library.catalog import SampleCatalog
@@ -156,10 +157,23 @@ def _shipped(tmp_path) -> dict:
         note_types = staticmethod(lambda: ["Movie Listening", "Basic"])
         same_name = staticmethod(lambda _sample, _names: None)
         names_of = staticmethod(lambda _name: None)
+        fronts = staticmethod(lambda _name: CardFronts())
 
     catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     panes = SamplePanes(
-        FakeRepo(),
+        FakeRepo(
+            {
+                "sample_library": {
+                    "installed": {
+                        "movie-listening": {
+                            "version": "1.0.0",
+                            "note_type": "Movie Listening",
+                            "tools": {},
+                        }
+                    }
+                }
+            }
+        ),
         GuideCatalog(REPO_ROOT / "docs" / "guidance"),
         catalog=catalog,
         tools_dir=tmp_path,
@@ -181,6 +195,7 @@ def _shipped(tmp_path) -> dict:
 def _outdated(tmp_path) -> dict:
     """What Python sends for the shipped Learning Quiz installed at 1.1.0, its note type here."""
     from omnia.core.language.guides import GuideCatalog
+    from omnia.gui.samples.library.leads import CardFronts
     from omnia.gui.samples.library.pane import SamplePanes
     from omnia.plugins.samples.library.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
@@ -194,6 +209,7 @@ def _outdated(tmp_path) -> dict:
         note_types = staticmethod(lambda: [name])
         same_name = staticmethod(lambda _sample, _names: None)
         names_of = staticmethod(lambda _name: None)
+        fronts = staticmethod(lambda _name: CardFronts())
 
     record = {sample.id: {"version": "1.1.0", "note_type": name, "tools": {}}}
     panes = SamplePanes(
@@ -377,14 +393,16 @@ class TestItsFeatures:
         # add and nothing to remove; Idea by Idea, drawn elsewhere, has no form.
         assert drawn == [1, 1, 0, 0, 0]
 
-    def test_a_feature_drawn_elsewhere_is_a_row_that_opens_that_place(
+    def test_a_feature_it_uses_is_a_row_that_opens_its_place(
         self, run_in_page, tmp_path
     ):
-        text, forms, sent, chosen = _run(
+        text, forms, named, sent, chosen = _run(
             run_in_page,
             "fire(navVocab, 'click');"
-            "const away = body.querySelector('.omnia-sample-elsewhere');"
+            "const away = body.querySelector('.omnia-leads');"
             "out.push(away.textContent, away.querySelectorAll('.omnia-config-fields').length);"
+            "const go = away.querySelectorAll('.omnia-lead-go')[1];"
+            "out.push(go.getAttribute('aria-label'));"
             "const target = make(main, 'section', {class: 'omnia-pane',"
             " 'data-pane': 'samples:features'}); target.hidden = true; make(target, 'h1', {});"
             "const chosen = [];"
@@ -393,18 +411,38 @@ class TestItsFeatures:
             " ['IELTS Reading', 'Movie Listening'].forEach((name) => make(panel, 'button',"
             " {class: 'omnia-map-item', 'data-name': name})"
             ".click = () => chosen.push([id, name])); });"
-            "fire(away.querySelector('.omnia-btn'), 'click');"
+            "fire(go, 'click');"
             "out.push([calls[calls.length - 1].data, target.hidden,"
             " target.children.slice(1).map((p) => p.hidden)], chosen);",
             sample=_shipped(tmp_path),
         )
 
-        assert "Idea by Idea" in text and "Open Features" in text
+        assert "Idea by Idea" in text and "Asks, times and grades" in text
         assert forms == 0
+        assert named == "Open Idea by Idea"
         # Its tab is put on screen there.
         assert sent == [{"id": "samples:features"}, False, [True, False]]
         # And the note type whose page it was, not the first of the list.
         assert chosen == [["lesson_walk", "Movie Listening"]]
+
+    def test_what_it_sets_up_is_folded_and_stays_as_it_was_left(
+        self, run_in_page, tmp_path
+    ):
+        closed, opened, again = _run(
+            run_in_page,
+            "const see = function () {"
+            " const fold = body.querySelector('.omnia-leads-fold');"
+            " const head = fold.querySelector('.omnia-leads-head');"
+            " return [head.tagName, head.getAttribute('aria-expanded'),"
+            "  fold.querySelector('.omnia-leads').hidden]; };"
+            "fire(navVocab, 'click'); out.push(see());"
+            "fire(body.querySelector('.omnia-leads-head'), 'click'); out.push(see());"
+            "window.omniaSettings.showSample('vocab', window.__SAMPLE); out.push(see());",
+            sample=_shipped(tmp_path),
+        )
+
+        assert closed == ["BUTTON", "false", True]
+        assert opened == again == ["BUTTON", "true", False]
 
     def test_a_search_hit_on_its_own_feature_points_at_its_form(self, run_in_page):
         ((flashed, scrolled),) = _run(

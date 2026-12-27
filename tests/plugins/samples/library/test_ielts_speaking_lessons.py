@@ -133,6 +133,32 @@ class TestTheOpening:
         assert "ask" not in early
         assert late[-1] == "ask" and late.count("ask") == 1
 
+    @pytest.mark.parametrize(("reps", "wait"), [(4, 3000), (0, 8000)])
+    def test_not_played_by_itself_the_question_comes_after_a_moment_to_read(
+        self, reps, wait
+    ):
+        early, soon, question = _run(
+            "Ask 1",
+            f"""hear(); pass({wait} - 200); hear(); out.push(clips());
+            pass(400); hear(); out.push(clips()); out.push(words(".lc-question"));""",
+            f"omnia({{begin: function () {{ return {{ok: true, voice: false, auto: false, "
+            f"teacher: true, opening: false, tuning: {{}}, marks: []}}; }}}}); "
+            f"window.omniaCard.reps = {reps};",
+        )
+
+        assert early == [] and soon == ["ielts-q0.mp3"]
+        assert question == "What kind of music do you listen to?"
+
+    def test_not_played_by_itself_its_play_button_still_plays_it(self):
+        (heard,) = _run(
+            "Ask 1",
+            "pass(500); window.omniaReplay(); hear(); out.push(clips());",
+            "omnia({begin: function () { return {ok: true, voice: false, auto: false, "
+            "teacher: true, opening: false, tuning: {}, marks: []}; }});",
+        )
+
+        assert heard[:3] == ["ielts-o0.mp3", "ielts-o1.mp3", "ielts-o2.mp3"]
+
     def test_enter_skips_to_the_question(self):
         (played,) = _run(
             "Ask 1",
@@ -681,8 +707,19 @@ class TestTalkInPartTwo:
             out.push(words(".lc-outcome"));""",
         )
 
-        assert side.startswith("Under a minute is too short")
+        assert side.startswith("Under 1:00 is too short")
         assert verdict.startswith("◐ 4 of 4 points covered") and "Hard" in verdict
+
+    def test_how_short_is_the_note_types_to_say(self):
+        side, *_ = _run(
+            "Talk 2",
+            """hear(); pass(4000); click(".lc-wide"); pass(20000); click(".lc-live .lc-go");
+            out.push(words(".lc-short"));""",
+            "omnia({begin: function () { return {ok: true, voice: false, auto: false, "
+            "teacher: true, opening: true, tuning: {short: 0.1}, marks: []}; }});",
+        )
+
+        assert side == "", "20 seconds are more than a tenth of two minutes"
 
     def test_omnia_is_told_that_it_was_short(self):
         (told,) = _run(
@@ -832,7 +869,7 @@ class TestTheTemplates:
 
     @pytest.mark.parametrize("card", _CARDS)
     def test_a_side_keeps_to_its_size(self, card):
-        assert len(_SAMPLE.templates[card][0]) < 138_000
+        assert len(_SAMPLE.templates[card][0]) < 140_000
 
     def test_the_clocks_are_on_the_one_card_that_has_them(self):
         assert list(_SAMPLE.copies("lesson-talk")) == ["Talk 2 front"]

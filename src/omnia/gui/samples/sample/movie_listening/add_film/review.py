@@ -22,6 +22,7 @@ from aqt.qt import (
 
 from omnia.core.language.i18n import t, tr
 from omnia.core.system import anki_compat
+from omnia.gui.samples.sample.movie_listening.add_film.wording import Wording
 from omnia.gui.shell.kit.widgets import hint_label
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import clock
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
@@ -62,7 +63,7 @@ class ReviewPage(QWidget):
         self._list.setWordWrap(True)
         self._list.itemChanged.connect(lambda _item, _column: self._count())
         self._list.itemDoubleClicked.connect(lambda _item, _column: self._play())
-        play = QPushButton(t("Play the clip", "Phát đoạn phim"), self)
+        play = QPushButton(t("Play the clip", "Phát đoạn này"), self)
         play.clicked.connect(lambda: self._play())
         again = QPushButton(t("Back", "Quay lại"), self)
         again.clicked.connect(lambda: back())
@@ -127,11 +128,7 @@ class ReviewPage(QWidget):
         if draft is None:
             return
         failed = sum(1 for made in draft.scenes if made.report.failed)
-        summary = t(
-            "Scenes: {count}. Failed the sound check: {failed} (left out unless you tick "
-            "them). Look at the lines marked ⚠; you can correct any line after adding.",
-            "Số cảnh: {count}. Không qua kiểm tra âm thanh: {failed} (bỏ ra, trừ khi bạn đánh "
-            "dấu). Hãy xem các câu có dấu ⚠; bạn sửa được mọi câu sau khi thêm.",
+        summary = tr(Wording.of(draft.request.film).found).format(
             count=len(draft.scenes),
             failed=failed,
         )
@@ -153,11 +150,10 @@ class ReviewPage(QWidget):
 
     def _count(self) -> None:
         chosen = self.chosen()
+        film = self._draft.request.film if self._draft else None
         self._add.setEnabled(bool(chosen))
         self._add.setText(
-            t(
-                "Add scenes: {count} ({size} MB)",
-                "Thêm cảnh: {count} ({size} MB)",
+            tr(Wording.of(film).add).format(
                 count=len(chosen),
                 size=round(FilmDraft.weight(chosen), 1),
             )

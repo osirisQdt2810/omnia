@@ -73,6 +73,10 @@ class ConversationViewFeature(SampleFeature):
         "Ôn một thẻ có tag thread::… (hoặc có note liệt kê FollowUps) thuộc note type đang "
         "bật tính năng, rồi bấm nút 💬 của thẻ.",
     )
+    brief = Text(
+        "Shows the conversation a card belongs to, behind 💬.",
+        "Hiện cuộc hội thoại chứa thẻ này, sau nút 💬.",
+    )
     guide = "thread-view"
     config_model = ConversationViewSettings
     note_type_model = ConversationViewNoteType

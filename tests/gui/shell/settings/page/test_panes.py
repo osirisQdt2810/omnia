@@ -281,8 +281,19 @@ class TestTheSamplePanes:
 
         assert ">AnkiVocabulary</h1>" in pane and ">Samples &amp; study<" in pane
         assert 'class="omnia-guide" data-id="sample:vocab" aria-pressed="false"' in pane
-        assert '<p class="omnia-pane-desc">Summary.</p>' in pane
+        assert '<div class="omnia-pane-desc">Summary.</div>' in pane
         assert 'role="switch"' not in pane
+
+    def test_two_lines_stand_under_its_title_and_the_rest_behind_more(self):
+        import dataclasses
+
+        both = dataclasses.replace(sample("vocab", title="Vocab"), intro="In short.")
+        categories = category_models([], order=("Samples & study",), samples=[both])
+        pane = _pane(Panes(categories).html(shown=""), "sample:vocab")
+
+        assert '<div class="omnia-pane-desc">In short. <button' in pane
+        assert 'aria-expanded="false" aria-controls="omnia-more-sample:vocab"' in pane
+        assert 'id="omnia-more-sample:vocab" hidden>Summary.</p>' in pane
 
     def test_its_body_is_drawn_when_it_opens_with_room_for_a_refusal(self):
         pane = _pane(self._html(), "sample:vocab")

@@ -101,6 +101,7 @@ window.LessonFree = (function () {
       rows.forEach(function (row) {
         C.el(list, "dt", "", row[0]);
         F.rich(C.el(list, "dd", row[0] === "Better" ? "lc-better" : ""), row[1]);
+        if (row[0] === "Fix") (note.more || []).forEach(function (words) { F.rich(C.el(list, "dd", "lc-more"), words); });
       });
     }
     var why = m.pending ? "The note comes in a few seconds. Read the model answer meanwhile." : more.brief ? "" : F.why(lesson, m);
@@ -235,21 +236,24 @@ window.LessonFree = (function () {
   /* The score line: the result first, then how many answers came to what. names(i) is what
      idea i is called, what the results are of. As Omnia grades the card: the lowest one decides,
      one not answered is Again beside any other, and one not ticked leaves it to the learner while
-     none is Again: it may be the lowest. */
+     none is Again: it may be the lowest. Graded another way (lesson.result().by), Omnia says the
+     grade, and one not ticked always leaves it to the learner. */
   F.score = function (parent, lesson, names, what) {
     var marks = lesson.ideas.map(function (_, i) { return lesson.mark(i); }), read = marks.some(function (m) { return m && m.pending; });
     var tones = marks.map(C.tone);
     function count(tone) { return tones.filter(function (t) { return t === tone; }).length; }
     var some = count("g") + count("h") + count("a"), graded = !lesson.omnia() || marks.some(function (m) { return m && m.grade; });
     var low = count("a") || count("") && some ? "a" : count("o") ? "o" : count("h") ? "h" : "g";
-    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : GRADE[low] + ":");
+    var told = lesson.result(), other = {average: "The average of the " + what + "s", share: "The share of " + what + "s right"}[told.by];
+    if (other) low = count("o") ? "o" : "";
+    C.el(parent, "b", "", low === "o" ? "Not graded yet:" : (other ? told.grade || "Not graded" : GRADE[low]) + ":");
     C.el(parent, "span", "", [["a", "not yet"], ["h", "nearly there"], ["o", read ? "with your teacher" : "to tick"], ["", "not answered"], ["g", "good"]].map(function (pair) {
       var those = tones.map(function (t, i) { return t === pair[0] ? names(i) : ""; }).filter(Boolean);
       return !those.length ? "" : those.length + " " + pair[1] +
         (pair[0] === "g" || those.length === tones.length ? "" : " (" + those.join(", ") + ")");
     }).filter(Boolean).join(" \u00b7 "));
     C.el(parent, "small", "", low === "o" ? read ? "The note is on its way" : "Tick " + (count("o") > 1 ? "them" : "it") + ", or press a button yourself" :
-      !C.live() ? "Press " + GRADE[low] : !graded ? "You press the button" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
+      !C.live() ? "Press " + GRADE[low] : !graded || other && !told.grade ? "You press the button" : other ? other + " grades the card" : tones.length > 1 ? "The lowest " + what + " grades the card" : "");
   };
   return F;
 })();

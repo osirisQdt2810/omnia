@@ -211,11 +211,9 @@ class _Providers:
 class TestTheVoices:
     """One clip for each thing the cards count, the interviewer's and the strong answers' apart."""
 
-    _SHE, _HE, _SPEAKER = (
-        "en-US-EmmaNeural",
-        "en-US-AndrewNeural",
-        "en-US-AvaNeural",
-    )
+    _HERS = {"en-US-EmmaNeural", "en-US-JennyNeural"}
+    _HIS = {"en-US-AndrewNeural", "en-US-ChristopherNeural"}
+    _TO_HER, _TO_HIM = "en-US-BrianNeural", "en-US-AvaNeural"
 
     @pytest.fixture(scope="class")
     def tool(self, tmp_path_factory):
@@ -256,6 +254,24 @@ class TestTheVoices:
     def test_there_is_a_clip_for_each_thing_the_cards_wait_for(self, tool, mode, field):
         assert len(self._said(tool, mode)) == CALL[field].count("<audio ")
 
+    @pytest.mark.parametrize("field", ["Question audio", "Model audio"])
+    def test_a_short_conversation_waits_for_no_question_it_lacks(self, tool, field):
+        """The tool looks into all twelve fields; most conversations fill four to eight."""
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            blocking_prerequisites,
+            compile_field_rule,
+        )
+
+        (row,) = (
+            row
+            for row in _sample().smart_notes_entry["fields"]
+            if row["field"] == field
+        )
+        rule = compile_field_rule(SmartNotesFieldConfig(**row), "Title")
+
+        assert sorted(blocking_prerequisites(rule)) == ["Question 1", "With"]
+
     @pytest.mark.parametrize("n", WITHOUT)
     def test_an_emptied_question_is_passed_over(self, tool, n):
         note = WITHOUT[n]
@@ -272,43 +288,108 @@ class TestTheVoices:
     def test_the_line_before_a_question_is_a_clip_of_its_own(self, tool):
         said = self._said(tool, "questions")
 
-        assert said[0] == (
-            self._SHE,
-            "Some photos never arrive. Where would you start?",
-        )
+        assert said[0][0] in self._HERS
+        assert said[0][1] == "Some photos never arrive. Where would you start?"
         assert said[1][1].startswith("Good. Say the numbers show")
         assert said[2][1] == "How would you get the photo through?"
 
     def test_an_answer_is_said_part_by_part_without_its_marks(self, tool):
         said = self._said(tool, "answers")
 
-        assert {voice for voice, _text in said} == {self._SPEAKER}
+        assert {voice for voice, _text in said} == {self._TO_HER}
         assert said[1][1].startswith("Every photo gets a number of its own, and each")
 
     @pytest.mark.parametrize(
-        ("who", "voice"),
+        ("who", "voices"),
         [
-            ("Maya | leads it | she", _SHE),
-            ("Daniel | leads it | he", _HE),
-            ("Sam", _HE),
+            ("Maya | leads it | she", _HERS),
+            ("Daniel | leads it | he", _HIS),
+            ("Sam", _HIS),
         ],
     )
-    def test_the_interviewer_sounds_as_they_are_drawn(self, tool, who, voice):
+    def test_the_interviewer_sounds_as_they_are_drawn(self, tool, who, voices):
         said = [
             *self._said(tool, "opening", With=who),
             *self._said(tool, "questions", With=who),
         ]
 
-        assert {spoken for spoken, _text in said} == {voice}
+        spoken = {voice for voice, _text in said}
+        assert len(spoken) == 1 and spoken <= voices
+
+    def test_every_interviewer_keeps_a_voice_and_not_all_have_the_same(self, tool):
+        people = ("Ana", "Bea", "Cleo", "Dora", "Eve", "Fay", "Gia", "Hana")
+        cast = {n: tool.params_model().cast(f"{n} | leads it | she") for n in people}
+
+        assert {voice for voice, _speaker in cast.values()} == self._HERS
+        assert cast["Ana"] == tool.params_model().cast("ana | another role | She")
+
+    def test_whoever_answers_never_sounds_like_whoever_asks(self, tool):
+        params = tool.params_model()
+
+        assert params.cast("Maya | leads it | she")[1] == self._TO_HER
+        assert params.cast("Daniel | leads it | he")[1] == self._TO_HIM
+        assert params.copy(update={"speaker": "one"}).cast("Maya | x | she")[1] == "one"
+
+    def test_the_voices_can_come_from_another_model(self, tool, tmp_path):
+        """A server of the learner's own: its provider, model and voices are the row's options."""
+        from omnia.plugins.intelligence.smart_notes.engine.tools import (
+            ToolContext,
+            ToolRequest,
+        )
+
+        asked, speech = {}, _Speech()
+
+        class _Asked(_Providers):
+            def tts(self, **how):
+                asked.update(how)
+                return speech
+
+        ctx = ToolContext(
+            providers=_Asked(speech),
+            detector=None,
+            logger=logging.getLogger("test"),
+            media_dir=lambda: str(tmp_path),
+        )
+        own = {"provider": "custom:mine", "model": "small", "she": "a_voice"}
+        tool().run(
+            ToolRequest(
+                rule=None, params={"mode": "opening", **own}, fields=_note(CALL)
+            ),
+            ctx,
+        )
+
+        assert asked == {"provider": "custom:mine", "model": "small"}
+        assert {voice for voice, _text in speech.said} == {"a_voice"}
+
+    @pytest.mark.parametrize(
+        ("written", "said"),
+        [
+            ("It is O(n) in C++.", "It is O of n in C plus plus."),
+            (
+                "A p99 of 200 ms, not 3x more.",
+                "A p99 of 200 milliseconds, not 3 times more.",
+            ),
+            ("`customer_id` -> shard 7", "customer id to shard 7"),
+            (
+                "max-age=60, and 2^31 rows",
+                "max-age equals 60, and 2 to the power of 31 rows",
+            ),
+            ("An 8B model at 4k tokens.", "An 8B model at 4k tokens."),
+        ],
+    )
+    def test_signs_are_said_in_words(self, tool, written, said):
+        note = {"Question 1": f"A | {written}"}
+
+        assert self._said(tool, "questions", **note)[0][1] == said
 
     def test_no_two_roles_have_one_voice_and_each_is_offered(self, tool):
         from omnia.core.intelligence.providers.tts import edge
 
         params = tool.params_model()
-        roles = {params.he, params.she, params.speaker}
+        roles = set(re.findall(r"[\w-]+", f"{params.he} {params.she} {params.speaker}"))
         listed = {voice.voice for voice in MORE_VOICES}
 
-        assert len(roles) == 3
+        assert roles == self._HERS | self._HIS | {self._TO_HER, self._TO_HIM}
         source = re.findall(
             r'"(en-US-\w+Neural)"', Path(edge.__file__).read_text(encoding="utf-8")
         )

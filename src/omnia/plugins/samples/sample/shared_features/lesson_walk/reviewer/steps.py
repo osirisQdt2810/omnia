@@ -20,11 +20,11 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     Idea,
     LessonWalk,
 )
-from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.lowest import (
-    LessonMark,
-)
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.answers import (
     IdeaAnswers,
+)
+from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.judge import (
+    IdeaJudge,
 )
 from omnia.plugins.samples.sample.shared_features.lesson_walk.reviewer.page import (
     LessonPage,
@@ -116,7 +116,7 @@ class IdeaSteps(CardSteps):
         if not self._asked(card) or anki_compat.reviewer_side() != ANSWER:
             return False  # its last idea may still turn the card over
         walk = self._walk_of(card)
-        return walk is not None and LessonMark(walk).waits
+        return walk is not None and IdeaJudge.of_card(card, walk).waits
 
     def progress(self, card: Any) -> str:
         walk = self._walk_of(card) if self._asked(card) else None

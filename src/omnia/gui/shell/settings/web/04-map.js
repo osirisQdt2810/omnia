@@ -146,7 +146,7 @@
    * whose form was opened (every other stored one is left as stored) and the ones taken off the
    * list.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
-   *     fields}], the stored ones first; `fixed`: exactly the note types it is about, so there is
+   *     fields, leads}], the stored ones first; `fixed`: exactly the note types it is about, so there is
    *     nothing to add and nothing to remove; `lone`: it is about one note type, whose entry is drawn
    *     as rows of the form, with no list and no name; `words`: what it says when it is not about
    *     note types (`none`, `add`, `gone`).
@@ -206,12 +206,34 @@
       return opened[entry.name];
     };
 
+    // What the feature leans on elsewhere for the note type on screen, under the list and its
+    // form at the full width: a row's columns need the room. Only while the feature is on there.
+    const foot = el("div", "omnia-map-foot");
+    const drawFoot = function () {
+      const entry = selected === null ? null : entryNamed(selected);
+      const rows = entry && entry.leads || [];
+      foot.textContent = "";
+      if (rows.length && formValues(opened[selected].form).enabled !== false) {
+        foot.appendChild(leadFold(field.lone ? t("Set in other features", "Đặt ở tính năng khác") : t(
+          "{name}: set in other features", "{name}: đặt ở tính năng khác", {name: selected}
+        ), rows, field.key + ":" + selected));
+      }
+    };
+    detail.addEventListener("change", drawFoot);
+
+    // The values of the entry on screen, for the face at the page's head (04-leads.js).
+    root.omniaShown = function () {
+      return selected && opened[selected] ? formValues(opened[selected].form) : {};
+    };
+
     const select = function (name, focus) {
       selected = name;
       Object.keys(opened).forEach(function (key) { opened[key].pane.hidden = key !== name; });
+      detail.hidden = name === null;
       if (name !== null) {
         open(entryNamed(name)).pane.hidden = false;
       }
+      drawFoot();
       drawList(focus);
     };
 
@@ -297,8 +319,14 @@
     // not change because an entry was looked at, or looking would save it (05-apply).
     listed.forEach(open);
     select(selected, false);
+    let node = root;
+    if (all.some(function (entry) { return !!(entry.leads || []).length; })) {
+      node = el("div", "omnia-map-whole");
+      node.appendChild(root);
+      node.appendChild(foot);
+    }
     return {
-      node: root,
+      node: node,
       read: function () {
         const entries = {};
         listed.forEach(function (entry) {

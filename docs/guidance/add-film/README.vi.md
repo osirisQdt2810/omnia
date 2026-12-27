@@ -2,7 +2,7 @@
 
 ## Cách dùng
 
-Biến một video bạn có thành một deck gồm nhiều cảnh để học. Chỉ cần có video: phụ
+Biến một video hoặc podcast bạn có thành một deck gồm nhiều cảnh để học. Chỉ cần có file đó: phụ
 đề là tùy chọn. Âm thanh của từng đoạn được kiểm tra trước khi thêm bất cứ thứ gì. Tính năng này đi kèm mẫu
 **Movie Listening**, và mỗi cảnh là một [note](../glossary/README.md#note) thuộc
 [note type](../glossary/README.md#note-type) của mẫu.
@@ -11,9 +11,9 @@ Biến một video bạn có thành một deck gồm nhiều cảnh để học.
 2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**, model
    này cũng đặt tên cho các cảnh. Nếu đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào, khi đó
    các cảnh chỉ có số thứ tự.
-3. **Bấm Thêm phim…** ở đó, hoặc trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
+3. **Bấm Thêm phim…** ở đó, hoặc *Omnia: Thêm phim…* trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
    cần bộ mã hóa âm thanh để đọc phim.
-4. **Bấm Chọn video…** Omnia đọc những gì có trong phim và điền phần còn lại:
+4. **Bấm Chọn video hoặc podcast…** Omnia đọc những gì có trong phim và điền phần còn lại:
    - **Lời thoại tiếng Anh:** phụ đề nằm cạnh phim hoặc trong phim. Khi không có, hoặc khi bạn muốn, *Model
      giọng nói nghe và viết*.
    - **Lời thoại tiếng Việt:** một phụ đề, *Model văn bản dịch*, hoặc *Không*.
@@ -28,6 +28,22 @@ Biến một video bạn có thành một deck gồm nhiều cảnh để học.
    ![Các cảnh đã tạo, kèm kết quả kiểm tra âm thanh](images/02-review.vi.png)
 7. **Bấm Thêm cảnh.** Phim giờ là một deck riêng: *Movie Listening::(tên phim)*, hoặc nằm trong deck bạn chọn ở
    phần cài đặt bên dưới. Một lần Undo sẽ hoàn tác tất cả.
+
+### Podcast
+
+Chọn file âm thanh của nó: *mp3*, *m4a*, *m4b*, *wav*, *ogg*, *opus* hoặc *flac*. Các bước vẫn vậy, còn cửa sổ nói
+về một tập podcast và các phần của nó:
+
+- **Không có hình để chọn.** Thay vào đó, thẻ hiện một sóng âm, đầy dần khi bạn nghe.
+- **Nó được cắt ở cuối câu,** thành các phần dài khoảng 35 đến 75 giây: người trong podcast nói gần như không
+  nghỉ.
+- **Có transcript thì tốt hơn.** File *.srt* hoặc *.vtt* cùng tên nằm cạnh nó được dùng như phụ đề.
+
+Ví dụ: một tập 30 phút cho khoảng 40 thẻ và 9 MB.
+
+![Cửa sổ khi chọn podcast: một tập, không có hình để chọn, và nút Tạo các phần](images/03-podcast.vi.png)
+
+![Thẻ của một podcast: sóng âm thay cho hình](images/04-podcast-card.png)
 
 ### Phần kiểm tra âm thanh xem những gì
 
@@ -77,7 +93,7 @@ Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **Movie Listeni
 
 ## Ở đâu
 
-- *Tools* → **Thêm phim…**
+- *Tools* → **Omnia: Thêm phim…**
 - *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Thêm phim…**, các cài đặt của **Add a Film**
   nằm ngay bên dưới.
 

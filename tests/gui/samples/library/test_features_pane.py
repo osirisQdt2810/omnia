@@ -14,6 +14,7 @@ from typing import Optional
 import pytest
 
 from omnia.core.language.guides import GuideCatalog
+from omnia.gui.samples.library.leads import CardFronts
 from omnia.gui.samples.library.pane import SamplePanes
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.samples.library.catalog import SampleCatalog
@@ -74,6 +75,9 @@ class _Reader:
     @staticmethod
     def same_name(_sample, _names):
         return None
+
+    def fronts(self, name):
+        return CardFronts()
 
     @staticmethod
     def names_of(_name):
@@ -188,6 +192,11 @@ class TestWhatItOffers:
         assert _form(payload)["id"] == "thread_view"
 
 
+def _listed(panes, sample) -> list[str]:
+    """The features the sample's page lists, by id."""
+    return [row["target"]["tab"] for row in panes.payload(sample)["used"]]
+
+
 class TestTheSamplesPagePointsHere:
     def test_adding_a_note_type_makes_its_sample_pane_list_the_feature(
         self, catalog, tmp_path
@@ -196,7 +205,7 @@ class TestTheSamplesPagePointsHere:
         panes = _panes(catalog, tmp_path, repo)
         vocab = catalog.get("ankivocabulary")
         # Its own feature (Wordweb by voice) is listed: it declares it.
-        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["wordweb_voice"]
+        assert _listed(panes, vocab) == ["wordweb_voice"]
         entry = {
             "enabled": True,
             "question_field": "Word",
@@ -214,20 +223,15 @@ class TestTheSamplesPagePointsHere:
         # A blank where the default is not blank is a choice, and is kept (NoteTypeMap).
         assert stored == {**entry, "fallback_field": ""}
         payload = panes.payload(vocab, choices=_CHOICES)
-        assert [f["id"] for f in payload["features"]] == [
+        assert [row["target"]["tab"] for row in payload["used"]] == [
             "wordweb_voice",
             "thread_view",
         ]
         assert payload["featuresNote"] == ""
         # One place: the page has the way to it, not a second form of the same entry.
-        added = payload["features"][1]
-        assert "fields" not in added
-        assert added["link"] == {
-            "pane": "samples:features",
-            "tab": "thread_view",
-            "noteType": _VOCAB,
-            "label": "Open Features",
-        }
+        assert [f["id"] for f in payload["features"]] == ["wordweb_voice"]
+        added = payload["used"][1]["target"]
+        assert (added["pane"], added["note_type"]) == ("samples:features", _VOCAB)
         rows = _rows(_form(panes.features_pane.payload(choices=_CHOICES)))
         assert rows[_VOCAB]["question_field"] == "Word"
 
@@ -237,8 +241,7 @@ class TestTheSamplesPagePointsHere:
         repo = FakeRepo(sections)
         panes = _panes(catalog, tmp_path, repo)
         vocab = catalog.get("ankivocabulary")
-        listed = [f["id"] for f in panes.payload(vocab)["features"]]
-        assert listed == ["wordweb_voice", "thread_view"]
+        assert _listed(panes, vocab) == ["wordweb_voice", "thread_view"]
 
         panes.save_feature(
             panes.feature("thread_view"),
@@ -246,7 +249,7 @@ class TestTheSamplesPagePointsHere:
         )
 
         assert repo.sections["thread_view"]["note_types"] == {}
-        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["wordweb_voice"]
+        assert _listed(panes, vocab) == ["wordweb_voice"]
 
     def test_a_feature_added_to_a_sample_not_installed_is_not_listed_there(
         self, catalog, tmp_path
@@ -256,7 +259,7 @@ class TestTheSamplesPagePointsHere:
 
         payload = _panes(catalog, tmp_path, repo).payload(catalog.get("ankivocabulary"))
 
-        assert [f["id"] for f in payload["features"]] == ["wordweb_voice"]
+        assert [row["target"]["tab"] for row in payload["used"]] == ["wordweb_voice"]
 
 
 class TestTodaysSettingsAfterTheUpdate:
@@ -438,7 +441,9 @@ class TestTodaysSettingsAfterTheUpdate:
         assert _shared(ielts)["learned_share"] == 0.7
         assert _shared(ielts)["note_types:" + reading] is False
         assert "note_types" not in {f["key"] for f in ielts["fields"]}
-        assert drawn("ankivocabulary")["link"]["pane"] == "sample:interview-prep"
+        vocab = panes.payload(catalog.get("ankivocabulary"), choices=choices)["used"]
+        assert vocab[-1]["target"]["tab"] == "study_path"
+        assert vocab[-1]["target"]["pane"] == "sample:interview-prep"
         assert repo.writes == []
 
         error = panes.save_feature(

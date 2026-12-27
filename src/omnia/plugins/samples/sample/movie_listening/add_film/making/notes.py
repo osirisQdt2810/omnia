@@ -109,7 +109,7 @@ class FilmNotes:
             if values["ID"] in known:
                 continue
             clip = str(col.media.add_file(str(made.clip)))
-            values["Clip"] = self.clip_html(clip)
+            values["Clip"] = self.clip_html(clip, talk=draft.request.talk)
             note = col.new_note(model)
             for name, value in values.items():
                 note[name] = value
@@ -149,9 +149,12 @@ class FilmNotes:
         }
 
     @staticmethod
-    def clip_html(name: str) -> str:
-        """The Clip field: an element Anki counts as a reference to the file and never queues."""
+    def clip_html(name: str, *, talk: bool = False) -> str:
+        """The Clip field: an element Anki counts as a reference to the file and never queues.
+        A podcast's says so (``data-kind``, a template contract): its card draws a wave, and
+        speaks of parts."""
         source = html.escape(name, quote=True)
         if Path(name).suffix == ".mp3":
-            return f'<audio src="{source}" preload="metadata"></audio>'
+            kind = ' data-kind="podcast"' if talk else ""
+            return f'<audio src="{source}" preload="metadata"{kind}></audio>'
         return f'<video src="{source}" preload="metadata" playsinline=""></video>'

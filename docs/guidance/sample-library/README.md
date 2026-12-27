@@ -25,9 +25,11 @@ Learning Quiz and Interview Speaking, and installs and updates them together.
 3. **Press Guide.** The study guide opens in the pane, one tab per section.
    **← Settings** brings the pane back.
    ![Interview Prep's study guide, read in its pane](images/03-guide.png)
-4. **Check its note type features.** Under **Note type features**, Interview Prep brings
-   **Study Path**, with its settings. **Details** opens its guide.
-   ![Note type features in Interview Prep's pane: Study Path and when its cards count as secure](images/04-note-type-features.png)
+4. **See the features it uses.** **Features this sample uses** lists every one, what it does and whether it is
+   on for this note type; **Open** takes you to its settings. **Other features it sets up**, folded under the
+   list, does the same for Voice Answer, Auto Flip and the rest.
+   ![The features a sample uses, each with what it does, on or off, and Open](images/04-note-type-features.png)
+   - A feature that belongs to this sample has its settings below, on the same page. **Details** opens its guide.
 
 What a sample's status asks of you:
 
@@ -48,7 +50,8 @@ Each note type feature has its settings in one place:
 | each course runs its own way | on that course's page | **Study Path** on Interview Prep and on IELTS (Academic) |
 | several samples use, with the same settings | on **Features** | **Conversation View**, **Step-through**, **Idea by Idea** |
 
-A page that uses a feature kept elsewhere shows its name and a button that opens that place.
+Under a feature's settings, **Set in other features** lists the settings of Voice Answer, Auto Flip and others
+that act on this note type too, what each is now, and **Open**. You change it there: there is never a second copy.
 
 ### Add a feature to another note type
 

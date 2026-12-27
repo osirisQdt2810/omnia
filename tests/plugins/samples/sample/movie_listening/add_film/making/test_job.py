@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -45,13 +46,13 @@ SPOKEN = {
 DURATION = 100.0
 
 
-def _srt(shift: float = 0.0) -> str:
+def _srt(shift: float = 0.0, spoken=None) -> str:
     def stamp(at):
         return f"00:{int(at // 60):02d}:{at % 60:06.3f}".replace(".", ",")
 
     return "\n".join(
         f"{n}\n{stamp(start + shift)} --> {stamp(end + shift)}\n{text}\n"
-        for n, ((start, end), text) in enumerate(SPOKEN.items(), 1)
+        for n, ((start, end), text) in enumerate((spoken or SPOKEN).items(), 1)
     )
 
 
@@ -91,8 +92,11 @@ class _Tool:
 class _Llm:
     def __init__(self, fails=False):
         self.fails = fails
+        self.prompts, self.systems = [], []
 
     def generate_text(self, prompt, *, system):
+        self.prompts.append(prompt)
+        self.systems.append(system)
         if self.fails:
             raise ProviderError("no key")
         asked = json.loads(prompt[prompt.rindex("{") :])
@@ -274,7 +278,7 @@ class TestASubtitle:
         ).run()
 
         assert len(draft.scenes) == 2
-        assert any("have no title" in remark for remark in draft.remarks)
+        assert any("No titles were written" in remark for remark in draft.remarks)
         draft.discard()
 
     def test_sound_only_writes_mp3(self, tmp_path):
@@ -284,6 +288,42 @@ class TestASubtitle:
 
         assert tool.picture is None and draft.scenes[0].clip.suffix == ".mp3"
         draft.discard()
+
+    def test_a_sound_file_is_a_podcast(self, tmp_path):
+        """No picture whatever was chosen, and the text model is told what it reads."""
+        tool, llm = _Tool(), _Llm()
+        request = _request(tmp_path, _file(tmp_path), MODEL)
+        episode = FilmInfo(
+            tmp_path / "Film.m4a", DURATION, tracks=(FilmTrack(1, "audio"),)
+        )
+
+        draft = FilmJob(replace(request, film=episode), tool, llm=llm).run()
+
+        assert draft.request.talk and not request.talk
+        assert tool.picture is None
+        assert {made.clip.suffix for made in draft.scenes} == {".mp3"}
+        assert all("Podcast episode: A Film" in asked for asked in llm.prompts)
+        assert any("parts of the episode" in asked for asked in llm.prompts)
+        assert len(llm.systems) >= 2, "the lines, and the titles"
+        assert all("podcast" in told and "film" not in told for told in llm.systems)
+        draft.discard()
+
+    def test_a_podcast_is_cut_at_a_breath_and_a_film_waits_for_a_pause(self, tmp_path):
+        """People who talk on, half a second between sentences: 40 lines, 140 seconds."""
+        path = tmp_path / "Talk.srt"
+        said = {(n * 3.5, n * 3.5 + 3): f"This is line {n}." for n in range(40)}
+        path.write_text(_srt(spoken=said))
+        request = _request(tmp_path, LineSource(FILE, path=path), compare=False)
+        ends = {}
+        for name, video in (("Film.mp4", 0), ("Film.m4a", -1)):
+            film = FilmInfo(
+                tmp_path / name, 145.0, video, tracks=(FilmTrack(1, "audio"),)
+            )
+            draft = FilmJob(replace(request, film=film), _Tool()).run()
+            ends[name] = [round(made.scene.length) for made in draft.scenes]
+            draft.discard()
+
+        assert max(ends["Film.m4a"]) <= 45 < 80 < max(ends["Film.mp4"])
 
     def test_a_subtitle_with_nothing_said_stops_it(self, tmp_path):
         path = tmp_path / "Film.srt"

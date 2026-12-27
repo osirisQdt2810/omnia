@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -62,6 +63,25 @@ class TestTheToolsMenuSeam:
             remove_tools_menu_action(action)
 
         assert window.findChildren(QAction) == []
+
+    def test_an_unlisted_action_keeps_its_key_and_never_shows_in_the_menu(
+        self, monkeypatch
+    ):
+        from omnia.core.system import anki_compat
+
+        window = self._window(monkeypatch)
+        listed = window.form.menuTools.addAction = Mock()
+
+        action = anki_compat.add_tools_menu_action(
+            "Omnia · Test", lambda _c: None, shortcut="]", listed=False
+        )
+
+        assert anki_compat.shortcut_already_taken("]") == ["Omnia · Test"]
+        listed.assert_not_called()
+
+        anki_compat.remove_tools_menu_action(action)
+
+        assert anki_compat.shortcut_already_taken("]") == []
 
     def test_removing_nothing_is_harmless(self, monkeypatch):
         from omnia.core.system.anki_compat import remove_tools_menu_action

@@ -24,22 +24,30 @@ class TeacherNote:
         fix: The one thing to fix.
         better: The learner's own answer, said better.
         error: Why there is no note, when it was asked for.
+        more: The other things to fix.
     """
 
     good: str = ""
     fix: str = ""
     better: str = ""
     error: str = ""
+    more: tuple[str, ...] = ()
 
     @classmethod
     def of(cls, said: Mapping[str, Any]) -> TeacherNote:
         """The note in ``said``, whoever wrote it; what is no text is left out."""
+        more = said.get("more")
         return cls(
-            **{
-                name: " ".join(str(said.get(name) or "").split())[:MAX_NOTE]
-                for name in cls.__dataclass_fields__
-            }
+            good=_line(said.get("good")),
+            fix=_line(said.get("fix")),
+            better=_line(said.get("better")),
+            error=_line(said.get("error")),
+            more=tuple(map(_line, more)) if isinstance(more, (list, tuple)) else (),
         )
+
+
+def _line(words: Any) -> str:
+    return " ".join(str(words or "").split())[:MAX_NOTE]
 
 
 @dataclass(frozen=True)

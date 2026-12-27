@@ -70,6 +70,7 @@ from omnia.gui.shell.settings.page import (
 FORM_JS_PARTS = [
     "03-controls.js",
     "04-bands.js",
+    "04-leads.js",
     "04-map.js",
     "04-item-sources.js",
     "04-template-marks.js",
@@ -188,6 +189,8 @@ def build_settings_html(
             + copy_picker()[0]
             + "\n"
             + read_asset(__file__, "web", "note-types.css")
+            + "\n"
+            + read_asset(__file__, "web", "leads.css")
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
         overview=Overview(categories).html(hidden=bool(shown)),

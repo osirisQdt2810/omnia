@@ -7,6 +7,7 @@ sample feature instead. The sample's manifest declares it (``"features"``), the 
 hosts it, and the learner switches it on per note type in the library:
 
 * :mod:`.feature` — :class:`SampleFeature`, the contract (attach to a scope, detach);
+* :mod:`.elsewhere` — a setting of another feature one leans on, declared to be shown (pure);
 * :mod:`.registry` — :func:`register_sample_feature` and :data:`SAMPLE_FEATURE_REGISTRY`;
 * :mod:`.scope` — which note types a feature is on, and its entry for each (pure);
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
@@ -15,7 +16,7 @@ hosts it, and the learner switches it on per note type in the library:
   Conversation View (the first sample feature), Step-through, Idea by Idea and Teacher's Note;
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
-* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145) and the exam markup;
+* :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Target Band and the exam markup;
 * :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
@@ -27,6 +28,7 @@ Importing this package registers every feature.
 Modules:
 
 - ``feature``: The contract of a sample feature: :class:`SampleFeature` (ADR-040).
+- ``elsewhere``: A setting of another feature a sample feature leans on: :class:`SettingElsewhere`.
 - ``declarations``: What the installed samples declare, joined with what is stored:
   :class:`FeatureDeclarations`.
 - ``host``: Starting and stopping the sample features: :class:`SampleFeatureHost` (ADR-040).
@@ -77,6 +79,9 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk import (  # isort:
 from omnia.plugins.samples.sample.shared_features.teacher_note import (  # isort: skip
     TeacherNoteFeature,
 )
+from omnia.plugins.samples.sample.ielts.target_band import (  # isort: skip
+    TargetBandFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -91,6 +96,7 @@ __all__ = [
     "SampleFeatureHost",
     "StepThroughFeature",
     "StudyPathFeature",
+    "TargetBandFeature",
     "TeacherNoteFeature",
     "WordwebVoiceFeature",
     "register_sample_feature",

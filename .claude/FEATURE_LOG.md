@@ -19,6 +19,22 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-27 — Target Band, podcasts in Add a Film, and calmer settings pages
+
+- **What:** Target Band sets the IELTS band the Exam cards measure against, once or per skill. Add a Film takes a sound file: an episode is cut into parts at the end of a sentence, and its card draws a wave. Pages that set up note types are two frames deep at most; a sample's page opens with a written `intro`; nine more features have a face, which shows the page's own numbers as they change. Omnia keeps three entries in Anki's Tools menu, each saying it is Omnia's.
+- **Why:** 7.5 was fixed for everyone; the card could play sound alone but nothing made such a deck properly; frames in frames and a wall of text hid what the pages are for.
+- **Files:** `plugins/samples/sample/ielts/target_band/`; `sample/movie_listening/add_film/{making,scenes,translating}/`, `gui/samples/sample/movie_listening/add_film/wording.py`; `gui/shell/settings/faces/`, `gui/shell/settings/web/{04-leads.js,04-map.js,06-samples.js}`; `docs/samples/*/sample.md`.
+- **How to verify:** `pytest tests/gui/shell/settings tests/plugins/samples tests/architecture/test_tools_menu.py`; then Add a Film with an mp3, and move Voice Answer's threshold.
+- **Notes / rollback:** ADR-163. A podcast's clip says so in its element (`data-kind="podcast"`), so no field was added; clips made earlier as *Sound only* stay a film's. The four IELTS notes and Movie Listening need their sample update to show the change on their cards.
+
+## 2026-12-27 — Settings for the sample features, and what is set elsewhere
+
+- **What:** Idea by Idea sets what grades a card (lowest, average, share) and when its opening plays; Teacher's Note its language and how many things it names; the shares that decide what a learner is told are settings under Fine tuning. A sample feature declares the settings of other features it leans on (`elsewhere`), and its form lists them folded, value now and **Open**. A sample's page lists every feature it uses, from the declarations. Samples and the two lesson features have a drawing and hue of their own.
+- **Why:** both features had an on/off or a model only, and nothing on their pages said that timing, listening and marks were set elsewhere.
+- **Files:** `plugins/samples/sample/{elsewhere,feature}.py`, `shared_features/{lesson_walk,teacher_note}/`; `gui/samples/library/leads/`, `gui/shell/settings/faces/`; `gui/shell/settings/web/{04-leads.js,leads.css,04-map.js,06-samples.js}`; `docs/samples/*/face.svg`, `docs/samples/shared/lesson/lesson.js`.
+- **How to verify:** `pytest tests/gui/samples tests/gui/shell/settings/test_leads_script.py tests/plugins/samples`; then Omnia → Features → Idea by Idea → a note type → Set in other features → Open.
+- **Notes / rollback:** ADR-163. No stored setting changes meaning; unknown values read as the default. A setting renamed in a plugin fails `test_settings.py` until its declaration follows.
+
 ## 2026-12-27 — Interview Speaking 2.0.1: what was said stays in view, and a series waits for no suspended card
 
 - **What:** the interviewer's words before a question stay above it, in the conversation and in what a model is told, and Replay says them; *Full conversation* writes a question down on request, after a redraw, or when it cannot be heard; an emptied Question field is passed over by the cards and by the audio tool; the answer box stays in sight in a small window. A card that waits for a numbered series no longer waits for one the learner suspended (all of them suspended, or a single prerequisite: as before). A lesson's pictures are drawn by `LessonFigure.pictures`.

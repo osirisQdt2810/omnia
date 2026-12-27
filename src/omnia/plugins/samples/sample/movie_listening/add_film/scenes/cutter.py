@@ -7,6 +7,7 @@ are not: a card of one line is no scene.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -16,6 +17,8 @@ from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
 _BEFORE, _AFTER = 0.8, 1.0
 #: Fewer words than this are not worth a card by themselves.
 _LEAST_WORDS = 4
+#: A line that ends a sentence, whatever closes after its mark.
+_ENDS = re.compile(r"[.!?…][\"'”’)\]]*\s*$")
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,7 @@ class SceneCutter:
         far: A quiet this long always ends a scene.
         short: A scene under this joins a neighbour less than ``near`` away.
         near: How far that may be, in seconds.
+        sentences: Whether a scene that is long enough ends only after a whole sentence.
     """
 
     def __init__(
@@ -70,6 +74,7 @@ class SceneCutter:
         far: float = 6.0,
         short: float = 15.0,
         near: float = 15.0,
+        sentences: bool = False,
     ) -> None:
         self._longest = longest
         self._enough = enough
@@ -77,6 +82,13 @@ class SceneCutter:
         self._far = far
         self._short = short
         self._near = near
+        self._sentences = sentences
+
+    @classmethod
+    def of_talk(cls) -> SceneCutter:
+        """The cutter of a podcast. People there talk on with hardly a pause, so a part ends at
+        the first breath after a whole sentence once it is long enough."""
+        return cls(longest=75.0, enough=35.0, pause=0.25, sentences=True)
 
     def cut(self, lines: Sequence[FilmLine], duration: float) -> list[Scene]:
         """The scenes of ``lines`` (in time order) in a film ``duration`` seconds long."""
@@ -106,7 +118,11 @@ class SceneCutter:
         return (
             quiet > self._far
             or line.end - group[0].start > self._longest
-            or (self._length(group) >= self._enough and quiet > self._pause)
+            or (
+                self._length(group) >= self._enough
+                and quiet > self._pause
+                and (not self._sentences or bool(_ENDS.search(group[-1].text)))
+            )
         )
 
     def _joined(self, groups: list[list[FilmLine]]) -> list[list[FilmLine]]:

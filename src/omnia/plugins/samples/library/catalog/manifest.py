@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.intelligence.assistant.answering.quick_asks import QuickAsk
 from omnia.core.language.i18n import Text
@@ -69,6 +69,9 @@ class SampleManifest:
     optional ``summaries`` map's Vietnamese (``{"vi": "…"}``); a manifest without one reads
     English in both languages, as every manifest did before.
 
+    ``intro`` (``{"en", "vi"}``) says the same in two lines, what it is and what the learner does
+    with it: the head of its page, where the summary waits behind More.
+
     ``changes`` is the optional changelog (:class:`~.changes.ChangeLog`): what each version
     changed, in the learner's words.
 
@@ -112,6 +115,7 @@ class SampleManifest:
     retired_fields: RetiredFields = field(default_factory=RetiredFields)
     members: tuple[str, ...] = ()
     member_roles: dict[str, MemberRole] = field(default_factory=dict)
+    intro: Optional[Text] = None
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -167,6 +171,7 @@ class SampleManifest:
             id=sample_id,
             title=string_value(data, "title"),
             summary=_summary(data),
+            intro=_intro(data.get("intro")),
             version=version,
             hidden=hidden,
             smart_notes_file=string_value(data, "smart_notes", required=False),
@@ -250,6 +255,17 @@ def _summary(data: Mapping[str, Any]) -> Text:
     if not isinstance(vietnamese, str):
         raise ManifestError("'summaries' must map 'vi' to a summary")
     return Text(english, vietnamese or english)  # i18n: keep (its own words)
+
+
+def _intro(value: Any) -> Optional[Text]:
+    """``intro``: ``{"en": …, "vi": …}``, both needed; None when a manifest has none."""
+    if value is None:
+        return None
+    words = value if isinstance(value, Mapping) else {}
+    said = [words.get(language) for language in ("en", "vi")]
+    if not all(isinstance(line, str) and line.strip() for line in said):
+        raise ManifestError("'intro' needs 'en' and 'vi' words")
+    return Text(str(said[0]), str(said[1]))  # i18n: keep (its own words)
 
 
 def _guide_files(data: Mapping[str, Any]) -> dict[str, str]:

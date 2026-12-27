@@ -35,6 +35,7 @@ from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa:
 from omnia.core.language import i18n  # noqa: E402
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.core.registry import COMPONENT_REGISTRY  # noqa: E402
+from omnia.gui.samples.library.leads import CardFronts  # noqa: E402
 from omnia.gui.samples.library.pane import SamplePanes  # noqa: E402
 from omnia.gui.shell.kit.assets import with_i18n  # noqa: E402
 from omnia.gui.shell.kit.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
@@ -70,6 +71,9 @@ class _Reader:
     @staticmethod
     def same_name(_sample, _names):
         return None
+
+    def fronts(self, name):
+        return CardFronts()
 
     @staticmethod
     def names_of(_name):

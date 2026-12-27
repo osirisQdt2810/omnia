@@ -23,8 +23,8 @@ class AddFilmNoteType(PersistedModel):
         title=Text("Add films to this note type", "Thêm phim vào note type này"),
         description=Help(
             what=Text(
-                "Tools → Add a film… makes notes of this note type.",
-                "Tools → Thêm phim… tạo note thuộc note type này.",
+                "Tools → Omnia: Add a film… makes notes of this note type.",
+                "Tools → Omnia: Thêm phim… tạo note thuộc note type này.",
             ),
             why=Text(
                 "Each film becomes a deck of scenes you study like any other deck.",

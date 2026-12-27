@@ -189,7 +189,7 @@ window.InterviewLesson = (function () {
         else if (i === at) now(rows, begun);
       });
       var more = questions.length - at - 1;
-      if (!full && more) F.small(left, (more > 1 ? words(more).replace(/^./, function (c) { return c.toUpperCase(); }) + " more questions follow" : "One more question follows") + ", each on a card of its own.");
+      if (!full && more) F.small(left, (more > 1 ? words(more).replace(/^./, function (c) { return c.toUpperCase(); }) + " more questions follow, each" : "One more question follows,") + " on a card of its own.");
       if (!full) C.button(left, "lc-fullb", "Full conversation", lesson.whole);
       /* A long call is a list that scrolls: it opens where the call is now. */
       var row = rows.querySelector(".lc-now");

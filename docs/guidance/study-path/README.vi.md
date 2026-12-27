@@ -94,7 +94,7 @@ câu hỏi của nó tới cùng các thẻ mới của bạn.
 ## Ở đâu
 
 - *Tools → Omnia* → **Mẫu** → **Interview Prep** hoặc **IELTS (Academic)**: bản đồ của khóa học, và các
-  cài đặt Study Path của nó ở **Tính năng của note type**.
+  cài đặt Study Path của nó ở ngay trang này.
 - Tìm *Study Path* trong *Tools → Omnia* sẽ thấy nó ở trang của từng khóa học.
 - **Các note type có cài đặt riêng**, ở cuối các cài đặt Study Path của **Interview Prep**: những
   [note type](../glossary/README.vi.md#note-type) bạn đã thêm vào Study Path hoặc đã đặt vai trò trước

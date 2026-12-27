@@ -25,9 +25,11 @@ Quiz và Interview Speaking, được cài và cập nhật cùng nhau.
 3. **Bấm Hướng dẫn.** Hướng dẫn học mở ngay trong khung, mỗi phần một tab.
    **← Cài đặt** đưa khung về như cũ.
    ![Hướng dẫn học của Interview Prep, đọc trong khung của nó](images/03-guide.vi.png)
-4. **Xem tính năng của note type.** Trong **Tính năng của note type**, Interview Prep mang theo
-   **Study Path**, kèm các cài đặt của nó. **Chi tiết** mở hướng dẫn của nó.
-   ![Tính năng của note type trong khung của Interview Prep: Study Path và khi nào thẻ được tính là vững](images/04-note-type-features.vi.png)
+4. **Xem các tính năng mẫu dùng.** **Tính năng mẫu này dùng** liệt kê đủ từng tính năng, nó làm gì và đang bật
+   hay tắt cho note type này; **Mở** đưa bạn tới cài đặt của nó. **Tính năng khác được mẫu thiết lập**, gập lại
+   dưới danh sách, cũng vậy cho Voice Answer, Auto Flip và các tính năng khác.
+   ![Các tính năng một mẫu dùng, mỗi dòng cho biết nó làm gì, bật hay tắt, và nút Mở](images/04-note-type-features.vi.png)
+   - Tính năng của riêng mẫu này có cài đặt ở ngay bên dưới, cùng trang. **Chi tiết** mở hướng dẫn của nó.
 
 Trạng thái của mẫu yêu cầu bạn làm gì:
 
@@ -48,7 +50,9 @@ Mỗi tính năng của note type chỉ có cài đặt ở một nơi:
 | mỗi khóa học chạy theo cách riêng | trang của khóa học đó | **Study Path** ở Interview Prep và ở IELTS (Academic) |
 | nhiều mẫu cùng dùng, chung một bộ cài đặt | **Tính năng** | **Conversation View**, **Step-through**, **Idea by Idea** |
 
-Trang của mẫu dùng một tính năng nằm ở nơi khác sẽ hiện tên của nó và một nút mở thẳng tới nơi đó.
+Dưới các cài đặt của một tính năng, **Đặt ở tính năng khác** liệt kê những cài đặt của Voice Answer, Auto Flip và
+các tính năng khác cũng tác động lên note type này, giá trị hiện tại, và nút **Mở**. Bạn đổi ở đó: không bao giờ
+có bản thứ hai.
 
 ### Thêm một tính năng cho note type khác
 

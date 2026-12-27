@@ -10,6 +10,7 @@ from typing import Optional
 import pytest
 
 from omnia.core.language.guides import GuideCatalog
+from omnia.gui.samples.library.leads import CardFronts
 from omnia.gui.samples.library.pane import TONES, SamplePanes
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.samples.library.catalog import Sample, SampleCatalog
@@ -36,6 +37,9 @@ class _Reader:
 
     def same_name(self, _sample: Sample, _names: list[str]) -> Optional[NoteTypeNames]:
         return self.same
+
+    def fronts(self, name):
+        return CardFronts()
 
     def names_of(self, _name: str) -> Optional[NoteTypeNames]:
         return self.same
@@ -276,9 +280,9 @@ class TestABundle:
         assert _ops(payload) == [("update", True, True)]
         # Before its first Update, every change of the bundle is news (the newest three).
         assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.8.0",
             "Version 1.7.1",
             "Version 1.7.0",
-            "Version 1.6.0",
         ]
 
     def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
@@ -487,9 +491,10 @@ class TestItsFeatures:
             note_types=(film, "Basic"), fields_by_note_type={film: (), "Basic": ()}
         )
 
-        own, walk = panes.payload(catalog.get("movie-listening"), choices=choices)[
-            "features"
-        ]
+        payload = panes.payload(catalog.get("movie-listening"), choices=choices)
+        (own,) = payload["features"]
+        assert payload["used"][0]["target"]["pane"] == "sample:movie-listening"
+        walk = payload["used"][1]["target"]
 
         assert (own["id"], own["name"], own["guide"]) == (
             "add_film",
@@ -502,8 +507,7 @@ class TestItsFeatures:
         assert [n["name"] for n in rows["noteTypes"]] == [film]
         assert {s["section"] for s in shared} == {""}
         # IELTS uses Idea by Idea too: its settings are on the Features pane.
-        assert (walk["id"], walk["link"]["pane"]) == ("lesson_walk", "samples:features")
-        assert "fields" not in walk
+        assert (walk["tab"], walk["pane"]) == ("lesson_walk", "samples:features")
 
     def test_a_bundle_holds_the_feature_its_members_alone_use(self, catalog, tmp_path):
         writing, speaking = "IELTS Writing", "IELTS Speaking"
@@ -513,9 +517,15 @@ class TestItsFeatures:
             note_types=names, fields_by_note_type={name: () for name in names}
         )
 
-        path, band = panes.payload(catalog.get("ielts"), choices=choices)["features"]
+        path, band, target = panes.payload(catalog.get("ielts"), choices=choices)[
+            "features"
+        ]
 
         assert (path["id"], band["id"]) == ("study_path", "band_estimate")
+        # One band for all, then each skill's own.
+        shared, own = target["fields"]
+        assert (shared["key"], shared["value"]) == ("target", "7.5")
+        assert {n["name"] for n in own["noteTypes"]} == set(names[:3])
         *_settings, rows = band["fields"]
         assert rows["fixed"] is True
         skills = {
@@ -525,33 +535,13 @@ class TestItsFeatures:
         # The members that declare it, each with its own skill; no other note type.
         assert skills == {writing: "writing", speaking: "speaking"}
 
-    def test_a_members_page_points_to_where_each_feature_is_drawn(
+    def test_a_members_page_has_no_form_of_a_feature_drawn_elsewhere(
         self, catalog, tmp_path
     ):
-        panes = _panes(catalog, tmp_path)
+        payload = _panes(catalog, tmp_path).payload(catalog.get("ielts-speaking"))
 
-        blocks = panes.payload(catalog.get("ielts-speaking"))["features"]
-
-        assert [(f["id"], f["link"]) for f in blocks] == [
-            (
-                feature_id,
-                {
-                    "pane": pane,
-                    "tab": feature_id,
-                    "noteType": "IELTS Speaking",
-                    "label": label,
-                },
-            )
-            for feature_id, pane, label in (
-                ("lesson_walk", "samples:features", "Open Features"),
-                ("teacher_note", "samples:features", "Open Features"),
-                ("thread_view", "samples:features", "Open Features"),
-                ("step_through", "samples:features", "Open Features"),
-                ("band_estimate", "sample:ielts", "Open IELTS (Academic)"),
-            )
-        ]
-        assert not any("fields" in f for f in blocks)
-        assert all(f["name"] and f["description"] for f in blocks)
+        assert payload["features"] == []
+        assert payload["used"] and payload["featuresNote"] == ""
 
     def test_the_path_a_bundle_gives_its_member_is_on_the_bundles_page(
         self, catalog, tmp_path
@@ -559,9 +549,9 @@ class TestItsFeatures:
         repo, reader = _bundle_installed(catalog)
         panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
 
-        blocks = panes.payload(catalog.get("learning-quiz"))["features"]
+        rows = panes.payload(catalog.get("learning-quiz"))["used"]
 
-        assert [(f["id"], f["link"]["pane"]) for f in blocks] == [
+        assert [(r["target"]["tab"], r["target"]["pane"]) for r in rows] == [
             ("lesson_walk", "samples:features"),
             ("teacher_note", "samples:features"),
             ("study_path", "sample:interview-prep"),
@@ -573,6 +563,7 @@ class TestItsFeatures:
         assert models["ielts"].features == (
             ("study_path", "Study Path"),
             ("band_estimate", "Band Estimate"),
+            ("target_band", "Target Band"),
         )
         assert models["movie-listening"].features == (("add_film", "Add a Film"),)
         assert models["ielts-speaking"].features == ()
