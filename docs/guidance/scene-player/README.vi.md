@@ -18,6 +18,8 @@ cả cụm. Phim dừng lại chờ; bấm ra ngoài ô, hoặc nhấn Esc, đ�
 - **Từ khác, hoặc cả cụm**, thì hỏi model văn bản của bạn, kèm câu đó và các câu bên cạnh.
 - 🔊 đọc từ đó, nếu **Word Sound** đang bật.
 
+![Bấm vào từ “filled” trong một câu: cách đọc, và nghĩa trong câu đó](images/01-word.png)
+
 Ví dụ: trong *the boat takes two bags*, **takes** là *chở được*, không phải *lấy*.
 
 ### Cài đặt

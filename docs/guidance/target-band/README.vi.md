@@ -28,7 +28,7 @@ Answer Grading, và **Mở** đưa bạn tới đó.
 
 ## Lưu ý
 
-- **Writing và Speaking tự chấm cao nhất là band 8.** Nhắm 8.5 hoặc 9 thì hai bài Exam đó cao nhất là Hard.
+- **Writing và Speaking tự chấm cao nhất là band 8.** Nhắm 8.5 thì hai bài Exam đó cao nhất là Hard, nhắm 9 thì là Again.
 - **Nó không đổi thẻ bài học nào.** Các dấu và điểm ở đó không liên quan tới band.
 - **Nó không ước lượng band.** Muốn có ý kiến của model AI về bài làm, dùng
   [Band Estimate](../band-estimate/README.vi.md).

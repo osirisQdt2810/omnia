@@ -10,7 +10,11 @@ is the mode **Quiz** on the sample's [card](../glossary/README.md#card).
 2. **Open a scene and choose Quiz.** The scene plays, with its lines hidden.
 3. **Choose an answer**: click it, or press **A** to **D**. Then press **Check**, or Enter.
 4. **Not sure? Press Hint.** It plays the line that holds the answer and shows it.
+
+   ![A question with four answers, and the hint: the line that holds the answer](images/01-hint.png)
 5. **Read why**, right or wrong, and go on.
+
+   ![The answer checked: yours, the right one, and why](images/02-why.png)
 
 Example: Nora says *Fine. But you're carrying it down the stairs.* **What does her “Fine” tell us?** She gives in, but
 she is not happy about it.

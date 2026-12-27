@@ -6898,3 +6898,53 @@ Idea by Idea runs on Auto Flip's times, Voice Answer's microphone and Answer Gra
 - The other features' controls on this page too: rejected by the maintainer; two switches for one thing.
 - Grouping the rows by feature: rejected; a learner looks for the setting, not for who owns it.
 - One drawing or colour for all samples: rejected; the pages could not be told apart.
+
+---
+
+## ADR-164: A film's line is measured, asked about and talked about (extends ADR-151, ADR-152, ADR-155, ADR-159, ADR-163)
+
+**Date**: 2026-12-28
+**Status**: Accepted
+
+### Context
+Movie Listening 1 trained the ear: five modes, answers inside the line. It could not say how a line was spoken, whether
+the scene was understood, or give the learner a reason to say something of their own. The next samples need the same
+parts: a take measured, words looked up, a card talked about.
+
+### Decision
+1. **A take is measured in three parts, each from what a machine heard.** *Completeness* is the share of the line's words
+   heard; *Sounds* compares phonemes, only when a model that hears them is chosen; *Pace* compares the words' times with the
+   film's: the time taken and pauses the actor does not make. The overall number is their average, never more than
+   completeness. What cannot be measured is left out: there is no number for intonation or "nativeness".
+   The two models are asked at the same time and the card shows whichever is ready.
+2. **What the card asks stands in the note.** Fields `IPA`, `Quiz` and `Talk`: written once, so a phone has them, they
+   cost nothing at review, and the learner can correct them. IPA comes from the shipped dictionary. A text model writes
+   questions in labelled lines, not JSON, and each is checked: four different answers, a line that is there, a right answer
+   that is not that line said again, and at least one question on what is *meant*; else the scene is asked once more, then
+   left without.
+3. **A talk is a kind of the Assistant's conversation, opened by a feature.** `CardTalk` holds what it is about, its
+   opening, how the partner behaves, its buttons and its model; the Assistant panel publishes `assistant_panel.talk` and
+   knows nothing of films. It has no scope guard and no sources: it reads only what it was given, which is fenced as data.
+   Nothing of it is saved and nothing is scored.
+4. **Each mode's settings are a sample feature's** (`scene_player`, `scene_shadowing`, `scene_quiz`, `scene_chat`), told to the
+   page as `window.omniaMovie.<part>` before its script runs (`PageFacts`). The page works without them.
+5. **Older notes are completed on request**, never by the update: only the three fields, only where empty, in one undo step;
+   work that is stopped or fails keeps what is ready.
+
+### Rationale
+A number a learner cannot check teaches nothing, so each part names what was counted. Writing questions while reviewing
+would cost a request and a wait on every card, and leave phones without. A chat inside the card would have needed a second
+panel, microphone and thread beside the Assistant's.
+
+### Consequences
+- The next sample reuses `SpokenPractice.record`, the measurer (`spoken_take.measurer`), `CardTalk`, `language/notes/tables` and `PageFacts`.
+- The note type gains three fields: AnkiWeb asks once for a full sync.
+- Pace was tuned on synthetic voices and few real takes: how much it counts is a setting, and *shown only* is one of them.
+- `STTProvider.warm()` asks a model of the learner's own server with a short hum, so the first take does not wait for
+  it to load. Cloud providers are never asked.
+
+### Alternatives considered
+- **One score from a speech model**: it could not say what to improve, and changed between runs.
+- **Questions as JSON**: a 4-billion-parameter model closed its brackets wrongly and lost whole scenes.
+- **A quiz feature shared with IELTS and Learning Quiz**: those questions carry lessons and grades; this one is three
+  questions beside a film. Only the drawing ideas are common.

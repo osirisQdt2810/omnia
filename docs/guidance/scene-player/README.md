@@ -18,6 +18,8 @@ several words for a phrase. The film waits meanwhile; click beside the window, o
 - **Any other word, or a phrase**, is asked of your text model, with the line and the ones beside it.
 - 🔊 says the word, if **Word Sound** is on.
 
+![The word “filled” clicked in a line: how it is said, and its meaning there](images/01-word.png)
+
 Example: in *the boat takes two bags*, **takes** is *chở được*, not *lấy*.
 
 ### Settings

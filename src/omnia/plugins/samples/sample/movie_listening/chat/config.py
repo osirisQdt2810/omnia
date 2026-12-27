@@ -156,8 +156,8 @@ class SceneChatNoteType(PersistedModel):
         title=Text("Model you talk with", "Model trò chuyện"),
         description=Help(
             what=Text(
-                "The text model. With Omnia's default, the one the Assistant itself uses.",
-                "Model văn bản. Để mặc định của Omnia thì dùng đúng model của Trợ lý.",
+                "The Assistant's own model, unless you choose another here.",
+                "Model của chính Trợ lý, trừ khi bạn chọn model khác ở đây.",
             ),
             why=Text(
                 "A fast one keeps the talk going.",

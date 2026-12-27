@@ -6,6 +6,8 @@ Trò chuyện bằng tiếng Anh về một cảnh của mẫu **Movie Listening
 rồi hỏi tiếp. Đó là chế độ **Chat** trên [thẻ](../glossary/README.md#card) của mẫu.
 
 1. **Mở một cảnh và chọn Chat.** Khung của Trợ lý mở ra bên cạnh thẻ với một câu hỏi về cảnh. Lời thoại vẫn ở trên thẻ.
+
+   ![Cuộc trò chuyện: câu hỏi của Trợ lý, câu trả lời, câu đó viết lại hay hơn, và câu hỏi tiếp theo](images/01-chat.vi.png)
 2. **Trả lời bằng tiếng Anh.** Bấm **🎤** rồi nói: bạn dừng thì câu được gửi đi. Hoặc gõ rồi nhấn Enter.
 3. **Đọc câu trả lời.** Sau chữ **Better:** là câu của bạn, viết theo cách người ta hay nói, khi có chỗ cần sửa.
 4. **Bí?** Bấm một trong các nút:

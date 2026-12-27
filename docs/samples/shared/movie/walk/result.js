@@ -27,6 +27,8 @@ function weakest(results) {
 }
 /* From which share right each button is suggested, where Idea by Idea's settings say. */
 var shares = {};
+/* The share the learner set, 0 too. */
+function shareFrom(name, own) { return typeof shares[name] === "number" ? shares[name] : own; }
 function drawScore() {
   var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result).concat(QUIZ.length && MODES.some(function (m) { return m[0] === "quiz"; }) ? [quizResult()] : []), done = results.filter(function (r) { return r.done; });
   empty(box);
@@ -35,7 +37,7 @@ function drawScore() {
     el(box, "p", "mv-none", "No line was checked: grade how well you followed the " + (TALK ? "part." : "scene."));
     return;
   }
-  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
+  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shareFrom("good", CFG.GOOD_FROM), hard = shareFrom("hard", CFG.HARD_FROM);
   var advice = el(box, "p", "mv-advice", "Suggested button: ");
   if (!low) {
     advice.textContent = "Your questions are shown only: grade how well you followed the " + (TALK ? "part." : "scene.");

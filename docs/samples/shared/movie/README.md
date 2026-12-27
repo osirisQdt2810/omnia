@@ -9,7 +9,7 @@ so the order in the template matters: a part uses what stands above it as it loa
 | `note/` | elements, the note's rows read, the missing words chosen |
 | `playing/` | the clip on the card, the repeat and speed buttons, the scene strip |
 | `lines/` | the list: following the film, a row, the panel of the line at work |
-| `modes/` | what one mode alone has |
+| `modes/` | what one mode alone has: Shadowing with its recording and its two lanes, Quiz, Chat |
 | `walk/` | one line after another: where the learner is, answers, the result |
 | `omnia/` | what a line is asked as, what Omnia says, the two switches |
 | `look/` | the styles, one file a part |

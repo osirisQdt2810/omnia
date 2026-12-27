@@ -10,7 +10,11 @@ Câu hỏi về *ý nghĩa* một cảnh của mẫu **Movie Listening**: ngư�
 2. **Mở một cảnh và chọn Quiz.** Cảnh được phát, lời thoại được ẩn đi.
 3. **Chọn một câu trả lời**: bấm vào nó, hoặc nhấn phím **A** đến **D**. Rồi bấm **Check**, hoặc Enter.
 4. **Chưa chắc? Bấm Hint.** Nó phát câu có câu trả lời và hiện câu đó.
+
+   ![Một câu hỏi với bốn câu trả lời, và gợi ý: câu thoại có câu trả lời](images/01-hint.png)
 5. **Đọc phần giải thích**, dù đúng hay sai, rồi sang câu tiếp.
+
+   ![Câu trả lời đã kiểm tra: câu bạn chọn, câu đúng, và lý do](images/02-why.png)
 
 Ví dụ: Nora nói *Fine. But you're carrying it down the stairs.* **Chữ “Fine” của cô cho ta biết gì?** Cô nhượng bộ, nhưng
 không vui về điều đó.

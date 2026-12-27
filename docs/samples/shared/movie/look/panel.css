@@ -61,11 +61,12 @@
 .mv-all { display: flex; align-items: baseline; gap: 11px; font-size: 16px; color: var(--mv-ink-2); }
 .mv-all strong { font-size: 42px; line-height: 1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--mv-ink); }
 .mv-all small { font-size: 23px; font-weight: 650; letter-spacing: 0; }
-.mv-went { display: grid; grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); gap: 0 30px; align-items: start; }
+.mv-went { display: grid; grid-template-columns: minmax(285px, 2fr) minmax(0, 3fr); gap: 0 30px; align-items: start; }
 .mv-went.mv-alone { grid-template-columns: minmax(0, 1fr); }
 .mv-went .mv-said-line { gap: 2px 9px; margin: 4px 0 4px; }
 .mv-went .mv-word b { font-size: 21px; }
 .mv-parts { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 5px 12px; align-items: center; margin-top: 8px; font-size: 15px; }
+.mv-part, .mv-part-says { white-space: nowrap; }
 .mv-part.mv-low { color: var(--mv-now); font-weight: 650; }
 .mv-parts .mv-meter { height: 7px; }
 .mv-meter.mv-low i { background: var(--mv-now); }

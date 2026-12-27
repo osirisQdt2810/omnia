@@ -109,8 +109,8 @@ class SceneShadowingNoteType(PersistedModel):
         requires="measures",
         choices=(FULL, HALF, SHOWN),
         choice_labels={
-            FULL: Text("As much as the rest", "Như các phần khác"),
-            HALF: Text("Half as much", "Một nửa"),
+            FULL: Text("In full", "Tính đủ"),
+            HALF: Text("Half", "Một nửa"),
             SHOWN: Text("Shown, does not count", "Chỉ hiện, không tính"),
         },
         title=Text("How much Pace counts", "Pace được tính bao nhiêu"),

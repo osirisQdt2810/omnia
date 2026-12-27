@@ -8,15 +8,30 @@
   "id": "movie-listening",
   "title": "Movie Listening",
   "intro": {
-    "en": "A film or a podcast you have, cut into short cards. Listen, repeat the lines, then write what you hear.",
-    "vi": "Phim hoặc podcast bạn có, cắt thành các thẻ ngắn. Nghe, nói theo lời thoại, rồi viết lại điều bạn nghe."
+    "en": "A film or a podcast you have, cut into cards. Listen, say a line, see how close you were, then talk about it.",
+    "vi": "Phim hoặc podcast bạn có, cắt thành các thẻ. Nghe, nói theo, xem mình giống đến đâu, rồi trò chuyện về nó."
   },
-  "summary": "Learn English from a film or a podcast you have, scene by scene. Each card is one scene: the film, or the podcast's wave, on top and its lines running under it, English with Vietnamese, the word being said underlined. Five ways to work on it: Listen first, Subtitles, Shadowing, Dictation and Fill in, where you answer inside the line itself. Voice and Auto on the card let Voice Answer hear you and Auto Flip go on from line to line. Add a Film turns one video or episode into one deck, with or without a subtitle file, and checks every clip's sound first. Nothing to listen to is included: add your own.",
+  "summary": "Learn English from a film or a podcast you have, scene by scene. Each card is one scene: the film, or the podcast's wave, on top and its lines running under it, English with Vietnamese, the word being said underlined. Seven ways to work on it: Listen first; Subtitles, where a click on a word shows its meaning; Shadowing, which records your line and shows how close you were; Dictation; Fill in; Quiz, on what the scene means; and Chat, where you talk about it with the Assistant. Voice and Auto on the card let Voice Answer hear you and Auto Flip go on from line to line. Add a Film turns one video or episode into one deck, with or without a subtitle file, and checks every clip's sound first. Nothing to listen to is included: add your own.",
   "summaries": {
-    "vi": "Học tiếng Anh từ một bộ phim hoặc podcast bạn có, từng cảnh một. Mỗi thẻ là một cảnh: phim, hoặc sóng âm của podcast, ở trên, các câu thoại chạy ở dưới, tiếng Anh kèm tiếng Việt, từ đang nói được gạch chân. Có năm cách học: Listen first, Subtitles, Shadowing, Dictation và Fill in, và bạn trả lời ngay trong câu thoại. Voice và Auto trên thẻ để Voice Answer nghe bạn và Auto Flip tự đi từ câu này sang câu khác. Add a Film biến một video hoặc một tập podcast thành một deck, có hoặc không có file phụ đề, và kiểm tra âm thanh của từng đoạn trước. Mẫu không kèm gì để nghe: hãy thêm phim hoặc podcast của bạn."
+    "vi": "Học tiếng Anh từ một bộ phim hoặc podcast bạn có, từng cảnh một. Mỗi thẻ là một cảnh: phim, hoặc sóng âm của podcast, ở trên, các câu thoại chạy ở dưới, tiếng Anh kèm tiếng Việt, từ đang nói được gạch chân. Có bảy cách học: Listen first; Subtitles, bấm vào một từ để xem nghĩa; Shadowing, thu câu bạn nói và cho biết giống đến đâu; Dictation; Fill in; Quiz, hỏi về ý nghĩa của cảnh; và Chat, trò chuyện về cảnh với Trợ lý. Voice và Auto trên thẻ để Voice Answer nghe bạn và Auto Flip tự đi từ câu này sang câu khác. Add a Film biến một video hoặc một tập podcast thành một deck, có hoặc không có file phụ đề, và kiểm tra âm thanh của từng đoạn trước. Mẫu không kèm gì để nghe: hãy thêm phim hoặc podcast của bạn."
   },
-  "version": "1.2.0",
+  "version": "2.0.0",
   "changes": [
+    {
+      "version": "2.0.0",
+      "en": [
+        "New look, and two new ways to work: Quiz asks what a scene means, and Chat lets you talk about it with the Assistant.",
+        "Shadowing records your line and shows how close you were: words, sounds and pace. The line has IPA under it, and in Subtitles a click on a word shows its meaning.",
+        "Press Complete older scenes… on this page to give your scenes IPA and questions. Your lines, corrections and reviews stay as they are.",
+        "The note type gets three new fields (IPA, Quiz, Talk), so AnkiWeb asks once for a full sync. Choose Upload on this computer, then Download on the others."
+      ],
+      "vi": [
+        "Giao diện mới, và hai cách học mới: Quiz hỏi về ý nghĩa của cảnh, và Chat để bạn trò chuyện về cảnh với Trợ lý.",
+        "Shadowing thu câu bạn nói và cho biết bạn giống đến đâu: từ, âm và nhịp. Dưới câu có IPA, và trong Subtitles bấm vào một từ là thấy nghĩa.",
+        "Bấm Bổ sung cảnh cũ… trên trang này để các cảnh của bạn có IPA và câu hỏi. Lời thoại, chỗ bạn đã sửa và lịch ôn giữ nguyên.",
+        "Note type có thêm ba field (IPA, Quiz, Talk), nên AnkiWeb sẽ yêu cầu đồng bộ toàn bộ một lần. Chọn Tải lên ở máy này, rồi Tải xuống ở các máy khác."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [
@@ -2434,6 +2449,8 @@ function weakest(results) {
 }
 /* From which share right each button is suggested, where Idea by Idea's settings say. */
 var shares = {};
+/* The share the learner set, 0 too. */
+function shareFrom(name, own) { return typeof shares[name] === "number" ? shares[name] : own; }
 function drawScore() {
   var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result).concat(QUIZ.length && MODES.some(function (m) { return m[0] === "quiz"; }) ? [quizResult()] : []), done = results.filter(function (r) { return r.done; });
   empty(box);
@@ -2442,7 +2459,7 @@ function drawScore() {
     el(box, "p", "mv-none", "No line was checked: grade how well you followed the " + (TALK ? "part." : "scene."));
     return;
   }
-  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
+  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shareFrom("good", CFG.GOOD_FROM), hard = shareFrom("hard", CFG.HARD_FROM);
   var advice = el(box, "p", "mv-advice", "Suggested button: ");
   if (!low) {
     advice.textContent = "Your questions are shown only: grade how well you followed the " + (TALK ? "part." : "scene.");
@@ -2764,11 +2781,12 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .mv-all { display: flex; align-items: baseline; gap: 11px; font-size: 16px; color: var(--mv-ink-2); }
 .mv-all strong { font-size: 42px; line-height: 1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--mv-ink); }
 .mv-all small { font-size: 23px; font-weight: 650; letter-spacing: 0; }
-.mv-went { display: grid; grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); gap: 0 30px; align-items: start; }
+.mv-went { display: grid; grid-template-columns: minmax(285px, 2fr) minmax(0, 3fr); gap: 0 30px; align-items: start; }
 .mv-went.mv-alone { grid-template-columns: minmax(0, 1fr); }
 .mv-went .mv-said-line { gap: 2px 9px; margin: 4px 0 4px; }
 .mv-went .mv-word b { font-size: 21px; }
 .mv-parts { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 5px 12px; align-items: center; margin-top: 8px; font-size: 15px; }
+.mv-part, .mv-part-says { white-space: nowrap; }
 .mv-part.mv-low { color: var(--mv-now); font-weight: 650; }
 .mv-parts .mv-meter { height: 7px; }
 .mv-meter.mv-low i { background: var(--mv-now); }

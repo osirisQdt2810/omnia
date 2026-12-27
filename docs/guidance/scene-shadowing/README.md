@@ -8,8 +8,12 @@ Say a line of the film after the actor, and see how close you were. It works on 
 1. **Turn on Voice Answer** once: *Tools → Omnia* → **Reviewing** → **Voice Answer**. Its microphone and its speech
    model hear you.
 2. **Open a scene and choose Shadowing.** The line plays; each word stands over the way it is said.
+
+   ![A line of the scene with IPA under each word, and the microphone](images/01-your-turn.png)
 3. **Press the microphone and say the line.** It stops by itself when you pause, or when you press again.
 4. **Read the result**, do the one thing under **Improve this first**, and press **Record again**.
+
+   ![A result: 82%, with completeness, sounds and pace, what to improve first, and the original beside your take](images/02-result.png)
 5. **Press Next** when you are happy with it. Your last recording is the one that counts.
 
 ### What the result says
@@ -39,7 +43,7 @@ Under **Model that hears sounds**, pick *wav2vec2-phonemes-large* on an omnia-in
 - **Show IPA under the line** (on). A button on the card shows and hides it too.
 - **Show how each line went** (on). Off, you only record and listen to yourself.
 - **A line is said well from** (*85%*). Under it the card suggests **Record again**, from it on **Next**.
-- **How much Pace counts** (*As much as the rest*), half as much, or shown only.
+- **How much Pace counts** (*In full*, as the other parts), half, or shown only.
 - **Check my sounds too** (on) and **Model that hears sounds** (none until you choose one).
 
 ## Watch out

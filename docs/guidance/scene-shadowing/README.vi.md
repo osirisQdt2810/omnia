@@ -8,8 +8,12 @@ Listening**, ở chế độ **Shadowing**, trên máy tính có Omnia.
 1. **Bật Voice Answer** một lần: *Tools → Omnia* → **Ôn tập** → **Voice Answer**. Micro và model giọng nói của nó
    sẽ nghe bạn.
 2. **Mở một cảnh và chọn Shadowing.** Câu được phát; dưới mỗi từ là cách đọc của từ đó.
+
+   ![Một câu của cảnh, IPA dưới mỗi từ, và micro](images/01-your-turn.png)
 3. **Bấm micro rồi nói câu đó.** Nó tự dừng khi bạn ngừng nói, hoặc khi bạn bấm lần nữa.
 4. **Đọc kết quả**, làm điều ghi ở **Improve this first**, rồi bấm **Record again**.
+
+   ![Một kết quả: 82%, với số từ, âm và nhịp, điều cần sửa trước, và bản gốc bên cạnh bản của bạn](images/02-result.png)
 5. **Bấm Next** khi bạn đã ưng ý. Bản thu cuối cùng là bản được tính.
 
 ### Kết quả nói gì
@@ -40,7 +44,7 @@ nói liền “the boat takes two”.)
 - **Hiện IPA dưới câu** (bật). Trên thẻ cũng có nút để hiện và ẩn.
 - **Hiện kết quả của mỗi câu** (bật). Tắt đi thì bạn chỉ thu và nghe lại mình.
 - **Câu được coi là nói tốt từ** (*85%*). Dưới mức này thẻ gợi ý **Record again**, từ mức này thì gợi ý **Next**.
-- **Pace được tính bao nhiêu** (*Như các phần khác*), một nửa, hoặc chỉ hiện.
+- **Pace được tính bao nhiêu** (*Tính đủ*, như các phần khác), một nửa, hoặc chỉ hiện.
 - **Kiểm tra cả các âm** (bật) và **Model nghe âm** (chưa có cho tới khi bạn chọn).
 
 ## Lưu ý

@@ -423,6 +423,14 @@ class TestTheAnkiWindows:
             cards=["a"],
             steps=[{"do": "table_width", "px": 560}],
         )
+        for percent in ("small", 0, 120, True):
+            _refused_shot(
+                "from 50 to 100",
+                id="01-d",
+                surface="reviewer",
+                cards=["a"],
+                steps=[{"do": "zoom", "percent": percent}],
+            )
         for px in ("wide", 0, True):
             _refused_shot(
                 "a width in pixels",

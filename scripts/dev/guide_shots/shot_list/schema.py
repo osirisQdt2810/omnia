@@ -187,6 +187,9 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "recheck": _spec(optional=("provider", "model"), surfaces=_REVIEWER),
     "probe": _spec(surfaces=_REVIEWER),
     "say": _spec(optional=("text",), surfaces=_REVIEWER),
+    # The card drawn at ``percent`` of its size, as Anki's own zoom does: a card taller than the
+    # window is in the picture whole.
+    "zoom": _spec(("percent",), surfaces=_REVIEWER),
     "freeze_countdown": _spec(("seconds",), surfaces=_REVIEWER),
     "ask": _spec(
         ("question",), ("reply", "send", "pause_after", "provider", "model"), _SETTINGS
@@ -424,7 +427,8 @@ class ShotList:
         samples: Samples installed through the Sample Library's own installer first.
         samples_at: The commit they are read at (a full hash), for a guide on cards their sample
             no longer ships but collections keep; empty: as they are now.
-        media: Files the notes reference, written into the collection's media as a short tone.
+        media: Files the notes reference, written into the collection's media: the one of that name in
+            ``driver/fixtures/media``, else a short tone.
         notes: The notes, by key.
         deck: The deck they are dealt into.
         collection_config: Keys written into the collection's own config before the shots

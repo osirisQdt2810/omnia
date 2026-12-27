@@ -71,6 +71,14 @@ class TestTheCardsStudied:
         assert SyntheticCollection.set_aside(spec, self._CARDS) == []
 
 
+class TestTheMedia:
+    def test_a_file_kept_for_the_pictures_is_that_file_and_any_other_a_tone(self):
+        film = SyntheticCollection.media("harbour-light.webm")
+
+        assert film[:4] == b"\x1aE\xdf\xa3" and len(film) < 40_000
+        assert SyntheticCollection.media("any.wav") == SyntheticCollection.tone()
+
+
 class TestTheDeck:
     def test_it_sits_under_the_demo_root_unless_the_list_names_it(self):
         plain = ShotList(guide="samples/learning-quiz", shots=(_SHOT,))

@@ -7,6 +7,8 @@ better before it asks on. It is the mode **Chat** on the sample's [card](../glos
 
 1. **Open a scene and choose Chat.** The Assistant's panel opens beside the card with a question about the scene. The
    lines stay on the card.
+
+   ![The chat: the Assistant's question, an answer, the same answer said better, and the next question](images/01-chat.png)
 2. **Answer in English.** Press **🎤** and speak: what you said is sent when you stop. Or type, and press Enter.
 3. **Read its answer.** After **Better:** stands your sentence as people say it, when there was something to correct.
 4. **Stuck?** Press one of the buttons:

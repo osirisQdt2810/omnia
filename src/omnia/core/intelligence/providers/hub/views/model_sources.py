@@ -58,6 +58,11 @@ LABELS = {
     ),
     # An endpoint chosen with no model yet (an older stored choice): what the button says.
     "pick_model": Text("pick a model", "hãy chọn một model"),
+    # Nothing offers a model of this kind: a field with no default to stand in for it.
+    "no_endpoint": Text(
+        "No server for this yet: add one in Keys",
+        "Chưa có server cho việc này: thêm ở Key",
+    ),
     # Sound's third level (Provider → Model → Voice).
     "voice": Text("Voice", "Giọng"),
     "voice_default": Text("(model's own voice)", "(giọng riêng của model)"),

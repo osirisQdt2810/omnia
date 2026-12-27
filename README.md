@@ -65,10 +65,17 @@ card opens once its skill is solid.
 
 ### Movie Listening
 
-A film you have, cut into scenes. Read along, repeat each line, write what you hear, or fill in the
-missing words.
+A film or podcast you have, cut into scenes. Say a line after the actor and see how close you were:
+its words, its sounds and its pace, and the one thing to improve first.
 
-![One film scene in three modes of its card: reading along, saying the line, and writing what you hear](docs/images/ankiweb/movie-listening.png)
+![A film's line said after the actor: 82%, with the words, sounds and pace compared, and what to improve first](docs/images/ankiweb/movie-listening.png)
+
+- **Subtitles**: read along; click a word for its meaning in that line.
+- **Dictation** and **Fill in**: write what you hear.
+- **Quiz**: a few questions on what people mean, with a hint and the reason why.
+- **Chat**: talk about the scene with the Assistant, and see your sentence said better.
+
+Recording a line, a word's meaning and Chat need Omnia on a computer. The rest works on AnkiDroid and AnkiMobile too.
 
 **[The Sample Library's guide →](docs/guidance/sample-library/README.md)**
 

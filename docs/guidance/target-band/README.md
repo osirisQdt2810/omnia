@@ -27,7 +27,7 @@ owns those marks, and **Open** takes you there.
 
 ## Watch out
 
-- **You rate Writing and Speaking up to band 8.** With a target of 8.5 or 9, those Exams are Hard at most.
+- **You rate Writing and Speaking up to band 8.** With a target of 8.5 those Exams are Hard at most, and with 9 they are Again.
 - **It changes no lesson card.** Their ticks and grades have nothing to do with a band.
 - **It is not an estimate.** For an AI model's opinion of your answer, use
   [Band Estimate](../band-estimate/README.md).

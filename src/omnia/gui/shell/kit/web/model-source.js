@@ -397,7 +397,9 @@ OmniaModelChoice.prototype.startMode = function (provider, model) {
  * "my-mac · qwen3 · GPU", or "my-mac · kokoro-82m · GPU · af_heart" for sound. */
 OmniaModelChoice.prototype.summary = function () {
   if (this.state.source === "inherit") {
-    return (this.inherit && this.inherit.label) || this.labels.inherit || "";
+    if (this.inherit) { return this.inherit.label || this.labels.inherit || ""; }
+    // Nothing to choose from, and no default to stand in for it: said, not an empty button.
+    return this.labels.no_endpoint || "";
   }
   var provider = this.find(this.state.provider);
   if (!provider) { return this.labels.no_endpoint || ""; }
