@@ -8,10 +8,20 @@ for itself as it always did.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
+import pytest
+
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice
 from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldRule
 from omnia.plugins.intelligence.smart_notes.engine import GenerationService
-from tests.conftest import FakeTTSProvider
+from omnia.plugins.intelligence.smart_notes.engine.generators import (
+    TextGenerator,
+    TTSGenerator,
+)
+from omnia.plugins.intelligence.smart_notes.engine.voice import LanguageDetector
+from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
 class _RecordingTTS(FakeTTSProvider):
@@ -175,3 +185,54 @@ class TestOneClipPerItem:
 
         assert [call[0] for call in hub.voice.calls] == ["One || Two"]
         assert result.clips == ()
+
+
+class TestShortFormsAreSpokenInFull:
+    def test_the_voice_gets_the_full_words_and_the_note_keeps_its_own(self):
+        hub = _Hub(AIChoice("edge_tts", "", "en-US-JennyNeural"))
+        rule = SmartNotesFieldRule(
+            target_field="Audio", kind="tts", prompt="{{Word}}", base_field="Word"
+        )
+        fields = {"Word": "attribute sth to sb"}
+
+        TTSGenerator(hub, LanguageDetector()).generate(rule, fields)
+
+        assert hub.voice.calls[0][0] == "attribute something to someone"
+        assert fields == {"Word": "attribute sth to sb"}
+
+
+class _TalkingLLM(FakeLLMProvider):
+    """Thinks aloud ``times`` times, then answers."""
+
+    def __init__(self, times: int) -> None:
+        super().__init__()
+        self.times = times
+        self.asked = 0
+
+    def generate_text(self, prompt, *, system=None, temperature=None, max_tokens=None):
+        self.asked += 1
+        if self.asked <= self.times:
+            return "Please provide the word you would like me to analyze."
+        return "a pot for boiling water"
+
+
+class TestAModelThatThinksAloud:
+    def _generate(self, llm):
+        hub = SimpleNamespace(llm=lambda **_: llm)
+        rule = SmartNotesFieldRule(
+            target_field="Def", kind="text", prompt="Define {{Word}}", base_field="Word"
+        )
+        return TextGenerator(hub).generate(rule, {"Word": "kettle"})
+
+    def test_it_is_asked_once_more(self):
+        llm = _TalkingLLM(1)
+
+        assert self._generate(llm).text == "a pot for boiling water"
+        assert llm.asked == 2
+
+    def test_the_second_time_is_an_error_and_nothing_is_written(self):
+        llm = _TalkingLLM(9)
+
+        with pytest.raises(ProviderError, match="own thinking"):
+            self._generate(llm)
+        assert llm.asked == 2

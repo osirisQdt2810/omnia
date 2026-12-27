@@ -117,6 +117,7 @@ needs no prompt.
 | "… is a link to the web" | Copy the picture itself, not its address, and paste it into the field. |
 | "… is not a PNG or JPEG picture" | Save it as PNG or JPEG and add it again. |
 | "… is not in Anki's media folder" | Add the picture again, or sync the device that has it. |
+| "The model wrote down its own thinking" | The model answered with its reasoning twice, so nothing was saved. Try again, or pick another model for that row. |
 | Audio speaks every language in one voice | Set the row's **Voice** to **Auto-detect (per language)**, or **Change** → **Sound** → a model → **Auto-detect**. |
 | Audio fails with `403 … billing` | Enable billing for `google_cloud`, or switch the row to `edge_tts`. |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **🔑 Keys**. |

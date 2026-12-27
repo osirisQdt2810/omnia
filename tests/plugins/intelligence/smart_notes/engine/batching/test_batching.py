@@ -135,6 +135,8 @@ class _BatchingLLM(FakeLLMProvider):
             replies.insert(0, {"id": "ffffff", "content": "batched:nobody"})
         elif self._corrupt == "empty-array":
             replies = []
+        elif self._corrupt == "think-second":
+            replies[1]["content"] = "Please provide the word so I can identify it."
         elif self._corrupt == "truncate":
             return json.dumps({"items": replies})[:-25], None
         return json.dumps({"items": replies}), None
@@ -718,6 +720,20 @@ class TestFallbackLadder:
         assert [len(ids) for ids in llm.batch_calls] == [8]
         assert len(llm.solo_calls) == 8
         assert _text(notes[1], "Def") == "solo:Define w1 clearly."
+
+    def test_the_models_own_thinking_sends_only_its_note_to_a_single_call(
+        self, monkeypatch
+    ):
+        llm = _BatchingLLM(corrupt="think-second")
+
+        notes, _summary, _compat = _run_batch(monkeypatch, llm, notes=3)
+
+        assert [_text(notes[n], "Def") for n in (1, 2, 3)] == [
+            "batched:w1",
+            "solo:Define w2 clearly.",
+            "batched:w3",
+        ]
+        assert len(llm.solo_calls) == 1
 
     def test_a_provider_error_goes_straight_to_per_note_without_halving(
         self, monkeypatch

@@ -115,6 +115,7 @@ cần prompt.
 | "… là một liên kết trên mạng" | Sao chép chính ảnh đó, không phải địa chỉ của nó, rồi dán vào field. |
 | "… không phải ảnh PNG hoặc JPEG" | Lưu ảnh ở dạng PNG hoặc JPEG rồi thêm lại. |
 | "… không có trong thư mục media của Anki" | Thêm lại ảnh, hoặc đồng bộ thiết bị đang có ảnh đó. |
+| "Model viết ra phần nó tự suy nghĩ" | Model trả lời bằng phần suy luận của nó cả hai lần nên không có gì được lưu. Thử lại, hoặc chọn model khác cho dòng đó. |
 | Audio đọc mọi ngôn ngữ bằng một giọng | Đặt **Giọng** của dòng đó là **Tự nhận diện (theo ngôn ngữ)**, hoặc **Đổi** → **Âm thanh** → một model → **Tự nhận diện**. |
 | Audio lỗi với `403 … billing` | Bật thanh toán cho `google_cloud`, hoặc đổi dòng đó sang `edge_tts`. |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó ở **🔑 Key**. |
