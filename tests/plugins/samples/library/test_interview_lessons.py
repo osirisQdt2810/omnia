@@ -136,6 +136,19 @@ class TestTheFirstLook:
         assert seen["more"] == "Two more questions follow, each on a card of its own."
         assert (seen["them"], seen["todo"], seen["problems"]) == ("Maya", 3, "")
 
+    @pytest.mark.parametrize(
+        ("card", "said"),
+        [
+            ("Question 1", "Three more questions follow, each on a card of its own."),
+            ("Question 3", "One more question follows, on a card of its own."),
+            ("Question 4", ""),
+        ],
+    )
+    def test_it_says_how_many_questions_are_left(self, card, said):
+        (more,) = _run(card, 'out.push(words(".lc-left-side .lc-small"));')
+
+        assert more == said
+
     def test_the_first_question_opens_with_the_greeting(self):
         said, kind = _run(
             "Question 1", 'out.push(words(".lc-said")); out.push(words(".lc-talk li"));'

@@ -754,37 +754,8 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-section-collapsible[data-open="false"]:not([data-help]) > .omnia-section-toggle {
   margin-bottom: 0;
 }
-/* A group drawn inside the section before it (ConfigField.within): a sub-heading of it, framed so
-   its rows read as one child of the section; a group that is a switch's child (data-depth, set by
-   05-form.js markDepths) is indented one level per depth under that switch. */
-.omnia-section-nested, .omnia-switch-frame {
-  margin-top: 12px; margin-left: calc(18px * var(--omnia-depth, 0)); padding: 10px 12px 12px;
-  border: 1px solid var(--group-line); border-radius: var(--r-group);
-  background: rgba(127, 127, 127, 0.045);
-}
-/* One gap between the frames and runs of rows inside a section, whatever comes before them. */
-.omnia-section > .omnia-section-nested, .omnia-section > .omnia-switch-frame,
-.omnia-section > .omnia-section-nested + .omnia-field,
-.omnia-section > .omnia-switch-frame + .omnia-field { margin-top: 10px; }
-.omnia-switch-frame > .omnia-section-nested { margin-top: 10px; }
-/* Each level of frames its own surface: grey (the rule above), then white inside it, then grey
-   again, at any depth (05-form.js toneFrames marks each frame's level), so frames of one level
-   read alike and a child stands apart from its parent. */
-.omnia-section-nested[data-tone="inner"], .omnia-switch-frame[data-tone="inner"] {
-  background: var(--surface);
-}
-/* A switch's frame (05-form.js frameSwitchGroups): the switch heads it, its groups sit inside,
-   framed by it rather than indented under it. */
-.omnia-switch-frame > .omnia-section-nested { margin-left: 0; }
-.omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-head,
-.omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-help { padding-left: 0; }
-.omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
-/* A folded frame ends at its line: no empty foot under it, the same gap below as above. */
+/* A folded group ends at its line: no empty foot under it. */
 .omnia-section-collapsible[data-open="false"] > .omnia-section-help { margin-bottom: 0; }
-.omnia-section-nested.omnia-section-collapsible[data-open="false"] { padding-bottom: 10px; }
-/* A sub-group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
-   with none) leaves no heading behind (05-form.js linkRequires). */
-.omnia-section-nested[hidden] { display: none; }
 
 /* One option: a row of a boxed list. A run of rows is one group — framed at its ends, a hairline
    between rows — without any wrapper of its own: the first row of a run is the container's
@@ -845,6 +816,10 @@ body[data-kind="embedded"] .omnia-content {
    whose switch is off is dimmed and still opens. */
 .omnia-subtabs { display: flex; justify-content: flex-end; padding: 2px 12px 8px; }
 .omnia-subtabs[hidden] { display: none; }
+/* Set aside, they leave no break in the block: the row after them goes on from the one before. */
+.omnia-subtabs[hidden] + .omnia-field {
+  border-top-color: var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0;
+}
 .omnia-subtabs .omnia-seg-btn[data-dimmed] { opacity: .5; }
 .omnia-field[data-subtab-off] { display: none; }
 /* A row whose switch is on another sub-tab, while that switch is off: greyed (it keeps its
@@ -855,7 +830,7 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-reason { grid-column: 1; margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-field-reason[hidden] { display: none; }
 /* Numbers on one row (`inline_with`): side by side, the joiner between them. Each "joiner +
-   input + unit" group stays whole, and the groups wrap within the room the row's title leaves
+   input + unit" group stays whole while the room allows it, and the groups wrap within the room the row's title leaves
    (at least 45% of the row is the title's), right-aligned like every control: a narrow window
    stacks them instead of pushing them over the title. */
 .omnia-field[data-inline] { grid-template-columns: minmax(45%, 1fr) minmax(0, auto); }
@@ -863,7 +838,10 @@ body[data-kind="embedded"] .omnia-content {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px;
   max-width: 100%;
 }
-.omnia-inline-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.omnia-inline-group {
+  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px;
+  max-width: 100%; white-space: nowrap;
+}
 /* A number on the row with a switch of its own, hidden while that switch is off. */
 .omnia-inline-group[hidden] { display: none; }
 .omnia-inline-joiner { font-size: 12.5px; color: var(--fg-muted); white-space: nowrap; }
@@ -945,6 +923,59 @@ body[data-kind="embedded"] .omnia-content {
   border-left: 1.5px solid var(--hairline-strong); border-bottom: 1.5px solid var(--hairline-strong);
   border-bottom-left-radius: 5px; pointer-events: none;
 }
+/* A section's one block. A group drawn inside its section (ConfigField.within), and a switch with
+   the groups that act under it (05-form.js frameSwitchGroups), go on where the rows before them
+   end: a line between them, their heading, and one step in for what they hold. Never a frame
+   inside the frame. */
+.omnia-section-nested, .omnia-switch-frame {
+  --omnia-in: 0px;
+  margin: 0; background: var(--surface);
+  border: 1px solid var(--group-line); border-top-color: var(--hairline); border-bottom: 0;
+}
+.omnia-section > .omnia-section-nested { --omnia-in: 18px; }
+/* A switch that is itself a child: its piece starts at its own depth (05-form.js indentInFrame). */
+.omnia-switch-frame { padding-left: calc(18px * var(--omnia-depth, 0)); }
+.omnia-section > .omnia-section-nested { margin-top: 0; }
+:not(.omnia-field):not(.omnia-section-nested):not(.omnia-switch-frame) + .omnia-section-nested,
+:not(.omnia-field):not(.omnia-section-nested):not(.omnia-switch-frame) + .omnia-switch-frame,
+.omnia-switch-frame:first-child {
+  border-top-color: var(--group-line);
+  border-top-left-radius: var(--r-group); border-top-right-radius: var(--r-group);
+}
+.omnia-section-nested:last-child, .omnia-switch-frame:last-child {
+  border-bottom: 1px solid var(--group-line);
+  border-bottom-left-radius: var(--r-group); border-bottom-right-radius: var(--r-group);
+}
+.omnia-section-nested + .omnia-field, .omnia-switch-frame + .omnia-field {
+  border-top-color: var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0;
+}
+/* Under its switch a group is a part of the switch's own piece of the block. */
+.omnia-switch-frame > .omnia-section-nested {
+  margin: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: none;
+}
+.omnia-section-nested > .omnia-section-head { margin: 0; padding: 12px 14px 0; }
+.omnia-section-nested > .omnia-section-help { margin: 2px 0 0; padding: 0 14px 4px; }
+.omnia-section-nested[data-child] > .omnia-section-head, .omnia-section-nested[data-child] > .omnia-section-help {
+  padding-left: calc(14px + 18px * var(--omnia-depth, 1));
+}
+.omnia-section-collapsible.omnia-section-nested[data-open="false"] { padding-bottom: 8px; }
+.omnia-section-nested > .omnia-field, .omnia-switch-frame > .omnia-field {
+  padding-left: calc(14px + var(--omnia-in));
+  border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: none;
+}
+.omnia-section-nested > :not(.omnia-field) + .omnia-field, .omnia-switch-frame > .omnia-field:first-child {
+  border-top-color: transparent;
+}
+.omnia-section-nested > .omnia-field[data-child] {
+  padding-left: calc(16px + var(--omnia-in) + 18px * var(--omnia-depth, 1));
+}
+.omnia-section-nested > .omnia-field[data-child]::before {
+  left: calc(var(--omnia-in) + 18px * var(--omnia-depth, 1));
+}
+/* A group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
+   with none) leaves no heading behind (05-form.js linkRequires). */
+.omnia-section-nested[hidden] { display: none; }
+
 /* A dependent row hidden while its switch is off (an AI feature's model, `requiresHides`). */
 .omnia-field[hidden] { display: none; }
 
@@ -1157,15 +1188,13 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-fields-add-btn { width: auto; height: 26px; padding: 0 10px; font-size: var(--t-help); }
 .omnia-fields-add-btn[hidden] { display: none; }
 
-/* -- fields whose items count (04-item-sources.js): a card each that folds to its field and
-   how many items it reads; its rules are the shared editor's (gui/shell/kit/web/item-rule.css). */
+/* -- fields whose items count (04-item-sources.js): a line each that folds to its field and
+   how many items it reads, what it opens one step in, no frame of its own; its rules are the shared editor's (gui/shell/kit/web/item-rule.css). */
 .omnia-isrc { display: flex; flex-direction: column; gap: 6px; }
-.omnia-isrc-list { display: flex; flex-direction: column; gap: 6px; }
+.omnia-isrc-list { display: flex; flex-direction: column; }
 .omnia-isrc-empty { margin: 0; font-size: var(--t-help); color: var(--fg-faint); }
-.omnia-isrc-item {
-  border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--control-bg);
-}
-.omnia-isrc-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; }
+.omnia-isrc-item + .omnia-isrc-item { border-top: 1px solid var(--hairline); }
+.omnia-isrc-head { display: flex; align-items: center; gap: 6px; padding: 6px 0; }
 .omnia-isrc-toggle {
   flex: 1; min-width: 0; display: inline-flex; align-items: baseline; gap: 0; padding: 2px;
   font: inherit; color: var(--fg); text-align: left; background: none; border: 0; cursor: pointer;
@@ -1185,7 +1214,7 @@ body[data-kind="embedded"] .omnia-content {
   background: transparent; border: 0; border-radius: 6px; cursor: pointer;
 }
 .omnia-isrc-remove:hover { color: var(--fg); background: var(--hover); }
-.omnia-isrc-body { padding: 0 10px 8px 14px; }
+.omnia-isrc-body { padding: 0 0 10px 18px; }
 .omnia-isrc-body[hidden] { display: none; }
 .omnia-isrc-line {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

@@ -15,7 +15,7 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc. Một note là trọn một cuộc trò chuyện qua cuộc gọi video: người phỏng vấn mở lời, và mỗi câu hỏi là một thẻ riêng, bạn trả lời từng phần bằng lời của mình, với người hỏi, tình huống và những gì đã nói trước đó luôn ở trên thẻ. Thẻ cuối là cả cuộc trò chuyện liền một mạch; nó mở khi mọi thẻ câu hỏi đã vững. Thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Mẫu không kèm note nào: hãy thêm note của bạn."
   },
-  "version": "2.1.0",
+  "version": "2.1.1",
   "quick_asks": [
     {
       "id": "study_this",
@@ -114,6 +114,17 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.1.1",
+      "en": [
+        "Rates and very short times are said in words: “5 TB/s” is “5 terabytes per second”, “40 tok/s” is “40 tokens per second”, “20 µs” is “20 microseconds”.",
+        "Only a line with such a unit gets a new clip, the next time its audio is made; every other clip stays."
+      ],
+      "vi": [
+        "Tốc độ và thời gian rất ngắn được đọc thành chữ: “5 TB/s” là “5 terabytes per second”, “40 tok/s” là “40 tokens per second”, “20 µs” là “20 microseconds”.",
+        "Chỉ câu có đơn vị như vậy mới có âm thanh mới, ở lần tạo âm thanh tiếp theo; mọi âm thanh khác giữ nguyên."
+      ]
+    },
     {
       "version": "2.1.0",
       "en": [
@@ -36515,6 +36526,18 @@ _SIGNS = tuple(
     for sign, words in (
         (r"\bC\+\+", "C plus plus"),
         (r"\bO\(([^()]*)\)", r"O of \1"),
+        # A rate before the unit in it. A text without one keeps its words: a clip is named
+        # after what is said, so another wording is another clip to make.
+        (r"(?<=\d)(?=(?:[KMGT]B|Gb|tok|tokens)/s\b)", " "),
+        (r"\bKB/s\b", "kilobytes per second"),
+        (r"\bMB/s\b", "megabytes per second"),
+        (r"\bGB/s\b", "gigabytes per second"),
+        (r"\bTB/s\b", "terabytes per second"),
+        (r"\bGb/s\b", "gigabits per second"),
+        (r"\btok(?:ens)?/s\b", "tokens per second"),
+        (r"(?<=\d) ?[\u00b5\u03bc]s\b", " microseconds"),
+        (r"(?<![\d.,])1 (\w+(?:byte|bit)|token)s per second\b", r"1 \1 per second"),
+        (r"(?<![\d.,])1 microseconds\b", "1 microsecond"),
         (r"(?<=\d) ?ms\b", " milliseconds"),
         (r"(?<=\d) ?GB\b", " gigabytes"),
         (r"(?<=\d) ?MB\b", " megabytes"),
@@ -36522,7 +36545,7 @@ _SIGNS = tuple(
         (r"\s*(?:->|\u2192)\s*", " to "),
         (r"\s*(?:>=|\u2265)\s*", " is at least "),
         (r"\s*(?:<=|\u2264)\s*", " is at most "),
-        (r"\s*={1,2}\s*", " equals "),
+        (r"\s*={1,3}\s*", " equals "),
         (r"\s+<\s+", " is less than "),
         (r"\s+>\s+", " is greater than "),
         (r"(?<=\d)\^(?=\d)", " to the power of "),

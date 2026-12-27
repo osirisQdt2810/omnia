@@ -11,7 +11,7 @@ Answer.
 1. **Tạo audio câu word family.** Trong Smart Notes, chạy Generate cho field **Relation (family
    cloze audio)** của các note AnkiVocabulary một lần: đó là câu word family được đọc với tiếng
    bíp ở chỗ trống. Note chưa có field này sẽ nghe “Word family: fill the gap” thay vào đó.
-2. **Bật tính năng.** Trong *Tools → Omnia* → **Samples** → **AnkiVocabulary**, bật **Trả lời
+2. **Bật tính năng.** Trong *Tools → Omnia* → **Mẫu** → **AnkiVocabulary**, bật **Trả lời
    wordweb bằng giọng nói** cho [note type](../glossary/README.vi.md#note-type) AnkiVocabulary.
    Các cài đặt khác hiện ra bên dưới: **Đọc câu hỏi của từng chỗ trống** (bật), **Audio câu word
    family** (field ở trên) và **Chấm thẻ theo các chỗ trống** (bật).

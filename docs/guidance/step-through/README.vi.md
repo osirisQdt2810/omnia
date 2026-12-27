@@ -76,7 +76,7 @@ Nằm ở **Tính năng → Step-through**, mỗi mục có một ⓘ:
 | Bạn thấy | Cách xử lý |
 |---|---|
 | Câu trả lời dài vẫn bị hỏi cả câu | Kiểm tra **Parts** có hai phần ngăn bằng `||`, và Format của nó không phải chỗ trống (cloze, number) hay một lựa chọn |
-| Phần nào cũng chỉ bảo nói, không có choice hay ô gõ | Memory Stages đang tắt, hoặc chưa thiết lập cho note type này: bấm **Update** trong Samples |
+| Phần nào cũng chỉ bảo nói, không có choice hay ô gõ | Memory Stages đang tắt, hoặc chưa thiết lập cho note type này: bấm **Cập nhật** ở trang của mẫu |
 | Mở một phần mà không có điểm | Không gì đo được nó: hãy nói khi bật Voice Answer, hoặc để Memory Stages hỏi nó |
 | Enter lật thẻ ngay | Omnia đang tắt, hoặc tính năng đang tắt cho [note type](../glossary/README.vi.md#note-type) này |
 | Không phát đoạn âm thanh nào | **Parts audio** đang trống: hãy tạo nó bằng Smart Notes |

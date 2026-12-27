@@ -6,7 +6,7 @@ Interview Prep gồm hai [note type](../../guidance/glossary/README.vi.md#note-t
 một lộ trình: thẻ **Learning Quiz** dạy một chủ đề, thẻ **Interview Speaking** luyện nói về nó, và
 thẻ **Mock** của nó là buổi phỏng vấn thử. Chúng được cài và cập nhật ở đây, cùng lúc.
 
-1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** rồi bấm **Cài**. Đã
+1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **Interview Prep** rồi bấm **Cài**. Đã
    có Learning Quiz hoặc Interview Speaking? Bấm **Cập nhật**: note, thẻ và lịch sử ôn của bạn được
    giữ, và từ nay cả hai được cập nhật từ đây. Đầu khung khi đó ghi **Đã cài** và liệt kê hai note
    type theo công dụng: **Học: Learning Quiz** và **Luyện phỏng vấn: Interview Speaking**; dấu ⓘ
@@ -86,7 +86,7 @@ khung này, rồi bấm **Hướng dẫn**.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: cài, cập nhật, bản đồ và Study Path.
+- *Tools → Omnia* → **Mẫu** → **Interview Prep**: cài, cập nhật, bản đồ và Study Path.
 - Khung của từng mẫu thành viên, mở từ các note type ở đầu khung này: hướng dẫn riêng, và
   đường tới cài đặt của các tính năng nó dùng.
 - **💬** ở thanh dưới của Anki khi đang ôn: các câu hỏi về thẻ cho Trợ lý, bốn câu cho mỗi note

@@ -611,25 +611,41 @@ class TestTheShippedPanel:
             values={},
         )
 
-    def test_frames_alternate_their_tone_however_deep_they_nest(self, run_in_page):
-        # Eight frames inside each other, as forms drawn inside another's control stack them:
-        # the page's own toneFrames, cut from 05-form.js, marks each by its level.
-        source = read_asset(settings_html.__file__, "web", "05-form.js")
-        body = "function toneFrames" + source.split("function toneFrames", 1)[1]
-        tone_frames = body[: body.index("\n  }\n") + 4]
+    def test_a_group_goes_on_in_its_sections_block(self, run_in_page):
+        # Only the row before another section closes a block at its foot: a group drawn inside
+        # the section follows its row under a line (page.css).
+        def field(key: str, section: str, within: str = "") -> ConfigField:
+            return ConfigField(
+                key, key, "bool", default=True, section=section, within=within
+            )
 
-        (tones,) = run_in_page(
-            tone_frames,
-            "let host = document.body; const made = [];"
-            "for (let i = 0; i < 8; i++) {"
-            " host = make(host, 'div',"
-            " {class: i % 2 ? 'omnia-section-nested' : 'omnia-switch-frame'});"
-            " made.push(host); }"
-            "toneFrames(document.body);"
-            "out.push(made.map(function (f) { return f.getAttribute('data-tone'); }));",
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                field("first", "Grading"),
+                field("inner", "Match", within="Grading"),
+                field("next", "After"),
+                ConfigField("loose", "Loose", "bool", default=True),
+                field("last", "End"),
+            ],
+            values={},
         )
 
-        assert tones == ["outer", "inner"] * 4
+        (ends,) = run_in_page(
+            # The test page's nodes know no lastChild, which closes a run.
+            "Object.defineProperty(Node.prototype, 'lastChild', {"
+            " get: function () { return this.children[this.children.length - 1] || null; }"
+            "});",
+            _PAGE,
+            _script(),
+            _open(payload),
+            "out.push(fields.querySelectorAll('.omnia-field').filter(function (r) {"
+            " return r.classList.contains('omnia-field-end'); }).map(function (r) {"
+            " return r.getAttribute('data-key'); }));",
+        )
+
+        assert ends == ["loose"]
 
     def test_a_switchs_frame_holds_its_groups_never_a_plain_row_that_needs_it(
         self, run_in_page
@@ -3062,10 +3078,13 @@ class TestTheModelRows:
             "const box = above.querySelector('input');"
             "box.checked = true; fire(box, 'change');"
             "ends.push(above.classList.contains('omnia-field-end'));"
+            # Shown, the last row is its group's last child, which closes it unmarked.
+            "const last = fields.querySelectorAll('.omnia-field')[1];"
+            "ends.push(last.hidden || last.classList.contains('omnia-field-end'));"
             "out.push(ends);",
         )
 
-        assert ends == [True, False]
+        assert ends == [True, False, False]
 
 
 class TestTheInfoMarkersGuideLink:

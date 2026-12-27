@@ -382,34 +382,36 @@ class TestPageAssets:
                 ), selector  # open: nothing moves it
                 assert ":not([data-help])" in selector, selector
 
-    def test_nested_frames_alternate_grey_and_white_at_every_level(self):
-        """Grey for a frame, white for a frame inside one (05-form.js marks its level), so the
-        colours go on alternating at any depth."""
+    def test_a_group_inside_a_section_has_no_frame_of_its_own(self):
+        """One block a section: a group in it, a switch with its groups and their rows are told
+        apart by a line, a heading and the indent."""
         css = _page_css(self._page())
-        base = re.search(
-            r"\.omnia-section-nested, \.omnia-switch-frame \{[^}]*background:\s*([^;]+);",
-            css,
+        block = re.search(
+            r"\.omnia-section-nested, \.omnia-switch-frame \{([^}]*)\}", css
         )
-        inner = re.search(
-            r'\.omnia-section-nested\[data-tone="inner"\], '
-            r'\.omnia-switch-frame\[data-tone="inner"\] \{\s*background:\s*([^;]+);',
+        under_a_switch = re.search(
+            r"\.omnia-switch-frame > \.omnia-section-nested \{([^}]*)\}", css
+        )
+        rows = re.search(
+            r"\.omnia-section-nested > \.omnia-field, \.omnia-switch-frame > \.omnia-field "
+            r"\{([^}]*)\}",
             css,
         )
 
-        assert base and base.group(1).strip() == "rgba(127, 127, 127, 0.045)"
-        assert inner and inner.group(1).strip() == "var(--surface)"
+        assert block and "background: var(--surface)" in block[1]
+        assert "border-radius" not in block[1] and "padding" not in block[1]
+        for inner in (under_a_switch, rows):
+            assert inner and "border: 0; border-top: 1px solid var(--hairline)" in (
+                " ".join(inner[1].split())
+            )
+            assert "background: none" in inner[1]
+        assert 'data-tone="inner"' not in css
 
-    def test_a_folded_nested_frame_closes_as_close_below_its_line_as_above(self):
+    def test_every_block_of_the_sheets_is_closed_once(self):
+        """A brace too many swallows the rule after it."""
         css = _page_css(self._page())
 
-        assert re.search(
-            r'\.omnia-section-nested\.omnia-section-collapsible\[data-open="false"\]\s*'
-            r"\{\s*padding-bottom:\s*10px",
-            css,
-        )
-        assert re.search(
-            r"\.omnia-switch-frame\s*\{[^}]*padding:\s*10px 12px 12px", css
-        )
+        assert css.count("{") == css.count("}")
 
     def test_reduced_motion_is_honoured(self):
         assert "prefers-reduced-motion" in _page_css(self._page())

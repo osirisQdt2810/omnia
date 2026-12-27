@@ -375,6 +375,29 @@ class TestTheVoices:
                 "max-age equals 60, and 2 to the power of 31 rows",
             ),
             ("An 8B model at 4k tokens.", "An 8B model at 4k tokens."),
+            (
+                "It reads 5.3 TB/s, but the disk gives 7GB/s.",
+                "It reads 5.3 terabytes per second, but the disk gives 7 gigabytes per second.",
+            ),
+            (
+                "9,100 tok/s, or 40 tokens/s each",
+                "9,100 tokens per second, or 40 tokens per second each",
+            ),
+            (
+                "A 400 Gb/s link, counted in MB/s",
+                "A 400 gigabits per second link, counted in megabytes per second",
+            ),
+            (
+                "1 TB/s and 1 \u00b5s, 1.1 TB/s and 21 \u03bcs",
+                "1 terabyte per second and 1 microsecond, 1.1 terabytes per second and "
+                "21 microseconds",
+            ),
+            ("Compare with === in code", "Compare with equals in code"),
+            # A line without a rate keeps its words, so its clip is not made again.
+            (
+                "1 GB and 24 GB, 6 TB and 8 KB; tell us in 3 ms",
+                "1 gigabytes and 24 gigabytes, 6 TB and 8 KB; tell us in 3 milliseconds",
+            ),
         ],
     )
     def test_signs_are_said_in_words(self, tool, written, said):

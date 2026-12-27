@@ -15,8 +15,17 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.8.0",
+  "version": "1.8.1",
   "changes": [
+    {
+      "version": "1.8.1",
+      "en": [
+        "Interview Speaking 2.1.1: rates and very short times are said in words, such as “5 terabytes per second” for “5 TB/s”. Only a line with such a unit gets a new clip."
+      ],
+      "vi": [
+        "Interview Speaking 2.1.1: tốc độ và thời gian rất ngắn được đọc thành chữ, ví dụ “5 terabytes per second” cho “5 TB/s”. Chỉ câu có đơn vị như vậy mới có âm thanh mới."
+      ]
+    },
     {
       "version": "1.8.0",
       "en": [
