@@ -80,6 +80,7 @@ from omnia.core.intelligence.assistant.answering.prompting import (
 )
 from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.assistant.answering.small_talk import SmallTalk
+from omnia.core.intelligence.assistant.answering.talk import TalkPartner
 from omnia.core.intelligence.assistant.collection import (
     CardQuestion,
     CollectionContext,
@@ -190,6 +191,8 @@ class AssistantService:
         self._canary = canary or f"omnia-{secrets.token_hex(6)}"
         self._grounding = Grounding(knowledge, facts, prompts, topics=topics)
         self._rewriter = QueryRewriter(parser)
+        #: The partner of a talk about a card (:mod:`~.answering.talk`).
+        self.talk = TalkPartner(chooser, hub)
         shared: dict[str, Any] = {
             "knowledge": knowledge,
             "grounding": self._grounding,

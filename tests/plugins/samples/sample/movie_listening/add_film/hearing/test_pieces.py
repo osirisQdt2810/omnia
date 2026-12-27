@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
-    PieceCutter,
-    SpeechMap,
-)
+from omnia.core.intelligence.speech.recordings import SpeechMap
+from omnia.plugins.samples.sample.movie_listening.add_film.hearing import PieceCutter
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import levels
 
 

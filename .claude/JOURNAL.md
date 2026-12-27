@@ -24,6 +24,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-28 (Monday)
+
+### Done today
+- `feat/movie-listening-2`: Movie Listening 2.0.0 (ADR-164). Rehearsed on a copy of a collection: the update and *Complete older scenes…* changed only the three new fields; one undo takes the second back.
+
+### Next up
+- Tune Pace on real takes of whole sentences once there are some; the numbers are in `movie_listening/shadowing/measuring/pace.py`.
+
+---
+
 ## 2026-12-26 (Saturday)
 
 ### Done today

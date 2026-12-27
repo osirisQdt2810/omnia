@@ -53,6 +53,7 @@ from omnia.core.intelligence.assistant import (
     Step,
 )
 from omnia.core.intelligence.assistant.answering.prompting import SetupSnapshot
+from omnia.core.intelligence.assistant.answering.talk import CardTalk
 from omnia.core.intelligence.assistant.collection import (
     CardQuestion,
     CollectionContext,
@@ -342,7 +343,12 @@ class AssistantSession:
         self._save()
 
     def ask(
-        self, question: str, *, card: Optional[CardQuestion] = None
+        self,
+        question: str,
+        *,
+        card: Optional[CardQuestion] = None,
+        talk: Optional[CardTalk] = None,
+        sent: str = "",
     ) -> dict[str, Any]:
         """Start answering ``question`` (main thread; the answer streams to the page).
 
@@ -350,6 +356,9 @@ class AssistantSession:
             question: What the learner asked, as the thread shows it.
             card: It is about the card on the screen (ADR-146): what the guard and the model
                 read of it.
+            talk: It is said in this talk about the card: the partner answers, not the
+                Assistant.
+            sent: What the partner is told when it is not ``question`` (a button's words).
 
         Returns:
             ``{"request": id}``, or ``{"error": …}`` while another answer is still coming.
@@ -362,6 +371,8 @@ class AssistantSession:
                 )
             }
         text = (question or "").strip()
+        if talk is not None:
+            return self._say(text, talk, sent)
         try:
             repo = self._manager.config
             settings = self.settings
@@ -407,6 +418,18 @@ class AssistantSession:
         self._pending = _Pending(request, text, card.prompt() if card else "")
         return {"request": request}
 
+    def _say(self, text: str, talk: CardTalk, sent: str) -> dict[str, Any]:
+        """Say something in ``talk``: nothing of the learner's setup or collection is sent."""
+        history = self._open.history()
+        request = self._worker.ask(
+            lambda stop: self.service.talk.reply(
+                talk, sent or text, history=history, stop=stop
+            ),
+            self._on_event,
+        )
+        self._pending = _Pending(request, text, sent)
+        return {"request": request}
+
     def stop(self) -> None:
         """The learner pressed Stop: the answer ends, and the thread says it was stopped.
 
@@ -435,6 +458,16 @@ class AssistantSession:
         self._halt()
         self._open = ConversationRecord.new(self._clock())
         return {"conversation": self._open.id}
+
+    def swap(self, record: Optional[ConversationRecord]) -> ConversationRecord:
+        """Open ``record`` (None: an empty conversation) in place of the one that is open,
+        which is handed back: the panel keeps a card's questions and its talk apart."""
+        self._halt()
+        before, self._open = (
+            self._open,
+            record or ConversationRecord.new(self._clock()),
+        )
+        return before
 
     def conversations(self) -> dict[str, Any]:
         """The saved conversations, the one last added to first: ``{conversations: [{id,

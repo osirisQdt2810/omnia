@@ -24,6 +24,10 @@ How to use each Omnia feature, one worked example at a time.
 | Guide | What it does |
 |---|---|
 | [Add a Film](add-film/README.md) | Makes a deck of scenes from a video, and checks each clip's sound |
+| [Scene Player](scene-player/README.md) | How a film scene opens and plays, and what a word in it means |
+| [Shadowing](scene-shadowing/README.md) | Records the line you say after the actor and shows how close you were |
+| [Scene Quiz](scene-quiz/README.md) | Asks a few questions on what a film scene means |
+| [Scene Chat](scene-chat/README.md) | The Assistant talks with you in English about a film scene |
 | [Audio Speed](audio-speed/README.md) | Plays card audio faster or slower with a key |
 | [Auto Flip](auto-flip/README.md) | Turns the card over and presses Good for you, on a timer |
 | [Band Estimate](band-estimate/README.md) | An AI estimate of your IELTS band, beside your own rating |

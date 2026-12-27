@@ -118,6 +118,7 @@ class TestAskingAStep:
         assert (spoken.heard, spoken.right, spoken.picked) == ("Saturday", True, None)
         assert int(spoken.graded) >= 3
         assert spoken.graded.source is GradeSource.SPOKEN
+        assert spoken.take and "take" not in repr(spoken)
         assert asked.steps.heard == [False]  # told the microphone was open
         assert asked.rev.state == "question"  # the card itself never turned
 

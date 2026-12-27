@@ -1250,7 +1250,7 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-variant="entry"] > .omnia-field-wash { display: none; }
 .omnia-map[data-fixed] { display: block; }
 .omnia-map[data-fixed] .omnia-map-entry { padding: 0; border: 0; background: none; }
-.omnia-map[data-fixed] .omnia-map-form { margin: 0; }
+.omnia-map[data-fixed] .omnia-map-form { margin: 0; padding: 0 14px; }
 .omnia-field[data-variant="entry"] > .omnia-field-control { margin: 0; padding: 0; }
 .omnia-map[data-fixed] .omnia-field { border-width: 1px 0 0; border-radius: 0; }
 .omnia-map[data-fixed] .omnia-field:first-child { border-top: 0; }

@@ -52,6 +52,7 @@ class ReviewerSurface:
         self._canned = canned
         self._card = PageScript(mw.reviewer.web)
         self._bar = PageScript(mw.reviewer.bottom.web)
+        self._zoom_before = float(mw.reviewer.web.zoomFactor())
 
     def open(self, deck_id: int) -> None:
         """Study deck ``deck_id``: its first card, question side."""
@@ -84,6 +85,7 @@ class ReviewerSurface:
                 "probe": lambda _step: self._check_op("pron_probe", {}, reveal=True),
                 "retake": self._retake,
                 "say": self._say,
+                "zoom": self._zoom,
                 "freeze_countdown": self._freeze_countdown,
             },
         )
@@ -124,7 +126,8 @@ class ReviewerSurface:
         return Framing(widget=area, rect=self._padded(rect, crop.pad), pages=pages)
 
     def close(self) -> None:
-        """Leave the reviewer for the deck list."""
+        """Leave the reviewer for the deck list, its zoom as Anki had it."""
+        self._mw.reviewer.web.setZoomFactor(self._zoom_before)
         self._mw.moveToState("deckBrowser")
         pump(300)
 
@@ -243,6 +246,11 @@ class ReviewerSurface:
                 ".scrollIntoView({block: 'end'})"
             )
             pump(300)
+
+    def _zoom(self, step: Step) -> None:
+        """Draw the card at ``percent`` of its size."""
+        self._mw.reviewer.web.setZoomFactor(int(step.arg("percent")) / 100)
+        pump(500)
 
     def _freeze_countdown(self, step: Step) -> None:
         """Stop Auto Flip's ring at ``seconds`` left of this side's delay.

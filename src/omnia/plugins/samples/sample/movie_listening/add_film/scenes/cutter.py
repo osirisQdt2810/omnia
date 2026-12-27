@@ -11,7 +11,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Kept before the first line and after the last one, in seconds.
 _BEFORE, _AFTER = 0.8, 1.0

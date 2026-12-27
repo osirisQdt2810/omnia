@@ -51,6 +51,10 @@ from omnia.plugins.general.word_lookup.sources import (
 
 logger = get_logger("word_lookup")
 
+#: The name its search is published under: ``(word) -> payload`` (:meth:`WordLookupFacility.
+#: lookup`), on the main thread. A card may ask what a clipper asks.
+LOOKUP_CAPABILITY = "word_lookup.lookup"
+
 
 @register("word_lookup")
 class WordLookupFacility(SectionFacility):
@@ -99,9 +103,11 @@ class WordLookupFacility(SectionFacility):
             PORT_CAPABILITY,
             PortControl(self._port, self._serving, self._serve_on),
         )
+        provide(LOOKUP_CAPABILITY, self.lookup)
 
     def on_disable(self, ctx: PluginContext) -> None:
         revoke(PORT_CAPABILITY)
+        revoke(LOOKUP_CAPABILITY)
         if self._service is not None:
             self._service.stop()
         self._service = None

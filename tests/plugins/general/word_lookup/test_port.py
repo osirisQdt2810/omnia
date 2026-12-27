@@ -14,7 +14,7 @@ import pytest
 
 from omnia.core.components import services
 from omnia.core.system import anki_compat
-from omnia.plugins.general.word_lookup import WordLookupFacility
+from omnia.plugins.general.word_lookup import LOOKUP_CAPABILITY, WordLookupFacility
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
 from omnia.plugins.general.word_lookup.server import (
     PORT_CAPABILITY,
@@ -81,8 +81,11 @@ class TestThePortControl:
         control = services.lookup(PORT_CAPABILITY)
         assert control is not None and control.serving
 
+        assert services.lookup(LOOKUP_CAPABILITY) == facility.lookup
+
         facility.on_disable(None)
         assert services.lookup(PORT_CAPABILITY) is None
+        assert services.lookup(LOOKUP_CAPABILITY) is None
 
     def test_moves_the_service_to_a_free_port_at_once(self, tips):
         facility = _enable(_free_port())

@@ -21,10 +21,10 @@ from aqt.qt import (
 )
 
 from omnia.core.language.i18n import t, tr
+from omnia.core.language.notes.tables import clock
 from omnia.core.system import anki_compat
 from omnia.gui.samples.sample.movie_listening.add_film.wording import Wording
 from omnia.gui.shell.kit.widgets import hint_label
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import clock
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,

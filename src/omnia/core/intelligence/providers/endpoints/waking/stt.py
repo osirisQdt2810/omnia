@@ -17,6 +17,7 @@ read off the registry class, never off a built provider. Pure: no ``aqt``/``anki
 
 from __future__ import annotations
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
 from omnia.core.intelligence.providers.stt.provider import (
     DetailedTranscript,
@@ -24,6 +25,8 @@ from omnia.core.intelligence.providers.stt.provider import (
     Transcript,
 )
 from omnia.core.system.native_runtimes.wakers import RuntimeWaker
+
+logger = get_logger("providers")
 
 
 class RuntimeWakingSTTProvider(STTProvider):
@@ -44,6 +47,15 @@ class RuntimeWakingSTTProvider(STTProvider):
     @property
     def model(self) -> str:
         return self._inner.model
+
+    def warm(self) -> None:
+        try:
+            self._waker.wake()
+        # Best effort (:meth:`STTProvider.warm`): the take itself says what is wrong.
+        except Exception as exc:
+            logger.info("providers: a runtime was not woken early: %s", exc)
+            return
+        self._inner.warm()
 
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""

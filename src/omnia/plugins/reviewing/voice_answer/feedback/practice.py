@@ -21,6 +21,10 @@ A turn may also be HELD (:meth:`SpokenPractice.hold`): it is heard until the cal
 pause to think never ends it, and the next one may start while the last is still being
 transcribed. Band Estimate hears a whole Speaking test that way.
 
+A turn may be handed over as a RECORDING (:meth:`SpokenPractice.record`), for a feature that
+measures how something was said: it asks :meth:`SpokenPractice.model` for the card's speech model
+itself, and :meth:`SpokenPractice.says` whether what was heard is the answer by the card's rules.
+
 No ``aqt`` import: the parts that touch Anki are handed in, or reached through
 ``anki_compat``.
 """
@@ -122,6 +126,9 @@ class SpokenPractice:
         before: Drops Voice Answer's own take in progress.
         model: The spoken score's factors, by Voice Answer's settings (None: no score).
         held: Builds a turn that no pause ends, one per :meth:`hold` (None: ``dictation``).
+        recorded: Builds a turn that ends with its recording (None: nobody can record).
+        transcriber: Builds the speech model of the card on screen.
+        judge: ``(transcript, answer)``: whether it is the answer on the card on screen.
     """
 
     def __init__(
@@ -132,6 +139,9 @@ class SpokenPractice:
         before: Callable[[], None] = lambda: None,
         model: Optional[ScoreModel] = None,
         held: Optional[Callable[[], DictationPipeline]] = None,
+        recorded: Optional[Callable[[], DictationPipeline]] = None,
+        transcriber: Callable[[], Any] = lambda: None,
+        judge: Callable[[str, str], bool] = lambda _said, _answer: False,
     ) -> None:
         self._dictation = dictation
         self._check = check
@@ -139,7 +149,11 @@ class SpokenPractice:
         self._before = before
         self._model = model
         self._held = held or dictation
+        self._recorded = recorded
+        self._transcriber = transcriber
+        self._judge = judge
         self._turn: Optional[DictationPipeline] = None
+        self._recording: Optional[DictationPipeline] = None
         # The held turns still open or being transcribed, oldest first.
         self._holding: list[_HeldTurn] = []
 
@@ -155,6 +169,7 @@ class SpokenPractice:
         before: Callable[[], None],
         model: Optional[ScoreModel] = None,
         pin: Callable[[], Mapping[str, str]] = dict,
+        judge: Callable[[str, str], bool] = lambda _said, _answer: False,
     ) -> SpokenPractice:
         """Voice Answer's practice, on its own recorder and live input (its microphone).
 
@@ -186,16 +201,19 @@ class SpokenPractice:
                 uses_collection=False,
             )
 
-        def turn(ends: Endpointing, check_input: bool = False) -> DictationPipeline:
+        def speech_model() -> Any:
+            return transcriber(**pin())
+
+        def turn(ends: Endpointing, **how: bool) -> DictationPipeline:
             return DictationPipeline(
                 recorder=recorder,
                 listener=listener,
-                transcriber=lambda: transcriber(**pin()),
+                transcriber=speech_model,
                 background=background,
                 timer=anki_compat.single_shot,
                 language=lambda: language,
                 endpointing=ends,
-                check_input=check_input,
+                **how,
             )
 
         return cls(
@@ -207,11 +225,15 @@ class SpokenPractice:
             # Its start timeout is minutes away: a live stream that sends nothing is found out
             # early instead, and the recording is used whole.
             held=lambda: turn(held, check_input=True),
+            recorded=lambda: turn(endpointing, as_audio=True),
+            transcriber=speech_model,
+            judge=judge,
         )
 
     def listen(self, report: Callable[[dict[str, Any]], None]) -> None:
         """Start a turn; ``report`` gets each update (``{phase, text, done, error, note}``)."""
         self._before()
+        self._drop_recording()
         self._release_held()
         if self._turn is None:
             self._turn = self._dictation()
@@ -226,6 +248,7 @@ class SpokenPractice:
         Holding again releases the one before, which keeps its transcript.
         """
         self._before()
+        self._drop_recording()
         if self._turn is not None:
             self._turn.cancel()
         self._release_held()
@@ -237,6 +260,43 @@ class SpokenPractice:
         self._holding.append(turn)
         turn.press()
         return turn.release
+
+    def record(self, report: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
+        """Record one answer, until a pause or until the returned function is called.
+
+        ``report`` gets what :meth:`listen`'s does, without a transcript: the last update has the
+        recording under ``audio`` (WAV bytes), nothing when nothing was said, or an error.
+        """
+        if self._recorded is None:
+            raise RuntimeError("nobody can record here")
+        self.cancel()
+        self._before()
+        turn = self._recording = self._recorded()
+
+        def release() -> None:
+            if turn.phase in (LISTENING, RECORDING):
+                turn.press(lambda _update: None)
+
+        turn.press(
+            lambda update: report({**self.payload(update), "audio": update.audio})
+        )
+        return release
+
+    def model(self) -> Any:
+        """The speech model that hears the card on screen (its note type's or card's own).
+
+        Raises whatever a model that cannot be built raises (no key, an endpoint deleted).
+        """
+        return self._transcriber()
+
+    def says(self, transcript: str, answer: str) -> bool:
+        """Whether ``transcript`` is ``answer`` by the settings of the card on screen."""
+        return self._judge(transcript, answer)
+
+    def _drop_recording(self) -> None:
+        if self._recording is not None:
+            self._recording.cancel()
+        self._recording = None
 
     def _release_held(self) -> None:
         """End the held turn still listening: one microphone serves one turn at a time."""
@@ -253,6 +313,7 @@ class SpokenPractice:
 
         Every held turn is dropped too, each told that it ended with nothing.
         """
+        self._drop_recording()
         if self._turn is not None:
             self._turn.cancel()
         for turn in list(self._holding):

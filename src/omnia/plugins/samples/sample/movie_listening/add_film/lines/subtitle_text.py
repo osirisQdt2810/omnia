@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines.spoken import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields.film_line import FilmLine
 
 _CLOCK = r"(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})"
 _TIMES = re.compile(rf"^\s*{_CLOCK}\s*-->\s*{_CLOCK}")

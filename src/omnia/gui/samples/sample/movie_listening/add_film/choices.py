@@ -23,6 +23,7 @@ from aqt.qt import (
 )
 
 from omnia.core.language.i18n import message_of, t, tr
+from omnia.core.language.notes.tables import clock
 from omnia.core.system import anki_compat
 from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo
 from omnia.gui.samples.sample.movie_listening.add_film.wording import Wording
@@ -32,7 +33,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
     SMALL,
     SOUND,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import clock
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FILE,
     MODEL,

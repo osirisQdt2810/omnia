@@ -125,6 +125,7 @@ from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.items_aloud import AloudClips
 from omnia.plugins.reviewing.voice_answer.listening.lent import (
+    CardRule,
     LentAnswers,
     StepListening,
 )
@@ -581,6 +582,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             before=controller.cancel,
             model=CoverageGrader.from_settings(settings).model(),
             pin=lambda: controller.card.speech_pin(self._bridge.current_card()),
+            judge=CardRule(controller.card, checker, self._bridge.current_card).says,
         )
         services.provide(PRACTICE, self._practice)
         # A feature that asks a card's question itself (a blank at a time) hears each answer

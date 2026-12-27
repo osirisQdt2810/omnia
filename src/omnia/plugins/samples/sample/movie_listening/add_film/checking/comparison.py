@@ -15,14 +15,12 @@ from difflib import SequenceMatcher
 from statistics import median
 
 from omnia.core.intelligence.speech.pronunciation import SpokenWords
+from omnia.core.intelligence.speech.recordings import SpokenWord
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample.movie_listening.add_film.checking.report import (
     Finding,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing.line_builder import (
-    SpokenWord,
-)
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Under this share of the words heard the scene fails, and under the next it is flagged.
 _FAILS, _FLAGS = 0.4, 0.65

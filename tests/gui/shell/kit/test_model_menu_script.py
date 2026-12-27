@@ -331,6 +331,14 @@ class TestNestedLevels:
             "disabled": "true",
         }
 
+    def test_with_no_default_and_nothing_offered_the_button_says_so(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "out.push(button(menu({}, {providers: []})).textContent);",
+        )
+
+        assert shown.startswith("No endpoint yet")
+
     def test_a_stored_model_the_engine_does_not_list_is_offered_plainly(
         self, run_in_page
     ):

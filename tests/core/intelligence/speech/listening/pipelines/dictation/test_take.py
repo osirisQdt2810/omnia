@@ -233,6 +233,19 @@ class TestAHandsFreeTurn:
         assert rig.last.text == "what does it do"
 
 
+class TestAsARecording:
+    def test_the_turn_ends_with_the_recording_and_nobody_hears_it(self):
+        rig = _Rig(as_audio=True)
+        rig.press()
+        rig.listener.hear(SPEECH_STARTED)
+        rig.listener.hear(TURN_ENDED)
+        rig.recorder.write(b"RIFFvoice")
+
+        assert rig.last == TurnUpdate(IDLE, done=True, audio=b"RIFFvoice")
+        assert rig.labels == [] and "voice" not in repr(rig.last)
+        assert rig.turn.phase == IDLE
+
+
 class TestPressToTalk:
     def test_without_live_listening_the_second_press_ends_the_turn(self):
         rig = _Rig(listener=_Listener(fail=OSError("held by another app")))

@@ -7,26 +7,16 @@ a long sentence is cut near its middle, after a comma when it has one there.
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, replace
-from typing import Optional
+from dataclasses import replace
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.core.intelligence.speech.recordings import SpokenWord
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 _ABBREVIATIONS = frozenset({"mr.", "mrs.", "ms.", "dr.", "st.", "vs.", "etc."})
 #: What a long sentence is best cut after.
 _PAUSES = (",", ";", ":", "—")
 #: A word lasts no longer than this: a model stretches one over the quiet beside it.
 _LONGEST_WORD = 1.2
-
-
-@dataclass(frozen=True)
-class SpokenWord:
-    """One word with its times, in seconds, and how sure the model was of it."""
-
-    text: str
-    start: float
-    end: float
-    sure: Optional[float] = None
 
 
 class LineBuilder:

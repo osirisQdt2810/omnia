@@ -18,7 +18,9 @@
   var MOST_SELECTED = 500;
   // The markers a draft carries before Python has drawn it.
   var MARKS = /\s*\[(?:OWN|ANKI|F|C|S\d+(?:\s*,\s*S\d+)*)\](?:\s+(?=[.,;:!?)]))?/g;
-  var state = {labels: {}, asks: [], fields: [], selection: "", pending: null, open: false};
+  // ``talk``: {opening, better}: the panel is on a talk about the card, not on questions.
+  var state = {labels: {}, asks: [], fields: [], selection: "", pending: null, open: false,
+               talk: null};
   var ui = null;
   var drawer = null;
 
@@ -111,7 +113,7 @@
       chip.setAttribute("aria-disabled", problem ? "true" : "false");
       ui.chips.appendChild(chip);
     });
-    if (!state.asks.length) {
+    if (!state.asks.length && !state.talk) {
       ui.chips.appendChild(button("omnia-ask-chip omnia-ask-chip--add", state.labels.add, "",
                                   function () { send("settings"); }));
     }
@@ -125,6 +127,10 @@
     var problem = problemOf(ask);
     if (problem) {
       status(problem, true);
+      return;
+    }
+    if (ask.act) {
+      send("ask", {id: id});
       return;
     }
     start(ask.name, "ask", {id: id, selection: state.selection});
@@ -263,6 +269,16 @@
     return box;
   }
 
+  // In a talk, the line that says it better stands apart from the answer.
+  function better(body) {
+    var first = body.querySelector("p");
+    var mark = first ? first.querySelector("strong") : null;
+    if (state.talk && mark && mark.textContent === state.talk.better &&
+        first.firstChild === mark) {
+      first.className = "omnia-ask-better";
+    }
+  }
+
   // payload: {reply, turn, remembered, again}
   function drawReply(answer, payload) {
     var reply = payload.reply;
@@ -279,6 +295,7 @@
       var body = el("div", "omnia-ask-body");
       // Drawn by Python from the audited Markdown, every word escaped.
       body.innerHTML = reply.html;
+      better(body);
       answer.appendChild(body);
     }
     if (reply.message) {
@@ -356,9 +373,11 @@
     var head = el("div", "omnia-ask-head");
     var title = el("div", "omnia-ask-title", labels.title);
     head.appendChild(title);
-    head.appendChild(button("omnia-ask-icon", "⚙", labels.settings, function () {
-      send("settings");
-    }));
+    if (!state.talk) {
+      head.appendChild(button("omnia-ask-icon", "⚙", labels.settings, function () {
+        send("settings");
+      }));
+    }
     head.appendChild(button("omnia-ask-icon", "✕", labels.close, function () { send("close"); }));
     root.appendChild(head);
     ui = {chips: el("div", "omnia-ask-chips"), thread: el("div", "omnia-ask-thread"),
@@ -369,6 +388,9 @@
     ui.thread.setAttribute("role", "log");
     ui.thread.setAttribute("aria-live", "polite");
     ui.thread.appendChild(ui.empty);
+    if (state.talk && state.talk.opening) {
+      ui.thread.appendChild(el("div", "omnia-ask-a omnia-ask-opening", state.talk.opening));
+    }
     root.appendChild(ui.thread);
     ui.status.setAttribute("role", "status");
     root.appendChild(ui.status);
@@ -405,11 +427,12 @@
   }
 
   var api = {
-    // payload: {drawer, labels, asks, fields, thread, run}
+    // payload: {drawer, labels, asks, fields, thread, run, talk}
     open: function (payload) {
       state.labels = payload.labels || {};
       state.asks = payload.asks || [];
       state.fields = payload.fields || [];
+      state.talk = payload.talk || null;
       state.pending = null;
       var spec = payload.drawer || {};
       drawer = omniaSideDrawer("omnia-ask-drawer", {
@@ -499,6 +522,9 @@
         var before = String(ui.input.value || "").trim();
         ui.input.value = before ? before + " " + payload.text : payload.text;
         ui.input.focus();
+        if (state.talk && !before && !state.pending) {
+          submit();  // spoken as in a conversation; what was typed first is still being written
+        }
       }
     },
     status: function (payload) { status(payload.text, !!payload.error); },

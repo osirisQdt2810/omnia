@@ -29,6 +29,8 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     LineSource,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.scene.fields import SceneTalk
+from omnia.plugins.samples.sample.movie_listening.scene.writing import Asked
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 
 
@@ -56,6 +58,7 @@ class _Collection:
         self.added, self.files, self.steps = [], [], []
         self.there, self.names = list(there), decks or {}
         self.models = self.decks = self.media = self
+        self.fields = ("IPA", "Quiz", "Talk")
 
     def find_notes(self, _query):
         return range(len(self.there))
@@ -79,7 +82,7 @@ class _Collection:
         return Path(path).name.replace(".webm", "-1.webm")
 
     def new_note(self, _model):
-        return {}
+        return dict.fromkeys(self.fields, "")
 
     def add_note(self, note, deck_id):
         self.added.append((note, deck_id))
@@ -144,6 +147,19 @@ class TestWrite:
         clip_field = col.added[0][0]["Clip"]
         assert clip_field.startswith("<audio ")
         assert ('data-kind="podcast"' in clip_field) is talk
+
+    def test_it_says_how_the_words_are_said_and_what_to_ask(self, draft):
+        asked = Asked(talk=SceneTalk("Why?"))
+        parts = [replace(draft.scenes[0], asked=asked)]
+        new, old = _Collection(), _Collection()
+        old.fields = ()
+
+        for col in (new, old):
+            FilmNotes("Movie Listening").write(col, draft, parts)
+
+        note = new.added[0][0]
+        assert "həˈloʊ" in note["IPA"] and note["Talk"] == "Why?"
+        assert "IPA" not in old.added[0][0], "the note type of an older version"
 
     def test_a_named_scene_says_where_we_are_beside_its_number(self, draft):
         first = draft.scenes[0]

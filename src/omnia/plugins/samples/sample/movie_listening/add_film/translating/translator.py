@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Protocol
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Lines sent in one request, and lines before them sent to be read only.
 _BATCH, _BEFORE = 40, 6

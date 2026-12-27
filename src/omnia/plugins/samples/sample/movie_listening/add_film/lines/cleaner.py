@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import replace
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines.spoken import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields.film_line import FilmLine
 
 #: Marks that say which way text runs, or nothing: they are not seen, and would hide a leading dash
 #: and make two equal words differ.

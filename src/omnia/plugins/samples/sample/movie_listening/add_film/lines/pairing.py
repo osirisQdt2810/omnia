@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import replace
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines.spoken import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields.film_line import FilmLine
 
 #: A translation that shares less of its own time than this belongs to nothing said here.
 _LEAST_SHARE = 0.25

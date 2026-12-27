@@ -27,7 +27,10 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.making.job import FilmJob
+from omnia.plugins.samples.sample.movie_listening.add_film.making.job import (
+    FilmJob,
+    Questions,
+)
 from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import (
     FIELDS,
     FilmNotes,
@@ -46,6 +49,8 @@ logger = get_logger("add_film")
 
 #: Where the running service is kept, so the stop finds the one that started.
 RUNNING = "add_film.service"
+#: Scene Quiz's writer, by the name it publishes: ``(note type, film, check)``.
+QUESTIONS = "scene_quiz.writer"
 #: Its entry in Anki's Tools menu, which holds other add-ons' too: it says whose it is.
 MENU = Text("Omnia: Add a film…", "Omnia: Thêm phim…")
 
@@ -174,6 +179,14 @@ class AddFilmService:
         except ProviderError as exc:
             return None, message_of(exc)
 
+    def _questions(self) -> Optional[Questions]:
+        """Who writes the questions of the new scenes: Scene Quiz, where it is on."""
+        writer = services.lookup(QUESTIONS)
+        note_type = self.note_type
+        if not callable(writer) or not note_type:
+            return None
+        return lambda film, check: writer(note_type, film, check)
+
     def known(self, slug: str) -> int:
         """How many scenes of the film ``slug`` the collection already has."""
         note_type = self.note_type
@@ -224,6 +237,7 @@ class AddFilmService:
             self._tool(stop.is_set),
             stt=stt,
             llm=llm,
+            questions=self._questions(),
             progress=lambda stage, done, total: anki_compat.run_on_main(
                 lambda: on_progress(stage, done, total)
             ),

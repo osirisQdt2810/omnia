@@ -311,11 +311,12 @@ class TestTheOtherSkills:
             movie._PAGE,
             f"omnia({{begin: function (d) {{ return d.exercise === 'dict' ? {begun} : {{ok: true, marks: []}}; }}}});",
             movie._side(),
-            'mode("dict"); out.push(all(".mv-line")[0]);',
+            'mode("dict"); out.push([lit(), text(".mv-line .mv-en")]);',
             "delete window.__mvLast;",
             movie._side(),
             'mode("dict"); out.push(all(".mv-line")[0]);',
         )
 
-        assert first.startswith("00:01 ✓When is lunch served?")
+        assert first == ["00:01 ✓", "When is lunch served?"]
+        # Answered before: the card goes on to the next line, and this one is a row again.
         assert again.startswith("00:01 ✓When is lunch served?")

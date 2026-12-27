@@ -26,6 +26,8 @@ Modules:
   screen, and :class:`QuickAskBook`, their list (a subpackage, ADR-146).
 - ``model_chat``: :class:`ModelChat`, a chat of messages (no tools) asked of any provider: the
   one-call answer and the rewrite.
+- ``talk``: :class:`TalkPartner`, a conversation about a card in the language it teaches, which a
+  feature opens (a subpackage).
 - ``prompting``: what the model is sent, and how its answer is read back.
 
 Callers import from the module that defines what they need: the ways of answering import

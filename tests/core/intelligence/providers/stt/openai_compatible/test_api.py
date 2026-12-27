@@ -342,3 +342,38 @@ class TestWavOnlyForARefusalOfTheAudio:
             "audio/flac",  # plain, refused still: it is the FLAC
             "audio/wav",
         ]
+
+
+class TestLoadingEarly:
+    """``warm``: a server of the learner's own loads its model before the first take."""
+
+    @staticmethod
+    def _warm(provider: str, **reply) -> FakeHttpClient:
+        http = FakeHttpClient(**reply)
+        OpenAICompatibleSTT.from_config(
+            {
+                "provider": provider,
+                "api_key": "k",
+                "base_url": "https://voice.example.com/v1",
+                "model": "whisper-small",
+            },
+            http,
+        ).warm()
+        return http
+
+    def test_ones_own_server_gets_one_short_request(self):
+        http = self._warm("openai_compatible", json={"text": ""})
+
+        ((_kind, url, sent, _headers),) = http.calls
+        assert url.endswith("/audio/transcriptions")
+        assert sent["fields"]["model"] == "whisper-small"
+
+    @pytest.mark.parametrize("cloud", ["openai", "groq"])
+    def test_a_cloud_service_is_never_sent_a_sound_nobody_said(self, cloud):
+        assert self._warm(cloud, json={"text": ""}).calls == []
+
+    def test_a_server_that_refuses_is_no_error(self):
+        def refuse(*_args, **_kwargs):
+            raise ProviderError("busy", status_code=503)
+
+        self._warm("openai_compatible", responder=refuse)

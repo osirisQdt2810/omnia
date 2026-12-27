@@ -9,6 +9,7 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.feature` — :class:`SampleFeature`, the contract (attach to a scope, detach);
 * :mod:`.elsewhere` — a setting of another feature one leans on, declared to be shown (pure);
 * :mod:`.registry` — :func:`register_sample_feature` and :data:`SAMPLE_FEATURE_REGISTRY`;
+* :mod:`.page_facts` — a feature's settings on the card's page;
 * :mod:`.scope` — which note types a feature is on, and its entry for each (pure);
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
@@ -17,7 +18,9 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Target Band and the exam markup;
-* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151).
+* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151), Scene Player,
+  Shadowing, Scene
+  Quiz and Scene Chat.
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
 a bundle's members with the bundle, and what two samples declare in
@@ -32,6 +35,7 @@ Modules:
 - ``declarations``: What the installed samples declare, joined with what is stored:
   :class:`FeatureDeclarations`.
 - ``host``: Starting and stopping the sample features: :class:`SampleFeatureHost` (ADR-040).
+- ``page_facts``: What a card's page is told before its scripts run: :class:`PageFacts`.
 - ``registry``: Sample-feature self-registration (plugin-local, like Note Maintenance's tasks).
 - ``scope``: Which note types a sample feature runs on, and with which settings (pure; ADR-040).
 """
@@ -82,6 +86,18 @@ from omnia.plugins.samples.sample.shared_features.teacher_note import (  # isort
 from omnia.plugins.samples.sample.ielts.target_band import (  # isort: skip
     TargetBandFeature,
 )
+from omnia.plugins.samples.sample.movie_listening.player import (  # isort: skip
+    ScenePlayerFeature,
+)
+from omnia.plugins.samples.sample.movie_listening.shadowing import (  # isort: skip
+    SceneShadowingFeature,
+)
+from omnia.plugins.samples.sample.movie_listening.quiz import (  # isort: skip
+    SceneQuizFeature,
+)
+from omnia.plugins.samples.sample.movie_listening.chat import (  # isort: skip
+    SceneChatFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -94,6 +110,10 @@ __all__ = [
     "LessonWalkFeature",
     "SampleFeature",
     "SampleFeatureHost",
+    "SceneChatFeature",
+    "ScenePlayerFeature",
+    "SceneQuizFeature",
+    "SceneShadowingFeature",
     "StepThroughFeature",
     "StudyPathFeature",
     "TargetBandFeature",

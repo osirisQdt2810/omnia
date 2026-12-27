@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
@@ -63,12 +63,15 @@ class SpokenStep:
         picked: The 0-based option said, for a step that is picked from options; else None.
         right: Whether it was the answer; None when only the asker can tell (a pick).
         graded: What it grades the step at, by the card's own bands; None: nothing.
+        take: The recording it was heard in (WAV), for an asker that measures how it was said;
+            it is the learner's voice: held no longer than that takes, and never stored.
     """
 
     heard: str
     picked: Optional[int] = None
     right: Optional[bool] = None
     graded: Optional[MeasuredEase] = None
+    take: bytes = field(default=b"", repr=False)
 
 
 class CardSteps(ABC):

@@ -492,9 +492,10 @@ class TestItsFeatures:
         )
 
         payload = panes.payload(catalog.get("movie-listening"), choices=choices)
-        (own,) = payload["features"]
+        own, player, *_others = payload["features"]
+        assert player["id"] == "scene_player"
         assert payload["used"][0]["target"]["pane"] == "sample:movie-listening"
-        walk = payload["used"][1]["target"]
+        walk = payload["used"][-1]["target"]
 
         assert (own["id"], own["name"], own["guide"]) == (
             "add_film",
@@ -565,7 +566,13 @@ class TestItsFeatures:
             ("band_estimate", "Band Estimate"),
             ("target_band", "Target Band"),
         )
-        assert models["movie-listening"].features == (("add_film", "Add a Film"),)
+        assert models["movie-listening"].features == (
+            ("add_film", "Add a Film"),
+            ("scene_player", "Scene Player"),
+            ("scene_shadowing", "Shadowing"),
+            ("scene_quiz", "Scene Quiz"),
+            ("scene_chat", "Scene Chat"),
+        )
         assert models["ielts-speaking"].features == ()
         assert models["ielts-reading"].features == ()
         assert models["ielts-speaking"].bundle_pane == "sample:ielts"
@@ -869,6 +876,9 @@ class TestTheButtonOfAFeature:
         after = _panes(catalog, tmp_path, repo=_installed(sample), reader=reader)
 
         assert _ops(before) == [("install", True, True)]
-        (button,) = after.payload(sample)["actions"]
-        assert (button["op"], button["label"]) == ("feature:add_film", "Add a film…")
-        assert button["tip"] and not button["primary"]
+        buttons = after.payload(sample)["actions"]
+        assert [(button["op"], button["label"]) for button in buttons] == [
+            ("feature:add_film", "Add a film…"),
+            ("feature:scene_quiz", "Complete older scenes…"),
+        ]
+        assert all(button["tip"] and not button["primary"] for button in buttons)

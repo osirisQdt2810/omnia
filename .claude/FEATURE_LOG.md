@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-28 — Movie Listening 2: a line is measured, asked about and talked about
+
+- **What:** the film card has a new look and seven modes. Shadowing records the line and shows completeness, sounds, pace and one thing to improve; words have IPA and a meaning in their line; Fill in leaves out up to three words; Quiz asks what a scene means; Chat talks about it in the Assistant's panel. Four features with their settings (Scene Player, Shadowing, Scene Quiz, Scene Chat). *Complete older scenes…* gives earlier notes the three new fields.
+- **Why:** the card trained hearing words; it said nothing of how a line was spoken, whether the scene was understood, or how to say it oneself.
+- **Files:** `plugins/samples/sample/movie_listening/{player,shadowing,quiz,chat,scene}/`, `sample/page_facts.py`; `gui/samples/sample/movie_listening/quiz/`; `docs/samples/shared/movie/`, `docs/samples/movie-listening/sample.md`; core: `intelligence/speech/{listening,pronunciation}`, `intelligence/assistant/answering/talk/`, `language/notes/tables/`, `STTProvider.warm`; `assistant_panel` opens on a talk.
+- **How to verify:** `pytest tests/plugins/samples tests/plugins/intelligence tests/core/intelligence`; then a film scene: Shadowing → say a line; Quiz; Chat; Samples → Movie Listening → Complete older scenes….
+- **Notes / rollback:** ADR-164. Three new fields mean one full sync. Answers of a chat and recordings are never kept. Pace was tuned on synthetic voices; its weight is a setting.
+
 ## 2026-12-27 — Target Band, podcasts in Add a Film, and calmer settings pages
 
 - **What:** Target Band sets the IELTS band the Exam cards measure against, once or per skill. Add a Film takes a sound file: an episode is cut into parts at the end of a sentence, and its card draws a wave. Pages that set up note types are two frames deep at most; a sample's page opens with a written `intro`; nine more features have a face, which shows the page's own numbers as they change. Omnia keeps three entries in Anki's Tools menu, each saying it is Omnia's.

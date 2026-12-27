@@ -7,7 +7,7 @@ first of these that applies:
 * **the same word**: 1.0;
 * **homophones** (English only): a pair listed in :class:`~.homophones.Homophones` ("there" /
   "their") scores as two forms of one word (:data:`SAME_WORD`), and so does one word spelled the
-  British and the American way ("theatre" / "theater", :class:`~.spellings.Spellings`);
+  British and the American way ("theatre" / "theater", :class:`~omnia.core.language.spelling.Spellings`);
 * **form** (English only): two forms of one word ("resilient", "resilience": the same stem,
   :class:`~..coverage.Stemmer`) score :data:`SAME_WORD` when the card lets word forms count
   (its "Reduce words to their stem"), and 0.0 when it does not — then only the word itself is
@@ -31,6 +31,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 
+from omnia.core.language.spelling import Spellings
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     Stemmer,
     primary_language,
@@ -41,7 +42,6 @@ from omnia.plugins.reviewing.voice_answer.matching.sounds import (
     levenshtein_ratio,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens.homophones import Homophones
-from omnia.plugins.reviewing.voice_answer.matching.tokens.spellings import Spellings
 
 #: A heard word at or above this counts as the word it is compared with.
 ACCEPT = 0.8

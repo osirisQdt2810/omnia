@@ -279,6 +279,10 @@ class ShotListParser:
             px = args["px"]
             if not isinstance(px, int) or isinstance(px, bool) or px <= 0:
                 raise ShotListError(f"{where}.px: a width in pixels")
+        elif action == "zoom":
+            percent = args["percent"]
+            if not isinstance(percent, int) or not 50 <= percent <= 100:
+                raise ShotListError(f"{where}.percent: a whole number from 50 to 100")
         elif action == "context_menu" and not isinstance(args.get("action", ""), str):
             if not self._texts(args["action"], f"{where}.action"):
                 raise ShotListError(f"{where}.action: a name, or a list of names")

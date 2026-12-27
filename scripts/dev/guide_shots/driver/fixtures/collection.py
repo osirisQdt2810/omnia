@@ -41,6 +41,9 @@ _SECONDS_PER_DAY = 86_400
 _GOOD = 3
 #: The ids dealt cards get, from one shot to the next (a fixed day in 2020, in epoch ms).
 _FIRST_CARD_ID = 1_600_000_000_000
+#: Media a tone cannot stand for: ``harbour-light.webm``, the film scene of the Movie Listening
+#: pictures, is a drawing made for them (nothing of a real film), silent and 35 s long.
+_MEDIA = Path(__file__).parent / "media"
 #: The tone written for a media file a note references: a soft A for half a second.
 _TONE_HZ, _TONE_SECONDS, _TONE_RATE = 440.0, 0.5, 16000
 #: The forgetting curve's decay a forged memory is dated with, and written onto its card: the
@@ -95,7 +98,7 @@ class SyntheticCollection:
             self.note_type(spec)
         for name in shots.media:
             if not self._col.media.have(name):
-                self._col.media.write_data(name, self.tone())
+                self._col.media.write_data(name, self.media(name))
 
     def _begin_again(self) -> None:
         """Take away the note types (their notes with them) and the collection config the
@@ -357,6 +360,12 @@ class SyntheticCollection:
             8000,
             0,
         )
+
+    @classmethod
+    def media(cls, name: str) -> bytes:
+        """The file ``name`` kept in :data:`_MEDIA`, else :meth:`tone`."""
+        kept = _MEDIA / name
+        return kept.read_bytes() if kept.is_file() else cls.tone()
 
     @staticmethod
     def tone() -> bytes:

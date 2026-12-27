@@ -14,9 +14,19 @@ Install one in a click. Fields, templates, styling, AI prompts and a study guide
 
 - **AnkiVocabulary**: a word from meaning to usage, with synonyms, word family, examples and audio.
 - **IELTS (Academic)**: Listening, Reading, Writing and Speaking, from single skills to exam cards on the clock. Exam cards open once the skill is solid, and AI can estimate your Writing and Speaking band.
-- **Movie Listening**: a film you have, cut into scenes. Read along, repeat each line, write what you hear, or fill in the missing words.
+- **Movie Listening**: a film or podcast you have, cut into scenes. Seven ways to work on each one, from listening to talking about it.
 
-![One film scene in three modes of its card: reading along, saying the line, and writing what you hear](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-listening.png)
+### 🎬 Movie Listening: learn from a film you like
+
+![A film's line said after the actor: 82%, with the words, sounds and pace compared, and what to improve first](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-listening.png)
+
+**Shadowing** records your line and shows how close you were: which words were heard, which sounds came out differently, where you paused and the actor did not. Then it names the one thing to improve first. It uses your speech model; for the sounds, one that hears them.
+
+![A question on what the scene means, with the right answer and why, and a chat about the scene beside it](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/movie-quiz-chat.png)
+
+**Quiz** asks what people mean, not only what they say. **Chat** lets you talk about the scene with the Assistant, in English, and says your sentence better. Or read along and click a word for its meaning, write what you hear, and fill in what is missing.
+
+Recording a line, a word's meaning and Chat need Omnia on a computer; the rest works on AnkiDroid and AnkiMobile too.
 
 ## 🎤 Voice Answer: say it instead of typing it
 
@@ -94,10 +104,14 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Step-through**: Asks a long answer one part at a time, and scores each part.
 - **Conversation View**: Shows the whole conversation a card is part of, to practise aloud.
 - **Band Estimate**: Estimates your IELTS Writing or Speaking band and what to fix first.
-- **Target Band**: set the IELTS band you aim for, once or for each skill; the Exam cards say what it needs and measure you against it.
+- **Target Band**: Sets the IELTS band you aim for, once or for each skill; the Exam cards say what it needs and measure you against it.
 - **Idea by Idea**: Times and hears each idea of a lesson card, or each line of a film scene, on its own.
 - **Teacher's Note**: An AI model says how your own-words answer on a lesson card went, and what to fix first.
 - **Add a Film**: Makes a deck of scenes from a video you have, and checks each clip's sound.
+- **Shadowing**: On a computer, say a film's line after the actor; it shows the words heard, your pace and what to improve first.
+- **Scene Quiz**: A few questions on what a film scene means, with a hint that plays the right line.
+- **Scene Chat**: On a computer, talk in English with the Assistant about the scene you just saw.
+- **Scene Player**: How a film scene opens and plays, and what a word you click means in its line.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.

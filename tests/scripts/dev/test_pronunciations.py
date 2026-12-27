@@ -14,6 +14,8 @@ abc's EY1 B IY2 S IY2 Z # a comment
 a.m. EY2 EH1 M
 judge JH AH1 JH
 judge(2) JH AH2 JH
+u's Y UW1 Z
+us AH1 S
 """
 
 
@@ -22,10 +24,13 @@ class TestTheLines:
         lines = PronunciationPack().lines(_SOURCE.splitlines())
 
         assert [line.decode("utf-8") for line in lines] == [
-            "a ʌ A",
-            "aardvarks ɑɹdvɑɹks",
-            "abcs Abisiz",
-            "judge ʤʌʤ",
+            "a ʌ A!",
+            "aardvarks ɑ!ɹdvɑ,ɹks",
+            "abcs A!bi,si,z",
+            "don't dO!nt",
+            "judge ʤʌ!ʤ ʤʌ,ʤ",
+            # Its own way first, then the possessive that is written like it.
+            "us ʌ!s ju!z",
         ]
 
     def test_the_same_dictionary_gives_the_same_bytes(self, tmp_path):

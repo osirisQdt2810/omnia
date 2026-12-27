@@ -107,8 +107,12 @@ class PanelView:
         return max(MIN_WIDTH, min(MAX_WIDTH, int(width) if number else MIN_WIDTH))
 
     def open(self, payload: dict[str, Any]) -> None:
-        """Draw the panel, open: ``{asks, fields, thread, run}``."""
-        words = {key: tr(text) for key, text in LABELS.items()}
+        """Draw the panel, open: ``{asks, fields, thread, run}``; a talk's ``{talk, labels}``
+        too, its words in place of the panel's."""
+        words = {
+            **{key: tr(text) for key, text in LABELS.items()},
+            **payload.get("labels", {}),
+        }
         drawer = {
             "width": self.clamp(self._width()),
             "min": MIN_WIDTH,

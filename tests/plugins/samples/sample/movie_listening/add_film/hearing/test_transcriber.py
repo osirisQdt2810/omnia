@@ -5,11 +5,13 @@ import wave
 
 import pytest
 
+from omnia.core.intelligence.speech.recordings import (
+    SpeechMap,
+    WavFile,
+)
 from omnia.core.system.native_runtimes.audio_codec.film import FilmCancelledError
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
     FilmTranscriber,
-    SpeechMap,
-    WavFile,
 )
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import (
     ScriptedEar,

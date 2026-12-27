@@ -75,6 +75,13 @@
 .omnia-ask-a[data-kind="injection"], .omnia-ask-a[data-kind="too_long"] {
   background: rgba(var(--warn-rgb), .06); border-color: rgba(var(--warn-rgb), .3);
 }
+/* A talk about the card: the partner's opening, and what was said, said better. */
+.omnia-ask-opening { max-width: 94%; font-size: var(--t-lead); line-height: 1.45; }
+.omnia-ask .omnia-ask-body .omnia-ask-better {
+  margin-bottom: 9px; padding-bottom: 8px; color: var(--fg-muted);
+  border-bottom: 1px solid var(--hairline);
+}
+.omnia-ask .omnia-ask-body .omnia-ask-better strong { color: var(--good); }
 .omnia-ask-draft { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg-muted); }
 .omnia-ask .omnia-ask-typing { display: flex; gap: 5px; padding: 4px 0; }
 .omnia-ask-dot {

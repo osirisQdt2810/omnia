@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.intelligence.speech.recordings import SpokenWord
 from omnia.plugins.samples.sample.movie_listening.add_film.checking import (
     SubtitleTiming,
     TimeFit,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing import SpokenWord
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 
 _ORDS = [

@@ -149,9 +149,9 @@ function omnia(replies) {
   pycmd = function (msg, cb) {
     if (msg === "ans") { sent.push(["ans"]); return; }
     var m = JSON.parse(msg.slice("omnia:".length));
-    if (m.plugin !== "lesson_walk") return;
-    sent.push([m.op, m.data]);
     var reply = (replies || {})[m.op];
+    if (m.plugin !== "lesson_walk" && !reply) return;   /* another feature, that is off */
+    sent.push([m.op, m.data]);
     if (cb) cb(reply ? reply(m.data) : {ok: true, voice: false, auto: false, marks: []});
   };
 }

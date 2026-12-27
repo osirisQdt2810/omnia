@@ -1,0 +1,117 @@
+{
+  "guide": "scene-player",
+  "samples": [
+    "movie-listening"
+  ],
+  "media": [
+    "harbour-light.webm"
+  ],
+  "config": {
+    "sample_library": {}
+  },
+  "notes": [
+    {
+      "key": "scene",
+      "note_type": "Movie Listening",
+      "fields": {
+        "ID": "harbour-light-00201",
+        "Film": "Harbour Light",
+        "Scene": "4 / 18 | The lamp stays here | Nora and her brother Theo pack up their father's lighthouse before a storm.",
+        "Starts at": "3:21",
+        "Clip": "<video src=\"harbour-light.webm\" preload=\"metadata\" playsinline=\"\"></video>",
+        "Lines": "0:02.0 - 0:03.2 | You're packing the lamp? | Anh gói cả cái đèn à?<br>0:04.6 - 0:06.5 | It's the only thing he left us. | Đó là thứ duy nhất bố để lại cho chúng ta.<br>0:07.9 - 0:11.8 | Theo, the boat takes two bags, and you've already filled three. | Theo, thuyền chỉ chở được hai túi, mà anh đã chất đầy ba túi rồi.<br>0:13.2 - 0:15.1 | Then I'll leave my coat behind. | Vậy thì anh sẽ bỏ lại áo khoác.<br>0:16.2 - 0:18.2 | In this weather? Are you serious? | Trời này á? Anh nói thật đấy à?<br>0:19.6 - 0:23.1 | He kept it burning every night for thirty years, Nora. | Bố đã giữ cho nó sáng mỗi đêm suốt ba mươi năm, Nora à.<br>0:24.4 - 0:26.3 | And it still couldn't bring him home. | Vậy mà nó vẫn không đưa được bố về nhà.<br>0:28.6 - 0:31.3 | Fine. But you're carrying it down the stairs. | Thôi được. Nhưng anh phải tự bê nó xuống cầu thang.<br>0:31.9 - 0:33.5 | All hundred and twelve of them. | Cả một trăm mười hai bậc.",
+        "Words": "0:02.0 = 0 15 49 67<br>0:04.6 = 0 21 31 55 85 103 129<br>0:07.9 = 0 53 75 97 129 151 213 237 257 293 325<br>0:13.2 = 0 17 41 57 77 105<br>0:16.2 = 0 11 31 81 109 125<br>0:19.6 = 0 9 41 57 85 115 147 171 203 287<br>0:24.4 = 0 13 27 53 89 109 127<br>0:28.6 = 0 67 85 105 143 165 183 203<br>0:31.9 = 0 19 45 71 91 117",
+        "Source": "An invented scene",
+        "IPA": "0:02.0 = jʊr ˈpækɪŋ ðə læmp<br>0:04.6 = ɪts ði ˈoʊnli θɪŋ hi lɛft ʌs<br>0:07.9 = ˈθioʊ ðə boʊt teɪks tu bæɡz ənd juv ɔlˈrɛdi fɪld θri<br>0:13.2 = ðɛn aɪl liv maɪ koʊt bɪˈhaɪnd<br>0:16.2 = ɪn ðɪs ˈwɛðɚ ɑr ju ˈsɪriəs<br>0:19.6 = hi kɛpt ɪt ˈbɝnɪŋ ˈɛvri naɪt fɚ ˈθɝti jɪrz ˈnɔrə<br>0:24.4 = ənd ɪt stɪl ˈkʊdənt brɪŋ hɪm hoʊm<br>0:28.6 = faɪn bət jʊr ˈkæriɪŋ ɪt daʊn ðə stɛrz<br>0:31.9 = ɔl ˈhʌndrəd ənd twɛlv əv ðɛm",
+        "Quiz": "0:04.6 | Why does Theo want to take the lamp? | It is the one thing their father left them. | They will need its light on the boat. | He has already sold it to someone. | Nora asked him to look after it. | Theo says it himself: it is the only thing he left us. “He” is their father.<br>0:28.6 | What does Nora's “Fine” tell us? | She gives in, but she is not happy about it. | She is feeling better now. | She thinks it is a good idea. | She wants to stop talking. | “Fine. But…” is how people agree when they would rather not.<br>0:24.4 | What do we understand about their father? | He went out one night and never came back. | He is waiting for them at the harbour. | He moved to a house with no stairs. | He never liked the lighthouse. | The lamp burned to guide boats in, and “it still couldn't bring him home”.",
+        "Talk": "Nora says the lamp “still couldn't bring him home”. What do you think happened to their father? | I think he … because …"
+      }
+    }
+  ],
+  "deck": {
+    "name": "Movie Listening::Harbour Light"
+  },
+  "enable": [],
+  "shots": [
+    {
+      "id": "01-word",
+      "surface": "reviewer",
+      "cards": [
+        "scene"
+      ],
+      "langs": [
+        "en"
+      ],
+      "steps": [
+        {
+          "do": "zoom",
+          "percent": 80
+        },
+        {
+          "do": "js",
+          "code": "var s=document.createElement('style');s.textContent=\".mv{max-width:700px!important;margin:0 auto!important}\";document.head.appendChild(s);window.dispatchEvent(new Event('resize'));"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.mv-mode') && document.querySelector('.mv video').readyState > 1"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('[data-mode=subs]').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "document.querySelectorAll('.mv-line')[2].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.mv video').pause();setTimeout(function(){document.querySelector('.mv').classList.remove('mv-tap');},150);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var l=document.querySelector('.mv-list');l.scrollTop=document.querySelectorAll('.mv-line')[2].offsetTop;"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "document.querySelectorAll('.mv-line')[2].querySelectorAll('.mv-w')[9].click();"
+        },
+        {
+          "do": "wait",
+          "ms": 200
+        },
+        {
+          "do": "js",
+          "code": "for(var a=1;a<6;a++)omniaScene.take({type:'meaning',ask:String(a),vi:'chất đầy, làm đầy',en:'put as much in it as it can hold',source:'model'});"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".mv-work",
+        "pad": 0
+      }
+    }
+  ]
+}

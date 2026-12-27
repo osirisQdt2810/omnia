@@ -1,0 +1,14 @@
+/* how it went */
+.mv-score { flex: none; max-height: 60%; overflow-y: auto; padding: 14px 16px 12px; border-bottom: 1px solid var(--mv-line); }
+.mv-score:empty { display: none; }
+.mv-score h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.3; }
+.mv-score p { margin: 0 0 10px; font-size: 16px; color: var(--mv-ink-2); }
+.mv-advice b { color: var(--mv-a); font-size: 18px; }
+.mv-results { display: grid; grid-template-columns: auto minmax(70px, 1fr) auto; gap: 8px 16px; align-items: center; max-width: 640px; }
+.mv-result { display: contents; }
+.mv-meter { height: 8px; border-radius: 4px; background: var(--mv-ghost); overflow: hidden; }
+.mv-meter i { display: block; height: 100%; border-radius: 4px; background: var(--mv-a); }
+.mv-low .mv-meter i { background: var(--mv-now); }
+.mv-told { font-size: 15px; color: var(--mv-ink-2); text-align: right; }
+.mv-told b { color: var(--mv-ink); margin-right: 8px; }
+.mv-result.mv-none .mv-name { color: var(--mv-ink-2); }

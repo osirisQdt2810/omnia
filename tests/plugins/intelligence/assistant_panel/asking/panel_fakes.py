@@ -62,8 +62,14 @@ class FakeSession:
         self.kept = []
         return {}
 
-    def ask(self, question: str, *, card: Any = None) -> dict[str, Any]:
-        self.asked.append((question, card))
+    def swap(self, record: Any) -> Any:
+        before, self.kept = self.kept, list(record or [])
+        return before
+
+    def ask(
+        self, question: str, *, card: Any = None, talk: Any = None, sent: str = ""
+    ) -> dict[str, Any]:
+        self.asked.append((question, card or (talk, sent)))
         self.busy = True
         return {"request": len(self.asked)}
 

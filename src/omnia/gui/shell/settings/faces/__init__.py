@@ -65,6 +65,19 @@ class Faces:
         "add_film": FeatureStyle(
             "M4 5h16v14H4z M8 5v14 M16 5v14 M4 12h4 M16 12h4", "fuchsia"
         ),
+        "scene_player": FeatureStyle("M4 5h16v14H4z M10 9v6l5-3z", "blue"),
+        "scene_shadowing": FeatureStyle(
+            "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
+            "teal",
+        ),
+        "scene_quiz": FeatureStyle(
+            "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4 M12 17.5v.1 M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z",
+            "amber",
+        ),
+        "scene_chat": FeatureStyle(
+            "M4 5h16v11H11l-4.5 3.5V16H4z M8.500 9h7 M8.500 12h4",
+            "indigo",
+        ),
         "wordweb_voice": FeatureStyle(
             "M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M9.5 10L5 6 M14.5 10L19 6 M12 15v5",
             "rose",

@@ -184,6 +184,15 @@ class STTProvider(ProviderBase):
         transcript = self.transcribe(audio, mime=mime, language=language)
         return DetailedTranscript.from_transcript(transcript, self.model)
 
+    def warm(self) -> None:
+        """Have the model loaded before the first take, where it is not there all the time.
+
+        For a caller that knows a take is coming (an exercise was opened): a server of the
+        learner's own loads a model with the first request that names it, which can take ten
+        seconds. This default does nothing: a cloud service is always ready, and is never sent
+        a sound nobody said. Blocking; best effort, so it raises nothing.
+        """
+
     def with_prompt(self, prompt: str) -> STTProvider:
         """A provider that sends ``prompt`` with every transcription (``""``: none).
 

@@ -1,12 +1,13 @@
 """Language utilities shared by features: dictionary-free text transforms, and a field's items.
 
-Seven kinds live here, all seams for the same reason — so two features never grow two
+Eight kinds live here, all seams for the same reason — so two features never grow two
 subtly different answers to the same question: de-inflection (``word_forms``), the
 conversion between a note field's stored markup and the words a person actually wrote
 (``text``), what a field holds — text, audio or an image (``field_kind``) — the two forms a
 field's audio takes (``audio_tag``), whether a short text is English or Vietnamese
 (``language_guess``), which block of a card template shows which field
-(``template_marks``), and the items a field lists (``items``). The transforms are
+(``template_marks``), the items a field lists (``items``), and a field that holds one row a
+line (``tables``). The transforms are
 deterministic stdlib code; ``items`` also reads the learner's own Python rules from their
 files and runs them (through Omnia's user-code guard), so what it returns is only as
 deterministic as those rules. Everything in here must stay free of ``aqt``/``anki`` imports
@@ -20,6 +21,7 @@ Modules:
 - ``items``: a field's items by the learner's rules (:class:`~.items.ItemReader`), the
   splitters and answer pickers behind them, and the learner's own Python rules.
 - ``language_guess``: :class:`LanguageGuess`, English or Vietnamese.
+- ``tables``: a field's rows and their parts, and a timed line as one.
 - ``template_marks``: :class:`~.template_marks.TemplateMarks`, a card's back with its fields'
   blocks marked (``data-omnia-field``), and the blocks that can go with them.
 - ``text``: a field's markup as the words a person wrote, and back, and text as compared.

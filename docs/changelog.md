@@ -41,6 +41,13 @@
   lowest idea, the average, or the share right) and whether what the teacher says first plays every time. **Teacher's
   Note** can write in Vietnamese and name up to three things to fix. The limits that decide what you are told, such
   as when an answer is too short, are there too, under **Fine tuning**.
+- **Movie Listening 2: say a line and see how close you were.** The film card has a new look and seven ways to work.
+  *Shadowing* records your line and compares its words, sounds and pace with the actor's, then names one thing to
+  improve. A line shows how each word is said, and in *Subtitles* a click on a word shows its meaning there. *Quiz*
+  asks what the scene means, with a hint and the reason why. *Chat* talks about it with you in the Assistant's panel, and
+  says your sentence better. Fill in can leave out up to three words. Press **Complete older scenes…** on the sample's
+  page to give the scenes you have their IPA and questions. The note type gets three fields, so AnkiWeb asks once for a
+  full sync.
 - **Add a Film takes podcasts.** Pick a sound file: it is cut into parts at the end of a sentence, and its card shows
   a wave that fills as you listen. In Anki's Tools menu the entry now reads *Omnia: Add a film…*.
 - **Target Band.** Set the IELTS band you aim for once, or one for each skill: the Exam cards say what it needs, and

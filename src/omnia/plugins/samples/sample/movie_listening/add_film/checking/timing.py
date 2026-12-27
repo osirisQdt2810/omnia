@@ -16,11 +16,9 @@ from dataclasses import dataclass
 from statistics import median
 
 from omnia.core.intelligence.speech.pronunciation import SpokenWords
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing.line_builder import (
-    SpokenWord,
-)
+from omnia.core.intelligence.speech.recordings import SpokenWord
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing.pieces import Piece
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Words in a run that must be the same.
 _RUN = 3
