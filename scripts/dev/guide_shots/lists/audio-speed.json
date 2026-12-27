@@ -22,9 +22,9 @@
       "steps": [
         {"do": "show_answer"},
         {"do": "wait", "ms": 3500},
-        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "menu", "action": "Shift+["},
         {"do": "wait", "ms": 300},
-        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "menu", "action": "Shift+["},
         {"do": "wait", "ms": 300}
       ]
     },
@@ -36,11 +36,11 @@
       "steps": [
         {"do": "show_answer"},
         {"do": "wait", "ms": 3500},
-        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "menu", "action": "Shift+["},
         {"do": "wait", "ms": 300},
-        {"do": "menu", "action": "Omnia · Audio: slow down (back side)"},
+        {"do": "menu", "action": "Shift+["},
         {"do": "wait", "ms": 300},
-        {"do": "menu", "action": "Omnia · Audio: speed up"},
+        {"do": "menu", "action": "]"},
         {"do": "wait", "ms": 300}
       ]
     },

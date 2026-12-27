@@ -88,18 +88,23 @@ class ShotDirector:
         """Take every variant of every shot of ``lists``, adding each result to ``report``."""
         self._canned.replace_microphone()
         self._sync.install()
+        # Each list begins with the settings the run began with: a sample's install writes its
+        # own, and they would count as another guide's note types.
+        began = FeatureState(self._manager)
+        began.capture()
         for shots in lists:
             try:
                 self._data.prepare(shots)
             # A list that cannot be prepared fails its own pictures; the run goes on.
             except Exception as exc:
                 report.results.extend(self._unprepared(shots, exc))
+                began.reset()
                 continue
             self._features.capture()
             for shot in shots.shots:
                 for lang, theme in self._variants(shot):
                     report.results.append(self.take(shots, shot, lang, theme))
-            self._features.reset()
+            began.reset()
 
     def _variants(self, shot: Shot) -> list[tuple[str, str]]:
         """The shot's languages and themes the job takes, in order."""

@@ -97,6 +97,14 @@ class TestAValidList:
         assert result.steps[0].arg("transcript") == "hello"
         assert result.steps[0].arg("words", []) == []
 
+    def test_the_samples_may_be_an_earlier_commits(self):
+        commit = "0123456789abcdef0123456789abcdef01234567"
+
+        assert _parse().samples_at == ""
+        assert _parse(samples_at=commit).samples_at == commit
+        for short_or_moving in ("0123456", "main"):
+            _refused("full hash", samples_at=short_or_moving)
+
     def test_variants_come_back_in_the_canonical_order(self):
         shot = _shot(
             id="01-a", surface="settings", pane="x", langs=["vi", "en"], themes=["dark"]

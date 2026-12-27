@@ -64,10 +64,14 @@ class GuideShotsDriver:
     @staticmethod
     def _direct(mw: Any, job: RunJob, report: RunReport) -> None:
         from omnia.plugins.samples.library.catalog import SampleCatalog
+        from scripts import REPO_ROOT
         from scripts.dev.guide_shots.driver.camera import Camera
         from scripts.dev.guide_shots.driver.director import ShotDirector
         from scripts.dev.guide_shots.driver.fakes import CannedServices
-        from scripts.dev.guide_shots.driver.fixtures import SyntheticCollection
+        from scripts.dev.guide_shots.driver.fixtures import (
+            OldSamples,
+            SyntheticCollection,
+        )
         from scripts.dev.guide_shots.shot_list import ShotListLoader
 
         manager = sys.modules["omnia"]._manager
@@ -79,7 +83,10 @@ class GuideShotsDriver:
             job=job,
             camera=Camera(Path(job.out), ImageBudget()),
             data=SyntheticCollection(
-                mw.col, SampleCatalog.default_root(), manager.config
+                mw.col,
+                SampleCatalog.default_root(),
+                manager.config,
+                OldSamples(REPO_ROOT, Path(mw.col.path).parent / "old-samples"),
             ),
             canned=CannedServices(manager),
         )

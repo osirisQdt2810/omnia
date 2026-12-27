@@ -8,6 +8,7 @@ Pure: stdlib only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -49,6 +50,7 @@ _LIST_KEYS = {
     "guide",
     "note_types",
     "samples",
+    "samples_at",
     "media",
     "notes",
     "deck",
@@ -120,6 +122,7 @@ class ShotListParser:
             shots=shots,
             note_types=note_types,
             samples=self._texts(top.get("samples", []), "samples"),
+            samples_at=self._commit(top.get("samples_at", ""), "samples_at"),
             media=self._texts(top.get("media", []), "media"),
             notes=notes,
             deck=self._deck(top.get("deck", {}), "deck"),
@@ -130,6 +133,12 @@ class ShotListParser:
             config=self._config(top.get("config", {}), "config"),
             fakes=self._fakes(top.get("fakes", {}), "fakes"),
         )
+
+    def _commit(self, data: Any, where: str) -> str:
+        commit = self._text(data, where, empty=True)
+        if commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise ShotListError(f"{where}: {commit!r} is not a commit's full hash")
+        return commit
 
     # --- the shots ------------------------------------------------------------------------
     def _shot(self, data: Any, where: str) -> Shot:

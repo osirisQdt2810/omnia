@@ -422,6 +422,8 @@ class ShotList:
             the guides' own index, or ``"samples/<id>"`` for a sample's study guide.
         note_types: Note types the notes need that no sample brings.
         samples: Samples installed through the Sample Library's own installer first.
+        samples_at: The commit they are read at (a full hash), for a guide on cards their sample
+            no longer ships but collections keep; empty: as they are now.
         media: Files the notes reference, written into the collection's media as a short tone.
         notes: The notes, by key.
         deck: The deck they are dealt into.
@@ -437,6 +439,7 @@ class ShotList:
     shots: tuple[Shot, ...]
     note_types: tuple[NoteTypeSpec, ...] = ()
     samples: tuple[str, ...] = ()
+    samples_at: str = ""
     media: tuple[str, ...] = ()
     notes: tuple[NoteSpec, ...] = ()
     deck: DeckSpec = DeckSpec()

@@ -122,6 +122,13 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   the model?"; `fit`: how well the take fits a candidate the Scoring model weighs, as a share of
   what was heard, `{"pounce": 0.63}`, through the canned scorer put in place of omnia-infer's);
   `llm_reply` says what the text model writes (by `match` on the prompt).
+- **Each list starts as the run did**: the note types, samples, settings and collection config of the
+  list before it are gone, so a picture is the same whether its list runs alone or with the others.
+- **Cards a sample no longer ships** (Step-through, Conversation View): `"samples_at": "<commit>"` reads the
+  list's samples from the repository's history; Omnia around the card is today's.
+- **Names are checked without Anki**: `tests/scripts/dev/guide_shots/shot_list/test_loader.py` fails a list that
+  names a field, card template, setting (`[data-key=…]`), command or pane the app no longer has. What a page
+  shows while it runs is seen only by shooting: run every list before a release.
 - **Fakes** (`"fakes"` on the list or a shot): `runtimes` (Native runtimes shown installed:
   `speech`, `kokoro`, `piper`, `viettts`, `audio`), `omnia_infer` (`running`, `stopped`, `idle`,
   `not_installed`; a placeholder address and key), `tailscale` (`not_installed` by default,
@@ -140,8 +147,8 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   the note typed into the Add window, not added), `browser` (`cards`). Steps everywhere: `wait`,
   `js`, `wait_for`, `click` (each with `"in": "page" | "frame" | "bar" | "toolbar"`), `heard`,
   `llm_reply`; on the reviewer `show_answer`, `type`, `enter` (a typed answer needs `enter`),
-  `answer`, `menu` (a Tools entry by its text, English label or shortcut, so one list serves EN
-  and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `retake` (the panel's ↻ Try
+  `answer`, `menu` (one of Omnia's commands by its shortcut, listed in Tools or not, or by its English
+  label there, so one list serves EN and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `retake` (the panel's ↻ Try
   again: a new take of its `transcript`), `say`,
   `freeze_countdown`; in settings `ask` (the Assistant: `question`, `reply` with `[S1]`/`[F]`/`[C]`
   markers, `send`, `pause_after`, `provider`, `model`) and `sync_connect` (`inventory`, `check`);

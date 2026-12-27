@@ -10,7 +10,7 @@
       "id": "settings-home",
       "surface": "settings",
       "pane": "overview",
-      "crop": "window"
+      "crop": {"region": "window", "height": 636}
     },
     {
       "id": "guide-pane",

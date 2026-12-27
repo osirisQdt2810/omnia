@@ -22,7 +22,7 @@
       "surface": "reviewer",
       "cards": ["greeting"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "wait", "ms": 500},
         {"do": "freeze_countdown", "seconds": 5.0}
       ]
@@ -32,7 +32,7 @@
       "surface": "reviewer",
       "cards": ["greeting"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "show_answer"},
         {"do": "wait", "ms": 500},
         {"do": "freeze_countdown", "seconds": 5.0}
@@ -43,7 +43,7 @@
       "surface": "reviewer",
       "cards": ["greeting"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "wait", "ms": 500},
         {"do": "freeze_countdown", "seconds": 5.0}
       ],
@@ -54,7 +54,7 @@
       "surface": "reviewer",
       "cards": ["greeting"],
       "steps": [
-        {"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"},
+        {"do": "menu", "action": "Ctrl+J"},
         {"do": "wait", "ms": 500},
         {"do": "enter"},
         {"do": "freeze_countdown", "seconds": 5.0}

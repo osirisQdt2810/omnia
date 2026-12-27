@@ -8,8 +8,10 @@ Before each shot the guide's deck is dealt anew with only the notes that shot st
 cards, overdue reviews, or reviews with a forged FSRS memory (a stability and the recall it has
 today), as each note says. A shot therefore always starts on the same card in the same state,
 however the previous one ended: answered, flipped or mid-recording. FSRS is on exactly for the
-lists whose notes carry a memory, so every other list's intervals read as they always did. A
-list's own note types last for its shots; a sample it installs stays installed.
+lists whose notes carry a memory, so every other list's intervals read as they always did.
+What a list makes lasts for its own shots: the note types, a sample's included, and what was
+written into the collection's config go before the next list, so a picture is the same whether its
+list runs alone or after others.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from scripts.dev.guide_shots.driver.fixtures.old_samples import OldSamples
 from scripts.dev.guide_shots.shot_list import (
     MemorySpec,
     NoteSpec,
@@ -48,40 +51,44 @@ FORGED_DECAY = 0.5
 class SyntheticCollection:
     """Creates a list's note types, samples and media, and deals its deck per shot."""
 
-    def __init__(self, col: Any, samples_root: Path, repo: Any = None) -> None:
+    def __init__(
+        self,
+        col: Any,
+        samples_root: Path,
+        repo: Any = None,
+        old_samples: OldSamples | None = None,
+    ) -> None:
         """Args:
         col: The scratch collection.
         samples_root: The bundled samples' folder.
+        old_samples: Where a list that names a commit finds its samples.
         repo: Omnia's configuration repository, where a sample's install is finished (its
             Memory Stages roles, Voice Answer fields and install record); None: not finished.
         """
         self._col = col
         self._samples_root = samples_root
         self._repo = repo
+        self._old_samples = old_samples
+        #: The samples folder the current list installs from.
+        self._from = samples_root
         self._installed: set[str] = set()
         #: Every deck dealt so far, removed before the next deal.
         self._dealt: set[str] = {DECK_ROOT}
         #: The notes of the last deal: their ids, by key.
         self.notes: dict[str, int] = {}
-        #: The collection config keys the current list wrote.
-        self._config_keys: list[str] = []
-        #: The note types the current list made (a sample's stay installed).
-        self._made_types: list[int] = []
+        #: The note types and the collection config the run began with.
+        self._began: tuple[set[int], dict[str, Any]] | None = None
 
     def prepare(self, shots: ShotList) -> None:
         """Make what every shot of ``shots`` needs: note types, samples, media, FSRS or not,
-        and its collection config (the previous list's keys removed first)."""
+        and its collection config, once what the previous list made is gone."""
+        self._begin_again()
         self._col.set_config("fsrs", any(note.memory for note in shots.notes))
-        # A list's own note types are for its shots: one that collides with a sample (to
-        # picture the name clash) must not stop the next list installing that sample.
-        for notetype_id in self._made_types:
-            self._col.models.remove(notetype_id)
-        self._made_types = []
-        for key in self._config_keys:
-            self._col.remove_config(key)
-        self._config_keys = list(shots.collection_config)
         for key, value in shots.collection_config.items():
             self._col.set_config(key, value)
+        self._from = self._samples_root
+        if shots.samples_at and self._old_samples is not None:
+            self._from = self._old_samples.root(shots.samples_at)
         for sample_id in shots.samples:
             self.install_sample(sample_id)
         for spec in shots.note_types:
@@ -89,6 +96,24 @@ class SyntheticCollection:
         for name in shots.media:
             if not self._col.media.have(name):
                 self._col.media.write_data(name, self.tone())
+
+    def _begin_again(self) -> None:
+        """Take away the note types (their notes with them) and the collection config the
+        previous list left: a feature reads both, and would show another guide's."""
+        types = {int(entry.id) for entry in self._col.models.all_names_and_ids()}
+        config = dict(self._col.all_config())
+        if self._began is None:
+            self._began = (types, config)
+            return
+        own_types, own_config = self._began
+        for notetype_id in sorted(types - own_types):
+            self._col.models.remove(notetype_id)
+        for key in config.keys() - own_config.keys():
+            self._col.remove_config(key)
+        for key, value in own_config.items():
+            if config.get(key) != value:
+                self._col.set_config(key, value)
+        self._installed.clear()
 
     def note_type(self, spec: NoteTypeSpec) -> int:
         """The id of note type ``spec``, created when the collection has none by its name.
@@ -116,9 +141,7 @@ class SyntheticCollection:
         if spec.css:
             model["css"] = spec.css
         models.add(model)
-        made = int(models.by_name(spec.name)["id"])
-        self._made_types.append(made)
-        return made
+        return int(models.by_name(spec.name)["id"])
 
     def install_sample(self, sample_id: str) -> None:
         """Install a sample as its Install button does, once: the note type, then the rest.
@@ -139,7 +162,7 @@ class SyntheticCollection:
             SampleInstaller,
         )
 
-        catalog = SampleCatalog(self._samples_root)
+        catalog = SampleCatalog(self._from)
         sample = catalog.get(sample_id)
         if sample is None:
             raise KeyError(f"no sample {sample_id!r}")

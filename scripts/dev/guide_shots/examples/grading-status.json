@@ -17,7 +17,7 @@
       "id": "02-question",
       "surface": "reviewer",
       "cards": ["fascinate"],
-      "steps": [{"do": "menu", "action": "Omnia · Auto-Flip (Ctrl+J)"}, {"do": "freeze_countdown", "seconds": 25.0}],
+      "steps": [{"do": "menu", "action": "Ctrl+J"}, {"do": "freeze_countdown", "seconds": 25.0}],
       "crop": "bar"
     },
     {

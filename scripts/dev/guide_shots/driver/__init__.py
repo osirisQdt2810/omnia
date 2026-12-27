@@ -6,15 +6,14 @@ suite only read :mod:`scripts.dev.guide_shots.shot_list`).
 - ``entry``: :class:`GuideShotsDriver`, hooked onto the profile opening; runs the job, quits.
 - ``director``: :class:`ShotDirector`, every variant of every shot, in order.
 - ``features``: :class:`FeatureState`, the features on and their settings, per shot.
-- ``fixtures``: :class:`SyntheticCollection`, the synthetic note types, notes and decks.
+- ``fixtures``: :class:`SyntheticCollection`, the synthetic note types, notes and decks, and the
+  samples of an earlier commit.
 - ``camera``: :class:`Camera`, freeze, mask, privacy check, grab, crop, encode, budget.
 - ``page``: :class:`PageScript`, a webview's JavaScript answered synchronously.
 - ``windows``: :class:`WindowCatcher`, the dialogs, menus and windows a shot's steps open.
 - ``surfaces``: the settings window, the reviewer, the dialogs, the main window, the Add window
   and the Browser, each driven and framed.
 - ``fakes``: the canned microphone, AI providers, runtimes and the Sync pane's world.
-
-Seven modules: at the package limit.
 """
 
 from __future__ import annotations
