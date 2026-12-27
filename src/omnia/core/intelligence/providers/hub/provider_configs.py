@@ -219,7 +219,8 @@ class ProviderConfigs:
         text must never reach an English voice model). The voice is carried through:
         ``voice`` (the caller's) else the old ``[tts.<engine>].voice``; a piper voice is a model
         of its own in omnia-infer (``piper-<voice>``), so it speaks with that model's one voice,
-        ``default``, whatever the caller passes.
+        ``default``, whatever the caller passes; viet-tts's voices went with it, so the model that
+        speaks Vietnamese now uses its own default.
 
         A remote Kokoro or viet-tts server (``[tts.kokoro].base_url`` / ``[tts.viettts].
         base_url`` set to the learner's own address) is the one case the translation leaves
@@ -250,6 +251,8 @@ class ProviderConfigs:
         config["mode"] = translated.mode
         if name == "piper":
             config["fixed_voice"] = "default"
+        elif name == "viettts":
+            config["voice"] = ""
         else:
             config["voice"] = voice or saved_voice
         return config

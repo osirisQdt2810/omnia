@@ -304,6 +304,16 @@ class TestTheVoices:
             ("en-GB-HollieNeural", "Should cities have more parks?"),
         ]
 
+    def test_an_exams_examiner_may_have_another_voice(self, compiled):
+        tool, _module = compiled
+
+        speech = tool.speech(
+            {"mode": "labelled", "source_field": "FollowUps", "examiner": "bf_emma"},
+            {"FollowUps": "P1: Where do you live?"},
+        )
+
+        assert speech == [("bf_emma", "Where do you live?")]
+
     def test_its_accents_rotate_as_the_cards_name_them(self, compiled):
         _tool, module = compiled
         block = IeltsSample("ielts-listening").block("ielts-listening")

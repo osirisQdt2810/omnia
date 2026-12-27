@@ -107,10 +107,10 @@ class TestWithALocalEndpoint:
 
         assert choice == AIChoice(endpoint, "kokoro-82m", "")
 
-    def test_viettts_becomes_viet_tts(self, config_repo):
+    def test_viettts_becomes_vieneu(self, config_repo):
         endpoint = _add_local_endpoint(config_repo)
         choice = LegacyChoiceTranslator(config_repo).tts(AIChoice("viettts", ""))
-        assert choice == AIChoice(endpoint, "viet-tts", "cpu")
+        assert choice == AIChoice(endpoint, "vieneu-tts-v3-turbo", "cpu")
 
     def test_an_unrelated_choice_is_untouched(self, config_repo):
         _add_local_endpoint(config_repo)

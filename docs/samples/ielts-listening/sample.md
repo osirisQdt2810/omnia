@@ -15,7 +15,7 @@
   "summaries": {
     "vi": "IELTS Academic Listening trong một note type. Một note bài học chứa trọn một đoạn hội thoại, chia theo từng ý, và tạo hai thẻ lần lượt mở ra: Fill in (nghe từng đoạn và viết những từ còn thiếu, đúng chính tả như bài thi yêu cầu, vượt qua các bẫy của bài thi) và Dictation (nghe một câu của mỗi đoạn và chép lại đúng từng từ). Một note bài thi tạo một thẻ Exam: cả một phần của bài thi, trình bày như bài thi trên máy tính, bản ghi âm chỉ phát một lần, và được chấm sẵn cho bạn. Smart Notes tạo audio, bằng nhiều giọng (accent) khác nhau. Mẫu không kèm note nào: hãy thêm note của bạn. Không liên kết với, cũng không được các đối tác IELTS chứng thực."
   },
-  "version": "2.2.0",
+  "version": "2.2.1",
   "quick_asks": [
     {
       "id": "explain_trap",
@@ -65,6 +65,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.2.1",
+      "en": [
+        "IELTS Dialogue Audio: an exam's examiner may speak with a voice you choose, as in the Speaking lessons. Nothing changes until you choose one."
+      ],
+      "vi": [
+        "IELTS Dialogue Audio: giám khảo của đề thi có thể nói bằng giọng bạn chọn, như trong bài học Speaking. Chưa chọn thì mọi thứ vẫn như cũ."
+      ]
+    },
     {
       "version": "2.2.0",
       "en": [
@@ -9972,7 +9981,7 @@ Modes (``mode``):
   in the voice of the line of its idea that holds it (else its line with the answer, else its
   first).
 * ``labelled``: each ``||`` part of the source field (a Speaking Exam's ``P1: ...`` lines), its
-  label dropped, in the examiner's voice.
+  label dropped, in the ``examiner``'s voice.
 
 Each clip is ``ielts-<12 hex of sha1(voice and text)>.<ext>`` in the media folder: made once,
 then reused by every note that says the same words in the same voice. The field gets one
@@ -10022,7 +10031,7 @@ VOICES = {
     "CA": {"f": "en-CA-ClaraNeural", "m": "en-CA-LiamNeural"},
     "NZ": {"f": "en-NZ-MollyNeural", "m": "en-NZ-MitchellNeural"},
 }
-#: The Speaking examiner.
+#: The Speaking examiner, unless the row names another voice.
 EXAMINER = "en-GB-HollieNeural"
 #: Who reads the situation and the task, as the test's announcer does: nobody of the cast, so none
 #: of VOICES (Edge serves two British voices, and both are in it).
@@ -10270,6 +10279,9 @@ class DialogueAudioParams(PersistedModel):
         "", description="Run only on notes that fill this field (blank: every note)."
     )
     provider: str = Field("edge_tts", description="TTS provider for the clips.")
+    examiner: str = Field(
+        EXAMINER, description="labelled: the examiner's voice, one of the provider's."
+    )
 
 
 @register_tool("user:dialogue-audio")
@@ -10333,7 +10345,8 @@ class DialogueAudioTool(Tool):
         source = _field(fields, params.get("source_field", "Script"))
         if mode == "labelled":
             parts = (_DOT.sub(". ", _LABEL.sub("", _plain(p))) for p in source.split("||"))
-            return [(EXAMINER, part) for part in parts if part]
+            examiner = str(params.get("examiner") or EXAMINER)
+            return [(examiner, part) for part in parts if part]
         if mode not in MODES:
             raise ToolError(f"unknown mode {mode!r}: {', '.join(MODES)}")
         accent = _plain(_field(fields, ACCENT_FIELD)).upper()
