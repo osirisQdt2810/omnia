@@ -43,14 +43,14 @@ class DraftLine:
         """The line with the sound's words, its phrases chosen anew where they are gone."""
         if not self.heard:
             return self
-        kept = tuple(p for p in self.phrases if PhraseRule.fits(self.heard, p))
-        phrases = kept if self.phrases[:1] == kept[:1] else ()
-        return replace(
-            self,
-            text=self.heard,
-            heard="",
-            phrases=phrases or PhraseRule.find(self.heard),
+        # A longer line may have more worth learning than the phrase of the shorter one.
+        as_long = len(self.heard.split()) == len(self.text.split())
+        kept = as_long and all(
+            PhraseRule.fits(self.heard, p, second=at > 0)
+            for at, p in enumerate(self.phrases)
         )
+        phrases = self.phrases if kept else PhraseRule.find(self.heard)
+        return replace(self, text=self.heard, heard="", phrases=phrases)
 
     @property
     def row(self) -> str:

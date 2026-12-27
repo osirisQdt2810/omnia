@@ -37,6 +37,15 @@ class TestALine:
         assert kept.phrases == ("holding hats",)
         assert kept.as_heard() is kept
 
+    def test_a_longer_line_is_looked_at_anew(self):
+        line = DraftLine(
+            "A",
+            "Spoons have been arranged.",
+            phrases=("have been arranged",),
+            heard="Spoons have been arranged in a tray.",
+        )
+        assert line.as_heard().phrases == ("arranged in a tray",)
+
 
 class TestATape:
     def test_only_the_ticked_lines_take_the_sounds_words(self):

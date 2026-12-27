@@ -83,7 +83,7 @@ class TapeNotes:
         step = col.add_custom_undo_entry(tr(UNDO))
         model = col.models.by_name(self._note_type)
         deck_id = col.decks.id(self.deck(old_deck), create=True)
-        known, self.added = self.made(col), 0
+        known, notes = self.made(col), []
         for tape in tapes:
             values = self.fields(tape)
             if tape.problem is not None or values["ID"] in known:
@@ -92,9 +92,10 @@ class TapeNotes:
             for name, value in values.items():
                 note[name] = value
             note.tags = [self.tag(old_deck)]
-            col.add_note(note, deck_id)
+            notes.append(note)
             known.add(values["ID"])
-            self.added += 1
+        anki_compat.add_notes(col, notes, deck_id)
+        self.added = len(notes)
         return col.merge_undo_entries(step)
 
     @staticmethod

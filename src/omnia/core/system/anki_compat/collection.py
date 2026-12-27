@@ -648,6 +648,18 @@ def escape_search_term(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def add_notes(col: Any, notes: Sequence[Any], deck_id: int) -> None:
+    """Add ``notes`` to deck ``deck_id``, as ONE step.
+
+    Anki remembers 30 undo steps: notes added one after another push the caller's own step out
+    after the thirtieth, and merging into it then fails although the notes are there.
+    """
+    from anki.collection import AddNoteRequest
+
+    if notes:
+        col.add_notes([AddNoteRequest(note, deck_id) for note in notes])
+
+
 def random_note_of_type(
     note_type: str, deck_id: Optional[int] = None, col: Optional[Any] = None
 ) -> Any:

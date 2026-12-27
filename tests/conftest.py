@@ -313,6 +313,14 @@ def _install_anki_stubs() -> None:
         """Stand-in for ``anki.collection.OpChanges`` (an empty 'nothing changed')."""
 
     anki_collection_mod.OpChanges = OpChanges
+
+    class AddNoteRequest:
+        """Stand-in for ``anki.collection.AddNoteRequest``: a note and its deck."""
+
+        def __init__(self, note, deck_id):
+            self.note, self.deck_id = note, deck_id
+
+    anki_collection_mod.AddNoteRequest = AddNoteRequest
     anki_mod.collection = anki_collection_mod
     sys.modules["anki"] = anki_mod
     sys.modules["anki.hooks"] = anki_hooks_mod
