@@ -60,9 +60,14 @@
 - **Interview Speaking: every conversation has its sound.** One with fewer than twelve questions gets its
   question and answer audio too; before, only its opening was made. Each interviewer has a voice of their own,
   and the strong answers are said by another.
+- **Installing or updating a sample asks in one screen.** A first install of Interview Prep listed what was new
+  in every version it ever had, and the question ran off a small screen. It now says only what it will create;
+  an update lists the three newest versions and counts the rest.
+- **Interview Speaking: Full conversation comes whichever questions you leave out.** With *Question 2* and
+  *Question 3* both empty, its card was missing.
 - **Interview Speaking says rates in words.** "5 TB/s" is said as "5 terabytes per second", "40 tok/s" as "40
-  tokens per second" and "20 µs" as "20 microseconds". Only lines with such a unit get a new clip, the next
-  time their audio is made.
+  tokens per second" and "20 µs" as "20 microseconds". Only lines with such a unit, or with `===`, get a new
+  clip, the next time their audio is made.
 - **Smart Notes leaves no old sounds behind.** A sound or picture made again used to leave the old file in the media
   folder, unless a batch made it, and an update of a sample that Anki closed on left all its new ones. The old file
   now goes to Anki's media trash (*Tools → Check Media* can bring it back).

@@ -13,7 +13,7 @@ Learning Quiz and Interview Speaking, and installs and updates them together.
    ![The Samples pane: every sample with its status and its button](images/01-samples.png)
 2. **Open Interview Prep and press Install.** Read the summary of what will change for each of its
    note types, then confirm.
-   ![The summary before installing Interview Prep: what's new, then the note types it will create, then Go ahead?](images/02-summary.png)
+   ![The summary before installing Interview Prep: the note types it will create, then Go ahead?](images/02-summary.png)
    - Already have a note type with that name? Choose **Update templates & CSS (keep fields; add
      missing fields)**, or **Install as a copy**, which adds *(Omnia sample)* to its name.
      ![This collection already has a note type called AnkiVocabulary: update it, install a copy, or cancel](images/02-clash.png)

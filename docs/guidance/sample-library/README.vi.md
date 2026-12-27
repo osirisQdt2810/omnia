@@ -13,7 +13,7 @@ Quiz và Interview Speaking, được cài và cập nhật cùng nhau.
    ![Khung Mẫu: mỗi mẫu với trạng thái và nút của nó](images/01-samples.vi.png)
 2. **Mở Interview Prep và bấm Cài.** Đọc phần tóm tắt những gì sẽ thay đổi với từng note type của
    nó, rồi xác nhận.
-   ![Phần tóm tắt trước khi cài Interview Prep: có gì mới, các note type sẽ được tạo, rồi hỏi có tiếp tục không](images/02-summary.vi.png)
+   ![Phần tóm tắt trước khi cài Interview Prep: các note type sẽ được tạo, rồi hỏi có tiếp tục không](images/02-summary.vi.png)
    - Đã có một note type cùng tên? Chọn **Cập nhật template & CSS (giữ field; thêm field còn
      thiếu)**, hoặc **Cài thành bản sao**, bản sao có thêm *(Omnia sample)* sau tên.
      ![Bộ sưu tập đã có note type AnkiVocabulary: cập nhật nó, cài bản sao, hoặc hủy](images/02-clash.vi.png)
