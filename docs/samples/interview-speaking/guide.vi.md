@@ -9,7 +9,7 @@ mọi thẻ. Sai câu nào thì chỉ thẻ của câu đó quay lại.
 
 Bạn chuẩn bị phỏng vấn với nhóm làm một ứng dụng ảnh:
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Mẫu**, chọn **Interview Prep** (nó gồm
    **Interview Speaking** và Learning Quiz) rồi bấm **Cài**. Khi cài, Omnia thiết lập:
    - **Idea by Idea:** bật. Nhờ đó Voice, Auto và điểm số chạy theo từng phần.
    - **Teacher's Note:** bật. Nó đánh dấu những ý bạn đã nêu và cần một model văn bản; không có thì bạn
@@ -106,7 +106,7 @@ và giọng), **Opening** (các câu ngăn bằng `||`) và mỗi câu hỏi m�
 | Một dòng màu vàng dưới tên bài | Nó nói note còn thiếu gì: một dòng `link:`, `say:` hay `fact:`, một field |
 | “No audio yet” | Chạy Smart Notes cho note: **Opening audio**, **Question audio**, **Model audio** |
 | “Question audio has 5 clips for 7” | Bạn đã sửa hoặc xóa trống một câu hỏi: xóa field đó rồi tạo lại |
-| Bạn muốn giọng khác | *Tools → Omnia* → **Smart Notes** → Interview Speaking, trong công cụ của từng field âm thanh: **he** và **she** (nhiều giọng, cách nhau bằng dấu phẩy), **speaker** (đáp nam \| đáp nữ), **provider** và **model** |
+| Bạn muốn giọng khác | *Tools → Omnia* → **Smart Notes** → Interview Speaking, trong công cụ của từng field âm thanh: **he** và **she** (nhiều giọng, cách nhau bằng dấu phẩy), **speaker** (giọng trả lời khi người phỏng vấn là nam \| là nữ), **provider** và **model** |
 | Full conversation không bao giờ đến | Còn một thẻ câu hỏi chưa vững, hoặc Memory Stages đang tắt. Thẻ câu hỏi bạn tự tạm ngưng thì không cần chờ |
 | Các câu của một cuộc trò chuyện đến vào những ngày khác nhau | Đặt deck options như bước 1; sau một lần sai, câu đó quay lại một mình, kèm những gì đã nói trước đó |
 | Không ý nào được đánh dấu | Chưa có model văn bản, hoặc Teacher's Note đang tắt: xem [hướng dẫn](../../guidance/teacher-note/README.vi.md) của nó |
@@ -115,7 +115,7 @@ và giọng), **Opening** (các câu ngăn bằng `||`) và mỗi câu hỏi m�
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: cài hoặc cập nhật note type (cùng Learning Quiz).
+- *Tools → Omnia* → **Mẫu** → **Interview Prep**: cài hoặc cập nhật note type (cùng Learning Quiz).
 - *Tools → Omnia* → **Tính năng**: [Idea by Idea](../../guidance/idea-by-idea/README.vi.md) và
   [Teacher's Note](../../guidance/teacher-note/README.vi.md), mỗi mục có công tắc cho Interview Speaking.
 - *Tools → Omnia* → **Memory Stages**: Full conversation mở sau thẻ nào, và khi nào một thẻ là vững.

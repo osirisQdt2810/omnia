@@ -8,7 +8,7 @@ tình huống, giáo viên mở bài, rồi hỏi lần lượt từng câu. Sai
 
 Bạn học bài đầu tiên của một môn Python:
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Mẫu**, chọn **Interview Prep** (nó gồm
    **Learning Quiz** và Interview Speaking) rồi bấm **Cài**. Khi cài, Omnia thiết lập:
    - **Idea by Idea:** bật. Nhờ đó Voice, Auto và điểm số chạy theo từng câu hỏi.
    - **Teacher's Note:** bật, cho câu trả lời bằng lời của bạn. Nó cần một model văn bản; không có
@@ -121,7 +121,7 @@ Bạn học bài đầu tiên của một môn Python:
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Interview Prep**: cài hoặc cập nhật note type (cùng
+- *Tools → Omnia* → **Mẫu** → **Interview Prep**: cài hoặc cập nhật note type (cùng
   Interview Speaking).
 - *Tools → Omnia* → **Tính năng**: [Idea by Idea](../../guidance/idea-by-idea/README.vi.md) và
   [Teacher's Note](../../guidance/teacher-note/README.vi.md), mỗi cái có một công tắc cho Learning Quiz.

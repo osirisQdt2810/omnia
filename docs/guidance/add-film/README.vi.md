@@ -7,7 +7,7 @@ Biến một video hoặc podcast bạn có thành một deck gồm nhiều cả
 **Movie Listening**, và mỗi cảnh là một [note](../glossary/README.md#note) thuộc
 [note type](../glossary/README.md#note-type) của mẫu.
 
-1. **Cài mẫu một lần.** *Tools → Omnia* → **Samples** → **Movie Listening** → **Cài**.
+1. **Cài mẫu một lần.** *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Cài**.
 2. **Chọn các model**, cũng ở khung đó, trong phần **Add a Film**: **Model nghe phim** và **Model dịch**, model
    này cũng đặt tên cho các cảnh. Nếu đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào, khi đó
    các cảnh chỉ có số thứ tự.

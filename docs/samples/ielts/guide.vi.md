@@ -77,7 +77,7 @@ có tiếng căn phòng lớn. Muốn tự chọn, hãy gắn tag cho note: `sce
 `scene::tour`, `scene::room`, hoặc `scene::none` để giữ nguyên giọng. `scene::phone::b` đặt B ở đầu dây
 bên kia. Bạn nghe được điều này trong Anki trên máy tính.
 
-1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **IELTS (Academic)** rồi bấm **Cài**:
+1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **IELTS (Academic)** rồi bấm **Cài**:
    nó mang về bốn note type (IELTS Listening, Reading, Writing và Speaking) cùng các thẻ. Bật
    **Answer Grading**, **Memory Stages**, **Voice Answer**, **Auto Flip** và **Overdue Guard**,
    và cho **Grading Status** hiện nhãn. Lúc cài, mỗi thẻ đã có sẵn cách chấm, giọng nói, cách
@@ -351,7 +351,7 @@ nào: hãy thêm note của bạn.
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
 | **Plan 1** | thẻ mới từ mỗi đề Task 1 | ghi vài từ cho mỗi phần của bài báo cáo |
-| **Frame 1** | khi Plan 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#secure) | viết các câu chính của bài, theo khung |
+| **Frame 1** | khi Plan 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#vững) | viết các câu chính của bài, theo khung |
 | **Fix 1** | khi Frame 1 của nó đã vững | sửa câu của một học viên khác về cùng biểu đồ |
 | **Draft 1** | khi Fix 1 của nó đã vững | viết cả bài báo cáo, từng phần một |
 | **Plan 2** | thẻ mới từ mỗi đề Task 2 | ghi vài từ cho mỗi đoạn của bài luận |
@@ -554,7 +554,7 @@ bạn.
 | Thẻ | Khi nào đến | Bạn làm gì |
 |---|---|---|
 | **Ask 1** | thẻ mới từ mỗi chủ đề | trả lời lần lượt từng câu của giám khảo, bằng lời của bạn |
-| **Shadow 1** | khi thẻ Ask 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#secure) | nghe một câu trả lời hay cho mỗi câu hỏi, nói lại đúng như vậy |
+| **Shadow 1** | khi thẻ Ask 1 của nó đã [vững](../../guidance/memory-stages/terms.vi.md#vững) | nghe một câu trả lời hay cho mỗi câu hỏi, nói lại đúng như vậy |
 | **Talk 1** | khi thẻ Shadow 1 của nó đã vững | các câu hỏi nối tiếp nhau, không có chữ, không gợi ý |
 | **Ask 2** | thẻ mới từ mỗi thẻ đề | dựng bài nói, mỗi lần một ý của thẻ đề |
 | **Shadow 2** | khi thẻ Ask 2 của nó đã vững | nghe bài nói hay theo từng ý, nói lại đúng như vậy |

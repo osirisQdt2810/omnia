@@ -24,7 +24,7 @@ xuất hiện, từ đã hiện nhiều lần thì ít hơn một chút, và th�
 
 Bạn học từ *resilient*:
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **AnkiVocabulary** rồi bấm
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Mẫu**, chọn **AnkiVocabulary** rồi bấm
    **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia:
    - **Answer Grading:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu, hoặc theo
      cú bấm vào một lựa chọn, và chấm quiz của wordweb.
@@ -41,7 +41,7 @@ Bạn học từ *resilient*:
      Khi bật **Chấm câu trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
      hay Voice Answer (từ bạn đã nói) chấm thẻ.
 
-   ![Trang AnkiVocabulary trong Samples, có nút Cài](images/01-install.vi.png)
+   ![Trang AnkiVocabulary trong Mẫu, có nút Cài](images/01-install.vi.png)
 2. **Thêm từ.** Trong cửa sổ Add của Anki, chọn **AnkiVocabulary**, chỉ điền **Word** rồi bấm
    **✨** (Ctrl+Shift+G). Hãy kiểm tra **Word (pattern)**: Example 1 được viết từ nó.
 
@@ -141,11 +141,11 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 | Một từ không có từ trái nghĩa ≠, hoặc danh sách chỉ có 1 hay 2 từ | Chỉ những từ đó hợp với nghĩa này: danh sách có 3 đến 5 từ khi có đủ từ thật sự hợp, và để trống khi không có từ nào (đa số danh từ cụ thể không có từ trái nghĩa). |
 | Thẻ, hoặc từ đồng nghĩa xoay vòng, không có tiếng | Smart Notes chưa tạo field audio đó (**Synonyms (audio)** cho từ đồng nghĩa xoay vòng); hoặc tùy chọn deck *Don't play audio automatically* đang bật: bấm ▶ hoặc **R**. Với 🔊 cạnh một từ: kiểm tra giọng mặc định trong *Tools → Omnia* → nút ⚙ cạnh **AI** và kết nối mạng; trên điện thoại, hãy bấm nó một lần trong Anki trên máy tính rồi đồng bộ. |
 | Phím số ở mặt hỏi không có tác dụng | Phím 1 đến 4 không chấm gì trước khi thẻ lật. |
-| Samples ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |
+| Trang mẫu ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **AnkiVocabulary**: cài, cập nhật, **Cài công cụ**.
+- *Tools → Omnia* → **Mẫu** → **AnkiVocabulary**: cài, cập nhật, **Cài công cụ**.
 - *Tools → Omnia* → **Memory Stages**: các ngưỡng của note type này và thiết lập của từng thẻ.
 - *Tools → Omnia* → **Smart Notes**: các quy tắc điền từng field.
 - Danh sách deck → bánh răng của một deck → **Omnia: Auto-Flip…**: khoảng chờ riêng của một deck.

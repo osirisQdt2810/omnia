@@ -345,7 +345,9 @@ class TestTheShippedLibrary:
         flow = _section(sample.guide_in(language), _tabs(catalog, sample, language)[0])
         first = flow.split("\n2. ", 1)[0]
 
-        assert "**Samples**" in first and f"**{sample.title}**" in first
+        # The sidebar's own name for them in that language.
+        samples = "**Samples**" if language == "en" else "**Mẫu**"
+        assert samples in first and f"**{sample.title}**" in first
         assert ("**Install**" if language == "en" else "**Cài**") in first
 
     @pytest.mark.parametrize("sample_id", _GUIDED)

@@ -2,11 +2,11 @@
 
 ## Cách dùng
 
-Học tiếng Anh từ một bộ phim hoặc podcast bạn có. Mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là một cảnh dài 30 đến
+Học tiếng Anh từ một bộ phim hoặc podcast bạn có. Mỗi [thẻ](../../guidance/glossary/README.vi.md#thẻ) là một cảnh dài 30 đến
 90 giây. Trên cùng là tên cảnh và chuyện đang diễn ra, rồi đến phim, rồi các câu thoại chạy theo tiếng: câu đang
 nói sáng lên, từ đang nói được gạch chân.
 
-1. **Cài mẫu.** Trong *Tools → Omnia* → **Samples**, chọn **Movie Listening** rồi bấm **Cài**.
+1. **Cài mẫu.** Trong *Tools → Omnia* → **Mẫu**, chọn **Movie Listening** rồi bấm **Cài**.
 2. **Thêm phim.** Cũng ở khung đó, bấm **Thêm phim…**, chọn một video hoặc podcast rồi bấm **Tạo các cảnh**. File phụ đề là
    tùy chọn. Chi tiết: [Add a Film](../../guidance/add-film/README.vi.md). Phim trở thành một deck riêng.
 3. **Học một cảnh.** Chọn một trong năm chế độ dưới phim. Cảnh mới mở ra ở **Listen first**,
@@ -81,7 +81,7 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Movie Listening**.
+- *Tools → Omnia* → **Mẫu** → **Movie Listening**.
 - *Tools* → **Omnia: Thêm phim…**
 
 Hình: *Tears of Steel*, (CC) Blender Foundation | mango.blender.org (CC BY 3.0).
