@@ -75,6 +75,6 @@ class ReplyCheck:
                 "The model wrote down its own thinking instead of the text, twice. Nothing was "
                 "saved. Try again, or pick another model for this field.",
                 "Model viết ra phần nó tự suy nghĩ thay vì nội dung cần tạo, cả hai lần. Chưa có "
-                "gì được lưu. Hãy thử lại, hoặc chọn model khác cho trường này.",
+                "gì được lưu. Hãy thử lại, hoặc chọn model khác cho field này.",
             )
         )
