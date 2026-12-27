@@ -36505,11 +36505,39 @@ QUESTIONS = 12
 
 _LINE = re.compile(r"(link|say):\s*(.*)")
 _PHRASE = re.compile(r"\[\[(.*?)\]\]")
+#: What engineers write in signs, as they say it: a voice stumbles over the signs.
+_SIGNS = tuple(
+    (re.compile(sign), words)
+    for sign, words in (
+        (r"\bC\+\+", "C plus plus"),
+        (r"\bO\(([^()]*)\)", r"O of \1"),
+        (r"(?<=\d) ?ms\b", " milliseconds"),
+        (r"(?<=\d) ?GB\b", " gigabytes"),
+        (r"(?<=\d) ?MB\b", " megabytes"),
+        (r"(?<=\d)x\b", " times"),
+        (r"\s*(?:->|\u2192)\s*", " to "),
+        (r"\s*(?:>=|\u2265)\s*", " is at least "),
+        (r"\s*(?:<=|\u2264)\s*", " is at most "),
+        (r"\s*={1,2}\s*", " equals "),
+        (r"\s+<\s+", " is less than "),
+        (r"\s+>\s+", " is greater than "),
+        (r"(?<=\d)\^(?=\d)", " to the power of "),
+        (r"(?<=\w)_+(?=\w)", " "),
+        (r"[`\[\]{}|*#]", " "),
+    )
+)
 
 
 def plain(text: str) -> str:
-    """One line of a field as it is said."""
+    """One line of a field, without its marks."""
     return " ".join(_PHRASE.sub(r"\1", text).split())
+
+
+def aloud(text: str) -> str:
+    """``text`` as it is said."""
+    for sign, words in _SIGNS:
+        text = sign.sub(words, text)
+    return " ".join(text.split())
 
 
 class Question:
@@ -36537,10 +36565,31 @@ class InterviewAudioParams(PersistedModel):
     """Options for an interview conversation's audio."""
 
     mode: str = Field("questions", description=", ".join(MODES) + ".")
-    he: str = Field("en-US-AndrewNeural", description="The voice of an interviewer who is a man.")
-    she: str = Field("en-US-EmmaNeural", description="The voice of an interviewer who is a woman.")
-    speaker: str = Field("en-US-AvaNeural", description="The strong answers' voice.")
+    he: str = Field(
+        "en-US-AndrewNeural, en-US-ChristopherNeural",
+        description="Voices of interviewers who are men; each keeps the one their name picks.",
+    )
+    she: str = Field(
+        "en-US-EmmaNeural, en-US-JennyNeural",
+        description="Voices of interviewers who are women; each keeps the one their name picks.",
+    )
+    speaker: str = Field(
+        "en-US-AvaNeural | en-US-BrianNeural",
+        description="The strong answers' voice: to a man | to a woman, so the two never sound alike.",
+    )
     provider: str = Field("edge_tts", description="TTS provider for the clips.")
+    model: str = Field("", description="The provider's voice model; empty: its own choice.")
+
+    def cast(self, person: str) -> tuple[str, str]:
+        """``(interviewer, speaker)``: the voices of a call with ``person``, With's words."""
+        name, _role, sex = ([part.strip() for part in person.split("|")] + ["", ""])[:3]
+        woman = sex.lower() == "she"
+        voices = [v.strip() for v in (self.she if woman else self.he).split(",") if v.strip()]
+        if not voices:
+            raise ToolError("the interviewer has no voice")
+        place = int(hashlib.sha1(name.lower().encode("utf-8")).hexdigest(), 16)
+        man, _bar, lady = self.speaker.partition("|")
+        return voices[place % len(voices)], ((lady if woman else man) or man).strip()
 
 
 @register_tool("user:interview-audio")
@@ -36577,7 +36626,8 @@ class InterviewAudioTool(Tool):
         speech = self.speech(request.params, request.fields)
         if not speech:
             return Empty("nothing to speak")
-        tts = ctx.providers.tts(provider=str(request.params.get("provider") or "edge_tts"))
+        options = InterviewAudioParams.parse_obj(dict(request.params))
+        tts = ctx.providers.tts(provider=options.provider or "edge_tts", model=options.model)
         names = [self._clip(tts, media, voice, text) for voice, text in speech]
         ctx.logger.info("interview-audio: note %s, %d clips", request.note_id, len(names))
         return Produced(GenerationResult("text", text="".join(map(AudioTag.html5, names))))
@@ -36598,12 +36648,11 @@ class InterviewAudioTool(Tool):
         def field(name: str) -> str:
             return held.get(name.lower(), "")
 
-        person = plain(strip_markup(field("With"), keep_line_breaks=False)).split("|")
-        woman = len(person) > 2 and person[2].strip().lower() == "she"
-        interviewer = options.she if woman else options.he
+        person = plain(strip_markup(field("With"), keep_line_breaks=False))
+        interviewer, speaker = options.cast(person)
         if options.mode == "opening":
             opening = strip_markup(field("Opening"), keep_line_breaks=False).split("||")
-            return [(interviewer, plain(line)) for line in opening if plain(line)]
+            return [(interviewer, aloud(plain(line))) for line in opening if plain(line)]
         said: list[tuple[str, str]] = []
         for number in range(1, QUESTIONS + 1):
             # An empty field is no question: the others are read without it, as the cards do.
@@ -36613,13 +36662,13 @@ class InterviewAudioTool(Tool):
             if options.mode == "answers":
                 if not question.parts or len(question.says) != question.parts:
                     raise ToolError(f"Question {number} needs one say: line in each part")
-                said += [(options.speaker, words) for words in question.says]
+                said += [(speaker, aloud(words)) for words in question.says]
                 continue
             if not question.asks:
                 raise ToolError(f"Question {number} starts with label | the question")
             if said and question.link:
-                said.append((interviewer, question.link))
-            said.append((interviewer, question.asks))
+                said.append((interviewer, aloud(question.link)))
+            said.append((interviewer, aloud(question.asks)))
         return said
 
     @staticmethod

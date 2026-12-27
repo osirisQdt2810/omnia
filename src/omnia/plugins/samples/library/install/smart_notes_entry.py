@@ -58,6 +58,9 @@ TOOL_SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 #: provider that offers it.
 KEPT_ON_REPLACE = ("provider", "model", "voice")
 
+#: The same choices where a sample's own audio tool takes them as options: who speaks each role.
+KEPT_OPTIONS = (*KEPT_ON_REPLACE, "he", "she", "speaker", "examiner", "teacher")
+
 
 #: The row keys that name WHO runs a row. A provider that is not public — the user's own
 #: endpoint (``custom:<label>``), the retired self-hosted slot, anything unregistered — says
@@ -212,7 +215,9 @@ class SmartNotesEntryMerge:
                 old = dict(rows[position[name]])
                 kept = {k: old[k] for k in KEPT_ON_REPLACE if k in old}
                 # The old row underneath, so a key only a newer Omnia writes survives.
-                rows[position[name]] = {**old, **copy.deepcopy(sample_row), **kept}
+                row = {**old, **copy.deepcopy(sample_row), **kept}
+                _keep_voices(row, old)
+                rows[position[name]] = row
                 replaced.append(name)
         entry["fields"] = rows
         if not entry.get("base_field") and self._entry.get("base_field"):
@@ -225,6 +230,20 @@ class SmartNotesEntryMerge:
                 **(dict(mine) if isinstance(mine, Mapping) else {}),
             }
         return entry, tuple(added), tuple(replaced)
+
+
+def _keep_voices(row: dict[str, Any], old: Mapping[str, Any]) -> None:
+    """Give ``row``'s tools the voices the user chose for the same tools in ``old``."""
+    chosen = {}
+    for spec in old.get("tools") or ():
+        if isinstance(spec, Mapping) and isinstance(spec.get("params"), Mapping):
+            options = spec["params"]
+            chosen[spec.get("tool")] = {
+                key: options[key] for key in KEPT_OPTIONS if key in options
+            }
+    for spec in row.get("tools") or ():
+        if isinstance(spec, dict) and chosen.get(spec.get("tool")):
+            spec["params"] = {**(spec.get("params") or {}), **chosen[spec["tool"]]}
 
 
 def _without_rows(
