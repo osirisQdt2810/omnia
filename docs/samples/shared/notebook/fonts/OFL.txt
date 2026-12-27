@@ -4,7 +4,7 @@ Two fonts drawn into the Dictation Notebook card (notebook-fonts), cut to the le
 - baloo-2.woff2, from Baloo 2 (ExtraBold)
 
 Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
-Copyright (c) 2010-2012 Patrick Wagesreiter (patrickwagesreiter.at)
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
