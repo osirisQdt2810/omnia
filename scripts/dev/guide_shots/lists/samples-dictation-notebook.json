@@ -51,7 +51,7 @@
         },
         {
           "do": "js",
-          "code": "var s=document.createElement('style');s.textContent='#dn{width:1010px!important;height:636px!important;min-height:0!important;margin:0 auto!important}';document.head.appendChild(s);window.dispatchEvent(new Event('resize'));"
+          "code": "var s=document.createElement('style');s.textContent='#dn{width:1010px!important;height:636px!important;min-height:0!important;margin:0 auto!important}.dn *{animation:none!important;transition:none!important}';document.head.appendChild(s);window.dispatchEvent(new Event('resize'));"
         },
         {
           "do": "wait_for",
@@ -86,8 +86,12 @@
           "code": "var a=document.querySelector('#dn-audio audio');a.pause();"
         },
         {
+          "do": "js",
+          "code": "document.querySelector('#dn-audio audio').currentTime=4.6;"
+        },
+        {
           "do": "wait",
-          "ms": 300
+          "ms": 600
         }
       ],
       "crop": {
