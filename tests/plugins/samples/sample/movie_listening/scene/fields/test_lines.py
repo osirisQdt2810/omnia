@@ -1,24 +1,7 @@
 from __future__ import annotations
 
-import pytest
-
-from omnia.plugins.samples.sample.movie_listening.scene.fields import (
-    NoteLines,
-    clock,
-)
+from omnia.plugins.samples.sample.movie_listening.scene.fields import NoteLines
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
-
-
-class TestClock:
-    @pytest.mark.parametrize(
-        ("seconds", "shown"),
-        [(0, "0:00.0"), (59.96, "1:00.0"), (83.45, "1:23.4"), (3661, "1:01:01.0")],
-    )
-    def test_tenths(self, seconds, shown):
-        assert clock(seconds) == shown
-
-    def test_whole_seconds(self):
-        assert clock(83.9, tenths=False) == "1:23"
 
 
 class TestFields:
@@ -36,7 +19,7 @@ class TestFields:
 
     def test_lines_are_in_the_clips_time_one_row_each(self):
         assert self._note().lines_field == (
-            "0:00.5 - 0:02.0 | Tom &amp; I | Tom và tôi<br>0:03.0 - 0:04.0 | a   b"
+            "0:00.5 - 0:02.0 | Tom &amp; I | Tom và tôi<br>0:03.0 - 0:04.0 | a b"
         )
 
     def test_words_are_kept_under_the_lines_own_start(self):

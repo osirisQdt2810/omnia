@@ -16,7 +16,10 @@ from typing import ClassVar
 from omnia.core.intelligence.speech.pronunciation.dictionary import (
     PronouncingDictionary,
 )
-from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine, IpaRows
+from omnia.plugins.samples.sample.movie_listening.scene.fields import (
+    FilmLine,
+    IpaRows,
+)
 
 _ONES = [
     "zero",

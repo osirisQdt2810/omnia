@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.samples.sample.movie_listening.scene.fields import FieldRows
+from omnia.core.language.notes.tables import FieldRows
 
 
 class TestRows:

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine, IpaRows
+from omnia.plugins.samples.sample.movie_listening.scene.fields import (
+    FilmLine,
+    IpaRows,
+)
 
 
 class TestTheField:

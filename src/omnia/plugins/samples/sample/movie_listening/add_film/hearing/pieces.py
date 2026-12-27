@@ -9,9 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing.speech_map import (
-    SpeechMap,
-)
+from omnia.core.intelligence.speech.recordings import SpeechMap
 
 #: Kept before and after what is heard, in seconds: a word's first sound is quiet.
 _MARGIN = 0.25

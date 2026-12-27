@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
-    LineBuilder,
-    SpokenWord,
-)
+from omnia.core.intelligence.speech.recordings import SpokenWord
+from omnia.plugins.samples.sample.movie_listening.add_film.hearing import LineBuilder
 
 
 def _words(text, start=0.0, each=0.3, sure=None):

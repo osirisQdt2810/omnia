@@ -7,13 +7,13 @@ the line is :mod:`.comparison`'s to say.
 
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.recordings import SpeechMap
 from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes.audio_codec.film import SoundLevels
 from omnia.plugins.samples.sample.movie_listening.add_film.checking.report import (
     Finding,
     SceneReport,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing import SpeechMap
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 
 #: A clip whose loudest twentieth is under this cannot be heard (dBFS).

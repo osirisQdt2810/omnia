@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.recordings import SpeechMap
 from omnia.core.system.native_runtimes.audio_codec.film import SoundLevels
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing import SpeechMap
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import levels
 
 

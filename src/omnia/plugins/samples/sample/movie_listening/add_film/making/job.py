@@ -16,6 +16,11 @@ from typing import Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.stt.provider import STTProvider
+from omnia.core.intelligence.speech.recordings import (
+    SpeechMap,
+    SpokenWord,
+    WavFile,
+)
 from omnia.core.language.i18n import Text, text_of
 from omnia.core.system.native_runtimes.audio_codec.film import (
     FilmCancelledError,
@@ -35,9 +40,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
     FilmTranscriber,
     Piece,
     PieceCutter,
-    SpeechMap,
-    SpokenWord,
-    WavFile,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
     LineCleaner,

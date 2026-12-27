@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.plugins.samples.sample.movie_listening.scene.fields.rows import FieldRows
+from omnia.core.language.notes.tables import FieldRows
 
 
 @dataclass(frozen=True)

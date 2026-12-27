@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import ClassVar, Optional
 
-from omnia.plugins.samples.sample.movie_listening.scene.fields.rows import FieldRows
+from omnia.core.language.notes.tables import FieldRows
 
 
 @dataclass(frozen=True)

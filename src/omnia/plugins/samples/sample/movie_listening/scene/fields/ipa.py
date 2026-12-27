@@ -13,9 +13,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import ClassVar
 
+from omnia.core.language.notes.tables import FieldRows, clock
 from omnia.plugins.samples.sample.movie_listening.scene.fields.film_line import FilmLine
-from omnia.plugins.samples.sample.movie_listening.scene.fields.lines import clock
-from omnia.plugins.samples.sample.movie_listening.scene.fields.rows import FieldRows
 
 
 class IpaRows:

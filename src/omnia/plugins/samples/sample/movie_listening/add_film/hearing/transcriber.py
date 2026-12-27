@@ -9,53 +9,29 @@ the word being said by estimate.
 
 from __future__ import annotations
 
-import io
-import wave
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 from omnia.core.intelligence.providers.stt.provider import (
     DetailedTranscript,
     STTProvider,
 )
+from omnia.core.intelligence.speech.recordings import (
+    SpeechMap,
+    SpokenWord,
+    WavFile,
+)
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing.line_builder import (
     LineBuilder,
-    SpokenWord,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing.pieces import (
     Piece,
     PieceCutter,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.hearing.speech_map import (
-    SpeechMap,
-)
 from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Told how many pieces are done, of how many.
 Progress = Callable[[int, int], None]
-
-
-class WavFile:
-    """A 16-bit WAV on disk, read a stretch at a time (a film's sound is 200 MB)."""
-
-    def __init__(self, path: Path) -> None:
-        self.path = path
-
-    def between(self, start: float, end: float) -> bytes:
-        """``start`` to ``end`` seconds, as a WAV file of their own."""
-        with wave.open(str(self.path), "rb") as source:
-            rate = source.getframerate()
-            first = min(source.getnframes(), max(0, int(start * rate)))
-            source.setpos(first)
-            data = source.readframes(max(0, int(end * rate) - first))
-            out = io.BytesIO()
-            with wave.open(out, "wb") as writer:
-                writer.setnchannels(source.getnchannels())
-                writer.setsampwidth(source.getsampwidth())
-                writer.setframerate(rate)
-                writer.writeframes(data)
-            return out.getvalue()
 
 
 @dataclass(frozen=True)

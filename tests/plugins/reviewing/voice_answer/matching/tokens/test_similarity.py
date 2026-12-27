@@ -139,11 +139,22 @@ class TestTheWordMatchThreshold:
     """A scorer built for a stricter threshold keeps forms and homophones accepted."""
 
     @pytest.mark.parametrize(
-        ("expected", "heard"), [("resilient", "resilience"), ("their", "there")]
+        ("expected", "heard"),
+        [
+            ("resilient", "resilience"),
+            ("their", "there"),
+            ("theatre", "theater"),
+            ("theater", "theatre"),
+        ],
     )
-    def test_a_word_form_and_a_homophone_are_raised_to_it(self, expected, heard):
+    def test_a_form_a_homophone_and_another_spelling_are_raised_to_it(
+        self, expected, heard
+    ):
         assert FuzzyPhoneticScorer("en").score(expected, heard) == 0.9
         assert FuzzyPhoneticScorer("en", accept=0.95).score(expected, heard) == 0.95
+
+    def test_another_language_has_no_second_spelling(self):
+        assert FuzzyPhoneticScorer("fr").score("theatre", "theater") < 0.9
 
     def test_a_sound_alike_is_not(self):
         lenient, strict = (FuzzyPhoneticScorer("en", accept=at) for at in (0.8, 0.95))

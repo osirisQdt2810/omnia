@@ -10,11 +10,7 @@ import pytest
 from omnia.core.intelligence.speech.pronunciation.dictionary import (
     PronouncingDictionary,
 )
-from omnia.plugins.reviewing.voice_answer.matching.tokens import (
-    FuzzyPhoneticScorer,
-    Spellings,
-)
-from omnia.plugins.reviewing.voice_answer.matching.tokens.spellings import american
+from omnia.core.language.spelling import Spellings, american
 
 
 class TestOneWord:
@@ -62,14 +58,9 @@ class TestOneWord:
         british, other = pair.split("/")
 
         assert Spellings().same(british, other) and Spellings().same(other, british)
-        assert FuzzyPhoneticScorer("en").score(british, other) == 0.9
-        assert FuzzyPhoneticScorer("en", accept=0.95).score(other, british) == 0.95
 
     def test_a_word_is_not_its_own_other_spelling(self):
         assert not Spellings().same("theatre", "theatre")
-
-    def test_another_language_has_none(self):
-        assert FuzzyPhoneticScorer("fr").score("theatre", "theater") < 0.9
 
 
 class TestTwoWords:
