@@ -7,6 +7,9 @@ matching finds by itself, and a filter that turns them into differences only hid
 Writing the file here also makes its bytes depend on the pixels alone, not on the libpng a given
 Anki build bundles: the same interface gives the same file on every machine.
 
+A picture of at most 256 colours (a form, a dialog) is written with a palette: the same pixels, a
+byte each instead of three, a third to a half smaller.
+
 Pure: stdlib only (``zlib``, ``struct``).
 """
 
@@ -17,8 +20,11 @@ import zlib
 
 from scripts.dev.guide_shots.image.budget import PNG_SIGNATURE
 
-#: IHDR: 8 bits per channel, colour type 2 (RGB), deflate, adaptive filtering, no interlace.
-_BIT_DEPTH, _RGB, _DEFLATE, _FILTERING, _NO_INTERLACE = 8, 2, 0, 0, 0
+#: IHDR: 8 bits per channel, colour type 2 (RGB) or 3 (a palette), deflate, adaptive filtering, no
+#: interlace.
+_BIT_DEPTH, _RGB, _PALETTE, _DEFLATE, _FILTERING, _NO_INTERLACE = 8, 2, 3, 0, 0, 0
+#: The most colours a palette holds.
+_COLOURS = 256
 #: Each row's filter byte: 0, no filter.
 _NO_FILTER = b"\x00"
 
@@ -45,9 +51,12 @@ class PngEncoder:
             raise ValueError(f"cannot encode a {width}x{height} image")
         if len(rgb) < stride * (height - 1) + row:
             raise ValueError("fewer pixels than the image size needs")
-        scanlines = b"".join(
-            _NO_FILTER + rgb[y * stride : y * stride + row] for y in range(height)
-        )
+        rows = [bytes(rgb[y * stride : y * stride + row]) for y in range(height)]
+        palette = self._palette(rows)
+        if palette:
+            index = {colour: bytes((at,)) for at, colour in enumerate(palette)}
+            rows = [b"".join([index[c] for c in self._colours(r)]) for r in rows]
+        scanlines = b"".join(_NO_FILTER + line for line in rows)
         packer = zlib.compressobj(9, zlib.DEFLATED, zlib.MAX_WBITS, 9)
         idat = packer.compress(scanlines) + packer.flush()
         header = struct.pack(
@@ -55,7 +64,7 @@ class PngEncoder:
             width,
             height,
             _BIT_DEPTH,
-            _RGB,
+            _PALETTE if palette else _RGB,
             _DEFLATE,
             _FILTERING,
             _NO_INTERLACE,
@@ -63,9 +72,25 @@ class PngEncoder:
         return (
             PNG_SIGNATURE
             + self._chunk(b"IHDR", header)
+            + (self._chunk(b"PLTE", b"".join(palette)) if palette else b"")
             + self._chunk(b"IDAT", idat)
             + self._chunk(b"IEND", b"")
         )
+
+    @staticmethod
+    def _colours(row: bytes) -> list[bytes]:
+        """The pixels of ``row``, three bytes each."""
+        return [row[at : at + 3] for at in range(0, len(row), 3)]
+
+    @classmethod
+    def _palette(cls, rows: list[bytes]) -> list[bytes]:
+        """The colours of ``rows`` in order, or none: there are too many for a palette."""
+        found: set[bytes] = set()
+        for row in rows:
+            found.update(cls._colours(row))
+            if len(found) > _COLOURS:
+                return []
+        return sorted(found)
 
     @staticmethod
     def _chunk(kind: bytes, data: bytes) -> bytes:

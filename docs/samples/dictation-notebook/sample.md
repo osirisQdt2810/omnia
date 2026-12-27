@@ -1649,8 +1649,10 @@ function key(ev) {
 /* Narrow: the picture, then the player that stays, then the notebook. */
 function measure() {
   var width = root.offsetWidth || window.innerWidth || 1200;
-  root.classList.toggle("dn-phone", width < 880);
-  root.classList.toggle("dn-tight", width < 1000);
+  /* what the room gets of it (look/room.css): less without a picture */
+  var room = width * (root.classList.contains("dn-bare") ? 0.42 : 0.54), phone = room < 475;
+  root.classList.toggle("dn-phone", phone);
+  root.classList.toggle("dn-tight", phone || room < 648);
   drawNeedle();
   place();
 }
@@ -1966,7 +1968,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .dn-phone .dn-head { order: 1; padding: 12px 13px 10px; }
 .dn-phone .dn-hang { order: 2; height: min(56vw, 34vh); padding: 26px 0 12px; border-top: 1px solid var(--dn-wall-edge); background: repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
 .nightMode .dn-phone:not(.dn-day) .dn-hang, .night_mode .dn-phone:not(.dn-day) .dn-hang { background: radial-gradient(60% 90% at 50% 45%, rgba(255, 205, 120, .4), transparent), repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
-.dn-phone.dn-bare .dn-hang { display: none; }
+.dn-phone.dn-bare .dn-hang { height: 40px; padding: 0; }
 .dn-phone .dn-frame { width: min(78cqw, calc((100cqh - 40px) * var(--dn-ratio, 1.5) + 26px)); padding: 5px; border-width: 8px; }
 .dn-phone .dn-cord { height: 14px; bottom: calc(100% + 8px); }
 .dn-phone .dn-frame::after { width: 9px; height: 9px; bottom: calc(100% + 17px); }
@@ -2003,6 +2005,7 @@ body.card, .card #qa { margin: 0; padding: 0; }
 .dn-phone .dn-kind { font-size: 12px; letter-spacing: .05em; }
 .dn-phone .dn-pill { padding: 0 9px; font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { .dn *, .dn *::before { animation-duration: .01s !important; transition-duration: .01s !important; } .dn .dn-reel { animation: none; } }
+@media (max-width: 345px) { .dn-phone .dn-head .dn-row { flex-wrap: wrap; } }
 /* notebook-narrow-css:end */
 /* notebook-fonts:begin */
 /* Patrick Hand, copyright 2010-2012 Patrick Wagesreiter; Baloo 2, copyright 2019

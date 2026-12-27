@@ -10,7 +10,7 @@
 .dn-phone .dn-head { order: 1; padding: 12px 13px 10px; }
 .dn-phone .dn-hang { order: 2; height: min(56vw, 34vh); padding: 26px 0 12px; border-top: 1px solid var(--dn-wall-edge); background: repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
 .nightMode .dn-phone:not(.dn-day) .dn-hang, .night_mode .dn-phone:not(.dn-day) .dn-hang { background: radial-gradient(60% 90% at 50% 45%, rgba(255, 205, 120, .4), transparent), repeating-linear-gradient(90deg, var(--dn-wall) 0 20px, var(--dn-wall-2) 20px 40px); }
-.dn-phone.dn-bare .dn-hang { display: none; }
+.dn-phone.dn-bare .dn-hang { height: 40px; padding: 0; }
 .dn-phone .dn-frame { width: min(78cqw, calc((100cqh - 40px) * var(--dn-ratio, 1.5) + 26px)); padding: 5px; border-width: 8px; }
 .dn-phone .dn-cord { height: 14px; bottom: calc(100% + 8px); }
 .dn-phone .dn-frame::after { width: 9px; height: 9px; bottom: calc(100% + 17px); }
@@ -47,3 +47,4 @@
 .dn-phone .dn-kind { font-size: 12px; letter-spacing: .05em; }
 .dn-phone .dn-pill { padding: 0 9px; font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { .dn *, .dn *::before { animation-duration: .01s !important; transition-duration: .01s !important; } .dn .dn-reel { animation: none; } }
+@media (max-width: 345px) { .dn-phone .dn-head .dn-row { flex-wrap: wrap; } }

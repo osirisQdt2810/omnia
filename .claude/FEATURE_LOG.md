@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-28 — Dictation Notebook: a tape written into a notebook
+
+- **What:** a new sample, one card a tape: a picture over a cassette player, and a notebook in which the key phrases are written, or every word once the tape was Good. Two features: Tape & Notebook (its settings) and Add Tapes (tapes from listening notes the learner has: lines found by pauses, text compared with the sound, key phrases chosen). Idea by Idea gains *The share of words*. Samples with a dark look of their own keep it when Anki turns dark while it runs. Add a Film no longer fails beyond about thirty scenes.
+- **Why:** dictation needs a reason to look at each small word without failing a tape for one; and the learner's old listening questions were worth more than one listen.
+- **Files:** `plugins/samples/sample/dictation_notebook/{tape,add_tapes}/`, `gui/samples/sample/dictation_notebook/add_tapes/`; `docs/samples/dictation-notebook/`, `docs/samples/shared/notebook/`; `plugins/samples/library/cards/`; `shared_features/lesson_walk` (`grade_by = words`, `got`), `sample/page_facts.py`; `anki_compat` (`card_answers`, `card_styling`, `set_forced_dark`, `add_notes`).
+- **How to verify:** `pytest tests/plugins/samples tests/gui/samples tests/core`; then Samples → Dictation Notebook → Install, Add tapes…, and write one; turn the theme dark with a card on screen.
+- **Notes / rollback:** ADR-165. New note type only; no full sync. The tapes use the old notes' own media files.
+
 ## 2026-12-28 — Movie Listening 2: a line is measured, asked about and talked about
 
 - **What:** the film card has a new look and seven modes. Shadowing records the line and shows completeness, sounds, pace and one thing to improve; words have IPA and a meaning in their line; Fill in leaves out up to three words; Quiz asks what a scene means; Chat talks about it in the Assistant's panel. Four features with their settings (Scene Player, Shadowing, Scene Quiz, Scene Chat). *Complete older scenes…* gives earlier notes the three new fields.

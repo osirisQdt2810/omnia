@@ -57,10 +57,14 @@ class DoubtsPage(QWidget):
                 t("The sound says", "Âm thanh nói"),
             ]
         )
-        self._list.header().setSectionResizeMode(
-            0, QHeaderView.ResizeMode.ResizeToContents
-        )
-        self._list.setColumnWidth(1, 260)
+        header, mode = self._list.header(), QHeaderView.ResizeMode
+        # The two texts are there to be held against each other: each has half of the room.
+        for column, how in (
+            (0, mode.ResizeToContents),
+            (1, mode.Stretch),
+            (2, mode.Stretch),
+        ):
+            header.setSectionResizeMode(column, how)
         self._list.setWordWrap(True)
         self._list.itemDoubleClicked.connect(lambda _item, _column: self._play())
         self._listen = QPushButton(t("Play the line", "Phát câu này"), self)

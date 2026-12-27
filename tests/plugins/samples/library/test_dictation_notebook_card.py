@@ -177,6 +177,27 @@ class TestTheNote:
 
 
 class TestTheTape:
+    @pytest.mark.parametrize(
+        ("width", "picture", "look"),
+        [
+            (1300, True, []),
+            (1100, True, ["dn-tight"]),
+            (800, True, ["dn-phone", "dn-tight"]),
+            # Without a picture the room is narrower, and its player with it.
+            (1300, False, ["dn-tight"]),
+            (1000, False, ["dn-phone", "dn-tight"]),
+        ],
+    )
+    def test_the_player_fits_the_room_it_gets(self, width, picture, look):
+        fields = {} if picture else {"Photo": ""}
+        said = _run(
+            "var c = document.getElementById('dn').classList;"
+            "out.push(['dn-phone', 'dn-tight'].filter(function (n) { return c.contains(n); }));",
+            before=f"window.innerWidth = globalThis.innerWidth = {width};",
+            **fields,
+        )
+        assert said == [look]
+
     def test_the_first_line_plays_by_itself_and_stops_at_its_end(self):
         playing = _run(
             """pass(900); out.push(sound().paused === false, sound().currentTime);

@@ -10,6 +10,8 @@ on for the sample's [note type](../glossary/README.md#note-type) once you instal
 2. **Choose what you write**: **The key phrases** (at first), or **Every word**.
 3. **Review a tape.** The next card opens that way.
 
+![The settings of Tape & Notebook: what you write, when it is checked, what a blank shows](images/01-settings.png)
+
 ### From a phrase to the whole line
 
 At first only the key phrase of a line is blank, and the rest stands there. With **More words as you get better**

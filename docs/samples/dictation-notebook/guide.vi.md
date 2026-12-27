@@ -15,6 +15,10 @@ Chép chính tả, mỗi [thẻ](../../guidance/glossary/README.vi.md#card) là 
 6. **Xem lại cuốn băng.** Sau câu cuối, bấm Enter. Mặt sau cho biết bạn tự viết đúng bao nhiêu từ, thẻ được chấm thế
    nào, câu nào đúng với bức ảnh, và những từ nên nghe lại.
 
+![Đang chép một cuốn băng: một câu đã xong, một từ sai màu đỏ, và những chỗ còn trống](images/01-writing.png)
+
+![Mặt sau: các câu, từ sai màu đỏ, và câu đúng với bức ảnh](images/02-back.png)
+
 ### Bạn chép những từ nào
 
 Lúc đầu mỗi câu chỉ để trống **cụm từ chính**; phần còn lại có sẵn. Cuốn băng được **Good** thì lần sau hỏi **mọi từ**. Đổi điều này

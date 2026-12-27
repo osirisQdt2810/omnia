@@ -10,6 +10,8 @@ Cuốn băng của mẫu **Dictation Notebook** phát thế nào, bạn chép nh
 2. **Chọn bạn chép gì**: **Các cụm từ chính** (ban đầu), hoặc **Mọi từ**.
 3. **Ôn một cuốn băng.** Thẻ kế tiếp sẽ mở ra như vậy.
 
+![Cài đặt của Tape & Notebook: bạn chép gì, khi nào kiểm tra, chỗ trống cho biết gì](images/01-settings.vi.png)
+
 ### Từ một cụm từ đến cả câu
 
 Lúc đầu, mỗi câu chỉ để trống cụm từ chính, phần còn lại có sẵn. Khi bật **Khá hơn thì chép nhiều hơn**, cuốn băng

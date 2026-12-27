@@ -11,6 +11,8 @@ reads a few lettered lines, and those lines as text. The notes you have stay as 
    phrases. A hundred notes take two or three minutes. You can go on using Anki, or stop.
 4. **Look at the lines that differ.** Old texts have typing errors. A ticked line takes the sound's words; select one and
    press **Play the line** to be sure.
+
+   ![Two lines that differ: what the note says, and what the sound says](images/01-lines.png)
 5. **Press Add.** One **Undo** takes all of them back.
 
 Example: your note says *He's rowing home against the tied*, and the sound says *against the tide*. The ticked line is corrected on the

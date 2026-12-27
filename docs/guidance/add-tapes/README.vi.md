@@ -11,6 +11,8 @@ Tạo băng cho mẫu **Dictation Notebook** từ các [note](../glossary/README
    hai ba phút. Trong lúc đó bạn vẫn dùng Anki được, hoặc bấm dừng.
 4. **Xem các câu khác với âm thanh.** Lời chép cũ hay có lỗi gõ. Câu được chọn sẽ lấy lời của âm thanh; chọn một câu rồi bấm
    **Phát câu này** để chắc chắn.
+
+   ![Hai câu khác nhau: note viết gì, và âm thanh nói gì](images/01-lines.vi.png)
 5. **Bấm Thêm.** Một lần **Undo** là hoàn tác tất cả.
 
 Ví dụ: note của bạn viết *He's rowing home against the tied*, còn âm thanh nói *against the tide*. Câu được chọn sẽ đúng trên cuốn băng.

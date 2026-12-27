@@ -56,7 +56,7 @@ class AddTapesWindow(QDialog):
         self._deck = ""
         self._draft: Optional[TapesDraft] = None
         self.setWindowTitle(t("Add tapes", "Thêm băng"))
-        self.resize(760, 520)
+        self.resize(860, 520)
         self._pages = QStackedWidget(self)
         self.choice = DeckPage(service, self._make, self)
         self.review = DoubtsPage(self._add, self._back, self)

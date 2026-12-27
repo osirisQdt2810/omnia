@@ -16,6 +16,10 @@ says a few short sentences about it, and you write them in the notebook beside i
 6. **See your tape.** After the last line press Enter. The back says how many words were your own, how the card is graded,
    which line fits the picture, and which words to hear again.
 
+![A tape being written: one line finished, a wrong word in red, and what is still blank](images/01-writing.png)
+
+![The back: the lines, the words missed in red, and the line that fits the picture](images/02-back.png)
+
 ### Which words you write
 
 At first only the **key phrase** of a line is blank; the rest stands there. A tape you got **Good** asks **every word** the

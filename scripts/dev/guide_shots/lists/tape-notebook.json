@@ -1,0 +1,34 @@
+{
+  "guide": "tape-notebook",
+  "samples": [
+    "dictation-notebook"
+  ],
+  "config": {
+    "sample_library": {}
+  },
+  "shots": [
+    {
+      "id": "01-settings",
+      "surface": "settings",
+      "pane": "sample:dictation-notebook",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var h=[].filter.call(document.querySelectorAll('.omnia-pane[data-pane=\"sample:dictation-notebook\"]:not([hidden]) *'),function(e){return e.children.length===0&&e.textContent.trim()==='Tape & Notebook'});h[h.length-1].scrollIntoView({block:'start'});"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": {
+        "region": "pane",
+        "height": 300
+      }
+    }
+  ]
+}

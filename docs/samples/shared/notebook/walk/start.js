@@ -37,8 +37,10 @@ function key(ev) {
 /* Narrow: the picture, then the player that stays, then the notebook. */
 function measure() {
   var width = root.offsetWidth || window.innerWidth || 1200;
-  root.classList.toggle("dn-phone", width < 880);
-  root.classList.toggle("dn-tight", width < 1000);
+  /* what the room gets of it (look/room.css): less without a picture */
+  var room = width * (root.classList.contains("dn-bare") ? 0.42 : 0.54), phone = room < 475;
+  root.classList.toggle("dn-phone", phone);
+  root.classList.toggle("dn-tight", phone || room < 648);
   drawNeedle();
   place();
 }
