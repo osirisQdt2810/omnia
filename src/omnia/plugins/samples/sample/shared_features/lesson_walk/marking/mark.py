@@ -69,6 +69,8 @@ class IdeaMark:
         short: Its card counted something against it (far too short for what was asked, copied
             from the task): Hard at most, whatever is ticked.
         unmet: The checks its card counted as not done: no teacher's note ticks them.
+        words: How many of its words were right, of how many asked; None: it was not judged
+            word by word.
     """
 
     index: int
@@ -84,6 +86,7 @@ class IdeaMark:
     note: Optional[TeacherNote] = None
     short: bool = False
     unmet: tuple[int, ...] = ()
+    words: Optional[tuple[int, int]] = None
 
     @property
     def unticked(self) -> bool:

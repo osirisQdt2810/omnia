@@ -16,6 +16,7 @@ The moving parts, all unit-testable headless (each sample's pane in Omnia's sett
   copy and the install record;
 * :mod:`.publishing` — the developer aid that refreshes a sample from a real collection, and the
   study guides, offered to the Assistant while the library runs;
+* :mod:`.cards` — what it sees to on its samples' cards: a dark look of their own is kept;
 
 The sample features it hosts (ADR-040), and what each sample owns, are ``plugins/samples/sample``
 (ADR-108): this package is what is generic about managing samples.
@@ -39,6 +40,7 @@ from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.system import anki_compat
+from omnia.plugins.samples.library.cards import OwnDarkLook
 from omnia.plugins.samples.library.catalog import SampleCatalog
 from omnia.plugins.samples.library.config import SampleLibrarySettings
 from omnia.plugins.samples.library.publishing.guide_shelf import SampleGuideShelf
@@ -86,11 +88,13 @@ class SampleLibraryFacility(SectionFacility):
     def on_enable(self, ctx: PluginContext) -> None:
         """Start every sample feature, and offer the study guides to the Assistant."""
         SampleFeatureHost(self._catalog, anki_compat.note_type_names).start(ctx)
+        OwnDarkLook.start()
         provide(SampleGuideShelf.CAPABILITY, SampleGuideShelf(self._catalog))
 
     def on_disable(self, ctx: PluginContext) -> None:
         """Stop every sample feature, and withdraw the study guides."""
         revoke(SampleGuideShelf.CAPABILITY)
+        OwnDarkLook.stop()
         SampleFeatureHost.stop(ctx)
 
     @staticmethod

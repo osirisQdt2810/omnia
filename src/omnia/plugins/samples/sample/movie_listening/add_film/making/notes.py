@@ -102,7 +102,7 @@ class FilmNotes:
         model = col.models.by_name(self._note_type)
         deck_id = col.decks.id(self.deck(draft.request.name, col), create=True)
         known = self.known(draft.request.slug, col)
-        self.added = 0
+        notes: list[Any] = []
         for made in scenes:
             values = self.fields(draft, made)
             if values["ID"] in known:
@@ -114,8 +114,9 @@ class FilmNotes:
                 # A note type of an older version has no field for the questions yet.
                 if name in FIELDS or name in note:
                     note[name] = value
-            col.add_note(note, deck_id)
-            self.added += 1
+            notes.append(note)
+        anki_compat.add_notes(col, notes, deck_id)
+        self.added = len(notes)
         return col.merge_undo_entries(step)
 
     @staticmethod

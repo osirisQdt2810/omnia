@@ -57,7 +57,8 @@ class IdeaJudge:
         if idea.free:
             return self._free(card, index, text, spoken=False, checks=idea.checks)
         if idea.by_words:
-            return self._words(card, idea, index, text, spoken=False)
+            mark = self._words(card, idea, index, text, spoken=False)
+            return self.in_words(card, idea, mark, data) or mark
         marks = AnswerMarks.lookup()
         graded = None
         if idea.kind:
@@ -148,6 +149,17 @@ class IdeaJudge:
         ticks = mark.ticks if mark.own else self._counted(mark, mark.ticks)
         return self.ticked(card, mark, ticks, own=mark.own)
 
+    def in_words(
+        self, card: Any, idea: Idea, mark: IdeaMark, data: Mapping[str, Any]
+    ) -> Optional[IdeaMark]:
+        """``mark`` by the words its card counted right in it (``got``, of those it asked): only
+        the card knows which it showed, and which were written with a hint. None: it counted
+        none."""
+        got = whole(data.get("got"))
+        if got is None or not idea.by_words:
+            return None
+        return self._by_share(card, mark, min(got, idea.words), idea.words)
+
     @staticmethod
     def _counted(mark: IdeaMark, ticks: Sequence[bool]) -> tuple[bool, ...]:
         """``ticks`` without those the card itself counted as not done."""
@@ -179,12 +191,20 @@ class IdeaJudge:
     def _words(
         self, card: Any, idea: Idea, index: int, text: str, *, spoken: bool
     ) -> IdeaMark:
-        share = WordsSaid.compare(idea.answer, text).share
-        graded = self._share(card, share)
+        said = WordsSaid.compare(idea.answer, text)
+        mark = IdeaMark(index, False, text, spoken=spoken)
+        return self._by_share(card, mark, said.got, max(1, said.of))
+
+    @classmethod
+    def _by_share(cls, card: Any, mark: IdeaMark, got: int, of: int) -> IdeaMark:
+        """``mark`` graded by ``got`` of ``of`` words."""
+        graded = cls._share(card, got / of)
         right = (
-            int(graded) >= _RIGHT_FROM if graded is not None else share >= _RIGHT_SHARE
+            int(graded) >= _RIGHT_FROM
+            if graded is not None
+            else got / of >= _RIGHT_SHARE
         )
-        return IdeaMark(index, right, text, None, graded, spoken=spoken)
+        return replace(mark, right=right, graded=graded, words=(got, of))
 
     @staticmethod
     def _share(card: Any, share: float) -> Optional[MeasuredEase]:

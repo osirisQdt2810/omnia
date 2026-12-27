@@ -36,26 +36,44 @@ def _pixels(width: int, height: int) -> bytes:
     )
 
 
+def _many(width: int, height: int) -> bytes:
+    """Pixels of more colours than a palette holds."""
+    return b"".join(
+        bytes((x % 256, y % 256, 7)) for y in range(height) for x in range(width)
+    )
+
+
 class TestTheFile:
     def test_it_is_a_png_of_the_given_size(self):
         data = PngEncoder().encode(5, 3, _pixels(5, 3))
 
         assert data.startswith(PNG_SIGNATURE)
         assert PngHeader.read(data) == PngHeader(5, 3)
-        assert [kind for kind, _ in _chunks(data)] == [b"IHDR", b"IDAT", b"IEND"]
+        assert [k for k, _ in _chunks(data)] == [b"IHDR", b"PLTE", b"IDAT", b"IEND"]
 
     def test_the_header_says_8_bit_rgb_without_interlace(self):
-        header = _chunks(PngEncoder().encode(2, 2, _pixels(2, 2)))[0][1]
+        header = _chunks(PngEncoder().encode(30, 20, _many(30, 20)))[0][1]
 
-        assert struct.unpack(">IIBBBBB", header) == (2, 2, 8, 2, 0, 0, 0)
+        assert struct.unpack(">IIBBBBB", header) == (30, 20, 8, 2, 0, 0, 0)
+
+    def test_few_colours_are_written_with_a_palette_and_none_changes(self):
+        pixels = _pixels(4, 3)
+        (_, header), (_, palette), (_, idat), _end = _chunks(
+            PngEncoder().encode(4, 3, pixels)
+        )
+
+        assert struct.unpack(">IIBBBBB", header) == (4, 3, 8, 3, 0, 0, 0)
+        rows = zlib.decompress(idat)
+        shown = [rows[y * 5 + 1 : y * 5 + 5] for y in range(3)]
+        assert b"".join(palette[i * 3 : i * 3 + 3] for r in shown for i in r) == pixels
 
     def test_the_rows_are_the_pixels_unfiltered(self):
-        pixels = _pixels(4, 3)
-        idat = _chunks(PngEncoder().encode(4, 3, pixels))[1][1]
+        pixels = _many(30, 20)
+        idat = _chunks(PngEncoder().encode(30, 20, pixels))[1][1]
         rows = zlib.decompress(idat)
 
         assert rows == b"".join(
-            b"\x00" + pixels[y * 12 : y * 12 + 12] for y in range(3)
+            b"\x00" + pixels[y * 90 : y * 90 + 90] for y in range(20)
         )
 
     def test_a_padded_row_stride_is_skipped(self):
@@ -63,9 +81,9 @@ class TestTheFile:
         padded = b"".join(
             _pixels(3, 2)[y * 9 : y * 9 + 9] + b"\xee" * 3 for y in range(height)
         )
-        idat = _chunks(PngEncoder().encode(width, height, padded, stride))[1][1]
+        palette = _chunks(PngEncoder().encode(width, height, padded, stride))[1][1]
 
-        assert b"\xee" not in zlib.decompress(idat)
+        assert b"\xee" not in palette
 
     def test_the_same_pixels_give_the_same_bytes(self):
         pixels = _pixels(40, 30)

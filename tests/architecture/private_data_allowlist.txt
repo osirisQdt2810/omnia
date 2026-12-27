@@ -6,3 +6,4 @@
 100.64.12.34                         # fabricated mesh address in the sync tests
 169.254.10.1                         # link-local, the address the ranking must skip
 svc@project.iam.gserviceaccount.com  # fake service-account e-mail in a token-source test
+mail@patrickwagesreiter.at           # the copyright line of a font licence, which must stand as it is

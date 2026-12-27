@@ -77,6 +77,19 @@ its words, its sounds and its pace, and the one thing to improve first.
 
 Recording a line, a word's meaning and Chat need Omnia on a computer. The rest works on AnkiDroid and AnkiMobile too.
 
+### Dictation Notebook
+
+A picture hangs over a cassette player; the tape says a few short sentences, and you write them in the
+notebook beside it. At first only the key phrases are blank. Once a tape is *Good*, it asks for every word.
+
+![A picture over a cassette player, and a notebook with two finished lines, a wrong word in red and blanks still to fill](docs/images/ankiweb/dictation-notebook.png)
+
+- **Word by word**: a wrong word turns red and says what is wrong with it, never the word itself.
+- **What counts**: *he's* and *he is*, *2* and *two*, *harbour* and *harbor* are the same; a missing *-s* is not.
+- **Add tapes…**: makes tapes from listening notes you have, and shows where their text and sound differ.
+
+It plays on AnkiDroid and AnkiMobile too, without Omnia.
+
 **[The Sample Library's guide →](docs/guidance/sample-library/README.md)**
 
 ## Voice Answer: say it instead of typing it

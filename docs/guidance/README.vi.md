@@ -28,6 +28,8 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Shadowing](scene-shadowing/README.md) | Thu câu bạn nói theo diễn viên và cho thấy bạn nói giống đến đâu |
 | [Scene Quiz](scene-quiz/README.md) | Hỏi vài câu về ý nghĩa của một cảnh phim |
 | [Scene Chat](scene-chat/README.md) | Trợ lý trò chuyện với bạn bằng tiếng Anh về một cảnh phim |
+| [Tape & Notebook](tape-notebook/README.md) | Một cuốn băng chính tả phát thế nào, và bạn chép những từ nào |
+| [Add Tapes](add-tapes/README.md) | Tạo băng chính tả từ các note nghe bạn đã có |
 | [Audio Speed](audio-speed/README.md) | Phát audio của thẻ nhanh hơn hoặc chậm hơn bằng một phím |
 | [Auto Flip](auto-flip/README.md) | Tự lật thẻ và bấm Good giúp bạn sau một khoảng chờ |
 | [Band Estimate](band-estimate/README.md) | AI ước lượng band IELTS, đặt cạnh band bạn tự chấm |

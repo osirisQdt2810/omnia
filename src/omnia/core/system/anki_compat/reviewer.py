@@ -171,6 +171,26 @@ def reviewer_eval(js: str) -> None:
         web.eval(js)
 
 
+def set_forced_dark(on: bool) -> bool:
+    """Switch Chromium's forced dark mode of the reviewer's webview; whether that changed it.
+
+    Anki turns it on when the theme changes to dark while it runs. False too where this Qt has none.
+    """
+    reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+    web = getattr(reviewer, "web", None)
+    try:
+        from aqt.qt import QWebEngineSettings
+
+        forced = QWebEngineSettings.WebAttribute.ForceDarkMode
+        settings = web.page().settings()
+        if settings.testAttribute(forced) == on:
+            return False
+        settings.setAttribute(forced, on)
+    except (AttributeError, ImportError, RuntimeError):
+        return False  # no reviewer yet, one already closed, or an older Qt
+    return True
+
+
 def focus_reviewer_card() -> None:
     """Give the card webview the keyboard, as a click in it does (nothing outside the reviewer).
 

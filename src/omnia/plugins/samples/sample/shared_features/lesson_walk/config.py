@@ -17,6 +17,7 @@ from omnia.plugins.samples.sample.shared_features.lesson_walk.marking import (
     AVERAGE,
     LOWEST,
     SHARE,
+    WORDS,
 )
 
 #: When what is said before the first idea is played.
@@ -73,11 +74,12 @@ class LessonWalkNoteType(PersistedModel):
     grade_by: str = Field(
         LOWEST,
         section=ON_THE_CARD,
-        choices=(LOWEST, AVERAGE, SHARE),
+        choices=(LOWEST, AVERAGE, SHARE, WORDS),
         choice_labels={
             LOWEST: Text("The lowest idea", "Ý thấp nhất"),
             AVERAGE: Text("The average", "Trung bình"),
             SHARE: Text("The share right", "Tỉ lệ đúng"),
+            WORDS: Text("The share of words", "Tỉ lệ từ"),
         },
         choice_help={
             LOWEST: Text(
@@ -89,6 +91,10 @@ class LessonWalkNoteType(PersistedModel):
             ),
             SHARE: Text(
                 "4 of 5 right is graded as 80%", "Đúng 4 trên 5 ý được chấm như 80%"
+            ),
+            WORDS: Text(
+                "For lines you write down: 15 of 16 words is 94%",
+                "Cho câu bạn chép lại: đúng 15 trên 16 từ là 94%",
             ),
         },
         title=Text("What grades the card", "Thẻ được chấm theo"),
@@ -110,8 +116,8 @@ class LessonWalkNoteType(PersistedModel):
                 "lệ: đúng 80%, chấm theo các mốc của Answer Grading cho câu chọn.",
             ),
             watch_out=Text(
-                "The share needs Answer Grading on: without it, the button you press decides.",
-                "Tỉ lệ cần Answer Grading đang bật: nếu không, nút bạn nhấn quyết định.",
+                "The two shares need Answer Grading on: without it, the button you press decides.",
+                "Hai tỉ lệ cần Answer Grading đang bật: nếu không, nút bạn nhấn quyết định.",
             ),
         ),
     )
@@ -258,7 +264,7 @@ class LessonWalkNoteType(PersistedModel):
     @property
     def grades_by(self) -> str:
         """:attr:`grade_by`, as this build knows it."""
-        return self.grade_by if self.grade_by in (AVERAGE, SHARE) else LOWEST
+        return self.grade_by if self.grade_by in (AVERAGE, SHARE, WORDS) else LOWEST
 
     def opens(self, reps: int) -> bool:
         """Whether the opening plays by itself on a card answered ``reps`` times before."""

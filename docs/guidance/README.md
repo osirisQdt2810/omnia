@@ -28,6 +28,8 @@ How to use each Omnia feature, one worked example at a time.
 | [Shadowing](scene-shadowing/README.md) | Records the line you say after the actor and shows how close you were |
 | [Scene Quiz](scene-quiz/README.md) | Asks a few questions on what a film scene means |
 | [Scene Chat](scene-chat/README.md) | The Assistant talks with you in English about a film scene |
+| [Tape & Notebook](tape-notebook/README.md) | How a dictation tape plays, and which words you write |
+| [Add Tapes](add-tapes/README.md) | Makes dictation tapes from listening notes you have |
 | [Audio Speed](audio-speed/README.md) | Plays card audio faster or slower with a key |
 | [Auto Flip](auto-flip/README.md) | Turns the card over and presses Good for you, on a timer |
 | [Band Estimate](band-estimate/README.md) | An AI estimate of your IELTS band, beside your own rating |

@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.reviewer.voice_input import CHOICE, NUMBER, ORDER, TEXT, Expectation
+from omnia.plugins.samples.sample.shared_features.lesson_walk.marking.words import (
+    WordsSaid,
+)
 
 #: More ideas than any card has (a film's scene asks a line at a time).
 MAX_IDEAS = 120
@@ -52,6 +55,7 @@ class Idea:
         kind: ``"number"``: one value; ``"order"``: every line of :attr:`options`, whose right
             order :attr:`answer` gives by their places ("3 1 2"); ``""``: anything else.
         near: How far from its value a number still counts.
+        of: How many words of :attr:`answer` are asked, when the page shows the others; 0: all.
     """
 
     label: str
@@ -69,6 +73,7 @@ class Idea:
     full: str = ""
     kind: str = ""
     near: float = 0.0
+    of: int = 0
 
     @property
     def expects(self) -> Optional[Expectation]:
@@ -126,6 +131,14 @@ class Idea:
         """Every answer that counts, the note's own first."""
         return tuple(text for text in (self.answer, *self.accepts) if text)
 
+    @property
+    def words(self) -> int:
+        """How many words it asks, for a card graded by its words; one, when it is not judged
+        word by word."""
+        if not self.by_words:
+            return 1
+        return self.of or max(1, WordsSaid.compare(self.answer, "").of)
+
     def is_answer(self, option: Optional[int]) -> bool:
         """Whether the 0-based ``option`` is the answer (None: nothing was picked)."""
         if option is None or not 0 <= option < len(self.options):
@@ -155,7 +168,7 @@ class Idea:
         if answer is None or accepts is None or options is None or checks is None:
             return None
         kind = str(data.get("kind") or "")
-        near = data.get("near") or 0
+        near, of = data.get("near") or 0, data.get("of")
         if kind and (kind not in KINDS or not answer):
             return None
         if kind == ORDER and len(options) < 2:
@@ -181,6 +194,7 @@ class Idea:
             full=str(data.get("full") or "").strip()[:MAX_CONTEXT],
             kind=kind,
             near=max(0.0, float(near)),
+            of=max(0, of) if type(of) is int else 0,
         )
 
 

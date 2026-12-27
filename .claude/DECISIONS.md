@@ -6948,3 +6948,43 @@ panel, microphone and thread beside the Assistant's.
 - **Questions as JSON**: a 4-billion-parameter model closed its brackets wrongly and lost whole scenes.
 - **A quiz feature shared with IELTS and Learning Quiz**: those questions carry lessons and grades; this one is three
   questions beside a film. Only the drawing ideas are common.
+
+---
+
+## ADR-165: A dictation is graded by its words, and a card may ask more as it is known (extends ADR-152, ADR-153, ADR-155, ADR-164)
+
+**Date**: 2026-12-28
+**Status**: Accepted
+
+### Context
+Dictation Notebook is one tape a note: four short sentences about a picture. Graded as the other lesson cards are, by its
+weakest line, one small word missed would fail a sentence and so the tape. Writing every word of every sentence takes long
+and is mostly *the* and *is*. The first tapes come from listening notes the learner already has.
+
+### Decision
+1. **Idea by Idea can grade by the share of words** (`grade_by = words`). A page message may say how many words of a line were
+   right, of how many asked (`got`); the lines are added up, so a long one weighs more. Only the page knows tries and hints.
+2. **Only blank words count, and the card's own history says which are blank.** The key phrases first; after a Good or Easy
+   every word, after an Again the phrases once more. It is worked out from the answers in Anki's log (`card_answers`) and
+   stored nowhere, so Undo and sync are right by themselves. `PageFacts` can tell a page something of the one card.
+3. **What counts as the same word is decided in one place**: `core/language/spelling` and its twin for pages, in
+   `docs/samples/shared`, as made for the film card.
+4. **Lines are found by pauses, not by a speech model's word times.** On 200 sounds the pauses cut every one; word times
+   began a line up to half a second early. The model only says *which words* are there, once for the whole sound and once
+   more alone for a line that differs.
+5. **Nothing is cut into files, and the old notes are only read.** The card plays a stretch of the one sound the old note
+   has. A new note is known by an ID made of the old one's name, so a second run adds only what is new.
+6. **A card drawn for the dark is left as drawn.** Anki switches Chromium's forced dark mode on when the theme turns dark
+   while it runs, which recolours a card's own dark look. The Sample Library switches it off for a card whose styling
+   declares `color-scheme: dark`; every other card keeps what Anki does.
+
+### Consequences
+- A new sample with a dark look declares `color-scheme: dark`, or it is recoloured after a change of theme.
+- Notes added in a loop push the undo step out after thirty: `anki_compat.add_notes` adds them as one.
+- The tapes share their sound and picture with the old notes: deleting those files breaks both.
+- Without Omnia the card always asks the key phrases: a page cannot read the review log.
+
+### Alternatives considered
+- **A field that holds the card's level**: rejected; it changes the note at every review and goes wrong with Undo.
+- **Two card types, phrases and whole sentences**: rejected; the learner would meet the same tape twice a day.
+- **One file for each line**: rejected; 800 more files to sync, for what a start and an end say.
