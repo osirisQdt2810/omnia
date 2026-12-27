@@ -249,6 +249,8 @@ def _install_anki_stubs() -> None:
             )
             self.form = types.SimpleNamespace(menuTools=menu)
             # An action can also sit on the window itself: its key works, no menu lists it.
+            # Both are recorded alike here: a test that must tell a listed action from an
+            # unlisted one watches ``menuTools.addAction`` (tests/core/system/anki_compat/test_ui.py).
             self.addAction, self.removeAction = self._add, self._remove
 
         def _add(self, action) -> None:
