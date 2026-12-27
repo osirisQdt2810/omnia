@@ -107,5 +107,18 @@ class TestTheDialogsLines:
             str(REASSURANCE),
         ]
 
+    def test_the_older_ones_are_counted_as_in_the_pane(self):
+        """A learner some versions behind still sees Yes and No."""
+        notes = UpdateNotes(_changes("1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"))
+        lines = notes.lines()
+
+        assert [line for line in lines if line[0].isdigit()] == [
+            "1.4.0",
+            "1.3.0",
+            "1.2.0",
+        ]
+        assert lines[-2:] == ["…and 2 earlier update(s).", str(REASSURANCE)]
+        assert notes.payload()["more"] == lines[-2]
+
     def test_without_changes_only_what_is_kept(self):
         assert UpdateNotes(()).lines() == [str(REASSURANCE)]

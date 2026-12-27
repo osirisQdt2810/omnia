@@ -122,6 +122,9 @@ class _Plan:
     confirm_by_default = False
     needs_backup = False
 
+    def __init__(self, mode=None) -> None:
+        self.mode = mode
+
     @staticmethod
     def describe():
         return ["Update the note type “Vocab”:", "• no field, card or note is deleted"]
@@ -232,8 +235,9 @@ class _Member:
 class _BundleLibrary:
     """Members planned, applied and finished, every call recorded."""
 
-    def __init__(self, members) -> None:
+    def __init__(self, members, *, new: bool = False) -> None:
         self._members = members
+        self._new = new
         self.calls: list[str] = []
 
     def members(self, _bundle):
@@ -243,7 +247,8 @@ class _BundleLibrary:
         from omnia.plugins.samples.library.install.coordinator import MemberStep
         from omnia.plugins.samples.library.install.installer import InstallMode
 
-        return [MemberStep(m, InstallMode.UPDATE, m.title) for m in self._members]
+        mode = InstallMode.CREATE if self._new else InstallMode.UPDATE
+        return [MemberStep(m, mode, m.title) for m in self._members]
 
     def installer(self, member):
         calls = self.calls
@@ -255,7 +260,7 @@ class _BundleLibrary:
             return "changes"
 
         return types.SimpleNamespace(
-            plan=lambda _col, _mode, target_name="": _Plan(), apply=apply
+            plan=lambda _col, mode, target_name="": _Plan(mode), apply=apply
         )
 
     def tool_plan(self, _sample):
@@ -307,10 +312,10 @@ class TestABundle:
         )
         return asked
 
-    def _actions(self, library, done, statuses=None):
+    def _actions(self, library, done, statuses=None, notes=None):
         panes = types.SimpleNamespace(
             library=library,
-            update_notes=lambda _s: None,
+            update_notes=lambda _s: notes,
             member_statuses=lambda _b: statuses or {},
         )
         return SampleActions(
@@ -334,6 +339,23 @@ class TestABundle:
             "bundle:2",
         ]
         assert said == [("info", "“Prep” is ready.")] and done == ["prep"]
+
+    @pytest.mark.parametrize("new", [True, False])
+    def test_what_is_new_is_said_to_who_had_it_before(self, asked, said, new):
+        """The first install listed every version since 1.0, two screens of them, and that
+        "Update" keeps your notes."""
+        from omnia.gui.samples.library.update_notes import UpdateNotes
+        from omnia.plugins.samples.library.catalog import ChangeLog
+
+        changes = ChangeLog.from_value(
+            [{"version": "1.1.2", "en": ["A pause before the audio."], "vi": ["Dừng."]}]
+        ).entries
+        library = _BundleLibrary([_Member("quiz"), _Member("speak")], new=new)
+
+        self._actions(library, [], notes=UpdateNotes(changes)).run("install", _BUNDLE)
+
+        (question,) = asked
+        assert question.startswith("Quiz:" if new else "What's new:\n1.1.2\n")
 
     def test_a_member_failing_stops_the_chain_and_records_no_bundle(self, asked, said):
         library = _BundleLibrary([_Member("quiz"), _Member("speak", fail=True)])

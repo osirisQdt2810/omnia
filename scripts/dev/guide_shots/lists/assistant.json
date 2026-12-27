@@ -107,7 +107,8 @@
           "do": "wait",
           "ms": 500
         }
-      ]
+      ],
+      "crop": {"region": "pane", "height": 580}
     },
     {
       "id": "05-collection",

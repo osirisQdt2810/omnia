@@ -97,7 +97,7 @@
               "text_mode": "gpu",
               "stt_model": "whisper-small",
               "stt_mode": "cpu",
-              "pending_pick": "job-1|text|llama-3.2-3b-instruct|gpu"
+              "pending_pick": "job-1|text|llama-3.2-3b-instruct|gpu|fetch|0|2000"
             }
           }
         }

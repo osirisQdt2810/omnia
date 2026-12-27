@@ -15,6 +15,7 @@ from omnia.plugins.reviewing.memory_stage.asking.recall import Recall
 from scripts.dev.guide_shots.driver.fixtures import (
     DECK_ROOT,
     FORGED_DECAY,
+    OldSamples,
     SyntheticCollection,
 )
 from scripts.dev.guide_shots.shot_list import (
@@ -115,6 +116,100 @@ class TestANoteType:
 
         with pytest.raises(ValueError, match="another name"):
             SyntheticCollection(col, samples_root=None).note_type(spec)
+
+
+class _Entry:
+    def __init__(self, number, name):
+        self.id, self.name = number, name
+
+
+class _LiveModels:
+    def __init__(self):
+        self.names = {1: "Basic"}
+
+    def all_names_and_ids(self):
+        return [_Entry(number, name) for number, name in self.names.items()]
+
+    def remove(self, number):
+        del self.names[number]
+
+
+class _LiveCollection:
+    """The note types and the config a run touches."""
+
+    def __init__(self):
+        self.models = _LiveModels()
+        self.config = {"curDeck": 1, "omnia:smart_notes": {"own": True}}
+
+    def all_config(self):
+        return dict(self.config)
+
+    def set_config(self, key, value):
+        self.config[key] = value
+
+    def remove_config(self, key):
+        del self.config[key]
+
+
+class TestEachListBeginsAsTheRunDid:
+    def test_what_the_last_list_made_is_gone(self):
+        """A sample left installed was counted on the next guide's pages ("Note types / cards
+        41"), and a step waiting for "1" waited for ever."""
+        col = _LiveCollection()
+        made = SyntheticCollection(col, samples_root=None)
+        plain = ShotList(guide="auto-flip", shots=(_SHOT,))
+
+        made.prepare(plain)
+        col.models.names[7] = "Interview Speaking"
+        col.config.update({"omnia:smart_notes": {"own": False}, "activeCols": ["x"]})
+        made._installed.add("interview-speaking")
+        made.prepare(plain)
+
+        assert col.models.names == {1: "Basic"}
+        assert col.config == {
+            "curDeck": 1,
+            "omnia:smart_notes": {"own": True},
+            "fsrs": False,
+        }
+        assert made._installed == set()
+
+
+class TestTheSamplesOfAnEarlierCommit:
+    @staticmethod
+    def _repo(tmp_path):
+        import subprocess
+
+        repo = tmp_path / "repo"
+        sample = repo / "docs" / "samples" / "vocab" / "sample.md"
+        sample.parent.mkdir(parents=True)
+
+        def git(*args):
+            who = ("-c", "user.name=t", "-c", "user.email=t@example.com")
+            done = subprocess.run(
+                ["git", *who, *args], cwd=repo, check=True, capture_output=True
+            )
+            return done.stdout.decode().strip()
+
+        git("init", "-q")
+        for words in ("the old card", "the new card"):
+            sample.write_text(words, encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", words)
+        return repo, git("rev-parse", "HEAD~1")
+
+    def test_they_are_read_from_the_history(self, tmp_path):
+        repo, commit = self._repo(tmp_path)
+        old = OldSamples(repo, tmp_path / "out")
+
+        for _again in range(2):
+            read = old.root(commit) / "vocab" / "sample.md"
+            assert read.read_text(encoding="utf-8") == "the old card"
+
+    def test_a_commit_this_checkout_does_not_have_is_said(self, tmp_path):
+        repo, _commit = self._repo(tmp_path)
+
+        with pytest.raises(RuntimeError, match="no samples at 0000"):
+            OldSamples(repo, tmp_path / "out").root("0" * 40)
 
 
 class _Installer:

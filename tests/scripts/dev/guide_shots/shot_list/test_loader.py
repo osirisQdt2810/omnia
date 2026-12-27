@@ -8,6 +8,7 @@ otherwise only show up as a broken run inside a scratch Anki.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -59,7 +60,7 @@ class TestTheShippedLists:
             enabled |= {*shot.enable}
             configured |= {*shot.config}
 
-        assert enabled <= set(get_registered())
+        assert enabled <= set(get_registered()), sorted(enabled - set(get_registered()))
         # A sample's feature has a config section too, though no switch of its own.
         known = {*get_registered(), *PROVIDER_SECTIONS, *registered_sample_features()}
         assert configured <= known, sorted(configured - known)
@@ -129,6 +130,119 @@ class TestTheExamples:
 
         known = set(get_registered()) | set(PROVIDER_SECTIONS)
         assert named <= known, sorted(named - known)
+
+
+def _settings_keys() -> set[str]:
+    """The key of every setting a page draws a row for: ``[data-key]``."""
+
+    def of(fields):
+        for field in fields:
+            yield field.key
+            if field.companion:
+                yield field.companion
+
+    keys = {k for part in get_registered().values() for k in of(part().config_schema())}
+    for feature in registered_sample_features().values():
+        for model in (feature.config_model, feature.note_type_model):
+            keys |= set(model.__fields__) if model is not None else set()
+    return keys
+
+
+def _commands() -> set[str]:
+    """What a ``menu`` step may name: the shortcuts Omnia ships, and its Tools entries."""
+    from omnia.plugins.reviewing.auto_flip.reviewer.controls import (
+        TOOLS_ACTION_SHORTCUT,
+    )
+    from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
+        MENU,
+    )
+
+    shipped = {TOOLS_ACTION_SHORTCUT, str(MENU)}
+    for part in get_registered().values():
+        for name, field in getattr(part.config_model, "__fields__", {}).items():
+            if name.endswith("shortcut"):
+                shipped.add(str(field.default))
+    return shipped - {""}
+
+
+def _panes() -> set[str]:
+    """The settings panes there are, by id."""
+    from omnia.core.components.sections import registered_sections
+    from omnia.gui.shell.settings.page import entries
+    from omnia.plugins.samples.library.catalog import SampleCatalog
+
+    own = {e.id for e in vars(entries).values() if isinstance(e, entries.OmniaPane)}
+    samples = SampleCatalog(REPO_ROOT / "docs" / "samples").samples(include_hidden=True)
+    return {
+        "overview",
+        *own,
+        *get_registered(),
+        *(f"sample:{sample.id}" for sample in samples),
+        *(f"settings:{section}" for section in registered_sections()),
+    }
+
+
+@pytest.mark.parametrize(
+    "shots",
+    [*_SHIPPED.load_many([]), *_EXAMPLES.load_many([])],
+    ids=lambda shots: shots.guide,
+)
+class TestWhatAListNamesIsInTheApp:
+    """A field, a setting, a command or a pane that was renamed fails its pictures, in a run
+    nobody starts until a guide needs one: so it fails here first."""
+
+    #: The fields of Anki's own note types.
+    _ANKIS = ("Front", "Back", "Text", "Back Extra", "Add Reverse")
+
+    def test_the_fields_its_notes_fill(self, shots):
+        from omnia.plugins.samples.library.catalog import SampleCatalog
+
+        if shots.samples_at:
+            pytest.skip("its samples are an earlier commit's, which never changes")
+        samples = SampleCatalog(REPO_ROOT / "docs" / "samples").samples(
+            include_hidden=True
+        )
+        types = {
+            s.note_type.name: (
+                s.note_type.fields,
+                [t.name for t in s.note_type.templates],
+            )
+            for s in samples
+            if s.note_type is not None
+        }
+        types |= {
+            t.name: (t.fields, [card.name for card in t.templates])
+            for t in shots.note_types
+        }
+        for note in shots.notes:
+            fields, templates = types.get(note.note_type, (self._ANKIS, []))
+            assert set(note.fields) <= set(fields), note.key
+            assert set(note.templates) <= set(templates), note.key
+
+    def test_the_settings_its_steps_look_for(self, shots):
+        named = {
+            key
+            for shot in shots.shots
+            for text in (shot.crop.selector, *(str(s.args) for s in shot.steps))
+            for key in re.findall(r"data-key=\\*[\"']([\w.]+)", text)
+        }
+
+        assert named <= _settings_keys(), sorted(named - _settings_keys())
+
+    def test_the_commands_its_steps_run(self, shots):
+        named = {
+            str(step.arg("action"))
+            for shot in shots.shots
+            for step in shot.steps
+            if step.action == "menu"
+        }
+
+        assert named <= _commands(), sorted(named - _commands())
+
+    def test_the_panes_it_opens(self, shots):
+        named = {shot.pane for shot in shots.shots if shot.pane}
+
+        assert named <= _panes(), sorted(named - _panes())
 
 
 class TestTheLoader:

@@ -129,9 +129,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: ``ActivityStream`` and ``ApiPaths.AUDIO_ACTIVITY``.
 #: **1.7.1** ends a model with the server that started it, knows its own processes on a shared
 #: card, keeps softly spoken words, and lets Piper speak again; the client is unchanged.
-VERSION = "1.7.1"
+#: **1.7.2** passes on an engine's refusal of an embeddings or image call (it was a 200 with nothing in
+#: it), and a server that stood still for a moment loses no node; the client is unchanged.
+VERSION = "1.7.2"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "03e16bd8af0a8a970a158a83155ec416de8769fd610e5543de544cb5584695ee"
+_SHA256 = "09f7bad7c7246dfc8b7d8f3862426470f319357d9f8942196870b2b7aac86eab"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

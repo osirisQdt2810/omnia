@@ -830,9 +830,9 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-reason { grid-column: 1; margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-field-reason[hidden] { display: none; }
 /* Numbers on one row (`inline_with`): side by side, the joiner between them. Each "joiner +
-   input + unit" group stays whole while the room allows it, and the groups wrap within the room the row's title leaves
-   (at least 45% of the row is the title's), right-aligned like every control: a narrow window
-   stacks them instead of pushing them over the title. */
+   input + unit" group stays whole while the room allows it, and the groups wrap within the
+   room the row's title leaves (at least 45% of the row is the title's), right-aligned like every
+   control: a narrow window stacks them instead of pushing them over the title. */
 .omnia-field[data-inline] { grid-template-columns: minmax(45%, 1fr) minmax(0, auto); }
 .omnia-field-control--inline {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px;
@@ -932,10 +932,10 @@ body[data-kind="embedded"] .omnia-content {
   margin: 0; background: var(--surface);
   border: 1px solid var(--group-line); border-top-color: var(--hairline); border-bottom: 0;
 }
-.omnia-section > .omnia-section-nested { --omnia-in: 18px; }
+/* No gap above it either: two sections side by side are 24px apart. */
+.omnia-section > .omnia-section-nested { --omnia-in: 18px; margin-top: 0; }
 /* A switch that is itself a child: its piece starts at its own depth (05-form.js indentInFrame). */
 .omnia-switch-frame { padding-left: calc(18px * var(--omnia-depth, 0)); }
-.omnia-section > .omnia-section-nested { margin-top: 0; }
 :not(.omnia-field):not(.omnia-section-nested):not(.omnia-switch-frame) + .omnia-section-nested,
 :not(.omnia-field):not(.omnia-section-nested):not(.omnia-switch-frame) + .omnia-switch-frame,
 .omnia-switch-frame:first-child {
@@ -973,7 +973,8 @@ body[data-kind="embedded"] .omnia-content {
   left: calc(var(--omnia-in) + 18px * var(--omnia-depth, 1));
 }
 /* A group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
-   with none) leaves no heading behind (05-form.js linkRequires). */
+   with none) leaves no heading behind (05-form.js linkRequires). The block's round ends are
+   its first and last child's: a group that may hide belongs between others, not at an end. */
 .omnia-section-nested[hidden] { display: none; }
 
 /* A dependent row hidden while its switch is off (an AI feature's model, `requiresHides`). */
@@ -1189,7 +1190,8 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-fields-add-btn[hidden] { display: none; }
 
 /* -- fields whose items count (04-item-sources.js): a line each that folds to its field and
-   how many items it reads, what it opens one step in, no frame of its own; its rules are the shared editor's (gui/shell/kit/web/item-rule.css). */
+   how many items it reads, what it opens one step in, no frame of its own; its rules are the
+   shared editor's (gui/shell/kit/web/item-rule.css). */
 .omnia-isrc { display: flex; flex-direction: column; gap: 6px; }
 .omnia-isrc-list { display: flex; flex-direction: column; }
 .omnia-isrc-empty { margin: 0; font-size: var(--t-help); color: var(--fg-faint); }

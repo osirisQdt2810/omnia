@@ -88,6 +88,22 @@ class TestWhichCardsANoteHas:
             _FULL,
         ]
 
+    @pytest.mark.parametrize(
+        "left",
+        [*((n,) for n in range(2, 13)), (4, 7), (3, 12), tuple(range(2, 13))],
+        ids=lambda left: "-".join(map(str, left)),
+    )
+    def test_the_whole_conversation_comes_whichever_are_left(self, left):
+        """Anki's templates have no "any of": the card is written once a question, and a note
+        shows the first of them it has, one time."""
+        note = {k: v for k, v in CALL.items() if not k.startswith("Question ")}
+        note |= {f"Question {n}": CALL["Question 2"] for n in (1, *left)}
+
+        assert _SAMPLE.makes_card(_FULL, note)
+        front = CardTemplate(_SAMPLE.templates[_FULL][0]).render(note)
+        for once in ('id="lc"', 'id="lc-how"', 'id="iv-d-q1"', 'id="iv-d-q12"'):
+            assert front.count(once) == 1, once
+
     def test_a_note_made_before_has_none_of_them(self):
         """Its Ask, Order, Shadow and Run cards stay with the installed copy."""
         old = {
@@ -586,14 +602,19 @@ class TestTheTemplates:
             if name == "Mock":
                 continue
             assert back == '<div id="lc-back" hidden></div>\n{{FrontSide}}'
-            assert len(front) < 140_000, name
+            # The whole conversation's opening is written once a question.
+            assert len(front) < (148_000 if name == _FULL else 140_000), name
 
     def test_the_whole_conversation_is_the_same_whichever_question_opens_it(self):
         front = _SAMPLE.templates[_FULL][0]
-        second = front.split("{{#Question 2}}\n")[1].split("{{/Question 2}}\n")[0]
-        third = front.split("{{#Question 3}}\n")[1].split("{{/Question 3}}")[0]
+        opened = {
+            front.split(f"{{{{#Question {n}}}}}\n")[1].split(f"{{{{/Question {n}}}}}")[
+                0
+            ]
+            for n in range(2, 13)
+        }
 
-        assert second == third and 'id="lc"' in second
+        assert len(opened) == 1 and 'id="lc"' in opened.pop()
 
     def test_each_has_its_own_words_on_how_to_study_it(self):
         for card, words in (

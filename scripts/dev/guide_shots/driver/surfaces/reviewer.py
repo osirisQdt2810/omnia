@@ -156,15 +156,17 @@ class ReviewerSurface:
         pump(800)
 
     def _menu(self, step: Step) -> None:
-        """Trigger a Tools-menu entry, named by its text, its English label or its shortcut.
+        """Trigger one of Omnia's commands, named by its shortcut, or by the text or the English
+        label it has in the Tools menu.
 
-        The English label and the shortcut name it in every language, so one list serves the
-        EN and the VI pictures.
+        The shortcut and the English label name it in every language, so one list serves the
+        EN and the VI pictures; the shortcut on every system too, and it alone names a command the
+        menu does not list.
         """
         from omnia.core.system.anki_compat import ui as anki_ui
 
         wanted = str(step.arg("action"))
-        for action in self._mw.form.menuTools.actions():
+        for action in (*self._mw.form.menuTools.actions(), *self._mw.actions()):
             names = {action.text(), action.shortcut().toString()}
             # Omnia keeps each entry's label pair to relabel it; its str is the English.
             names.add(str(anki_ui._tools_labels.get(action, "")))
@@ -173,7 +175,7 @@ class ReviewerSurface:
                 action.trigger()
                 pump(600)
                 return
-        raise LookupError(f"no Tools menu action {wanted!r}")
+        raise LookupError(f"no command {wanted!r} in the Tools menu or by shortcut")
 
     def _record(self) -> None:
         """Voice Answer's record shortcut, pressed once: a take starts (or stops)."""
