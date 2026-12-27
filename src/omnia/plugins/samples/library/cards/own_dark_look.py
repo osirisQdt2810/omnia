@@ -3,9 +3,9 @@
 When the theme changes while Anki runs (by hand, or as the system turns dark in the evening), Anki
 switches Chromium's forced dark mode on for its webviews; started dark, it does not. The forced mode
 recolours what is dark on bright and turns grey photos into negatives, whatever ``color-scheme`` the
-page declares (measured on Qt 6.8). A card without a dark look gains by it; one whose styling has its
-own (``.nightMode`` or ``.night_mode``) is drawn wrong. So it is off while such a card is on screen,
-and as Anki has it for every other.
+page declares (measured on Qt 6.8). A card without a dark look gains by it, and so does one that has
+it in parts (AnkiVocabulary). A card drawn for the dark as a whole says so with ``color-scheme: dark``
+in its styling: the mode is off while such a card is on screen, and as Anki has it for every other.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.system import anki_compat
 
-_OWN = re.compile(r"\.night[-_]?mode\b", re.IGNORECASE)
+_OWN = re.compile(r"\bcolor-scheme\s*:[^;}]*\bdark\b", re.IGNORECASE)
 _HOOKS = ("reviewer_did_show_question", "reviewer_did_show_answer")
 
 
@@ -66,7 +66,7 @@ class OwnDarkLook:
 
     @staticmethod
     def has_own(css: str) -> bool:
-        """Whether a note type's styling says how its cards look in the dark."""
+        """Whether a note type's styling says that its cards are drawn for the dark."""
         return bool(_OWN.search(css or ""))
 
     def _on_card(self, card: Any) -> None:

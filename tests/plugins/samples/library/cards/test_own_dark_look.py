@@ -8,8 +8,11 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.library.cards import OwnDarkLook
+from tests.conftest import REPO_ROOT
 
-_OWN = types.SimpleNamespace(css=".card { color: black } .nightMode .x { color: red }")
+_OWN = types.SimpleNamespace(
+    css=".card { color: black } .nightMode .x { color-scheme: dark }"
+)
 _PLAIN = types.SimpleNamespace(css=".card { color: black }")
 
 
@@ -65,7 +68,25 @@ class TestOwnDarkLook:
 
     @pytest.mark.parametrize(
         ("css", "own"),
-        [(".night_mode b {}", True), (".card.nightMode {}", True), ("", False)],
+        [
+            (".x { color-scheme: dark; color: red }", True),
+            (".x{color-scheme:light dark}", True),
+            # Only parts of it: Anki's own dark mode does the rest.
+            (".nightMode .x { color: red }", False),
+            (".x { color-scheme: light } .dark { color: red }", False),
+            ("", False),
+        ],
     )
     def test_which_styling_has_one(self, css, own):
         assert OwnDarkLook.has_own(css) is own
+
+    def test_the_samples_it_is_for(self):
+        """Seen one by one after a change of theme; AnkiVocabulary's is dark in parts."""
+        samples = REPO_ROOT / "docs/samples"
+        own = {
+            path.parent.name
+            for path in samples.glob("*/sample.md")
+            if OwnDarkLook.has_own(path.read_text("utf-8"))
+        }
+        assert {"movie-listening", "ielts-reading", "dictation-notebook"} <= own
+        assert "ankivocabulary" not in own
