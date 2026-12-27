@@ -40,7 +40,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
     WavFile,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
-    FilmLine,
     LineCleaner,
     SubtitleText,
     TranslationPairing,
@@ -68,6 +67,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.translating import (
 from omnia.plugins.samples.sample.movie_listening.add_film.translating.translator import (
     TextGenerator,
 )
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 logger = get_logger("add_film")
 

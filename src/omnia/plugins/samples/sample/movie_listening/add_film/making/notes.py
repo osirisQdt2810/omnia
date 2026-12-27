@@ -12,16 +12,16 @@ from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system import anki_compat
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
-    NoteLines,
-    clock,
-)
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     slug_of,
+)
+from omnia.plugins.samples.sample.movie_listening.scene.fields import (
+    NoteLines,
+    clock,
 )
 
 #: The deck every film's deck is under, unless the settings name another.

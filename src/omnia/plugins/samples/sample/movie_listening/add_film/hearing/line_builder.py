@@ -10,7 +10,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 _ABBREVIATIONS = frozenset({"mr.", "mrs.", "ms.", "dr.", "st.", "vs.", "etc."})
 #: What a long sentence is best cut after.

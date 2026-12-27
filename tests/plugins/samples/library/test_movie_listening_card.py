@@ -14,13 +14,13 @@ from omnia.plugins.samples.library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
-    FilmLine,
-    NoteLines,
-)
 from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import (
     FIELDS,
     FilmNotes,
+)
+from omnia.plugins.samples.sample.movie_listening.scene.fields import (
+    FilmLine,
+    NoteLines,
 )
 from tests.plugins.samples.library.ielts_page import LESSON_PAGE, SHIPPED, run_page
 from tests.plugins.samples.library.learning_quiz_page import CardTemplate, PageScript

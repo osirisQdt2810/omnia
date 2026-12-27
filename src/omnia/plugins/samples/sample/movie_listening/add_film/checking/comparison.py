@@ -22,7 +22,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.checking.report impor
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing.line_builder import (
     SpokenWord,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Under this share of the words heard the scene fails, and under the next it is flagged.
 _FAILS, _FLAGS = 0.4, 0.65

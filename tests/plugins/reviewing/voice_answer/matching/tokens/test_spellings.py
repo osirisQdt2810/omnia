@@ -103,12 +103,10 @@ class TestTwoWords:
         assert not Spellings().same(*pair.split("/"))
 
     def test_every_pair_of_the_dictionary_sounds_the_same_or_was_reviewed(self):
-        said = {
-            line.split(" ")[0]: set(line.split(" ")[1:])
-            for line in PronouncingDictionary()._lines.decode("utf-8").splitlines()
-        }
+        dictionary = PronouncingDictionary()
         words = defaultdict(list)
-        for word in said:
+        for line in dictionary._lines.decode("utf-8").splitlines():
+            word = line.split(" ")[0]
             words[american(word)].append(word)
         pairs = [
             tuple(sorted(pair))
@@ -116,8 +114,11 @@ class TestTwoWords:
             for pair in combinations(group, 2)
         ]
 
+        def said(word: str) -> set[str]:
+            return set(dictionary.pronunciations(word))
+
         assert len(pairs) > 150
-        assert {"/".join((a, b)) for a, b in pairs if not said[a] & said[b]} == {
+        assert {"/".join((a, b)) for a, b in pairs if not said(a) & said(b)} == {
             # One word each, that the dictionary happens to say differently.
             "aluminium/aluminum",
             "anaesthesia/anesthesia",

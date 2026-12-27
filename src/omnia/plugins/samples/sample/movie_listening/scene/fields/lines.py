@@ -17,10 +17,9 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines.spoken import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields.film_line import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields.rows import FieldRows
 
-_BREAK = re.compile(r"</(?:div|p|li)>|<br[^>]*>|<(?:div|p|li)[^>]*>", re.I)
-_TAG = re.compile(r"<[^>]*>")
 _ROW = re.compile(
     r"^((?:\d+:)?\d+:\d+(?:\.\d+)?)\s*[-–—]\s*((?:\d+:)?\d+:\d+(?:\.\d+)?)\s*"
     r"\|\s*([^|]*?)\s*(?:\|\s*(.*))?$"
@@ -94,10 +93,9 @@ class NoteLines:
     def read(field: str) -> list[FilmLine]:
         """The lines of a Lines field as the learner left it; rows that do not read are left
         out, as on the card."""
-        rows = html.unescape(_TAG.sub("", _BREAK.sub("\n", field)))
         lines = []
-        for row in rows.replace("\xa0", " ").split("\n"):
-            found = _ROW.match(row.strip())
+        for row in FieldRows.read(field):
+            found = _ROW.match(row)
             if found and found[3]:
                 start, end = _seconds(found[1]), _seconds(found[2])
                 lines.append(FilmLine(start, end, found[3], (found[4] or "").strip()))

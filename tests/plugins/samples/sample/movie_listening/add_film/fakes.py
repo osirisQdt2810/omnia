@@ -13,7 +13,7 @@ from omnia.core.intelligence.providers.stt.provider import (
     Transcript,
 )
 from omnia.core.system.native_runtimes.audio_codec.film import SoundLevels
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 STEP = 0.02
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
+from omnia.plugins.samples.sample.movie_listening.scene.fields import (
     NoteLines,
     clock,
 )

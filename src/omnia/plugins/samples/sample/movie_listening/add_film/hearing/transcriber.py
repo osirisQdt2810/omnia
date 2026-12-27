@@ -30,7 +30,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing.pieces import
 from omnia.plugins.samples.sample.movie_listening.add_film.hearing.speech_map import (
     SpeechMap,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: Told how many pieces are done, of how many.
 Progress = Callable[[int, int], None]

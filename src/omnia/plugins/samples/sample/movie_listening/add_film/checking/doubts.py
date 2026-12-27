@@ -15,7 +15,7 @@ from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample.movie_listening.add_film.checking.report import (
     Finding,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import FilmLine
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 #: What models write over silence and music, as compared words.
 _STOCK = frozenset(

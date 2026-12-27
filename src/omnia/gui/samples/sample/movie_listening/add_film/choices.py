@@ -32,7 +32,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
     SMALL,
     SOUND,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import clock
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FILE,
     MODEL,
@@ -47,6 +46,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import
     VIETNAMESE,
     SourceFinder,
 )
+from omnia.plugins.samples.sample.movie_listening.scene.fields import clock
 
 if TYPE_CHECKING:
     from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
