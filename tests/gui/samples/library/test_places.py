@@ -41,7 +41,10 @@ class TestTheShippedSamples:
             ("interview-prep", ["study_path"]),
             ("interview-speaking", []),
             ("learning-quiz", []),
-            ("movie-listening", ["add_film", "scene_player", "scene_shadowing"]),
+            (
+                "movie-listening",
+                ["add_film", "scene_player", "scene_shadowing", "scene_quiz"],
+            ),
         ],
     )
     def test_each_page_draws_what_is_its_own(self, catalog, sample_id, owned):

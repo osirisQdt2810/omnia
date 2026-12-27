@@ -239,6 +239,7 @@ class TestOpening:
             "Shadowing",
             "Dictation",
             "Fill in",
+            "Quiz",
         ]
         assert (picked, playing) == ("Listen first", True)
 
@@ -1495,6 +1496,136 @@ class TestALineRecorded:
         (note,) = _run('mode("shadow"); out.push(text(".mv-note"));')
 
         assert "needs Omnia, on a computer" in note
+
+
+class TestTheQuiz:
+    """What the scene means: watched, asked, answered, and shown on the back."""
+
+    _QUIZ = (
+        "0:01.0 | Why does she ask? | She is hungry. | She is late. | She is ill. | She is new. | Lunch is on her mind.<br>"
+        "0:04.0 | When is the boat? | On Sunday. | On Monday. | At night. | Never. | At noon on Sundays."
+    )
+    _ON = """
+    function answers() { return all(".mv-opt span"); }
+    function choose(text) { click(".mv-opt", answers().indexOf(text)); }
+    function check() { pass(500); click(".mv-acts .mv-go:last-child, .mv-acts .mv-wide"); }
+    function question() { return text(".mv-steps span") + " " + text(".mv-quiz h2"); }
+    """
+
+    def _quiz(self, *chunks, before="", quiz=_QUIZ, **fields):
+        return _run(
+            self._ON, 'mode("quiz");', *chunks, before=before, Quiz=quiz, **fields
+        )
+
+    def test_the_scene_plays_with_no_line_in_sight_then_the_answers_are_checked(self):
+        paused, lines_, asked, wrong, why, next_ = self._quiz(
+            """out.push(film().paused, all(".mv-line").length, question()); choose("She is ill."); check();
+               out.push(all(".mv-opt em"), text(".mv-hint div"), text(".mv-wide"));"""
+        )
+
+        assert not paused and lines_ == 0
+        assert asked == "Question 1 of 2 Why does she ask?"
+        assert sorted(wrong) == ["", "", "Right", "Your answer"]
+        assert (why, next_) == ("Lunch is on her mind.", "Next question")
+
+    def test_the_answers_are_mixed_the_same_way_each_time(self):
+        first, again = (
+            self._quiz("out.push(answers());", ID=ID)[0]
+            for ID in ("film-00001", "film-00001")
+        )
+
+        assert first == again
+        assert sorted(first) == [
+            "She is hungry.",
+            "She is ill.",
+            "She is late.",
+            "She is new.",
+        ]
+
+    def test_a_hint_plays_and_shows_the_line_and_is_told_at_the_end(self):
+        shown, played, result_ = self._quiz(
+            """click(".mv-quiet"); out.push(text(".mv-hint div"), film().currentTime); choose("She is hungry."); check(); check();
+               choose("Never."); check(); check(); out.push(text(".mv-quiz h2"));"""
+        )
+
+        assert (shown, played) == ("“When is lunch served?”", 1)
+        assert result_ == "1 of 2 right, 1 with a hint"
+
+    def test_letters_choose_and_enter_checks_and_goes_on(self):
+        assert (
+            self._quiz(
+                """key("b"); out.push(document.querySelectorAll(".mv-opt")[1].getAttribute("aria-pressed"));
+               pass(500); key("Enter"); out.push(all(".mv-hint").length); pass(500); key("Enter"); out.push(question());"""
+            )
+            == ["true", 1, "Question 2 of 2 When is the boat?"]
+        )
+
+    def test_check_waits_for_a_choice(self):
+        assert self._quiz(
+            """pass(500); key("Enter"); out.push(all(".mv-hint").length, document.querySelector(".mv-wide").disabled);"""
+        ) == [0, True]
+
+    def test_omnia_asks_each_question_with_its_answers_and_hears_one(self):
+        ideas, asked, marked, again = self._quiz(
+            """out.push(last("begin").ideas.map(function (i) { return [i.answer, i.options.length, i.context]; }));
+               film().ended = true; fire(film(), "timeupdate"); out.push(last("ask"));
+               var n = last("begin").ideas[0].options.indexOf("She is hungry.");
+               tell({type: "mark", index: 0, right: true, option: n, heard: "She is hungry.", exercise: "quiz"});
+               out.push([text(".mv-hint small"), told("answer").length, last("shown").index]);
+               tell({type: "next", index: 0}); pass(2000); out.push(last("ask").index);""",
+            before="window.omniaMovie = {quiz: {count: 3, hint: true, counts: 'shown'}};"
+            + _omnia(voice=True),
+        )
+
+        assert ideas[0] == ["She is hungry.", 4, "Why does she ask?"]
+        assert asked["index"] == 0
+        assert marked == ["Why", 0, 0] and again == 1
+
+    def test_time_that_runs_out_is_a_wrong_answer(self):
+        right, option = self._quiz(
+            """tell({type: "expire", index: 0}); out.push(last("answer").right, last("answer").option);""",
+            before="window.omniaMovie = {quiz: {}};" + _omnia(auto=True),
+        )
+
+        assert (right, option) == (False, None)
+
+    @pytest.mark.parametrize(
+        ("counts", "row", "advice"),
+        [
+            ("shown", "Quiz 0%0 of 2 questions, shown only", None),
+            ("same", "Quiz 0%0 of 2 questions", "Suggested button: Again"),
+        ],
+    )
+    def test_on_the_back_it_counts_only_when_it_is_to(self, counts, row, advice):
+        front, back = (_side(back=b, Quiz=self._QUIZ) for b in (False, True))
+        rows_, advised = run_page(
+            _PAGE,
+            f"window.omniaMovie = {{quiz: {{counts: '{counts}'}}}};" + _omnia(),
+            front,
+            self._ON,
+            'mode("quiz"); choose("She is ill."); check(); check(); choose("Never."); check();',
+            back,
+            "out.push(results(), advised());",
+        )
+
+        assert rows_ == [row] and advised == advice
+
+    def test_a_scene_with_no_questions_says_how_it_gets_them(self):
+        (said,) = self._quiz('out.push(text(".mv-quiz"));', quiz="")
+
+        assert "No questions yet" in said and "Complete older scenes" in said
+
+    def test_rows_the_learner_broke_are_left_out(self):
+        (asked,) = self._quiz(
+            "out.push(question());", quiz="0:01.0 | half a row<br>" + self._QUIZ
+        )
+
+        assert asked.startswith("Question 1 of 2")
+
+    def test_switched_off_there_is_no_quiz(self):
+        (modes,) = _run('out.push(all(".mv-mode"));', before=_omnia(), Quiz=self._QUIZ)
+
+        assert "Quiz" not in modes
 
 
 def test_no_two_parts_of_the_script_define_the_same_name():

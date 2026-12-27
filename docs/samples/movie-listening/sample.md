@@ -73,6 +73,10 @@
       "default_on": true,
       "note_type": {}
     },
+    "scene_quiz": {
+      "default_on": true,
+      "note_type": {}
+    },
     "lesson_walk": {
       "default_on": true,
       "note_type": {
@@ -175,7 +179,7 @@
 <script>
   /* ===== Settings: edit these to tune this card ===== */
   var CFG = {
-    START_MODE: "auto",    // what a card opens on: listen, subs, shadow, dict, fill, or "auto" (a new scene: listen; later: what you used last)
+    START_MODE: "auto",    // what a card opens on: listen, subs, shadow, dict, fill, quiz, or "auto" (a new scene: listen; later: what you used last)
     AUTOPLAY: true,        // play the scene when the card opens
     READ_SECONDS: 2,       // ... after this long, to read what is going on
     SPEED: 1,              // the speed a scene opens with
@@ -183,6 +187,7 @@
     TAP: true,             // Subtitles: a click on a word shows how it is said and the line in Vietnamese; with Omnia, its meaning
     GAPS: "length",        // Fill in, the words a line misses: "length" (1 to 3, by how long it is) or "one"
     IPA: true,             // Shadowing: show how each word is said
+    QUIZ: 3,               // Quiz: the most questions a scene asks
     LINE_TAIL_MS: 150,     // a line plays this much past its end, so its last sound is not cut
     REPEAT_SHARE: 1.4,     // Shadowing with Voice and Auto off: the pause lasts this many times the line
     REPEAT_LEAST_MS: 1500, // ... and at least this long
@@ -725,6 +730,9 @@ function bareWord(line, n) { return EDGE.exec(line.words[n])[2]; }
 var note = readNote(), lines = note.lines, BACK = !!$("mv-back"), LIVE = typeof pycmd === "function";
 lines.forEach(function (line, i) { line.gaps = gapsOf(line, i); });
 var facts = window.omniaCard;
+/* A mode that is a feature of its own: there where the card is alone, and with Omnia where it is on. */
+function featureOn(part) { return !(LIVE && facts) || !!given[part]; }
+if (featureOn("quiz")) MODES.push(["quiz", "Quiz"]);
 function saved() {
   var s = window.__mvLast;
   if (!s || s.id !== note.id) {
@@ -782,8 +790,9 @@ function idea(i) {
 function begin() {
   if (BACK) return;
   var here = mode;
-  steps.begin({grade: "learner", exercise: mode, ideas: asked.map(idea)}, function (r) {
+  steps.begin({grade: "learner", exercise: mode, ideas: mode === "quiz" ? quizIdeas() : asked.map(idea)}, function (r) {
     if (here !== mode) return false;
+    if (mode === "quiz") return true;
     (r.marks || []).forEach(function (m) {   /* drawn again in the same showing */
       var i = asked[m.index];
       if (i !== undefined && !mark(i)) { take(i, m.heard, m.right, true); drawRow(i); }
@@ -792,6 +801,10 @@ function begin() {
   });
 }
 function begun() {
+  if (mode === "quiz") {
+    if (phase === "ask") askQuestion();
+    return;
+  }
   if (phase === "ask" || phase === "over") ask();
   else if (phase) tell("shown", {index: place(at)});
   else if (place(at) >= 0) tell("away", {index: place(at)});
@@ -828,7 +841,9 @@ function trouble(text) {
 function opened() {
   clearTimeout(opening);
   opening = 0;
-  if (ASKING[mode]) go(at); else playFrom(0);
+  if (ASKING[mode]) go(at);
+  else if (mode === "quiz") openQuiz();
+  else playFrom(0);
 }
 function hold() {
   if (!opening) return false;
@@ -855,7 +870,7 @@ function tick() {
   if (!live) return;
   if (heard && media.duration > 0) heard.style.clipPath = "inset(0 " + (100 - clip.now() / media.duration * 100) + "% 0 0)";
   clip.beat();
-  if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) sceneOver();
+  if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) { if (mode === "quiz") sceneWatched(); else sceneOver(); }
   follow(clip.now());
   passed(clip.now());
   var on = clip.on();
@@ -1066,6 +1081,7 @@ function drawList() {
   drawTip();
   drawn = [];
   active = activeWord = -1;
+  if (mode === "quiz") { drawQuiz(); return; }
   note.bad.forEach(function (row) { el(list, "div", "mv-badline", "This line cannot be read: " + row); });
   if (!lines.length) el(list, "div", "mv-badline", NO_LINES);
   lines.forEach(function (_, i) {
@@ -1716,6 +1732,186 @@ function hushMine() {
   Array.prototype.forEach.call(root.querySelectorAll(".mv-lit"), function (b) { b.classList.remove("mv-lit"); });
 }
 /* movie-lanes:end */
+/* movie-quiz:begin */
+/* ----- Quiz: what the scene means, one question at a time ----- */
+/* A question is a step for Omnia, as a line is: Voice Answer hears "B", Auto Flip times it. Shown on
+   the back, and counted there only when the learner wants it to be. */
+var LETTERS = "ABCD", QUIZ = readQuiz(), done = false;
+state.quiz = state.quiz || QUIZ.map(function () { return {}; });
+TASKS.quiz = QUIZ.length ? "Watch the scene, then answer." : "";
+var qi = Math.max(0, QUIZ.findIndex(function (_, n) { return !state.quiz[n].checked; }));
+/* The Quiz field: "0:04.6 | question | right | wrong | wrong | wrong | why" a row, the right answer
+   first; the card mixes them, the same way each time. */
+function readQuiz() {
+  return rows("quiz").map(parts).filter(function (p) {
+    return p.length >= 6 && p.slice(0, 6).every(Boolean) && p.slice(2, 6).filter(function (a, n, all) { return all.indexOf(a) === n; }).length === 4;
+  }).slice(0, Number(setting("quiz", "count", CFG.QUIZ)) || CFG.QUIZ).map(function (p) {
+    var at_ = seconds(p[0]), order = p.slice(2, 6).map(function (a) { return {text: a, key: chance(note.id + p[1] + a)}; });
+    return {line: Math.max(0, lines.findIndex(function (l) { return Math.abs(l.start - at_) < 0.06; })), asks: p[1], right: p[2], why: p.slice(6).join(" "),
+      options: order.sort(function (a, b) { return a.key - b.key; }).map(function (o) { return o.text; })};
+  });
+}
+function quizIdeas() {
+  return QUIZ.map(function (q, n) { return {label: "Question " + (n + 1), answer: q.right, options: q.options, context: q.asks}; });
+}
+/* The Quiz is opened: the scene plays once in a showing, then its question is asked. */
+function openQuiz() {
+  done = QUIZ.length > 0 && state.quiz.every(function (q) { return q.checked; });
+  light(at);
+  if (!QUIZ.length || done) return;
+  if (state.quiz[qi].checked) { phase = "shown"; return; }
+  if (state.watched) askQuestion();
+  else playFrom(0);
+}
+function sceneWatched() {
+  state.watched = true;
+  if (!phase && !done && QUIZ.length) askQuestion();
+}
+function askQuestion() {
+  phase = "ask";
+  since = Date.now();
+  if (steps.omnia) tell("ask", {index: qi});
+  else countDown(CFG.ASK_SECONDS);
+}
+function pickAnswer(n) {
+  var q = state.quiz[qi];
+  if (done || q.checked) return;
+  q.pick = n;
+  if (!phase) { clip.halt(); state.watched = true; askQuestion(); }
+  drawQuiz();
+}
+function hintQuestion() {
+  state.quiz[qi].hint = true;
+  drawQuiz();
+  list.scrollTop = list.scrollHeight;
+  playAnswer(QUIZ[qi].line);
+}
+/* The line that holds the answer; nobody listens over it. */
+function playAnswer(i) {
+  tell("away", {index: qi});
+  playLine(i, function () { if (mode === "quiz" && phase === "ask") askQuestion(); });
+  light(i);
+}
+/* ``told``: who heard it says what was picked and whether it was right. */
+function checkQuestion(expired, told) {
+  var q = state.quiz[qi], asks = QUIZ[qi], ms = phase === "ask" ? Date.now() - since : 0;
+  if (done || q.checked) return;
+  if (told) q.pick = told.option === null || told.option === undefined ? asks.options.indexOf(told.heard) : told.option;
+  q.checked = true;
+  q.right = asks.options[q.pick] === asks.right;
+  save();
+  if (!told) {
+    var picked = asks.options[q.pick];
+    tell("answer", {index: qi, text: picked || "", option: picked ? q.pick : null, right: q.right, elapsed_ms: ms, expired: !!expired});
+  }
+  leave();
+  clip.halt();
+  phase = "shown";
+  since = Date.now();
+  tell("shown", {index: qi});
+  drawModes();
+  drawQuiz();
+  list.scrollTop = list.scrollHeight;   /* why, in sight on a phone */
+  countDown(CFG.ANSWER_SECONDS);
+}
+function nextQuestion() {
+  leave();
+  clip.halt();
+  if (qi + 1 < QUIZ.length) {
+    qi += 1;
+    drawQuiz();
+    askQuestion();
+    return;
+  }
+  done = true;
+  drawQuiz();
+  if (steps.auto) later(6000, finish);
+}
+/* Enter: Check once something is picked, then on. */
+function pressQuiz() {
+  if (done) finish();
+  else if (state.quiz[qi] && state.quiz[qi].checked) nextQuestion();
+  else if (state.quiz[qi] && state.quiz[qi].pick >= 0) checkQuestion(false);
+}
+function keyQuiz(name) {
+  var n = "abcd1234".indexOf(String(name).toLowerCase());
+  if (name.length !== 1 || n < 0 || !QUIZ.length) return false;
+  pickAnswer(n % 4);
+  return true;
+}
+/* What Omnia says while the Quiz is on. */
+function hearQuiz(d) {
+  if (d.index !== qi && d.index !== null) return;
+  if (d.type === "mark") checkQuestion(false, d);
+  else if (d.type === "expire") checkQuestion(true);
+  else if (d.type === "next") later(Math.max(0, LOOK - (Date.now() - since)), nextQuestion);
+}
+/* ----- drawn ----- */
+function drawQuiz() {
+  empty(list);
+  drawn = [];
+  var box = el(list, "div", "mv-quiz");
+  if (!QUIZ.length) {
+    el(box, "h2", "", "No questions yet");
+    el(box, "p", "", "Omnia writes them, on a computer: Samples, Movie Listening, Complete older scenes.");
+    return;
+  }
+  var bar = el(box, "div", "mv-steps"), now = state.quiz[qi], asks = QUIZ[qi];
+  el(bar, "span", "", done ? "Finished" : "Question " + (qi + 1) + " of " + QUIZ.length);
+  state.quiz.forEach(function (q, n) {
+    el(bar, "i", q.checked ? q.right ? "mv-ok" : "mv-no" : n === qi && !done ? "mv-on" : "");
+  });
+  if (done) { drawQuizDone(box); return; }
+  el(box, "h2", "", asks.asks);
+  var options = el(box, "div", "mv-opts");
+  asks.options.forEach(function (text, n) { drawOption(options, now, text, n, text === asks.right); });
+  if (now.hint || now.checked) {
+    var hint = el(box, "div", "mv-hint");
+    el(hint, "small", "", now.checked ? "Why" : "The answer is in this line");
+    el(hint, "div", "", now.checked ? asks.why : "\u201c" + lines[asks.line].en + "\u201d");
+    icon(button(hint, "mv-link", "Play it, " + stamp(lines[asks.line].start), function () { playAnswer(asks.line); }), "play", true);
+  }
+  var acts = el(box, "div", "mv-acts");
+  if (!now.checked && setting("quiz", "hint", true)) {
+    var bulb = button(acts, "mv-go mv-quiet", "Hint", hintQuestion);
+    bulb.disabled = !!now.hint;
+    icon(bulb, "bulb", true);
+  }
+  main = button(acts, "mv-go mv-wide", now.checked ? qi + 1 < QUIZ.length ? "Next question" : "See result" : "Check", pressQuiz);
+  if (now.checked) icon(main, "go");
+  else main.disabled = !(now.pick >= 0);
+}
+function drawOption(box, now, text, n, right) {
+  var mine = now.pick === n, cls = !now.checked ? "" : right ? " mv-ok" : mine ? " mv-no" : " mv-off";
+  var b = button(box, "mv-opt" + cls, "", function () { pickAnswer(n); });
+  el(b, "kbd", "", LETTERS[n]);
+  el(b, "span", "", text);
+  el(b, "em", "", !now.checked ? "" : right ? "Right" : mine ? "Your answer" : "");
+  b.setAttribute("aria-pressed", String(!now.checked && mine));
+  b.disabled = !!now.checked;
+}
+function drawQuizDone(box) {
+  var r = quizResult(), helped = state.quiz.filter(function (q) { return q.right && q.hint; }).length;
+  el(box, "h2", "", r.right + " of " + r.all + " right" + (helped ? ", " + helped + " with a hint" : ""));
+  el(box, "p", "", r.right === r.all ? "You followed what they meant, not only what they said."
+    : "Play the lines below again. The answer is in how they say it.");
+  var all = el(box, "ol");
+  QUIZ.forEach(function (q, n) {
+    var one = el(all, "li");
+    el(one, "b", "", q.asks);
+    el(one, "span", "", (state.quiz[n].right ? "\u2713 " : "\u2717 ") + q.right);
+    icon(button(one, "mv-link", stamp(lines[q.line].start), function () { playOnce(q.line); }, "Play the line"), "play", true);
+  });
+  main = button(el(box, "div", "mv-acts"), "mv-go mv-wide", "See result", finish);
+  icon(main, "go");
+}
+/* As an exercise's result, in questions. */
+function quizResult() {
+  var checked = state.quiz.filter(function (q) { return q.checked; }), right = checked.filter(function (q) { return q.right; }).length;
+  return {name: "quiz", title: "Quiz", finished: checked.length === QUIZ.length, done: checked.length, of: QUIZ.length,
+    right: right, all: QUIZ.length, share: QUIZ.length ? right / QUIZ.length : 0, shown: setting("quiz", "counts", "shown") !== "same"};
+}
+/* movie-quiz:end */
 /* movie-walk:begin */
 /* ----- one line after another ----- */
 /* phase: "" while a line plays, "ask" once it waits for its answer, "shown" with its answer, "over"
@@ -1895,6 +2091,7 @@ function giveUp() { answer(mode === "fill" ? [] : "", false, true); }
 /* Enter and the main button: Check, then Next. An empty box asks once more, as Skip: an answer
    is kept for good. Two presses within 0.4 s are one. */
 function press() {
+  if (mode === "quiz" && Date.now() - pressed >= 400) { pressed = Date.now(); pressQuiz(); return; }
   if (!ASKING[mode] || Date.now() - pressed < 400) return;
   pressed = Date.now();
   var given = written();
@@ -1948,6 +2145,7 @@ function turned() {
     return;
   }
   if (phase !== "ask") return;
+  if (mode === "quiz") { askQuestion(); return; }
   if (!steps.voice && !steps.auto) { ownTurn(); return; }
   timers.forEach(clearTimeout);   /* theirs now: the page's own pause ends */
   own = false;
@@ -1960,6 +2158,7 @@ function countDown(n) {
   if (mode === "shadow") return;
   steps.count(n, function () {
     if (phase === "over") finish();
+    else if (mode === "quiz") hearQuiz({type: phase === "ask" ? "expire" : "next", index: qi});
     else if (phase === "ask") answer(written(), true);
     else if (phase) next();
   });
@@ -1986,6 +2185,7 @@ function goOn() {
 steps.hear(function (d) {
   var here = ASKING[mode] && d.index === place(at);
   if (BACK) return;
+  if (mode === "quiz" && /^(mark|expire|next)$/.test(d.type)) { hearQuiz(d); return; }
   if (d.type === "listening" || d.type === "again") {
     if (here && !phase) { clip.halt(); clip.drop(); phase = "ask"; since = Date.now(); }
     hearing = here && d.type === "listening";
@@ -2019,16 +2219,26 @@ function drawModes() {
   var box = $("mv-modes");
   empty(box);
   $("mv-task").textContent = TASKS[mode] || "";
-  root.classList.toggle("mv-asking", !!ASKING[mode]);
-  $("mv-bar").classList.toggle("mv-hide", !!ASKING[mode]);   /* the panel has its own */
+  var asks = !!ASKING[mode] || mode === "quiz";
+  root.classList.toggle("mv-asking", asks);
+  $("mv-bar").classList.toggle("mv-hide", asks);   /* the panel has its own */
   if (BACK) return;
   MODES.forEach(function (m) {
     var b = button(box, "mv-mode", m[1], function () { open(m[0]); });
     icon(b, m[0], true);
+    var far = howFar(m[0]);
+    if (far) el(b, "small", "", far);
     b.setAttribute("data-mode", m[0]);
     b.setAttribute("aria-pressed", String(m[0] === mode));
     if (m[0] === mode) box.scrollLeft = (b.offsetLeft || 0) - (box.clientWidth - b.offsetWidth) / 2;
   });
+}
+/* Beside a mode's name: the lines answered so far, then what they came to. */
+function howFar(name) {
+  var r = name === "quiz" ? quizResult() : ASKING[name] ? result(name) : null;
+  if (!r || !r.done && !Object.keys(state.marks[name] || {}).length) return "";
+  if (!r.finished) return (name === "quiz" ? r.done : Object.keys(state.marks[name]).length) + "/" + (name === "quiz" ? r.of : places(name).length);
+  return !r.all ? "\u2713" : name === "quiz" ? r.right + "/" + r.all : Math.round(r.share * 100) + "%";
 }
 function open(name) {
   settle();
@@ -2049,6 +2259,7 @@ function open(name) {
   drawModes();
   letGo();
   drawList();
+  if (mode === "quiz") { openQuiz(); return; }
   go(at);
 }
 function step(by) {
@@ -2106,7 +2317,9 @@ var STUDY = {
   dict: ["Hearing the small words.", ["Play the line, then write all of it.", "Use the number of words to find what is missing.", "Read your sentence: is it correct English?"],
     "The words you missed are usually short ones. Listen for them again.", "You write most lines after one play."],
   fill: ["Catching the words that carry the meaning.", ["Read the line before it plays.", "Guess the missing words, then listen."],
-    "Say the whole line aloud with the right words.", "You guess most words before you hear them."]};
+    "Say the whole line aloud with the right words.", "You guess most words before you hear them."],
+  quiz: ["What people mean, not only what they say.", ["Watch the scene once, then read a question.", "Choose before you ask for a hint.", "Read why, even when you were right."],
+    "The hint plays the line that holds the answer. Listen to how it is said.", "You answer without a hint."]};
 var reading = null;
 function study() {
   var says = STUDY[mode], name = MODES.filter(function (m) { return m[0] === mode; })[0];
@@ -2119,7 +2332,7 @@ function study() {
   el(top, "h2", "", "How to study: " + name[1]);
   var close = button(top, "mv-ctl", "", closeStudy, "Close");
   icon(close, "close");
-  [["What it trains", says[0]], ["How to do it", says[1]], ["If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
+  [["What it trains", says[0]], ["How to do it", says[1]], [mode === "quiz" ? "If you are not sure" : "If you miss a line", says[2]], ["Ready for the next one when", says[3]]].forEach(function (part) {
     el(page, "h3", "", part[0]);
     if (!Array.isArray(part[1])) { el(page, "p", "", part[1]); return; }
     var steps = el(page, "ul");
@@ -2168,17 +2381,20 @@ function weakest(results) {
 /* From which share right each button is suggested, where Idea by Idea's settings say. */
 var shares = {};
 function drawScore() {
-  var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result), done = results.filter(function (r) { return r.done; });
+  var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result).concat(QUIZ.length && MODES.some(function (m) { return m[0] === "quiz"; }) ? [quizResult()] : []), done = results.filter(function (r) { return r.done; });
   empty(box);
   el(box, "h2", "", "How it went");
   if (!done.length) {
     el(box, "p", "mv-none", "No line was checked: grade how well you followed the " + (TALK ? "part." : "scene."));
     return;
   }
-  var low = weakest(done), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
+  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
   var advice = el(box, "p", "mv-advice", "Suggested button: ");
-  el(advice, "b", "", low.share >= good ? "Good" : low.share >= hard ? "Hard" : "Again");
-  el(advice, "span", "", ", from " + low.title + (done.length > 1 ? ", your weakest exercise" : "") + ". You press the button.");
+  if (!low) {
+    advice.textContent = "Your questions are shown only: grade how well you followed the " + (TALK ? "part." : "scene.");
+    low = {share: 1};
+  } else el(advice, "b", "", low.share >= good ? "Good" : low.share >= hard ? "Hard" : "Again");
+  if (low.title) el(advice, "span", "", ", from " + low.title + (done.length > 1 ? ", your weakest exercise" : "") + ". You press the button.");
   var table = el(box, "div", "mv-results");
   results.forEach(function (r) { drawResult(table, r, r === low && low.share < good); });
 }
@@ -2189,8 +2405,8 @@ function drawResult(table, r, weak) {
   var told = el(row, "span", "mv-told");
   if (!r.done) { told.textContent = "not done"; return; }
   el(told, "b", "", Math.round(r.share * 100) + "%");
-  el(told, "span", "", r.right + " of " + r.all + (r.all === 1 ? " word" : " words") +
-    (missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
+  var unit = r.name === "quiz" ? " question" : " word";
+  el(told, "span", "", r.right + " of " + r.all + unit + (r.all === 1 ? "" : "s") + (r.name === "quiz" ? r.shown ? ", shown only" : "" : missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
 }
 /* movie-result:end */
 /* movie-start:begin */
@@ -2215,7 +2431,8 @@ function key(ev) {
   if (name === "ArrowLeft" || name === "ArrowUp") step(-1);
   else if (name === "ArrowRight" || name === "ArrowDown") step(1);
   else if (name === "r" || name === "R") { if (!ev.repeat) repeat(); }
-  else if ((name === "Enter" || name === " ") && ASKING[mode] && !(tag === "BUTTON" && root.contains(target))) press();
+  else if (mode === "quiz" && keyQuiz(name)) return true;
+  else if ((name === "Enter" || name === " ") && (ASKING[mode] || mode === "quiz") && !(tag === "BUTTON" && root.contains(target))) press();
   else return false;
   return true;
 }
@@ -2527,6 +2744,49 @@ body.card, .card #qa { margin: 0; padding: 0; }
   .mv-all ~ .mv-rate, .mv-all ~ .mv-loop { display: none; }
 }
 /* movie-panel-css:end */
+/* movie-quiz-css:begin */
+/* the quiz */
+.mv-mode small { margin-left: 2px; font-size: 13px; font-weight: 650; opacity: .85; font-variant-numeric: tabular-nums; }
+.mv-quiz { padding: 16px 16px 6px; }
+.mv-quiz h2 { margin: 14px 0; font-size: 23px; line-height: 1.35; font-weight: 700; text-wrap: balance; }
+.mv-quiz p { margin: 0 0 14px; font-size: 16px; color: var(--mv-ink-2); }
+.mv-quiz .mv-acts { margin-bottom: 0; background: var(--mv-bg); }
+.mv-steps { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--mv-ink-2); }
+.mv-steps span { margin-right: 8px; }
+.mv-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--mv-ghost); }
+.mv-steps .mv-on { background: var(--mv-a); }
+.mv-steps .mv-ok { background: var(--mv-ok); }
+.mv-steps .mv-no { background: var(--mv-bad); }
+.mv-opts { display: grid; gap: 9px; }
+.mv .mv-opt { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px 11px 11px; border: 1px solid var(--mv-line); border-radius: 12px; background: var(--mv-soft); text-align: left; font-size: 18px; }
+.mv .mv-opt:hover { border-color: var(--mv-edge); }
+.mv-opt kbd { font: 650 15px/32px system-ui, sans-serif; width: 32px; text-align: center; border-radius: 8px; background: var(--mv-field); color: var(--mv-ink-2); }
+.mv .mv-opt[aria-pressed="true"] { border-color: var(--mv-a); background: var(--mv-a-bg); }
+.mv-opt[aria-pressed="true"] kbd { background: var(--mv-a); color: var(--mv-on); }
+.mv .mv-opt[disabled] { cursor: default; color: var(--mv-ink); opacity: 1; }
+.mv .mv-opt.mv-ok { border-color: var(--mv-ok); background: var(--mv-ok-bg); }
+.mv .mv-opt.mv-no { border-color: var(--mv-bad); background: var(--mv-bad-bg); }
+.mv-opt.mv-ok kbd { background: var(--mv-ok); color: var(--mv-bg); }
+.mv-opt.mv-no kbd { background: var(--mv-bad); color: var(--mv-bg); }
+.mv .mv-opt.mv-off { color: var(--mv-ink-2); }
+.mv-opt em { font-style: normal; font-size: 15px; font-weight: 650; }
+.mv-opt.mv-ok em { color: var(--mv-ok); }
+.mv-opt.mv-no em { color: var(--mv-bad); }
+.mv-hint { margin-top: 12px; padding: 11px 14px 5px; border: 1px solid var(--mv-line); border-radius: 11px; background: var(--mv-soft); font-size: 17px; }
+.mv-hint small { display: block; margin-bottom: 2px; font-size: 14px; color: var(--mv-ink-2); }
+.mv .mv-hint .mv-link, .mv .mv-quiz li .mv-link { min-height: 36px; padding: 0; }
+.mv-quiz ol { margin: 0 0 6px; padding-left: 24px; }
+.mv-quiz li { margin: 9px 0; }
+.mv-quiz li b { display: block; font-weight: 600; }
+.mv-quiz li span { font-size: 16px; color: var(--mv-ink-2); }
+.mv-quiz li .mv-link { display: flex; }
+@container (min-width: 700px) { .mv-opts { grid-template-columns: 1fr 1fr; } }
+@container (max-width: 620px) {
+  .mv-quiz { padding: 12px 12px 4px; }
+  .mv-quiz h2 { margin: 11px 0; font-size: 20px; }
+  .mv .mv-opt { padding: 9px 11px 9px 9px; font-size: 17px; }
+}
+/* movie-quiz-css:end */
 /* movie-result-css:begin */
 /* how it went */
 .mv-score { flex: none; max-height: 60%; overflow-y: auto; padding: 14px 16px 12px; border-bottom: 1px solid var(--mv-line); }

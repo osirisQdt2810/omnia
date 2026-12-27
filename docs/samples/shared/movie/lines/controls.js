@@ -3,16 +3,26 @@ function drawModes() {
   var box = $("mv-modes");
   empty(box);
   $("mv-task").textContent = TASKS[mode] || "";
-  root.classList.toggle("mv-asking", !!ASKING[mode]);
-  $("mv-bar").classList.toggle("mv-hide", !!ASKING[mode]);   /* the panel has its own */
+  var asks = !!ASKING[mode] || mode === "quiz";
+  root.classList.toggle("mv-asking", asks);
+  $("mv-bar").classList.toggle("mv-hide", asks);   /* the panel has its own */
   if (BACK) return;
   MODES.forEach(function (m) {
     var b = button(box, "mv-mode", m[1], function () { open(m[0]); });
     icon(b, m[0], true);
+    var far = howFar(m[0]);
+    if (far) el(b, "small", "", far);
     b.setAttribute("data-mode", m[0]);
     b.setAttribute("aria-pressed", String(m[0] === mode));
     if (m[0] === mode) box.scrollLeft = (b.offsetLeft || 0) - (box.clientWidth - b.offsetWidth) / 2;
   });
+}
+/* Beside a mode's name: the lines answered so far, then what they came to. */
+function howFar(name) {
+  var r = name === "quiz" ? quizResult() : ASKING[name] ? result(name) : null;
+  if (!r || !r.done && !Object.keys(state.marks[name] || {}).length) return "";
+  if (!r.finished) return (name === "quiz" ? r.done : Object.keys(state.marks[name]).length) + "/" + (name === "quiz" ? r.of : places(name).length);
+  return !r.all ? "\u2713" : name === "quiz" ? r.right + "/" + r.all : Math.round(r.share * 100) + "%";
 }
 function open(name) {
   settle();
@@ -33,6 +43,7 @@ function open(name) {
   drawModes();
   letGo();
   drawList();
+  if (mode === "quiz") { openQuiz(); return; }
   go(at);
 }
 function step(by) {

@@ -811,7 +811,7 @@ class TestTheSharedBlocks:
         "sample-steps": 4_000,
     }
     #: The film card is cut into many small parts: each, and the script and style they make.
-    _FILM_PART, _FILM = 9_500, 110_000
+    _FILM_PART, _FILM = 9_500, 130_000
 
     def test_every_copy_is_what_its_source_says(self):
         assert SampleBlocks().stale() == [], "run python -m scripts.dev.sample_blocks"

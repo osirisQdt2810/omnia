@@ -26,6 +26,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Add a Film](add-film/README.md) | Làm một deck gồm nhiều cảnh từ một video, và kiểm tra âm thanh từng đoạn |
 | [Scene Player](scene-player/README.md) | Một cảnh phim mở ra và phát thế nào, và một từ trong đó nghĩa là gì |
 | [Shadowing](scene-shadowing/README.md) | Thu câu bạn nói theo diễn viên và cho thấy bạn nói giống đến đâu |
+| [Scene Quiz](scene-quiz/README.md) | Hỏi vài câu về ý nghĩa của một cảnh phim |
 | [Audio Speed](audio-speed/README.md) | Phát audio của thẻ nhanh hơn hoặc chậm hơn bằng một phím |
 | [Auto Flip](auto-flip/README.md) | Tự lật thẻ và bấm Good giúp bạn sau một khoảng chờ |
 | [Band Estimate](band-estimate/README.md) | AI ước lượng band IELTS, đặt cạnh band bạn tự chấm |

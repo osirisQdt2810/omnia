@@ -78,6 +78,7 @@ class TestRegistration:
             "target_band",
             "scene_player",
             "scene_shadowing",
+            "scene_quiz",
         )
 
 

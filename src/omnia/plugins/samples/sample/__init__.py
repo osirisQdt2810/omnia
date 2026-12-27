@@ -18,8 +18,8 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.interview_prep` — the Interview Prep bundle's: the merge of old Interview Speaking notes;
 * :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124);
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Target Band and the exam markup;
-* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151), Scene Player
-  and Shadowing.
+* :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151), Scene Player,
+  Shadowing and Scene Quiz.
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
 a bundle's members with the bundle, and what two samples declare in
@@ -91,6 +91,9 @@ from omnia.plugins.samples.sample.movie_listening.player import (  # isort: skip
 from omnia.plugins.samples.sample.movie_listening.shadowing import (  # isort: skip
     SceneShadowingFeature,
 )
+from omnia.plugins.samples.sample.movie_listening.quiz import (  # isort: skip
+    SceneQuizFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -104,6 +107,7 @@ __all__ = [
     "SampleFeature",
     "SampleFeatureHost",
     "ScenePlayerFeature",
+    "SceneQuizFeature",
     "SceneShadowingFeature",
     "StepThroughFeature",
     "StudyPathFeature",

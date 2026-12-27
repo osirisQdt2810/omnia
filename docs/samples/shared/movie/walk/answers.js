@@ -38,6 +38,7 @@ function giveUp() { answer(mode === "fill" ? [] : "", false, true); }
 /* Enter and the main button: Check, then Next. An empty box asks once more, as Skip: an answer
    is kept for good. Two presses within 0.4 s are one. */
 function press() {
+  if (mode === "quiz" && Date.now() - pressed >= 400) { pressed = Date.now(); pressQuiz(); return; }
   if (!ASKING[mode] || Date.now() - pressed < 400) return;
   pressed = Date.now();
   var given = written();

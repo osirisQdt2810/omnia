@@ -13,8 +13,9 @@ function idea(i) {
 function begin() {
   if (BACK) return;
   var here = mode;
-  steps.begin({grade: "learner", exercise: mode, ideas: asked.map(idea)}, function (r) {
+  steps.begin({grade: "learner", exercise: mode, ideas: mode === "quiz" ? quizIdeas() : asked.map(idea)}, function (r) {
     if (here !== mode) return false;
+    if (mode === "quiz") return true;
     (r.marks || []).forEach(function (m) {   /* drawn again in the same showing */
       var i = asked[m.index];
       if (i !== undefined && !mark(i)) { take(i, m.heard, m.right, true); drawRow(i); }
@@ -23,6 +24,10 @@ function begin() {
   });
 }
 function begun() {
+  if (mode === "quiz") {
+    if (phase === "ask") askQuestion();
+    return;
+  }
   if (phase === "ask" || phase === "over") ask();
   else if (phase) tell("shown", {index: place(at)});
   else if (place(at) >= 0) tell("away", {index: place(at)});

@@ -18,6 +18,7 @@ function goOn() {
 steps.hear(function (d) {
   var here = ASKING[mode] && d.index === place(at);
   if (BACK) return;
+  if (mode === "quiz" && /^(mark|expire|next)$/.test(d.type)) { hearQuiz(d); return; }
   if (d.type === "listening" || d.type === "again") {
     if (here && !phase) { clip.halt(); clip.drop(); phase = "ask"; since = Date.now(); }
     hearing = here && d.type === "listening";

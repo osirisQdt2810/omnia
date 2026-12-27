@@ -2,6 +2,9 @@
 var note = readNote(), lines = note.lines, BACK = !!$("mv-back"), LIVE = typeof pycmd === "function";
 lines.forEach(function (line, i) { line.gaps = gapsOf(line, i); });
 var facts = window.omniaCard;
+/* A mode that is a feature of its own: there where the card is alone, and with Omnia where it is on. */
+function featureOn(part) { return !(LIVE && facts) || !!given[part]; }
+if (featureOn("quiz")) MODES.push(["quiz", "Quiz"]);
 function saved() {
   var s = window.__mvLast;
   if (!s || s.id !== note.id) {

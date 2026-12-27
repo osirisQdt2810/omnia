@@ -28,7 +28,9 @@ function trouble(text) {
 function opened() {
   clearTimeout(opening);
   opening = 0;
-  if (ASKING[mode]) go(at); else playFrom(0);
+  if (ASKING[mode]) go(at);
+  else if (mode === "quiz") openQuiz();
+  else playFrom(0);
 }
 function hold() {
   if (!opening) return false;
@@ -55,7 +57,7 @@ function tick() {
   if (!live) return;
   if (heard && media.duration > 0) heard.style.clipPath = "inset(0 " + (100 - clip.now() / media.duration * 100) + "% 0 0)";
   clip.beat();
-  if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) sceneOver();
+  if (!phase && !BACK && !ASKING[mode] && lines.length && media && media.ended) { if (mode === "quiz") sceneWatched(); else sceneOver(); }
   follow(clip.now());
   passed(clip.now());
   var on = clip.on();

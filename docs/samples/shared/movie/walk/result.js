@@ -28,17 +28,20 @@ function weakest(results) {
 /* From which share right each button is suggested, where Idea by Idea's settings say. */
 var shares = {};
 function drawScore() {
-  var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result), done = results.filter(function (r) { return r.done; });
+  var box = $("mv-score"), results = ["shadow", "dict", "fill"].map(result).concat(QUIZ.length && MODES.some(function (m) { return m[0] === "quiz"; }) ? [quizResult()] : []), done = results.filter(function (r) { return r.done; });
   empty(box);
   el(box, "h2", "", "How it went");
   if (!done.length) {
     el(box, "p", "mv-none", "No line was checked: grade how well you followed the " + (TALK ? "part." : "scene."));
     return;
   }
-  var low = weakest(done), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
+  var low = weakest(done.filter(function (r) { return !r.shown; })), good = shares.good || CFG.GOOD_FROM, hard = shares.hard || CFG.HARD_FROM;
   var advice = el(box, "p", "mv-advice", "Suggested button: ");
-  el(advice, "b", "", low.share >= good ? "Good" : low.share >= hard ? "Hard" : "Again");
-  el(advice, "span", "", ", from " + low.title + (done.length > 1 ? ", your weakest exercise" : "") + ". You press the button.");
+  if (!low) {
+    advice.textContent = "Your questions are shown only: grade how well you followed the " + (TALK ? "part." : "scene.");
+    low = {share: 1};
+  } else el(advice, "b", "", low.share >= good ? "Good" : low.share >= hard ? "Hard" : "Again");
+  if (low.title) el(advice, "span", "", ", from " + low.title + (done.length > 1 ? ", your weakest exercise" : "") + ". You press the button.");
   var table = el(box, "div", "mv-results");
   results.forEach(function (r) { drawResult(table, r, r === low && low.share < good); });
 }
@@ -49,6 +52,6 @@ function drawResult(table, r, weak) {
   var told = el(row, "span", "mv-told");
   if (!r.done) { told.textContent = "not done"; return; }
   el(told, "b", "", Math.round(r.share * 100) + "%");
-  el(told, "span", "", r.right + " of " + r.all + (r.all === 1 ? " word" : " words") +
-    (missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
+  var unit = r.name === "quiz" ? " question" : " word";
+  el(told, "span", "", r.right + " of " + r.all + unit + (r.all === 1 ? "" : "s") + (r.name === "quiz" ? r.shown ? ", shown only" : "" : missed ? ", " + missed + (missed > 1 ? " lines" : " line") + " not answered" : ""));
 }

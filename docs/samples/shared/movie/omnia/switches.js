@@ -26,6 +26,7 @@ function turned() {
     return;
   }
   if (phase !== "ask") return;
+  if (mode === "quiz") { askQuestion(); return; }
   if (!steps.voice && !steps.auto) { ownTurn(); return; }
   timers.forEach(clearTimeout);   /* theirs now: the page's own pause ends */
   own = false;
@@ -38,6 +39,7 @@ function countDown(n) {
   if (mode === "shadow") return;
   steps.count(n, function () {
     if (phase === "over") finish();
+    else if (mode === "quiz") hearQuiz({type: phase === "ask" ? "expire" : "next", index: qi});
     else if (phase === "ask") answer(written(), true);
     else if (phase) next();
   });

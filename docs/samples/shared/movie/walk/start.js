@@ -19,7 +19,8 @@ function key(ev) {
   if (name === "ArrowLeft" || name === "ArrowUp") step(-1);
   else if (name === "ArrowRight" || name === "ArrowDown") step(1);
   else if (name === "r" || name === "R") { if (!ev.repeat) repeat(); }
-  else if ((name === "Enter" || name === " ") && ASKING[mode] && !(tag === "BUTTON" && root.contains(target))) press();
+  else if (mode === "quiz" && keyQuiz(name)) return true;
+  else if ((name === "Enter" || name === " ") && (ASKING[mode] || mode === "quiz") && !(tag === "BUTTON" && root.contains(target))) press();
   else return false;
   return true;
 }
