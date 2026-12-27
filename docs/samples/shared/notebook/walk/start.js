@@ -29,7 +29,7 @@ function key(ev) {
   else if (name === "ArrowLeft" && !field.value) pressBack();
   else if (name === "Backspace" && !field.value && SET.check === "line") along(-1);
   else if (name === "Tab" && mine && SET.check === "line") {
-    mark(at, spot).text = field.value.trim();
+    if (spot >= 0) mark(at, spot).text = field.value.trim();
     along(ev.shiftKey ? -1 : 1);
   } else return false;
   return true;

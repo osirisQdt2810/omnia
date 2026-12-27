@@ -1352,6 +1352,7 @@ function foreign() {
 }
 /* ----- the whole line at once ----- */
 function along(step) {
+  if (spot < 0) return;   /* the line is done: no box to leave */
   var n = spot, marks = state.marks[at];
   do n += step; while (marks[n] && !waits(marks[n]));
   if (marks[n]) toBox(n);
@@ -1392,7 +1393,7 @@ function pressHint() {
   if (!m.hint) {
     var letters = word.replace(/[^0-9A-Za-z\u00c0-\u024f]/g, "").length;
     m.hint = 1;
-    m.text = field.value = "";
+    m.text = field.value = "";   /* written anew, from its first letter on */
     message = "It starts with \u201c" + word.charAt(0).toLowerCase() + "\u201d and has " + letters + (letters === 1 ? " letter." : " letters.");
     save();
     drawAll();
@@ -1439,8 +1440,8 @@ function quiet() {
 }
 /* The next line that is open, after line i and then from the top. */
 function after(i) {
-  var rest = open();
-  return rest.filter(function (n) { return n > i; })[0] !== undefined ? rest.filter(function (n) { return n > i; })[0] : rest[0];
+  var rest = open(), below = rest.filter(function (n) { return n > i; });
+  return below.length ? below[0] : rest[0];
 }
 function go(i, silent) {
   if (!lines[i]) return;
@@ -1649,7 +1650,7 @@ function key(ev) {
   else if (name === "ArrowLeft" && !field.value) pressBack();
   else if (name === "Backspace" && !field.value && SET.check === "line") along(-1);
   else if (name === "Tab" && mine && SET.check === "line") {
-    mark(at, spot).text = field.value.trim();
+    if (spot >= 0) mark(at, spot).text = field.value.trim();
     along(ev.shiftKey ? -1 : 1);
   } else return false;
   return true;

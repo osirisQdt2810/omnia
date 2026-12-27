@@ -107,6 +107,7 @@ function foreign() {
 }
 /* ----- the whole line at once ----- */
 function along(step) {
+  if (spot < 0) return;   /* the line is done: no box to leave */
   var n = spot, marks = state.marks[at];
   do n += step; while (marks[n] && !waits(marks[n]));
   if (marks[n]) toBox(n);
@@ -147,7 +148,7 @@ function pressHint() {
   if (!m.hint) {
     var letters = word.replace(/[^0-9A-Za-z\u00c0-\u024f]/g, "").length;
     m.hint = 1;
-    m.text = field.value = "";
+    m.text = field.value = "";   /* written anew, from its first letter on */
     message = "It starts with \u201c" + word.charAt(0).toLowerCase() + "\u201d and has " + letters + (letters === 1 ? " letter." : " letters.");
     save();
     drawAll();

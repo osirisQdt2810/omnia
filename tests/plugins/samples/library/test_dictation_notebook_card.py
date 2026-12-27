@@ -458,6 +458,15 @@ class TestTheWholeLine:
 
         assert said == ["leaving", ["2 of 3 words"]]
 
+    @pytest.mark.parametrize("name", ["Tab", "Backspace"])
+    def test_a_finished_line_has_no_box_to_leave(self, name):
+        said = _run(
+            f"""write("{_ALL}"); key("Enter"); out.push(key("{name}"), stamps(), line());""",
+            before=self._LINE,
+        )
+
+        assert said == [True, ["Correct"], "A"]
+
     def test_backspace_in_an_empty_box_goes_back(self):
         assert _run(
             """write("leaving"); key("Backspace"); out.push(row(0), box().value);""",
@@ -707,6 +716,35 @@ class TestWithOmnia:
 
 
 class TestTheCardAsAWhole:
+    @pytest.mark.parametrize("check", ["word", "line"])
+    def test_no_order_of_keys_and_buttons_breaks_it(self, check):
+        """Whatever is pressed when: 40 showings of 60 steps, always the same ones."""
+        steps = """var seed = 7, WORDS = ["leaving", "the ", "harbour", "lamp", "x", "on ", "a ", "", "\u1edf "];
+            var KEYS = ["Enter", "Enter", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "?", "Escape", "b"];
+            function any(from) { seed = (seed * 48271) % 2147483647; return from[seed % from.length]; }
+            function walk() {
+              for (var i = 0; i < 60; i++) {
+                var how = any([0, 0, 1, 1, 2, 3, 4]);
+                if (how === 0) type(any(WORDS));
+                else if (how === 1) key(any(KEYS));
+                else if (how === 2) fire(any(document.querySelectorAll("button")), "click");
+                else if (how === 3) heard();
+                else pass(any([10, 1300, 11000]));
+              }
+              out.push(all(".dn-line").length);
+            }"""
+        showings = [
+            chunk for n in range(40) for chunk in (_side(ID=f"tape-{n}"), "walk();")
+        ]
+
+        said = run_page(
+            _PAGE + steps,
+            _DESK + f'window.omniaDictation = {{check: "{check}", hint: 0}};',
+            *showings,
+        )
+
+        assert said == [3] * 40
+
     def test_everything_on_it_is_in_english(self):
         assert "TEXT[" not in _CARD["front"] and "tiếng" not in _CARD["front"]
 

@@ -19,8 +19,8 @@ function quiet() {
 }
 /* The next line that is open, after line i and then from the top. */
 function after(i) {
-  var rest = open();
-  return rest.filter(function (n) { return n > i; })[0] !== undefined ? rest.filter(function (n) { return n > i; })[0] : rest[0];
+  var rest = open(), below = rest.filter(function (n) { return n > i; });
+  return below.length ? below[0] : rest[0];
 }
 function go(i, silent) {
   if (!lines[i]) return;
