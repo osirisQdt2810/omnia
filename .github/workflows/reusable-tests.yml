@@ -99,7 +99,9 @@ jobs:
     name: Coverage
     if: ${{ inputs.coverage }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Tracing makes the suite slower than any test leg, and a job cut off here counts as
+    # cancelled, which continue-on-error does not cover: it stops the Auto-merge.
+    timeout-minutes: 30
     # Not a gate: a coverage failure must not fail the call (the PR's Auto-merge reads it).
     continue-on-error: true
     permissions:
