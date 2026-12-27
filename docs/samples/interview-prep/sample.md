@@ -15,8 +15,17 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.8.1",
+  "version": "1.8.2",
   "changes": [
+    {
+      "version": "1.8.2",
+      "en": [
+        "Interview Speaking 2.1.2: Full conversation is made whichever questions a note leaves out; before, it was missing with Question 2 and 3 both empty."
+      ],
+      "vi": [
+        "Interview Speaking 2.1.2: Full conversation được tạo dù note bỏ trống câu hỏi nào; trước đây thiếu thẻ này khi Question 2 và 3 cùng trống."
+      ]
+    },
     {
       "version": "1.8.1",
       "en": [

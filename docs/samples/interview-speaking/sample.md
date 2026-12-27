@@ -15,7 +15,7 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc. Một note là trọn một cuộc trò chuyện qua cuộc gọi video: người phỏng vấn mở lời, và mỗi câu hỏi là một thẻ riêng, bạn trả lời từng phần bằng lời của mình, với người hỏi, tình huống và những gì đã nói trước đó luôn ở trên thẻ. Thẻ cuối là cả cuộc trò chuyện liền một mạch; nó mở khi mọi thẻ câu hỏi đã vững. Thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Mẫu không kèm note nào: hãy thêm note của bạn."
   },
-  "version": "2.1.1",
+  "version": "2.1.2",
   "quick_asks": [
     {
       "id": "study_this",
@@ -114,6 +114,17 @@
     }
   ],
   "changes": [
+    {
+      "version": "2.1.2",
+      "en": [
+        "Full conversation is made whichever questions a note leaves out: with Question 2 and 3 both empty, the card was missing.",
+        "Only such notes get a new card; the others stay as they are."
+      ],
+      "vi": [
+        "Full conversation được tạo dù note bỏ trống câu hỏi nào: trước đây, khi Question 2 và 3 cùng trống thì thiếu thẻ này.",
+        "Chỉ những note như vậy có thẻ mới; các note khác giữ nguyên."
+      ]
+    },
     {
       "version": "2.1.1",
       "en": [
@@ -32854,15 +32865,6 @@ if (window.InterviewLesson) window.InterviewLesson.start({card: "Question 12", q
   };
   /* ===== end of settings ===== */
 </script>
-<!-- Twice the same: a note whose Question 2 was emptied still has its conversation. -->
-{{#Question 2}}
-<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
-  <header class="lc-hero">
-    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
-  </header>
-  <div class="lc-problems"></div>
-  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
-</div>
 <div id="lc-how" hidden>
   <h2>What it trains</h2>
   <ul><li>Holding a whole interview conversation: every question heard once, every answer given in one go.</li></ul>
@@ -32875,8 +32877,18 @@ if (window.InterviewLesson) window.InterviewLesson.start({card: "Question 12", q
   <h2>Ready for the next step</h2>
   <ul><li>No answer needs a second try: take a Mock card of this subject.</li></ul>
 </div>
-<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-q2">{{Question 2}}</div><div id="iv-d-q3">{{Question 3}}</div><div id="iv-d-q4">{{Question 4}}</div><div id="iv-d-q5">{{Question 5}}</div><div id="iv-d-q6">{{Question 6}}</div><div id="iv-d-q7">{{Question 7}}</div><div id="iv-d-q8">{{Question 8}}</div><div id="iv-d-q9">{{Question 9}}</div><div id="iv-d-q10">{{Question 10}}</div><div id="iv-d-q11">{{Question 11}}</div><div id="iv-d-q12">{{Question 12}}</div><div id="iv-d-figures">{{Figures}}</div></div>
 <audio id="dynPlayer" preload="auto"></audio>
+<!-- Any of Question 2 to 12 makes this card, and only they do: the rest of the note stands in what the first of them it
+     has opens, written once for each, for a note may leave out any of them. -->
+{{#Question 2}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
 <div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
 {{/Question 2}}
 {{^Question 2}}{{#Question 3}}
@@ -32887,22 +32899,109 @@ if (window.InterviewLesson) window.InterviewLesson.start({card: "Question 12", q
   <div class="lc-problems"></div>
   <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
 </div>
-<div id="lc-how" hidden>
-  <h2>What it trains</h2>
-  <ul><li>Holding a whole interview conversation: every question heard once, every answer given in one go.</li></ul>
-  <h2>How to do it</h2>
-  <ul><li><b>Before:</b> read the title and the situation, and nothing else. Sit up as you would on the call.</li><li><b>While:</b> take a breath, give the headline, then the facts, then stop. The next question follows.</li><li><b>After:</b> read the notes at the end. Pick the weakest answer and say it again, better.</li></ul>
-  <h2>If you miss it</h2>
-  <ul><li>One question was weak: open it here, hear the strong answer, and say it twice.</li><li>You ran out of words: slow down, and end each answer with what you would choose.</li></ul>
-  <h2>Away from the card</h2>
-  <ul><li>Ask a friend to read you the questions in another order.</li><li>Tell the whole story of this conversation in two minutes.</li></ul>
-  <h2>Ready for the next step</h2>
-  <ul><li>No answer needs a second try: take a Mock card of this subject.</li></ul>
-</div>
-<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-q2">{{Question 2}}</div><div id="iv-d-q3">{{Question 3}}</div><div id="iv-d-q4">{{Question 4}}</div><div id="iv-d-q5">{{Question 5}}</div><div id="iv-d-q6">{{Question 6}}</div><div id="iv-d-q7">{{Question 7}}</div><div id="iv-d-q8">{{Question 8}}</div><div id="iv-d-q9">{{Question 9}}</div><div id="iv-d-q10">{{Question 10}}</div><div id="iv-d-q11">{{Question 11}}</div><div id="iv-d-q12">{{Question 12}}</div><div id="iv-d-figures">{{Figures}}</div></div>
-<audio id="dynPlayer" preload="auto"></audio>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
 <div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
 {{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{#Question 4}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{#Question 5}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{#Question 6}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{#Question 7}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{^Question 7}}{{#Question 8}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 8}}{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{^Question 7}}{{^Question 8}}{{#Question 9}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 9}}{{/Question 8}}{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{^Question 7}}{{^Question 8}}{{^Question 9}}{{#Question 10}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 10}}{{/Question 9}}{{/Question 8}}{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{^Question 7}}{{^Question 8}}{{^Question 9}}{{^Question 10}}{{#Question 11}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 11}}{{/Question 10}}{{/Question 9}}{{/Question 8}}{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+{{^Question 2}}{{^Question 3}}{{^Question 4}}{{^Question 5}}{{^Question 6}}{{^Question 7}}{{^Question 8}}{{^Question 9}}{{^Question 10}}{{^Question 11}}{{#Question 12}}
+<div class="lc lc-desk lc-interview" id="lc" lang="en" data-omnia-walk="interview">
+  <header class="lc-hero">
+    <div class="lc-title"><span class="lc-kind" id="lc-kind">Interview{{#Section}} · {{Section}}{{/Section}}</span><h1>{{Title}}</h1><p class="lc-situation">{{Context}}</p><p class="lc-task" id="lc-task"></p></div>
+  </header>
+  <div class="lc-problems"></div>
+  <details class="lc-foot"><summary>About this conversation</summary><p>Interview Speaking{{#Source}} · Source: {{Source}}{{/Source}}{{^Verified}} · Not checked yet{{/Verified}} <span class="lc-hide" id="iv-ai">· The voices are made by a computer</span></p></details>
+</div>
+<div class="lc-data" hidden><div id="iv-d-id">{{ID}}</div><div id="iv-d-title">{{Title}}</div><div id="iv-d-context">{{Context}}</div><div id="iv-d-with">{{With}}</div><div id="iv-d-opening">{{Opening}}</div><div id="iv-d-q1">{{Question 1}}</div><div id="iv-d-figures">{{Figures}}</div></div>
+<div id="avAud" hidden><span data-aud="opening">{{Opening audio}}</span><span data-aud="question">{{Question audio}}</span><span data-aud="model">{{Model audio}}</span></div>
+{{/Question 12}}{{/Question 11}}{{/Question 10}}{{/Question 9}}{{/Question 8}}{{/Question 7}}{{/Question 6}}{{/Question 5}}{{/Question 4}}{{/Question 3}}{{/Question 2}}
+<div class="lc-data" hidden><div id="iv-d-q2">{{Question 2}}</div><div id="iv-d-q3">{{Question 3}}</div><div id="iv-d-q4">{{Question 4}}</div><div id="iv-d-q5">{{Question 5}}</div><div id="iv-d-q6">{{Question 6}}</div><div id="iv-d-q7">{{Question 7}}</div><div id="iv-d-q8">{{Question 8}}</div><div id="iv-d-q9">{{Question 9}}</div><div id="iv-d-q10">{{Question 10}}</div><div id="iv-d-q11">{{Question 11}}</div><div id="iv-d-q12">{{Question 12}}</div></div>
 <script>
 /* ielts-audio:begin */
 /* IELTS audio: a field's clips played in order, in every Anki app, with Omnia or without (the

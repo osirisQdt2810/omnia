@@ -152,13 +152,15 @@ class TestTheFeaturePresets:
     def test_the_lesson_and_its_teacher_are_on_when_it_is_installed(self):
         declared = {d.feature_id: d for d in _sample().manifest.features}
 
-        # Step-through is for the Ask cards of versions 1.x: no card here is stepped through.
+        # Step-through is for the Ask cards of versions 1.x, which a collection updated from one
+        # keeps: no card here is stepped through, and without the entry those would stop being.
         assert list(declared) == [
             "lesson_walk",
             "teacher_note",
             "thread_view",
             "step_through",
         ]
+        assert declared["step_through"].default_on
         assert dict(declared["step_through"].note_type) == {}
         assert all("data-omnia-step" not in side for side in _SAMPLE.sides().values())
         for feature_id in ("lesson_walk", "teacher_note"):
