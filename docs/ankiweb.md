@@ -111,6 +111,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Shadowing**: On a computer, say a film's line after the actor; it shows the words heard, your pace and what to improve first.
 - **Scene Quiz**: A few questions on what a film scene means, with a hint that plays the right line.
 - **Scene Chat**: On a computer, talk in English with the Assistant about the scene you just saw.
+- **Tape & Notebook**: Dictation from a tape: which words you write, how strictly they are checked, and how the tape plays.
 - **Scene Player**: How a film scene opens and plays, and what a word you click means in its line.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.

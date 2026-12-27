@@ -20,7 +20,8 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.ielts` — the IELTS samples': Band Estimate (ADR-145), Target Band and the exam markup;
 * :mod:`.movie_listening` — the Movie Listening sample's: Add a Film (ADR-151), Scene Player,
   Shadowing, Scene
-  Quiz and Scene Chat.
+  Quiz and Scene Chat;
+* :mod:`.dictation_notebook` — the Dictation Notebook sample's: Tape & Notebook and Add Tapes.
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage,
 a bundle's members with the bundle, and what two samples declare in
@@ -98,6 +99,9 @@ from omnia.plugins.samples.sample.movie_listening.quiz import (  # isort: skip
 from omnia.plugins.samples.sample.movie_listening.chat import (  # isort: skip
     SceneChatFeature,
 )
+from omnia.plugins.samples.sample.dictation_notebook.tape import (  # isort: skip
+    TapeNotebookFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -116,6 +120,7 @@ __all__ = [
     "SceneShadowingFeature",
     "StepThroughFeature",
     "StudyPathFeature",
+    "TapeNotebookFeature",
     "TargetBandFeature",
     "TeacherNoteFeature",
     "WordwebVoiceFeature",

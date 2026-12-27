@@ -27,7 +27,16 @@
       ]
     }
   ],
+  "guide": "guide.md",
+  "guides": {
+    "en": "guide.md",
+    "vi": "guide.vi.md"
+  },
   "features": {
+    "tape_notebook": {
+      "default_on": true,
+      "note_type": {}
+    },
     "lesson_walk": {
       "default_on": true,
       "note_type": {
