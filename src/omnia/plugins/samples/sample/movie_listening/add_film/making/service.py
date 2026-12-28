@@ -92,9 +92,8 @@ class AddFilmService:
 
     def start(self) -> None:
         """Offer Omnia · Add a film in Anki's Tools menu, with its shortcut."""
-        keys = shortcut_label(MENU_SHORTCUT)
         self._action = anki_compat.add_tools_menu_action(
-            Text(MENU.format(keys=keys), MENU.vi.format(keys=keys)),
+            MENU.format(keys=shortcut_label(MENU_SHORTCUT)),
             lambda _on: self.open(),
             shortcut=MENU_SHORTCUT,
         )
