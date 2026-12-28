@@ -124,9 +124,11 @@ class TypedItems(BarOnPage):
     def reply(self, cue: Cue, outcome: Outcome, text: str) -> dict[str, Any]:
         """What the page shows of ``text``, judged as ``outcome``: whether it was right, and
         Anki's comparison of it with the answer given once the tries ran out, else with the item
-        nearest to it."""
+        nearest to it (of a list that moved on, the word that did)."""
         if outcome.revealed:
             shown = outcome.item
+        elif outcome.item and isinstance(cue, DoneSetup):
+            shown, text = outcome.item, cue.part_naming(outcome.item, text)
         else:
             shown = cue.closest(text) if isinstance(cue, DoneSetup) else ""
         compare = self._bridge.compare_typed(shown, text) if shown else ""

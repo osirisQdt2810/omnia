@@ -1,5 +1,10 @@
 # What's new in Omnia
 
+## New in 0.9.3
+
+- **Say a word to move on: say or type as many as you like.** Five synonyms at once were refused even when they were
+  right. A list is now judged word by word: one right word moves the card on, as long as at least half of the list is on the card.
+
 ## New in 0.9.2
 
 - **My films.** One picture for every film and podcast you have added; press it to go to its deck. It is beside

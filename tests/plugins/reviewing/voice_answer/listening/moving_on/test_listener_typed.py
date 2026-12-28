@@ -322,6 +322,16 @@ class TestEnter:
         assert "typeans" not in reply["compare"].replace("omnia-typed-compare", "")
         assert 'class="omnia-typed-compare"' in reply["compare"]
 
+    def test_a_list_moves_on_and_shows_the_word_that_did(self):
+        rig = _Rig()
+        rig.show_answer()
+        rig.run()
+
+        reply = rig.done.typed("happy, timid, courageous, cowardly, fearless")
+
+        assert reply["right"]
+        assert rig.bridge.compared[-1] == ("courageous", "courageous")
+
     def test_typed_over_its_own_clip_stops_it_and_is_judged(self):
         rig = _Rig(**_RESULT)
         rig.show_answer()

@@ -137,6 +137,26 @@ class TestTheVerdict:
         assert _match(_ITEMS).said("timid") is None
         assert _match(_ITEMS).said("") is None
 
+    @pytest.mark.parametrize(
+        ("transcript", "item"),
+        [
+            # Five words at once, two of them not on the card.
+            ("attire, garment, clothing, costume, ensemble", "attire"),
+            ("Garment, clothing, costume, ensemble, suit.", "costume"),
+            ("ensemble; costume; getup; attire; suit; get up", "ensemble"),
+            # More than half are no items: a string of guesses.
+            ("attire, apple, table, chair, orange, lamp", None),
+            ("apple, table, chair, orange, lamp", None),
+        ],
+    )
+    @pytest.mark.parametrize("strategy", ["exact", "tolerant"])
+    def test_a_list_is_judged_word_by_word(self, transcript, item, strategy):
+        match = _match(
+            ("ensemble", "costume", "getup", "attire", "suit"), match_strategy=strategy
+        )
+
+        assert match.said(transcript) == item
+
     def test_bang_is_not_ban_by_answer_match_alone(self):
         assert _match().said("Bang.") is None
         assert _match().said("ban") == "ban"

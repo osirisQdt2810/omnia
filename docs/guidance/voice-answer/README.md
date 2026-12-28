@@ -677,6 +677,11 @@ Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Sy
 say *happy*: *Not one of them — heard: “happy”*, and it listens again; after three such
 words, *The answer is “fearless”* and the next card.
 
+You can also say or type several at once, with commas between them when you type: *bold, fearless,
+courageous*. One right word is enough for the card to go on, as long as at least half of the list
+is on the card. When you speak, say them without stopping: a short pause after a right word may
+already move the card on.
+
 Saying any item of any listed field moves on. What you said is matched against every item by
 **Answer match**; the closest item is then weighed by the **Acoustic check** when it is on (**Word list** too)
 (*ban* written *Bang* moves on when your sounds fit *ban*; *bang* stays *Bang*), and **Answer

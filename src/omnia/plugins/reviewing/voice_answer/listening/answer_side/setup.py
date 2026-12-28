@@ -75,7 +75,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import fit
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
 from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
-from omnia.plugins.reviewing.voice_answer.matching.tokens import levenshtein_ratio
+from omnia.plugins.reviewing.voice_answer.matching.tokens import (
+    levenshtein_ratio,
+    pieces,
+)
 
 logger = get_logger("voice_answer")
 
@@ -320,6 +323,16 @@ class DoneSetup:
             candidates,
             key=lambda each: levenshtein_ratio(typed, each.casefold()),
             default="",
+        )
+
+    @staticmethod
+    def part_naming(item: str, text: str) -> str:
+        """The word of the typed list ``text`` nearest to ``item``: what ``item`` is shown
+        against once it moved on (``text`` itself when it is no list)."""
+        return max(
+            pieces(text),
+            key=lambda each: levenshtein_ratio(each.casefold(), item.casefold()),
+            default=text,
         )
 
     def move_on_line(self) -> str:

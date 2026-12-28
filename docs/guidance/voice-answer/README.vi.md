@@ -665,6 +665,10 @@ là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ ti�
 *Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp; sau ba từ như vậy, *Đáp án là
 “fearless”* và thẻ tiếp theo.
 
+Bạn cũng có thể nói hoặc gõ nhiều từ một lần, khi gõ thì đặt dấu phẩy ở giữa: *bold, fearless,
+courageous*. Chỉ cần một từ đúng là qua thẻ, miễn là ít nhất một nửa số từ có trên thẻ. Khi nói,
+hãy nói liền mạch: ngừng một nhịp sau một từ đúng thì thẻ có thể qua luôn.
+
 Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Những gì bạn nói được đối chiếu
 với từng mục bằng **Khớp đáp án**; mục gần nhất rồi được đo bằng **Kiểm tra âm học** khi nó bật (cả **Danh sách từ**)
 (*ban* chép thành *Bang* qua thẻ khi âm của bạn khớp *ban*; *bang* giữ là *Bang*), và **Khớp đáp
