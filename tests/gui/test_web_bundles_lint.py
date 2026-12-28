@@ -23,6 +23,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.gui import (  # noqa: F401  (three bundles come with their Qt windows)
+    aqt_stubs,
+)
+
 #: Names the host supplies rather than the bundle: Anki's webview bridge, and the note-type
 #: list the page bakes in. Anything else undefined is a bug, which is the point.
 PAGE_GLOBALS = ("pycmd", "SN_TYPES")

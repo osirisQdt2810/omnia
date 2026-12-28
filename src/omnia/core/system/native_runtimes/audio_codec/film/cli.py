@@ -280,8 +280,9 @@ def _stills(job: dict[str, Any]) -> None:
             seen = _to_see(frame) * (1 if 0 < number <= len(outs) // 2 else 0.1)
             if seen > most:
                 best, most = frame, seen
-    if best is not None:
-        Path(job["large"]).write_bytes(_jpeg(best, stream, _LARGE))
+        # While the film is open: the picture's shape is read from the stream.
+        if best is not None:
+            Path(job["large"]).write_bytes(_jpeg(best, stream, _LARGE))
 
 
 def _lit(frames: Iterator[Any]) -> Any:
