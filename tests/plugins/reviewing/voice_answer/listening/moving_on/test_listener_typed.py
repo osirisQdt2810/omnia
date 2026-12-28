@@ -14,6 +14,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+import pytest
+
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
@@ -322,15 +324,46 @@ class TestEnter:
         assert "typeans" not in reply["compare"].replace("omnia-typed-compare", "")
         assert 'class="omnia-typed-compare"' in reply["compare"]
 
-    def test_a_list_moves_on_and_shows_the_word_that_did(self):
-        rig = _Rig()
+    @pytest.mark.parametrize("pick", ["fearless", "courageous"])
+    def test_a_list_moves_on_with_each_word_in_its_own_colour(self, pick, monkeypatch):
+        offered: list[list[str]] = []
+        monkeypatch.setattr(
+            "omnia.plugins.reviewing.voice_answer.listening.answer_side.setup.random.choice",
+            lambda named: offered.append(named) or pick,
+        )
+        rig = _Rig(**_RESULT)
         rig.show_answer()
         rig.run()
 
-        reply = rig.done.typed("happy, timid, courageous, cowardly, fearless")
+        reply = rig.done.typed("happy,fearless, courageous , timid & shy")
 
-        assert reply["right"]
-        assert rig.bridge.compared[-1] == ("courageous", "courageous")
+        assert reply["right"] and rig.bridge.compared == []
+        assert reply["compare"] == (
+            '<code class="omnia-typed-compare"><span class="typeBad">happy</span>, '
+            '<span class="typeGood">fearless</span>, '
+            '<span class="typeGood">courageous</span>, '
+            '<span class="typeBad">timid &amp; shy</span></code>'
+        )
+        # What is read back is one of the green words, at random.
+        assert offered[-1] == ["fearless", "courageous"]
+        rig.run()
+        read = [Path(clip).name for clip in rig.bridge.played]
+        assert [name for name in read if name.startswith("_omnia_tts_")] == [
+            f"_omnia_tts_{pick}.mp3"
+        ]
+
+    def test_a_list_out_of_tries_shows_the_answer_under_it(self):
+        rig = _Rig(done_tries=1)
+        rig.show_answer()
+        rig.run()
+
+        reply = rig.done.typed("happy, glad")
+
+        assert not reply["right"]
+        assert reply["compare"].endswith(
+            '<span class="typeBad">glad</span><br><span class="omnia-typed-arrow">&darr;'
+            '</span><br><span class="typeGood">courageous</span></code>'
+        )
 
     def test_typed_over_its_own_clip_stops_it_and_is_judged(self):
         rig = _Rig(**_RESULT)

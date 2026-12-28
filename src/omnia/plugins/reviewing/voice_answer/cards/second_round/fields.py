@@ -21,6 +21,7 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.language.i18n import Help, Text
+from omnia.plugins.reviewing.voice_answer.cards.answer_way import fields as answer_way
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
     fields as round_one,
@@ -176,11 +177,14 @@ HIDE_ITEMS.description = Help(
 )
 HIDE_SECONDS = _again(round_one.HIDE_SECONDS, requires="done2_hide_items")
 #: Round 2 said or typed, whatever round 1 is; until it is chosen it is as round 1.
-ANSWER_BY = _again(round_one.ANSWER_BY, requires=_ON)
+ANSWER_BY = _again(answer_way.ANSWER_BY, requires=_ON)
+TYPED_REVIEWS = _again(
+    answer_way.TYPED_REVIEWS, requires=f"done2_answer_by={answer_way.BY_REVIEWS}"
+)
 OVER_AUDIO = _again(
-    round_one.OVER_AUDIO,
+    answer_way.OVER_AUDIO,
     requires=_ON,
-    status_from=RoundOverlapLine("done2_answer_by", round_one.KEYBOARD),
+    status_from=RoundOverlapLine("done2_answer_by", answer_way.KEYBOARD),
 )
 TRIES = _again(round_one.TRIES, requires=_ON)
 WORD_FORMS = _again(round_one.WORD_FORMS, requires=_ON)

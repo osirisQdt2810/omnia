@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from html import escape
 from typing import Any, ClassVar
 
 import omnia.gui.reviewing.voice_answer as _gui
@@ -36,6 +37,11 @@ _IDS = re.compile(r"""\bid=(["']?)(typeans|typearrow)\1""")
 _AS_CLASS = {"typeans": "omnia-typed-compare", "typearrow": "omnia-typed-arrow"}
 
 
+def _coloured(word: str, right: bool) -> str:
+    """``word`` in the colour Anki's comparison gives right or wrong letters."""
+    return f'<span class="{"typeGood" if right else "typeBad"}">{escape(word)}</span>'
+
+
 class TypingBar:
     """Builds the typing bar's statements for the card webview."""
 
@@ -50,6 +56,15 @@ class TypingBar:
     def remove_js() -> str:
         """Take the bar off the page."""
         return _JS["REMOVE"]
+
+    @staticmethod
+    def of_list(marks: Sequence[tuple[str, bool]], given: str = "") -> str:
+        """Each word of a typed list in Anki's own colours: green (True) or red, with the answer
+        ``given`` once the tries ran out under them, as Anki writes one."""
+        words = ", ".join(_coloured(word, right) for word, right in marks)
+        arrow = f'<br><span class="{_AS_CLASS["typearrow"]}">&darr;</span><br>'
+        under = f"{arrow}{_coloured(given, True)}" if given else ""
+        return f'<code class="{_AS_CLASS["typeans"]}">{words}{under}</code>'
 
     @staticmethod
     def comparison(html: str) -> str:
@@ -124,16 +139,19 @@ class TypedItems(BarOnPage):
     def reply(self, cue: Cue, outcome: Outcome, text: str) -> dict[str, Any]:
         """What the page shows of ``text``, judged as ``outcome``: whether it was right, and
         Anki's comparison of it with the answer given once the tries ran out, else with the item
-        nearest to it (of a list that moved on, the word that did)."""
-        if outcome.revealed:
-            shown = outcome.item
-        elif outcome.item and isinstance(cue, DoneSetup):
-            shown, text = outcome.item, cue.part_naming(outcome.item, text)
+        nearest to it. Of a list, each word is marked on its own instead."""
+        marks = cue.marked(text) if isinstance(cue, DoneSetup) else ()
+        given = outcome.item if outcome.revealed else ""
+        if marks:
+            compare = TypingBar.of_list(marks, given)
         else:
-            shown = cue.closest(text) if isinstance(cue, DoneSetup) else ""
-        compare = self._bridge.compare_typed(shown, text) if shown else ""
+            shown = given
+            if not shown and isinstance(cue, DoneSetup):
+                shown = cue.closest(text)
+            told = self._bridge.compare_typed(shown, text) if shown else ""
+            compare = TypingBar.comparison(told)
         return {
             "ok": True,
             "right": outcome.move_on and not outcome.revealed,
-            "compare": TypingBar.comparison(compare),
+            "compare": compare,
         }

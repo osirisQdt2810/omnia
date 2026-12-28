@@ -545,9 +545,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             every,
             ctx,
             self.id,
-            tell=lambda text: self._bridge.tooltip(text, 3000),
+            bridge=self._bridge,
+            card=controller.card,
             on_change=lambda: self._done.switched() if self._done else None,
-            used_on=controller.card.moves_on_by_word,
             asking=self._round_asked,
         )
         self._answer_by.declare()

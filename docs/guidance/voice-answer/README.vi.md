@@ -761,11 +761,25 @@ bạn đổi lượt 1 trước khi lật thẻ.
 Ví dụ: lượt 1 gõ, lượt 2 nói. Bạn gõ *courageous* rồi nhấn Enter; thanh gõ biến mất, micro mở, và bạn nói
 *cowardly*.
 
+**Tự động: từ mới thì gõ, từ cũ thì nói.** Đặt **Trả lời các mục bằng** thành **Tự động**, và **Gõ tới lần ôn thứ** hiện ra ngay
+dưới (mặc định 1)<!-- setting: voice_answer.done_typed_reviews -->. Lượt 2 có số riêng (mặc định
+1)<!-- setting: voice_answer.done2_typed_reviews -->.
+
+| Số | Bạn gõ | Bạn nói |
+|---|---|---|
+| 0 | khi thẻ còn đang học | từ lần ôn đầu tiên |
+| 1 | khi thẻ còn đang học, và ở lần ôn đầu tiên | từ lần ôn thứ hai |
+| 3 | tới hết lần ôn thứ ba | từ lần ôn thứ tư |
+
+Học lại một thẻ đã quên không tính thêm lần ôn. Mỗi note type hoặc thẻ có thể đặt số riêng. Nút ⌨ / 🎙 và phím tắt của nó
+vẫn đổi được, nhưng chỉ cho thẻ đang hiện và lần ôn này; thẻ sau lại theo Tự động.
+
 Khi chọn Bàn phím, micro không bao giờ mở cho lượt đó. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ),
 một thanh gõ hiện dưới thẻ,
 sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ được kiểm tra y như một mục được nói, và hiện dưới
 thanh, so từng chữ với mục gần nhất, như Anki hiện một câu trả lời đã gõ (xanh là đúng, đỏ là sai,
-xám là thiếu). Mục đúng (hoặc “done”) qua thẻ như trước; mục sai nói *Incorrect* khi kết quả được
+xám là thiếu). Gõ nhiều từ cách nhau bằng dấu phẩy thì mỗi từ có màu riêng: xanh khi nó có trên thẻ, đỏ khi không, và
+một từ xanh, chọn ngẫu nhiên, được đọc lại. Mục đúng (hoặc “done”) qua thẻ như trước; mục sai nói *Incorrect* khi kết quả được
 đọc thành tiếng, và thanh được xóa trống để thử lại. Khi bạn gõ, Space, Enter và các phím số ở
 lại trong thanh; **Esc** trả chúng lại cho Anki, và bấm vào thanh để nhận lại. **Nói lại khi trả
 lời sai** vẫn nghe như cũ.
@@ -901,8 +915,6 @@ Bạn không cần chờ hết một câu ví dụ dài rồi mới nói, hoặc
 2. Bật **Trả lời trong lúc audio của thẻ đang phát** (mặc định tắt)<!-- setting: voice_answer.done_over_audio -->, ngay dưới
    **Trả lời các mục bằng**.
 3. Làm tương tự ở **Lượt 2** (mặc định tắt)<!-- setting: voice_answer.done2_over_audio --> nếu bạn cũng muốn ở đó.
-
-![Ở mặt sau, tab Lượt 1: Trả lời các mục bằng đặt là Bàn phím, và ngay dưới là Trả lời trong lúc audio của thẻ đang phát đang bật](images/21-over-audio.vi.png)
 
 Ví dụ, khi bật cả hai: mặt sau của *disturb* hiện ra và câu ví dụ bắt đầu phát. Bạn gõ *bother*: ✓. Thanh gõ của lượt 2
 hiện ngay, bạn gõ *calm*: ✓. Câu ví dụ phát tới hết, rồi mới sang thẻ tiếp theo.

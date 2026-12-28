@@ -96,12 +96,28 @@ def card_answers(card: Any, col: Optional[Any] = None) -> tuple[int, ...]:
     return tuple(int(ease) for ease in given)
 
 
+def card_reviews(card: Any, col: Optional[Any] = None) -> int:
+    """Which review this one of ``card`` is, counted once it has left learning: 0 while it is new or
+    learning, 1 at its first review, and so on. Learning again after a lapse adds none, nor do
+    filtered decks studied ahead."""
+    state = int(getattr(card, "type", 0) or 0)
+    if state not in (_TYPE_REVIEW, _TYPE_RELEARNING):
+        return 0
+    if col is None:
+        col = anki_compat.main_window().col
+    done = col.db.scalar(
+        "select count() from revlog where cid = ? and type = 1 and ease > 0", card.id
+    )
+    return int(done or 0) + (state == _TYPE_REVIEW)
+
+
 # --- card memory, queue and custom data ------------------------------------------------
 _SECS_PER_DAY = 86_400
 
 
 # card.type / card.queue values (stable across Anki versions).
 _TYPE_REVIEW = 2
+_TYPE_RELEARNING = 3
 
 
 _QUEUE_SUSPENDED = -1

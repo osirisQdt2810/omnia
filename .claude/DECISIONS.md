@@ -7117,3 +7117,24 @@ seconds of waiting, most needless where the items are typed: a keyboard hears no
 ### Alternatives considered
 - Skipping what Omnia would say: rejected, the learner asked for the same flow without the sound.
 - Cutting the card's audio after the last right item: rejected, hearing the whole example is worth the wait.
+
+## ADR-171: Auto types a round's items while the card is young (amends ADR-143, ADR-167)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+Typing teaches a new word's spelling; saying it is quicker and trains recall. The learner switched by hand, card by card.
+
+### Decision
+- A third value of `done_answer_by` / `done2_answer_by`, `auto`, this computer's like the other two. An older build reads
+  it as Voice.
+- **The number** (`done_typed_reviews`, `done2_typed_reviews`, 1 by default) is the last review that is typed, per note type
+  and card. `anki_compat.card_reviews` counts from the end of learning: 0 while new or learning, 1 at the first review;
+  relearning, filtered decks and reschedules by hand add none.
+- **A switch in Auto** (the ⌨ button, its key) is for the review on screen and is stored nowhere, or one press would end Auto.
+- The rows of how a round is answered moved to `cards/answer_way`.
+
+### Consequences
+- (+) Everything downstream asks `AnswerBy.keyboard(round)` as before.
+- (−) One count of the card's reviews in the collection, once per card shown.

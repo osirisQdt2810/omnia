@@ -148,6 +148,7 @@ class TestTheForm:
             "done_aloud_result",
             # Round 1, and round 2 (ADR-143).
             "done_answer_by",
+            "done_typed_reviews",
             "done_over_audio",
             "done_items",
             "done_tries",
@@ -156,6 +157,7 @@ class TestTheForm:
             "done2_enabled",
             "done2_when",
             "done2_answer_by",
+            "done2_typed_reviews",
             "done2_over_audio",
             "done2_items",
             "done2_tries",
@@ -263,6 +265,7 @@ class TestTheForm:
             "done2_enabled": "answer",
             "done2_when": "answer",
             "done2_answer_by": "answer",
+            "done2_typed_reviews": "answer",
             "done2_over_audio": "answer",
             "done2_items": "answer",
             "done2_tries": "answer",
@@ -274,6 +277,7 @@ class TestTheForm:
             "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
             "done_answer_by": "answer",
+            "done_typed_reviews": "answer",
             "done_over_audio": "answer",
             "answer_by_shortcut": "answer",
             "done_listen_after_seconds": "answer",
@@ -318,6 +322,7 @@ class TestTheForm:
         ]
         assert tabs["move_on"] == [
             "done_answer_by",
+            "done_typed_reviews",
             "done_over_audio",
             "done_items",
             "done_tries",
@@ -328,6 +333,7 @@ class TestTheForm:
             "done2_enabled",
             "done2_when",
             "done2_answer_by",
+            "done2_typed_reviews",
             "done2_over_audio",
             "done2_items",
             "done2_tries",
@@ -459,6 +465,7 @@ class TestTheForm:
             "done2_enabled": ("done_enabled", ""),
             "done2_when": ("done2_enabled", ""),
             "done2_answer_by": ("done2_enabled", ""),
+            "done2_typed_reviews": ("done2_answer_by", "auto"),
             "done2_over_audio": ("done2_enabled", ""),
             "done2_items": ("done2_enabled", ""),
             "done2_tries": ("done2_enabled", ""),
@@ -470,6 +477,7 @@ class TestTheForm:
             "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
             "done_answer_by": ("done_enabled", ""),
+            "done_typed_reviews": ("done_answer_by", "auto"),
             "done_over_audio": ("done_enabled", ""),
             "answer_by_shortcut": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
@@ -1061,6 +1069,7 @@ _SAY_A_WORD = [
     "done_aloud_ask",
     "done_aloud_result",
     "done_answer_by",
+    "done_typed_reviews",
     "done_over_audio",
     "done_items",
     "done_tries",
@@ -1124,21 +1133,21 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard (TODO 78): each round's own, first on its tab, two tabs, this
+    """Voice | Keyboard | Auto (TODO 78): each round's own, first on its tab, this
     computer's."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
     @pytest.mark.parametrize(
         ("key", "tab"), [("done_answer_by", "move_on"), ("done2_answer_by", "round_2")]
     )
-    def test_it_is_two_tabs_on_each_rounds_tab(self, for_scope, key, tab):
+    def test_it_is_three_tabs_on_each_rounds_tab(self, for_scope, key, tab):
         row = _rows(for_scope=for_scope)[key]
 
         assert row["subtab"] == tab
         assert row["control"] == "segmented"
         assert (row["choices"], row["choiceLabels"]) == (
-            ["voice", "keyboard"],
-            ["Voice", "Keyboard"],
+            ["voice", "keyboard", "auto"],
+            ["Voice", "Keyboard", "Auto"],
         )
         assert row["value"] == "voice"
 
@@ -1166,7 +1175,7 @@ class TestAnswerTheItemsBy:
 
         assert (row["label"], row["choiceLabels"]) == (
             "Trả lời các mục bằng",
-            ["Giọng", "Bàn phím"],
+            ["Giọng", "Bàn phím", "Tự động"],
         )
 
 

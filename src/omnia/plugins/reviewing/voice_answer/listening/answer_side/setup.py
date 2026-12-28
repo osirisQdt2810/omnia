@@ -40,6 +40,7 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
+import random
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -328,15 +329,24 @@ class DoneSetup:
             default="",
         )
 
-    @staticmethod
-    def part_naming(item: str, text: str) -> str:
-        """The word of the typed list ``text`` nearest to ``item``: what ``item`` is shown
-        against once it moved on (``text`` itself when it is no list)."""
-        return max(
-            pieces(text),
-            key=lambda each: levenshtein_ratio(each.casefold(), item.casefold()),
-            default=text,
-        )
+    def marked(self, text: str) -> tuple[tuple[str, bool], ...]:
+        """Each word of the typed list ``text``, and whether it is an item (empty: no list, or
+        one item with a comma in it)."""
+        said = pieces(text)
+        if len(said) < 2 or self.said_item is None:
+            return ()
+        marks = tuple((each, self.said_item(each) is not None) for each in said)
+        whole = self.said_item(text) is not None and not any(ok for _each, ok in marks)
+        return () if whole else marks
+
+    def _one_of(self, text: str, item: str) -> str:
+        """The item read back for ``text``, which said ``item``: one at random of those a list
+        says, never one taken out (``without``) while another is there."""
+        assert self.said_item is not None  # it said ``item``
+        said = pieces(text)
+        listed = [self.said_item(each) for each in said] if len(said) > 1 else []
+        named = [each for each in listed if each is not None and each in self.items]
+        return random.choice(named) if named else item
 
     def move_on_line(self) -> str:
         """How the learner moves on: say :attr:`word`, one of the items, or either."""
@@ -383,6 +393,8 @@ class DoneSetup:
             return Outcome(move_on=True)
         if text and self.items and self.said_item is not None:
             item = self.said_item(text)
+            if item is not None:
+                item = self._one_of(text, item)
             # One taken out (``without``) is still what the take said, but moves nothing on.
             if item is not None and item in self.items:
                 logger.debug("voice_answer: the item %r moves on", item)

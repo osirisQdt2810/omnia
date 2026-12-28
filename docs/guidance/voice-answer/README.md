@@ -777,11 +777,25 @@ question too, so you can switch round 1 before you turn the card over.
 Example: round 1 typed, round 2 said. You type *courageous* and press Enter; the bar goes, the microphone
 opens, and you say *cowardly*.
 
+**Auto: type a new word, say an old one.** Set **Answer the items by** to **Auto**, and **Type up to review number**
+shows under it (1 by default)<!-- setting: voice_answer.done_typed_reviews -->. Round 2 has its own (1 by
+default)<!-- setting: voice_answer.done2_typed_reviews -->.
+
+| Number | You type | You say |
+|---|---|---|
+| 0 | while the card is still being learned | from its first review on |
+| 1 | while it is being learned, and at its first review | from its second review on |
+| 3 | up to its third review | from its fourth on |
+
+Learning a forgotten card again adds no review. The number can differ for a note type or a card. The ⌨ / 🎙 button and
+its key still switch, for the card on screen and this review only; the next card is Auto's again.
+
 With Keyboard, the microphone never opens for that round. When it would start listening (after the
 card's audio), a bar appears under the card,
 ready to type in. Press Enter: what you typed is checked exactly as a spoken item, and shown under
 the bar letter by letter against the closest item, as Anki shows a typed answer (green right, red
-wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
+wrong, grey missing). Of several words with commas between them, each has its own colour: green when
+it is on the card, red when it is not, and one of the green ones, picked at random, is read back. A right item (or “done”) moves on as before; a wrong one says *Incorrect*
 when the result is said aloud, and the bar empties for another try. While you type, Space, Enter
 and the digits stay in the bar; **Esc** hands them back to Anki, and a click on the bar takes
 them again. **When the answer is wrong: say it again** still listens.
@@ -919,8 +933,6 @@ You need not wait for a long example to end before you say, or type, a synonym.
 2. Turn on **Answer while the card's audio plays** (off by default)<!-- setting: voice_answer.done_over_audio -->, under
    **Answer the items by**.
 3. Do the same on **Round 2** (off by default)<!-- setting: voice_answer.done2_over_audio --> if you want it there too.
-
-![On the answer, the Round 1 tab: Answer the items by on Keyboard, and under it Answer while the card's audio plays on](images/21-over-audio.png)
 
 Example, with both on: the back of *disturb* shows and its example starts. You type *bother*: ✓. Round 2's bar
 comes at once, you type *calm*: ✓. The example plays to its end, then the next card comes.
