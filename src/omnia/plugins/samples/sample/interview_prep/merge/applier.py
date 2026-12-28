@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.interview_prep.merge.plan import (
     MERGED_TAG,
     InterviewMergePlan,
@@ -81,5 +82,5 @@ class InterviewMerge:
         card_ids = [cid for nid in sources for cid in col.card_ids_of_note(nid)]
         col.sched.suspend_cards(card_ids)
         col.tags.bulk_add(sources, MERGED_TAG)
-        col.merge_undo_entries(step)
+        anki_compat.merge_into_step(col, step)
         return plan

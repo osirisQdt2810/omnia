@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from omnia.core.system.native_runtimes.audio_codec.film import SoundLevels
 from omnia.plugins.samples.sample.movie_listening.add_film.checking import ClipSound
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import levels, line
 
 SCENE = Scene(

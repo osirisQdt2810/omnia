@@ -356,3 +356,43 @@ class TestACardsFsrsParameters:
         none = anki_compat.card_fsrs_params(card, self._col({}, []))
 
         assert older == [1.0, 2.0] and none == []
+
+
+class TestShowDeck:
+    @staticmethod
+    def _main(monkeypatch, state="deckBrowser"):
+        from omnia.core.system import anki_compat
+
+        calls = []
+        decks = types.SimpleNamespace(
+            id_for_name={"Films::A": 7}.get,
+            select=lambda deck_id: calls.append(("select", deck_id)),
+        )
+        main = types.SimpleNamespace(
+            col=types.SimpleNamespace(decks=decks),
+            state=state,
+            moveToState=lambda name: calls.append(("state", name)),
+        )
+        monkeypatch.setattr(anki_compat, "main_window", lambda: main)
+        return calls
+
+    def test_the_deck_opens_ready_to_study(self, monkeypatch):
+        from omnia.core.system.anki_compat import show_deck
+
+        calls = self._main(monkeypatch)
+        show_deck("Films::A")
+
+        assert calls == [("select", 7), ("state", "overview")]
+
+    def test_a_review_goes_on_and_an_unknown_deck_is_nothing(self, monkeypatch):
+        from omnia.core.system.anki_compat import show_deck
+
+        calls = self._main(monkeypatch, state="review")
+        show_deck("Films::A")
+        self._main(monkeypatch)
+        show_deck("Gone")
+        assert calls == []
+
+        calls = self._main(monkeypatch, state="review")
+        show_deck("Films::A", leave_review=True)
+        assert calls == [("select", 7), ("state", "overview")]

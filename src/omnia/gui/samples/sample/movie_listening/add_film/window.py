@@ -108,6 +108,7 @@ class AddFilmWindow(MakerWindow):
                 "play_outside": self._on_play_outside,
                 "back": lambda _data: self._back(),
                 "add": lambda _data: self._add(),
+                "shelf": lambda _data: self.later(self._service.open_shelf),
             },
             size=(880, 660),
             minimum=(460, 440),
@@ -349,13 +350,6 @@ class AddFilmWindow(MakerWindow):
         def progress(stage: Text, done: int, total: int) -> None:
             show(plan.at(stage, done, total))
 
-        def done(draft: FilmDraft) -> None:
-            self._sheet = SceneSheet(draft)
-            self._show()
-            self._pictures.of_scenes(
-                [(s.number, s.clip, s.still) for s in draft.scenes]
-            )
-
         def failed(exc: Exception) -> None:
             if not isinstance(exc, FilmCancelledError):
                 logger.warning("add_film: could not make the scenes: %s", exc)
@@ -370,7 +364,9 @@ class AddFilmWindow(MakerWindow):
                 on_still=heard.meanwhile(
                     lambda jpeg: self.tell("hand", as_data_url(jpeg, JPEG))
                 ),
-                on_done=heard.last(done, too_late=lambda draft: draft.discard()),
+                on_done=heard.last(
+                    self._review, too_late=lambda draft: draft.discard()
+                ),
                 on_failed=heard.last(failed),
             )
         )
@@ -381,6 +377,22 @@ class AddFilmWindow(MakerWindow):
         self._show()
 
     # --- the scenes made ----------------------------------------------------------------------
+    def _review(self, draft: FilmDraft) -> None:
+        """Show the scenes of ``draft``, to look over and add."""
+        self._sheet = SceneSheet(draft)
+        self._show()
+        self._pictures.of_scenes([(s.number, s.clip, s.still) for s in draft.scenes])
+
+    def go_on(self, name: str) -> None:
+        """Show the scenes of the film ``name``, made before and not added yet; nothing changes
+        while this window has work or scenes of its own."""
+        if self.work.busy or self._sheet is not None:
+            return
+        draft = self._service.waiting.take(name)
+        if draft is not None:
+            self._start_over()
+            self._review(draft)
+
     def _on_tick(self, data: dict[str, Any]) -> None:
         if self._sheet is not None:
             self._sheet.tick(int(data.get("number", 0)), bool(data.get("on")))
@@ -432,14 +444,9 @@ class AddFilmWindow(MakerWindow):
 
         def added(count: int) -> None:
             self._drop()
-            self.accept()
-            anki_compat.show_tooltip(
-                tr(Wording.of(draft.request.film).added).format(
-                    count=count,
-                    deck=self._service.deck(draft.request.name),
-                ),
-                5000,
-            )
+            deck = self._service.deck(draft.request.name)
+            said = tr(Wording.of(draft.request.film).added)
+            self.finish(said.format(count=count, deck=deck), deck)
 
         def failed(exc: Exception) -> None:
             logger.exception("add_film: could not add the scenes", exc_info=exc)
@@ -453,16 +460,16 @@ class AddFilmWindow(MakerWindow):
         self._service.add(draft, sheet.chosen(), added, failed)
 
     # --- closing --------------------------------------------------------------------------------
-    def lost(self) -> str:
-        """Scenes made and not added would be lost."""
-        if self._sheet is None:
-            return ""
-        return tr(Wording.of(self._sheet.draft.request.film).lost)
-
     def let_go(self) -> None:
-        """Stop the work and what is being read or drawn; drop the scenes made."""
+        """Stop the work and what is being read or drawn. Scenes made and not added wait on the
+        shelf: making them took minutes."""
         super().let_go()
         self._stop_reading()
         self._pictures.stop()
         self._asked = None
-        self._drop()
+        sheet, self._sheet = self._sheet, None
+        if sheet is not None:
+            self._service.put_aside(sheet.draft)
+            anki_compat.show_tooltip(
+                tr(Wording.of(sheet.draft.request.film).waits), 6000
+            )

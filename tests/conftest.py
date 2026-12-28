@@ -316,7 +316,10 @@ def _install_anki_stubs() -> None:
     anki_collection_mod = types.ModuleType("anki.collection")
 
     class OpChanges:
-        """Stand-in for ``anki.collection.OpChanges`` (an empty 'nothing changed')."""
+        """Stand-in for ``anki.collection.OpChanges``: empty is 'nothing changed'."""
+
+        def __init__(self, **changed) -> None:
+            self.__dict__.update(changed)
 
     anki_collection_mod.OpChanges = OpChanges
 

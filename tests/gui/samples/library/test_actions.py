@@ -113,6 +113,7 @@ class TestAFeaturesButton:
 
         actions.run("feature:add_film", _SAMPLE)
         actions.run("feature:gone", _SAMPLE)
+        actions.run("second:gone", _SAMPLE)
 
         assert pressed == [None]
         assert bool(shown) is not runs

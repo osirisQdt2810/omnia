@@ -12,7 +12,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
     SMALL,
     SOUND,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import SceneCutter
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import SceneCutter
 from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 

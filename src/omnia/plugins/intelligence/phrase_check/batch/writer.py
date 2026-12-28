@@ -62,7 +62,7 @@ class FixWriter:
             return anki_compat.update_notes([], col)
         position = col.add_custom_undo_entry(self._undo_label)
         col.update_notes(notes)
-        return col.merge_undo_entries(position)
+        return anki_compat.merge_into_step(col, position)
 
     def _by_note(self) -> dict[int, list[PlannedFix]]:
         grouped: dict[int, list[PlannedFix]] = {}

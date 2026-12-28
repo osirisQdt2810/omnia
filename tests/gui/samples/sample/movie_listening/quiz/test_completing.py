@@ -94,16 +94,19 @@ class TestTheWork:
 
         assert seen.state()["said"] == ["They could not be saved: locked"]
 
-    def test_closed_while_it_works_it_stops_and_asks_nothing(
-        self, window, seen, service
-    ):
+    def test_closed_while_it_works_it_asks_then_stops(self, window, seen, service):
         ask(window, "start")
+        seen.answer = False
+        ask(window, "close")
+        assert not service.run.stop.is_set() and seen.ended == []
+
+        seen.answer = True
         ask(window, "close")
         told = len(seen.told)
         service.run.done(Completed({1: {}}))
 
         assert service.run.stop.is_set() and seen.ended == [0]
-        assert seen.questions == [] and len(seen.told) == told
+        assert len(seen.questions) == 2 and len(seen.told) == told
 
     def test_nothing_starts_before_the_scenes_are_read(self, seen, service):
         window = CompletingWindow(service, None)

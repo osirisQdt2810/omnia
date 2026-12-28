@@ -36,6 +36,17 @@ Biến một video hoặc podcast bạn có thành một deck gồm nhiều cả
 8. **Bấm Thêm cảnh.** Phim giờ là một deck riêng: *Movie Listening::(tên phim)*, hoặc nằm trong deck bạn chọn ở
    phần cài đặt bên dưới. Một lần Undo sẽ hoàn tác tất cả.
 
+### Phim của tôi
+
+**Phim của tôi…** cạnh **Thêm phim…** ở trang của mẫu, hoặc **Phim của tôi** trong cửa sổ Thêm phim còn trống, hiện mọi phim và podcast bạn đã thêm, mỗi
+phim một tấm ảnh: có bao nhiêu cảnh, dài bao lâu, và bạn đã học bao nhiêu cảnh.
+
+- **Bấm vào ảnh** để vào thẳng deck của phim.
+- **Khung nét đứt** là phim đã tạo cảnh nhưng chưa thêm, vì cửa sổ bị đóng trước bước cuối. Bấm vào để xem và thêm, hoặc
+  **Bỏ đi**. Nó chờ cho tới khi bạn đóng Anki.
+
+Ví dụ: bạn đóng cửa sổ ở bước 6. Mở **Phim của tôi**, bấm khung nét đứt, rồi làm tiếp từ các cảnh đó.
+
 ### Podcast
 
 Chọn file âm thanh của nó: *mp3*, *m4a*, *m4b*, *wav*, *ogg*, *opus* hoặc *flac*. Các bước vẫn vậy, còn cửa sổ nói
@@ -97,6 +108,7 @@ Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **Movie Listeni
 | Nhiều cảnh bị bỏ ra | Phụ đề dành cho bản phim khác: hãy chọn *Model nghe và viết*. |
 | *Không phát được ở đây* | Bấm **Phát bằng trình phát của máy** ở bên cạnh. |
 | *Các đoạn phim chưa được so với phụ đề* | Chưa có model giọng nói: chỉ mới kiểm tra âm thanh. |
+| Không thấy phim đâu trong Anki | Cảnh chỉ được lưu khi bạn bấm **Thêm … cảnh** ở bước cuối. Mở **Phim của tôi**: khung nét đứt là phim chưa thêm. |
 | Các cảnh đã thêm trước đó không được thêm lại | Chúng được giữ nguyên. Hãy xóa chúng trước nếu muốn tạo lại. |
 
 ## Ở đâu

@@ -41,7 +41,7 @@ class Wording:
         press: What pressing one does.
         add: The button that adds them.
         added: Said once they are in.
-        lost: Asked before they are thrown away.
+        waits: Said when the window closes before they are added.
         other: The button that starts over with another file.
         cutting: Said while clip ``{at}`` of ``{total}`` is cut.
         checking: Said while its sound is checked.
@@ -60,7 +60,7 @@ class Wording:
     press: Text
     add: Text
     added: Text
-    lost: Text
+    waits: Text
     other: Text
     cutting: Text
     checking: Text
@@ -69,7 +69,12 @@ class Wording:
     @staticmethod
     def of(film: Optional[FilmInfo]) -> Wording:
         """The words for ``film``: a file with no picture is a podcast; none chosen, a film."""
-        return EPISODE if film is not None and film.video < 0 else FILM
+        return Wording.of_kind(talk=film is not None and film.video < 0)
+
+    @staticmethod
+    def of_kind(*, talk: bool) -> Wording:
+        """The words for a podcast (``talk``), or a film's."""
+        return EPISODE if talk else FILM
 
     def count(self, number: int) -> Text:
         """``number`` of what is made, in words."""
@@ -125,9 +130,9 @@ FILM = Wording(
     added=Text(
         "Scenes added to “{deck}”: {count}.", "Số cảnh đã thêm vào “{deck}”: {count}."
     ),
-    lost=Text(
-        "Close and throw these scenes away? None of them has been added.",
-        "Đóng và bỏ các cảnh này? Chưa có cảnh nào được thêm.",
+    waits=Text(
+        "The scenes are not added yet: they wait on My films until Anki closes.",
+        "Các cảnh chưa được thêm: chúng chờ ở Phim của tôi cho tới khi đóng Anki.",
     ),
     other=Text("Another film", "Phim khác"),
     cutting=Text("Cutting scene {at} of {total}", "Đang cắt cảnh {at}/{total}"),
@@ -162,9 +167,9 @@ EPISODE = Wording(
     added=Text(
         "Parts added to “{deck}”: {count}.", "Số phần đã thêm vào “{deck}”: {count}."
     ),
-    lost=Text(
-        "Close and throw these parts away? None of them has been added.",
-        "Đóng và bỏ các phần này? Chưa có phần nào được thêm.",
+    waits=Text(
+        "The parts are not added yet: they wait on My films until Anki closes.",
+        "Các phần chưa được thêm: chúng chờ ở Phim của tôi cho tới khi đóng Anki.",
     ),
     other=Text("Another episode", "Tập khác"),
     cutting=Text("Cutting part {at} of {total}", "Đang cắt phần {at}/{total}"),

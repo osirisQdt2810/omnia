@@ -879,6 +879,7 @@ class TestTheButtonOfAFeature:
         buttons = after.payload(sample)["actions"]
         assert [(button["op"], button["label"]) for button in buttons] == [
             ("feature:add_film", "Add a film…"),
+            ("second:add_film", "My films…"),
             ("feature:scene_quiz", "Complete older scenes…"),
         ]
         assert all(button["tip"] and not button["primary"] for button in buttons)

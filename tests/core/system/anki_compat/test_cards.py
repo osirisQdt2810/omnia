@@ -281,6 +281,17 @@ class TestApplyCardChanges:
         assert caplog.records == []
 
 
+class TestMergeIntoStep:
+    def test_a_step_gone_by_then_says_that_anything_may_have_changed(self):
+        # No caller loses its write to an error, and every open window draws itself again.
+        from omnia.core.system.anki_compat import merge_into_step
+
+        changes = merge_into_step(_UndoCol(last_step=7, step_goes=True), 7)
+
+        assert changes.card and changes.note and changes.notetype and changes.deck
+        assert changes.study_queues and changes.browser_table
+
+
 class TestRescheduleAnsweredCard:
     def test_due_and_interval_move_and_join_the_answers_undo_step(self):
         from omnia.core.system.anki_compat import reschedule_answered_card

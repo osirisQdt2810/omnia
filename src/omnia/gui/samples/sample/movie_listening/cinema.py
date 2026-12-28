@@ -1,7 +1,7 @@
 """The cinema (:func:`cinema`): the look of the windows that work on films, dark in both of Anki's
 themes. Pure.
 
-Add a film and Complete older scenes stand in the same room: its colours, its curtain and its
+Add a film, My films and Complete older scenes stand in the same room: its colours, its curtain and its
 screen are ``web/cinema.css``; what a window has of its own comes after it.
 """
 

@@ -4,8 +4,9 @@
 
 A lesson card holds a whole lesson: five gaps of one conversation, say, or the seven paragraphs of
 one text. You answer one idea at a time. Idea by Idea makes Omnia's reviewing features work on each
-idea the way they work on a whole card. It comes with the **IELTS (Academic)**, **Interview Prep** and
-**Movie Listening** samples; in Learning Quiz an idea is a question, on a film scene a line.
+idea the way they work on a whole card. It comes with the **IELTS (Academic)**, **Interview Prep**,
+**Movie Listening** and **Dictation Notebook** samples; in Learning Quiz an idea is a question, on a film
+scene or a tape a line.
 
 1. **Review a lesson card.** The first idea is asked and its audio plays. Type or pick your answer
    and press Enter. You see whether it was right, and Enter goes on to the next idea.

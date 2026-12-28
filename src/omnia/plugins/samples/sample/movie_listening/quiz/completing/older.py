@@ -112,7 +112,7 @@ class OlderScenes:
                 changed.append(note)
         if changed:
             col.update_notes(changed)
-        return col.merge_undo_entries(step)
+        return anki_compat.merge_into_step(col, step)
 
     @staticmethod
     def _given(values: Mapping[str, str], empty: Collection[str]) -> dict[str, str]:

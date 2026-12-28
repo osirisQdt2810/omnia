@@ -1,6 +1,6 @@
 """Where a step's topic chip leads: :class:`TopicLinks`.
 
-A chip opens the Interview Prep pane's Topics view on that topic (Study Path draws its map
+A chip opens the Topics view of the course's pane on that topic (Study Path draws its map
 there and knows how to show one topic: its ``open_topic``); the "Learn deck" link beside a
 locked step's reason opens Browse on the deck that topic's lessons sit in. Both ask Study Path
 by name (:data:`~.progress.STUDY_PATH`), so a chip does nothing once it stops.

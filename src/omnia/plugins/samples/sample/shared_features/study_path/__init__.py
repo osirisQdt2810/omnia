@@ -64,10 +64,10 @@ class StudyPathFeature(SampleFeature):
         "vài note mỗi ngày, kèm bản đồ cho biết bạn đang ở đâu.",
     )
     usage = Text(
-        "Install or update Interview Prep, tag your notes topic::…, and open its pane to "
-        "see the map.",
-        "Cài hoặc cập nhật Interview Prep, gắn tag topic::… cho note, rồi mở khung của nó "
-        "để xem bản đồ.",
+        "Install your course (IELTS or Interview Prep), tag its notes topic::…, and open its "
+        "pane to see the map.",
+        "Cài khóa học của bạn (IELTS hoặc Interview Prep), gắn tag topic::… cho note, rồi mở "
+        "khung của khóa để xem bản đồ.",
     )
     brief = Text(
         "Opens practice once its lessons are secure, a few a day.",

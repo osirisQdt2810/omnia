@@ -43,6 +43,8 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
     LineCleaner,
+    Scene,
+    SceneCutter,
     TranslationPairing,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
@@ -58,10 +60,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import (
     SourceReader,
-)
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import (
-    Scene,
-    SceneCutter,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.translating import (
     LineTranslator,

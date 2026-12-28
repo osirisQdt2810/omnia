@@ -83,6 +83,7 @@ ACTIONS = ("tools", "mark", "install", "update")
 
 #: The op of a button a feature brings: this, then the feature's id.
 FEATURE_OP = "feature:"
+SECOND_OP = "second:"
 
 #: The sample features whose pane draws a page of its own under the sample's body.
 FRAMED_FEATURES = frozenset({"study_path"})
@@ -533,14 +534,18 @@ class SamplePanes:
             return []
         return [
             {
-                "op": FEATURE_OP + feature.id,
-                "label": tr(feature.button),
+                "op": op + feature.id,
+                "label": tr(label),
                 "tip": tr(feature.usage),
                 "enabled": True,
                 "primary": False,
             }
             for feature, _decl in FeatureDeclarations.offered(sample)
-            if feature.button
+            for op, label in (
+                (FEATURE_OP, feature.button),
+                (SECOND_OP, feature.second_button),
+            )
+            if label
         ]
 
     def _features(

@@ -117,7 +117,7 @@ class FilmNotes:
             notes.append(note)
         anki_compat.add_notes(col, notes, deck_id)
         self.added = len(notes)
-        return col.merge_undo_entries(step)
+        return anki_compat.merge_into_step(col, step)
 
     @staticmethod
     def fields(draft: FilmDraft, made: DraftScene) -> dict[str, str]:

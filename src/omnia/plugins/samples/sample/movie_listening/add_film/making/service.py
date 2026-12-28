@@ -43,6 +43,9 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
 from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import (
     SourceReader,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.making.waiting import (
+    WaitingFilms,
+)
 from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 if TYPE_CHECKING:
@@ -58,6 +61,8 @@ T = TypeVar("T")
 RUNNING = "add_film.service"
 #: Scene Quiz's writer, by the name it publishes: ``(note type, film, check)``.
 QUESTIONS = "scene_quiz.writer"
+#: My films, by the name its service is kept under.
+SHELF = "add_film.shelf"
 #: Its entry in Anki's Tools menu, which holds other add-ons' too: it says whose it is.
 MENU = Text("Omnia · Add a film ({keys})", "Omnia · Thêm phim ({keys})")
 MENU_SHORTCUT = "Ctrl+Shift+F"
@@ -74,6 +79,8 @@ class AddFilmService:
 
     #: The window open now, whichever service opened it: changing a setting starts another.
     _window: ClassVar[Any] = None
+    #: The films whose scenes are made and not added yet, whichever service made them.
+    waiting: ClassVar[WaitingFilms] = WaitingFilms()
 
     def __init__(
         self,
@@ -115,9 +122,13 @@ class AddFilmService:
         anki_compat.remove_tools_menu_action(self._action)
         self._action = None
 
-    def open(self) -> None:
+    def open(self, waiting: str = "") -> None:
         """Show the window (the one already open, when there is one), over Anki's main one: it
-        stays open while the learner goes on using Anki."""
+        stays open while the learner goes on using Anki.
+
+        Args:
+            waiting: The film whose scenes, made and not added yet, to show in it.
+        """
         from omnia.gui.samples.sample.movie_listening.add_film import AddFilmWindow
 
         window = self._window
@@ -127,6 +138,8 @@ class AddFilmService:
             window.finished.connect(lambda _result: self._closed())
             # Anki does not finish closing a profile while a film is being made.
             SHUTDOWN.register(self._abandon)
+        if waiting:
+            window.go_on(waiting)
         window.show()
         window.raise_()
         window.activateWindow()
@@ -136,9 +149,22 @@ class AddFilmService:
         SHUTDOWN.unregister(self._abandon)
 
     def _abandon(self) -> None:
-        """The profile is closing: stop the work and drop the scenes made."""
+        """The profile is closing: stop the work."""
         if self._window is not None:
             self._window.abandon()
+
+    @staticmethod
+    def open_shelf() -> None:
+        """Show My films."""
+        shelf = services.lookup(SHELF)
+        if shelf is not None:
+            shelf.open()
+
+    def put_aside(self, draft: FilmDraft) -> None:
+        """Keep the scenes of ``draft`` on the shelf, until they are added or the profile
+        closes."""
+        self.waiting.put(draft)
+        SHUTDOWN.register(self.waiting.clear)
 
     # --- what the window asks --------------------------------------------------------------
     @property

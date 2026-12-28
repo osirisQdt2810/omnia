@@ -1,0 +1,20 @@
+/* My films: posters on a shelf, each a door to its deck. */
+.shelf-page { padding: 16px var(--mk-pad) 22px; }
+.shelf-page h1 { font-size: 22px; line-height: 1.2; font-weight: 700; }
+.shelf-page .mk-say { margin-top: 10px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px 18px; padding-top: 14px !important; }
+.poster { min-width: 0; }
+.poster-open { display: grid; gap: 3px; align-content: start; width: 100%; padding: 0 0 6px; border: 0; border-radius: 10px; background: none; text-align: left; line-height: 1.3; }
+.poster-picture { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: 7px; overflow: hidden; border-radius: 10px; background: linear-gradient(150deg, var(--velvet), #4c1220); box-shadow: 0 8px 22px rgba(0, 0, 0, .4); transition: transform .18s ease-out, box-shadow .18s ease-out; }
+.poster-picture img { display: block; width: 100%; height: 100%; object-fit: cover; animation: poster-in .35s ease-out; }
+@keyframes poster-in { from { opacity: 0; } }
+.poster-open:hover .poster-picture, .poster-open:focus-visible .poster-picture { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--mk-main), 0 14px 30px rgba(0, 0, 0, .5); }
+.poster-letter { font-size: 58px; font-weight: 800; line-height: 1; opacity: .5; }
+.poster-wave { display: flex; align-items: center; gap: 3px; width: 100%; height: 100%; padding: 18px 20px; color: var(--mk-main); }
+.poster-wave i { flex: 1 1 0; min-width: 1px; max-width: 5px; border-radius: 3px; background: currentColor; }
+.poster-open b { font-size: 16px; overflow-wrap: anywhere; }
+.poster-open small { font-size: 13px; color: var(--mk-soft); font-variant-numeric: tabular-nums; }
+.poster-bar { height: 4px; margin: 5px 0 2px; border-radius: 4px; background: var(--mk-track); overflow: hidden; }
+.poster-bar i { display: block; height: 100%; border-radius: 4px; background: var(--mk-main); }
+.poster-waits .poster-picture { background: none; border: 2px dashed var(--mk-look); box-shadow: none; }
+.poster-more { padding: 7px 14px; border-radius: 10px; background: var(--mk-look); color: var(--mk-on-look); font-weight: 700; }

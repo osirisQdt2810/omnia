@@ -30,7 +30,10 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     FilmRequest,
     LineSource,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import (  # isort: skip
+from omnia.plugins.samples.sample.movie_listening.add_film.making.waiting import (  # isort: skip
+    WaitingFilms,
+)
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import (  # isort: skip
     Scene,
 )
 from omnia.plugins.samples.sample.movie_listening.scene.fields import (  # isort: skip
@@ -60,6 +63,7 @@ class Service:
         self.scenes_known, self.asked_deck = 0, []
         self.ready, self.note_type, self.asks = True, "Movie Listening", False
         self.started: dict[str, SimpleNamespace] = {}
+        self.waiting, self.shelves = WaitingFilms(), 0
 
     def speech_model(self):
         return self.speech, "" if self.speech else "choose a speech model"
@@ -73,6 +77,12 @@ class Service:
 
     def known(self, _slug):
         return self.scenes_known
+
+    def put_aside(self, draft):
+        self.waiting.put(draft)
+
+    def open_shelf(self):
+        self.shelves += 1
 
     def is_ready(self):
         return self.ready

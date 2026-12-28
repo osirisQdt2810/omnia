@@ -58,7 +58,7 @@ def reschedule_answered_card(
     step = undo_last_step(col)
     col.sched.set_due_date([int(card_id)], f"{max(1, int(days))}!")
     if step:
-        col.merge_undo_entries(step)
+        anki_compat.merge_into_step(col, step)
 
 
 def card_last_review_ms(card: Any, col: Optional[Any] = None) -> Optional[int]:
@@ -264,10 +264,7 @@ def join_last_step(col: Any, label: str, write: Callable[[], Any]) -> Any:
 
     With an empty stack it is a step of its own, named ``label``.
 
-    The step can be gone once the write is done: other work on the collection goes on meanwhile,
-    and Anki forgets a step that is undone, that another job folds into an earlier one, that
-    thirty newer ones push out, or that a raw database write clears with the whole stack. The
-    write stands all the same, with undo steps of its own.
+    The step can be gone once the write is done (:func:`merge_into_step`).
 
     Args:
         col: The collection.
@@ -278,17 +275,61 @@ def join_last_step(col: Any, label: str, write: Callable[[], Any]) -> Any:
         The ``OpChanges`` of the joined step, or the write's own when the step is gone.
     """
     from anki.collection import OpChanges
+
+    step = undo_last_step(col) or col.add_custom_undo_entry(label)
+    changes = write()
+    return anki_compat.merge_into_step(
+        col, step, OpChanges() if changes is None else changes
+    )
+
+
+def merge_into_step(col: Any, step: int, changes: Optional[Any] = None) -> Any:
+    """Fold everything written since undo step ``step`` into it, when Anki still has it.
+
+    Anki forgets a step that is undone, that another job folds into an earlier one, that thirty
+    newer ones push out, or that a raw database write clears with the whole stack. What was
+    written stands all the same, with undo steps of its own: that is no error to tell.
+
+    Args:
+        col: The collection.
+        step: The step to fold into (``add_custom_undo_entry``, :func:`undo_last_step`).
+        changes: The ``OpChanges`` of what was written, where the caller knows them.
+
+    Returns:
+        The ``OpChanges`` of the merged step; when it is gone, ``changes``, or else that
+        anything may have changed, so every open window draws itself again.
+    """
     from anki.errors import InvalidInput
 
     from omnia.core.components.logs import get_logger
 
-    step = undo_last_step(col) or col.add_custom_undo_entry(label)
-    changes = write()
     try:
         return col.merge_undo_entries(step)
     except InvalidInput:  # "target undo op not found"
-        get_logger().debug("undo step %s is gone: %r keeps its own", step, label)
-        return OpChanges() if changes is None else changes
+        get_logger().debug("undo step %s is gone: the writes keep their own", step)
+        return _anything_changed() if changes is None else changes
+
+
+#: What Anki's windows listen for in an ``OpChanges``.
+_CHANGES = (
+    "card",
+    "note",
+    "deck",
+    "tag",
+    "notetype",
+    "config",
+    "note_text",
+    "browser_table",
+    "browser_sidebar",
+    "study_queues",
+)
+
+
+def _anything_changed() -> Any:
+    """``OpChanges`` that say everything may have changed."""
+    from anki.collection import OpChanges
+
+    return OpChanges(**dict.fromkeys(_CHANGES, True))
 
 
 def collection_today(col: Optional[Any] = None) -> int:
@@ -503,7 +544,7 @@ def apply_card_changes(
         )
     if bury:
         col.sched.bury_cards(list(bury), manual=True)
-    return col.merge_undo_entries(entry)
+    return anki_compat.merge_into_step(col, entry)
 
 
 def effective_deck_id(card: Any) -> Optional[int]:
