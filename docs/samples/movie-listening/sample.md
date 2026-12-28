@@ -15,8 +15,17 @@
   "summaries": {
     "vi": "Học tiếng Anh từ một bộ phim hoặc podcast bạn có, từng cảnh một. Mỗi thẻ là một cảnh: phim, hoặc sóng âm của podcast, ở trên, các câu thoại chạy ở dưới, tiếng Anh kèm tiếng Việt, từ đang nói được gạch chân. Có bảy cách học: Listen first; Subtitles, bấm vào một từ để xem nghĩa; Shadowing, thu câu bạn nói và cho biết giống đến đâu; Dictation; Fill in; Quiz, hỏi về ý nghĩa của cảnh; và Chat, trò chuyện về cảnh với Trợ lý. Voice và Auto trên thẻ để Voice Answer nghe bạn và Auto Flip tự đi từ câu này sang câu khác. Add a Film biến một video hoặc một tập podcast thành một deck, có hoặc không có file phụ đề, và kiểm tra âm thanh của từng đoạn trước. Mẫu không kèm gì để nghe: hãy thêm phim hoặc podcast của bạn."
   },
-  "version": "2.0.0",
+  "version": "2.0.1",
   "changes": [
+    {
+      "version": "2.0.1",
+      "en": [
+        "A note whose Lines cannot be read no longer breaks the Repeat button and the Quiz: the Quiz says how a line is written, as the other modes do."
+      ],
+      "vi": [
+        "Note có field Lines không đọc được không còn làm hỏng nút lặp lại và Quiz: Quiz cho biết cách viết một câu, như các chế độ khác."
+      ]
+    },
     {
       "version": "2.0.0",
       "en": [
@@ -927,6 +936,7 @@ function drawRepeating(times) {
 }
 /* The Repeat button: the line several times over; pressed again, it stops after this one. */
 function pressRepeat() {
+  if (!lines.length) return;
   if (clip.repeats()) { clip.repeat(0); return; }
   var i = Math.max(0, active), many = Number(setting("player", "repeat", CFG.REPEAT));
   touched = 0;
@@ -1763,8 +1773,9 @@ state.quiz = state.quiz || QUIZ.map(function () { return {}; });
 TASKS.quiz = QUIZ.length ? "Watch the scene, then answer." : "";
 var qi = Math.max(0, QUIZ.findIndex(function (_, n) { return !state.quiz[n].checked; }));
 /* The Quiz field: "0:04.6 | question | right | wrong | wrong | wrong | why" a row, the right answer
-   first; the card mixes them, the same way each time. */
+   first; the card mixes them, the same way each time. An answer is in a line: no lines, no questions. */
 function readQuiz() {
+  if (!lines.length) return [];
   return rows("quiz").map(parts).filter(function (p) {
     return p.length >= 6 && p.slice(0, 6).every(Boolean) && p.slice(2, 6).filter(function (a, n, all) { return all.indexOf(a) === n; }).length === 4;
   }).slice(0, Number(setting("quiz", "count", CFG.QUIZ)) || CFG.QUIZ).map(function (p) {
@@ -1875,7 +1886,7 @@ function drawQuiz() {
   var box = el(list, "div", "mv-quiz");
   if (!QUIZ.length) {
     el(box, "h2", "", "No questions yet");
-    el(box, "p", "", "Omnia writes them, on a computer: Samples, Movie Listening, Complete older scenes.");
+    el(box, "p", "", lines.length ? "Omnia writes them, on a computer: Samples, Movie Listening, Complete older scenes." : NO_LINES);
     return;
   }
   var bar = el(box, "div", "mv-steps"), now = state.quiz[qi], asks = QUIZ[qi];

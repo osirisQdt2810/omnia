@@ -94,6 +94,7 @@ function drawRepeating(times) {
 }
 /* The Repeat button: the line several times over; pressed again, it stops after this one. */
 function pressRepeat() {
+  if (!lines.length) return;
   if (clip.repeats()) { clip.repeat(0); return; }
   var i = Math.max(0, active), many = Number(setting("player", "repeat", CFG.REPEAT));
   touched = 0;

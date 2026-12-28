@@ -6,8 +6,9 @@ state.quiz = state.quiz || QUIZ.map(function () { return {}; });
 TASKS.quiz = QUIZ.length ? "Watch the scene, then answer." : "";
 var qi = Math.max(0, QUIZ.findIndex(function (_, n) { return !state.quiz[n].checked; }));
 /* The Quiz field: "0:04.6 | question | right | wrong | wrong | wrong | why" a row, the right answer
-   first; the card mixes them, the same way each time. */
+   first; the card mixes them, the same way each time. An answer is in a line: no lines, no questions. */
 function readQuiz() {
+  if (!lines.length) return [];
   return rows("quiz").map(parts).filter(function (p) {
     return p.length >= 6 && p.slice(0, 6).every(Boolean) && p.slice(2, 6).filter(function (a, n, all) { return all.indexOf(a) === n; }).length === 4;
   }).slice(0, Number(setting("quiz", "count", CFG.QUIZ)) || CFG.QUIZ).map(function (p) {
@@ -118,7 +119,7 @@ function drawQuiz() {
   var box = el(list, "div", "mv-quiz");
   if (!QUIZ.length) {
     el(box, "h2", "", "No questions yet");
-    el(box, "p", "", "Omnia writes them, on a computer: Samples, Movie Listening, Complete older scenes.");
+    el(box, "p", "", lines.length ? "Omnia writes them, on a computer: Samples, Movie Listening, Complete older scenes." : NO_LINES);
     return;
   }
   var bar = el(box, "div", "mv-steps"), now = state.quiz[qi], asks = QUIZ[qi];
