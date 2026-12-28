@@ -348,10 +348,19 @@ class ScopeGuard:
             or cues.clear
         ):
             verdict = Verdict.IN_SCOPE
-        elif stats.coverage >= self.BORDER_COVERAGE or hits or language:
+        elif stats.coverage >= self.BORDER_COVERAGE or hits or language or cues.maybe:
             verdict = Verdict.BORDERLINE
         else:
             verdict = Verdict.OUT_OF_SCOPE
+        # Not one name of Omnia's or Anki's in it, and not clearly theirs: it may be about the
+        # language too, so the model may say what it knows of one beside what the guides hold.
+        unsure = not (card or hits or language) and (
+            cues.maybe
+            or (
+                verdict is Verdict.BORDERLINE
+                and len(asked.split()) <= ScopeLexicon.SHORT
+            )
+        )
         return ScopeVerdict(
             verdict,
             stats.coverage,
@@ -359,8 +368,9 @@ class ScopeGuard:
             omnia,
             anki,
             query,
-            language_hits=language,
+            language_hits=int(unsure) or language,
             card=card,
             on_screen=cues.on_screen
+            or unsure
             or (card and not cues.clear and top >= self.CARD_TOP),
         )

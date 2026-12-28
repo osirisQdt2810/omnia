@@ -12,6 +12,8 @@ language is. Two languages only, so two signals do:
   sign is an accent other languages write too (an acute or a grave, a tilde on ``a`` or ``o``)
   counts only beside a word with a sign only Vietnamese writes, or when every word of the text
   could be Vietnamese: *à la carte* is French, *bà* or *cá* alone is Vietnamese.
+* **The words a Vietnamese question is asked with** ("viable là gì", "viable đọc sao"): their
+  few accents are lost among the foreign words asked about, and no English text holds them.
 * **Vietnamese words typed without accents** ("lam sao de", "the nao", "cam on"): at least two of
   the common ones in :data:`_PLAIN_VI` (one alone may be English: "the", "con", "do").
 
@@ -34,6 +36,10 @@ _TONES = frozenset({"́", "̀", "̉", "̃", "̣"})
 #: on ``a`` or ``o`` (São, não) Portuguese writes it as well.
 _ONLY_VI_TONES = frozenset({"̉", "̣"})
 _TILDE = "̃"
+#: How a Vietnamese question asks, with its accents.
+_ASKS_VI = re.compile(
+    r"\b(?:là gì|nghĩa gì|nghĩa là|thế nào|là sao|đọc sao|dùng sao|khi nào|khác gì|ví dụ)\b"
+)
 #: Common Vietnamese words as they are typed without accents (folded, lowercase).
 _PLAIN_VI = frozenset(
     {
@@ -156,6 +162,8 @@ class LanguageGuess:
         words = [w.casefold() for w in _WORD.findall(text or "")]
         if not words:
             return fallback
+        if _ASKS_VI.search(unicodedata.normalize("NFC", text).casefold()):
+            return "vi"
         signs = [_vi_marks(w) for w in words]
         # An accent other languages write too counts beside a sign only Vietnamese writes, or
         # when every word could be Vietnamese ("à la carte" stays English, "bà" does not).

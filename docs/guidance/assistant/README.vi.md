@@ -17,6 +17,7 @@ nói về Omnia, Anki và deck của bạn đều ghi rõ nguồn. Trước khi 
   [stability](../glossary/README.vi.md#fsrs-stability-và-retrievability), khả năng nhớ, số lần quên).
 - **Kiến thức chung về Anki**, có ghi rõ, kèm liên kết tới hướng dẫn của Anki.
 - **Điều chính model biết về ngôn ngữ**: nghĩa, sắc thái và cách dùng của một từ, ngữ pháp, một câu.
+  Bạn có thể hỏi thật ngắn: *viable là gì*, *cách dùng viable*, *viable vs feasible*. Khi đang mở một thẻ, từ bạn hỏi không cần có trên thẻ.
   Phần này không cần nguồn; một dòng dưới câu trả lời nhắc rằng nó có thể sai.
 
 Trong lúc tra cứu, một dòng mờ cho biết nó đang làm gì (*Đang tìm trong note của bạn: resilient…*). Nó

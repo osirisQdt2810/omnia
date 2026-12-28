@@ -16,7 +16,8 @@ answers:
   [stability](../glossary/README.md#fsrs-stability-and-retrievability), recall, lapses).
 - **General Anki knowledge**, marked as such, with links to Anki's manual.
 - **What the model itself knows about language**: the meaning, nuance and use of a word, grammar, a
-  sentence. No source is needed; a line under the answer says it can be wrong.
+  sentence. Ask in a few words if you like: *viable là gì*, *what is viable*, *viable vs feasible*. With a
+  card open, the word need not be on it. No source is needed; a line under the answer says it can be wrong.
 
 While it looks things up, a dimmed line says what it is doing (*Searching your notes for resilient…*).
 It only reads: it never changes a deck, a card, a note or a setting. It answers in the language you

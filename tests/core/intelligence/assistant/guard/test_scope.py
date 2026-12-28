@@ -192,6 +192,71 @@ class TestQuestionsAboutALanguage:
         assert verdict.verdict is Verdict.OUT_OF_SCOPE
         assert not verdict.allows_own_knowledge
 
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "viable là gì",
+            "viable la gi",
+            "“viable” là gì?",
+            "get along with là gì",
+            "What is viable?",
+            "what's viable",
+            "define viable",
+            "viable meaning",
+            "nghĩa của viable",
+            "mệnh đề quan hệ là gì",
+            "phiên âm của viable",
+            "câu điều kiện loại 2",
+            "passive voice",
+        ],
+    )
+    def test_a_word_or_a_term_asked_by_itself_is_the_models(self, guard, question):
+        verdict = guard.check(question)
+
+        assert verdict.calls_model and verdict.own_knowledge_only
+
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "viable",
+            "viable đọc sao",
+            "cách dùng viable",
+            "viable khác feasible thế nào",
+            "viable vs feasible",
+            "cho tôi ví dụ về viable",
+            "từ nào trang trọng hơn viable",
+            "câu này đúng không: He go to school",
+            "is viable formal",
+            "how to use although",
+            "học từ vựng thế nào cho hiệu quả",
+        ],
+    )
+    def test_one_that_may_be_about_a_language_is_never_refused_here(
+        self, guard, question
+    ):
+        verdict = guard.check(question)
+
+        # The model answers what it knows beside the guides, or says it is about neither.
+        assert verdict.calls_model and verdict.allows_own_knowledge
+        assert not verdict.own_knowledge_only
+
+    @pytest.mark.parametrize(
+        "question", ["FSRS là gì", "Auto Flip là gì", "deck là gì", "again là gì"]
+    )
+    def test_a_name_of_the_programs_asked_by_itself_has_its_sources(
+        self, guard, question
+    ):
+        verdict = guard.check(question)
+
+        assert verdict.calls_model and not verdict.own_knowledge_only
+
+    @pytest.mark.parametrize(
+        "question",
+        ["Thủ đô của Pháp là gì", "nên mua laptop nào", "What is quantum computing?"],
+    )
+    def test_a_fact_asked_the_same_way_stays_out(self, guard, question):
+        assert guard.check(question).verdict is Verdict.OUT_OF_SCOPE
+
     def test_writing_code_or_an_essay_stays_out_whatever_it_asks(self, guard):
         verdict = guard.check("Write me an essay with ten phrasal verbs")
 
