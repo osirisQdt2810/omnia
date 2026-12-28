@@ -644,7 +644,9 @@
    * shortcut through its own key mapping, per platform and keyboard layout, which a browser key
    * event knows nothing of. So Record… asks Python for the native recorder, and its answer comes
    * back through `setShortcut` (05-form). The stored text is saved back untouched until a new
-   * one is recorded; ✕ leaves the setting unbound ("").
+   * one is recorded; ✕ leaves the setting unbound (""). A field with an `offLabel` has a key of
+   * its own while none is recorded: it is drawn as two buttons, that one ("Default") and the key
+   * recorded, whose press records it.
    * @param {!Object} field The field payload: `value` as stored, `display` as this platform
    *     writes it (⇧⌘R on macOS).
    * @param {?Object} form The form it is drawn in (05-form), whose other shortcuts it is
@@ -654,13 +656,19 @@
    */
   function shortcutControl(field, form) {
     const wrap = el("div", "omnia-keys");
-    const row = el("div", "omnia-keys-row");
+    const two = !!field.offLabel;
+    const row = el("div", two ? "omnia-seg" : "omnia-keys-row");
     const keys = el("kbd", "omnia-keys-value");
-    const record = el("button", "omnia-btn omnia-keys-record");
+    const record = el("button", two ? "omnia-seg-btn omnia-keys-record" : "omnia-btn omnia-keys-record");
     record.type = "button";
-    const clear = el("button", "omnia-keys-clear", "\u2715");
+    const clear = two ? el("button", "omnia-seg-btn omnia-keys-default", field.offLabel)
+      : el("button", "omnia-keys-clear", "\u2715");
     clear.type = "button";
-    clear.setAttribute("aria-label", t("Clear", "Bỏ gán"));
+    if (two) {
+      row.setAttribute("role", "group");
+    } else {
+      clear.setAttribute("aria-label", t("Clear", "Bỏ gán"));
+    }
     const warn = el("div", "omnia-keys-warn");
     let value = String(field.value || "");
     // The menu actions the recorder found holding these keys; the panel adds its own fields.
@@ -680,6 +688,13 @@
 
     const paint = function (display) {
       const isSet = value !== "";
+      if (two) {
+        clear.setAttribute("aria-pressed", String(!isSet));
+        record.setAttribute("aria-pressed", String(isSet));
+        record.textContent = isSet ? (display || value) : t("Press a key\u2026", "Bấm một phím\u2026");
+        record.title = isSet ? t("Press to change the key", "Bấm để đổi phím") : "";
+        return;
+      }
       keys.textContent = isSet ? (display || value) : t("Not set", "Chưa đặt");
       keys.setAttribute("data-state", isSet ? "set" : "empty");
       record.textContent = isSet ? t("Change\u2026", "Đổi\u2026") : t("Record\u2026", "Ghi phím\u2026");
@@ -695,9 +710,9 @@
       paint("");
       if (form) { recheckShortcuts(form); }
     });
-    row.appendChild(keys);
-    row.appendChild(record);
-    row.appendChild(clear);
+    (two ? [clear, record] : [keys, record, clear]).forEach(function (part) {
+      row.appendChild(part);
+    });
     wrap.appendChild(row);
     wrap.appendChild(warn);
     paint(field.display);

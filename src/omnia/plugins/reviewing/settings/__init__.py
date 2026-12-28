@@ -1,1 +1,1 @@
-"""The Reviewing settings window's tabs: Typed Answers (``answer_key``)."""
+"""The Reviewing settings window's tabs: Shortcuts (``answer_key``)."""

@@ -1,1 +1,1 @@
-"""The GUI of Reviewing's section settings (Typed Answers): their assets."""
+"""The GUI of Reviewing's section settings (Shortcuts): their assets."""

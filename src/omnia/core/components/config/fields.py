@@ -307,7 +307,8 @@ class ConfigField:
         choice_help: For a choice: one line per stored value saying what picking it does
             (``{"semi_auto": Text(...)}``). A choice that has them is drawn as cards — each
             option with its sentence — rather than as bare words.
-        off_label: For a number whose 0 means "never": what that reads as ("Never"; a
+        off_label: For a shortcut that stands for a key of Anki's own while none is recorded:
+            what that reads as ("Default"). For a number whose 0 means "never": what that reads as ("Never"; a
             ``Text`` pair). The control is then a switch, with the number beside it while on;
             switching it off stores 0, exactly as typing 0 did.
         on_value: For such a number: the value it takes when switched on from 0, or None for

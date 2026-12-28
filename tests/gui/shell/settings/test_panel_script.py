@@ -1708,6 +1708,51 @@ def _keys(payload: dict) -> str:
 
 
 class TestTheShortcutControl:
+    def test_with_a_key_of_ankis_own_it_is_two_buttons(self, run_in_page):
+        from omnia.plugins.reviewing.settings.answer_key import AnswerKeySetting
+
+        payload = panel_payload(
+            plugin_id="answer_key",
+            name="Shortcuts",
+            fields=AnswerKeySetting().config_schema(),
+            values={"submit_key": ""},
+            describe_shortcut=lambda value: f"<{value}>",
+        )
+        states = run_in_page(
+            _PAGE,
+            _script(),
+            _keys(payload),
+            _SHORTCUTS,
+            _open(payload),
+            """
+            const row = control("submit_key");
+            const two = row.querySelectorAll(".omnia-seg-btn");
+            function look() {
+              return Array.from(two).map(function (b) {
+                return [b.textContent, b.getAttribute("aria-pressed")];
+              });
+            }
+            out.push(look());
+            window.omniaSettings.setShortcut("submit_key",
+              {value: "Tab", display: "Tab", takenBy: []});
+            out.push(look());
+            touch();
+            out.push(saved().submit_key);
+            fire(two[0], "click");
+            out.push(look());
+            touch();
+            out.push(saved().submit_key);
+            """,
+        )
+
+        assert states == [
+            [["Default", "true"], ["Press a key…", "false"]],
+            [["Default", "false"], ["Tab", "true"]],
+            "Tab",
+            [["Default", "true"], ["Press a key…", "false"]],
+            "",
+        ]
+
     def test_it_shows_the_keys_as_this_platform_writes_them(
         self, run_in_page, speed_payload
     ):

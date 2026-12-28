@@ -162,7 +162,7 @@
     input.value = real.value || "";
     input.setAttribute("aria-label", p.labels.type_here);
     input.setAttribute("autocomplete", "off");
-    // The key that submits may be another than Enter (Typed Answers).
+    // The key that submits may be another than Enter (Shortcuts).
     input.setAttribute("data-omnia-answer-box", "");
     input.addEventListener("input", function () {
       if (real.value !== input.value) {

@@ -1,1 +1,1 @@
-"""Tests of Typed Answers."""
+"""Tests of Shortcuts."""

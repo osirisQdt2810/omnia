@@ -312,9 +312,9 @@ class DoneSetup:
         else:
             label = t("Type “{word}”…", "Hãy gõ “{word}”…", word=self.word)
         return label, t(
-            "Enter, or the key set in Typed Answers, checks what you typed. Esc gives the keys "
+            "Enter, or the key set in Shortcuts, checks what you typed. Esc gives the keys "
             "back to Anki.",
-            "Enter, hoặc phím đặt trong Typed Answers, kiểm tra những gì bạn gõ. Esc trả các "
+            "Enter, hoặc phím đặt trong Shortcuts, kiểm tra những gì bạn gõ. Esc trả các "
             "phím lại cho Anki.",
         )
 
