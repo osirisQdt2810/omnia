@@ -276,15 +276,38 @@ class TestTheScenes:
 
 
 class TestClosing:
-    def test_scenes_not_added_are_asked_about(self, scenes, seen, tmp_path):
-        seen.answer = False
+    def test_scenes_not_added_wait_and_go_on_later(
+        self, scenes, seen, service, tmp_path, monkeypatch
+    ):
+        said = []
+        monkeypatch.setattr(
+            anki_compat, "show_tooltip", lambda text, _ms: said.append(text)
+        )
+        ask(scenes, "tick", number=1, on=False)
         scenes.reject()
-        assert (tmp_path / "made").exists() and seen.ended == []
 
-        seen.answer = True
-        scenes.reject()
-        assert not (tmp_path / "made").exists() and seen.ended == [0]
-        assert seen.questions[0].startswith("Close and throw these scenes away?")
+        assert seen.ended == [0] and seen.questions == []
+        assert (tmp_path / "made").exists() and "My films" in said[0]
+        assert [d.request.name for d in service.waiting] == ["A Film"]
+
+        window = AddFilmWindow(service, None)
+        window.go_on("Gone")
+        assert seen.state()["step"] == "open"
+        window.go_on("A Film")
+        assert seen.state()["step"] == "review" and len(seen.state()["scenes"]) == 2
+        assert list(service.waiting) == []
+
+    def test_what_the_window_has_at_hand_is_kept(self, scenes, seen, service, tmp_path):
+        other = draft(tmp_path / "other")
+        service.waiting.put(other)
+        scenes.go_on("A Film")
+
+        assert list(service.waiting) == [other]
+
+    def test_my_films_opens_from_the_empty_screen(self, seen, service):
+        ask(AddFilmWindow(service, None), "shelf")
+
+        assert service.shelves == 1
 
     def test_work_under_way_is_asked_about(self, chosen, seen, service):
         ask(chosen, "make")

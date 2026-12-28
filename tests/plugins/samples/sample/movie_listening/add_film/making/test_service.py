@@ -18,6 +18,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     TRACK,
     LineSource,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.shelf import ShelfService
 from omnia.plugins.samples.sample.scope import FeatureScope
 
 AddFilmService = service.AddFilmService
@@ -41,7 +42,7 @@ def menu(monkeypatch):
     monkeypatch.setattr(
         anki_compat,
         "add_tools_menu_action",
-        lambda label, run, shortcut: shown.append((label, label.vi, shortcut))
+        lambda label, run, shortcut="": shown.append((label, label.vi, shortcut))
         or shown[-1],
     )
     monkeypatch.setattr(
@@ -72,7 +73,8 @@ class TestLifecycle:
                 f"Omnia · Add a film ({keys})",
                 f"Omnia · Thêm phim ({keys})",
                 "Ctrl+Shift+F",
-            )
+            ),
+            ("Omnia · My films", "Omnia · Phim của tôi", ""),
         ]
         assert AddFilmService.running() is not None
 
@@ -88,10 +90,15 @@ class TestLifecycle:
         monkeypatch.setattr(anki_compat, "single_shot", lambda _ms, run: run())
         monkeypatch.setattr(AddFilmService, "open", lambda _s: done.append("opened"))
         assert AddFilmFeature.press(settings) is False and done == []
+        assert AddFilmFeature.press_second(settings) is False
 
         AddFilmFeature().attach(SimpleNamespace(providers=_Hub()), _scope())
         assert AddFilmFeature.press(settings) is True
         assert done == ["closed", "opened"]
+
+        monkeypatch.setattr(ShelfService, "open", lambda _s: done.append("shelf"))
+        assert AddFilmFeature.press_second(settings) is True
+        assert done[2:] == ["closed", "shelf"]
         AddFilmFeature().detach(SimpleNamespace())
 
     def test_a_profile_that_closes_stops_the_work(self, monkeypatch):

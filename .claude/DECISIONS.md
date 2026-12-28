@@ -7039,3 +7039,27 @@ everything else the rounds share, so Round 2 looked as if it could only be said.
 ### Consequences
 - (+) An update never opens the microphone of who typed both rounds.
 - (−) An Omnia from before this answers both rounds as round 1 is set.
+
+## ADR-168: My films is part of Add a Film, and scenes not added wait on it (amends ADR-151)
+
+**Date**: 2026-12-28
+**Status**: Accepted
+
+### Context
+A learner closed *Add a film* before its last step and could not find the film: minutes of work were
+thrown away, and nothing showed which films were in the collection.
+
+### Decision
+- `add_film/shelf/` reads the films from the notes themselves (`FilmShelf`, grouped by the Film field);
+  nothing is stored. A film's picture is a still of a clip a third of the way in, made when the shelf
+  opens and kept in memory.
+- A press goes to the deck most of the film's cards are in, also from a review: it was asked for.
+- Closing the window on scenes made puts the draft aside (`WaitingFilms`) with its clips, in this run of
+  Anki only; closing the profile throws it away.
+- A sample feature may bring a second button (`second_button`, `press_second`), drawn right after its
+  first: Add a film, My films, Complete older scenes.
+
+### Consequences
+- (+) No setting, no file, nothing to migrate.
+- (−) A draft does not outlive Anki: writing it down would need a format for a job's inner objects.
+

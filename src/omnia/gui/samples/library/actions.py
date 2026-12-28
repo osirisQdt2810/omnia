@@ -27,7 +27,7 @@ from aqt.qt import QMessageBox, QWidget
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.core.system import anki_compat
-from omnia.gui.samples.library.pane import FEATURE_OP, SamplePanes
+from omnia.gui.samples.library.pane import FEATURE_OP, SECOND_OP, SamplePanes
 from omnia.plugins.samples.library.catalog import Sample
 from omnia.plugins.samples.library.install.installer import (
     InstallError,
@@ -73,9 +73,11 @@ class SampleActions:
 
     def run(self, op: str, sample: Sample) -> None:
         """Run the button ``op`` (``install``, ``update``, ``tools``, ``mark``, or
-        ``feature:<id>`` for one a feature brings) for ``sample``."""
+        ``feature:<id>`` or ``second:<id>`` for one a feature brings) for ``sample``."""
         if op.startswith(FEATURE_OP):
             self._press_feature(op[len(FEATURE_OP) :])
+        elif op.startswith(SECOND_OP):
+            self._press_feature(op[len(SECOND_OP) :], second=True)
         elif sample.is_bundle:
             self._run_bundle(op, sample)
         elif op == "install":
@@ -87,9 +89,12 @@ class SampleActions:
         elif op == "mark":
             self._mark_installed(sample)
 
-    def _press_feature(self, feature_id: str) -> None:
+    def _press_feature(self, feature_id: str, *, second: bool = False) -> None:
         feature = self._panes.feature(feature_id)
-        if feature is None or feature.press(self._parent):
+        if feature is None:
+            return
+        press = feature.press_second if second else feature.press
+        if press(self._parent):
             return
         anki_compat.show_tooltip(
             t(

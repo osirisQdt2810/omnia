@@ -34,7 +34,9 @@ class OpeningView {
       said: [t(
         "Omnia cuts it into short scenes with English, Vietnamese and sound. You see them all before anything is added.",
         "Omnia cắt nó thành các cảnh ngắn có tiếng Anh, tiếng Việt và âm thanh. Bạn xem hết rồi mới thêm.")],
-      buttons: [],
+      buttons: [{
+        name: "shelf", text: t("My films", "Phim của tôi"), press: () => this.maker.send("shelf"),
+      }],
     });
   }
 

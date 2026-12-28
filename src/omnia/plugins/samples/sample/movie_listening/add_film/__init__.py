@@ -16,11 +16,12 @@ Modules and packages:
 - ``checking``: The sound check (pure).
 - ``translating``: The Vietnamese lines from a text model (pure).
 - ``making``: The request, the job, the draft, the notes, and the running service.
+- ``shelf``: My films: those in the collection, one picture each, and those not added yet.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional, Union
 
 from omnia.core.language.i18n import Text
 from omnia.core.system import anki_compat
@@ -36,6 +37,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
 from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
     AddFilmService,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.shelf import ShelfService
 from omnia.plugins.samples.sample.registry import register_sample_feature
 
 if TYPE_CHECKING:
@@ -86,20 +88,33 @@ class AddFilmFeature(SampleFeature):
         "Mở Tools → Omnia · Thêm phim, chọn một video hoặc podcast, rồi bấm Tạo các cảnh.",
     )
     button = Text("Add a film…", "Thêm phim…")
+    second_button = Text("My films…", "Phim của tôi…")
     config_model = AddFilmSettings
     note_type_model = AddFilmNoteType
 
     def attach(self, ctx: PluginContext, scope: FeatureScope) -> None:
-        AddFilmService(ctx, scope).start()
+        maker = AddFilmService(ctx, scope)
+        maker.start()
+        ShelfService(tuple(scope.entries), maker).start()
 
     def detach(self, ctx: PluginContext) -> None:
-        service = AddFilmService.running()
-        if service is not None:
-            service.stop()
+        for service in (ShelfService.running(), AddFilmService.running()):
+            if service is not None:
+                service.stop()
 
     @classmethod
     def press(cls, parent: object) -> bool:
-        service = AddFilmService.running()
+        return cls._open(AddFilmService.running(), parent)
+
+    @classmethod
+    def press_second(cls, parent: object) -> bool:
+        return cls._open(ShelfService.running(), parent)
+
+    @staticmethod
+    def _open(
+        service: Optional[Union[AddFilmService, ShelfService]], parent: object
+    ) -> bool:
+        """Open the window of ``service``, in the place of the settings (``parent``)."""
         if service is None:
             return False
         # The settings window holds every other window back while it is open.

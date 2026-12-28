@@ -391,5 +391,8 @@ class TestShowDeck:
         show_deck("Films::A")
         self._main(monkeypatch)
         show_deck("Gone")
-
         assert calls == []
+
+        calls = self._main(monkeypatch, state="review")
+        show_deck("Films::A", leave_review=True)
+        assert calls == [("select", 7), ("state", "overview")]

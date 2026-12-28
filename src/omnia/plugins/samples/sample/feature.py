@@ -49,6 +49,8 @@ class SampleFeature(ABC):
         card_mark: What the front of a card it works on contains; ``""``: any card.
         button: The label of the one button the feature adds to its sample's pane once the
             sample is installed (a ``Text`` pair), which calls :meth:`press`; ``""`` for none.
+        second_button: The label of another one, right after it, which calls
+            :meth:`press_second`; ``""`` for none.
     """
 
     id: ClassVar[str] = ""
@@ -63,6 +65,7 @@ class SampleFeature(ABC):
     elsewhere: ClassVar[tuple[SettingElsewhere, ...]] = ()
     card_mark: ClassVar[str] = ""
     button: ClassVar[str] = ""
+    second_button: ClassVar[str] = ""
 
     @abstractmethod
     def attach(self, ctx: PluginContext, scope: FeatureScope) -> None:
@@ -84,6 +87,11 @@ class SampleFeature(ABC):
         Returns:
             Whether it did something; False while it is on for no note type.
         """
+        return False
+
+    @classmethod
+    def press_second(cls, parent: object) -> bool:
+        """The learner pressed the feature's :attr:`second_button`; as :meth:`press`."""
         return False
 
     @classmethod

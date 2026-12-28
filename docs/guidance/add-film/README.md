@@ -36,6 +36,17 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
 8. **Press Add scenes.** The film is now a deck of its own: *Movie Listening::(its name)*, or under the deck you
    chose in the settings below. One Undo takes it all back.
 
+### My films
+
+*Omnia · My films* in the *Tools* menu, or **My films…** beside **Add a film…**, shows every film and podcast you have added,
+one picture each: how many scenes, how long, and how many you have studied.
+
+- **Press a picture** to go straight to its deck.
+- **A dashed frame** is a film whose scenes are made and not added yet, because its window was closed before the last step.
+  Press it to look and add, or **Throw away**. It waits until you close Anki.
+
+Example: you close the window at step 6 to answer the phone. Open **My films**, press the dashed frame, and go on.
+
 ### A podcast
 
 Choose its sound file: *mp3*, *m4a*, *m4b*, *wav*, *ogg*, *opus* or *flac*. The steps are the same, and the window
@@ -97,7 +108,7 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **Movi
 | Many scenes left out | The subtitle is for another release: choose *A model listens*. |
 | *It cannot be played here* | Press **Play it in your own player** beside it. |
 | *The clips were not compared with the subtitle* | No speech model is set: only the sound was checked. |
-| The film is nowhere in Anki | Scenes are saved only when you press **Add … scenes** on the last step. Anki then shows their deck. Make them again. |
+| The film is nowhere in Anki | Scenes are saved only when you press **Add … scenes** on the last step. Open **My films**: a dashed frame is a film not added yet. |
 | Scenes you added before are not added again | They stay as you left them. Delete them first to make them anew. |
 
 ## Where
