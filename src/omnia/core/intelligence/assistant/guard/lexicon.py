@@ -14,13 +14,17 @@ not here: they are as likely in a question about anything else. Coverage and the
 decide for those.
 
 And **what a question about a language looks like** (:meth:`ScopeLexicon.language`, ADR-146), read
-as phrases on the guard's normalised text (lowercase, folded), EN and VI, in two strengths:
+as phrases on the guard's normalised text (lowercase, folded), EN and VI, in three strengths:
 
 * **clear**: nothing else is asked that way ("a synonym of", "which tense", "in a sentence",
   "translate … into Japanese", "đồng nghĩa", "đặt câu với");
 * **loose**: also how a setting or a button is asked about ("what does X mean", "the difference
-  between A and B", "X nghĩa là gì"). The guard counts one only when nothing in the question
-  points at Omnia or Anki, their guides included.
+  between A and B", "X nghĩa là gì"), and a word asked by itself ("viable là gì", "what is
+  viable", "define viable"; :data:`_WORD_ALONE`). The guard counts one only when nothing in the
+  question points at Omnia or Anki, their guides included;
+* **maybe**: a Vietnamese question with a foreign word in it ("viable đọc sao"), two words side by
+  side ("viable vs feasible"), how to practise a skill. Never refused on this computer: the
+  model reads it beside the guides, and says itself when it is about something else.
 
 :attr:`LanguageCues.on_screen` says the question uses a word of the two programs' own screens
 ("field", "button", "Again and Hard", "cài đặt"): not one of their names, but enough that their
@@ -30,9 +34,11 @@ guides must be looked at before the model answers from what it knows.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
+from typing import ClassVar
 
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import Tokenizer
 
@@ -113,6 +119,9 @@ _CLEAR = re.compile(
             r"\b(?:synonyms?|antonyms?|collocations?|collocates?|homophones?|homonyms?|idioms?"
             r"|idiomatic(?:ally)?|phrasal verbs?|prepositions?|conjugat\w+|gerunds?"
             r"|infinitives?|participles?|part of speech|parts of speech|connotations?"
+            r"|clauses?|pronouns?|passive voice|reported speech|word (?:family|families|forms?"
+            r"|stress|order|choice)|intonation|(?:present|past|future) (?:simple|perfect"
+            r"|continuous|progressive)"
             r"|etymology|nouns?|verbs?|adjectives?|adverbs?|slang|syllables?|tenses"
             r"|(?:un)?grammatical(?:ly)?|grammar)\b",
             r"\b(?:which|what|verb|past|present|future|perfect|continuous|simple|correct"
@@ -133,7 +142,9 @@ _CLEAR = re.compile(
             r"\bhow (?:do|would) (?:you|i) spell\b",
             # --- Vietnamese, accents folded
             r"\b(?:dong nghia|trai nghia|ngu phap|tu loai|gioi tu|dong tu|danh tu|tinh tu"
-            r"|trang tu|thanh ngu|nguoi ban xu|nguoi ban ngu)\b",
+            r"|trang tu|dai tu|lien tu|mao tu|menh de|cau (?:bi dong|chu dong|dieu kien"
+            r"|tuong thuat|gian tiep|ghep|don)|dao ngu|trong am|ngu dieu|phien am"
+            r"|goc tu|ho tu|thanh ngu|nguoi ban xu|nguoi ban ngu)\b",
             r"\bthi (?:hien tai|qua khu|tuong lai)\b",
             r"\bdat (?:mot |hai |ba |vai |\d+ )?cau\b(?! hoi)",
             rf"\b{_UNIT_VI} (?:\w+ ){{1,6}}(?:co )?nghia (?:la )?(?:gi|the nao)\b",
@@ -155,6 +166,19 @@ _LOOSE = re.compile(
     r"|\bnghia la gi\b|\bkhac nhau\b|\bkhac gi\b|\bphan biet\b"
     r"|\bphat am\b(?: \w+){0,4} (?:the nao|nhu the nao|ra sao|sao|dung)\b"
 )
+#: A foreign word or a short phrase: up to four words with no Vietnamese letter in them, so "Thủ
+#: đô của Pháp là gì" asks for a fact and "get along with là gì" for a meaning.
+_FOREIGN = r"[a-z][a-z'’-]*(?: [a-z][a-z'’-]*){0,3}"
+#: The whole question is one word, asked by itself, on the text as typed, lowercase. After "what
+#: is" it is a single word: "what is quantum computing" asks about a topic.
+_WORD_ALONE = re.compile(
+    rf"(?:(?:từ|cụm từ|chữ) )?{_FOREIGN} (?:có |co )?(?:nghĩa |nghia )?(?:là |la )?(?:gì|gi|j)"
+    r"(?: (?:vậy|thế|nhỉ|ạ|vay|the|nhi))?"
+    rf"|(?:nghĩa|nghĩa của|nghĩa từ|giải thích|giải nghĩa|dịch) (?:từ )?{_FOREIGN}"
+    r"|what(?: is|['’]s|s) (?:an? |the )?[a-z][a-z'’-]*"
+    rf"|(?:define|definition of|meaning of|explain the word) {_FOREIGN}"
+    r"|[a-z][a-z'’-]* (?:meaning|definition)"
+)
 #: The same, about something the learner put in quotes: words, not a topic ("the meaning of life").
 _ABOUT_QUOTED = re.compile(
     r"\b(?:meaning|means?|define|definition|correct|wrong|right|natural|nghia|dung|sai"
@@ -165,6 +189,66 @@ _COMPARED = re.compile(r"\b(?:differences?|different|khac|phan biet)\b")
 _QUOTED = re.compile(
     r"[\"“”«»*][^\"“”«»*\n]{1,80}[\"“”«»*]|(?<!\w)['‘][^'’\n]{1,60}['’](?!\w)"
 )
+#: Two words side by side, and nothing else: "viable vs feasible", "viable hay feasible".
+_SIDE_BY_SIDE = re.compile(r"(?:is it )?[a-z'-]+ (?:vs|versus|or|hay|hoac|va) [a-z'-]+")
+#: How to practise a skill of a language, and how a word or a sentence sounds.
+_SKILL = re.compile(
+    r"\b(?:improve|practi[sc]e|learn|study|memori[sz]e|remember|better at)\b(?: \w+){0,4} "
+    r"(?:listening|speaking|reading|writing|pronunciation|vocabulary|words|english)\b"
+    r"|\b(?:luyen|hoc|tap|cai thien|nho|on)\b(?: \w+){0,3} (?:nghe|noi|doc|viet|tu vung|tu moi"
+    r"|phat am|tieng \w+)\b"
+    r"|\bhow (?:to|do i|do you|can i|should i) use [a-z'-]+(?: (?:and|or) [a-z'-]+)?\W*$"
+    r"|\b(?:formal|informal|polite|rude|casual|old fashioned)\b"
+    r"|\bcau nay\b(?: \w+){0,3} (?:dung|sai|tu nhien|nghia)\b"
+)
+#: One Vietnamese syllable, accents folded.
+_SYLLABLE = re.compile(
+    r"(?:ngh?|nh|ch|tr|th|ph|kh|gh?|gi|qu|[bcdhklmnprstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?"
+)
+#: Foreign words a Vietnamese question uses for the thing itself, not as a word to learn.
+_NAMES_A_THING = frozenset(
+    [
+        "code",
+        "coding",
+        "python",
+        "java",
+        "javascript",
+        "typescript",
+        "html",
+        "css",
+        "sql",
+        "react",
+        "android",
+        "iphone",
+        "ipad",
+        "laptop",
+        "macbook",
+        "website",
+        "web",
+        "app",
+        "email",
+        "server",
+        "bitcoin",
+        "crypto",
+        "facebook",
+        "google",
+        "youtube",
+        "tiktok",
+        "excel",
+        "game",
+        "video",
+        "script",
+        "file",
+    ]
+)
+#: Anki's answer buttons: asked alone, the button is as likely as the word.
+_ANSWER_BUTTONS = frozenset({"again", "hard", "good", "easy"})
+#: A letter only Vietnamese writes (after NFC).
+_VIETNAMESE = re.compile(
+    "[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]"
+)
+#: The marks around a quoted word.
+_QUOTES = re.compile(r"[\"“”«»*]")
 #: Words of Omnia's and Anki's screens and of scheduling. English ones only where folded
 #: Vietnamese would not write the same ("the", thẻ, is an English article).
 _ON_SCREEN = re.compile(
@@ -231,12 +315,14 @@ class LanguageCues:
     Attributes:
         clear: How many of its phrases ask nothing else.
         loose: It is asked the way a word is, and a setting too.
+        maybe: It may be about a language: the model is to say, beside the guides.
         on_screen: It uses a word of Omnia's or Anki's own screens or, with a card on the
             screen, asks about the learner's history with it.
     """
 
     clear: int = 0
     loose: bool = False
+    maybe: bool = False
     on_screen: bool = False
 
 
@@ -248,6 +334,9 @@ class ScopeLexicon:
         names: Omnia's registered names: feature names and ids, sample titles.
         anki_terms: More of Anki's terms, already in the tokenizer's form (the manual links').
     """
+
+    #: The most words of a question about one word: a longer one says itself what it is about.
+    SHORT: ClassVar[int] = 12
 
     def __init__(
         self,
@@ -294,8 +383,41 @@ class ScopeLexicon:
         return LanguageCues(
             clear=clear,
             loose=bool(_LOOSE.search(normalised))
+            or ScopeLexicon._word_alone(text)
             or bool(quoted and _ABOUT_QUOTED.search(normalised)),
+            maybe=bool(
+                _SKILL.search(normalised)
+                or _SIDE_BY_SIDE.fullmatch(normalised.strip(" ?!."))
+                or ScopeLexicon._names_a_word(text)
+            ),
             on_screen=on_screen,
+        )
+
+    @staticmethod
+    def _names_a_word(text: str) -> bool:
+        """Whether ``text`` is Vietnamese with a foreign word in it ("viable đọc sao"), or one
+        foreign word and nothing else."""
+        words = unicodedata.normalize("NFC", text.lower()).split()
+        words = [word.strip("\"“”«»*'‘’?!.,:;()…") for word in words]
+        if len(words) > ScopeLexicon.SHORT:
+            return False
+        foreign = [
+            word
+            for word in words
+            if len(word) > 2 and word.isascii() and word.isalpha()
+            if not _SYLLABLE.fullmatch(word)
+        ]
+        vietnamese = any(_VIETNAMESE.search(word) for word in words)
+        if not foreign or _NAMES_A_THING & set(words):
+            return False
+        return vietnamese or len(words) == 1
+
+    @staticmethod
+    def _word_alone(text: str) -> bool:
+        """Whether ``text`` is nothing but a word asked about ("viable là gì")."""
+        asked = " ".join(_QUOTES.sub(" ", text.lower()).split()).strip(" ?!.…:")
+        return not _ANSWER_BUTTONS & set(asked.split()) and bool(
+            _WORD_ALONE.fullmatch(unicodedata.normalize("NFC", asked))
         )
 
     @staticmethod

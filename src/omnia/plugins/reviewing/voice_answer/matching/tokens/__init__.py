@@ -11,6 +11,7 @@ Modules:
 
 - ``cleaner``: A text as answer tokens.
 - ``homophones``: The short words that sound the same.
+- ``pieces``: The words of a list typed or said at once.
 - ``similarity``: Two words' score.
 - ``spans``: The score of words written joined or apart.
 
@@ -26,6 +27,7 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens.cleaner import (
     TokenCleaner,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens.homophones import Homophones
+from omnia.plugins.reviewing.voice_answer.matching.tokens.pieces import pieces
 from omnia.plugins.reviewing.voice_answer.matching.tokens.similarity import (
     ACCEPT,
     FuzzyPhoneticScorer,
@@ -47,4 +49,5 @@ __all__ = [
     "TokenCleaner",
     "TokenScorer",
     "levenshtein_ratio",
+    "pieces",
 ]

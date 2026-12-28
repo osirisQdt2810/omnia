@@ -19,6 +19,11 @@ An item goes through the same steps as the card's own answer, one item at a time
    on; anything else: it was no item. Said "ban" and written "Bang", the sounds /b æ n/ fit "ban"
    and it moves on; said "bang", /ŋ/ keeps "Bang", which is no item.
 
+**A list** ("attire, clothing, costume", typed or said) is judged word by word when it fits no
+item as a whole: it moves on with its first right one, as long as at least half of its words are
+items, so a string of guesses does not. The answer check alone takes a few extra words only,
+which is right for the card's one answer and refused five synonyms typed at once.
+
 Typed items have no audio: steps 2 and 3 run without the acoustic check. "done" is the "done"
 cue's own word (:class:`~..answer_side.word.DoneWord`), checked before any item.
 
@@ -41,6 +46,7 @@ from omnia.plugins.reviewing.voice_answer.matching.sounds import DEFAULT_RULE, S
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     DisfluencyCleaner,
     FuzzyPhoneticScorer,
+    pieces,
 )
 
 logger = get_logger("voice_answer")
@@ -106,12 +112,13 @@ class ItemMatch:
         self._acoustic = acoustic
 
     def candidate(self, text: str) -> Optional[ItemFit]:
-        """The item ``text`` fits best (None: no items, nothing said, or nothing alike)."""
+        """The item ``text`` fits best (None: no items, nothing said, or nothing alike); of a
+        list, its first right one when half of it or more is right."""
         if not text.strip() or not self._items:
             return None
-        best = max(
-            (self._fit(text, item) for item in self._items), key=lambda f: f.rank
-        )
+        best = self._best(text)
+        if not best.right:
+            best = self._of_list(text) or best
         return best if best.right or best.measured or best.alike else None
 
     def said(self, text: str) -> Optional[str]:
@@ -134,6 +141,21 @@ class ItemMatch:
         if hearing.note is not None:
             logger.info("voice_answer: the item %r: %s", best.item, hearing.note)
         return hearing.transcript
+
+    def _of_list(self, text: str) -> Optional[ItemFit]:
+        """The first right item of the list ``text`` (None: no list, or more than half of it
+        is no item)."""
+        said = pieces(text)
+        if len(said) < 2:
+            return None
+        right = [fit for fit in map(self._best, said) if fit.right]
+        return right[0] if right and 2 * len(right) >= len(said) else None
+
+    def _best(self, text: str) -> ItemFit:
+        """The best fit of ``text`` taken whole."""
+        return max(
+            (self._fit(text, item) for item in self._items), key=lambda f: f.rank
+        )
 
     def _fit(self, text: str, item: str) -> ItemFit:
         alike = self._scorer.score_run(

@@ -1,5 +1,13 @@
 # What's new in Omnia
 
+## New in 0.9.3
+
+- **Say a word to move on: say or type as many as you like.** Five synonyms at once were refused even when they were
+  right. A list is now judged word by word: one right word moves the card on, as long as at least half of the list is on the card.
+- **The Assistant answers any question about a language, however short.** *viable là gì*, *what is viable*, *viable vs
+  feasible*, *cách dùng viable*, grammar terms, how to practise listening: it no longer refuses them, and over a card it no
+  longer says that the note does not mention the word. A Vietnamese question about an English word gets a Vietnamese answer.
+
 ## New in 0.9.2
 
 - **My films.** One picture for every film and podcast you have added; press it to go to its deck. It is beside

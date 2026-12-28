@@ -121,11 +121,17 @@ _STYLE_OWN = (
     "titled lists of steps they can do today."
 )
 #: Rules 1 and 2 when the whole answer is the model's own knowledge.
-_USE_OWN = "Answer from your own knowledge; say so when you are not sure."
+_USE_OWN = (
+    "Answer from your own knowledge; say so when you are not sure. Any word, phrase or "
+    "sentence of a language is a question for you, with its meaning, grammar, use, "
+    'pronunciation, origin or translation. Asked only what a word is ("what is X", "X là '
+    'gì"), say what it means, as a dictionary for learners does, with an example.'
+)
 _USE_OWN_SOURCES = (
     " The SOURCES are the learner's own notes: use them when they help, and end a paragraph "
     "that says what one of them holds with its marker: [S1], [S2]... Never put a marker on "
-    "what you know yourself."
+    "what you know yourself. The question may be about a word that is in none of them: begin "
+    "with the answer all the same, and write nothing about the notes not mentioning it."
 )
 _OWN_NEVER = (
     "Never answer from your own knowledge about Omnia, about Anki, or about what the "
@@ -134,7 +140,9 @@ _OWN_NEVER = (
 #: Added to rules 1 and 2 when the question also touches Omnia or Anki.
 _USE_MIXED = (
     " What the question asks about the language{card} may also come from your own "
-    "knowledge: start each such paragraph with [OWN], and put no marker on it."
+    "knowledge: start each such paragraph with [OWN], and put no marker on it. Asked what a "
+    "word means, how it is pronounced or how it is used, answer that and only that, in [OWN] "
+    "paragraphs: the sources are about the program, not about the word."
 )
 _MIXED_NEVER = " Never use [OWN] for Omnia, for Anki, or for what the learner's notes and cards hold."
 _MIXED_OFF = "Answer about Omnia and Anki only from the sources and facts."

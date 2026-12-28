@@ -7063,3 +7063,27 @@ thrown away, and nothing showed which films were in the collection.
 - (+) No setting, no file, nothing to migrate.
 - (−) A draft does not outlive Anki: writing it down would need a format for a job's inner objects.
 
+## ADR-169: A question that may be about a language is the model's to judge, never refused by the guard (amends ADR-146)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+"viable là gì" was refused in the Assistant's pane, and over a card the model answered that the note does
+not mention the word (12 of 12 tries on a 26B model). The guard knew only longer ways to ask about a word, and
+the prompt told the model what notes hold without saying that a word outside them is a question too.
+
+### Decision
+- **A word asked by itself** ("X là gì", "what is X", "define X") is a loose cue: the model's own knowledge is the
+  whole answer unless something points at Omnia or Anki. After "what is" X is one word: a phrase is a topic.
+- **A third strength, maybe**: a Vietnamese question with a foreign word in it, two words side by side, how to
+  practise a skill. It is `BORDERLINE`, and so is what the guard was unsure of before: the guides are looked up, and
+  own knowledge about a language is allowed beside them (`[OWN]`). The model refuses what is about neither.
+- **The prompts say it**: any word or sentence is a question for the model, a word in no note is answered first, and
+  in a mixed answer the word comes before the program.
+- "là gì", "thế nào"… make a message Vietnamese however many foreign words it holds.
+- Remembered card answers are asked again (`RememberedAnswers` version 3).
+
+### Consequences
+- (+) Off-topic questions are still refused: 90% and more of the set on this computer, the rest by the model.
+- (−) A few off-topic questions with a foreign word in them now cost a model call.

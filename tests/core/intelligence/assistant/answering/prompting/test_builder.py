@@ -212,6 +212,15 @@ class TestOwnKnowledge:
         assert "in the language being studied" in prompt.system
         assert "<sources>" not in prompt.text() and "<facts>" not in prompt.text()
 
+    def test_a_word_the_note_does_not_hold_is_answered_all_the_same(self):
+        ref = SourceRef("note", "V", "601", 0, "liable", "V")
+        note = Hit(Passage("note:601", ref, "", "Word: liable"), 1.0)
+
+        system = _build(hits=[note], own=OwnKnowledge.WHOLE, card=True).system
+
+        assert "in none of them: begin with the answer all the same" in system
+        assert "as a dictionary for learners does" in system
+
     def test_beside_omnia_it_is_marked(self):
         system = _build(hits=[_hit("Flips.")], own=OwnKnowledge.MARKED).system
 

@@ -38,7 +38,7 @@ class RememberedAnswers:
 
     MOST: ClassVar[int] = 300
     #: The layout's version, and the prompt's: raised, every older answer is asked again.
-    VERSION: ClassVar[int] = 2
+    VERSION: ClassVar[int] = 3
 
     def __init__(self, path: Path) -> None:
         self._path = path

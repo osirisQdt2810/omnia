@@ -67,5 +67,17 @@ class TestLanguageGuess:
     def test_a_lone_vietnamese_word_is_vietnamese(self, text):
         assert LanguageGuess.of(text) == "vi"
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "viable là gì",
+            "get along with là gì?",
+            "viable khác feasible thế nào",
+            "present perfect continuous nghĩa là sao",
+        ],
+    )
+    def test_a_foreign_word_asked_about_in_vietnamese_is_vietnamese(self, text):
+        assert LanguageGuess.of(text) == "vi"
+
     def test_a_text_with_no_letters_keeps_the_fallback(self):
         assert LanguageGuess.of("603?", fallback="vi") == "vi"

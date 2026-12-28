@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import types
+from functools import partialmethod
 from pathlib import Path
 
 import pytest
@@ -1744,6 +1745,12 @@ class TestTheBluetoothHeadsetWiring:
             HeadsetProbe, "shared", lambda _probe, _mic="": "AeroPhones X2"
         )
         monkeypatch.setattr(HeadsetProbe, "output", lambda _probe: None)
+        # Time stands still: on a slow machine the wait was over before the clip was played.
+        monkeypatch.setattr(
+            AudioSettle,
+            "__init__",
+            partialmethod(AudioSettle.__init__, clock=lambda: 100.0),
+        )
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         calls: list = []
         monkeypatch.setattr(
