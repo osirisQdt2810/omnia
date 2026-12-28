@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-28 — The windows that make notes: a cinema, and a cassette player
+
+- **What:** Add a film, Add tapes and Complete older scenes are web windows now. Add a film opens as a screen to drop a file on, shows the film's stills with two handles for the part, and ends on a sheet of scenes, each played in the window beside its lines. Add tapes is the player and notebook of its cards.
+- **Why:** the windows were bare forms: empty lists before a film was chosen, and a table at the end that said little of a scene.
+- **Files:** `gui/shell/kit/maker/` (what the three share), `gui/samples/sample/movie_listening/{add_film,quiz}/`, `gui/samples/sample/dictation_notebook/add_tapes/`; stills and waves in `core/system/native_runtimes/audio_codec/film/`; `scripts/dev/guide_shots/`.
+- **How to verify:** `pytest tests/gui/samples tests/plugins/samples tests/core/system tests/scripts/dev`; then Tools → Omnia · Add a film with any film, up to Look and add.
+- **Notes / rollback:** the making of scenes and tapes is as it was. A clip the web view cannot play opens in the computer's own player. The pictures of the guides are near their limit of 15 MB in all.
+
 ## 2026-12-28 — Dictation Notebook: a tape written into a notebook
 
 - **What:** a new sample, one card a tape: a picture over a cassette player, and a notebook in which the key phrases are written, or every word once the tape was Good. Two features: Tape & Notebook (its settings) and Add Tapes (tapes from listening notes the learner has: lines found by pauses, text compared with the sound, key phrases chosen). Idea by Idea gains *The share of words*. Samples with a dark look of their own keep it when Anki turns dark while it runs. Add a Film no longer fails beyond about thirty scenes.
