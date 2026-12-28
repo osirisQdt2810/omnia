@@ -38,7 +38,7 @@ Biến một video hoặc podcast bạn có thành một deck gồm nhiều cả
 
 ### Phim của tôi
 
-*Omnia · Phim của tôi* trong menu *Tools*, hoặc **Phim của tôi…** cạnh **Thêm phim…**, hiện mọi phim và podcast bạn đã thêm, mỗi
+**Phim của tôi…** cạnh **Thêm phim…** ở trang của mẫu, hoặc **Phim của tôi** trong cửa sổ Thêm phim còn trống, hiện mọi phim và podcast bạn đã thêm, mỗi
 phim một tấm ảnh: có bao nhiêu cảnh, dài bao lâu, và bạn đã học bao nhiêu cảnh.
 
 - **Bấm vào ảnh** để vào thẳng deck của phim.

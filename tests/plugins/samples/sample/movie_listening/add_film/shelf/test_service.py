@@ -82,19 +82,12 @@ class TestThePictures:
 
 
 class TestLifecycle:
-    def test_on_it_is_in_the_menu_and_off_it_is_gone(self, service, monkeypatch):
-        shown = []
-        monkeypatch.setattr(
-            anki_compat,
-            "add_tools_menu_action",
-            lambda label, _run: shown.append(str(label)) or str(label),
-        )
-        monkeypatch.setattr(anki_compat, "remove_tools_menu_action", shown.remove)
+    def test_it_is_there_while_the_feature_is_on(self, service):
         service.start()
-        assert shown == ["Omnia · My films"] and ShelfService.running() is service
+        assert ShelfService.running() is service
 
         service.stop()
-        assert shown == [] and ShelfService.running() is None
+        assert ShelfService.running() is None
 
     def test_add_a_film_opens_what_waits(self, service):
         # The settings may have started another Add a film since: that one opens.

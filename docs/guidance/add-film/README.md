@@ -38,7 +38,7 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
 
 ### My films
 
-*Omnia · My films* in the *Tools* menu, or **My films…** beside **Add a film…**, shows every film and podcast you have added,
+**My films…** beside **Add a film…** on the sample's page, or **My films** in the empty Add a film window, shows every film and podcast you have added,
 one picture each: how many scenes, how long, and how many you have studied.
 
 - **Press a picture** to go straight to its deck.

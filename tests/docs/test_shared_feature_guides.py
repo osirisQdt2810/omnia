@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
 import pytest
 
-_DOCS = Path(__file__).resolve().parents[2] / "docs"
+from tests.conftest import REPO_ROOT
+
+_DOCS = REPO_ROOT / "docs"
 #: A member is installed with its course: the course's name is the one a learner looks for.
 _GUIDES = ("study-path", "idea-by-idea", "teacher-note")
 

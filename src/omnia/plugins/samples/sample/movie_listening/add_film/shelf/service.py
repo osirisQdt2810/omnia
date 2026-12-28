@@ -1,4 +1,4 @@
-"""The shelf while Add a Film is on (:class:`ShelfService`): its menu entry, its window, and the
+"""The shelf while Add a Film is on (:class:`ShelfService`): its window, and the
 pictures of the films, made off the Qt thread and off the collection's."""
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any, ClassVar, Optional, Union
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.language.i18n import Text
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.core.system.native_runtimes.audio_codec.film import FilmTool
@@ -33,8 +32,6 @@ logger = get_logger("add_film")
 #: Where the running service is kept: Add a film asks for it by this name.
 SHELF = "add_film.shelf"
 
-#: Its entry in Anki's Tools menu, under Add a film's.
-MENU = Text("Omnia · My films", "Omnia · Phim của tôi")
 
 #: A film's picture: a JPEG, or how loud its sound is at evenly spread moments.
 Cover = Union[bytes, tuple[int, ...]]
@@ -69,7 +66,6 @@ class ShelfService:
         self._shelf = FilmShelf(note_types)
         self._maker = maker
         self._tool = tool
-        self._action: Any = None
 
     # --- lifecycle ------------------------------------------------------------------------
     @staticmethod
@@ -79,16 +75,13 @@ class ShelfService:
         return found if isinstance(found, ShelfService) else None
 
     def start(self) -> None:
-        """Offer Omnia · My films in Anki's Tools menu."""
-        self._action = anki_compat.add_tools_menu_action(MENU, lambda _on: self.open())
+        """Be there for the sample's pane and for Add a film."""
         services.provide(SHELF, self)
 
     def stop(self) -> None:
         """Undo :meth:`start`. A window still open holds this service."""
         if services.lookup(SHELF) is self:
             services.revoke(SHELF)
-        anki_compat.remove_tools_menu_action(self._action)
-        self._action = None
 
     def open(self) -> None:
         """Show the shelf as the collection is now, over Anki's main window."""

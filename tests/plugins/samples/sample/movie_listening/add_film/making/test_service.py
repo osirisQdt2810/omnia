@@ -42,7 +42,7 @@ def menu(monkeypatch):
     monkeypatch.setattr(
         anki_compat,
         "add_tools_menu_action",
-        lambda label, run, shortcut="": shown.append((label, label.vi, shortcut))
+        lambda label, run, shortcut: shown.append((label, label.vi, shortcut))
         or shown[-1],
     )
     monkeypatch.setattr(
@@ -74,7 +74,6 @@ class TestLifecycle:
                 f"Omnia · Thêm phim ({keys})",
                 "Ctrl+Shift+F",
             ),
-            ("Omnia · My films", "Omnia · Phim của tôi", ""),
         ]
         assert AddFilmService.running() is not None
 

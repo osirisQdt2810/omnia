@@ -2,8 +2,8 @@
 
 ## New in 0.9.2
 
-- **My films.** One picture for every film and podcast you have added; press it to go to its deck. It is in Anki's Tools
-  menu and beside **Add a film…**. Scenes that were made and not added wait there too, until you close Anki.
+- **My films.** One picture for every film and podcast you have added; press it to go to its deck. It is beside
+  **Add a film…** on the sample's page, and in the empty Add a film window. Scenes that were made and not added wait there too, until you close Anki.
 - **Add a film and Add tapes: nothing is lost by closing the window too early.** Closing while they work now asks first, and
   once the scenes or tapes are added, Anki shows the deck they went to.
 - **Large changes to your cards no longer end in an error.** Anki keeps thirty undo steps, so a move into more than thirty
