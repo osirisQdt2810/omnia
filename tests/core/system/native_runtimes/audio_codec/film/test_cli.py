@@ -170,6 +170,39 @@ class TestScript:
         assert found["duration"] == pytest.approx(2.5, abs=0.15)
         assert found["width"] == (200 if picture else 0)
 
+    def test_a_clip_has_its_still_and_a_sound_alone_has_none(self, film, tmp_path):
+        for picture, ending in (({"width": 200, "crf": 45}, "webm"), (None, "mp3")):
+            clip = {
+                "start": 3.0,
+                "end": 5.0,
+                "out": str(tmp_path / f"c.{ending}"),
+                "still": str(tmp_path / f"{ending}.jpg"),
+            }
+            job = {"film": str(film), "video": 0, "track": 1, "picture": picture}
+            _run(tmp_path, do="cut", clips=[clip], **job)
+
+        assert (tmp_path / "webm.jpg").read_bytes()[:2] == b"\xff\xd8"
+        assert not (tmp_path / "mp3.jpg").exists()
+
+    def test_stills_of_the_whole_film_and_one_large(self, film, tmp_path):
+        outs = [tmp_path / f"{number}.jpg" for number in range(3)]
+        large = tmp_path / "large.jpg"
+        _run(
+            tmp_path,
+            do="stills",
+            film=str(film),
+            video=0,
+            outs=[str(out) for out in outs],
+            large=str(large),
+        )
+
+        assert all(path.read_bytes()[:2] == b"\xff\xd8" for path in (*outs, large))
+
+    def test_a_wave_is_flat_until_the_tone_starts(self, film, tmp_path):
+        [wave] = _run(tmp_path, do="waves", films=[str(film)], bars=6)
+
+        assert wave[0] == 0 and min(wave[3:]) > 50
+
     def test_a_subtitle_tracks_rows(self, tmp_path):
         pytest.importorskip("av")
         words = tmp_path / "words.srt"

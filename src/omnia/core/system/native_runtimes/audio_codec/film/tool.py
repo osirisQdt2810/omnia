@@ -89,11 +89,13 @@ class Picture:
 
 @dataclass(frozen=True)
 class FilmClip:
-    """One clip to cut: ``start`` to ``end`` seconds of the film, written to ``out``."""
+    """One clip to cut: ``start`` to ``end`` seconds of the film, written to ``out``; a small
+    JPEG of it goes to ``still`` when it is given and the clip has a picture."""
 
     start: float
     end: float
     out: Path
+    still: Optional[Path] = None
 
 
 @dataclass(frozen=True)
@@ -225,12 +227,56 @@ class FilmTool:
                     {"width": picture.width, "crf": picture.crf} if picture else None
                 ),
                 "clips": [
-                    {"start": clip.start, "end": clip.end, "out": str(clip.out)}
+                    {
+                        "start": clip.start,
+                        "end": clip.end,
+                        "out": str(clip.out),
+                        "still": str(clip.still) if clip.still else None,
+                    }
                     for clip in clips
                 ],
             },
             on_done=on_done,
         )
+
+    def stills(
+        self,
+        film: FilmInfo,
+        count: int,
+        on_still: Callable[[int, bytes], None] = lambda _number, _jpeg: None,
+    ) -> bytes:
+        """``count`` small pictures of ``film``, evenly spread, each told as it is ready with its
+        number from 0, on the calling thread (a part of the film may have none).
+
+        Returns:
+            The one with the most to see, large; ``b""`` for a film with no picture to read.
+        """
+        if film.video < 0 or count < 1:
+            return b""
+        with tempfile.TemporaryDirectory() as folder:
+            outs = [Path(folder) / f"{number}.jpg" for number in range(count)]
+            large = Path(folder) / "large.jpg"
+            self._run(
+                {
+                    "do": "stills",
+                    "film": str(film.path),
+                    "video": film.video,
+                    "outs": [str(out) for out in outs],
+                    "large": str(large),
+                },
+                on_done=lambda done: on_still(done - 1, outs[done - 1].read_bytes()),
+            )
+            return large.read_bytes() if large.exists() else b""
+
+    def waves(self, films: Sequence[Path], bars: int) -> list[tuple[int, ...]]:
+        """How loud each file is at ``bars`` moments evenly spread over it, 0 to 100."""
+        if not films:
+            return []
+        found = self._run(
+            {"do": "waves", "films": [str(film) for film in films], "bars": bars},
+            answers=True,
+        )
+        return [tuple(int(level) for level in wave) for wave in found]
 
     @staticmethod
     def _levels(path: Path) -> SoundLevels:
