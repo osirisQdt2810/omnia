@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes.audio_codec.transcoder import (
@@ -23,11 +24,20 @@ from omnia.core.system.native_runtimes.audio_codec.transcoder import (
     AudioCodecRuntime,
 )
 
+logger = get_logger("audio_codec")
+
 _CLI_SCRIPT = Path(__file__).with_name("cli.py")
 
 _FAILED = Text(
     "The file could not be read: {error}",
     "Không đọc được file: {error}",
+)
+#: What FFmpeg calls a file it knows no format of (the script says an error's type first).
+_UNKNOWN_FORMAT = "InvalidDataError:"
+_NOT_MEDIA = Text(
+    "This file holds no film or sound that can be read. It may be damaged, or not finished "
+    "downloading.",
+    "File này không có phim hay âm thanh nào đọc được. Có thể nó bị hỏng, hoặc chưa tải xong.",
 )
 
 
@@ -319,6 +329,9 @@ class FilmTool:
             )
             if self._cancelled():
                 raise FilmCancelledError
+            if failure.startswith(_UNKNOWN_FORMAT):
+                logger.warning("film tool: %s", failure)
+                raise ProviderError(_NOT_MEDIA.format())
             if code != 0:
                 raise ProviderError(_FAILED.format(error=failure or f"exit {code}"))
             return json.loads(answer.read_text(encoding="utf-8")) if answers else None

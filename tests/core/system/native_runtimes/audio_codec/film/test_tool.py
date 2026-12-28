@@ -88,6 +88,14 @@ class TestProbe:
         with pytest.raises(ProviderError, match="not a film"):
             tool.probe(Path("x.mp4"))
 
+    def test_a_file_of_no_known_format_is_said_plainly_without_its_path(self):
+        said = "InvalidDataError: [Errno 1094995529] Invalid data: '/films/x.mkv'"
+        tool, _ = _tool(lambda _job: [{"error": said}])
+
+        with pytest.raises(ProviderError, match="holds no film or sound") as failed:
+            tool.probe(Path("x.mkv"))
+        assert "/films" not in str(failed.value)
+
 
 class TestSounds:
     def test_each_files_levels_come_back_in_order(self, tmp_path):
