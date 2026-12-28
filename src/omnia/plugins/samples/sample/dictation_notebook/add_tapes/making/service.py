@@ -12,7 +12,7 @@ import tempfile
 import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
@@ -58,6 +58,9 @@ class AddTapesService:
         tool: Makes the tool that reads sounds, given what says "stop"; the real one by default.
     """
 
+    #: The window open now, whichever service opened it: changing a setting starts another.
+    _window: ClassVar[Any] = None
+
     def __init__(
         self,
         ctx: PluginContext,
@@ -73,7 +76,6 @@ class AddTapesService:
         )
         self._note_types = tuple(scope.entries)
         self._tool = tool
-        self._window: Any = None
 
     # --- lifecycle ------------------------------------------------------------------------
     @staticmethod
@@ -95,17 +97,19 @@ class AddTapesService:
         """Show the window (the one already open, when there is one) over Anki's main one."""
         from omnia.gui.samples.sample.dictation_notebook.add_tapes import AddTapesWindow
 
-        if self._window is None:
-            self._window = AddTapesWindow(self, anki_compat.main_window())
-            self._window.finished.connect(lambda _result: self._closed())
+        window = self._window
+        if window is None:
+            window = AddTapesWindow(self, anki_compat.main_window())
+            AddTapesService._window = window
+            window.finished.connect(lambda _result: self._closed())
             # Anki does not finish closing a profile while tapes are being made.
             SHUTDOWN.register(self._abandon)
-        self._window.show()
-        self._window.raise_()
-        self._window.activateWindow()
+        window.show()
+        window.raise_()
+        window.activateWindow()
 
     def _closed(self) -> None:
-        self._window = None
+        AddTapesService._window = None
         SHUTDOWN.unregister(self._abandon)
 
     def _abandon(self) -> None:
@@ -114,6 +118,11 @@ class AddTapesService:
             self._window.abandon()
 
     # --- what the window asks --------------------------------------------------------------
+    def current(self) -> AddTapesService:
+        """The service as the settings have it now: a change of them starts a new one. This one
+        while the feature is off."""
+        return AddTapesService.running() or self
+
     @property
     def note_type(self) -> str:
         """The note type tapes are added as: the first it is on for that holds one, or ``""``."""

@@ -1,8 +1,10 @@
 """The Add tapes window.
 
-- ``window``: :class:`AddTapesWindow`, its three pages and the work between them.
-- ``choice``: :class:`DeckPage`, the deck whose notes become tapes.
-- ``review``: :class:`DoubtsPage`, the lines the sound says otherwise.
+- ``window``: :class:`AddTapesWindow`, its steps and the work between them.
+- ``decks``: :class:`DeckForm`, the deck whose notes become tapes, and what is in it.
+- ``doubts``: :class:`DoubtSheet`, the lines the sound says otherwise, and which are corrected.
+- ``look``: :func:`notebook`, the cassette player and the notebook of the sample's own cards.
+- ``web/``: the page's steps, and the two fonts of the cards.
 """
 
 from __future__ import annotations

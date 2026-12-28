@@ -70,6 +70,9 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.intelligence.smart_notes.document as sn_html
     import omnia.gui.shell.settings.document as settings_html
     from omnia.gui.reviewing.memory_stage import page as memory_stages
+    from omnia.gui.samples.sample.dictation_notebook.add_tapes.look import notebook
+    from omnia.gui.samples.sample.movie_listening.add_film.window import add_film_look
+    from omnia.gui.samples.sample.movie_listening.quiz.completing import completing_look
     from omnia.gui.shell.assistant.document import AssistantDocument
     from omnia.gui.shell.kit.assets import (
         info_marker,
@@ -77,6 +80,7 @@ def _bundles() -> dict[str, str]:
         with_i18n,
         with_sender,
     )
+    from omnia.gui.shell.kit.maker.document import maker_script
 
     # By path: these packages import their Qt windows on import, which the stubs lack.
     gui = Path(omnia.gui.__file__).parent
@@ -108,6 +112,15 @@ def _bundles() -> dict[str, str]:
                 info_marker()[1] + "\n" + read_asset(cultivation_html, "web", "page.js")
             )
         ),
+        # The windows that make notes, each with the frame they share.
+        **{
+            name: with_i18n(with_sender(maker_script(look.js)))
+            for name, look in (
+                ("add_film.js", add_film_look()),
+                ("complete_scenes.js", completing_look()),
+                ("add_tapes.js", notebook()),
+            )
+        },
         # Evaluated into Anki's Statistics screen, scoped in a function of its own.
         "answer_grading_stats.js": ta_stats._scoped(
             with_i18n(
