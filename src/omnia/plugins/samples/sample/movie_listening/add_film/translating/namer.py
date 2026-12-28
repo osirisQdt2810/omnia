@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from omnia.plugins.samples.sample.movie_listening.add_film.translating.translator import (
     TextGenerator,
 )

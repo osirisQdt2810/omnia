@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, ClassVar, Optional, Union
+from typing import TYPE_CHECKING, Any, ClassVar, Optional, Union
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
@@ -15,17 +15,23 @@ from omnia.core.language.i18n import Text
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.core.system.native_runtimes.audio_codec.film import FilmTool
-from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import FilmDraft
-from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
-    SHELF,
-    AddFilmService,
-)
-from omnia.plugins.samples.sample.movie_listening.add_film.shelf.films import (
+from omnia.plugins.samples.sample.movie_listening.add_film.shelf.collected import (
     FilmShelf,
     ShelvedFilm,
 )
 
+if TYPE_CHECKING:
+    from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
+        FilmDraft,
+    )
+    from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
+        AddFilmService,
+    )
+
 logger = get_logger("add_film")
+
+#: Where the running service is kept: Add a film asks for it by this name.
+SHELF = "add_film.shelf"
 
 #: Its entry in Anki's Tools menu, under Add a film's.
 MENU = Text("Omnia · My films", "Omnia · Phim của tôi")
@@ -86,7 +92,7 @@ class ShelfService:
 
     def open(self) -> None:
         """Show the shelf as the collection is now, over Anki's main window."""
-        from omnia.gui.samples.sample.movie_listening.add_film.shelf import ShelfWindow
+        from omnia.gui.samples.sample.movie_listening.my_films import ShelfWindow
 
         window = self._window
         if window is None:
@@ -114,11 +120,11 @@ class ShelfService:
 
     def add(self) -> None:
         """Open Add a film."""
-        (AddFilmService.running() or self._maker).open()
+        self._maker.current().open()
 
     def go_on(self, name: str) -> None:
         """Open the scenes of the film ``name``, made and not added yet, in Add a film."""
-        (AddFilmService.running() or self._maker).open(name)
+        self._maker.current().open(name)
 
     def drop(self, name: str) -> None:
         """Throw away the scenes of the film ``name``, not added yet."""

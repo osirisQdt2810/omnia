@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from omnia.plugins.samples.sample.movie_listening.add_film.translating import SceneNamer
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 

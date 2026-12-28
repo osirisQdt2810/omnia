@@ -10,9 +10,8 @@ This module is the feature and nothing else.
 Modules and packages:
 
 - ``config``: The settings: the two models, the picture, one switch per note type.
-- ``lines``: The spoken lines: subtitles read, cleaned, paired, written on a note (pure).
+- ``lines``: The spoken lines: subtitles read, cleaned, paired, gathered into scenes (pure).
 - ``hearing``: The sound cut at pauses and heard by a speech model (pure).
-- ``scenes``: The lines gathered into scenes (pure).
 - ``checking``: The sound check (pure).
 - ``translating``: The Vietnamese lines from a text model (pure).
 - ``making``: The request, the job, the draft, the notes, and the running service.

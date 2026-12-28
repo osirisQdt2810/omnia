@@ -75,10 +75,10 @@ def _bundles() -> dict[str, str]:
     import omnia.gui.shell.settings.document as settings_html
     from omnia.gui.reviewing.memory_stage import page as memory_stages
     from omnia.gui.samples.sample.dictation_notebook.add_tapes.look import notebook
-    from omnia.gui.samples.sample.movie_listening.add_film.shelf.window import (
+    from omnia.gui.samples.sample.movie_listening.add_film.window import add_film_look
+    from omnia.gui.samples.sample.movie_listening.my_films import (
         shelf_look,
     )
-    from omnia.gui.samples.sample.movie_listening.add_film.window import add_film_look
     from omnia.gui.samples.sample.movie_listening.quiz.completing import completing_look
     from omnia.gui.shell.assistant.document import AssistantDocument
     from omnia.gui.shell.kit.assets import (

@@ -36,6 +36,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.checking.report impor
     Finding,
     SceneReport,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,
@@ -43,7 +44,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
 from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
     AddFilmService,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 MAKING = Path(__file__).resolve().parents[1] / "fixtures" / "media" / "making"

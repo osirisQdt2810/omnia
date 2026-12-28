@@ -8,10 +8,10 @@ from pathlib import Path
 
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample.movie_listening.add_film.checking import SceneReport
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FilmRequest,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 from omnia.plugins.samples.sample.movie_listening.scene.writing import Asked
 
 TOO_LITTLE = Text("very little is said in it", "có rất ít lời thoại")

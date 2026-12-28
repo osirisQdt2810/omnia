@@ -7,7 +7,6 @@
 - ``sheet``: :class:`SceneSheet`, the scenes made, what the sound check found, the ticks.
 - ``stills``: :class:`FilmPictures`, what there is to see of a film and its scenes.
 - ``wording``: :class:`Wording`, a film's words and a podcast's.
-- ``shelf``: :class:`ShelfWindow`, My films: one picture a film.
 - ``web/``: the page's own steps, in the cinema (``../web/cinema.css``).
 """
 

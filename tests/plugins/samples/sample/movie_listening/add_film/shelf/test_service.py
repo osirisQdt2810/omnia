@@ -6,9 +6,6 @@ import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system import anki_compat
-from omnia.plugins.samples.sample.movie_listening.add_film.making.service import (
-    AddFilmService,
-)
 from omnia.plugins.samples.sample.movie_listening.add_film.shelf import (
     ShelfService,
     ShelvedFilm,
@@ -99,10 +96,12 @@ class TestLifecycle:
         service.stop()
         assert shown == [] and ShelfService.running() is None
 
-    def test_add_a_film_opens_what_waits(self, service, monkeypatch):
+    def test_add_a_film_opens_what_waits(self, service):
+        # The settings may have started another Add a film since: that one opens.
         opened = []
-        maker = SimpleNamespace(open=lambda *film: opened.append(film))
-        monkeypatch.setattr(AddFilmService, "running", staticmethod(lambda: maker))
+        service._maker.current = lambda: SimpleNamespace(
+            open=lambda *film: opened.append(film)
+        )
         service.add()
         service.go_on("A Film")
 

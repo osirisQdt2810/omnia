@@ -10,7 +10,7 @@ from tests.gui.samples.sample.movie_listening.add_film.stand_ins import draft, m
 from tests.gui.shell.kit.maker.shown import ask, headless
 
 from omnia.core.system import anki_compat  # isort: skip
-from omnia.gui.samples.sample.movie_listening.add_film.shelf import (  # isort: skip
+from omnia.gui.samples.sample.movie_listening.my_films import (  # isort: skip
     ShelfWindow,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.shelf import (  # isort: skip

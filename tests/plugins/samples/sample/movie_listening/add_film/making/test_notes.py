@@ -15,6 +15,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.checking import (
     Finding,
     SceneReport,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
     DraftScene,
     FilmDraft,
@@ -28,7 +29,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     FilmRequest,
     LineSource,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
 from omnia.plugins.samples.sample.movie_listening.scene.fields import SceneTalk
 from omnia.plugins.samples.sample.movie_listening.scene.writing import Asked
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line

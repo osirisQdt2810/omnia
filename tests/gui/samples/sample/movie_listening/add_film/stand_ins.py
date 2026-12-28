@@ -33,7 +33,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
 from omnia.plugins.samples.sample.movie_listening.add_film.making.waiting import (  # isort: skip
     WaitingFilms,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import (  # isort: skip
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import (  # isort: skip
     Scene,
 )
 from omnia.plugins.samples.sample.movie_listening.scene.fields import (  # isort: skip

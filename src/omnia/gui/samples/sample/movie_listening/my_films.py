@@ -33,8 +33,8 @@ logger = get_logger("add_film")
 def shelf_look() -> MakerLook:
     """The window's look: the cinema, with its posters."""
     return cinema(
-        read_asset(__file__, "web", "shelf.css"),
-        read_asset(__file__, "web", "shelf.js"),
+        read_asset(__file__, "web", "posters.css"),
+        read_asset(__file__, "web", "posters.js"),
     )
 
 

@@ -8,7 +8,7 @@ import pytest
 
 from tests.gui.shell.kit.maker.shown import BROWSER
 
-from omnia.gui.samples.sample.movie_listening.add_film.shelf.window import (  # isort: skip
+from omnia.gui.samples.sample.movie_listening.my_films import (  # isort: skip
     shelf_look,
 )
 from omnia.gui.shell.kit.assets import with_i18n, with_sender  # isort: skip

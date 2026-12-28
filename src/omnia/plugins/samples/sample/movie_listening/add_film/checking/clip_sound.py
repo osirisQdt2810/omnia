@@ -14,7 +14,7 @@ from omnia.plugins.samples.sample.movie_listening.add_film.checking.report impor
     Finding,
     SceneReport,
 )
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import Scene
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import Scene
 
 #: A clip whose loudest twentieth is under this cannot be heard (dBFS).
 _AUDIBLE = -50

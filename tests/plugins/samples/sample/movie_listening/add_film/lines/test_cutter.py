@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from omnia.plugins.samples.sample.movie_listening.add_film.scenes import SceneCutter
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import SceneCutter
 from tests.plugins.samples.sample.movie_listening.add_film.fakes import line
 
 
