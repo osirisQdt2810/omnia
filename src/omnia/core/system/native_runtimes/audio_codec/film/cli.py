@@ -11,7 +11,9 @@ Never imported by Anki's interpreter: it imports :mod:`av` (PyAV), a compiled wh
 * ``subtitle``: one text subtitle track, as ``[start, end, text]`` rows;
 * ``sound``: for each item, the sound as a 16 kHz mono WAV and its level every 20 ms, whole and
   in the band speech lives in;
-* ``cut``: each clip, as WebM (VP9, Opus) or MP3.
+* ``cut``: each clip, as WebM (VP9, Opus) or MP3, with a still of it when one is asked for;
+* ``stills``: small pictures of the film, evenly spread, and one of them large;
+* ``waves``: how loud each file is, in a few bars.
 
 Every time is in seconds from the film's own start. Progress is one JSON object a line on
 stdout (``{"done": 3}``); anything else there is FFmpeg talking and is ignored.
@@ -41,6 +43,14 @@ _SILENCE_DB = -90
 #: Subtitles that are pictures (DVD, Blu-ray): there is no text to read.
 _PICTURES = {"dvd_subtitle", "hdmv_pgs_subtitle", "dvb_subtitle", "xsub"}
 _ASS_TAGS = re.compile(r"\{[^}]*\}")
+#: How wide a still is, in pixels: one of many side by side, a clip's own, the one large one.
+_SMALL, _OF_CLIP, _LARGE = 240, 480, 960
+#: JPEG's quality scale: lower is better, and bigger.
+_JPEG_SCALE = 5
+#: A picture under this much light (0 to 255) is a fade or a black frame: the next is looked at.
+_DARK = 24
+#: The frames looked at before a dark one is taken all the same.
+_TRIES = 6
 
 
 def _say(**event: Any) -> None:
@@ -246,6 +256,124 @@ def _cut(job: dict[str, Any]) -> None:
             _say(done=number)
 
 
+def _stills(job: dict[str, Any]) -> None:
+    """A still from the middle of each of ``job["outs"]``'s equal parts of the film, then the one
+    with the most to see again, large, as ``job["large"]``.
+
+    Only key frames are decoded: a still a second off is as good, and comes at once."""
+    import av
+
+    outs = job["outs"]
+    best, most = None, -1.0
+    with av.open(job["film"]) as container:
+        stream, base = container.streams[job["video"]], _base(container)
+        stream.codec_context.skip_frame = "NONKEY"
+        each = float(container.duration or 0) / 1_000_000 / len(outs)
+        for number, out in enumerate(outs):
+            container.seek(int((each * (number + 0.5) + base) * 1_000_000))
+            frame = _lit(container.decode(stream))
+            if frame is None:
+                continue
+            Path(out).write_bytes(_jpeg(frame, stream, _SMALL))
+            _say(done=number + 1)
+            # The first part is mostly titles, and what comes late says how the film ends.
+            seen = _to_see(frame) * (1 if 0 < number <= len(outs) // 2 else 0.1)
+            if seen > most:
+                best, most = frame, seen
+        # While the film is open: the picture's shape is read from the stream.
+        if best is not None:
+            Path(job["large"]).write_bytes(_jpeg(best, stream, _LARGE))
+
+
+def _lit(frames: Iterator[Any]) -> Any:
+    """The first of ``frames`` that is not dark, or the last one looked at; None: there is none."""
+    frame = None
+    for frame in itertools.islice(frames, _TRIES):
+        if _light(frame) >= _DARK:
+            break
+    return frame
+
+
+def _plane(frame: Any, number: int) -> bytes:
+    """One plane of a picture made tiny, without the padding at the end of its rows."""
+    plane = frame.planes[number]
+    data = bytes(plane)
+    return b"".join(
+        data[row * plane.line_size : row * plane.line_size + plane.width]
+        for row in range(plane.height)
+    )
+
+
+def _light(frame: Any) -> float:
+    """How light a picture is, 0 to 255."""
+    tiny = _plane(frame.reformat(32, 18, "gray"), 0)
+    return sum(tiny) / len(tiny)
+
+
+def _to_see(frame: Any) -> float:
+    """How much there is to see in a picture: how much its light varies, how light it is, and
+    its colours, of which more than a few are worth no more (a wall of one green)."""
+    tiny = frame.reformat(32, 18, "yuv444p")
+    light, *colours = (_plane(tiny, number) for number in range(3))
+    mean = sum(light) / len(light)
+    varied = sum(abs(value - mean) for value in light) / len(light)
+    coloured = sum(abs(v - 128) for plane in colours for v in plane) / len(light)
+    return varied + min(coloured, 20) + min(mean, 100) / 5
+
+
+def _jpeg(frame: Any, stream: Any, widest: int) -> bytes:
+    """A picture of ``stream`` as a JPEG, at most ``widest`` pixels wide, in the shape it is
+    shown in."""
+    from fractions import Fraction
+
+    import av
+
+    ratio = float(stream.codec_context.sample_aspect_ratio or 1)
+    width = min(widest, frame.width) // 2 * 2
+    height = max(2, round(width * frame.height / (frame.width * ratio) / 2) * 2)
+    shown = frame.reformat(width, height, "yuvj420p")
+    shown.pts, shown.pict_type = 0, 0
+    codec = av.CodecContext.create("mjpeg", "w")
+    codec.width, codec.height, codec.pix_fmt = width, height, "yuvj420p"
+    codec.time_base = Fraction(1, 25)
+    codec.qmin = codec.qmax = _JPEG_SCALE
+    return b"".join(bytes(p) for p in (*codec.encode(shown), *codec.encode(None)))
+
+
+def _waves(job: dict[str, Any]) -> list[list[int]]:
+    """How loud each of ``job["films"]`` is at ``job["bars"]`` moments, 0 to 100."""
+    return [_wave_of(film, job["bars"]) for film in job["films"]]
+
+
+def _wave_of(film: str, bars: int) -> list[int]:
+    """Half a second is heard at each moment: the whole of an hour takes a second."""
+    import av
+
+    levels: list[int] = []
+    with av.open(film) as container:
+        if not container.streams.audio:
+            return []
+        stream, base = container.streams.audio[0], _base(container)
+        each = float(container.duration or 0) / 1_000_000 / bars
+        for number in range(bars):
+            at = each * (number + 0.5)
+            container.seek(int((at + base) * 1_000_000))
+            plain, heard = av.AudioResampler("s16", "mono", _RATE), array("h")
+            for frame in container.decode(stream):
+                # A film is found by its key frames, which may lie long before.
+                if float(frame.time or 0) - base < at - 0.1:
+                    continue
+                for piece in plain.resample(frame):
+                    heard.frombytes(bytes(piece.planes[0])[: piece.samples * 2])
+                if len(heard) >= _RATE // 2:
+                    break
+            power = sum(map(operator.mul, heard, heard)) / max(1, len(heard))
+            loud = 10 * math.log10(power / 32768**2) if power else _SILENCE_DB
+            # From -50 dB (nobody speaks) to -12 dB (somebody shouts).
+            levels.append(max(0, min(100, round((loud + 50) / 38 * 100))))
+    return levels
+
+
 class _Clip:
     """One clip: decoded from the frame before its start, encoded from its start to its end."""
 
@@ -262,6 +390,9 @@ class _Clip:
         self._audio = container.streams[job["track"]] if job["track"] >= 0 else None
         self._start, self._end, self._out = clip["start"], clip["end"], clip["out"]
         self._base = _base(container)
+        #: Where its still goes, a third of the way in (None: none is wanted, or it is there).
+        self._still: str | None = clip.get("still")
+        self._looked = 0
 
     def write(self) -> None:
         import av
@@ -291,6 +422,7 @@ class _Clip:
                         break
                     if packet.stream is self._video:
                         if at >= self._start and picture is not None:
+                            self._keep_still(frame, at)
                             self._put_picture(output, picture, frame, at)
                     elif sound is not None:
                         length = frame.samples / frame.sample_rate
@@ -340,6 +472,20 @@ class _Clip:
         self._sent = -1
         return stream
 
+    def _keep_still(self, frame: Any, at: float) -> None:
+        """Write the clip's still from the first light frame a third of the way in. A clip
+        without one is as good a clip: whatever goes wrong here ends nothing."""
+        if self._still is None or at < self._start + (self._end - self._start) / 3:
+            return
+        self._looked += 1
+        try:
+            if self._looked < _TRIES * 25 and _light(frame) < _DARK:
+                return
+            Path(self._still).write_bytes(_jpeg(frame, self._video, _OF_CLIP))
+        except Exception as exc:
+            sys.stderr.write(f"no still: {exc}\n")
+        self._still = None
+
     def _put_picture(self, output: Any, stream: Any, frame: Any, at: float) -> None:
         from fractions import Fraction
 
@@ -376,7 +522,14 @@ class _Clip:
             output.mux(picture.encode(None))
 
 
-_COMMANDS = {"probe": _probe, "subtitle": _subtitle, "sound": _sound, "cut": _cut}
+_COMMANDS = {
+    "probe": _probe,
+    "subtitle": _subtitle,
+    "sound": _sound,
+    "cut": _cut,
+    "stills": _stills,
+    "waves": _waves,
+}
 
 
 def main(argv: list[str]) -> int:

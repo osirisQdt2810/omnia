@@ -1,0 +1,451 @@
+{
+ "file": "Barbara McClintock.mp3",
+ "duration": 250.0,
+ "video": -1,
+ "wave": [
+  0,
+  71,
+  65,
+  0,
+  81,
+  81,
+  61,
+  0,
+  89,
+  0,
+  69,
+  69,
+  61,
+  79,
+  0,
+  71,
+  34,
+  67,
+  74,
+  71,
+  69,
+  0,
+  74,
+  0,
+  76,
+  81,
+  0,
+  72,
+  0,
+  76,
+  66,
+  80,
+  0,
+  74,
+  72,
+  69,
+  81,
+  64,
+  0,
+  74,
+  72,
+  81,
+  0,
+  0,
+  72,
+  82,
+  52,
+  85,
+  77,
+  42,
+  75,
+  74,
+  65,
+  67,
+  0,
+  73,
+  0,
+  56,
+  60,
+  74,
+  80,
+  82,
+  0,
+  64,
+  72,
+  51,
+  52,
+  68,
+  59,
+  85,
+  71,
+  0,
+  62,
+  63,
+  70,
+  69,
+  72,
+  69,
+  70,
+  60,
+  62,
+  81,
+  81,
+  46,
+  79,
+  36,
+  64,
+  75,
+  0,
+  66,
+  35,
+  65,
+  76,
+  77,
+  0,
+  0
+ ],
+ "tracks": [
+  {
+   "index": 0,
+   "kind": "audio",
+   "language": "eng"
+  },
+  {
+   "index": 1,
+   "kind": "subtitle",
+   "language": "eng",
+   "text": true
+  }
+ ],
+ "scenes": [
+  {
+   "start": 0.9,
+   "end": 38.33,
+   "title": "A girl who liked science",
+   "about": "A short programme about a scientist. The speaker starts with her childhood and her studies.",
+   "weight": 187150,
+   "lines": [
+    [
+     1.7,
+     8.27,
+     "American Barbara McClintock is considered one of the most important scientists of the twentieth century.",
+     "Bà Barbara McClintock, người Mỹ, được coi là một trong những nhà khoa học quan trọng nhất của thế kỷ 20."
+    ],
+    [
+     9.66,
+     12.26,
+     "Her discoveries about genes and chromosomes",
+     "Những khám phá của bà về gen và nhiễm sắc thể"
+    ],
+    [
+     12.28,
+     19.23,
+     "led to her winning the Nobel Prize for Physiology or Medicine in 1983.",
+     "đã mang lại cho bà giải Nobel Sinh lý học hoặc Y học năm 1983."
+    ],
+    [
+     21.0,
+     24.55,
+     "McClintock was born in 1902 in Hartford, Connecticut.",
+     "McClintock sinh năm 1902 ở Hartford, bang Connecticut."
+    ],
+    [
+     26.18,
+     27.78,
+     "She was the third of four children.",
+     "Bà là con thứ ba trong gia đình có bốn người con."
+    ],
+    [
+     27.8,
+     33.74,
+     "She was an active child with interests in sports and music",
+     "Bà là một cô bé năng động, thích thể thao và âm nhạc,"
+    ],
+    [
+     33.76,
+     37.33,
+     "and developed an early interest in science.",
+     "và sớm quan tâm đến khoa học."
+    ]
+   ]
+  },
+  {
+   "start": 38.04,
+   "end": 75.47,
+   "title": "Rings in the corn",
+   "about": "She stays at the university to teach. In the corn she studies, she sees something unusual.",
+   "weight": 187149,
+   "lines": [
+    [
+     38.84,
+     46.19,
+     "McClintock decided to study botany, the scientific study of plants, at New York's Cornell University.",
+     "McClintock quyết định học thực vật học, ngành khoa học về cây cối, tại Đại học Cornell ở New York."
+    ],
+    [
+     47.58,
+     51.0,
+     "She completed her undergraduate studies in 1923",
+     "Bà học xong đại học năm 1923"
+    ],
+    [
+     51.02,
+     56.15,
+     "and continued on to complete a master's degree in 1925.",
+     "và học tiếp, lấy bằng thạc sĩ năm 1925."
+    ],
+    [
+     57.12,
+     61.55,
+     "And two years after that, she was awarded a doctorate degree.",
+     "Và hai năm sau đó, bà được trao bằng tiến sĩ."
+    ],
+    [
+     63.06,
+     69.25,
+     "After finishing her studies, McClintock decided to stay at Cornell to teach botany.",
+     "Học xong, McClintock quyết định ở lại Cornell để dạy thực vật học."
+    ],
+    [
+     70.6,
+     74.47,
+     "She also supervised genetic studies of the corn plant.",
+     "Bà cũng hướng dẫn các nghiên cứu di truyền về cây ngô."
+    ]
+   ]
+  },
+  {
+   "start": 75.06,
+   "end": 120.2,
+   "title": "",
+   "about": "",
+   "weight": 225700,
+   "lines": [
+    [
+     75.86,
+     78.67,
+     "And she studied the behaviors of chromosomes.",
+     "Và bà nghiên cứu cách hoạt động của nhiễm sắc thể."
+    ],
+    [
+     79.96,
+     85.07,
+     "A chromosome is the part of a cell that controls what an animal or plant is like.",
+     "Nhiễm sắc thể là phần của tế bào quyết định một con vật hay cái cây sẽ như thế nào."
+    ],
+    [
+     87.12,
+     90.97,
+     "McClintock began to study the way genes react to unusual events.",
+     "McClintock bắt đầu nghiên cứu cách gen phản ứng với những sự kiện bất thường."
+    ],
+    [
+     92.04,
+     94.85,
+     "While looking at corn treated with radiation,",
+     "Khi quan sát ngô đã được chiếu xạ,"
+    ],
+    [
+     95.64,
+     99.83,
+     "she identified unusual areas she called ring chromosomes.",
+     "bà nhận ra những vùng lạ mà bà gọi là nhiễm sắc thể vòng."
+    ],
+    [
+     100.98,
+     104.59,
+     "She believed these were chromosomes broken by irradiation.",
+     "Bà tin rằng đó là những nhiễm sắc thể bị gãy do chiếu xạ."
+    ],
+    [
+     105.78,
+     110.73,
+     "The broken ends sometimes joined together and formed a circle or ring.",
+     "Các đầu gãy đôi khi nối lại với nhau thành một vòng tròn."
+    ],
+    [
+     111.94,
+     119.51,
+     "This led her to believe that a structure at the end of the chromosome prevents chromosomes from changing.",
+     "Điều này khiến bà tin rằng có một cấu trúc ở đầu nhiễm sắc thể giữ cho nó không thay đổi."
+    ]
+   ]
+  },
+  {
+   "start": 119.51,
+   "end": 157.31,
+   "title": "An idea nobody wanted",
+   "about": "In a new laboratory she forms a bold theory. She is honoured, but not everybody believes her.",
+   "weight": 189000,
+   "lines": [
+    [
+     120.2,
+     122.65,
+     "She called this structure the telomere.",
+     "Bà gọi cấu trúc đó là telomere."
+    ],
+    [
+     124.1,
+     129.59,
+     "In 1941, McClintock began working at the Cold Spring Harbor Laboratory,",
+     "Năm 1941, McClintock bắt đầu làm việc ở Phòng thí nghiệm Cold Spring Harbor,"
+    ],
+    [
+     130.16,
+     133.03,
+     "a research center near New York City.",
+     "một trung tâm nghiên cứu gần thành phố New York."
+    ],
+    [
+     134.32,
+     138.73,
+     "In her work, she found that some corn plant genes acted unusually.",
+     "Trong công việc, bà phát hiện một số gen của cây ngô hoạt động khác thường."
+    ],
+    [
+     139.82,
+     141.87,
+     "This led her to develop a theory.",
+     "Từ đó bà xây dựng một giả thuyết."
+    ],
+    [
+     143.62,
+     147.79,
+     "McClintock believed the moveable genes were not genes at all,",
+     "McClintock tin rằng những gen biết di chuyển đó hoàn toàn không phải là gen,"
+    ],
+    [
+     148.48,
+     151.73,
+     "but genetic controllers or controlling elements.",
+     "mà là các yếu tố điều khiển gen."
+    ],
+    [
+     153.0,
+     156.31,
+     "She found they could influence the actions of other genes.",
+     "Bà thấy chúng có thể ảnh hưởng tới hoạt động của các gen khác."
+    ]
+   ]
+  },
+  {
+   "start": 156.78,
+   "end": 193.65,
+   "title": "Right after all",
+   "about": "Years later, new methods show who was right. The speaker says what she won and what made it special.",
+   "weight": 184350,
+   "lines": [
+    [
+     157.58,
+     162.81,
+     "In 1944, McClintock was elected to the National Academy of Sciences.",
+     "Năm 1944, McClintock được bầu vào Viện Hàn lâm Khoa học Quốc gia."
+    ],
+    [
+     163.76,
+     167.05,
+     "She was the third woman to receive that honor.",
+     "Bà là người phụ nữ thứ ba nhận vinh dự đó."
+    ],
+    [
+     168.34,
+     172.61,
+     "She was also named President of the Genetics Society of America.",
+     "Bà cũng được chọn làm chủ tịch Hội Di truyền học Hoa Kỳ."
+    ],
+    [
+     174.06,
+     179.91,
+     "But some other scientists reacted to her ideas with a mixture of criticism and silence.",
+     "Nhưng một số nhà khoa học khác đón nhận ý tưởng của bà bằng cả chỉ trích lẫn im lặng."
+    ],
+    [
+     181.42,
+     185.91,
+     "For years, many scientists dismissed McClintock's findings.",
+     "Trong nhiều năm, nhiều nhà khoa học bác bỏ các phát hiện của McClintock."
+    ],
+    [
+     186.68,
+     192.65,
+     "Her work at Cold Spring Harbor Laboratory was finally recognized in 1970.",
+     "Công trình của bà ở Cold Spring Harbor cuối cùng được công nhận vào năm 1970."
+    ]
+   ]
+  },
+  {
+   "start": 193.0,
+   "end": 231.61,
+   "title": "",
+   "about": "",
+   "weight": 193050,
+   "lines": [
+    [
+     193.8,
+     200.51,
+     "That is when she was given the American Government's highest science award, the National Medal of Science.",
+     "Đó là khi bà được trao giải thưởng khoa học cao nhất của chính phủ Mỹ, Huân chương Khoa học Quốc gia."
+    ],
+    [
+     201.72,
+     206.11,
+     "During the 1970s, newly developed methods in molecular biology",
+     "Trong những năm 1970, các phương pháp mới của sinh học phân tử"
+    ],
+    [
+     206.82,
+     210.91,
+     "confirmed what McClintock had learned through her observations.",
+     "đã xác nhận những gì McClintock rút ra từ quan sát của mình."
+    ],
+    [
+     212.2,
+     217.19,
+     "Her discoveries influenced everything from genetic engineering to cancer research.",
+     "Khám phá của bà ảnh hưởng tới mọi thứ, từ kỹ thuật di truyền tới nghiên cứu ung thư."
+    ],
+    [
+     218.7,
+     223.35,
+     "McClintock won the Nobel Prize for Physiology or Medicine in 1983.",
+     "McClintock đoạt giải Nobel Sinh lý học hoặc Y học năm 1983."
+    ],
+    [
+     224.98,
+     230.61,
+     "She was recognized for her discovery that genes were able to change positions on chromosomes.",
+     "Bà được vinh danh vì phát hiện ra gen có thể đổi vị trí trên nhiễm sắc thể."
+    ]
+   ]
+  },
+  {
+   "start": 231.4,
+   "end": 250.12,
+   "title": "",
+   "about": "",
+   "weight": 93600,
+   "lines": [
+    [
+     232.2,
+     236.83,
+     "She was the first American woman to win an unshared Nobel Prize.",
+     "Bà là người phụ nữ Mỹ đầu tiên đoạt giải Nobel mà không phải chia với ai."
+    ],
+    [
+     238.1,
+     242.91,
+     "Barbara McClintock remained at Cold Spring Harbor for the rest of her life.",
+     "Barbara McClintock ở lại Cold Spring Harbor cho tới cuối đời."
+    ],
+    [
+     244.16,
+     246.91,
+     "She died in 1992 at age 90.",
+     "Bà mất năm 1992, thọ 90 tuổi."
+    ],
+    [
+     248.28,
+     249.12,
+     "I'm Jill Robbins.",
+     "Tôi là Jill Robbins."
+    ]
+   ]
+  }
+ ]
+}

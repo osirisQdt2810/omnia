@@ -9,7 +9,7 @@ from pathlib import Path
 from tests.gui import aqt_stubs  # noqa: F401  (installs the stubs)
 
 from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo  # isort: skip
-from omnia.gui.samples.sample.movie_listening.add_film.choices import (  # isort: skip
+from omnia.gui.samples.sample.movie_listening.add_film.window import (  # isort: skip
     PODCASTS,
     VIDEOS,
 )
@@ -17,6 +17,12 @@ from omnia.gui.samples.sample.movie_listening.add_film.wording import (  # isort
     EPISODE,
     FILM,
     Wording,
+)
+from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (  # isort: skip
+    MODEL,
+    NONE,
+    FilmRequest,
+    LineSource,
 )
 
 
@@ -44,3 +50,39 @@ class TestWhichWords:
     def test_the_usual_sound_files_are_offered(self):
         assert {".mp3", ".m4a", ".wav"} <= set(PODCASTS)
         assert not set(PODCASTS) & set(VIDEOS)
+
+
+class TestTheWork:
+    @staticmethod
+    def _names(**given) -> list[str]:
+        asked = FilmRequest(
+            FilmInfo(Path("a.mkv"), 60, video=0),
+            "A",
+            1,
+            LineSource(MODEL),
+            LineSource(given.pop("vietnamese", MODEL)),
+            named=given.pop("named", True),
+        )
+        plan = FILM.plan(asked, **{"writes": True, "asks": True, **given})
+        return [step["name"] for step in plan.start("")["steps"]]
+
+    def test_every_step_there_can_be(self):
+        assert self._names() == [
+            "Lines",
+            "Vietnamese",
+            "Titles",
+            "Scenes",
+            "Sound check",
+            "Questions",
+        ]
+
+    def test_only_those_there_will_be(self):
+        assert self._names(vietnamese=NONE, named=False, asks=False) == [
+            "Lines",
+            "Scenes",
+            "Sound check",
+        ]
+        assert "Titles" not in self._names(writes=False)
+
+    def test_one_is_one(self):
+        assert FILM.count(1) == "1 scene" and EPISODE.count(3) == "3 parts"

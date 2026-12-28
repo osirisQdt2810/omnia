@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import socket
 import sys
 import types
 
 import pytest
 
+from omnia.plugins.general.word_lookup.server.listener import LookupService
 from scripts.dev.guide_shots.launcher import MARKER, AnkiLauncher
 
 
@@ -32,3 +34,29 @@ class TestItsTempFolder:
         folder = AnkiLauncher(tmp_path / "base", "P").own_temp_folder()
 
         assert folder == tmp_path / "anki_temp" and utils._tmpdir == str(folder)
+
+
+class TestTheMaintainersPorts:
+    def test_a_fixed_port_is_never_taken(self, monkeypatch):
+        monkeypatch.setattr(socket.socket, "bind", socket.socket.bind)
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            wanted = free.getsockname()[1]
+
+        AnkiLauncher.leave_fixed_ports()
+
+        with socket.socket() as trial:
+            trial.bind(("127.0.0.1", wanted))
+            assert trial.getsockname()[1] not in (0, wanted)
+
+    def test_word_lookup_serves_elsewhere_and_says_its_own(self, monkeypatch):
+        monkeypatch.setattr(socket.socket, "bind", socket.socket.bind)
+        AnkiLauncher.leave_fixed_ports()
+        service = LookupService(lambda _word, _client: {}, port=8766)
+
+        assert service.start()
+        try:
+            assert service.port == 8766
+            assert service._server.server_address[1] != 8766
+        finally:
+            service.stop()

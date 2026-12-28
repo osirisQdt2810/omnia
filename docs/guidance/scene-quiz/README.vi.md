@@ -27,6 +27,8 @@ Cửa sổ cho biết còn thiếu gì và cần những gì. IPA lấy từ t�
 lượt gọi cho tám cảnh. Nó **chỉ điền field còn trống**: lời thoại, chỗ bạn đã sửa và lịch ôn vẫn giữ nguyên. Một lần Undo
 là hoàn tác hết.
 
+Bỏ dấu phần bạn không cần rồi bấm **Bắt đầu**. **Dừng** kết thúc sau lượt gọi đang chạy, và giữ lại những gì đã viết.
+
 ### Cài đặt
 
 - **Hỏi về một cảnh** (bật).

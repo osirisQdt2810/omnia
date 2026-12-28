@@ -1,6 +1,8 @@
 """Scene Quiz's window: scenes added before get what they lack.
 
-- ``completing``: :class:`CompletingWindow`, what is missing, the work, and how it went.
+- ``completing``: :class:`CompletingWindow`, a small cinema: what is missing, the work, how it went.
+- ``form``: :class:`CompletingForm`, what is missing and which of it is wanted.
+- ``web/``: the page's steps, in the cinema (``../web/cinema.css``).
 """
 
 from __future__ import annotations

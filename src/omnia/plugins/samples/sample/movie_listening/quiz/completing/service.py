@@ -37,6 +37,22 @@ class CompletingService:
         """The scenes that lack something."""
         return self._older.lacking()
 
+    def look(
+        self,
+        on_found: Callable[[Sequence[OlderScene], str], None],
+        on_failed: Callable[[Exception], None],
+    ) -> None:
+        """Read the scenes that lack something, and why no questions could be written for them,
+        off the Qt thread: a learner may have thousands."""
+
+        def found(scenes: list[OlderScene]) -> None:
+            asked = [scene for scene in scenes if scene.asks]
+            on_found(scenes, self.no_model(asked) if asked else "")
+
+        anki_compat.run_in_background(
+            self.lacking, on_success=found, on_failure=on_failed
+        )
+
     def no_model(self, scenes: Sequence[OlderScene]) -> str:
         """Why no questions can be written for ``scenes`` (``""``: they can)."""
         try:

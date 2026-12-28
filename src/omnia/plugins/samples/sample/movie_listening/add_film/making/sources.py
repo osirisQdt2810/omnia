@@ -1,4 +1,5 @@
-"""The subtitles a film already has (:class:`SourceFinder`). Pure.
+"""The subtitles a film already has (:class:`SourceFinder`), and their lines
+(:class:`SourceReader`). Pure.
 
 A subtitle is a help and never a need: when none is found, or the learner says so, a speech model
 writes the lines.
@@ -10,13 +11,18 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo
-from omnia.plugins.samples.sample.movie_listening.add_film.lines import SubtitleText
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo, FilmTool
+from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
+    LineCleaner,
+    SubtitleText,
+)
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FILE,
     TRACK,
     LineSource,
 )
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 ENGLISH, VIETNAMESE, OTHER = "en", "vi", ""
 _CODES = {
@@ -116,3 +122,31 @@ class SourceFinder:
             )
             for track in film.subtitles
         ]
+
+
+class SourceReader:
+    """Reads the lines of a subtitle, beside the film or inside it.
+
+    Args:
+        tool: Reads a track inside the film.
+    """
+
+    def __init__(self, tool: FilmTool) -> None:
+        self._tool = tool
+
+    def read(self, film: Path, source: LineSource) -> list[FilmLine]:
+        """The lines of ``source``, cleaned, in the film's time.
+
+        Raises:
+            ProviderError: It cannot be read.
+        """
+        if source.kind == TRACK:
+            lines = SubtitleText.of_rows(self._tool.subtitle(film, source.track))
+        elif source.path is not None:
+            try:
+                lines = SubtitleText.read(source.path)
+            except OSError as exc:
+                raise ProviderError(str(exc)) from exc
+        else:
+            lines = []
+        return LineCleaner().clean(lines)

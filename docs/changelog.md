@@ -6,6 +6,11 @@
   **Random voice (Vietnamese)**, or another language, when the model has two or more voices of it. Each note gets one
   of them and keeps it, on every computer. Open *AI settings → Sound* once while the server runs, so that Omnia knows
   its voices.
+- **Add a film looks like a cinema, and is easier to follow.** Drop a film or a podcast on the screen. Its pictures show
+  the part you take, with two handles to drag, and each choice says what it means and how much it weighs. The scenes then come
+  as a sheet of pictures: press one to play it in the window and read its lines, with the reason beside a line to look at.
+- **Add tapes is now the cassette player and the notebook of its own cards.** Your decks stand on the notebook's lines, and a
+  line that differs from the sound shows which words. **Complete older scenes** has a small cinema of its own.
 - **Add a film has a shortcut**, ⇧⌘F (Ctrl+Shift+F on Windows and Linux), and its entry in Anki's Tools menu reads like
   Auto-Flip's: *Omnia · Add a film*.
 - **Movie Listening: a note whose lines cannot be read** no longer breaks the card's **Repeat** button and its *Quiz*,

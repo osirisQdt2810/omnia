@@ -122,6 +122,13 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   the model?"; `fit`: how well the take fits a candidate the Scoring model weighs, as a share of
   what was heard, `{"pounce": 0.63}`, through the canned scorer put in place of omnia-infer's);
   `llm_reply` says what the text model writes (by `match` on the prompt).
+- **The windows that make notes** (`"surface": "maker", "dialog": "add_film" | "add_tapes"`): the real window, whose film,
+  stills and tapes come from `driver/fixtures/media/making` (openly licensed, credited there); the step `film` has one
+  found, `width` sets the window's.
+- **Photographs in a picture**: `"colours": 128` draws it with that many colours, its flat ones kept exactly. A still of a
+  film then costs a third of the bytes.
+- **No fixed port is taken**: whatever asks for one in a scratch Anki gets a free one, so the maintainer's own Anki keeps
+  8766 and 8767.
 - **Each list starts as the run did**: the note types, samples, settings and collection config of the
   list before it are gone, so a picture is the same whether its list runs alone or with the others.
 - **Cards a sample no longer ships** (Step-through, Conversation View): `"samples_at": "<commit>"` reads the

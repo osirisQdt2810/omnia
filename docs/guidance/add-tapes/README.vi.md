@@ -6,13 +6,16 @@ Tạo băng cho mẫu **Dictation Notebook** từ các [note](../glossary/README
 đánh chữ cái, và lời của những câu đó. Các note bạn có vẫn giữ nguyên.
 
 1. **Mở ra.** *Tools → Omnia* → **Mẫu** → **Dictation Notebook** → **Thêm băng…**
-2. **Chọn một deck.** Bên dưới ghi deck này tạo được bao nhiêu băng, đã tạo bao nhiêu, và chúng sẽ nằm ở deck nào.
+2. **Chọn một deck** trên trang vở. Máy cassette ghi deck này tạo được bao nhiêu băng và đã tạo bao nhiêu; dưới cùng ghi chúng sẽ
+   nằm ở deck nào.
+
+   ![Các deck trên trang vở, và máy cassette: sẽ tạo ba băng](images/01-deck.vi.png)
 3. **Bấm Tạo băng.** Omnia tìm từng câu trong âm thanh, so lời với những gì nghe được, và chọn cụm từ chính. Một trăm note mất
    hai ba phút. Trong lúc đó bạn vẫn dùng Anki được, hoặc bấm dừng.
-4. **Xem các câu khác với âm thanh.** Lời chép cũ hay có lỗi gõ. Câu được chọn sẽ lấy lời của âm thanh; chọn một câu rồi bấm
-   **Phát câu này** để chắc chắn.
+4. **Xem các câu khác với âm thanh.** Lời chép cũ hay có lỗi gõ. Từ của bạn bị gạch, từ của âm thanh nằm ngay dưới. Câu được
+   chọn sẽ lấy lời của âm thanh; bấm **▶** bên cạnh để chắc chắn.
 
-   ![Hai câu khác nhau: note viết gì, và âm thanh nói gì](images/01-lines.vi.png)
+   ![Hai câu khác nhau: note viết gì, và âm thanh nói gì](images/02-lines.vi.png)
 5. **Bấm Thêm.** Một lần **Undo** là hoàn tác tất cả.
 
 Ví dụ: note của bạn viết *He's rowing home against the tied*, còn âm thanh nói *against the tide*. Câu được chọn sẽ đúng trên cuốn băng.

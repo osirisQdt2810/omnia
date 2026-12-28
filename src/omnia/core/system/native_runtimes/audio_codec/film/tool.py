@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes.audio_codec.transcoder import (
@@ -23,11 +24,20 @@ from omnia.core.system.native_runtimes.audio_codec.transcoder import (
     AudioCodecRuntime,
 )
 
+logger = get_logger("audio_codec")
+
 _CLI_SCRIPT = Path(__file__).with_name("cli.py")
 
 _FAILED = Text(
     "The file could not be read: {error}",
     "Không đọc được file: {error}",
+)
+#: What FFmpeg calls a file it knows no format of (the script says an error's type first).
+_UNKNOWN_FORMAT = "InvalidDataError:"
+_NOT_MEDIA = Text(
+    "This file holds no film or sound that can be read. It may be damaged, or not finished "
+    "downloading.",
+    "File này không có phim hay âm thanh nào đọc được. Có thể nó bị hỏng, hoặc chưa tải xong.",
 )
 
 
@@ -89,11 +99,13 @@ class Picture:
 
 @dataclass(frozen=True)
 class FilmClip:
-    """One clip to cut: ``start`` to ``end`` seconds of the film, written to ``out``."""
+    """One clip to cut: ``start`` to ``end`` seconds of the film, written to ``out``; a small
+    JPEG of it goes to ``still`` when it is given and the clip has a picture."""
 
     start: float
     end: float
     out: Path
+    still: Optional[Path] = None
 
 
 @dataclass(frozen=True)
@@ -225,12 +237,56 @@ class FilmTool:
                     {"width": picture.width, "crf": picture.crf} if picture else None
                 ),
                 "clips": [
-                    {"start": clip.start, "end": clip.end, "out": str(clip.out)}
+                    {
+                        "start": clip.start,
+                        "end": clip.end,
+                        "out": str(clip.out),
+                        "still": str(clip.still) if clip.still else None,
+                    }
                     for clip in clips
                 ],
             },
             on_done=on_done,
         )
+
+    def stills(
+        self,
+        film: FilmInfo,
+        count: int,
+        on_still: Callable[[int, bytes], None] = lambda _number, _jpeg: None,
+    ) -> bytes:
+        """``count`` small pictures of ``film``, evenly spread, each told as it is ready with its
+        number from 0, on the calling thread (a part of the film may have none).
+
+        Returns:
+            The one with the most to see, large; ``b""`` for a film with no picture to read.
+        """
+        if film.video < 0 or count < 1:
+            return b""
+        with tempfile.TemporaryDirectory() as folder:
+            outs = [Path(folder) / f"{number}.jpg" for number in range(count)]
+            large = Path(folder) / "large.jpg"
+            self._run(
+                {
+                    "do": "stills",
+                    "film": str(film.path),
+                    "video": film.video,
+                    "outs": [str(out) for out in outs],
+                    "large": str(large),
+                },
+                on_done=lambda done: on_still(done - 1, outs[done - 1].read_bytes()),
+            )
+            return large.read_bytes() if large.exists() else b""
+
+    def waves(self, films: Sequence[Path], bars: int) -> list[tuple[int, ...]]:
+        """How loud each file is at ``bars`` moments evenly spread over it, 0 to 100."""
+        if not films:
+            return []
+        found = self._run(
+            {"do": "waves", "films": [str(film) for film in films], "bars": bars},
+            answers=True,
+        )
+        return [tuple(int(level) for level in wave) for wave in found]
 
     @staticmethod
     def _levels(path: Path) -> SoundLevels:
@@ -273,6 +329,9 @@ class FilmTool:
             )
             if self._cancelled():
                 raise FilmCancelledError
+            if failure.startswith(_UNKNOWN_FORMAT):
+                logger.warning("film tool: %s", failure)
+                raise ProviderError(_NOT_MEDIA.format())
             if code != 0:
                 raise ProviderError(_FAILED.format(error=failure or f"exit {code}"))
             return json.loads(answer.read_text(encoding="utf-8")) if answers else None

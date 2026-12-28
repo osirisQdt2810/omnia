@@ -1,0 +1,583 @@
+{
+ "file": "Tears of Steel.mkv",
+ "duration": 734.0,
+ "video": 0,
+ "tracks": [
+  {
+   "index": 1,
+   "kind": "audio",
+   "language": "eng"
+  },
+  {
+   "index": 2,
+   "kind": "subtitle",
+   "language": "eng",
+   "text": true
+  }
+ ],
+ "scenes": [
+  {
+   "start": 22.2,
+   "end": 64.0,
+   "title": "The day they broke up",
+   "about": "On a bridge in Amsterdam, Celia, who has a robot arm, and Thom, who dreams of space, end their relationship. Then we jump forty years ahead.",
+   "weight": 1003199,
+   "lines": [
+    [
+     23.0,
+     24.5,
+     "You're a jerk, Thom.",
+     "Anh đúng là đồ tồi, Thom."
+    ],
+    [
+     25.0,
+     27.0,
+     "Look Celia, we have to follow our passions;",
+     "Này Celia, chúng ta phải theo đuổi đam mê của mình;"
+    ],
+    [
+     27.0,
+     30.5,
+     "...you have your robotics, and I just want to be awesome in space.",
+     "...em có robot của em, còn anh chỉ muốn thật ngầu ngoài vũ trụ."
+    ],
+    [
+     30.8,
+     34.0,
+     "Why don't you just admit that you're freaked out by my robot hand?",
+     "Nghe này, Celia, hồi đó anh còn trẻ..."
+    ],
+    [
+     34.5,
+     36.0,
+     "I'm not freaked out by- it's...",
+     "Anh có sợ đâu... chỉ là..."
+    ],
+    [
+     37.0,
+     38.0,
+     "...alright! Fine!",
+     "...được rồi! Thôi được!"
+    ],
+    [
+     38.0,
+     41.0,
+     "I'm freaked out! I have nightmares that I'm being chased...",
+     "Anh sợ! Anh gặp ác mộng thấy mình bị đuổi theo..."
+    ],
+    [
+     41.0,
+     42.0,
+     "...by these giant robotic claws of death...",
+     "...bởi mấy cái móng vuốt robot khổng lồ chết chóc đó..."
+    ],
+    [
+     42.2,
+     45.0,
+     "\"Fourty years later\" Whatever, Thom. We're done.",
+     "Sao cũng được, Thom. Chúng ta kết thúc rồi."
+    ],
+    [
+     50.0,
+     53.5,
+     "Robot's memory synced and locked!",
+     "Bộ nhớ của robot đã đồng bộ và khóa lại!"
+    ],
+    [
+     61.0,
+     63.0,
+     "This is pretty freaky.",
+     "Chuyện này kỳ quái thật."
+    ]
+   ],
+   "still": "scene-0.jpg"
+  },
+  {
+   "start": 116.2,
+   "end": 139.0,
+   "title": "Not my fault",
+   "about": "Forty years later, robots have taken the city. High in a church tower, old Thom sits near a soldier who keeps watch.",
+   "weight": 547199,
+   "lines": [
+    [
+     117.0,
+     119.0,
+     "Shouldn't you be down there?",
+     "Chẳng phải ông nên ở dưới đó sao?"
+    ],
+    [
+     131.0,
+     133.0,
+     "I heard you guys talking last night.",
+     "Tối qua tôi nghe các cậu nói chuyện."
+    ],
+    [
+     136.0,
+     138.0,
+     "It's not my fault, you know.",
+     "Đâu phải lỗi của tôi, cậu biết mà."
+    ]
+   ],
+   "still": "scene-1.jpg"
+  },
+  {
+   "start": 190.2,
+   "end": 228.0,
+   "title": "Ten minutes left",
+   "about": "In an old church the team sets the stage for a strange plan: to act out Thom and Celia's past again, for a robot.",
+   "weight": 907200,
+   "lines": [
+    [
+     191.0,
+     192.0,
+     "Are you ready?",
+     "Sẵn sàng chưa?"
+    ],
+    [
+     193.0,
+     195.0,
+     "Of course you're ready, you're a rockstar.",
+     "Tất nhiên là sẵn sàng rồi, cậu là ngôi sao mà."
+    ],
+    [
+     197.0,
+     198.0,
+     "How's it looking, Barley?",
+     "Tình hình sao rồi, Barley?"
+    ],
+    [
+     199.0,
+     201.0,
+     "We should have about ten minutes...",
+     "Chúng ta có khoảng mười phút..."
+    ],
+    [
+     201.5,
+     203.0,
+     "Well that's perfect.",
+     "Tuyệt quá còn gì."
+    ],
+    [
+     203.5,
+     206.5,
+     "We're on in one! All systems go! Yeah you, go!",
+     "Một phút nữa bắt đầu! Mọi hệ thống sẵn sàng! Đúng, cậu đó, đi đi!"
+    ],
+    [
+     208.0,
+     212.0,
+     "Go! Move your asses! Go go go!",
+     "Đi! Nhấc mông lên! Đi đi đi!"
+    ],
+    [
+     213.0,
+     217.0,
+     "I love it! Come on, go!",
+     "Thích quá! Nào, đi thôi!"
+    ],
+    [
+     223.0,
+     224.0,
+     "That's nice.",
+     "Đẹp đấy."
+    ],
+    [
+     224.5,
+     225.7,
+     "Nothing to worry about.",
+     "Không có gì phải lo cả."
+    ],
+    [
+     226.0,
+     227.0,
+     "Thom.",
+     "Thom."
+    ]
+   ],
+   "still": "scene-2.jpg"
+  },
+  {
+   "start": 230.2,
+   "end": 249.0,
+   "title": "Remind her what love is",
+   "about": "The captain tells Thom how to speak to the giant robot, which holds Celia's memory.",
+   "weight": 451200,
+   "lines": [
+    [
+     231.0,
+     233.0,
+     "There she is.",
+     "Cô ấy kia rồi."
+    ],
+    [
+     233.5,
+     234.5,
+     "Now.",
+     "Nào."
+    ],
+    [
+     235.0,
+     236.0,
+     "You love her.",
+     "Cậu yêu cô ấy."
+    ],
+    [
+     237.0,
+     238.5,
+     "She is your passion!",
+     "Cô ấy là đam mê của cậu!"
+    ],
+    [
+     240.0,
+     241.0,
+     "Be tender to her.",
+     "Hãy dịu dàng với cô ấy."
+    ],
+    [
+     241.5,
+     244.5,
+     "Be honest! Eh- be tender.",
+     "Hãy thành thật! Hãy dịu dàng."
+    ],
+    [
+     245.0,
+     248.0,
+     "Remind her what love is.",
+     "Nhắc cho cô ấy nhớ tình yêu là gì."
+    ]
+   ],
+   "still": "scene-3.jpg"
+  },
+  {
+   "start": 291.2,
+   "end": 329.0,
+   "title": "The scene, played again",
+   "about": "The team plays back the day of the break-up, and Thom has to say his old lines to the robot in a better way.",
+   "weight": 907200,
+   "lines": [
+    [
+     292.0,
+     295.0,
+     "...and, action!",
+     "...và, diễn!"
+    ],
+    [
+     296.5,
+     298.0,
+     "Memory overwrite in progress!",
+     "Đang ghi đè bộ nhớ!"
+    ],
+    [
+     299.0,
+     301.0,
+     "You're a jerk, Thom!",
+     "Anh đúng là đồ tồi, Thom!"
+    ],
+    [
+     302.5,
+     305.0,
+     "Ohp- Sorry! Sorry.",
+     "Xin lỗi! Xin lỗi."
+    ],
+    [
+     316.0,
+     317.0,
+     "Look Celia.",
+     "Này, Celia."
+    ],
+    [
+     318.0,
+     320.0,
+     "We have to follow our passions.",
+     "Chúng ta phải theo đuổi đam mê của mình."
+    ],
+    [
+     321.0,
+     323.0,
+     "You have your robotics...",
+     "Em có robot của em..."
+    ],
+    [
+     325.0,
+     328.0,
+     "...and I just want to be awesome in space.",
+     "...còn anh chỉ muốn thật ngầu ngoài vũ trụ."
+    ]
+   ],
+   "still": "scene-4.jpg",
+   "unheard": [
+    3,
+    6
+   ]
+  },
+  {
+   "start": 338.2,
+   "end": 376.0,
+   "title": "You broke my heart",
+   "about": "More robots are coming. Thom leaves the script and says what he really thinks. The team panics, and then the robot answers.",
+   "weight": 907200,
+   "lines": [
+    [
+     339.0,
+     341.0,
+     "Okay, they're coming. Two minutes left!",
+     "Rồi, chúng đang tới. Còn hai phút!"
+    ],
+    [
+     343.0,
+     344.0,
+     "Speed it up, Thom!",
+     "Nhanh lên, Thom!"
+    ],
+    [
+     345.0,
+     346.0,
+     "Vivacissimo!",
+     "Sao anh không thừa nhận là anh sợ bàn tay robot của em?"
+    ],
+    [
+     347.0,
+     350.0,
+     "Why don't you just admit that you're freaked out by my robot hand?",
+     "Nghe này, Celia, hồi đó anh còn trẻ..."
+    ],
+    [
+     356.0,
+     359.0,
+     "Listen Celia, I was young...",
+     "...và là một thằng khốn."
+    ],
+    [
+     359.5,
+     361.0,
+     "...and a dick.",
+     "Nhưng đó không phải lý do để hủy diệt thế giới."
+    ],
+    [
+     361.0,
+     363.0,
+     "But that's no reason to destroy the world.",
+     "Sao cậu ta lại làm vậy?"
+    ],
+    [
+     365.0,
+     366.0,
+     "Why does he do this?",
+     "Câu đó mình thử rồi mà!"
+    ],
+    [
+     366.5,
+     368.5,
+     "We already tried that one!",
+     "Hủy đi!"
+    ],
+    [
+     371.5,
+     372.5,
+     "Abort!",
+     "Cắt!"
+    ],
+    [
+     373.0,
+     374.0,
+     "Cut!",
+     "Anh đã làm tan nát trái tim em."
+    ],
+    [
+     374.0,
+     375.0,
+     "Whoaaa!",
+     "Anh đã bỏ quên em trên Trái Đất."
+    ]
+   ],
+   "still": "scene-5.jpg"
+  },
+  {
+   "start": 378.2,
+   "end": 398.0,
+   "title": "",
+   "about": "",
+   "weight": 475200,
+   "lines": [
+    [
+     379.0,
+     380.0,
+     "Whoaaa!",
+     "Anh đã bỏ quên em trên Trái Đất."
+    ],
+    [
+     381.0,
+     383.0,
+     "Nooooo!",
+     "Anh biết."
+    ],
+    [
+     383.0,
+     385.0,
+     "You broke my heart.",
+     "Em nên nghiền nát anh luôn mới phải."
+    ],
+    [
+     386.0,
+     387.0,
+     "I know.",
+     "Không phải lỗi của tôi!"
+    ],
+    [
+     387.0,
+     389.0,
+     "You forgot me on earth.",
+     "Ứng biến hay đấy."
+    ],
+    [
+     389.0,
+     390.0,
+     "I know.",
+     "Không phải lỗi của tôi!"
+    ],
+    [
+     390.5,
+     393.0,
+     "I should just crush you.",
+     "Lần này thì không."
+    ],
+    [
+     396.0,
+     397.0,
+     "I'm-",
+     "Phim trường im lặng!"
+    ]
+   ],
+   "still": "scene-6.jpg"
+  },
+  {
+   "start": 406.2,
+   "end": 432.0,
+   "title": "Out of time",
+   "about": "Thom says the words he should have said forty years ago. Outside, the fight has started.",
+   "weight": 619200,
+   "lines": [
+    [
+     407.0,
+     408.0,
+     "I'm sorry.",
+     "Hết giờ rồi!"
+    ],
+    [
+     410.0,
+     411.0,
+     "Good ad-lib.",
+     "Cố lên!"
+    ],
+    [
+     419.0,
+     420.5,
+     "Not my fault!",
+     "Ghi đè bộ nhớ, 90 phần trăm."
+    ],
+    [
+     422.0,
+     423.0,
+     "This time.",
+     "Đội trưởng! Phải hủy thôi!"
+    ],
+    [
+     428.0,
+     429.5,
+     "Quiet on set!",
+     "Thế giới đã đổi thay, Celia à..."
+    ],
+    [
+     430.0,
+     431.0,
+     "We're out of time!",
+     "...có lẽ chúng ta cũng có thể."
+    ]
+   ],
+   "still": "scene-7.jpg"
+  },
+  {
+   "start": 492.2,
+   "end": 540.0,
+   "title": "Maybe we can too",
+   "about": "The robots break in while the memory is being changed. Thom has one last thing to tell Celia.",
+   "weight": 1147200,
+   "lines": [
+    [
+     493.0,
+     494.0,
+     "Come on!",
+     "Ghi đè bộ nhớ hoàn tất!"
+    ],
+    [
+     502.0,
+     504.0,
+     "RAAAAAAAAH!",
+     "Anh biết không."
+    ],
+    [
+     504.0,
+     505.0,
+     "Memory overwrite, 90%.",
+     "Có một bài học rút ra từ chuyện này."
+    ],
+    [
+     506.0,
+     508.0,
+     "Captain! We have to abort!",
+     "Lẽ ra có thể còn tệ hơn."
+    ],
+    [
+     518.0,
+     520.0,
+     "The world's changed, Celia...",
+     ""
+    ],
+    [
+     534.0,
+     536.0,
+     "...maybe we can too.",
+     ""
+    ],
+    [
+     538.0,
+     539.0,
+     "Memory overwrite complete!",
+     ""
+    ]
+   ],
+   "still": "scene-8.jpg",
+   "unheard": [
+    3
+   ]
+  },
+  {
+   "start": 558.2,
+   "end": 568.0,
+   "title": "A lesson",
+   "about": "It is over, and somebody finds a lesson in it.",
+   "weight": 235199,
+   "lines": [
+    [
+     559.0,
+     560.0,
+     "You know.",
+     ""
+    ],
+    [
+     562.0,
+     564.0,
+     "There's a lesson to be learned from this.",
+     ""
+    ],
+    [
+     566.0,
+     567.0,
+     "Could'a gone worse.",
+     ""
+    ]
+   ],
+   "still": "scene-9.jpg"
+  }
+ ]
+}

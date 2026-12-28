@@ -278,6 +278,35 @@ class TestAShotIsStrict:
             "not a page", id="01-a", surface="reviewer", cards=["a"], steps=steps
         )
 
+    def test_a_maker_shot_finds_a_film_and_says_how_it_is_drawn(self):
+        steps = [{"do": "film", "name": "film"}, {"do": "click", "selector": ".mk-go"}]
+        shot = _shot(
+            id="01-a",
+            surface="maker",
+            dialog="add_film",
+            steps=steps,
+            width=700,
+            colours=96,
+        )
+
+        assert (shot.width, shot.colours, len(shot.steps)) == (700, 96, 2)
+        assert shot.crop.region is Region.WINDOW
+
+    def test_a_maker_shot_names_a_window_and_a_film_there_is(self):
+        _refused_shot(
+            "is not one of", id="01-a", surface="maker", dialog="auto_flip_deck"
+        )
+        for step, said in (
+            ({"do": "film", "name": "other"}, "not one of"),
+            ({"do": "show_answer"}, "not a maker step"),
+        ):
+            _refused_shot(
+                said, id="01-a", surface="maker", dialog="add_film", steps=[step]
+            )
+        _refused_shot(
+            "whole number", id="01-a", surface="maker", dialog="add_film", colours=-1
+        )
+
     def test_a_dialog_shot_takes_no_steps(self):
         steps = [{"do": "wait", "ms": 10}]
         _refused_shot(

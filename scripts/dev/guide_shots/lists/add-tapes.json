@@ -1,0 +1,113 @@
+{
+  "guide": "add-tapes",
+  "samples": [
+    "dictation-notebook"
+  ],
+  "media": [
+    "set-1-1.mp3",
+    "set-1-2.mp3",
+    "set-1-3.mp3"
+  ],
+  "config": {
+    "sample_library": {}
+  },
+  "note_types": [
+    {
+      "name": "Listening question",
+      "fields": [
+        "No",
+        "Audio",
+        "Script",
+        "Vietnamese"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "{{Audio}}",
+          "back": "{{Script}}"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "key": "q1",
+      "note_type": "Listening question",
+      "fields": {
+        "No": "Set 1 Test 01: 1",
+        "Audio": "[sound:set-1-1.mp3]",
+        "Script": "(A) She's watering the plants by the window.<br>(B) She's reading a letter at the desk.",
+        "Vietnamese": "(A) Cô ấy đang tưới cây bên cửa sổ.<br>(B) Cô ấy đang đọc thư ở bàn."
+      }
+    },
+    {
+      "key": "q2",
+      "note_type": "Listening question",
+      "fields": {
+        "No": "Set 1 Test 01: 2",
+        "Audio": "[sound:set-1-2.mp3]",
+        "Script": "(A) The baker is lifting a tray of bread.<br>(B) Customers are waiting for their cofee.",
+        "Vietnamese": "(A) Người thợ bánh đang nhấc khay bánh mì.<br>(B) Khách đang chờ cà phê."
+      }
+    },
+    {
+      "key": "q3",
+      "note_type": "Listening question",
+      "fields": {
+        "No": "Set 1 Test 01: 3",
+        "Audio": "[sound:set-1-3.mp3]",
+        "Script": "(A) He's rowing home against the tied.<br>(B) The boats are tied up along the pier.",
+        "Vietnamese": "(A) Anh ấy đang chèo thuyền về nhà ngược dòng.<br>(B) Thuyền được buộc dọc cầu tàu."
+      }
+    }
+  ],
+  "deck": {
+    "name": "Listening::Set 1"
+  },
+  "shots": [
+    {
+      "id": "01-deck",
+      "surface": "maker",
+      "dialog": "add_tapes",
+      "cards": [
+        "q1",
+        "q2",
+        "q3"
+      ],
+      "width": 880,
+      "colours": 64,
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "omniaMaker.state.new === 3"
+        }
+      ]
+    },
+    {
+      "id": "02-lines",
+      "surface": "maker",
+      "dialog": "add_tapes",
+      "cards": [
+        "q1",
+        "q2",
+        "q3"
+      ],
+      "width": 880,
+      "colours": 64,
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "omniaMaker.state.new === 3"
+        },
+        {
+          "do": "click",
+          "selector": ".mk-go"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.doubt').length === 2"
+        }
+      ]
+    }
+  ]
+}

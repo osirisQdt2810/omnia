@@ -783,7 +783,8 @@
         "answer_grading",
         "voice_answer",
         "auto_flip"
-      ]
+      ],
+      "colours": 128
     },
     {
       "id": "03-dictation",

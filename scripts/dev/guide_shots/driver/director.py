@@ -40,6 +40,7 @@ from scripts.dev.guide_shots.driver.surfaces import (
     BrowserSurface,
     DialogSurface,
     MainWindowSurface,
+    MakerSurface,
     ReviewerSurface,
     SettingsSurface,
 )
@@ -169,7 +170,11 @@ class ShotDirector:
                     else surface.framing(shot.crop)
                 ).clipped(shot.crop.height)
                 return self._camera.capture(
-                    framing, guide=shots.guide, path=path, mask=shot.mask
+                    framing,
+                    guide=shots.guide,
+                    path=path,
+                    mask=shot.mask,
+                    colours=shot.colours,
                 )
         # A shot's failure is the report's to show; the run goes on to the next one.
         except Exception as exc:
@@ -207,6 +212,10 @@ class ShotDirector:
             dialog = DialogSurface(mw, manager)
             dialog.open(shot.dialog, deck_id)
             return dialog
+        if shot.surface is Surface.MAKER:
+            maker = MakerSurface(mw)
+            maker.open(shot.dialog, deck_id, shot.width)
+            return maker
         if shot.surface is Surface.MAIN:
             main = MainWindowSurface(mw)
             main.open(shot.screen, deck_id)

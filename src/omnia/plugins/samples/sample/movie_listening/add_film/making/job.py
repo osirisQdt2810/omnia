@@ -43,7 +43,6 @@ from omnia.plugins.samples.sample.movie_listening.add_film.hearing import (
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.lines import (
     LineCleaner,
-    SubtitleText,
     TranslationPairing,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.draft import (
@@ -54,9 +53,11 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.request import
     FILE,
     MODEL,
     NONE,
-    TRACK,
     FilmRequest,
     LineSource,
+)
+from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import (
+    SourceReader,
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.scenes import (
     Scene,
@@ -163,6 +164,7 @@ class FilmJob:
         questions: Who writes the questions about the scenes, given the film and what stops the
             work; None: they are not asked about.
         progress: Told where the work is, on the calling thread.
+        pictured: Told the still of the scene at hand once there is one, on the same thread.
         cancelled: Polled all along; True stops the work.
     """
 
@@ -175,6 +177,7 @@ class FilmJob:
         llm: Optional[TextGenerator] = None,
         questions: Optional[Questions] = None,
         progress: Progress = lambda _stage, _done, _all: None,
+        pictured: Callable[[Path], None] = lambda _still: None,
         cancelled: Callable[[], bool] = lambda: False,
     ) -> None:
         self._request = request
@@ -183,6 +186,7 @@ class FilmJob:
         self._llm = llm
         self._questions = questions
         self._progress = progress
+        self._pictured = pictured
         self._cancelled = cancelled
 
     def run(self) -> FilmDraft:
@@ -288,17 +292,7 @@ class FilmJob:
 
     def _subtitle(self, source: LineSource) -> list[FilmLine]:
         """One subtitle's lines, cleaned."""
-        if source.kind == TRACK:
-            rows = self._tool.subtitle(self._request.film.path, source.track)
-            lines = SubtitleText.of_rows(rows)
-        elif source.path is not None:
-            try:
-                lines = SubtitleText.read(source.path)
-            except OSError as exc:
-                raise ProviderError(str(exc)) from exc
-        else:
-            lines = []
-        return LineCleaner().clean(lines)
+        return SourceReader(self._tool).read(self._request.film.path, source)
 
     def _right_times(
         self, lines: list[FilmLine], sound: _Sound, remarks: list[Text]
@@ -434,16 +428,18 @@ class FilmJob:
             folder / f"mv-{request.slug}-{int(scene.start):05d}.{ending}"
             for scene in scenes
         ]
+        wanted = [
+            FilmClip(s.start, s.end, out, out.with_suffix(".jpg"))
+            for s, out in zip(scenes, clips, strict=True)
+        ]
+
+        def cut(done: int) -> None:
+            self._show(clips[done - 1])
+            self._progress(CUTTING, done, len(clips))
+
         self._progress(CUTTING, 0, len(clips))
         self._tool.cut(
-            request.film,
-            [
-                FilmClip(s.start, s.end, out)
-                for s, out in zip(scenes, clips, strict=True)
-            ],
-            track=request.sound,
-            picture=picture,
-            on_done=lambda done: self._progress(CUTTING, done, len(clips)),
+            request.film, wanted, track=request.sound, picture=picture, on_done=cut
         )
         return clips
 
@@ -463,6 +459,7 @@ class FilmJob:
         for number, (scene, clip, wav, level) in enumerate(
             zip(scenes, clips, wavs, levels, strict=True), 1
         ):
+            self._show(clip)
             report = ClipSound().check(scene, level)
             if by_model:
                 report = report.adding(ModelDoubts().check(scene.lines))
@@ -494,6 +491,12 @@ class FilmJob:
         )
 
     # --- helpers --------------------------------------------------------------------------
+    def _show(self, clip: Path) -> None:
+        """Tell the still of the scene whose clip is ``clip``, when it has one."""
+        still = clip.with_suffix(".jpg")
+        if still.exists():
+            self._pictured(still)
+
     @property
     def _compares(self) -> bool:
         return self._request.compare and self._stt is not None

@@ -1,0 +1,66 @@
+{
+  "guide": "add-film",
+  "samples": [
+    "movie-listening"
+  ],
+  "config": {
+    "sample_library": {}
+  },
+  "shots": [
+    {
+      "id": "01-choose",
+      "surface": "maker",
+      "dialog": "add_film",
+      "width": 700,
+      "colours": 128,
+      "steps": [
+        {
+          "do": "film",
+          "name": "film"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.hero img') && document.querySelectorAll('.strip img').length === 8"
+        }
+      ]
+    },
+    {
+      "id": "02-review",
+      "surface": "maker",
+      "dialog": "add_film",
+      "width": 700,
+      "colours": 72,
+      "steps": [
+        {
+          "do": "film",
+          "name": "film"
+        },
+        {
+          "do": "click",
+          "selector": ".mk-go"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.cell img').length === 10"
+        }
+      ]
+    },
+    {
+      "id": "03-podcast",
+      "surface": "maker",
+      "dialog": "add_film",
+      "width": 700,
+      "colours": 48,
+      "steps": [
+        {
+          "do": "film",
+          "name": "episode"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.strip .wave:not(.wave-flat)')"
+        }
+      ]
+    }
+  ]
+}

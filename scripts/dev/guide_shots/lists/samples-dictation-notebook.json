@@ -97,7 +97,8 @@
       "crop": {
         "selector": "#dn",
         "pad": 0
-      }
+      },
+      "colours": 128
     },
     {
       "id": "02-back",
@@ -184,7 +185,8 @@
       "crop": {
         "selector": ".dn-page",
         "pad": 0
-      }
+      },
+      "colours": 128
     }
   ]
 }

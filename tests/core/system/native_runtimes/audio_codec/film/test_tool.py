@@ -88,6 +88,14 @@ class TestProbe:
         with pytest.raises(ProviderError, match="not a film"):
             tool.probe(Path("x.mp4"))
 
+    def test_a_file_of_no_known_format_is_said_plainly_without_its_path(self):
+        said = "InvalidDataError: [Errno 1094995529] Invalid data: '/films/x.mkv'"
+        tool, _ = _tool(lambda _job: [{"error": said}])
+
+        with pytest.raises(ProviderError, match="holds no film or sound") as failed:
+            tool.probe(Path("x.mkv"))
+        assert "/films" not in str(failed.value)
+
 
 class TestSounds:
     def test_each_files_levels_come_back_in_order(self, tmp_path):
@@ -125,14 +133,20 @@ class TestCut:
         film = FilmInfo(Path("f.mkv"), 100, video=0)
 
         tool.cut(
-            film, [FilmClip(1, 2, Path("o.webm"))], track=3, picture=Picture(480, 40)
+            film,
+            [FilmClip(1, 2, Path("o.webm"), Path("o.jpg"))],
+            track=3,
+            picture=Picture(480, 40),
         )
         tool.cut(film, [FilmClip(1, 2, Path("o.mp3"))], track=3, picture=None)
         tool.cut(film, [], track=3, picture=None)
 
         first, second = runtime.jobs
         assert first["picture"] == {"width": 480, "crf": 40} and first["track"] == 3
-        assert first["clips"] == [{"start": 1, "end": 2, "out": "o.webm"}]
+        assert first["clips"] == [
+            {"start": 1, "end": 2, "out": "o.webm", "still": "o.jpg"}
+        ]
+        assert second["clips"][0]["still"] is None
         assert second["picture"] is None
 
     def test_stopped_it_says_so_whatever_the_script_did(self):
@@ -153,3 +167,42 @@ class TestLevels:
 
         assert sound.between(0.5, 1.5) == (2, 3)
         assert sound.between(-3, 0.5) == (1,)
+
+
+class TestStills:
+    FILM = FilmInfo(Path("phim.mkv"), 60.0, video=0)
+
+    def test_each_is_told_as_it_is_ready_and_the_large_one_last(self):
+        def script(job):
+            for number in (0, 2):
+                Path(job["outs"][number]).write_bytes(b"still %d" % number)
+                yield {"done": number + 1}
+            Path(job["large"]).write_bytes(b"large")
+
+        tool, runtime = _tool(script)
+        told = []
+        large = tool.stills(self.FILM, 3, lambda n, jpeg: told.append((n, jpeg)))
+
+        assert told == [(0, b"still 0"), (2, b"still 2")] and large == b"large"
+        job = runtime.jobs[0]
+        assert (job["do"], job["video"], len(job["outs"])) == ("stills", 0, 3)
+        assert not Path(job["large"]).parent.exists()
+
+    def test_a_film_nothing_can_be_seen_of(self):
+        tool, runtime = _tool(lambda _job: ())
+
+        assert tool.stills(self.FILM, 3) == b""
+        assert tool.stills(FilmInfo(Path("a.mp3"), 60.0), 3) == b""
+        assert len(runtime.jobs) == 1
+
+
+class TestWaves:
+    def test_one_for_each_file(self):
+        def script(job):
+            Path(job["out"]).write_text(json.dumps([[0, 50], [100, 3]]))
+
+        tool, runtime = _tool(script)
+
+        assert tool.waves([Path("a.mp3"), Path("b.mp3")], 2) == [(0, 50), (100, 3)]
+        assert runtime.jobs[0]["bars"] == 2
+        assert tool.waves([], 2) == [] and len(runtime.jobs) == 1

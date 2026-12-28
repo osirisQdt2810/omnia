@@ -88,6 +88,9 @@ class _Tool:
         self.cuts, self.track, self.picture = list(clips), track, picture
         for number, clip in enumerate(clips, 1):
             clip.out.write_bytes(b"x" * 1000)
+            # The last one has no picture worth keeping.
+            if picture and number < len(clips):
+                clip.still.write_bytes(b"jpeg")
             on_done(number)
 
 
@@ -170,7 +173,7 @@ class TestAModelWritesTheLines:
         assert (HEARING, 2, 2) in stages
         assert draft.scenes[0].clip.name == "mv-a-film-00003.webm"
         # Only the clips are left, the film's sound is not.
-        assert {p.suffix for p in draft.folder.iterdir()} == {".webm"}
+        assert {p.suffix for p in draft.folder.iterdir()} == {".webm", ".jpg"}
         draft.discard()
         assert not draft.folder.exists()
 
@@ -330,6 +333,20 @@ class TestASubtitle:
         assert any("were not written (no key)" in remark for remark in draft.remarks)
         silent.discard()
         draft.discard()
+
+    def test_the_still_of_the_scene_at_hand_is_told_and_one_may_have_none(
+        self, tmp_path
+    ):
+        seen: list = []
+        draft = FilmJob(
+            _request(tmp_path, _file(tmp_path)), _Tool(), pictured=seen.append
+        ).run()
+
+        first, last = draft.scenes
+        # As its clip is cut, and again as its sound is checked.
+        assert seen == [first.still, first.still] and not last.still.exists()
+        draft.discard()
+        assert not first.still.exists()
 
     def test_sound_only_writes_mp3(self, tmp_path):
         tool = _Tool()
