@@ -15,8 +15,10 @@ from typing import Any
 from scripts.dev.guide_shots.shot_list.naming import ShotFile
 from scripts.dev.guide_shots.shot_list.schema import (
     DIALOGS,
+    FILMS,
     JOURNEY_PRESSES,
     LANGS,
+    MAKERS,
     OMNIA_INFER_STATES,
     PAGE,
     SCREENS,
@@ -77,6 +79,8 @@ _SHOT_KEYS = {
     "config",
     "fakes",
     "seed",
+    "width",
+    "colours",
 }
 #: The keys of a canned speech (a ``speak`` step's ``recheck`` / ``voice``).
 _SPEECH_KEYS = {"transcript", "words"}
@@ -196,7 +200,17 @@ class ShotListParser:
             config=self._config(item.get("config", {}), f"{where}.config"),
             fakes=self._fakes(item.get("fakes", {}), f"{where}.fakes"),
             seed=self._text(item.get("seed", ""), f"{where}.seed", empty=True),
+            width=self._size(item, "width", where) if surface is Surface.MAKER else 0,
+            colours=self._size(item, "colours", where),
         )
+
+    @staticmethod
+    def _size(item: Mapping[str, Any], name: str, where: str) -> int:
+        """A whole number from 0 (not given)."""
+        value = item.get(name, 0)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ShotListError(f"{where}.{name}: a whole number from 0")
+        return value
 
     @staticmethod
     def _target(surface: Surface, given: Mapping[str, Any], where: str) -> None:
@@ -211,9 +225,10 @@ class ShotListParser:
         extra = sorted(present - allowed)
         if extra:
             raise ShotListError(f"{where}: a {surface.value} shot has no {extra}")
-        if surface is Surface.DIALOG and given["dialog"] not in DIALOGS:
+        windows = {Surface.DIALOG: DIALOGS, Surface.MAKER: MAKERS}.get(surface)
+        if windows is not None and given["dialog"] not in windows:
             raise ShotListError(
-                f"{where}.dialog: {given['dialog']!r} is not one of {DIALOGS}"
+                f"{where}.dialog: {given['dialog']!r} is not one of {windows}"
             )
         if given["screen"] and given["screen"] not in SCREENS:
             raise ShotListError(
@@ -254,6 +269,9 @@ class ShotListParser:
                     )
                     self._text(speech["transcript"], f"{where}.{name}.transcript")
                     self._words(speech.get("words", []), f"{where}.{name}.words")
+        elif action == "film":
+            if args["name"] not in FILMS:
+                raise ShotListError(f"{where}.name: not one of {FILMS}")
         elif action == "ask":
             self._text(args["question"], f"{where}.question")
             if args.get("send", True) and not isinstance(args.get("reply"), str):

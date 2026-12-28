@@ -37,7 +37,12 @@ from aqt.qt import (
 )
 
 from scripts.dev.guide_shots.driver.page import PageScript, pump
-from scripts.dev.guide_shots.image import ImageBudget, PngEncoder, PngHeader
+from scripts.dev.guide_shots.image import (
+    FewColours,
+    ImageBudget,
+    PngEncoder,
+    PngHeader,
+)
 from scripts.dev.guide_shots.job import ShotResult
 
 #: Injected into every page before a picture: nothing moves, nothing blinks.
@@ -111,8 +116,10 @@ class Camera:
         guide: str,
         path: str,
         mask: Sequence[tuple[str, str]] = (),
+        colours: int = 0,
     ) -> ShotResult:
-        """Take one picture and write it to ``path`` (repo-relative) under the output folder.
+        """Take one picture and write it to ``path`` (repo-relative) under the output folder,
+        drawn with at most ``colours`` colours (0: all it has).
 
         Raises:
             ValueError: A page shows something private (see :meth:`assert_clean`).
@@ -128,7 +135,7 @@ class Camera:
         # Two frames: the frozen sheet and the masked text are painted before the grab.
         pump(250)
         self.assert_clean(framing)
-        data = self.encode(self.grab(framing))
+        data = self.encode(self.grab(framing), colours)
         target = self._out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -190,9 +197,16 @@ class Camera:
         return image
 
     @staticmethod
-    def encode(image: QImage) -> bytes:
-        """``image`` as an opaque 24-bit PNG (:class:`PngEncoder`)."""
+    def encode(image: QImage, colours: int = 0) -> bytes:
+        """``image`` as an opaque PNG (:class:`PngEncoder`), with at most ``colours`` colours
+        when a number is given (:class:`~scripts.dev.guide_shots.image.FewColours`)."""
         rgb = image.convertToFormat(QImage.Format.Format_RGB888)
         stride = rgb.bytesPerLine()
-        pixels = rgb.constBits().asstring(stride * rgb.height())
-        return PngEncoder().encode(rgb.width(), rgb.height(), bytes(pixels), stride)
+        pixels = bytes(rgb.constBits().asstring(stride * rgb.height()))
+        if colours:
+            row = 3 * rgb.width()
+            tight = b"".join(
+                pixels[at : at + row] for at in range(0, len(pixels), stride)
+            )
+            pixels, stride = FewColours(colours).redraw(tight), row
+        return PngEncoder().encode(rgb.width(), rgb.height(), pixels, stride)

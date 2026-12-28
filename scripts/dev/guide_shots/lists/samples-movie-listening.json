@@ -87,7 +87,8 @@
       "crop": {
         "selector": ".mv",
         "pad": 0
-      }
+      },
+      "colours": 128
     },
     {
       "id": "02-dictation",

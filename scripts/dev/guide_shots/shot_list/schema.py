@@ -22,6 +22,10 @@ LANGS = ("en", "vi")
 THEMES = ("light", "dark")
 #: The Qt dialogs a ``dialog`` shot can open, by the name a list uses.
 DIALOGS = ("auto_flip_deck",)
+#: The windows that make notes a ``maker`` shot can open: Add a film, Add tapes.
+MAKERS = ("add_film", "add_tapes")
+#: The films a ``film`` step can have at hand (``driver/fixtures/media/making``).
+FILMS = ("film", "episode")
 #: The settings window's overview (every feature's switch), as a settings shot's ``pane``.
 OVERVIEW = "overview"
 #: The screens of Anki's main window a ``main`` shot can show: the deck list, a deck's study
@@ -60,6 +64,9 @@ class Surface(str, Enum):
     REVIEWER = "reviewer"
     #: A Qt dialog of Omnia's (``dialog`` = one of :data:`DIALOGS`).
     DIALOG = "dialog"
+    #: A window that makes notes, whose page the steps drive (``dialog`` = one of
+    #: :data:`MAKERS`; ``cards`` = the notes dealt into the deck it starts from).
+    MAKER = "maker"
     #: Anki's main window on the deck list or the shot's deck (``screen``, one of
     #: :data:`SCREENS`; ``cards`` = the notes dealt into the deck, optional).
     MAIN = "main"
@@ -102,6 +109,7 @@ SURFACE_PAGES: Mapping[Surface, tuple[str, ...]] = {
     Surface.GUIDE: (PAGE,),
     Surface.REVIEWER: (PAGE, BAR),
     Surface.DIALOG: (),
+    Surface.MAKER: (PAGE,),
     Surface.MAIN: (PAGE, TOOLBAR),
     Surface.ADD: (PAGE,),
     Surface.BROWSER: (PAGE,),
@@ -119,6 +127,7 @@ SURFACE_REGIONS: Mapping[Surface, tuple[Region, ...]] = {
         Region.OPENED,
     ),
     Surface.DIALOG: (Region.WINDOW,),
+    Surface.MAKER: (Region.WINDOW,),
     Surface.MAIN: (Region.AREA, Region.WINDOW, Region.SELECTOR, Region.OPENED),
     Surface.ADD: (Region.WINDOW, Region.SELECTOR, Region.OPENED),
     Surface.BROWSER: (Region.WINDOW, Region.SELECTOR, Region.OPENED),
@@ -130,6 +139,7 @@ SURFACE_TARGETS: Mapping[Surface, tuple[frozenset[str], frozenset[str]]] = {
     Surface.GUIDE: (frozenset({"pane"}), frozenset({"pane"})),
     Surface.REVIEWER: (frozenset({"cards"}), frozenset({"cards"})),
     Surface.DIALOG: (frozenset({"dialog"}), frozenset({"dialog"})),
+    Surface.MAKER: (frozenset({"dialog"}), frozenset({"dialog", "cards"})),
     Surface.MAIN: (frozenset(), frozenset({"cards", "screen"})),
     Surface.ADD: (frozenset({"note"}), frozenset({"note"})),
     Surface.BROWSER: (frozenset({"cards"}), frozenset({"cards"})),
@@ -161,6 +171,8 @@ _SETTINGS = (Surface.SETTINGS,)
 #: reaches (a subtab of a framed page, a guide link).
 STEP_SPECS: Mapping[str, StepSpec] = {
     "wait": _spec(("ms",)),
+    # Add a film finds the film at hand (:data:`FILMS`), as if it was dropped on it.
+    "film": _spec(("name",), surfaces=(Surface.MAKER,)),
     "js": _spec(("code",), ("in",)),
     "wait_for": _spec(("js",), ("in", "timeout_ms")),
     "click": _spec(("selector",), ("in", "index")),
@@ -302,7 +314,7 @@ class Shot:
         pane: For settings and guide shots, the pane id (``"voice_answer"``,
             ``"settings:AI"``, ``"sample:learning-quiz"``, ``"omnia:assistant"``).
         tab: For guide shots, the tab to show (0 = the first).
-        dialog: For dialog shots, which one (:data:`DIALOGS`).
+        dialog: For dialog and maker shots, which one (:data:`DIALOGS`, :data:`MAKERS`).
         cards: For reviewer, browser and main shots, the keys of the notes dealt into the
             deck (and studied, or listed), in order.
         note: For add shots, the key of the note typed into the Add window.
@@ -317,6 +329,9 @@ class Shot:
         fakes: What it pretends on top of the list's.
         seed: What Omnia's random draws are seeded with (the shot's own id when empty):
             pictures sharing one follow the same note through Memory Stages' journey.
+        width: How wide a maker window is made (0: as it opens); ``crop``'s height cuts it.
+        colours: The most colours the picture is drawn with (0: all it has), for one that holds
+            photographs.
     """
 
     id: str
@@ -336,6 +351,8 @@ class Shot:
     config: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     fakes: Fakes = Fakes()
     seed: str = ""
+    width: int = 0
+    colours: int = 0
 
 
 @dataclass(frozen=True)
