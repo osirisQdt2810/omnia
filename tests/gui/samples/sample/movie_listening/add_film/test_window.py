@@ -219,14 +219,16 @@ class TestTheScenes:
     def test_once_added_the_clips_go_and_the_window_closes(
         self, scenes, seen, service, tmp_path, monkeypatch
     ):
-        said = []
+        said, shown = [], []
         monkeypatch.setattr(
             anki_compat, "show_tooltip", lambda text, _ms: said.append(text)
         )
+        monkeypatch.setattr(anki_compat, "show_deck", shown.append)
         ask(scenes, "add")
         service.started["add"].done(2)
 
         assert said == ["Scenes added to “Movie Listening::A Film”: 2."]
+        assert shown == ["Movie Listening::A Film"]
         assert seen.ended == [1] and seen.questions == []
         assert not (tmp_path / "made").exists()
 
@@ -283,6 +285,17 @@ class TestClosing:
         scenes.reject()
         assert not (tmp_path / "made").exists() and seen.ended == [0]
         assert seen.questions[0].startswith("Close and throw these scenes away?")
+
+    def test_work_under_way_is_asked_about(self, chosen, seen, service):
+        ask(chosen, "make")
+        seen.answer = False
+        chosen.reject()
+        assert not service.started["make"].stop.is_set() and seen.ended == []
+
+        seen.answer = True
+        chosen.reject()
+        assert service.started["make"].stop.is_set() and seen.ended == [0]
+        assert "Nothing has been added yet" in seen.questions[0]
 
     def test_a_closing_profile_stops_the_work(self, chosen, seen, service):
         ask(chosen, "make")

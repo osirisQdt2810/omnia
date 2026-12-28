@@ -2,6 +2,8 @@
 
 ## New in 0.9.2
 
+- **Add a film and Add tapes: nothing is lost by closing the window too early.** Closing while they work now asks first, and
+  once the scenes or tapes are added, Anki shows the deck they went to.
 - **Large changes to your cards no longer end in an error.** Anki keeps thirty undo steps, so a move into more than thirty
   decks, for example, was done but told as failed. It is now simply done.
 - **Dictation Notebook:** a tape with no line that can be read no longer raises an error.

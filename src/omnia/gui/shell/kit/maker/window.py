@@ -15,6 +15,7 @@ from typing import Any, Optional
 from aqt.qt import QCloseEvent, QColor, QEvent, QObject, QWidget
 
 from omnia.core.components import services
+from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.maker.document import MakerLook, maker_html
 from omnia.gui.shell.kit.maker.run import WorkInHand
@@ -163,8 +164,22 @@ class MakerWindow(WebDialog):
 
     # --- closing --------------------------------------------------------------------------------
     def lost(self) -> str:
-        """What to ask before closing, because something made would be lost; ``""``: nothing."""
-        return ""
+        """What to ask before closing, because something would be lost; ``""``: nothing.
+
+        By itself the work under way; a window that has made something asks about that.
+        """
+        if not self.work.busy:
+            return ""
+        return t(
+            "This is not finished. Close and stop it? Nothing has been added yet.",
+            "Việc này chưa xong. Đóng và dừng lại? Chưa có gì được thêm.",
+        )
+
+    def finish(self, said: str, deck: str) -> None:
+        """What was made is in ``deck``: close, say so, and show that deck."""
+        self.accept()
+        anki_compat.show_tooltip(said, 5000)
+        anki_compat.show_deck(deck)
 
     def let_go(self) -> None:
         """The window is closing: stop what runs. A window that has made something drops it."""

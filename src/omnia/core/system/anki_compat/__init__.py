@@ -193,6 +193,7 @@ from omnia.core.system.anki_compat.ui import (
     remove_tools_menu_action,
     shortcut_already_taken,
     show_card_side,
+    show_deck,
     show_tooltip,
     stop_card_audio,
 )
@@ -336,6 +337,7 @@ __all__ = [
     "set_template_backs",
     "shortcut_already_taken",
     "show_card_side",
+    "show_deck",
     "show_tooltip",
     "sibling_cards",
     "single_shot",

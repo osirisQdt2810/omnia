@@ -272,16 +272,14 @@ class AddTapesWindow(MakerWindow):
 
         def added(count: int) -> None:
             self._drop()
-            self.accept()
-            anki_compat.show_tooltip(
-                t(
-                    "Tapes added to “{deck}”: {count}.",
-                    "Đã thêm {count} băng vào “{deck}”.",
-                    count=count,
-                    deck=self._service.notes().deck(deck),
-                ),
-                5000,
+            home = self._service.notes().deck(deck)
+            said = t(
+                "Tapes added to “{deck}”: {count}.",
+                "Đã thêm {count} băng vào “{deck}”.",
+                count=count,
+                deck=home,
             )
+            self.finish(said, home)
 
         def failed(exc: Exception) -> None:
             logger.exception("add_tapes: could not add the tapes", exc_info=exc)
@@ -296,9 +294,9 @@ class AddTapesWindow(MakerWindow):
 
     # --- closing --------------------------------------------------------------------------------
     def lost(self) -> str:
-        """Tapes made and not added would be lost."""
+        """Tapes made and not added would be lost, and work not finished."""
         if self._sheet is None:
-            return ""
+            return super().lost()
         return t(
             "The tapes made are not added yet. Close and lose them?",
             "Băng đã tạo chưa được thêm. Đóng và bỏ chúng?",

@@ -97,6 +97,7 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **Movi
 | Many scenes left out | The subtitle is for another release: choose *A model listens*. |
 | *It cannot be played here* | Press **Play it in your own player** beside it. |
 | *The clips were not compared with the subtitle* | No speech model is set: only the sound was checked. |
+| The film is nowhere in Anki | Scenes are saved only when you press **Add … scenes** on the last step. Anki then shows their deck. Make them again. |
 | Scenes you added before are not added again | They stay as you left them. Delete them first to make them anew. |
 
 ## Where

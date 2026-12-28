@@ -97,6 +97,7 @@ Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **Movie Listeni
 | Nhiều cảnh bị bỏ ra | Phụ đề dành cho bản phim khác: hãy chọn *Model nghe và viết*. |
 | *Không phát được ở đây* | Bấm **Phát bằng trình phát của máy** ở bên cạnh. |
 | *Các đoạn phim chưa được so với phụ đề* | Chưa có model giọng nói: chỉ mới kiểm tra âm thanh. |
+| Không thấy phim đâu trong Anki | Cảnh chỉ được lưu khi bạn bấm **Thêm … cảnh** ở bước cuối. Sau đó Anki mở deck của chúng. Hãy tạo lại. |
 | Các cảnh đã thêm trước đó không được thêm lại | Chúng được giữ nguyên. Hãy xóa chúng trước nếu muốn tạo lại. |
 
 ## Ở đâu

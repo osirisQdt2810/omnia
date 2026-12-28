@@ -204,11 +204,13 @@ class TestTheLines:
         assert service.adding.deck == "B"
         assert [line.text for line in service.adding.tapes[0].lines] == ["One.", "Two."]
 
-        said = []
+        said, shown = [], []
         monkeypatch.setattr(
             anki_compat, "show_tooltip", lambda text, _ms: said.append(text)
         )
+        monkeypatch.setattr(anki_compat, "show_deck", shown.append)
         service.adding.done(1)
+        assert shown == ["Dictation Notebook::B"]
         assert said == ["Tapes added to “Dictation Notebook::B”: 1."]
         assert seen.ended == [1] and not (tmp_path / "sounds").exists()
 

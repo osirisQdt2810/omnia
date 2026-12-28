@@ -432,14 +432,9 @@ class AddFilmWindow(MakerWindow):
 
         def added(count: int) -> None:
             self._drop()
-            self.accept()
-            anki_compat.show_tooltip(
-                tr(Wording.of(draft.request.film).added).format(
-                    count=count,
-                    deck=self._service.deck(draft.request.name),
-                ),
-                5000,
-            )
+            deck = self._service.deck(draft.request.name)
+            said = tr(Wording.of(draft.request.film).added)
+            self.finish(said.format(count=count, deck=deck), deck)
 
         def failed(exc: Exception) -> None:
             logger.exception("add_film: could not add the scenes", exc_info=exc)
@@ -454,9 +449,9 @@ class AddFilmWindow(MakerWindow):
 
     # --- closing --------------------------------------------------------------------------------
     def lost(self) -> str:
-        """Scenes made and not added would be lost."""
+        """Scenes made and not added would be lost, and work not finished."""
         if self._sheet is None:
-            return ""
+            return super().lost()
         return tr(Wording.of(self._sheet.draft.request.film).lost)
 
     def let_go(self) -> None:

@@ -28,6 +28,19 @@ def show_tooltip(text: str, period_ms: Optional[int] = None) -> None:
             tooltip(tr(text), period=period_ms)
 
 
+def show_deck(name: str) -> None:
+    """Show the deck ``name`` in Anki's main window, ready to study: where new cards went.
+
+    A review under way is not left for it, and nothing happens when there is no such deck.
+    """
+    main = anki_compat.main_window()
+    deck_id = main.col.decks.id_for_name(name)
+    if deck_id is None or main.state == "review":
+        return
+    main.col.decks.select(deck_id)
+    main.moveToState("overview")
+
+
 def open_browser(search: str) -> None:
     """Open Anki's Browse window on ``search`` (a read-only view of the cards it finds)."""
     from aqt import dialogs
