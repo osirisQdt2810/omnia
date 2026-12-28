@@ -234,7 +234,7 @@ Answer Grading: 93.7% · Good*. Set the reward to 0% to grade Level 2 like Level
   way until you check the rule there too. A rule that fails on a card is read the Auto way for it.
 - **The ladder lives in each card.** It is saved with your answer, so Undo takes it back too; a
   card holds the place of up to five answers.
-- **Study Path** may hold a whole note back first (Interview Prep): its chain runs once the note
+- **Study Path** may hold a whole note back first (IELTS, Interview Prep): its chain runs once the note
   opens, and a card Study Path holds stays suspended until both let it go.
 
 ## When something looks wrong

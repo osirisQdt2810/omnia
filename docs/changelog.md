@@ -8,6 +8,8 @@
   once the scenes or tapes are added, Anki shows the deck they went to.
 - **Large changes to your cards no longer end in an error.** Anki keeps thirty undo steps, so a move into more than thirty
   decks, for example, was done but told as failed. It is now simply done.
+- **The Study Path guide speaks of both courses**, IELTS and Interview Prep: what opens what, after how many days, and how to
+  tag the notes of each.
 - **Dictation Notebook:** a tape with no line that can be read no longer raises an error.
 
 ## New in 0.9.1

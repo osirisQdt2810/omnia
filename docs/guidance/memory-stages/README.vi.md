@@ -233,7 +233,7 @@ Grading: 93.7% · Good*. Đặt thưởng 0% để chấm Level 2 như Level 1.
   theo cách tự động.
 - **Nấc thang nằm trong từng thẻ.** Nó được lưu cùng câu trả lời, nên Undo cũng hoàn tác nó; mỗi
   thẻ giữ vị trí của tối đa năm đáp án.
-- **Study Path** có thể giữ cả một note lại trước (Interview Prep): chuỗi mở khóa chạy khi note đó
+- **Study Path** có thể giữ cả một note lại trước (IELTS, Interview Prep): chuỗi mở khóa chạy khi note đó
   mở, và thẻ Study Path đang giữ vẫn tạm hoãn tới khi cả hai cùng thả ra.
 
 ## Khi có gì đó không đúng

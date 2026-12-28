@@ -42,8 +42,8 @@ LABELS = {
     "locked": Text("Locked", "Đang khóa"),
     "learn_deck": Text("Open the Learn deck", "Mở deck Learn"),
     "topic_tip": Text(
-        "See this topic in Interview Prep's Topics view",
-        "Xem chủ đề này trong mục Chủ đề của Interview Prep",
+        "See this topic in its course's Topics view",
+        "Xem chủ đề này trong mục Chủ đề của khóa học",
     ),
     "scenario": Text("Scenario", "Tình huống"),
     "rubric": Text(

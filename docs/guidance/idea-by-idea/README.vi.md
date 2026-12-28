@@ -5,8 +5,8 @@
 Một thẻ bài học chứa cả một bài: chẳng hạn năm chỗ trống của một đoạn hội thoại, hay bảy đoạn của một bài
 đọc. Bạn trả lời lần lượt từng ý. Idea by Idea làm cho các tính năng ôn tập của Omnia chạy cho từng ý
 đúng như chúng chạy cho cả một thẻ. Tính năng này đi kèm các mẫu **IELTS
-(Academic)**, **Interview Prep** và **Movie Listening**; trong Learning Quiz mỗi ý là một câu hỏi, trên một
-cảnh phim là một câu thoại.
+(Academic)**, **Interview Prep**, **Movie Listening** và **Dictation Notebook**; trong Learning Quiz mỗi ý là
+một câu hỏi, trên một cảnh phim hay một cuốn băng là một câu.
 
 1. **Ôn một thẻ bài học.** Ý đầu tiên được hỏi và audio của nó phát. Gõ hoặc chọn đáp án rồi nhấn
    Enter. Bạn thấy mình đúng hay sai, và Enter đi tiếp sang ý sau.
