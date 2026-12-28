@@ -72,7 +72,8 @@ function drawStrip() {
   empty(strip);
   lines.forEach(function (line, i) {
     var begun = state.marks[i].some(function (m) { return !m.given && !waits(m); });
-    var b = button(strip, "dn-part dn-big" + (state.done[i] ? " dn-done" : begun ? " dn-begun" : "") + (i === now ? " dn-now" : ""), line.name, function () { pressLine(i); }, "Part " + line.name);
+    var b = button(strip, "dn-part dn-big" + (state.done[i] ? " dn-done" : begun ? " dn-begun" : "") + (i === now ? " dn-now" : ""), "", function () { pressLine(i); }, "Part " + line.name);
+    el(b, "span", "dn-mark", line.name);
     b.style.flexGrow = String(Math.max(0.5, line.end - line.from));
     if (state.done[i] && tally(i).share === 1) icon(b, "check");
   });
