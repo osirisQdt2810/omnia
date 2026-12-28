@@ -163,9 +163,18 @@ class TestTheNote:
 
     def test_an_empty_notes_player_stands_still_when_the_window_changes(self):
         """Anki measures the card again as its window settles: there is no line to point at."""
-        drawn = _run("measure(); out.push(all('.dn-part').length);", Lines="")
+        resized = (
+            "var resized = []; window.addEventListener = function (name, run) "
+            "{ if (name === 'resize') resized.push(run); };"
+        )
+        heard, parts = _run(
+            "resized.forEach(function (run) { run(); });"
+            "out.push(resized.length, all('.dn-part').length);",
+            before=resized,
+            Lines="",
+        )
 
-        assert drawn == [0]
+        assert heard == 1 and parts == 0
 
     def test_what_stands_in_a_line_is_text_and_never_run(self):
         lines = "0:01.0 - 0:02.0 | A &lt;b&gt;big&lt;/b&gt; [[dog]]. | Chó."
