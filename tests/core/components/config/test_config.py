@@ -194,6 +194,7 @@ class TestPerMachineKeys:
             "microphone",
             "bluetooth_headset",
             "done_answer_by",
+            "done2_answer_by",
         }
         assert config_repo.machine_keys("auto_flip") == frozenset()
         assert config_repo.machine_keys("llm") == frozenset()

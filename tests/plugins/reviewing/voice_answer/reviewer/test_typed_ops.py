@@ -48,7 +48,7 @@ class TestTypedOps:
         switch = AnswerBy()
 
         assert _ops(_Back(), switch)["answer_by"]({}, _REVIEWER) == {"ok": True}
-        assert switch.keyboard
+        assert switch.keyboard()
 
     def test_from_elsewhere_every_op_is_refused(self):
         back, switch = _Back(), AnswerBy()
@@ -56,7 +56,7 @@ class TestTypedOps:
 
         for op in ("typed", "typed_focus", "answer_by"):
             assert ops[op]({"text": "x", "focused": True}, object()) == {"ok": False}
-        assert back.calls == [] and not switch.keyboard
+        assert back.calls == [] and not switch.keyboard()
 
     def test_with_the_feature_off_every_op_refuses(self):
         ops = TypedOps(lambda: None, AnswerBy(), lambda _c: True).handlers()

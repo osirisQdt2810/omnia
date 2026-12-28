@@ -1840,8 +1840,10 @@ class TestTypingTheItems:
 
         plugin._on_answer_by_shortcut()
 
-        assert plugin._answer_by.keyboard and stored == [{"done_answer_by": "keyboard"}]
-        assert env.bridge.tooltips[-1] == "The items are typed now."
+        assert plugin._answer_by.keyboard() and stored == [
+            {"done_answer_by": "keyboard"}
+        ]
+        assert env.bridge.tooltips[-1] == "Items on the back: typed now."
 
     def test_its_button_sits_after_the_microphone_on_the_back(self, env):
         env.enable(done_enabled=True)

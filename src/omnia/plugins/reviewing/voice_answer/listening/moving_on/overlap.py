@@ -40,7 +40,7 @@ class AudioOverlap:
         reader: What the card's back does (its plan and action).
         private_output: Whether this computer's sound goes to headphones the microphone cannot
             hear and opening it switches nothing.
-        keyboard: Whether this computer types the items rather than saying them.
+        keyboard: Whether this computer types the items of a round rather than saying them.
         saying_verdict: Whether the answer side's spoken verdict is still being said.
     """
 
@@ -49,7 +49,7 @@ class AudioOverlap:
         reader: BackReader,
         *,
         private_output: Callable[[], bool],
-        keyboard: Callable[[], bool],
+        keyboard: Callable[[int], bool],
         saying_verdict: Callable[[], bool],
     ) -> None:
         self._reader = reader
@@ -68,7 +68,7 @@ class AudioOverlap:
     @property
     def typing(self) -> bool:
         """Whether the items (or "done") are typed rather than said, here and now."""
-        return self._reader.action == DONE and self._keyboard()
+        return self._reader.action == DONE and self._keyboard(self._reader.round)
 
     @property
     def allowed(self) -> bool:

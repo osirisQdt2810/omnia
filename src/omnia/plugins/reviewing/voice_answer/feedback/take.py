@@ -127,6 +127,25 @@ class TakeFeedback:
         self.push(ERROR, "", message)
         self._bridge.tooltip(message, 5000)
 
+    def paused(self) -> None:
+        """No speech for the idle limit on the back: it listens again on a press."""
+        message = t(
+            "Listening paused: press 🎤 to listen again",
+            "Đã tạm dừng nghe: nhấn 🎤 để nghe lại",
+        )
+        self.push(IDLE, "", message)
+        self._bridge.tooltip(message, 5000)
+
+    def back_failed(self, error: object) -> None:
+        """The back of the card could not listen."""
+        self.failed(
+            t(
+                "Could not listen on the back of the card: {error}",
+                "Không nghe được ở mặt sau của thẻ: {error}",
+                error=error,
+            )
+        )
+
     def no_answer(self) -> None:
         """Nothing was heard: the answer is empty, and how to answer again."""
         self.push(

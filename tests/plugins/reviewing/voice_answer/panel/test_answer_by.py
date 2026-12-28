@@ -15,6 +15,7 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.panel.answer_by import (
     CLICK_OP,
     KEY,
+    KEY_2,
     NAME,
     ORDER,
     AnswerBy,
@@ -34,8 +35,12 @@ class _Bar:
 
 
 class _Config:
-    def __init__(self) -> None:
+    def __init__(self, stored: dict) -> None:
+        self.stored = stored
         self.updates: list[tuple[str, dict]] = []
+
+    def raw_section(self, _section):
+        return self.stored
 
     def update_section(self, section, values):
         self.updates.append((section, values))
@@ -45,11 +50,13 @@ class _Config:
 _ITEMS, _PLAIN = "items", "plain"
 
 
-def _of(**values) -> tuple[AnswerBy, _Bar, _Config, list[str], list[str]]:
+def _of(
+    asking=lambda: 1, **values
+) -> tuple[AnswerBy, _Bar, _Config, list[str], list[str]]:
     """The switch as Voice Answer builds it from ``values``, with what it stores, says and
     tells; only the card :data:`_ITEMS` says a word to move on."""
     settings = VoiceAnswerSettings(**values)
-    bar, config, said, changes = _Bar(), _Config(), [], []
+    bar, config, said, changes = _Bar(), _Config(values), [], []
     ctx = types.SimpleNamespace(bar=bar, config=config)
     switch = AnswerBy.of(
         settings,
@@ -59,24 +66,25 @@ def _of(**values) -> tuple[AnswerBy, _Bar, _Config, list[str], list[str]]:
         tell=said.append,
         on_change=lambda: changes.append("changed"),
         used_on=lambda card: card == _ITEMS,
+        asking=asking,
     )
     return switch, bar, config, said, changes
 
 
 class TestTheWay:
     def test_voice_unless_keyboard_is_stored(self):
-        assert not AnswerBy().keyboard
-        assert AnswerBy("keyboard").keyboard
-        assert not AnswerBy("telepathy").keyboard
+        assert not AnswerBy().keyboard()
+        assert AnswerBy("keyboard").keyboard()
+        assert not AnswerBy("telepathy").keyboard()
 
     def test_a_switch_is_stored_said_and_acted_on(self):
         switch, _bar, config, said, changes = _of(done_enabled=True)
 
         switch.flip()
 
-        assert switch.keyboard
+        assert switch.keyboard()
         assert config.updates == [("voice_answer", {KEY: "keyboard"})]
-        assert said == ["The items are typed now."] and changes == ["changed"]
+        assert said == ["Items on the back: typed now."] and changes == ["changed"]
 
     def test_switching_back(self):
         switch, _bar, config, said, _changes = _of(
@@ -85,8 +93,52 @@ class TestTheWay:
 
         switch.flip()
 
-        assert not switch.keyboard and config.updates[-1][1] == {KEY: "voice"}
-        assert said == ["The items are said now."]
+        assert not switch.keyboard() and config.updates[-1][1] == {KEY: "voice"}
+        assert said == ["Items on the back: said now."]
+
+
+class TestTwoRounds:
+    """Round 2 is said or typed whatever round 1 is; the button is about the round asked."""
+
+    _TWO = {"done_enabled": True, "done2_enabled": True}
+
+    def test_each_has_its_own(self):
+        switch, *_rest = _of(
+            **self._TWO, done_answer_by="keyboard", done2_answer_by="voice"
+        )
+
+        assert switch.keyboard(1) and not switch.keyboard(2)
+
+    def test_a_switch_is_the_round_asked_and_leaves_the_other(self):
+        asked = [2]
+        switch, bar, config, said, _changes = _of(lambda: asked[0], **self._TWO)
+        switch.declare()
+        _on_answer(switch, _ITEMS)
+
+        switch.flip()
+
+        assert switch.keyboard(2) and not switch.keyboard(1)
+        assert config.updates == [("voice_answer", {KEY: "voice", KEY_2: "keyboard"})]
+        assert said == ["Items of round 2: typed now."]
+        assert bar.shown[-1][1].icon == "⌨"
+
+        asked[0] = 1
+        switch.asks()
+        assert bar.shown[-1][1].icon == "🎙"
+        assert bar.shown[-1][1].tip.startswith("Items of round 1: said")
+
+    def test_until_it_is_chosen_round_two_is_as_round_one(self):
+        """An update never opens the microphone of who typed both rounds until now."""
+        switch, _bar, config, *_rest = _of(**self._TWO, done_answer_by="keyboard")
+
+        assert switch.keyboard(2)
+        assert config.updates == [("voice_answer", {KEY_2: "keyboard"})]
+
+    def test_one_round_alone_stores_its_own_alone(self):
+        switch, _bar, config, *_rest = _of(done_enabled=True)
+        switch.flip()
+
+        assert config.updates == [("voice_answer", {KEY: "keyboard"})]
 
 
 class TestTheButton:
@@ -186,7 +238,7 @@ class TestWhereTheButtonShows:
 
         switch.flip()
 
-        assert switch.keyboard and config.updates == [
+        assert switch.keyboard() and config.updates == [
             ("voice_answer", {KEY: "keyboard"})
         ]
         assert all(look is None for _plugin, look, _name in bar.shown)
@@ -243,7 +295,7 @@ class TestWithTheRealConfig:
         _on_answer(switch, _ITEMS)
 
         look = bar.shown[-1][1]
-        assert not switch.keyboard and look.icon == "🎙"
+        assert not switch.keyboard() and look.icon == "🎙"
         assert look.tip.startswith("Items on the back: said (🎙).")
 
     def test_a_switch_is_in_machine_toml_at_once_and_read_back(self, config_dir):
@@ -258,4 +310,4 @@ class TestWithTheRealConfig:
         assert machine["voice_answer"]["done_answer_by"] == "keyboard"
         again, bar = self._switch(config_dir)
         _on_answer(again, _ITEMS)
-        assert again.keyboard and bar.shown[-1][1].icon == "⌨"
+        assert again.keyboard() and bar.shown[-1][1].icon == "⌨"

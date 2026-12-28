@@ -373,11 +373,8 @@ class TestTheShippedPanel:
             "scoring_method",
             "scoring_model",
             # "Say a word to move on" is off: its rows wait under it.
-            "done_items",
-            "done_tries",
-            "done_word_forms",
-            "done_word_too",
             "done2_when",
+            "done2_answer_by",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -386,7 +383,6 @@ class TestTheShippedPanel:
             "done_aloud_ask",
             "done_aloud_result",
             "done_mode",
-            "done_answer_by",
             "answer_by_shortcut",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -414,9 +410,17 @@ class TestTheShippedPanel:
             "hesitation_cost",
         }
         assert not any(row["greyed"] for row in drawn)
-        # Its switch is on another sub-tab ("Round 1"): greyed there, never hidden.
+        # Their switch is on another sub-tab ("Both rounds"): greyed there, never hidden.
         greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
-        assert greyed == {"done_aloud_make_sounds", "done2_enabled"}
+        assert greyed == {
+            "done_answer_by",
+            "done_items",
+            "done_tries",
+            "done_word_forms",
+            "done_word_too",
+            "done2_enabled",
+            "done_aloud_make_sounds",
+        }
 
     @pytest.mark.parametrize(
         "switch, child",
@@ -845,6 +849,7 @@ class TestTheShippedPanel:
         "done_word_too",
         "done2_enabled",
         "done2_when",
+        "done2_answer_by",
         "done2_items",
         "done2_tries",
         "done2_word_forms",
@@ -1120,14 +1125,14 @@ class TestTheModeOnTheAnswerTabs:
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
             "done_answer_by",
             "done_items",
             "done_tries",
             "done_word_forms",
             "done_word_too",
-            "done_aloud",
-            "done_aloud_ask",
-            "done_aloud_result",
             "done_aloud_make_sounds",
         ]
 

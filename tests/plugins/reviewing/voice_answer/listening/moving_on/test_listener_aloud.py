@@ -172,6 +172,7 @@ class _Rig:
             }
         )
         self.listener = FakeListener()
+        self.recorder = FakeRecorder()
         self.stt = FakeSTT(said)
         self.aloud = _Aloud()
         self.button = _Button()
@@ -184,7 +185,7 @@ class _Rig:
             settings,
             bridge=self.bridge,
             card=reader,
-            recorder=FakeRecorder(),
+            recorder=self.recorder,
             listener=self.listener,
             gate=self.gate,
             transcriber=lambda **_pin: self.stt,
@@ -194,7 +195,10 @@ class _Rig:
             result_for=lambda _card: self.first,
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
-            keyboard=lambda: settings.done_answer_by == "keyboard",
+            keyboard=lambda asked: (
+                settings.done_answer_by if asked == 1 else settings.done2_answer_by
+            )
+            == "keyboard",
             private_output=lambda: private_output,
         )
 

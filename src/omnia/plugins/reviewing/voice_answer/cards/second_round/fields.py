@@ -1,9 +1,9 @@
 """The settings of round 2, declared once (pure).
 
 Round 2 is one more "Say a word to move on", with other fields, once an item of round 1 was said
-(or its tries ran out). It has what differs between the rounds: its fields, "Hide" with its
-seconds, its tries and whether "done" moves on too. How the back listens,
-speaks and is answered (Mode, loudness, Voice | Keyboard, Speak aloud) is one setting for both.
+(or its tries ran out). It has what differs between the rounds: Voice | Keyboard, its fields, "Hide" with
+its seconds, its tries and whether "done" moves on too. How the back listens and speaks (Mode,
+loudness, Speak aloud) is one setting for both, on the "Both rounds" tab.
 
 A row that means the same in both rounds is the round 1 row (:mod:`...listening.answer_side.fields`)
 with its own key, sub-tab and switch. Every row may differ per note type and per card.
@@ -35,6 +35,8 @@ ALWAYS = "always"
 WHEN_RIGHT = "right"
 AFTER = (ALWAYS, WHEN_RIGHT)
 _ON = "done2_enabled"
+#: The two rounds, by number.
+FIRST, SECOND = 1, 2
 
 
 def _again(field: Any, **changes: Any) -> Any:
@@ -71,10 +73,10 @@ ENABLED = Field(
         ),
         details=(
             Text(
-                "It listens and speaks as the Round 1 tab is set to: Manual or Auto, the "
-                "loudness, voice or keyboard, Speak aloud with the items.",
-                "Nó nghe và nói theo cài đặt ở tab Lượt 1: Thủ công hay Tự động, độ "
-                "to, giọng nói hay bàn phím, Đọc thành tiếng cùng các mục.",
+                "It listens and speaks as the Both rounds tab is set to: Manual or Auto, the "
+                "loudness, Speak aloud with the items. Voice or keyboard is its own.",
+                "Nó nghe và nói theo cài đặt ở tab Cả hai lượt: Thủ công hay Tự "
+                "động, độ to, Đọc thành tiếng cùng các mục. Giọng nói hay bàn phím thì chọn riêng.",
             ),
             Text(
                 "A note with nothing in the fields of one round skips that round.",
@@ -170,6 +172,8 @@ HIDE_ITEMS.description = Help(
     ),
 )
 HIDE_SECONDS = _again(round_one.HIDE_SECONDS, requires="done2_hide_items")
+#: Round 2 said or typed, whatever round 1 is; until it is chosen it is as round 1.
+ANSWER_BY = _again(round_one.ANSWER_BY, requires=_ON)
 TRIES = _again(round_one.TRIES, requires=_ON)
 WORD_FORMS = _again(round_one.WORD_FORMS, requires=_ON)
 WORD_TOO = _again(round_one.WORD_TOO, requires=_ON)

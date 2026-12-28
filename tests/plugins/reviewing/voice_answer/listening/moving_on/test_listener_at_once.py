@@ -217,7 +217,7 @@ class _Rig:
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=self.aloud,
             private_output=lambda: headphones,
-            keyboard=lambda: self.keyboard,
+            keyboard=lambda _round: self.keyboard,
         )
         self.player.started = self.gate.clip_started
         self.player.ended = lambda: (self.gate.clip_ended(), self.done.clip_ended())

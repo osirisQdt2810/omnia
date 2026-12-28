@@ -10,6 +10,7 @@ import re
 
 import pytest
 
+from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import TYPING
 from omnia.plugins.reviewing.voice_answer.panel.view import IDLE, LISTENING
 from tests.plugins.reviewing.voice_answer.listening.moving_on.test_listener_aloud import (
     _ASK,
@@ -270,6 +271,42 @@ class TestTyped:
         assert rig.done.typed("courageous") == {"ok": False}
         rig.run()
         assert not _moved_on(rig)
+
+
+class TestEachItsOwnWay:
+    """A round is said or typed whatever the other is: only its own way shows."""
+
+    def test_typed_then_said(self):
+        rig = _rig(done_answer_by="keyboard", done2_answer_by="voice")
+        assert rig.done.phase == TYPING and not rig.recorder.recording
+        rig.done.typed("courageous")
+        assert not rig.recorder.recording  # the comparison is seen first
+        rig.run()
+
+        assert rig.done.phase == LISTENING
+        bars = [js for js in rig.bridge.evals if "omnia-typed" in js]
+        assert 'getElementById("qa")' not in bars[-1]  # round 1's bar went
+        assert rig.done.typed("cowardly") == {"ok": False}
+
+        rig.say("cowardly")
+        rig.run()
+        assert _moved_on(rig)
+
+    def test_said_then_typed(self):
+        rig = _rig(done_answer_by="voice", done2_answer_by="keyboard")
+        assert rig.done.phase == LISTENING
+        rig.say("courageous")
+        rig.run()
+
+        assert rig.done.phase == TYPING and not rig.recorder.recording
+        assert rig.done.typed("cowardly")["right"] is True
+        rig.run()
+        assert _moved_on(rig)
+
+    def test_with_nothing_in_round_one_the_way_is_round_twos(self):
+        rig = _rig([], _ANT, done_answer_by="voice", done2_answer_by="keyboard")
+
+        assert rig.done.phase == TYPING
 
 
 class TestBetweenTheRounds:

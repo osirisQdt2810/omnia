@@ -134,7 +134,7 @@ class _Rig:
             result_for=lambda _card: self.first,
             clips=VerdictClips(Path("clips"), Path("cache")),
             aloud=_Aloud(),
-            keyboard=lambda: self.keyboard,
+            keyboard=lambda _round: self.keyboard,
         )
 
     def show_answer(self) -> None:
