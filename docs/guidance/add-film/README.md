@@ -45,7 +45,7 @@ one picture each: how many scenes, how long, and how many you have studied.
 - **A dashed frame** is a film whose scenes are made and not added yet, because its window was closed before the last step.
   Press it to look and add, or **Throw away**. It waits until you close Anki.
 
-Example: you close the window at step 6 to answer the phone. Open **My films**, press the dashed frame, and go on.
+Example: you close the window at step 6. Open **My films**, press the dashed frame, and go on from the scenes.
 
 ### A podcast
 

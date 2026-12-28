@@ -60,7 +60,7 @@ two samples, and you need only the one you study:
    `3 Mock` stays one deck per section, and the follow-up questions of a mock interview stay
    beside their mock.
 
-### Examples
+### Example
 
 **IELTS.** You add ten Part 1 lessons and two Part 1 Exam notes, all tagged `topic::listening::p1`. The
 Exam notes wait. Around day 18 eight of the ten lessons are secure: the first Exam opens, and the

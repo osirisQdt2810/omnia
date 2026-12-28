@@ -45,7 +45,7 @@ phim một tấm ảnh: có bao nhiêu cảnh, dài bao lâu, và bạn đã h�
 - **Khung nét đứt** là phim đã tạo cảnh nhưng chưa thêm, vì cửa sổ bị đóng trước bước cuối. Bấm vào để xem và thêm, hoặc
   **Bỏ đi**. Nó chờ cho tới khi bạn đóng Anki.
 
-Ví dụ: bạn đóng cửa sổ ở bước 6 để nghe điện thoại. Mở **Phim của tôi**, bấm khung nét đứt, rồi làm tiếp.
+Ví dụ: bạn đóng cửa sổ ở bước 6. Mở **Phim của tôi**, bấm khung nét đứt, rồi làm tiếp từ các cảnh đó.
 
 ### Podcast
 
