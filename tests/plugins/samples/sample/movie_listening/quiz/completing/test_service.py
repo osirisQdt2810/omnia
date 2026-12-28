@@ -74,3 +74,21 @@ def test_why_there_is_no_model():
 
     assert CompletingService(["Film"], none).no_model([scene(1)]) == "Add a key first."
     assert CompletingService(["Film"], _Writer([])).no_model([scene(1)]) == ""
+
+
+@pytest.mark.parametrize("lacking", [[scene(1)], []])
+def test_the_scenes_are_read_off_the_qt_thread(monkeypatch, lacking):
+    def none(_note_type, _film):
+        raise ProviderError("Add a key first.")
+
+    # It reads the collection: Anki's own thread for that.
+    monkeypatch.setattr(
+        anki_compat,
+        "run_in_background",
+        lambda op, *, on_success, on_failure: on_success(op()),
+    )
+    monkeypatch.setattr(OlderScenes, "lacking", lambda _self: lacking)
+    told: list = []
+    CompletingService(["Film"], none).look(lambda *what: told.append(what), told.append)
+
+    assert told == [(lacking, "Add a key first." if lacking else "")]
