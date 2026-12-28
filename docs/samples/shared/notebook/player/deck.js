@@ -92,6 +92,7 @@ function drawKeys() {
 }
 function clock(t) { return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); }
 function drawNeedle() {
+  if (!lines.length) return;
   var t = clip.on() || clip.now() > 0 ? clip.now() : lines[at].start, i = whole || !clip.ending() && clip.on() ? partAt(t) : at, line = lines[i];
   var part = root.querySelectorAll(".dn-part")[i], needle = root.querySelector(".dn-needle"), time = root.querySelector(".dn-clock"), all = lengthOf();
   if (!part || !needle) return;

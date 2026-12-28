@@ -1,5 +1,11 @@
 # What's new in Omnia
 
+## New in 0.9.2
+
+- **Large changes to your cards no longer end in an error.** Anki keeps thirty undo steps, so a move into more than thirty
+  decks, for example, was done but told as failed. It is now simply done.
+- **Dictation Notebook:** a tape with no line that can be read no longer raises an error.
+
 ## New in 0.9.1
 
 - **A random voice from your own server.** In Smart Notes, a sound row that speaks with a model of your server offers

@@ -51,6 +51,7 @@ def _anki_errors(monkeypatch):
         pass
 
     errors.NotFoundError = NotFoundError
+    errors.InvalidInput = type("InvalidInput", (Exception,), {})
     monkeypatch.setitem(sys.modules, "anki.errors", errors)
 
 

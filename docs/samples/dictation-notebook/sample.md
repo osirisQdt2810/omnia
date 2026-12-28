@@ -15,8 +15,17 @@
   "summaries": {
     "vi": "Chép chính tả, mỗi note là một cuốn băng. Một bức ảnh treo phía trên máy cassette; băng đọc vài câu ngắn, và bạn chép chúng vào cuốn vở bên cạnh. Lúc đầu mỗi câu chỉ thiếu cụm từ chính, phần còn lại có sẵn; khi đã thuộc, bạn chép trọn từng từ. Mỗi từ được kiểm tra ngay khi viết xong, kèm lời nhắc sai ở đâu chứ không bao giờ cho sẵn từ đó. Chính tả Anh hay Mỹ, dạng viết tắt và số đều được tính là đúng. Câu xong hiện bằng chữ viết tay, cụm từ được tô, bên dưới là tiếng Việt. Dùng được cả trên điện thoại, không cần Omnia. Mẫu không kèm cuốn băng nào: hãy thêm của bạn."
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "changes": [
+    {
+      "version": "1.0.2",
+      "en": [
+        "A tape with no line that can be read: the player stands still instead of raising an error."
+      ],
+      "vi": [
+        "Băng không có câu nào đọc được: máy cassette đứng yên thay vì báo lỗi."
+      ]
+    },
     {
       "version": "1.0.1",
       "en": [
@@ -889,6 +898,7 @@ function drawKeys() {
 }
 function clock(t) { return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); }
 function drawNeedle() {
+  if (!lines.length) return;
   var t = clip.on() || clip.now() > 0 ? clip.now() : lines[at].start, i = whole || !clip.ending() && clip.on() ? partAt(t) : at, line = lines[i];
   var part = root.querySelectorAll(".dn-part")[i], needle = root.querySelector(".dn-needle"), time = root.querySelector(".dn-clock"), all = lengthOf();
   if (!part || !needle) return;

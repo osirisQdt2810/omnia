@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, join, t
+from omnia.core.system import anki_compat
 from omnia.plugins.samples.library.catalog import Sample
 from omnia.plugins.samples.library.install.note_type import (
     NoteTypeDiff,
@@ -500,7 +501,7 @@ class SampleInstaller:
             col.merge_undo_entries(undo)
             col.undo()
             raise
-        return col.merge_undo_entries(undo)
+        return anki_compat.merge_into_step(col, undo)
 
     # --- note type ---------------------------------------------------------------------
     def _create(self, col: Any, name: str) -> None:

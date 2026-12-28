@@ -364,7 +364,7 @@ def move_cards_to_decks(
     entry = col.add_custom_undo_entry(undo_label)
     for name, ids in targets.items():
         col.set_deck(ids, int(col.decks.id(name, create=True)))
-    return col.merge_undo_entries(entry)
+    return anki_compat.merge_into_step(col, entry)
 
 
 # --- read-only collection facts (the Assistant's collection context, ADR-058) -----------
