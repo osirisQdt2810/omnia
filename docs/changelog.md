@@ -68,6 +68,9 @@
   the mark while Omnia still tells the result or reads the word back; say the next word and it stops.
   It needs headphones. On the new **Advanced** tab of **On the answer** you can switch it off, and have right
   and wrong told by a **Short tone** instead of a voice.
+- **Vietnamese voices on your own computer.** The local models gain VieNeu-TTS: 25 voices from the North, the Centre
+  and the South, on Windows, macOS and Linux, with no graphics card. It takes the place of VietTTS; where you had
+  chosen that one, Omnia uses the new one, with its own first voice. Press **Update** on the local models to get it.
 - **Audio Speed leaves the Tools menu.** Its seven entries are gone; its shortcuts work as before.
 - **Voice Answer's settings are easier to read.** Under **Grading**, and where you list the fields to say,
   everything is on one surface: a line, a heading and the indent say what belongs to what, with no box
