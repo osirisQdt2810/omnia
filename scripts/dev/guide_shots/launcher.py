@@ -98,7 +98,7 @@ class AnkiLauncher:
                 address = (address[0], 0, *address[2:])
             real(sock, address)
 
-        socket.socket.bind = bind  # type: ignore[method-assign]
+        socket.socket.bind = bind  # type: ignore[method-assign,assignment]
 
     def run(self) -> None:
         """Run Anki on the scratch base and profile until it quits.

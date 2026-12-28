@@ -66,7 +66,7 @@ class CannedFilms(AddFilmService):
     def file(self, name: str) -> Path:
         """Have the window find film ``name`` (``film`` or ``episode``) at the path returned."""
         self._film = json.loads((MAKING / f"{name}.json").read_text(encoding="utf-8"))
-        return Path("films") / self._film["file"]
+        return Path("films") / str(self._film["file"])
 
     def is_ready(self) -> bool:
         return True

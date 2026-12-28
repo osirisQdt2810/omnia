@@ -40,11 +40,17 @@ class FewColours:
             return rgb
         # Ties by the colour itself, so that a picture taken again is the same file.
         common = sorted(counted.items(), key=lambda item: (-item[1], item[0]))
-        kept = [tuple(c) for c, _n in common[: round(self._colours * self._KEPT)]]
-        rest = {tuple(c): n for c, n in common[len(kept) :]}
+        kept = [
+            self._colour(c) for c, _n in common[: round(self._colours * self._KEPT)]
+        ]
+        rest = {self._colour(c): n for c, n in common[len(kept) :]}
         palette = [*kept, *self._gathered(rest, self._colours - len(kept))]
-        near = {c: self._nearest(tuple(c), palette) for c in counted}
+        near = {c: self._nearest(self._colour(c), palette) for c in counted}
         return b"".join([near[pixel] for pixel in pixels])
+
+    @staticmethod
+    def _colour(pixel: bytes) -> Colour:
+        return pixel[0], pixel[1], pixel[2]
 
     @classmethod
     def _gathered(cls, counted: dict[Colour, int], count: int) -> list[Colour]:
