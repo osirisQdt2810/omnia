@@ -29,6 +29,11 @@ You set up a vocabulary note type, then add *resilient*.
      *(inherit)* speaks with the **Sound** model, a provider with its model and its voice, and that
      voice can be **Auto-detect** too (offered once a language has a voice). Until you pick, it is
      Omnia’s default with the **Auto-detect** voice.
+   - to hear several speakers, set the row's **Voice** to **Random voice** with the language you
+     want, such as **Random voice (Vietnamese)**: each note gets one of the voices listed when you
+     point at it, and keeps it when its audio is made again. A server of your own offers it when
+     the **Sound model** on its card has two or more voices of a language. Open *AI settings* →
+     **Sound** once while the server runs, so that Omnia knows its voices.
    - an image row draws its **Prompt** as written, so keep it a short, concrete scene (the image
      model reads only about the first 50 words); the AnkiVocabulary sample's **Image** row instead
      asks the **Text** model to turn its prompt into such a scene, then draws that.
@@ -119,6 +124,7 @@ needs no prompt.
 | "… is not in Anki's media folder" | Add the picture again, or sync the device that has it. |
 | "The model wrote down its own thinking" | The model answered with its reasoning twice, so nothing was saved. Try again, or pick another model for that row. |
 | Audio speaks every language in one voice | Set the row's **Voice** to **Auto-detect (per language)**, or **Change** → **Sound** → a model → **Auto-detect**. |
+| **Random voice** says *the 25 voices saved* | Your server's voices have changed since you chose, or are not listed on this computer yet. It goes on working. If some notes fail because their voice is gone, pick the **Random voice** without those words and **Save**: only the notes of the missing voices, and those a new voice takes over, change voice when made again. |
 | Audio fails with `403 … billing` | Enable billing for `google_cloud`, or switch the row to `edge_tts`. |
 | An image field fails but text works | The provider has no image model. Set **Image model** on its card in **🔑 Keys**. |
 | A regeneration kept an old value | Tick **Overwrite**, or turn on **Regenerate when batching**; check **When overwriting, replace**. |

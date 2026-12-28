@@ -1,5 +1,16 @@
 # What's new in Omnia
 
+## New in 0.9.1
+
+- **A random voice from your own server.** In Smart Notes, a sound row that speaks with a model of your server offers
+  **Random voice (Vietnamese)**, or another language, when the model has two or more voices of it. Each note gets one
+  of them and keeps it, on every computer. Open *AI settings → Sound* once while the server runs, so that Omnia knows
+  its voices.
+- **Movie Listening: a note whose lines cannot be read** no longer breaks the card's **Repeat** button and its *Quiz*,
+  which now says how a line is written.
+- **Hiding words on a card: no more error in the log** when other work on your collection happened at the same moment
+  as Omnia marked the card templates.
+
 ## New in 0.9.0
 
 - **Dictation Notebook, a new sample.** A picture, a cassette player and a notebook: hear a sentence, write its key

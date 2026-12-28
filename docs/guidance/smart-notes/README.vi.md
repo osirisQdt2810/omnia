@@ -29,6 +29,11 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
      *(kế thừa)* đọc bằng model **Âm thanh**, một nhà cung cấp cùng model và giọng của nó, và giọng
      đó cũng có thể là **Tự nhận diện** (có khi đã có ngôn ngữ được đặt giọng). Khi bạn chưa chọn,
      nó là Mặc định của Omnia với giọng **Tự nhận diện**.
+   - muốn nghe nhiều người đọc, đặt **Giọng** của dòng là **Giọng ngẫu nhiên** với ngôn ngữ bạn
+     cần, chẳng hạn **Giọng ngẫu nhiên (Tiếng Việt)**: mỗi note được một trong các giọng hiện ra khi
+     bạn trỏ vào đó, và giữ giọng ấy khi tạo lại audio. Server của riêng bạn cũng có lựa chọn này khi
+     **Model âm thanh** trên thẻ của nó có từ hai giọng của một ngôn ngữ. Mở *Cài đặt: AI* →
+     **Âm thanh** một lần lúc server đang chạy để Omnia biết các giọng của nó.
    - dòng ảnh vẽ đúng **Prompt** đã viết, nên hãy viết một cảnh ngắn, cụ thể (model ảnh chỉ đọc
      khoảng 50 từ đầu); riêng dòng **Image** của mẫu AnkiVocabulary nhờ model **Văn bản** đổi prompt
      của nó thành một cảnh như vậy, rồi mới vẽ.
@@ -117,6 +122,7 @@ cần prompt.
 | "… không có trong thư mục media của Anki" | Thêm lại ảnh, hoặc đồng bộ thiết bị đang có ảnh đó. |
 | "Model viết ra phần nó tự suy nghĩ" | Model trả lời bằng phần suy luận của nó cả hai lần nên không có gì được lưu. Thử lại, hoặc chọn model khác cho dòng đó. |
 | Audio đọc mọi ngôn ngữ bằng một giọng | Đặt **Giọng** của dòng đó là **Tự nhận diện (theo ngôn ngữ)**, hoặc **Đổi** → **Âm thanh** → một model → **Tự nhận diện**. |
+| **Giọng ngẫu nhiên** ghi *25 giọng đã lưu* | Các giọng trên server đã khác so với lúc bạn chọn, hoặc máy này chưa có danh sách giọng. Nó vẫn chạy bình thường. Nếu vài note lỗi vì giọng của chúng không còn, chọn **Giọng ngẫu nhiên** không có mấy chữ đó rồi **Lưu**: khi tạo lại, chỉ note của các giọng đã mất, và note được một giọng mới nhận, là đổi giọng. |
 | Audio lỗi với `403 … billing` | Bật thanh toán cho `google_cloud`, hoặc đổi dòng đó sang `edge_tts`. |
 | Field ảnh lỗi nhưng văn bản vẫn chạy | Nhà cung cấp không có model ảnh. Đặt **Model ảnh** trên thẻ của nó ở **🔑 Key**. |
 | Tạo lại mà vẫn giữ giá trị cũ | Tick **Ghi đè**, hoặc bật **Tạo lại khi chạy hàng loạt**; kiểm tra **Khi ghi đè, thay thế**. |
