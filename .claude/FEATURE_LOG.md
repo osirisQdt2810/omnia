@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-29 — Shortcuts: any key submits, and Anki's letters off while reviewing
+
+- **What:** Typed Answers renamed Shortcuts; the submit key is recorded (Default or any key); a switch turns Anki's letter shortcuts off during a review (ADR-172).
+- **Why:** a word typed before its box shows opened Add, the browser and more.
+- **Files:** `plugins/reviewing/settings/answer_key/`, `gui/reviewing/settings/answer_key/web/submit.js`, `core/system/anki_compat/reviewer.py` (`turn_off_letter_shortcuts`), the settings' shortcut control and recorder.
+- **How to verify:** `pytest tests/plugins/reviewing/settings tests/core/system/anki_compat/test_reviewer.py`; turn it on, review, press *a*.
+- **Notes / rollback:** `submit_key` stored by name (`tab`) is still read; `letters_off` is new, off by default.
+
 ## 2026-12-29 — Say a word to move on: over the card's audio, Auto, and typing that has to be right
 
 - **What:** each round may be answered while the card's audio plays (ADR-170), what Omnia would say passing in silence; a third way, Auto, types a young card and says an old one (ADR-171); typed items are exact, each word of a typed list has its colour and one of the right ones is read back at random.

@@ -129,7 +129,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.
 - **Word Sound**: Plays any word on a card with a tap, and makes the sound if it is missing.
-- **Typed Answers**: Submits what you type with Enter, Tab or Ctrl/⌘ + Enter.
+- **Shortcuts**: Submits what you type with any key you press, and keeps stray letters from opening windows while you review.
 - **Auto Flip**: Turns cards and answers for you after a delay, once the audio ends.
 - **Audio Speed**: Plays audio faster or slower, set apart for front and back.
 - **Note Maintenance**: Cleans up fields in bulk, and shows every change before it is made.

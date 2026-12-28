@@ -10,6 +10,8 @@
   synonym while the example is still playing. Omnia keeps quiet meanwhile, and the card moves on once its audio has ended. Off by default.
 - **Type a new word, say an old one.** *Answer the items by* has a third way, **Auto**: the items are typed while you learn a
   card and up to the review you set (the first by default), and said after that. Each round has its own.
+- **Typed Answers is now Shortcuts.** Any key can submit what you type: press *Default*, or the other button and the key you
+  want. A new switch turns Anki's letter shortcuts off while you review, so a word typed before its box shows opens no window.
 - **The Assistant answers any question about a language, however short.** *viable là gì*, *what is viable*, *viable vs
   feasible*, *cách dùng viable*, grammar terms, how to practise listening: it no longer refuses them, and over a card it no
   longer says that the note does not mention the word. A Vietnamese question about an English word gets a Vietnamese answer.

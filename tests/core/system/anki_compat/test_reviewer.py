@@ -371,6 +371,69 @@ class TestTheTypingKeysHeldForABoxInTheCard:
         assert not anki_compat.types_a_character("")
 
 
+class TestTheLettersOffDuringAReview:
+    """The window's letters and signs, its own and the review's, go off together and come back."""
+
+    @pytest.fixture
+    def keys(self, monkeypatch):
+        own = [_Shortcut(name) for name in ("A", "B", "Shift+T", "Ctrl+:")]
+        state = [
+            _Shortcut(name)
+            for name in (
+                "E",
+                "-",
+                "Space",
+                "Return",
+                "1",
+                "F5",
+                "Shift+V",
+                "J",
+                "Ctrl+1",
+            )
+        ]
+        action = types.SimpleNamespace(setEnabled=lambda _on: None)  # a QAction
+        window = types.SimpleNamespace(
+            stateShortcuts=state,
+            children=lambda: [*own, *state, action],
+            pm=types.SimpleNamespace(
+                get_answer_key=lambda ease: {1: "1", 3: "j"}.get(ease)
+            ),
+        )
+        monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+        yield {key.key().toString(): key for key in [*own, *state]}
+        anki_compat.hold_reviewer_typing_keys(False)
+        anki_compat.turn_off_letter_shortcuts(False)
+
+    @staticmethod
+    def _off(keys) -> set[str]:
+        return {name for name, key in keys.items() if not key.enabled}
+
+    _LETTERS = frozenset({"A", "B", "Shift+T", "E", "-", "Shift+V"})
+
+    def test_letters_and_signs_but_not_what_grades_or_moves_on(self, keys):
+        anki_compat.turn_off_letter_shortcuts(True)
+        anki_compat.turn_off_letter_shortcuts(True)
+        assert self._off(keys) == self._LETTERS
+
+        anki_compat.turn_off_letter_shortcuts(False)
+        assert self._off(keys) == set()
+
+    def test_a_box_letting_go_of_its_keys_leaves_them_off(self, keys):
+        anki_compat.turn_off_letter_shortcuts(True)
+        anki_compat.hold_reviewer_typing_keys(True)
+        assert "Space" in self._off(keys)
+
+        anki_compat.hold_reviewer_typing_keys(False)
+        assert self._off(keys) == self._LETTERS
+
+    def test_a_key_anki_deleted_is_skipped(self, keys):
+        anki_compat.turn_off_letter_shortcuts(True)
+        keys["E"].gone = True
+
+        anki_compat.turn_off_letter_shortcuts(False)
+        assert keys["A"].enabled
+
+
 class TestTheComparisonOfATypedAnswer:
     def test_it_is_ankis_own(self, monkeypatch):
         col = types.SimpleNamespace(compare_answer=lambda want, got: f"{got}→{want}")

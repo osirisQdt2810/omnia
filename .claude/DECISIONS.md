@@ -7140,3 +7140,24 @@ Typing teaches a new word's spelling; saying it is quicker and trains recall. Th
 ### Consequences
 - (+) Everything downstream asks `AnswerBy.keyboard(round)` as before.
 - (−) One count of the card's reviews in the collection, once per card shown.
+
+## ADR-172: Shortcuts holds the keys of a review: any key submits, and Anki's letters may be off (amends ADR-144)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+Typed Answers offered three keys by name. And a word typed before its box shows was a row of Anki shortcuts: "a" opens Add,
+"b" the browser, "-" buries the card. Holding the typing keys (`hold_reviewer_typing_keys`) starts with the box, too late.
+
+### Decision
+- Typed Answers is renamed **Shortcuts**; its id, `answer_key`, is persisted and stays.
+- **The submit key** (`submit_key`) is Qt's portable text, `""` for Anki's own; the three former names are read as it. The
+  row is the shortcut control with two buttons (`off_label`: Default, and the key recorded). The recorder takes Tab.
+  `page.press.page_press` says the key as a page hears it; Ctrl, ⌘ and Control are one there.
+- **Letters off** (`letters_off`, off by default): `turn_off_letter_shortcuts` switches off the letter and punctuation
+  `QShortcut`s of the main window, its own as well as the review's, while it reviews; the grading keys stay whatever they are.
+
+### Consequences
+- (+) An older build reads a key it does not know as Enter.
+- (−) R, E and U are off with the rest; the guide names what to use instead.

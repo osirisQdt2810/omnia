@@ -118,7 +118,8 @@ _NOUN_TERMS = frozenset(
 )
 #: Memory Stages answer forms that are also ordinary words: a term only when marked as one
 #: (``**choice**``, `` `choice` ``, ``"choice"``, “choice”).
-_ROLE_TERMS = frozenset({"choice", "cue"})
+#: So is the feature Shortcuts beside the plain word.
+_ROLE_TERMS = frozenset({"Shortcuts", "choice", "cue"})
 
 
 #: The one Vietnamese for a recurring UI string, enforced when a pair's whole English is one of

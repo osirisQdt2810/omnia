@@ -81,6 +81,13 @@ def describe_shortcut(value: str) -> str:
     return ShortcutLabel().native(value) if value else ""
 
 
+class _KeyEdit(QKeySequenceEdit):  # type: ignore[misc]
+    """Qt's recorder, which takes Tab too: Tab would move to the next button instead."""
+
+    def focusNextPrevChild(self, _forward: bool) -> bool:  # noqa: N802 (Qt's name)
+        return False
+
+
 class ShortcutCaptureDialog(QDialog):
     """A small modal that records one key combination.
 
@@ -115,13 +122,14 @@ class ShortcutCaptureDialog(QDialog):
         )
         layout.addWidget(QLabel(prompt))
         formats = QKeySequence.SequenceFormat
-        self._edit = QKeySequenceEdit(
-            QKeySequence.fromString(current, formats.PortableText)
-        )
+        self._edit = _KeyEdit(QKeySequence.fromString(current, formats.PortableText))
         # One chord: a sequence ("Ctrl+K, X") cannot be pressed in the reviewer as one
         # shortcut. Qt before 6.5 has no limit; `_recorded` keeps the first chord there.
         if hasattr(self._edit, "setMaximumSequenceLength"):
             self._edit.setMaximumSequenceLength(1)
+        # Tab ends a recording by itself since Qt 6.5; here it is a key like any other.
+        if hasattr(self._edit, "setFinishingKeyCombinations"):
+            self._edit.setFinishingKeyCombinations([])
         self._edit.keySequenceChanged.connect(self._recorded)
         layout.addWidget(self._edit)
         layout.addWidget(

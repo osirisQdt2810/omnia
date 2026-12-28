@@ -149,6 +149,8 @@ def field_payload(
         payload["display"] = (
             describe_shortcut(payload["value"]) if payload["value"] else ""
         )
+        if field.off_label:  # a key of Anki's own stands where none is set
+            payload["offLabel"] = tr(field.off_label)
     if control == "picker":
         payload["options"] = list(choices.names_for(field.kind)) if choices else []
         payload["allowNew"] = field.allow_new

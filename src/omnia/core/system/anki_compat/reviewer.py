@@ -426,6 +426,8 @@ def hold_reviewer_typing_keys(held: bool, owner: str = "") -> None:
             with contextlib.suppress(RuntimeError):  # deleted with an earlier key list
                 shortcut.setEnabled(True)
         _HELD_TYPING_KEYS.clear()
+        if _LETTERS_OFF:
+            turn_off_letter_shortcuts(True)  # a letter let go of just now
         return
     _TYPING_KEY_OWNERS.add(owner)
     window = anki_compat.main_window()
@@ -434,6 +436,70 @@ def hold_reviewer_typing_keys(held: bool, owner: str = "") -> None:
             if shortcut.isEnabled() and types_a_character(shortcut.key().toString()):
                 shortcut.setEnabled(False)
                 _HELD_TYPING_KEYS.append(shortcut)
+
+
+#: The window's letter shortcuts switched off for a whole review, to switch back.
+_LETTERS_OFF: list[Any] = []
+
+
+def writes_a_sign(sequence: str) -> bool:
+    """Whether the key ``sequence`` (Qt's portable text) is a letter or a punctuation mark, with
+    Shift or without: not a digit, Space, Enter or a named key."""
+    key = str(sequence)
+    key = key[len("Shift+") :] if key.startswith("Shift+") else key
+    return len(key) == 1 and not key.isdigit()
+
+
+def turn_off_letter_shortcuts(off: bool) -> None:
+    """While ``off``, no letter or punctuation key alone is a shortcut of Anki's main window; False
+    switches back on exactly those it switched off.
+
+    Anki opens Add with "a", the browser with "b", syncs with "y" and buries with "-" from
+    anywhere in its window, so a word typed before its box shows does all of it. The keys that
+    grade the card stay on, also where the learner made them letters. A key another holder
+    (:func:`hold_reviewer_typing_keys`) switched off is that one's to give back: it asks here
+    again then. Idempotent both ways; a shortcut Anki deleted meanwhile is skipped.
+    """
+    if not off:
+        for shortcut in _LETTERS_OFF:
+            with contextlib.suppress(RuntimeError):
+                shortcut.setEnabled(True)
+        _LETTERS_OFF.clear()
+        return
+    window = anki_compat.main_window()
+    grades = {key.casefold() for key in _grading_keys(window)}
+    for shortcut in _window_shortcuts(window):
+        with contextlib.suppress(RuntimeError):
+            key = shortcut.key().toString()
+            if (
+                shortcut.isEnabled()
+                and writes_a_sign(key)
+                and key.casefold() not in grades
+            ):
+                shortcut.setEnabled(False)
+                _LETTERS_OFF.append(shortcut)
+
+
+def _window_shortcuts(window: Any) -> list[Any]:
+    """The shortcuts of Anki's main window itself: the ones of the state it is in, and its own."""
+    children = getattr(window, "children", None)
+    own = [each for each in (children() if callable(children) else ()) if _is_key(each)]
+    listed = list(getattr(window, "stateShortcuts", None) or ())
+    return own + [each for each in listed if each not in own]
+
+
+def _is_key(child: Any) -> bool:
+    """Whether a child of the window is a ``QShortcut`` (a ``QAction`` has no ``key``)."""
+    return all(callable(getattr(child, name, None)) for name in ("key", "setEnabled"))
+
+
+def _grading_keys(window: Any) -> list[str]:
+    """The keys that grade a card, as the learner has them in Anki's preferences."""
+    profile = getattr(window, "pm", None)
+    read = getattr(profile, "get_answer_key", None)
+    if not callable(read):
+        return []
+    return [str(key) for ease in (1, 2, 3, 4) if (key := read(ease))]
 
 
 def compare_typed_answer(expected: str, typed: str) -> str:
