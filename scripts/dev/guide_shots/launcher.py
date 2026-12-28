@@ -4,7 +4,7 @@ Run BY ANKI'S OWN INTERPRETER, as a script, by :class:`~.isolated_anki.IsolatedA
 
     <anki python> launcher.py <scratch base folder> <profile name>
 
-Three things stand between ``aqt`` and an unattended run beside the maintainer's own Anki:
+Four things stand between ``aqt`` and an unattended run beside the maintainer's own Anki:
 
 * **Anki's single-instance lock is keyed on the user name alone**, not on the base folder, so a
   second Anki with ``-b`` only prints "Already running; reusing existing instance." and exits.
@@ -16,6 +16,9 @@ Three things stand between ``aqt`` and an unattended run beside the maintainer's
 * **Every Anki shares one temp folder and deletes it whole as it exits** (``anki.utils.tmpdir``):
   this one closing would take the files the maintainer's Anki is using. It gets its own, in the
   scratch folder.
+* **Omnia serves on fixed ports** (word lookup on 8766, sharing on 8767), which are the
+  maintainer's own Anki's: started after this one, it could not have them. Whatever asks for a
+  fixed port here is given a free one, and goes on saying the one it asked for.
 
 Imports nothing from the repo (only ``aqt``/``anki``), and refuses a base folder the harness
 did not make (no :data:`MARKER` in it), as a last guard against pointing it at real data.
@@ -24,9 +27,11 @@ did not make (no :data:`MARKER` in it), as a last guard against pointing it at r
 from __future__ import annotations
 
 import os
+import socket
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 #: The file :class:`~.isolated_anki.IsolatedAnki` leaves in every base folder it makes.
 MARKER = ".omnia-guide-shots"
@@ -83,6 +88,18 @@ class AnkiLauncher:
         utils._tmpdir = str(folder)
         return folder
 
+    @staticmethod
+    def leave_fixed_ports() -> None:
+        """Have every socket of this process that asks for a port of its own get a free one."""
+        real = socket.socket.bind
+
+        def bind(sock: socket.socket, address: Any) -> None:
+            if isinstance(address, tuple) and len(address) > 1 and address[1]:
+                address = (address[0], 0, *address[2:])
+            real(sock, address)
+
+        socket.socket.bind = bind  # type: ignore[method-assign]
+
     def run(self) -> None:
         """Run Anki on the scratch base and profile until it quits.
 
@@ -90,6 +107,7 @@ class AnkiLauncher:
         under a Vietnamese system locale), and a picture must not depend on whose Mac took it.
         """
         self.own_temp_folder()
+        self.leave_fixed_ports()
         import aqt
         from aqt.qt import QLocale
 
