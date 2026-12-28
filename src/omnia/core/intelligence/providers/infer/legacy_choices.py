@@ -90,7 +90,8 @@ class LegacyChoiceTranslator:
         if choice.provider == "kokoro":
             return self._kokoro(choice)
         if choice.provider == "viettts":
-            return self._resolved("viet-tts", "cpu", engine="viet-tts")
+            # omnia-infer 1.8 speaks Vietnamese with VieNeu-TTS; viet-tts is gone from it.
+            return self._resolved("vieneu-tts-v3-turbo", "cpu", engine="viet-tts")
         return choice
 
     def remote_tts_config(self, name: str, voice: str = "") -> dict[str, Any] | None:

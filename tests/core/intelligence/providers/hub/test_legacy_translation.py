@@ -153,9 +153,9 @@ class TestVoices:
         config = _tts_config(_hub(repo), "viettts", "nu-nhe-nhang")
 
         assert (config["model"], config["mode"], config["voice"]) == (
-            "viet-tts",
+            "vieneu-tts-v3-turbo",
             "cpu",
-            "nu-nhe-nhang",
+            "",  # its voices went with viet-tts: the new model's own default
         )
 
     def test_viettts_at_its_old_local_default_still_runs_through_omnia_infer(
@@ -169,7 +169,7 @@ class TestVoices:
 
         config = _tts_config(_hub(repo), "viettts", "nu-nhe-nhang")
 
-        assert config["model"] == "viet-tts"
+        assert config["model"] == "vieneu-tts-v3-turbo"
 
     def test_a_remote_viettts_server_stays_an_openai_compatible_endpoint(self, repo):
         repo.update_section(

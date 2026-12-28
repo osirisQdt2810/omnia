@@ -131,9 +131,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: card, keeps softly spoken words, and lets Piper speak again; the client is unchanged.
 #: **1.7.2** passes on an engine's refusal of an embeddings or image call (it was a 200 with nothing in
 #: it), and a server that stood still for a moment loses no node; the client is unchanged.
-VERSION = "1.7.2"
+#: **1.8.0** speaks Vietnamese again (``vieneu-tts-v3-turbo``, 25 voices, on a CPU), fetches Piper's
+#: Vietnamese voice, and names no file of the server in an answer; the client is unchanged.
+VERSION = "1.8.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "09f7bad7c7246dfc8b7d8f3862426470f319357d9f8942196870b2b7aac86eab"
+_SHA256 = "bb9d42bb4e4751e2852948bc2ce8b3b6db7887e80f9eba60cd0fbfc295e1678b"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

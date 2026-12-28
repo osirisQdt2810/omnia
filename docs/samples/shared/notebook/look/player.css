@@ -18,11 +18,14 @@
 .dn-playing .dn-reel { animation-play-state: running; }
 @keyframes dn-spin { to { transform: rotate(-360deg); } }
 .dn-strip { position: relative; display: flex; gap: 3px; height: 46px; padding: 4px; border: 2px solid var(--dn-bark); border-radius: 9px; background: var(--dn-dark); }
-.dn .dn-part { flex: 1 1 0; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 0 7px 8px; border-radius: 6px; color: var(--dn-mint); font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; }
+.dn .dn-part { flex: 1 1 0; min-width: 0; container-type: inline-size; position: relative; display: flex; align-items: center; gap: 4px; padding: 0 0 7px 8px; border-radius: 6px; color: var(--dn-mint); font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; }
 .dn-part::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 4px; opacity: .6; background: repeating-linear-gradient(90deg, currentColor 0 1.3px, transparent 1.3px 9px); }
 .dn .dn-part.dn-begun { background: rgba(110, 150, 125, .28); }
 .dn .dn-part.dn-done, .dn .dn-part:hover { background: var(--dn-cell); }
-.dn .dn-part.dn-now { background: var(--dn-sun); color: #33260c; }
+.dn .dn-part.dn-now { min-width: 30px; background: var(--dn-sun); color: #33260c; }
+/* A long tape: a part too narrow for its letter shows none, never half of one. */
+@container (max-width: 14px) { .dn-part .dn-mark, .dn-part .dn-icon { display: none; } }
+@container (min-width: 14.1px) and (max-width: 32px) { .dn-part .dn-icon { display: none; } }
 .dn-part .dn-icon, .dn-part svg { width: 15px; height: 15px; }
 .dn-part path { stroke-width: 3; }
 .dn-needle { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--dn-tip); pointer-events: none; }
