@@ -306,7 +306,11 @@ def _install_anki_stubs() -> None:
     class NotFoundError(Exception):
         """Stand-in for ``anki.errors.NotFoundError``."""
 
+    class InvalidInput(Exception):  # noqa: N818 - its name in Anki
+        """Stand-in for ``anki.errors.InvalidInput`` (an undo step that is gone)."""
+
     anki_errors_mod.NotFoundError = NotFoundError
+    anki_errors_mod.InvalidInput = InvalidInput
     anki_mod.errors = anki_errors_mod
     # anki.collection: the OpChanges a CollectionOp must return even when it wrote nothing.
     anki_collection_mod = types.ModuleType("anki.collection")

@@ -258,18 +258,37 @@ def can_redo(col: Optional[Any] = None) -> bool:
     return bool(col.undo_status().redo)
 
 
-def join_last_step(col: Any, label: str, write: Callable[[], None]) -> Any:
+def join_last_step(col: Any, label: str, write: Callable[[], Any]) -> Any:
     """Run ``write`` (inside a ``CollectionOp``) as part of the step on top of the undo stack,
     so Undo takes back what the learner did, not what followed from it.
 
     With an empty stack it is a step of its own, named ``label``.
 
+    The step can be gone once the write is done: other work on the collection goes on meanwhile,
+    and Anki forgets a step that is undone, that another job folds into an earlier one, that
+    thirty newer ones push out, or that a raw database write clears with the whole stack. The
+    write stands all the same, with undo steps of its own.
+
+    Args:
+        col: The collection.
+        label: The step's name when there is none to join.
+        write: Writes, and returns the ``OpChanges`` of what it wrote (None: nothing).
+
     Returns:
-        The ``OpChanges`` of the joined step.
+        The ``OpChanges`` of the joined step, or the write's own when the step is gone.
     """
+    from anki.collection import OpChanges
+    from anki.errors import InvalidInput
+
+    from omnia.core.components.logs import get_logger
+
     step = undo_last_step(col) or col.add_custom_undo_entry(label)
-    write()
-    return col.merge_undo_entries(step)
+    changes = write()
+    try:
+        return col.merge_undo_entries(step)
+    except InvalidInput:  # "target undo op not found"
+        get_logger().debug("undo step %s is gone: %r keeps its own", step, label)
+        return OpChanges() if changes is None else changes
 
 
 def collection_today(col: Optional[Any] = None) -> int:
