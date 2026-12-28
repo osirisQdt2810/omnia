@@ -14,8 +14,8 @@ and per card (``per_note_type=True``).
 - "When the answer is wrong: say it again" carries a tick box on its own row, "while the audio
   plays" (:data:`SAY_AGAIN_OVERLAP`; the form's ``companion``, TODO 77): listen while the back's
   own audio plays, when this computer's sound goes to headphones the microphone cannot hear
-  (:class:`~.overlap.OverlapLine` says why not, greying the box). "Say a word to move on" always
-  waits for that audio's end (ADR-156).
+  (:class:`~.overlap.OverlapLine` says why not, greying the box). Each round of "Say a word to
+  move on" has its own switch for it, off by default (:data:`OVER_AUDIO`, ADR-170).
 - "On the answer" is split into six sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
   after it, saying it again: no ``subtab=``), "Both rounds" (``subtab=BOTH_ROUNDS``: "Say a word
@@ -58,6 +58,7 @@ from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
     ONLY_WITH_HEADPHONES,
     OverlapLine,
+    RoundOverlapLine,
 )
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MODES
 
@@ -507,6 +508,45 @@ ANSWER_BY = Field(
             "answer is wrong: say it again still listen.",
             "Bàn phím không bao giờ mở micro ở mặt sau; câu hỏi và Khi trả lời sai: nói lại "
             "vẫn nghe như cũ.",
+        ),
+    ),
+)
+OVER_AUDIO = Field(
+    False,
+    per_note_type=True,
+    title=Text(
+        "Answer while the card's audio plays",
+        "Trả lời trong lúc audio của thẻ đang phát",
+    ),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=MOVE_ON,
+    requires=_ON,
+    status_from=RoundOverlapLine("done_answer_by", KEYBOARD),
+    description=Help(
+        what=Text(
+            "The round starts at once, while the back's own audio still plays.",
+            "Lượt này bắt đầu ngay, trong lúc audio của mặt sau còn đang phát.",
+        ),
+        why=Text(
+            "No wait: answer as soon as you know the word.",
+            "Không phải chờ: trả lời ngay khi bạn biết từ đó.",
+        ),
+        details=(
+            Text(
+                "The audio is never stopped, and Omnia says nothing over it: what it would say "
+                "passes in silence, in its usual time, and ✓ or ✗ shows.",
+                "Audio không bao giờ bị dừng, và Omnia không nói gì đè lên nó: những gì nó định "
+                "nói trôi qua trong im lặng, đúng thời gian thường lệ, và ✓ hoặc ✗ hiện ra.",
+            ),
+            Text(
+                "After the last round the card moves on once its audio has ended.",
+                "Sau lượt cuối, thẻ chỉ qua khi audio của nó đã phát xong.",
+            ),
+        ),
+        watch_out=Text(
+            "Said, it needs headphones the microphone cannot hear; typed, it works on speakers too.",
+            "Khi nói, cần tai nghe để micro không thu tiếng thẻ; khi gõ, dùng loa ngoài cũng được.",
         ),
     ),
 )

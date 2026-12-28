@@ -122,6 +122,7 @@ class DoneSetup:
             marks fold while the back waits for an item.
         hide_ms: How long they stay folded before they show by themselves.
         aloud: What the back says aloud about the items.
+        over_audio: "Answer while the card's audio plays".
         tries: "Tries at most": words naming no item before the answer is given (0: no
             limit).
     """
@@ -153,6 +154,7 @@ class DoneSetup:
     hide_ms: int = 3000
     aloud: AloudSetup = field(default_factory=AloudSetup)
     tries: int = 3
+    over_audio: bool = False
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -176,6 +178,7 @@ class DoneSetup:
             hide_ms=_ms(settings.done_hide_seconds),
             aloud=AloudSetup.of(settings),
             tries=max(0, int(settings.done_tries)),
+            over_audio=settings.done_over_audio is True,
         )
 
     def saying(self, word: str) -> DoneSetup:

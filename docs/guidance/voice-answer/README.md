@@ -707,7 +707,7 @@ card.
    by default)<!-- setting: voice_answer.done2_word_forms --> and **“done” moves on too** (on by
    default)<!-- setting: voice_answer.done2_word_too --> are round 2's own, and so is **Answer the items
    by** (as round 1 by default)<!-- setting: voice_answer.done2_answer_by -->: type a synonym, then say an
-   antonym. How it listens
+   antonym. **Answer while the card's audio plays** is its own too. How it listens
    and speaks (Manual or Auto, the loudness, **Speak aloud with the items**) is one setting for both, on
    **Both rounds**.
 
@@ -878,8 +878,8 @@ box sits just left of the switch while the switch is on: **while the audio plays
 *Correct* or *Not quite* is said to its end, then the card's audio plays, and it listens while that
 audio plays. The audio is never stopped, and nothing is said over it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
 comes next (the next card, or **Say a word to move on**) waits for the audio to end, and a
-*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** always waits
-for the card's audio to end. The box is greyed, with the reason under the row, when your
+*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** waits
+too, unless [its round is answered over the audio](#answer-a-round-while-the-cards-audio-plays). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
 ### Speak as soon as ✓ or ✗ shows
@@ -906,9 +906,32 @@ Good to know:
 - Both are about saying the answer again and saying a word to move on. Your answer to the question,
   and the verdict said when the answer shows, do not change.
 - It needs headphones. On speakers the setting is greyed, and it listens once Omnia has finished.
-- While the card's own audio plays (**R** too), saying a word to move on waits for its end.
+- While the card's own audio plays (**R** too), saying a word to move on waits for its end, unless
+  its round is answered over the audio (next section).
 - A breath or a noise does not stop the reading and is no try. Pressing the 🎤 stops it.
 - After the last word the microphone stays shut: the word is read back, then the next card comes.
+
+### Answer a round while the card's audio plays
+
+You need not wait for a long example to end before you say, or type, a synonym.
+
+1. Open the note type (**Note types / cards**), **On the answer**, then the **Round 1** tab.
+2. Turn on **Answer while the card's audio plays** (off by default)<!-- setting: voice_answer.done_over_audio -->, under
+   **Answer the items by**.
+3. Do the same on **Round 2** (off by default)<!-- setting: voice_answer.done2_over_audio --> if you want it there too.
+
+![On the answer, the Round 1 tab: Answer the items by on Keyboard, and under it Answer while the card's audio plays on](images/21-over-audio.png)
+
+Example, with both on: the back of *disturb* shows and its example starts. You type *bother*: ✓. Round 2's bar
+comes at once, you type *calm*: ✓. The example plays to its end, then the next card comes.
+
+Good to know:
+
+- The card's audio is never stopped, and the card moves on only once it has ended. Press Enter or Space to go sooner.
+- Omnia says nothing over it. *Say a synonym…*, *Correct* and the word read back pass in silence, in their usual
+  time; ✓ or ✗ still shows. Once the audio is over, Omnia speaks again.
+- **Said**, it needs headphones the microphone cannot hear; on speakers the round waits for the audio, and a line
+  under the setting says why. **Typed**, it works on speakers too.
 
 ## How a spoken answer is judged and graded
 

@@ -1,7 +1,7 @@
 """The settings of round 2, declared once (pure).
 
 Round 2 is one more "Say a word to move on", with other fields, once an item of round 1 was said
-(or its tries ran out). It has what differs between the rounds: Voice | Keyboard, its fields, "Hide" with
+(or its tries ran out). It has what differs between the rounds: Voice | Keyboard, whether it is answered over the card's audio, its fields, "Hide" with
 its seconds, its tries and whether "done" moves on too. How the back listens and speaks (Mode,
 loudness, Speak aloud) is one setting for both, on the "Both rounds" tab.
 
@@ -28,6 +28,9 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
     ON_THE_ANSWER,
     ROUND_2,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
+    RoundOverlapLine,
 )
 
 #: When round 2 follows: after round 1 however it ended, or only when an item of it was said.
@@ -174,6 +177,11 @@ HIDE_ITEMS.description = Help(
 HIDE_SECONDS = _again(round_one.HIDE_SECONDS, requires="done2_hide_items")
 #: Round 2 said or typed, whatever round 1 is; until it is chosen it is as round 1.
 ANSWER_BY = _again(round_one.ANSWER_BY, requires=_ON)
+OVER_AUDIO = _again(
+    round_one.OVER_AUDIO,
+    requires=_ON,
+    status_from=RoundOverlapLine("done2_answer_by", round_one.KEYBOARD),
+)
 TRIES = _again(round_one.TRIES, requires=_ON)
 WORD_FORMS = _again(round_one.WORD_FORMS, requires=_ON)
 WORD_TOO = _again(round_one.WORD_TOO, requires=_ON)

@@ -693,7 +693,7 @@ thẻ tiếp theo.
    bật)<!-- setting: voice_answer.done2_word_forms --> và **“done” cũng qua thẻ** (mặc định
    bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2, và **Trả lời các mục
    bằng** (mặc định giống lượt 1)<!-- setting: voice_answer.done2_answer_by --> cũng vậy: gõ một từ đồng nghĩa, rồi nói một từ trái
-   nghĩa. Cách nghe và nói (Thủ công hay Tự động, độ to, **Đọc thành tiếng cùng các mục**) dùng chung cho
+   nghĩa. **Trả lời trong lúc audio của thẻ đang phát** cũng riêng từng lượt. Cách nghe và nói (Thủ công hay Tự động, độ to, **Đọc thành tiếng cùng các mục**) dùng chung cho
    cả hai, ở tab **Cả hai lượt**.
 
 Ví dụ: với *brave*, bạn nói *courageous*. Thẻ ở lại và một dòng hiện ra: *Lượt 2: thêm một mục, từ
@@ -861,7 +861,7 @@ Khi tick, thứ tự là: đọc xong *Correct* hoặc *Not quite*, rồi audio 
 trong lúc audio đó phát. Audio không bao giờ bị dừng, và không đọc gì đè lên nó. Nói sai thì nút 🎤
 hiện ✗ cùng điều đã nghe và được tính là một lần thử; nói đúng thì hiện ✓. Bước tiếp theo (thẻ tiếp
 theo, hoặc **Nói một từ để qua thẻ**) chờ audio phát xong, và *Correct* hay *Not quite* bị bỏ qua
-trong lúc đó không được đọc lại sau. **Nói một từ để qua thẻ** luôn chờ audio của thẻ phát xong. Ô này bị làm mờ, kèm lý do dưới dòng, khi
+trong lúc đó không được đọc lại sau. **Nói một từ để qua thẻ** cũng chờ, trừ khi [lượt đó được trả lời trong lúc audio phát](#trả-lời-một-lượt-trong-lúc-audio-của-thẻ-đang-phát). Ô này bị làm mờ, kèm lý do dưới dòng, khi
 âm thanh phát ra loa: khi đó nó nghe sau khi audio phát xong, như trước.
 
 ### Nói ngay khi hiện ✓ hoặc ✗
@@ -888,9 +888,32 @@ Nên biết:
 - Cả hai chỉ dành cho việc nói lại đáp án và nói một từ để qua thẻ. Câu trả lời cho câu hỏi, và kết
   quả được đọc khi hiện đáp án, không đổi.
 - Cần có tai nghe. Khi dùng loa, cài đặt này bị làm mờ, và nó nghe sau khi Omnia đọc xong.
-- Khi audio của chính thẻ đang phát (cả khi nhấn **R**), việc nói một từ để qua thẻ chờ audio phát xong.
+- Khi audio của chính thẻ đang phát (cả khi nhấn **R**), việc nói một từ để qua thẻ chờ audio phát xong,
+  trừ khi lượt đó được trả lời trong lúc audio phát (mục tiếp theo).
 - Tiếng thở hay tiếng ồn không làm dừng phần đang đọc và không tính là một lần thử. Nhấn 🎤 thì dừng.
 - Sau từ cuối cùng, micro không mở: từ đó được đọc lại, rồi sang thẻ tiếp theo.
+
+### Trả lời một lượt trong lúc audio của thẻ đang phát
+
+Bạn không cần chờ hết một câu ví dụ dài rồi mới nói, hoặc gõ, một từ đồng nghĩa.
+
+1. Mở note type (**Note type / thẻ**), **Ở mặt sau**, rồi tab **Lượt 1**.
+2. Bật **Trả lời trong lúc audio của thẻ đang phát** (mặc định tắt)<!-- setting: voice_answer.done_over_audio -->, ngay dưới
+   **Trả lời các mục bằng**.
+3. Làm tương tự ở **Lượt 2** (mặc định tắt)<!-- setting: voice_answer.done2_over_audio --> nếu bạn cũng muốn ở đó.
+
+![Ở mặt sau, tab Lượt 1: Trả lời các mục bằng đặt là Bàn phím, và ngay dưới là Trả lời trong lúc audio của thẻ đang phát đang bật](images/21-over-audio.vi.png)
+
+Ví dụ, khi bật cả hai: mặt sau của *disturb* hiện ra và câu ví dụ bắt đầu phát. Bạn gõ *bother*: ✓. Thanh gõ của lượt 2
+hiện ngay, bạn gõ *calm*: ✓. Câu ví dụ phát tới hết, rồi mới sang thẻ tiếp theo.
+
+Nên biết:
+
+- Audio của thẻ không bao giờ bị dừng, và thẻ chỉ qua khi nó phát xong. Muốn qua sớm thì nhấn Enter hoặc Space.
+- Omnia không nói gì đè lên nó. *Say a synonym…*, *Correct* và từ được đọc lại trôi qua trong im lặng, đúng thời gian
+  thường lệ; ✓ hoặc ✗ vẫn hiện. Audio phát xong thì Omnia lại nói bình thường.
+- **Nói** thì cần tai nghe để micro không thu tiếng thẻ; dùng loa ngoài thì lượt đó chờ audio phát xong, và một
+  dòng dưới cài đặt cho biết lý do. **Gõ** thì dùng loa ngoài cũng được.
 
 ## Câu trả lời nói được chấm đúng hay sai và chấm điểm thế nào
 

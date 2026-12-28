@@ -7,6 +7,7 @@ headless.
 
 Modules:
 
+- ``clip_length``: How long a WAV or MP3 file plays, read from its headers.
 - ``devices``: This computer's microphones, by name, through Qt's media devices.
 - ``downmix``: A live stream's chunks as 16-bit mono PCM, at the device's own rate.
 - ``live_input``: A microphone as a live stream of raw PCM chunks, through Qt's audio input.

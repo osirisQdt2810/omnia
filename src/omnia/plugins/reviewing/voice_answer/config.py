@@ -466,10 +466,8 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_overlap: bool = back_fields.SAY_AGAIN_OVERLAP
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
-    # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
-    # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
-    # both modes share), then what moves on (Voice | Keyboard, the items, "done" too) and
-    # speaking aloud with them.
+    # Say a word to move on, drawn in this order: how it listens (its Mode, Auto's Start
+    # listening after; then what both modes share), then what moves on, then speaking aloud.
     done_enabled: bool = back_fields.ENABLED
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
@@ -479,6 +477,7 @@ class VoiceAnswerSettings(PersistedModel):
     # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
     # keys (ADR-010): an older build ignores them and listens.
     done_answer_by: str = back_fields.ANSWER_BY
+    done_over_audio: bool = back_fields.OVER_AUDIO
     answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
     done_items: list[Any] = back_fields.ITEMS
     # New keys (ADR-010): an older build ignores them and leaves the items' blocks shown.
@@ -494,6 +493,7 @@ class VoiceAnswerSettings(PersistedModel):
     done2_enabled: bool = second_round.ENABLED
     done2_when: str = second_round.WHEN
     done2_answer_by: str = second_round.ANSWER_BY
+    done2_over_audio: bool = second_round.OVER_AUDIO
     done2_items: list[Any] = second_round.ITEMS
     done2_hide_items: bool = second_round.HIDE_ITEMS
     done2_hide_seconds: int = second_round.HIDE_SECONDS
