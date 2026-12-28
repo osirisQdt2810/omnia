@@ -1,0 +1,44 @@
+/* The cinema: the room of the windows that work on films. Dark in both of Anki's themes, as a cinema
+   is. It sets the frame's colours, and draws the curtain and the screen. */
+body.cinema {
+  color-scheme: only dark;
+  --mk-ground: #2b0d14;
+  --mk-under: #200910;
+  --mk-ink: #fbeee0;
+  --mk-soft: rgba(251, 238, 224, .74);
+  --mk-lift: rgba(255, 255, 255, .08);
+  --mk-lift-2: rgba(255, 255, 255, .15);
+  --mk-main: #fbe3b4;
+  --mk-on-main: #2b0d14;
+  --mk-look: #ffb020;
+  --mk-on-look: #2b0d14;
+  --mk-ring: #7db4ff;
+  --mk-track: rgba(255, 255, 255, .2);
+  --velvet: #8d1f33;
+  --screen: #fdf6e6;
+  scrollbar-color: rgba(251, 238, 224, .3) transparent;
+}
+
+/* the curtain, lit in the middle, and the heads of the seats before it */
+.curtain {
+  position: relative; flex: 1 0 auto; display: grid; place-items: center; padding: 28px 24px 64px;
+  background:
+    radial-gradient(60% 70% at 50% 40%, rgba(150, 48, 70, .62), transparent),
+    repeating-linear-gradient(90deg, #4c1220 0 18px, #3b0e19 18px 34px, #561626 34px 46px);
+}
+.curtain::after { content: ""; position: absolute; inset: auto 0 0; height: 44px; background: radial-gradient(circle at 50% 100%, #17060a 62%, transparent 64%) 50% 0 / 64px 60px; pointer-events: none; }
+
+/* the screen, and what stands on it */
+.screen {
+  position: relative; z-index: 1; width: min(520px, 100%); min-height: 236px; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px;
+  border-radius: 4px; background: var(--screen); color: var(--mk-on-main); text-align: center; overflow-wrap: anywhere;
+  box-shadow: 0 0 70px rgba(255, 233, 189, .4), 0 18px 40px rgba(0, 0, 0, .5);
+  transition: box-shadow .2s;
+  --mk-soft: rgba(43, 13, 20, .72); --mk-lift: rgba(43, 13, 20, .07); --mk-track: rgba(43, 13, 20, .16); --mk-ring: #1f6feb;
+}
+.screen h1 { font-size: 24px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.screen .mk-go { background: var(--velvet); color: #ffffff; }
+.screen .mk-say { text-align: left; }
+.screen small { font-size: 14px; }
+.reading { width: min(220px, 80%); }
+.screen .reading b { background-image: linear-gradient(90deg, transparent, var(--velvet), transparent); }
