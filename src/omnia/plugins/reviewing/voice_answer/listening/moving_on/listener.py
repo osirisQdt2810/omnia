@@ -51,7 +51,7 @@ the listen, so it never drops a take. Moving on always waits for the last word.
 (:meth:`~..answer_side.DoneSetup.after_misses`), then the card moves on as after a right item.
 
 **Typing the items instead** (TODO 78): with "Answer the items by" Keyboard (read at each listen;
-its ⌨ switch: :meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.BarOnPage`)
+its ⌨ switch: :meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.TypedItems`)
 shows where the microphone would open; Enter (:meth:`BackListener.typed`) is one take.
 
 **Hiding the items** ("Hide", :class:`~...cards.item_marks.item_blocks.ItemBlocks`): the item
@@ -136,7 +136,7 @@ from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
-from omnia.plugins.reviewing.voice_answer.panel.typing_bar import BarOnPage, TypingBar
+from omnia.plugins.reviewing.voice_answer.panel.typing_bar import TypedItems
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     IDLE,
     LISTENING,
@@ -188,8 +188,10 @@ class BackListener:
             run while something plays, as its settings ask (TODO 77, ADR-156).
         interim: Hears a take so far at its short pauses (shared with the question's
             controller; None: one of its own).
-        keyboard: Whether this computer types the items rather than saying them ("Answer the
-            items by", read at each listen for them, TODO 78).
+        keyboard: Whether this computer types the items of a round (its number) rather than
+            saying them ("Answer the items by", read at each listen for them, TODO 78).
+        on_round: Told when the back asks for a round's items: as it is shown, and as round 2
+            begins.
         saying_verdict: Whether the answer side's "Correct" / "Incorrect" is still being said:
             the microphone never opens over it (:meth:`verdict_said` tells when it ends).
     """
@@ -214,11 +216,13 @@ class BackListener:
         aloud: Optional[AloudClips] = None,
         private_output: Callable[[], bool] = lambda: False,
         interim: Optional[InterimPass] = None,
-        keyboard: Callable[[], bool] = lambda: False,
+        keyboard: Callable[[int], bool] = lambda _round: False,
+        on_round: Callable[[], None] = lambda: None,
         saying_verdict: Callable[[], bool] = lambda: False,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
+        self._on_round = on_round
         self._speaker = BackSpeaker(bridge, clips, aloud, gate.own_clip)
         self._reader = BackReader(
             card=card,
@@ -289,7 +293,7 @@ class BackListener:
         self._pending: Optional[Callable[[], None]] = None
         # The items' blocks on the card, folded while it waits for an item.
         self._blocks = ItemBlocks(bridge.eval, bridge.single_shot)
-        self._bar = BarOnPage(bridge.eval, bridge.hold_typing_keys)
+        self._bar = TypedItems(bridge)
         # Round 1 is over and round 2 has not asked yet: what is still said is heard out.
         self._between = False
         gate.subscribe(self._audio_quiet, self._audio_busy)
@@ -306,6 +310,11 @@ class BackListener:
         ``wait``), as last worked out."""
         return self._reader.action
 
+    @property
+    def round(self) -> int:
+        """The round whose items the back on screen asks for (1, 2)."""
+        return self._reader.round
+
     # --- what the plugin calls --------------------------------------------------------
     def on_answer(self, card: Any) -> None:
         """A back was shown: move on, say it again or "done" start by themselves, waiting for
@@ -315,6 +324,7 @@ class BackListener:
         self._asked_on = None  # a back shown again (an undo) is asked again
         self._misses = 0
         plan = self._reader.ready(card)
+        self._on_round()
         action = self._reader.action
         self._moving_on = action == MOVE_ON
         self._started = action in (MOVE_ON, SAY_AGAIN) or (
@@ -618,6 +628,7 @@ class BackListener:
         if self._overlap.typing:
             self._type(card)
             return
+        self._bar.remove()  # round 1 was typed, and round 2 is said
         error = self._takes.record()
         if error is not None:
             self._failed(error)
@@ -653,11 +664,10 @@ class BackListener:
         cue = self._reader.cue
         if cue.asking:
             self._asked_on = self._card_id  # as a listen for what the prompt asks
-        label, title = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
         # Between the rounds it holds round 1's item: drawn anew.
-        self._bar.show(label, title, anew=self._between)
+        words = self._bar.ask(cue, anew=self._between)
         self._fold_items()  # with the bar, never before
-        self._feedback.push(IDLE, label, title)
+        self._feedback.push(IDLE, *words)
 
     def _fold_items(self) -> None:
         """The items step opened its bar (listening for an item, or the typing bar): the item
@@ -679,10 +689,10 @@ class BackListener:
             self._phase == WAITING and self._overlap.typing
         )
         if not (self._bar.up and waits and text.strip()):
-            return {"ok": False}
+            return TypedItems.REFUSED
         ending = self._moving_on or self._between or self._pending is not None
         if ending or not self._here():
-            return {"ok": False}
+            return TypedItems.REFUSED
         card = self._bridge.current_card()
         text = text.strip()
         if self._phase == WAITING:
@@ -693,14 +703,7 @@ class BackListener:
         self._idle.heard()
         cue = self._reader.cue
         outcome = self._judge(card, text, typed=True)
-        right = outcome.move_on and not outcome.revealed
-        # The answer given once the tries ran out, else the item nearest to what was typed.
-        if outcome.revealed:
-            shown = outcome.item
-        else:
-            shown = cue.closest(text) if isinstance(cue, DoneSetup) else ""
-        compare = self._bridge.compare_typed(shown, text) if shown else ""
-        return {"ok": True, "right": right, "compare": TypingBar.comparison(compare)}
+        return self._bar.reply(cue, outcome, text)
 
     def typing_focus(self, focused: bool) -> None:
         """The typing bar took the keyboard (``focused``) or gave it up (Esc, a click
@@ -890,7 +893,8 @@ class BackListener:
             if self._steps:
                 self._speaker.hold(card)
             if not self._moving_on:
-                self._listen_next(card, said, heard)
+                # A typed item is seen compared before the next round asks.
+                self._listen_next(card, said, ("", False) if typed else heard)
             elif said or self._steps:
                 self._await_audio(card)  # goes on once the clip has played
             else:
@@ -924,6 +928,7 @@ class BackListener:
         self._misses = 0
         self._asked_on = None
         self._between = True
+        self._on_round()
         if self._steps:
             self._steps += self._before_listening()
         line = SecondRound.line(self._reader.done)
@@ -960,24 +965,13 @@ class BackListener:
         )
         self._started = False
         self._reset()
-        message = t(
-            "Listening paused: press 🎤 to listen again",
-            "Đã tạm dừng nghe: nhấn 🎤 để nghe lại",
-        )
-        self._feedback.push(IDLE, "", message)
-        self._bridge.tooltip(message, 5000)
+        self._feedback.paused()
 
     def _failed(self, error: object) -> None:
         self._started = self._moving_on = False
         self._speaker.release()
         self._reset()
-        self._feedback.failed(
-            t(
-                "Could not listen on the back of the card: {error}",
-                "Không nghe được ở mặt sau của thẻ: {error}",
-                error=error,
-            )
-        )
+        self._feedback.back_failed(error)
 
     def _abandon(self) -> None:
         """End the take, if any: drop it, what was still to be said, and its late results."""

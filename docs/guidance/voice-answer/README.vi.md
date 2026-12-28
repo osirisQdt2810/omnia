@@ -579,7 +579,7 @@ chấm](../glossary/README.vi.md#thứ-tự-chấm-điểm). Bản thân từ d�
 chấm.
 
 1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe**, hàng **Cách bắt đầu ghi âm** có
-   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi tab **Lượt 1** bên dưới, và bật **Nói một từ để qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
+   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi tab **Cả hai lượt** bên dưới, và bật **Nói một từ để qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
    (**Note type / thẻ**).
 2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**, hàng đầu tiên dưới công tắc):
    - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
@@ -590,14 +590,16 @@ chấm.
    không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
    một từ của note*, bên dưới). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
-Tất cả nằm ở tab **Lượt 1** (mờ đi khi **Nói một từ để qua thẻ** đang tắt).
+Tất cả nằm ở tab **Cả hai lượt** (mờ đi khi **Nói một từ để qua thẻ** đang tắt): một cài đặt chung cho
+[hai lượt](#nói-thêm-một-mục-nữa-lượt-2).
 Dưới **Nói một từ để qua thẻ**, **Chế độ ở đáp án** đứng đầu, gồm hai tab: **Thủ công | Tự động
 (rảnh tay)**. **Bắt đầu nghe sau** nằm dưới *Tự động* và chỉ hiện ở đó. Các hàng tiếp theo dùng
 cho cả hai tab: **Kết thúc sau khi ngừng nói**, **Độ to cần để nghe “done” hoặc một mục** và
-**Tắt micro nếu bạn vắng mặt quá**. Những gì để qua thẻ nằm cuối: **Field có mục để qua thẻ**
-(trên trang của một note type), **“done” cũng qua thẻ** và **Đọc thành tiếng cùng các mục**.
+**Tắt micro nếu bạn vắng mặt quá**. **Đọc thành tiếng cùng các mục** nằm cuối. Những gì mỗi lượt có
+riêng thì nằm ở tab của lượt đó, **Lượt 1** hoặc **Lượt 2**: **Trả lời các mục bằng**, **Field có mục để
+qua thẻ** (trên trang của một note type), số lần thử và **“done” cũng qua thẻ**.
 
-![Ở đáp án, tab Lượt 1: Nói một từ để qua thẻ đang bật; hai tab của Chế độ ở đáp án đang ở Tự động (rảnh tay), Trả lời các mục bằng, Phím tắt đổi giọng nói / bàn phím, rồi Bắt đầu nghe sau](images/18-answer-mode.vi.png)
+![Ở đáp án, tab Cả hai lượt: Nói một từ để qua thẻ đang bật; hai tab của Chế độ ở đáp án đang ở Tự động (rảnh tay), rồi Bắt đầu nghe sau](images/18-answer-mode.vi.png)
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
 cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
@@ -685,9 +687,10 @@ thẻ tiếp theo.
 4. **Đặt phần còn lại như ở lượt đầu.** **Ẩn** với số giây của nó, **Số lần thử tối đa**
    (mặc định 3)<!-- setting: voice_answer.done2_tries -->, **Dạng khác của từ cũng tính** (mặc định
    bật)<!-- setting: voice_answer.done2_word_forms --> và **“done” cũng qua thẻ** (mặc định
-   bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2. Cách nghe và nói (Thủ công hay
-   Tự động, độ to, giọng nói hay bàn phím, **Đọc thành tiếng cùng các mục**) dùng chung cho cả hai lượt,
-   ở tab **Lượt 1**.
+   bật)<!-- setting: voice_answer.done2_word_too --> là của riêng lượt 2, và **Trả lời các mục
+   bằng** (mặc định giống lượt 1)<!-- setting: voice_answer.done2_answer_by --> cũng vậy: gõ một từ đồng nghĩa, rồi nói một từ trái
+   nghĩa. Cách nghe và nói (Thủ công hay Tự động, độ to, **Đọc thành tiếng cùng các mục**) dùng chung cho
+   cả hai, ở tab **Cả hai lượt**.
 
 Ví dụ: với *brave*, bạn nói *courageous*. Thẻ ở lại và một dòng hiện ra: *Lượt 2: thêm một mục, từ
 Antonyms*. Bạn nói *cowardly*: thẻ tiếp theo.
@@ -705,8 +708,8 @@ Nên biết:
 Ở thẻ mà note có mục để nói, một giọng đọc cũng có thể lên tiếng, để bạn qua thẻ mà không cần nhìn
 màn hình.
 
-1. **Bật nó lên.** Trên trang của note type, ở tab **Lượt 1**, dưới **“done” cũng
-   qua thẻ**, bật **Đọc thành tiếng cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
+1. **Bật nó lên.** Trên trang của note type, ở tab **Cả hai lượt**, bật
+   **Đọc thành tiếng cùng các mục**. Hai công tắc hiện ra bên dưới; bật một hoặc cả hai:
    - **Hỏi một mục thành tiếng**: khoảng một giây sau audio của thẻ, một giọng đọc
      hỏi *“Say a synonym, or an antonym, or done, to move on”*, dựa trên tên các field mà note có
      mục, và chỉ nói *or done* khi “done” còn qua thẻ. Rồi nó chờ (**rồi chờ** trên cùng dòng,
@@ -742,15 +745,19 @@ thể nói ngay một từ khác.
 
 #### Gõ các mục thay vì nói
 
-Ở nơi không tiện nói, như văn phòng, hãy gõ các mục. Dưới **Chế độ ở đáp án**, đặt **Trả lời các
-mục bằng** (mặc định là *Giọng*)<!-- setting: voice_answer.done_answer_by --> thành **Bàn phím**. Đây là lựa chọn riêng
-của máy tính này, như micro: máy ở văn phòng có thể gõ trong khi máy ở nhà vẫn nói. Để đổi ngay,
-bấm nút ⌨ / 🎙 ngay sau nút 🎤 ở thanh dưới cùng của Anki, hoặc nhấn
+Ở nơi không tiện nói, như văn phòng, hãy gõ các mục. Ở tab **Lượt 1**, đặt **Trả lời các
+mục bằng** (mặc định là *Giọng*)<!-- setting: voice_answer.done_answer_by --> thành **Bàn phím**. **Lượt 2** có lựa
+chọn riêng: khi bạn chưa chọn, nó giống lượt 1. Đây là lựa chọn riêng
+của máy tính này, như micro: máy ở văn phòng có thể gõ trong khi máy ở nhà vẫn nói. Để đổi ngay
+cho lượt đang hỏi, bấm nút ⌨ / 🎙 ngay sau nút 🎤 ở thanh dưới cùng của Anki, hoặc nhấn
 phím tắt của nó (mặc định là **Ctrl+Shift+V**)<!-- setting: voice_answer.answer_by_shortcut -->.
 Nút chỉ hiện ở mặt sau của thẻ có nói một từ để qua thẻ; phím tắt dùng được cả ở mặt câu hỏi, để
-bạn đổi trước khi lật thẻ.
+bạn đổi lượt 1 trước khi lật thẻ.
 
-Khi chọn Bàn phím, micro không bao giờ mở ở mặt sau. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ),
+Ví dụ: lượt 1 gõ, lượt 2 nói. Bạn gõ *courageous* rồi nhấn Enter; thanh gõ biến mất, micro mở, và bạn nói
+*cowardly*.
+
+Khi chọn Bàn phím, micro không bao giờ mở cho lượt đó. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ),
 một thanh gõ hiện dưới thẻ,
 sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ được kiểm tra y như một mục được nói, và hiện dưới
 thanh, so từng chữ với mục gần nhất, như Anki hiện một câu trả lời đã gõ (xanh là đúng, đỏ là sai,
@@ -1050,7 +1057,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
 - **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ bạn trả lời** của thẻ là gì, và chỉ báo cho
   model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống**, **Danh sách
-  từ** hoặc **Đầy đủ**. Các hàng của nó (**Ở đáp án** → **Lượt 1**) tách riêng khỏi các hàng của câu hỏi.
+  từ** hoặc **Đầy đủ**. Các hàng của nó (**Ở đáp án** → **Cả hai lượt**) tách riêng khỏi các hàng của câu hỏi.
 - **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
   nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
   Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
@@ -1105,7 +1112,7 @@ Các mục: field có tên trong **Field có mục để qua thẻ** chứa *ban
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |
-| Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án** → **Lượt 1**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
+| Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án** → **Cả hai lượt**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
 | *Không phải mục nào — đã nghe: “…”* dù bạn đã nói một mục | Mở note type trong **Note type / thẻ**, **Ở đáp án** → **Lượt 1**: field đó có trong **Field có mục để qua thẻ** không, và dòng *ví dụ* của nó có mục đó không? Nếu không, hãy đổi quy tắc **Các mục** của nó. Kiểm tra cả **Ngôn ngữ bạn trả lời** của thẻ. |
 | Một mục không qua thẻ, chỉ “done” qua được | Các field đã liệt kê của note đang trống, hoặc cài đặt riêng của thẻ (**Note type / thẻ**) không liệt kê field nào. |
 | *Correct* nhưng không có âm thanh của mục | Chưa có file *\_omnia_tts_…mp3* cho mục đó. Bật **Tạo âm thanh còn thiếu bằng TTS**, hoặc kiểm tra **Model âm thanh**, cả hai ở **Ở đáp án** → **Âm thanh**. |

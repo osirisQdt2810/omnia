@@ -99,6 +99,7 @@ from omnia.plugins.reviewing.voice_answer.cards.item_marks.keeper import (
 )
 from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import OwnSettings
 from omnia.plugins.reviewing.voice_answer.cards.scoring_form import ScoringFormNotes
+from omnia.plugins.reviewing.voice_answer.cards.second_round.fields import FIRST
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
     StoredCheckOptions,
@@ -547,6 +548,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             tell=lambda text: self._bridge.tooltip(text, 3000),
             on_change=lambda: self._done.switched() if self._done else None,
             used_on=controller.card.moves_on_by_word,
+            asking=self._round_asked,
         )
         self._answer_by.declare()
         self._done = BackListener(
@@ -568,7 +570,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             private_output=self._headset.private_output,
             interim=controller.interim,
-            keyboard=lambda: self._answer_by.keyboard,
+            keyboard=lambda asked: self._answer_by.keyboard(asked),
+            on_round=lambda: self._answer_by.asks(),
             saying_verdict=lambda: self._verdict is not None and self._verdict.saying,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the same
@@ -862,6 +865,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _on_check_shortcut(self) -> None:
         if self._check is not None:
             self._check.toggle()
+
+    def _round_asked(self) -> int:
+        """The round of items the back on screen asks for; the first on a question."""
+        on_back = self._done is not None and self._bridge.side() == "answer"
+        return self._done.round if on_back and self._done else FIRST
 
     def _on_answer_by_shortcut(self) -> None:
         if self._controller is not None:

@@ -25,6 +25,10 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.items import ItemReader, ItemSource
 from omnia.core.reviewer.side import CardSteps
+from omnia.plugins.reviewing.voice_answer.cards.second_round.fields import (
+    FIRST,
+    SECOND,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
     VerdictJudge,
@@ -100,6 +104,7 @@ class BackReader:
         self._done = DoneSetup()
         # Round 2 as it will listen, once an item of round 1 is over (None: there is none).
         self._second: Optional[DoneSetup] = None
+        self._round = FIRST
         self._ready_for: Optional[int] = None
 
     @property
@@ -122,6 +127,11 @@ class BackReader:
     def done(self) -> DoneSetup:
         """How the back listens for "done", with the note's items."""
         return self._done
+
+    @property
+    def round(self) -> int:
+        """The round whose items the back asks for (:data:`FIRST`, :data:`SECOND`)."""
+        return self._round
 
     @property
     def ready_for(self) -> Optional[int]:
@@ -177,6 +187,7 @@ class BackReader:
         if second is None or plan is None or not plan.follows(outcome):
             return False
         self._second = None
+        self._round = SECOND
         word = self._cue.word if isinstance(self._cue, DoneSetup) else self._done.word
         self._done = second.without(outcome.item)
         self.switch_to_done(word)
@@ -189,6 +200,7 @@ class BackReader:
             card, plan.done, settings.done_items, settings.done_word_forms
         )
         self._second = None
+        self._round = FIRST
         if plan.second is None:
             return
         second = self._done_of(
@@ -200,6 +212,7 @@ class BackReader:
             self._second = second
         else:
             self._done = second
+            self._round = SECOND
 
     def _cue_of(self, card: Any, plan: BackPlan) -> Cue:
         """What a take on ``card``'s back listens for: the answer again, or "done"."""

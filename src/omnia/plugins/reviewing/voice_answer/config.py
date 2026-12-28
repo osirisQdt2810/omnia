@@ -468,7 +468,7 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
     # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
-    # both modes share; then Voice | Keyboard), then what moves on (the items, "done" too) and
+    # both modes share), then what moves on (Voice | Keyboard, the items, "done" too) and
     # speaking aloud with them.
     done_enabled: bool = back_fields.ENABLED
     done_mode: str = back_fields.MODE
@@ -493,6 +493,7 @@ class VoiceAnswerSettings(PersistedModel):
     # them and moves on after the first.
     done2_enabled: bool = second_round.ENABLED
     done2_when: str = second_round.WHEN
+    done2_answer_by: str = second_round.ANSWER_BY
     done2_items: list[Any] = second_round.ITEMS
     done2_hide_items: bool = second_round.HIDE_ITEMS
     done2_hide_seconds: int = second_round.HIDE_SECONDS
@@ -962,6 +963,16 @@ class VoiceAnswerSettings(PersistedModel):
         is Off. Read before parsing, so each note type or card stored with the switch reads its
         own level (and the full-copy completion stores it, ADR-098)."""
         return dict(HintStrength.migrated(dict(values)))
+
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _read_former_way(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Round 2 answered as round 1 (``done_answer_by`` was one choice for both) where its own
+        is not stored yet: who types at the office is not listened to there after an update.
+        """
+        if "done_answer_by" in values and "done2_answer_by" not in values:
+            return {**values, "done2_answer_by": values["done_answer_by"]}
+        return values
 
     @root_validator(pre=True)  # type: ignore[misc]
     @classmethod

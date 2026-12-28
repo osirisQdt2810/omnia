@@ -7017,3 +7017,25 @@ a list fetched at run time differs between devices and days.
   and a batch would depend on one more call.
 - **Curated lists of omnia-infer's models inside Omnia**: rejected. They age with every release of the
   server, and another server's models would still have no choice.
+
+## ADR-167: Each round of "Say a word to move on" is said or typed on its own (amends ADR-143)
+
+**Date**: 2026-12-28
+**Status**: Accepted
+
+### Context
+ADR-143 kept Voice | Keyboard one setting for both rounds. The maintainer read the two rounds as
+independent: a synonym typed, then an antonym said. The setting also stood on the Round 1 tab, with
+everything else the rounds share, so Round 2 looked as if it could only be said.
+
+### Decision
+- Round 2 has its own `done2_answer_by`, this computer's as round 1's is. While it is not stored it
+  reads as round 1's, and the first start with two rounds stores it, so it no longer goes with it.
+- Only the way of the round being asked shows: the typing bar goes before the microphone opens. The
+  ⌨ button and its shortcut are about the round being asked, round 1 on a question.
+- What the rounds share (how they listen and speak, the shortcut) is on a tab of its own, "Both
+  rounds"; a round's tab holds what is its own.
+
+### Consequences
+- (+) An update never opens the microphone of who typed both rounds.
+- (−) An Omnia from before this answers both rounds as round 1 is set.

@@ -1,5 +1,5 @@
 """A view's sub-tabs (TODO 82, 83), in the shipped page script: Voice Answer's "On the answer"
-split into "Your answer", "Round 1", "Round 2", "Sounds" and "Advanced".
+split into "Your answer", "Both rounds", "Round 1", "Round 2", "Sounds" and "Advanced".
 
 The page script is run whole on the shared fake DOM, with the panel harness of
 ``test_panel_script``: Voice Answer's real panel payload is opened in its pane, and what the
@@ -79,8 +79,9 @@ window.localStorage = {
 """
 
 _YOUR_ANSWER = ("say_verdict", "move_on_when_right", "say_again_when_wrong")
-_MOVE_ON = ("done_enabled", "done_items", "done_aloud", "done_aloud_result")
-_ROUND_2 = ("done2_enabled", "done2_items", "done2_tries")
+_BOTH_ROUNDS = ("done_enabled", "done_mode", "done_aloud", "done_aloud_result")
+_MOVE_ON = ("done_answer_by", "done_items", "done_tries")
+_ROUND_2 = ("done2_enabled", "done2_answer_by", "done2_items", "done2_tries")
 _SOUNDS = ("done_aloud_make_sounds",)
 _ADVANCED = ("retry_told_by", "speak_at_once")
 
@@ -106,9 +107,10 @@ class TestTheTabs:
 
         assert question["hidden"] is True
         assert answer["hidden"] is False
-        # Opens on the first; the three whose switch is off (by default) are dimmed.
+        # Opens on the first; the four whose switch is off (by default) are dimmed.
         assert answer["tabs"] == [
             ["Your answer", "true", False],
+            ["Both rounds", "false", True],
             ["Round 1", "false", True],
             ["Round 2", "false", True],
             ["Sounds", "false", True],
@@ -129,8 +131,8 @@ class TestTheTabs:
     def test_each_row_is_on_its_tab_and_switching_shows_one_tab_at_a_time(
         self, run_in_page, voice_payload
     ):
-        keys = _YOUR_ANSWER + _MOVE_ON + _ROUND_2 + _SOUNDS + _ADVANCED
-        first, second, third, fourth, fifth = _run(
+        keys = _YOUR_ANSWER + _BOTH_ROUNDS + _MOVE_ON + _ROUND_2 + _SOUNDS + _ADVANCED
+        first, both, second, third, fourth, fifth = _run(
             run_in_page,
             voice_payload,
             "fire(sides()[1], 'click');" + _seen_all(keys),
@@ -138,12 +140,14 @@ class TestTheTabs:
             "fire(subtab(2), 'click');" + _seen_all(keys),
             "fire(subtab(3), 'click');" + _seen_all(keys),
             "fire(subtab(4), 'click');" + _seen_all(keys),
+            "fire(subtab(5), 'click');" + _seen_all(keys),
         )
 
         def shown(drawn: dict) -> set[str]:
             return {key for key, row in drawn.items() if not row["tabOff"]}
 
         assert shown(first) == set(_YOUR_ANSWER)
+        assert shown(both) == set(_BOTH_ROUNDS)
         assert shown(second) == set(_MOVE_ON)
         assert shown(third) == set(_ROUND_2)
         assert shown(fourth) == set(_SOUNDS)
@@ -153,7 +157,7 @@ class TestTheTabs:
         (count,) = _run(
             run_in_page,
             voice_payload,
-            "fire(sides()[1], 'click'); fire(subtab(3), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(4), 'click');"
             "tick(); tick(); saveNow(); out.push(saves().length);",
         )
 
@@ -173,17 +177,17 @@ class TestTheTabs:
             "flip('done_enabled', false);" + dimmed,
         )
 
-        assert off == [False, True, True, True, False]
-        assert moving == [False, False, True, True, False]
-        assert aloud == [False, False, True, False, False]
-        assert off_again == [False, True, True, True, False]
+        assert off == [False, True, True, True, True, False]
+        assert moving == [False, False, False, True, True, False]
+        assert aloud == [False, False, False, True, False, False]
+        assert off_again == [False, True, True, True, True, False]
 
     def test_the_question_view_is_unaffected(self, run_in_page, voice_payload):
         keys = ("listen_after_seconds", "end_silence_seconds", "question_overlap")
         (drawn,) = _run(
             run_in_page,
             voice_payload,
-            "fire(sides()[1], 'click'); fire(subtab(3), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(4), 'click');"
             "fire(sides()[0], 'click');" + _seen_all(keys),
         )
 
@@ -203,7 +207,7 @@ class TestRemembered:
             _READ,
             _open(voice_payload),
             _TABS,
-            "fire(sides()[1], 'click'); fire(subtab(3), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(4), 'click');"
             "out.push(stored['omnia.settings.subtab']);",
         )
 
@@ -213,7 +217,7 @@ class TestRemembered:
         (tabs,) = run_in_page(
             _PAGE,
             _STORAGE,
-            "stored['omnia.settings.subtab'] = JSON.stringify({'mode=answer': 'move_on'});",
+            "stored['omnia.settings.subtab'] = JSON.stringify({'mode=answer': 'both_rounds'});",
             _script(),
             _READ,
             _open(voice_payload),
@@ -222,7 +226,7 @@ class TestRemembered:
             " return t[1]; }));",
         )
 
-        assert tabs == ["false", "true", "false", "false", "false"]
+        assert tabs == ["false", "true", *["false"] * 4]
 
     @pytest.mark.parametrize(
         "storage",
@@ -253,8 +257,8 @@ class TestRemembered:
             " return t[1]; }));",
         )
 
-        assert opened == ["true", "false", "false", "false", "false"]
-        assert switched == ["false", "true", "false", "false", "false"]
+        assert opened == ["true", *["false"] * 5]
+        assert switched == ["false", "true", *["false"] * 4]
 
 
 class TestRowsInATab:
@@ -282,7 +286,7 @@ class TestRowsInATab:
         everything_off, moving, aloud, result = _run(
             run_in_page,
             voice_payload,
-            "fire(sides()[1], 'click'); fire(subtab(3), 'click');" + steps,
+            "fire(sides()[1], 'click'); fire(subtab(4), 'click');" + steps,
             "flip('done_enabled', true);" + steps,
             "flip('done_aloud', true);" + steps,
             "flip('done_aloud_result', true);" + steps,
@@ -293,13 +297,13 @@ class TestRowsInATab:
         assert everything_off["depth"] == 1
         assert everything_off["across"] is True
         assert everything_off["reason"] == (
-            "Turn on “Say a word to move on” in Round 1 to use this"
+            "Turn on “Say a word to move on” in Both rounds to use this"
         )
         assert moving["reason"] == (
-            "Turn on “Speak aloud with the items” in Round 1 to use this"
+            "Turn on “Speak aloud with the items” in Both rounds to use this"
         )
         assert aloud["reason"] == (
-            "Turn on “Say the result and the item” in Round 1 to use this"
+            "Turn on “Say the result and the item” in Both rounds to use this"
         )
         assert (result["across"], result["reason"]) == (False, "")
 
@@ -307,7 +311,7 @@ class TestRowsInATab:
         (sent,) = _run(
             run_in_page,
             voice_payload,
-            "fire(sides()[1], 'click'); fire(subtab(3), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(4), 'click');"
             "flip('done_aloud_make_sounds', true); tick(); tick(); saveNow();"
             "out.push(JSON.parse(saves().slice(-1)[0].slice(6)).data.values);",
         )
@@ -352,7 +356,7 @@ class TestSearch:
 
         side, tabs, row, flashed = found
         assert side == "true"
-        assert [tab[1] for tab in tabs["tabs"]] == [*["false"] * 3, "true", "false"]
+        assert [tab[1] for tab in tabs["tabs"]] == [*["false"] * 4, "true", "false"]
         assert not row["tabOff"] and not row["viewOff"]
         assert flashed is True
 
@@ -409,13 +413,13 @@ class TestInANoteTypesForm:
         before, after = self._run(
             run_in_page,
             _view(),
-            "fire(sides()[1], 'click'); fire(subtab(1), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(2), 'click');"
             "out.push([pressed(), ntSeen('done_word_too')]);",
             "actOnEveryControl(); out.push([pressed(), ntSeen('done_word_too')]);",
         )
 
         tabs, row = before
-        assert tabs == ["true", "false", "true", "false", "false", "false"]
+        assert tabs == ["true", "false", "false", "true", *["false"] * 3]
         assert row == {"tabOff": False, "hidden": False, "inert": True, "checked": True}
         assert after == before
 
@@ -423,7 +427,7 @@ class TestInANoteTypesForm:
         marked, saves = self._run(
             run_in_page,
             _edit(),
-            "fire(sides()[1], 'click'); fire(subtab(1), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(2), 'click');"
             "ntFlip('done_word_too', false); out.push(state().marked);",
             "tick();"
             " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
@@ -437,7 +441,7 @@ class TestInANoteTypesForm:
         (after,) = self._run(
             run_in_page,
             _edit(),
-            "fire(sides()[1], 'click'); fire(subtab(1), 'click');"
+            "fire(sides()[1], 'click'); fire(subtab(2), 'click');"
             "ntFlip('done_word_too', false);"
             "fire(ntRow('done_word_too').querySelector('.omnia-nt-reset'), 'click');"
             "out.push([pressed(), ntSeen('done_word_too'),"
@@ -446,6 +450,6 @@ class TestInANoteTypesForm:
 
         tabs, row, renders = after
         assert renders == 1
-        assert tabs == ["true", "false", "true", "false", "false", "false"]
+        assert tabs == ["true", "false", "false", "true", *["false"] * 3]
         # Drawn again from Python's payload: the note type's value, on screen.
         assert row["tabOff"] is False and row["checked"] is True

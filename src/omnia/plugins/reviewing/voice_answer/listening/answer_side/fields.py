@@ -16,20 +16,21 @@ and per card (``per_note_type=True``).
   own audio plays, when this computer's sound goes to headphones the microphone cannot hear
   (:class:`~.overlap.OverlapLine` says why not, greying the box). "Say a word to move on" always
   waits for that audio's end (ADR-156).
-- "On the answer" is split into five sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
+- "On the answer" is split into six sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
-  after it, saying it again: no ``subtab=``), "Round 1"
-  (``subtab=MOVE_ON``: "Say a word to move on", its rows and Speak aloud), "Round 2" (``subtab=ROUND_2``: one more round of items, declared in
-  ``cards.second_round``), "Sounds"
+  after it, saying it again: no ``subtab=``), "Both rounds" (``subtab=BOTH_ROUNDS``: "Say a word
+  to move on" and what is one setting for the two rounds, how they listen, are answered and
+  speak), "Round 1" (``subtab=MOVE_ON``: its items, tries and forms), "Round 2"
+  (``subtab=ROUND_2``: the same of one more round, declared in ``cards.second_round``), "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it) and "Advanced" (``subtab=ADVANCED``: how a try's result is told and when the microphone
   opens after it, declared in ``cards.after_try``).
 - Under "Say a word to move on" (:data:`ENABLED`), how it listens comes first: "Mode on the
   answer" (:data:`MODE`, two tabs, Manual | Auto) with Auto's "Start listening after"
   (:data:`LISTEN_AFTER`) under it, the rows both modes share (:data:`END_SILENCE`,
-  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), then "Answer the items by" (:data:`ANSWER_BY`,
-  two tabs, Voice | Keyboard, this computer's; TODO 78) and the key switching it
-  (:data:`ANSWER_BY_SHORTCUT`); then what moves on (:data:`ITEMS`, with "Hide" and its seconds on its row,
+  :data:`SENSITIVITY`, :data:`IDLE_MINUTES`), the key switching voice and keyboard
+  (:data:`ANSWER_BY_SHORTCUT`); then, each round its own, "Answer the items by"
+  (:data:`ANSWER_BY`, two tabs, Voice | Keyboard, this computer's; TODO 78) and what moves on (:data:`ITEMS`, with "Hide" and its seconds on its row,
   :data:`HIDE_ITEMS`, :data:`HIDE_SECONDS`; its :data:`TRIES`, :data:`WORD_TOO`) and, under the items, "Speak aloud
   with the items" (TODO 58; its rows are declared beside what they configure,
   :mod:`..items_aloud.fields`). The settings model declares them in that order, which is the
@@ -64,9 +65,11 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MO
 QUESTION = "question"
 ANSWER = "answer"
 #: The sub-tabs of "On the answer" (TODO 82): the first answer's result (the verdict, moving
-#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word, the
-#: items' sounds, and what follows a try. Dimmed while the switch their rows are about is off.
+#: on after it, saying it again; a row naming no ``subtab`` is here), moving on by a word (what
+#: its two rounds share, then each round's own), the items' sounds, and what follows a try.
+#: Dimmed while the switch their rows are about is off.
 YOUR_ANSWER = "your_answer"
+BOTH_ROUNDS = "both_rounds"
 MOVE_ON = "move_on"
 ROUND_2 = "round_2"
 SOUNDS = "sounds"
@@ -79,6 +82,10 @@ VIEWS = Views(
     subtabs={
         ANSWER: {
             YOUR_ANSWER: SubTab(Text("Your answer", "Câu trả lời của bạn")),
+            BOTH_ROUNDS: SubTab(
+                Text("Both rounds", "Cả hai lượt"),
+                switch="done_enabled",
+            ),
             MOVE_ON: SubTab(
                 Text("Round 1", "Lượt 1"),
                 switch="done_enabled",
@@ -112,7 +119,7 @@ ENABLED = Field(
     title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     description=Help(
         what=Text(
             "On the back of a card, saying “done”, or any item of the fields you list in "
@@ -403,7 +410,7 @@ MODE = Field(
     choice_labels=MODE_LABELS,
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     description=Help(
         what=Text(
@@ -470,8 +477,10 @@ ANSWER_BY = Field(
             "thẻ, chỉ trên máy tính này.",
         ),
         why=Text(
-            "Speak at home, type in the office, with the same cards.",
-            "Nói khi ở nhà, gõ khi ở văn phòng, với cùng các thẻ.",
+            "Speak at home, type in the office, with the same cards. Each round has its own: "
+            "type a synonym, then say an antonym.",
+            "Nói khi ở nhà, gõ khi ở văn phòng, với cùng các thẻ. Mỗi lượt chọn riêng: gõ một từ "
+            "đồng nghĩa, rồi nói một từ trái nghĩa.",
         ),
         details=(
             Text(
@@ -487,8 +496,10 @@ ANSWER_BY = Field(
                 "Esc trả các phím lại cho Anki; bấm vào thanh để gõ tiếp.",
             ),
             Text(
-                "Switch at once with the ⌨ button in Anki's bottom bar, or its shortcut.",
-                "Đổi ngay bằng nút ⌨ ở thanh dưới cùng của Anki, hoặc phím tắt của nó.",
+                "Switch the round being asked at once with the ⌨ button in Anki's bottom bar, "
+                "or its shortcut.",
+                "Đổi ngay cho lượt đang hỏi bằng nút ⌨ ở thanh dưới cùng của Anki, hoặc phím "
+                "tắt của nó.",
             ),
         ),
         watch_out=Text(
@@ -506,15 +517,16 @@ ANSWER_BY_SHORTCUT = Field(
     ),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     renders_as="shortcut",
     description=Help(
         what=Text(
-            "Switches Answer the items by between Voice and Keyboard, as the ⌨ button in "
-            "Anki's bottom bar does (reviewer only).",
-            "Đổi Trả lời các mục bằng giữa Giọng nói và Bàn phím, như nút ⌨ ở thanh dưới "
-            "cùng của Anki (chỉ trong màn hình ôn).",
+            "Switches Answer the items by between Voice and Keyboard for the round being asked "
+            "(round 1 on the question), as the ⌨ button in Anki's bottom bar does (reviewer "
+            "only).",
+            "Đổi Trả lời các mục bằng giữa Giọng nói và Bàn phím cho lượt đang hỏi (lượt 1 khi "
+            "ở câu hỏi), như nút ⌨ ở thanh dưới cùng của Anki (chỉ trong màn hình ôn).",
         ),
         why=Text(
             "One key when you move from home to the office.",
@@ -537,7 +549,7 @@ LISTEN_AFTER = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_IN_AUTO,
     description=Help(
         what=Text(
@@ -565,7 +577,7 @@ END_SILENCE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     description=Help(
         what=Text(
@@ -598,7 +610,7 @@ SENSITIVITY = Field(
     },
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     description=Help(
         what=Text(
@@ -624,7 +636,7 @@ IDLE_MINUTES = Field(
     unit=Text("min", "phút"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     description=Help(
         what=Text(

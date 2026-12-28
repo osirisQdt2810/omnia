@@ -7,7 +7,8 @@ the back in ``#qa`` (:meth:`~.view.VoiceView.after_render`), its words handed ov
 Anki's comparison of what was typed made ready for the page (:meth:`TypingBar.comparison`).
 :class:`BarOnPage` is the one on the page now. While it has the keyboard, Anki's typing keys are
 held, so Space, Enter and the digits never answer the card; Esc in the bar gives them back. The
-judging is the back listener's.
+judging is the back listener's; :class:`TypedItems` is the bar for the cue a take answers, and what
+it is told of the text typed in it.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -17,10 +18,14 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
+from typing import Any, ClassVar
 
 import omnia.gui.reviewing.voice_answer as _gui
 from omnia.gui.shell.kit.assets import ScriptSections, read_asset
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Cue, Outcome
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import DoneSetup
 from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
+from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 
 _JS = ScriptSections(_gui.__file__, "web", "typed.js")
 #: The bar's look (inside ``#qa``, centred under the card).
@@ -94,3 +99,39 @@ class BarOnPage:
             self._up = False
             self._run_js(TypingBar.remove_js())
         self.hold_keys(False)
+
+
+class TypedItems(BarOnPage):
+    """The typing bar of the back on screen, for the cue a take answers.
+
+    Args:
+        bridge: The reviewer operations.
+    """
+
+    #: What Enter is told while nothing waits for it.
+    REFUSED: ClassVar[dict[str, Any]] = {"ok": False}
+
+    def __init__(self, bridge: ReviewerBridge) -> None:
+        super().__init__(bridge.eval, bridge.hold_typing_keys)
+        self._bridge = bridge
+
+    def ask(self, cue: Cue, *, anew: bool) -> tuple[str, str]:
+        """Show the bar asking for ``cue`` (``anew``: it holds another round's item); its words."""
+        words = cue.typing_prompt() if isinstance(cue, DoneSetup) else ("", "")
+        self.show(*words, anew=anew)
+        return words
+
+    def reply(self, cue: Cue, outcome: Outcome, text: str) -> dict[str, Any]:
+        """What the page shows of ``text``, judged as ``outcome``: whether it was right, and
+        Anki's comparison of it with the answer given once the tries ran out, else with the item
+        nearest to it."""
+        if outcome.revealed:
+            shown = outcome.item
+        else:
+            shown = cue.closest(text) if isinstance(cue, DoneSetup) else ""
+        compare = self._bridge.compare_typed(shown, text) if shown else ""
+        return {
+            "ok": True,
+            "right": outcome.move_on and not outcome.revealed,
+            "compare": TypingBar.comparison(compare),
+        }

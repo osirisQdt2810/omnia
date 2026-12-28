@@ -134,27 +134,27 @@ class TestTheForm:
             "say_again_tries",
             "say_again_practise",
             # Say a word to move on: how it listens first (its Mode with Auto's wait, then
-            # what both modes share, then this computer's Voice | Keyboard and its key, TODO
-            # 78), then what moves on.
+            # what both modes share, then the key switching voice and keyboard, TODO 78) and
+            # speaks (TODO 58), on "Both rounds"; then what each round has of its own.
             "done_enabled",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
-            "done_answer_by",
             "answer_by_shortcut",
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
+            # Round 1, and round 2 (ADR-143).
+            "done_answer_by",
             "done_items",
             "done_tries",
             "done_word_forms",
             "done_word_too",
-            # Speaking aloud with the items, its wait on the "Ask" row (TODO 58).
-            "done_aloud",
-            "done_aloud_ask",
-            "done_aloud_result",
-            # Round 2, on a sub-tab of its own (ADR-143).
             "done2_enabled",
             "done2_when",
+            "done2_answer_by",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -213,10 +213,15 @@ class TestTheForm:
         assert rows["mode"]["views"] == {
             "options": ["question", "answer"],
             "labels": ["On the question", "On the answer"],
-            # TODO 82: "On the answer" in sub-tabs, three dimmed by their switch.
+            # TODO 82: "On the answer" in sub-tabs, four dimmed by their switch.
             "subtabs": {
                 "answer": [
                     {"name": "your_answer", "label": "Your answer", "switch": ""},
+                    {
+                        "name": "both_rounds",
+                        "label": "Both rounds",
+                        "switch": "done_enabled",
+                    },
                     {
                         "name": "move_on",
                         "label": "Round 1",
@@ -255,6 +260,7 @@ class TestTheForm:
             "done_word_too": "answer",
             "done2_enabled": "answer",
             "done2_when": "answer",
+            "done2_answer_by": "answer",
             "done2_items": "answer",
             "done2_tries": "answer",
             "done2_word_forms": "answer",
@@ -275,8 +281,9 @@ class TestTheForm:
         }
 
     def test_each_row_on_the_answer_is_on_its_sub_tab(self):
-        """TODO 82: the first answer's result, moving on by a word (with Speak aloud), and
-        the items' sounds; the question's rows have no sub-tab."""
+        """TODO 82: the first answer's result, moving on by a word (what both rounds
+        share, then each round's own), and the items' sounds; the question's rows have no sub-tab.
+        """
         rows = _rows()
         tabs: dict[str, list[str]] = {}
         for key, row in rows.items():
@@ -293,26 +300,29 @@ class TestTheForm:
             "say_again_tries",
             "say_again_practise",
         ]
-        assert tabs["move_on"] == [
+        assert tabs["both_rounds"] == [
             "done_enabled",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
-            "done_answer_by",
             "answer_by_shortcut",
-            "done_items",
-            "done_tries",
-            "done_word_forms",
-            "done_word_too",
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
         ]
+        assert tabs["move_on"] == [
+            "done_answer_by",
+            "done_items",
+            "done_tries",
+            "done_word_forms",
+            "done_word_too",
+        ]
         assert tabs["round_2"] == [
             "done2_enabled",
             "done2_when",
+            "done2_answer_by",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -335,6 +345,7 @@ class TestTheForm:
         assert views["labels"] == ["Ở câu hỏi", "Ở đáp án"]
         assert [tab["label"] for tab in views["subtabs"]["answer"]] == [
             "Câu trả lời của bạn",
+            "Cả hai lượt",
             "Lượt 1",
             "Lượt 2",
             "Âm thanh",
@@ -441,6 +452,7 @@ class TestTheForm:
             "done_word_too": ("done_enabled", ""),
             "done2_enabled": ("done_enabled", ""),
             "done2_when": ("done2_enabled", ""),
+            "done2_answer_by": ("done2_enabled", ""),
             "done2_items": ("done2_enabled", ""),
             "done2_tries": ("done2_enabled", ""),
             "done2_word_forms": ("done2_enabled", ""),
@@ -724,7 +736,7 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone, and what is done when it is a Bluetooth headset, are per
 #: machine, never per note type.
-_PER_MACHINE = {"microphone", "bluetooth_headset", "done_answer_by"}
+_PER_MACHINE = {"microphone", "bluetooth_headset", "done_answer_by", "done2_answer_by"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",
@@ -1037,14 +1049,14 @@ _SAY_A_WORD = [
     "done_end_silence_seconds",
     "done_sensitivity",
     "done_idle_minutes",
+    "done_aloud",
+    "done_aloud_ask",
+    "done_aloud_result",
     "done_answer_by",
     "done_items",
     "done_tries",
     "done_word_forms",
     "done_word_too",
-    "done_aloud",
-    "done_aloud_ask",
-    "done_aloud_result",
     "done_aloud_make_sounds",
 ]
 
@@ -1103,15 +1115,17 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard (TODO 78): after how it listens, two tabs, this computer's."""
+    """Voice | Keyboard (TODO 78): each round's own, first on its tab, two tabs, this
+    computer's."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
-    def test_it_is_two_tabs_after_how_it_listens(self, for_scope):
-        rows = _rows(for_scope=for_scope)
-        keys = list(rows)
+    @pytest.mark.parametrize(
+        ("key", "tab"), [("done_answer_by", "move_on"), ("done2_answer_by", "round_2")]
+    )
+    def test_it_is_two_tabs_on_each_rounds_tab(self, for_scope, key, tab):
+        row = _rows(for_scope=for_scope)[key]
 
-        row = rows["done_answer_by"]
-        assert keys.index("done_answer_by") == keys.index("done_idle_minutes") + 1
+        assert row["subtab"] == tab
         assert row["control"] == "segmented"
         assert (row["choices"], row["choiceLabels"]) == (
             ["voice", "keyboard"],
@@ -1124,12 +1138,17 @@ class TestAnswerTheItemsBy:
 
         assert row["perMachine"] and row["requires"] == "done_enabled"
 
-    def test_its_key_is_ctrl_shift_v_under_it(self):
-        rows = _rows()
-        keys = list(rows)
+    def test_its_key_is_ctrl_shift_v_for_both_rounds(self):
+        row = _rows()["answer_by_shortcut"]
 
-        assert keys.index("answer_by_shortcut") == keys.index("done_answer_by") + 1
-        assert rows["answer_by_shortcut"]["value"] == "Ctrl+Shift+V"
+        assert (row["value"], row["subtab"]) == ("Ctrl+Shift+V", "both_rounds")
+
+    def test_round_two_is_as_round_one_until_its_own_is_stored(self):
+        assert VoiceAnswerSettings().done2_answer_by == "voice"
+        typed = VoiceAnswerSettings(done_answer_by="keyboard")
+        assert typed.done2_answer_by == "keyboard"
+        own = VoiceAnswerSettings(done_answer_by="keyboard", done2_answer_by="voice")
+        assert own.done2_answer_by == "voice"
 
     def test_it_speaks_vietnamese(self):
         i18n.set_language("vi")

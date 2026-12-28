@@ -18,7 +18,7 @@ from pydantic import Field
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
-    MOVE_ON,
+    BOTH_ROUNDS,
     ON_THE_ANSWER,
     SOUNDS,
 )
@@ -35,7 +35,7 @@ ALOUD = Field(
     title=Text("Speak aloud with the items", "Đọc thành tiếng cùng các mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ON,
     description=Help(
         what=Text(
@@ -122,7 +122,7 @@ ASK = Field(
     title=Text("Ask for an item aloud", "Hỏi một mục thành tiếng"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ALOUD,
     inline_with="done_aloud_ask_pause_seconds",
     inline_joiner=Text("then wait", "rồi chờ"),
@@ -183,7 +183,7 @@ ASK_PAUSE = Field(
     unit=_SECONDS,
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires="done_aloud_ask",
     description=Help(
         what=Text(
@@ -202,7 +202,7 @@ RESULT = Field(
     title=Text("Say the result and the item", "Đọc kết quả và mục"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=MOVE_ON,
+    subtab=BOTH_ROUNDS,
     requires=_ALOUD,
     description=Help(
         what=Text(
