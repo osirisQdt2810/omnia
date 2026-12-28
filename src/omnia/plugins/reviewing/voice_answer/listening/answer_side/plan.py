@@ -19,7 +19,8 @@ judge of the first answer:
   too the card waits for a key or Auto Flip (:data:`WAIT`).
 
 Saying it again may run while the back's own audio plays (``say_again_overlap``, on by default;
-TODO 77); listening for "done" never does. Both may open the microphone while Omnia still speaks
+TODO 77), and so may each round of "Say a word to move on" (``done_over_audio``, ``done2_over_audio``, off
+by default; ADR-170). Both may open the microphone while Omnia still speaks
 (``speak_at_once``, ADR-156), and have right and wrong told by a voice or by a tone
 (``retry_told_by``). The two that listen while something plays act only once this computer's sound
 is known to go to headphones the microphone cannot hear.
@@ -108,16 +109,20 @@ class BackPlan:
         return DONE if self.done.enabled else WAIT
 
     def overlap(self, action: str) -> bool:
-        """Whether a listen for ``action`` may run while the back's own audio plays: saying it
-        again, as its tick box asks."""
+        """Whether saying it again (``action``) may run while the back's own audio plays, as its
+        tick box asks (a round's own setting is its :attr:`~.setup.DoneSetup.over_audio`).
+        """
         return action == SAY_AGAIN and self.again_overlap
 
     @property
     def wants_private_output(self) -> bool:
         """Whether any listen on the back may run while something plays (worth reading the
         devices)."""
+        over = self.done.over_audio or (
+            self.second is not None and self.second.done.over_audio
+        )
         return (self.say_again and (self.again_overlap or self.at_once)) or (
-            self.done.enabled and self.at_once
+            self.done.enabled and (self.at_once or over)
         )
 
     @property

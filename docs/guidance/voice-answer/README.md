@@ -707,7 +707,7 @@ card.
    by default)<!-- setting: voice_answer.done2_word_forms --> and **“done” moves on too** (on by
    default)<!-- setting: voice_answer.done2_word_too --> are round 2's own, and so is **Answer the items
    by** (as round 1 by default)<!-- setting: voice_answer.done2_answer_by -->: type a synonym, then say an
-   antonym. How it listens
+   antonym. **Answer while the card's audio plays** is its own too. How it listens
    and speaks (Manual or Auto, the loudness, **Speak aloud with the items**) is one setting for both, on
    **Both rounds**.
 
@@ -777,11 +777,26 @@ question too, so you can switch round 1 before you turn the card over.
 Example: round 1 typed, round 2 said. You type *courageous* and press Enter; the bar goes, the microphone
 opens, and you say *cowardly*.
 
+**Auto: type a new word, say an old one.** Set **Answer the items by** to **Auto**, and **Type up to review number**
+shows under it (1 by default)<!-- setting: voice_answer.done_typed_reviews -->. Round 2 has its own (1 by
+default)<!-- setting: voice_answer.done2_typed_reviews -->.
+
+| Number | You type | You say |
+|---|---|---|
+| 0 | while the card is still being learned | from its first review on |
+| 1 | while it is being learned, and at its first review | from its second review on |
+| 3 | up to its third review | from its fourth on |
+
+Learning a forgotten card again adds no review. The number can differ for a note type or a card. The ⌨ / 🎙 button and
+its key still switch, for the card on screen and this review only; the next card is Auto's again.
+
 With Keyboard, the microphone never opens for that round. When it would start listening (after the
 card's audio), a bar appears under the card,
-ready to type in. Press Enter: what you typed is checked exactly as a spoken item, and shown under
+ready to type in. Press Enter: what you typed has to be spelt right (*fre* is not *free*; capitals do not matter, and **Answer
+match** and other forms are for your voice only), and is shown under
 the bar letter by letter against the closest item, as Anki shows a typed answer (green right, red
-wrong, grey missing). A right item (or “done”) moves on as before; a wrong one says *Incorrect*
+wrong, grey missing). Of several words with commas between them, each has its own colour: green when
+it is on the card, red when it is not, and one of the green ones, picked at random, is read back. A right item (or “done”) moves on as before; a wrong one says *Incorrect*
 when the result is said aloud, and the bar empties for another try. While you type, Space, Enter
 and the digits stay in the bar; **Esc** hands them back to Anki, and a click on the bar takes
 them again. **When the answer is wrong: say it again** still listens.
@@ -878,8 +893,8 @@ box sits just left of the switch while the switch is on: **while the audio plays
 *Correct* or *Not quite* is said to its end, then the card's audio plays, and it listens while that
 audio plays. The audio is never stopped, and nothing is said over it. A miss shows ✗ and what was heard on the 🎤 and counts as a try; a match shows ✓. What
 comes next (the next card, or **Say a word to move on**) waits for the audio to end, and a
-*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** always waits
-for the card's audio to end. The box is greyed, with the reason under the row, when your
+*Correct* or *Not quite* skipped meanwhile is not said later. **Say a word to move on** waits
+too, unless [its round is answered over the audio](#answer-a-round-while-the-cards-audio-plays). The box is greyed, with the reason under the row, when your
 sound goes to speakers: then it listens after the audio, as before.
 
 ### Speak as soon as ✓ or ✗ shows
@@ -906,9 +921,30 @@ Good to know:
 - Both are about saying the answer again and saying a word to move on. Your answer to the question,
   and the verdict said when the answer shows, do not change.
 - It needs headphones. On speakers the setting is greyed, and it listens once Omnia has finished.
-- While the card's own audio plays (**R** too), saying a word to move on waits for its end.
+- While the card's own audio plays (**R** too), saying a word to move on waits for its end, unless
+  its round is answered over the audio (next section).
 - A breath or a noise does not stop the reading and is no try. Pressing the 🎤 stops it.
 - After the last word the microphone stays shut: the word is read back, then the next card comes.
+
+### Answer a round while the card's audio plays
+
+You need not wait for a long example to end before you say, or type, a synonym.
+
+1. Open the note type (**Note types / cards**), **On the answer**, then the **Round 1** tab.
+2. Turn on **Answer while the card's audio plays** (off by default)<!-- setting: voice_answer.done_over_audio -->, under
+   **Answer the items by**.
+3. Do the same on **Round 2** (off by default)<!-- setting: voice_answer.done2_over_audio --> if you want it there too.
+
+Example, with both on: the back of *disturb* shows and its example starts. You type *bother*: ✓. Round 2's bar
+comes at once, you type *calm*: ✓. The example plays to its end, then the next card comes.
+
+Good to know:
+
+- The card's audio is never stopped, and the card moves on only once it has ended. Press Enter or Space to go sooner.
+- Omnia says nothing over it. *Say a synonym…*, *Correct* and the word read back pass in silence, in their usual
+  time; ✓ or ✗ still shows. Once the audio is over, Omnia speaks again.
+- **Said**, it needs headphones the microphone cannot hear; on speakers the round waits for the audio, and a line
+  under the setting says why. **Typed**, it works on speakers too.
 
 ## How a spoken answer is judged and graded
 

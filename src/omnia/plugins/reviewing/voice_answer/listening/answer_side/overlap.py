@@ -107,3 +107,24 @@ class OverlapLine:
             kept_open=str(values.get("bluetooth_headset")) == HEADSET_KEEP_OPEN,
         )
         return self._lines.get(why or "", "")
+
+
+class RoundOverlapLine(OverlapLine):
+    """:class:`OverlapLine` of a round's "Answer while the card's audio plays": a round whose
+    items are typed opens no microphone, so nothing keeps it from acting.
+
+    Args:
+        answer_by: The key of the round's Voice | Keyboard.
+        typed: The value of it that means Keyboard.
+    """
+
+    def __init__(self, answer_by: str, typed: str) -> None:
+        super().__init__()
+        self._answer_by = answer_by
+        self._typed = typed
+
+    def __call__(self, values: Mapping[str, Any]) -> Any:
+        """The line for ``values`` (``""``: the round is typed, or it can act)."""
+        if str(values.get(self._answer_by)) == self._typed:
+            return ""
+        return super().__call__(values)

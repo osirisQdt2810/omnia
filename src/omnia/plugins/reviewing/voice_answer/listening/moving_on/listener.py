@@ -6,19 +6,15 @@ ALL of the back's own audio has ended, **say it again** (wrong) until it is righ
 out (:class:`~..answer_side.again.SayAgain`), listen for **"done"** or an item of the note's fields
 (:class:`~..answer_side.DoneSetup`), or nothing: the card waits for a key or Auto Flip.
 
-Moving on is exactly Enter / Space (the reviewer's default ease, folded by the ease pipeline),
-and waits for an answer that has no mark yet (:meth:`CardSteps.any_unmarked`). A take on the back
-is never graded nor kept. Auto Flip is never paused by it: whichever moves first wins.
+Moving on is exactly Enter / Space, and waits for an answer that has no mark yet. A take on the
+back is never graded nor kept. Auto Flip is never paused by it: whichever moves first wins.
 
-A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
-audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
-has passed; "done" in Manual waits for the first press of the record shortcut or the 🎤 instead.
-From then on it **keeps listening**, one short take after another, each ended by a pause and
-transcribed on its own:
+A listen **starts** by itself once ALL of the back's own audio has ended (the shared audio gate)
+and "Start listening after" has passed; "done" in Manual waits for a first press instead. From
+then on it **keeps listening**, one short take after another:
 
-* a take that does not move on: a tooltip says what was heard (after a wrong answer, a clip
-  says "Not quite" first, or a tone tells it: "How right and wrong are told"), and it listens
-  again: at once, or, on speakers, once the clip has played;
+* a take that does not move on: a tooltip says what was heard (after a wrong answer, a clip or
+  a tone first), and it listens again: at once, or, on speakers, once the clip has played;
 * nothing said within :data:`~..answer_side.setup.REARM_MS`: it quietly listens again;
 * the card's audio starting again (R, or the template's): the take is dropped and it waits for
   the audio to end, so nothing said over it counts (:mod:`.overlap` says when it goes on instead);
@@ -26,51 +22,39 @@ transcribed on its own:
 * waiting for something short on a fast speech model, the take so far is heard at each short
   pause, and one that moves on or is right ends it at once (:meth:`~.take.BackTake.arm`).
 
-It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
-changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
-"Say a word to move on" off (on, saying it again is followed by it, "next" its word then), or no
-speech at all was heard for "Turn the mic off if you’re away for": then it says "Listening paused"
-and a press starts it again. The Pronunciation check's open panel, or the Assistant's, pauses it
-(:meth:`pause`); closing it resumes (:meth:`resume`). A failure stops it with a message, never a
-loop. Once a take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
+It **stops** when it moves on, the card is answered or changes, Voice Answer or its switch is
+turned off, the tries of saying it again run out with "Say a word to move on" off, or no speech at
+all was heard for "Turn the mic off if you’re away for" (a press starts it again). An open panel
+pauses it (:meth:`pause`, :meth:`resume`). A failure stops it with a message, never a loop. Once a
+take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
 
-With **Speak aloud with the items** on a card that has items (TODO 58,
-:mod:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud`), the back speaks too, one
-thing at a time and never over the card's audio: the prompt once on a back, before its first
-listen for an item, and what a take came to. A press while it speaks stops its clip and listens
-at once.
+With **Speak aloud with the items** (TODO 58, :mod:`~...listening.items_aloud`) the back speaks
+too, one thing at a time and never over the card's audio: the prompt once on a back, before its
+first listen for an item, and what a take came to. A press while it speaks stops its clip.
 
-**Listening while something plays** (TODO 77, ADR-140, ADR-156) is :class:`~.overlap.AudioOverlap`'s
-to allow. The gate tells the card's audio from Omnia's own clips, and only the card's shuts the
-microphone. When the next listen opens with the mark, what is still to be said goes on under it
-(:class:`~.reading.ReadingAloud`) and this flow does not wait for it: a clip ending is no event for
-the listen, so it never drops a take. Moving on always waits for the last word.
+**Answering while something plays** (TODO 77, ADR-140, ADR-156, ADR-170) is :class:`~.overlap.AudioOverlap`'s
+to allow. When the next listen opens with the mark, what is still to be said goes on under it
+(:class:`~.reading.ReadingAloud`) and this flow does not wait for it. A round answered over the
+card's audio goes its usual way, Omnia's clips taking their time without a sound
+(:class:`~.speaker.BackSpeaker`). Moving on waits for the last word and the card's audio.
 
 **Tries at the items** ("Tries at most"): each take with words that names no item and is not
-"done" is one; once they are used up the first item is the answer given
-(:meth:`~..answer_side.DoneSetup.after_misses`), then the card moves on as after a right item.
+"done" is one; then the first item is given (:meth:`~..answer_side.DoneSetup.after_misses`).
 
-**Typing the items instead** (TODO 78): with "Answer the items by" Keyboard (read at each listen;
-its ⌨ switch: :meth:`BackListener.switched`), the typing bar (:class:`~...panel.typing_bar.TypedItems`)
+**Typing the items instead** (TODO 78): the typing bar (:class:`~...panel.typing_bar.TypedItems`)
 shows where the microphone would open; Enter (:meth:`BackListener.typed`) is one take.
 
-**Hiding the items** ("Hide", :class:`~...cards.item_marks.item_blocks.ItemBlocks`): the item
-fields' blocks fold as an item is asked for, never at the flip, nor while Say it again runs.
+**Hiding the items** ("Hide"): their fields' blocks fold as an item is asked for, never before.
 
-**Round 2** (``cards.second_round``, ADR-143): where an item would move the card on, the listener
-asks its reader for the next round first (:meth:`~.reader.BackReader.next_round`). "done" moves on
-from either round.
+**Round 2** (``cards.second_round``, ADR-143): where an item would move the card on, the next
+round comes first (:meth:`~.reader.BackReader.next_round`). "done" moves on from either.
 
-Nothing of a back outlives its card: once the card is being answered or another side is shown, no
-clip of it starts, and :meth:`cancel` stops one still playing and drops what was still to be said.
-
-While the question's own take runs (``busy``), the back does not listen.
+Nothing of a back outlives its card: once another side is shown no clip of it starts, and
+:meth:`cancel` stops one still playing. While the question's own take runs, it does not listen.
 
 The listener is the back's flow: what it waits for, in which order, and what a judged take leads
-to. What the back does for a card and what its takes listen for are its
-:class:`~.reader.BackReader`'s; the clips it says and Auto Flip's hold, its
-:class:`~.speaker.BackSpeaker`'s; opening, ending and transcribing a take, its
-:class:`~.take.BackTake`'s. No ``aqt`` import: the reviewer is reached through the bridge.
+to. The card's plan and cues are its :class:`~.reader.BackReader`'s, the clips and Auto Flip's hold
+its :class:`~.speaker.BackSpeaker`'s, a take its :class:`~.take.BackTake`'s. No ``aqt`` import.
 """
 
 from __future__ import annotations
@@ -176,24 +160,18 @@ class BackListener:
         busy: Whether the question's controller holds the microphone (its take runs).
         clock: Seconds, monotonic, for the idle limit.
         checker: The answer check a take said again is judged with.
-        result_for: The card's first spoken answer (None: not answered by voice), whose
-            verdict decides what the back does.
+        result_for: The card's first spoken answer, whose verdict decides what the back does.
         clips: The verdict clips said between tries (None: none are said).
-        user_files: The add-on's ``user_files``, where the learner's Python rules for "Fields
-            whose items move on" are kept (None: a Python rule reads the Auto way).
-        aloud: The prompt asking for an item and the items' own sounds (None: nothing is
-            said of the items).
+        user_files: The add-on's ``user_files``, with the learner's Python rules for items.
+        aloud: The prompt asking for an item and the items' own sounds (None: none).
         private_output: Whether this computer's sound goes to headphones the microphone cannot
-            hear and opening it switches nothing, read as each back is shown: a listen may then
-            run while something plays, as its settings ask (TODO 77, ADR-156).
-        interim: Hears a take so far at its short pauses (shared with the question's
-            controller; None: one of its own).
+            hear and opening it switches nothing, read as each back is shown.
+        interim: Hears a take so far at its short pauses (None: one of its own).
         keyboard: Whether this computer types the items of a round (its number) rather than
-            saying them ("Answer the items by", read at each listen for them, TODO 78).
-        on_round: Told when the back asks for a round's items: as it is shown, and as round 2
-            begins.
+            saying them (read at each listen for them, TODO 78).
+        on_round: Told when the back asks for a round's items.
         saying_verdict: Whether the answer side's "Correct" / "Incorrect" is still being said:
-            the microphone never opens over it (:meth:`verdict_said` tells when it ends).
+            the microphone never opens over it.
     """
 
     def __init__(
@@ -223,7 +201,14 @@ class BackListener:
         self._settings = settings
         self._bridge = bridge
         self._on_round = on_round
-        self._speaker = BackSpeaker(bridge, clips, aloud, gate.own_clip)
+        self._speaker = BackSpeaker(
+            bridge,
+            clips,
+            aloud,
+            gate.own_clip,
+            silent=lambda: self._overlap.silent,
+            silence_over=self._silence_over,
+        )
         self._reader = BackReader(
             card=card,
             bridge=bridge,
@@ -280,6 +265,7 @@ class BackListener:
             private_output=private_output,
             keyboard=keyboard,
             saying_verdict=saying_verdict,
+            card_quiet=lambda: gate.card_quiet,
         )
         # What Omnia still says while the microphone is open again.
         self._reading = ReadingAloud(
@@ -300,14 +286,12 @@ class BackListener:
 
     @property
     def phase(self) -> str:
-        """``idle`` / ``waiting`` / ``listening`` / ``recording`` / ``transcribing`` /
-        ``typing``."""
+        """``idle``, ``waiting``, ``listening``, ``recording``, ``transcribing``, ``typing``."""
         return self._phase
 
     @property
     def action(self) -> str:
-        """What the back on screen does (:data:`~..answer_side.plan.MOVE_ON`, ``say_again``, ``done``,
-        ``wait``), as last worked out."""
+        """What the back on screen does (``move_on``, ``say_again``, ``done``, ``wait``)."""
         return self._reader.action
 
     @property
@@ -343,9 +327,8 @@ class BackListener:
                 self._begin(card)
 
     def cancel(self) -> None:
-        """Leaving the card, a key press, Auto Flip answering, or switched off: stop, and stop
-        a clip of its own still playing (the plugin calls this before the next card's audio
-        plays), so nothing of this back is heard over the next card."""
+        """Leaving the card, a key press, Auto Flip answering, or switched off: stop, a clip of
+        its own too (called before the next card's audio plays)."""
         self._started = self._moving_on = False
         self._blocks.unfold()
         if self._phase == IDLE:
@@ -387,10 +370,8 @@ class BackListener:
         return self._reader.action in _LISTENS
 
     def toggle(self) -> None:
-        """A press: start listening now ("done" in Manual, after a pause, or saying it again
-        once more after the tries ran out); while a take runs, check what was said so far, or
-        stop Omnia when it still speaks (it listens already).
-        """
+        """A press: start listening now; while a take runs, check what was said so far, or stop
+        Omnia when it still speaks (it listens already)."""
         if self._moving_on or self._pending is not None:
             return  # the back goes on by itself once its audio ends
         if self._phase == WAITING:
@@ -417,19 +398,17 @@ class BackListener:
 
     # --- waiting for the back's own audio ---------------------------------------------
     def _begin(self, card: Any) -> None:
-        """Start the back: listen at once, over its audio, when it plays and the listen may;
-        else wait for the audio to end, as ever."""
-        if self._moving_on or not self._over_audio():
+        """Start the back: at once, over its audio, when it plays and the answer may; else wait
+        for the audio to end, as ever."""
+        if self._moving_on or not self._overlap.now:
             self._await_audio(card)
             return
+        if self._overlap.silent:
+            self._steps = self._before_listening()
         self._take += 1
         self._phase = WAITING
         self._card_id = int(card.id)
         self._bridge.single_shot(0, partial(self._after_audio, self._take))
-
-    def _over_audio(self) -> bool:
-        """Whether a take now is heard over the card's own audio (it plays, and may)."""
-        return self._overlap.allowed and not self._gate.card_quiet
 
     def _await_audio(self, card: Any) -> None:
         self._take += 1
@@ -437,13 +416,16 @@ class BackListener:
         self._card_id = int(card.id)
         if not self._moving_on and not self._steps:
             self._steps = self._before_listening()
-        if self._gate.quiet:
+        if self._gate.quiet or self._may_listen_over():
             self._settle(self._take)
 
     def _before_listening(self) -> list[Step]:
         """What the back says before its next listen, when the card asks aloud: the prompt
         before the first listen for what it asks, and after that only the fixed pause after a
-        clip (the prompt is asked once a back)."""
+        clip (the prompt is asked once a back). Typed over the card's audio: nothing to wait for.
+        """
+        if self._overlap.silent and self._overlap.typing:
+            return []
         asked = self._has_asked(self._card_id)
         done = self._reader.done
         return list(done.aloud.before_listening(self._reader.cue.asking, asked=asked))
@@ -454,9 +436,8 @@ class BackListener:
         return card_id is not None and self._asked_on == card_id
 
     def _here(self) -> bool:
-        """Whether the card this back is about is still on screen, on its back. Not while the
-        card is being answered (the reviewer's "transition"), nor once the next card shows:
-        nothing of this back may start then."""
+        """Whether the card this back is about is still on screen, on its back (not while it is
+        being answered): nothing of this back may start otherwise."""
         card = self._bridge.current_card()
         return (
             card is not None
@@ -500,11 +481,23 @@ class BackListener:
         self._listen()
 
     def _may_listen_over(self) -> bool:
-        """Whether a listen is what comes next, and may start over the card's audio; moving on,
-        a take's outcome and a clip of the back's own wait for its end. The microphone waits
-        for the spoken verdict too: only the card's audio is listened over."""
-        waits = self._moving_on or self._between or self._speaker.speaking
-        return not waits and self._pending is None and self._overlap.may_start
+        """Whether what comes next may go on over the card's audio: a listen, and in a round
+        answered over it the steps before it too (they make no sound). Moving on, a take's outcome
+        and a clip of the back's own wait; the microphone waits for the spoken verdict too.
+        """
+        if self._speaker.speaking or self._pending is not None:
+            return False
+        if self._moving_on:
+            goes = self._overlap.silent and bool(self._steps)
+        else:
+            goes = self._overlap.silent or not self._between
+        return goes and self._overlap.may_start
+
+    def _silence_over(self) -> None:
+        """A clip that made no sound has taken its time: on, as after one that did."""
+        self._reading.clip_ended()
+        if self._phase == WAITING:
+            self._settle(self._take)
 
     def verdict_said(self) -> None:
         """The spoken verdict and its pause ended, the card's own audio comes next: a listen
@@ -587,7 +580,7 @@ class BackListener:
         if not self._here():
             self.cancel()  # made while its card was answered: never said over the next one
             return
-        if clip is not None and not self._gate.quiet:
+        if clip is not None and not (self._gate.quiet or self._overlap.silent):
             # The card's own audio started while it was made: said once that has ended.
             self._steps.insert(0, step)
             self._after_audio(take)
@@ -651,7 +644,7 @@ class BackListener:
         self._prompt = cue.prompt(shortcut_label(self._settings.shortcut))
         if heard:
             self._prompt = (self._feedback.marked(heard, right), self._prompt[1])
-            if self._over_audio():
+            if self._overlap.now:
                 self._feedback.push(LISTENING, *self._prompt)
 
     # --- the items typed instead (TODO 78) -----------------------------------------------
@@ -681,8 +674,7 @@ class BackListener:
             self._blocks.fold(self._reader.done)
 
     def typed(self, text: str) -> dict[str, Any]:
-        """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
-        items, then shown against the closest item by Anki's own comparison. Typed over a clip
+        """Enter in the typing bar: ``text`` is one take, its items to be spelt right, then shown against the closest item by Anki's own comparison. Typed over a clip
         of its own ("Incorrect", the prompt), that clip stops. Refused (``ok`` False) while
         nothing waits for it: the card moving on, another side, no bar."""
         waits = self._phase == TYPING or (
@@ -812,7 +804,8 @@ class BackListener:
         """Read ``text`` (said, or ``typed`` in the bar) by the cue, and go on from it: move
         on, try again, give the answer, or stop. What it came to."""
         cue = self._reader.cue
-        outcome = cue.outcome(text, short(text))
+        by_hand = typed and isinstance(cue, DoneSetup)
+        outcome = (cue.typed if by_hand else cue.outcome)(text, short(text))
         if isinstance(cue, DoneSetup) and outcome.missed:
             self._misses += 1
             outcome = cue.after_misses(outcome, self._misses)
@@ -825,7 +818,7 @@ class BackListener:
         if text:  # also of a take ended by a press, with no speech confirmed
             self._reading.stop()
             self._steps = []
-        if not (typed or self._gate.card_quiet):
+        if not (typed or self._gate.card_quiet or self._overlap.silent):
             self._heard_over_audio(card, outcome, verdict, heard)
             return outcome
         if outcome.message:
@@ -851,6 +844,9 @@ class BackListener:
             self._again(*heard)
             return
         self._feedback.judged(*heard)
+        if self._overlap.leads_on(outcome):
+            self._go_on(card, outcome, False, heard)
+            return
         kept = verdict if self._reader.action == DONE and outcome.move_on else ""
         self._take += 1
         self._phase = WAITING
@@ -889,14 +885,20 @@ class BackListener:
             self._moving_on = not self._reader.next_round(outcome)
             self._blocks.unfold()  # a right item, or the answer given
             if not self._moving_on:
+                if self._overlap.silent and self._overlap.typing:
+                    # Its bar comes at once: nothing said without a sound is waited for.
+                    self._speaker.stop()
+                    said, self._steps = False, [Step(PAUSE, TYPED_RIGHT_MS)]
                 self._enter_round(outcome)
             if self._steps:
                 self._speaker.hold(card)
             if not self._moving_on:
                 # A typed item is seen compared before the next round asks.
                 self._listen_next(card, said, ("", False) if typed else heard)
-            elif said or self._steps:
-                self._await_audio(card)  # goes on once the clip has played
+            elif said or self._steps or self._overlap.silent:
+                self._await_audio(
+                    card
+                )  # goes on once the clip, or the card's audio, has played
             else:
                 self._move_on()
         elif outcome.then_done:
@@ -912,8 +914,11 @@ class BackListener:
 
     def _listen_next(self, card: Any, said: bool, heard: tuple[str, bool]) -> None:
         """The next listen of this back: with the mark, what is still to be said going on under
-        it; else once it has been said."""
-        if heard[0] and self._overlap.with_mark:
+        it; else once it has been said. A round not answered over the card's audio waits for its
+        end."""
+        if not (self._gate.card_quiet or self._overlap.allowed):
+            self._await_audio(card)
+        elif heard[0] and self._overlap.with_mark:
             steps, self._steps = self._steps or self._before_listening(), []
             self._reading.begin(steps, said=said)
             self._again(*heard)

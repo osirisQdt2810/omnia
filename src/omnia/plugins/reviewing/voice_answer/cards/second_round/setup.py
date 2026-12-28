@@ -20,7 +20,7 @@ class SecondRound:
 
     Attributes:
         done: How it listens: round 1's setup with round 2's tries, "Hide" and "“done” moves on
-            too" (its items are the reader's to add).
+            too", over the card's audio or not (its items are the reader's to add).
         needs_right: It follows only an item that was said, not an answer given.
     """
 
@@ -39,6 +39,7 @@ class SecondRound:
             hide=settings.done2_hide_items is True,
             hide_ms=max(0, int(settings.done2_hide_seconds)) * 1000,
             tries=max(0, int(settings.done2_tries)),
+            over_audio=settings.done2_over_audio is True,
         )
         return cls(done, needs_right=str(settings.done2_when) == WHEN_RIGHT)
 

@@ -12,7 +12,11 @@ from itertools import groupby
 import pytest
 from pydantic import ValidationError
 
-from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
+from omnia.core.components.config.note_types import (
+    OVERRIDES_KEY,
+    NoteTypeSettings,
+    OverrideCompletion,
+)
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.speech.listening.endpointing import NoiseHandling
 from omnia.core.language import i18n
@@ -148,6 +152,8 @@ class TestTheForm:
             "done_aloud_result",
             # Round 1, and round 2 (ADR-143).
             "done_answer_by",
+            "done_typed_reviews",
+            "done_over_audio",
             "done_items",
             "done_tries",
             "done_word_forms",
@@ -155,6 +161,8 @@ class TestTheForm:
             "done2_enabled",
             "done2_when",
             "done2_answer_by",
+            "done2_typed_reviews",
+            "done2_over_audio",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -261,6 +269,8 @@ class TestTheForm:
             "done2_enabled": "answer",
             "done2_when": "answer",
             "done2_answer_by": "answer",
+            "done2_typed_reviews": "answer",
+            "done2_over_audio": "answer",
             "done2_items": "answer",
             "done2_tries": "answer",
             "done2_word_forms": "answer",
@@ -271,6 +281,8 @@ class TestTheForm:
             "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
             "done_answer_by": "answer",
+            "done_typed_reviews": "answer",
+            "done_over_audio": "answer",
             "answer_by_shortcut": "answer",
             "done_listen_after_seconds": "answer",
             "done_end_silence_seconds": "answer",
@@ -314,6 +326,8 @@ class TestTheForm:
         ]
         assert tabs["move_on"] == [
             "done_answer_by",
+            "done_typed_reviews",
+            "done_over_audio",
             "done_items",
             "done_tries",
             "done_word_forms",
@@ -323,6 +337,8 @@ class TestTheForm:
             "done2_enabled",
             "done2_when",
             "done2_answer_by",
+            "done2_typed_reviews",
+            "done2_over_audio",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -453,6 +469,8 @@ class TestTheForm:
             "done2_enabled": ("done_enabled", ""),
             "done2_when": ("done2_enabled", ""),
             "done2_answer_by": ("done2_enabled", ""),
+            "done2_typed_reviews": ("done2_answer_by", "auto"),
+            "done2_over_audio": ("done2_enabled", ""),
             "done2_items": ("done2_enabled", ""),
             "done2_tries": ("done2_enabled", ""),
             "done2_word_forms": ("done2_enabled", ""),
@@ -463,6 +481,8 @@ class TestTheForm:
             "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
             "done_answer_by": ("done_enabled", ""),
+            "done_typed_reviews": ("done_answer_by", "auto"),
+            "done_over_audio": ("done_enabled", ""),
             "answer_by_shortcut": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),
@@ -1025,6 +1045,11 @@ class TestHandsFree:
         assert settings.base.listen_again is True
         assert settings.for_note_type(1).listen_again is False
         assert settings.for_note_type(2).listen_again is True
+        # And it is stored so once each scope is completed.
+        full = OverrideCompletion(VoiceAnswerSettings).complete(section)
+        assert full is not None
+        assert full["1"]["values"]["listen_again"] is False
+        assert full["2"]["values"]["listen_again"] is True
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.
@@ -1053,6 +1078,8 @@ _SAY_A_WORD = [
     "done_aloud_ask",
     "done_aloud_result",
     "done_answer_by",
+    "done_typed_reviews",
+    "done_over_audio",
     "done_items",
     "done_tries",
     "done_word_forms",
@@ -1115,21 +1142,21 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard (TODO 78): each round's own, first on its tab, two tabs, this
+    """Voice | Keyboard | Auto (TODO 78): each round's own, first on its tab, this
     computer's."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
     @pytest.mark.parametrize(
         ("key", "tab"), [("done_answer_by", "move_on"), ("done2_answer_by", "round_2")]
     )
-    def test_it_is_two_tabs_on_each_rounds_tab(self, for_scope, key, tab):
+    def test_it_is_three_tabs_on_each_rounds_tab(self, for_scope, key, tab):
         row = _rows(for_scope=for_scope)[key]
 
         assert row["subtab"] == tab
         assert row["control"] == "segmented"
         assert (row["choices"], row["choiceLabels"]) == (
-            ["voice", "keyboard"],
-            ["Voice", "Keyboard"],
+            ["voice", "keyboard", "auto"],
+            ["Voice", "Keyboard", "Auto"],
         )
         assert row["value"] == "voice"
 
@@ -1157,7 +1184,7 @@ class TestAnswerTheItemsBy:
 
         assert (row["label"], row["choiceLabels"]) == (
             "Trả lời các mục bằng",
-            ["Giọng", "Bàn phím"],
+            ["Giọng", "Bàn phím", "Tự động"],
         )
 
 

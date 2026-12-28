@@ -443,3 +443,37 @@ class TestCardAnswers:
 
         card = types.SimpleNamespace(id=7)
         assert card_answers(card, col) == (1, 3, 2)
+
+    @pytest.mark.parametrize(
+        ("state", "review"),
+        # New, learning, its third review, and learning again after its second.
+        [(0, 0), (1, 0), (2, 3), (3, 2)],
+    )
+    def test_which_review_it_is_is_counted_from_the_end_of_learning(
+        self, state, review
+    ):
+        from omnia.core.system.anki_compat import card_reviews
+
+        db = sqlite3.connect(":memory:")
+        db.execute("create table revlog (cid integer, ease integer, type integer)")
+        db.executemany(
+            "insert into revlog values (?, ?, ?)",
+            # Two reviews among learning, learning again, a filtered deck, a reschedule by hand
+            # and another card's review.
+            [
+                (7, 3, 0),
+                (7, 3, 1),
+                (7, 1, 1),
+                (7, 3, 2),
+                (7, 3, 3),
+                (7, 0, 4),
+                (8, 3, 1),
+            ],
+        )
+        col = types.SimpleNamespace(
+            db=types.SimpleNamespace(
+                scalar=lambda sql, *args: db.execute(sql, args).fetchone()[0]
+            )
+        )
+
+        assert card_reviews(types.SimpleNamespace(id=7, type=state), col) == review

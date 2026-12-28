@@ -7087,3 +7087,56 @@ the prompt told the model what notes hold without saying that a word outside the
 ### Consequences
 - (+) Off-topic questions are still refused: 90% and more of the set on this computer, the rest by the model.
 - (−) A few off-topic questions with a foreign word in them now cost a model call.
+
+## ADR-170: Each round may be answered over the card's audio, and what Omnia says meanwhile makes no sound (amends ADR-156)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+ADR-156 kept "Say a word to move on" for after the card's audio. With a long example on the back that is several
+seconds of waiting, most needless where the items are typed: a keyboard hears nothing.
+
+### Decision
+- **One switch a round** (`done_over_audio`, `done2_over_audio`), per note type and card, off by default. New keys: the
+  former `done_overlap` may still be stored as on by an older build, and stays ignored.
+- **The usual order and time, muted.** While a round is answered over the card's audio, `BackSpeaker` does not play
+  Omnia's clips: each takes its own length (`clip_ms`, read from the file's headers) in silence and ends as it would have.
+  So the prompt is still waited for, and no other path had to learn a second flow. Its stop never stops the player, where
+  only the card's audio is.
+- **Typed, nothing is waited for**: the bar comes at once, and again for round 2 after the ✓ was seen; on speakers too.
+- **Round 2 at once** where it is on there; where it is not, it waits for the audio, as after saying it again.
+- **Moving on waits for the audio's end**, always: it is what the learner came to hear.
+- **Said, headphones only**, as every listen over a sound (`AudioOverlap`); a line under the row says why not, unless the
+  round is typed (`RoundOverlapLine`).
+
+### Consequences
+- (+) Off, nothing changes; saying it again keeps its own tick box and its own rules.
+- (−) A clip of a format whose length is not read takes a second.
+
+### Alternatives considered
+- Skipping what Omnia would say: rejected, the learner asked for the same flow without the sound.
+- Cutting the card's audio after the last right item: rejected, hearing the whole example is worth the wait.
+
+## ADR-171: Auto types a round's items while the card is young (amends ADR-143, ADR-167)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+Typing teaches a new word's spelling; saying it is quicker and trains recall. The learner switched by hand, card by card.
+
+### Decision
+- A third value of `done_answer_by` / `done2_answer_by`, `auto`, this computer's like the other two. An older build reads
+  it as Voice.
+- **The number** (`done_typed_reviews`, `done2_typed_reviews`, 1 by default) is the last review that is typed, per note type
+  and card. `anki_compat.card_reviews` counts from the end of learning: 0 while new or learning, 1 at the first review;
+  relearning, filtered decks and reschedules by hand add none.
+- **A switch in Auto** (the ⌨ button, its key) is for the review on screen and is stored nowhere, or one press would end Auto.
+- **Typed is exact** (`DoneSetup.typed`, `same_spelling`): Answer match, sounds and other forms forgive a microphone and a
+  speech model; a keyboard mishears nothing, and typing is there to learn the spelling. Case, spaces and final punctuation aside.
+- The rows of how a round is answered moved to `cards/answer_way`.
+
+### Consequences
+- (+) Everything downstream asks `AnswerBy.keyboard(round)` as before.
+- (−) One count of the card's reviews in the collection, once per card shown.

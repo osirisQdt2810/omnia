@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import types
 
+import pytest
+
 try:
     import tomllib  # noqa: TID251 - guarded below for Python 3.10
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
@@ -50,22 +52,57 @@ class _Config:
 _ITEMS, _PLAIN = "items", "plain"
 
 
+class _Bridge:
+    """The card on screen, at its ``reviews``-th review."""
+
+    def __init__(self, reviews: int = 5) -> None:
+        self.card = types.SimpleNamespace(id=7, reps=3)
+        self.reviews = reviews
+        self.counted = 0
+
+    def tooltip(self, _text, _ms) -> None:
+        pass
+
+    def current_card(self):
+        return self.card
+
+    def card_reviews(self, _card) -> int:
+        self.counted += 1
+        return self.reviews
+
+
+class _Cards:
+    """What each card reads: ``settings``, and a word to move on only on :data:`_ITEMS`."""
+
+    def __init__(self, settings) -> None:
+        self._settings = settings
+
+    def settings(self, _card):
+        return self._settings
+
+    @staticmethod
+    def moves_on_by_word(card) -> bool:
+        return card == _ITEMS
+
+
 def _of(
-    asking=lambda: 1, **values
+    asking=lambda: 1, bridge=None, **values
 ) -> tuple[AnswerBy, _Bar, _Config, list[str], list[str]]:
     """The switch as Voice Answer builds it from ``values``, with what it stores, says and
     tells; only the card :data:`_ITEMS` says a word to move on."""
     settings = VoiceAnswerSettings(**values)
     bar, config, said, changes = _Bar(), _Config(values), [], []
+    bridge = bridge or _Bridge()
+    bridge.tooltip = lambda text, _ms: said.append(text)
     ctx = types.SimpleNamespace(bar=bar, config=config)
     switch = AnswerBy.of(
         settings,
         [settings],
         ctx,
         "voice_answer",
-        tell=said.append,
+        bridge=bridge,
+        card=_Cards(settings),
         on_change=lambda: changes.append("changed"),
-        used_on=lambda card: card == _ITEMS,
         asking=asking,
     )
     return switch, bar, config, said, changes
@@ -139,6 +176,84 @@ class TestTwoRounds:
         switch.flip()
 
         assert config.updates == [("voice_answer", {KEY: "keyboard"})]
+
+
+class TestAuto:
+    """Typed up to a review of the card, then said; a switch lasts for the review on screen."""
+
+    @pytest.mark.parametrize(
+        ("limit", "typed"),
+        # At review 0 (still learning), 1, 2 and 3.
+        [(0, [True, False, False, False]), (1, [True, True, False, False])],
+    )
+    def test_it_types_up_to_the_review_set(self, limit, typed):
+        ways = [
+            _of(
+                bridge=_Bridge(review), done_answer_by="auto", done_typed_reviews=limit
+            )[0].keyboard()
+            for review in range(4)
+        ]
+
+        assert ways == typed
+
+    def test_once_is_the_default(self):
+        settings = VoiceAnswerSettings()
+
+        assert (settings.done_typed_reviews, settings.done2_typed_reviews) == (1, 1)
+
+    def test_each_round_has_its_own_number(self):
+        switch, *_rest = _of(
+            bridge=_Bridge(3),
+            done_enabled=True,
+            done2_enabled=True,
+            done_answer_by="auto",
+            done_typed_reviews=3,
+        )
+
+        assert switch.keyboard(1) and not switch.keyboard(2)
+
+    def test_a_card_is_counted_once_a_review(self):
+        bridge = _Bridge(1)
+        switch, *_rest = _of(bridge=bridge, done_answer_by="auto")
+
+        assert switch.keyboard() and switch.keyboard() and bridge.counted == 1
+        bridge.card, bridge.reviews = types.SimpleNamespace(id=7, reps=4), 2
+        assert not switch.keyboard() and bridge.counted == 2
+
+    def test_a_switch_is_for_this_review_and_stored_nowhere(self):
+        bridge = _Bridge(1)
+        switch, bar, config, said, changes = _of(
+            bridge=bridge, done_enabled=True, done_answer_by="auto"
+        )
+        switch.declare()
+        _on_answer(switch, _ITEMS)
+        assert bar.shown[-1][1].icon == "⌨"
+
+        switch.flip()
+
+        assert not switch.keyboard() and bar.shown[-1][1].icon == "🎙"
+        assert config.updates == [] and changes == ["changed"]
+        assert said == ["Items on the back: said now."]
+        switch.flip()
+        assert switch.keyboard()
+        switch.flip()
+        bridge.card = types.SimpleNamespace(id=8, reps=0)
+        assert switch.keyboard()  # the next card is Auto's again
+
+    def test_the_tip_says_auto_chose_it(self):
+        switch, bar, *_rest = _of(done_enabled=True, done_answer_by="auto")
+        switch.declare()
+        _on_answer(switch, _ITEMS)
+
+        assert bar.shown[-1][1].tip.endswith(
+            "Auto chose it: a switch is for this card, this time."
+        )
+
+    def test_with_no_card_on_screen_it_is_said(self):
+        bridge = _Bridge(0)
+        bridge.card = None
+
+        assert not _of(bridge=bridge, done_answer_by="auto")[0].keyboard()
 
 
 class TestTheButton:
@@ -276,9 +391,9 @@ class TestWithTheRealConfig:
             [settings],
             ctx,
             "voice_answer",
-            tell=lambda _text: None,
+            bridge=_Bridge(),
+            card=_Cards(settings),
             on_change=lambda: None,
-            used_on=lambda card: card == _ITEMS,
         )
         switch.declare()
         return switch, bar

@@ -12,6 +12,7 @@ from omnia.core.language.i18n import tr
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.overlap import (
     WAITS_FOR_OMNIA,
     OverlapLine,
+    RoundOverlapLine,
 )
 
 
@@ -64,3 +65,12 @@ class TestTheLine:
         OverlapLine(probe)({"microphone": "", "bluetooth_headset": "wait"})
 
         assert probe.asked == [("Desk Mic", True), ("", False)]
+
+
+class TestARound:
+    def test_only_a_round_that_is_said_is_kept_waiting(self, monkeypatch):
+        monkeypatch.setattr(OverlapLine, "__call__", lambda _self, _values: "speakers")
+        line = RoundOverlapLine("done2_answer_by", "keyboard")
+
+        assert line({"done2_answer_by": "keyboard"}) == ""
+        assert line({"done2_answer_by": "voice", "done_answer_by": "keyboard"})

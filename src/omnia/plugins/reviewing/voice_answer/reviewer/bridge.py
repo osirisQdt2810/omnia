@@ -34,6 +34,10 @@ class ReviewerBridge:
         """The card on screen, or None outside the reviewer."""
         return anki_compat.current_card()
 
+    def card_reviews(self, card: Any) -> int:
+        """Which review this one of ``card`` is (0: new, or still being learned)."""
+        return anki_compat.card_reviews(card)
+
     def side(self) -> Optional[str]:
         """``"question"`` / ``"answer"``, or None outside the reviewer (or while a step of the
         card is on neither)."""

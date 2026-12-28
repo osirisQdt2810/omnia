@@ -21,8 +21,8 @@ word "done" (English) is accepted beside items in another: then the provider det
 The line that tells the learner how to move on (the 🎤's title) is
 :meth:`DoneSetup.move_on_line`.
 
-Typed instead of said (TODO 78), what was typed is judged the same way; :meth:`DoneSetup.closest`
-picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
+Typed instead of said (TODO 78), an item has to be spelt right (:meth:`DoneSetup.typed`);
+:meth:`DoneSetup.closest` picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
 
 It also carries what the back says aloud about its items ("Speak aloud with the items",
 :class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
@@ -40,6 +40,7 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
+import random
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -78,6 +79,7 @@ from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     levenshtein_ratio,
     pieces,
+    same_spelling,
 )
 
 logger = get_logger("voice_answer")
@@ -122,6 +124,7 @@ class DoneSetup:
             marks fold while the back waits for an item.
         hide_ms: How long they stay folded before they show by themselves.
         aloud: What the back says aloud about the items.
+        over_audio: "Answer while the card's audio plays".
         tries: "Tries at most": words naming no item before the answer is given (0: no
             limit).
     """
@@ -150,9 +153,10 @@ class DoneSetup:
         default_factory=dict, compare=False, repr=False
     )
     hide: bool = False
-    hide_ms: int = 3000
+    hide_ms: int = 0
     aloud: AloudSetup = field(default_factory=AloudSetup)
     tries: int = 3
+    over_audio: bool = False
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -176,6 +180,7 @@ class DoneSetup:
             hide_ms=_ms(settings.done_hide_seconds),
             aloud=AloudSetup.of(settings),
             tries=max(0, int(settings.done_tries)),
+            over_audio=settings.done_over_audio is True,
         )
 
     def saying(self, word: str) -> DoneSetup:
@@ -325,15 +330,40 @@ class DoneSetup:
             default="",
         )
 
-    @staticmethod
-    def part_naming(item: str, text: str) -> str:
-        """The word of the typed list ``text`` nearest to ``item``: what ``item`` is shown
-        against once it moved on (``text`` itself when it is no list)."""
-        return max(
-            pieces(text),
-            key=lambda each: levenshtein_ratio(each.casefold(), item.casefold()),
-            default=text,
-        )
+    def marked(self, text: str) -> tuple[tuple[str, bool], ...]:
+        """Each word of the typed list ``text``, and whether it is an item (empty: no list, or
+        one item with a comma in it)."""
+        said = pieces(text)
+        if len(said) < 2 or self._spelt(text):
+            return ()
+        return tuple((each, bool(self._spelt(each))) for each in said)
+
+    def _spelt(self, typed: str) -> str:
+        """The item ``typed`` letter for letter (``""``: none)."""
+        return next((item for item in self.items if same_spelling(typed, item)), "")
+
+    def typed(self, text: str, shown: str) -> Outcome:
+        """What ``text`` typed in the bar comes to. Nothing was misheard, so an item (or
+        :attr:`word`) has to be spelt right, whatever Answer match and other forms allow a voice. A
+        list moves on when at least half of it is right, one of those at random read back.
+        """
+        if self.accepts_word and same_spelling(text, self.word):
+            return Outcome(move_on=True)
+        said = pieces(text)
+        whole = self._spelt(text)
+        right = [whole] if whole else [i for i in map(self._spelt, said) if i]
+        if whole or (right and 2 * len(right) >= len(said)):
+            return Outcome(move_on=True, item=random.choice(right))
+        return self._missed(text, shown)
+
+    def _one_of(self, text: str, item: str) -> str:
+        """The item read back for ``text``, which said ``item``: one at random of those a list
+        says, never one taken out (``without``) while another is there."""
+        assert self.said_item is not None  # it said ``item``
+        said = pieces(text)
+        listed = [self.said_item(each) for each in said] if len(said) > 1 else []
+        named = [each for each in listed if each is not None and each in self.items]
+        return random.choice(named) if named else item
 
     def move_on_line(self) -> str:
         """How the learner moves on: say :attr:`word`, one of the items, or either."""
@@ -380,6 +410,8 @@ class DoneSetup:
             return Outcome(move_on=True)
         if text and self.items and self.said_item is not None:
             item = self.said_item(text)
+            if item is not None:
+                item = self._one_of(text, item)
             # One taken out (``without``) is still what the take said, but moves nothing on.
             if item is not None and item in self.items:
                 logger.debug("voice_answer: the item %r moves on", item)
@@ -389,9 +421,10 @@ class DoneSetup:
     def outcome(self, text: str, shown: str) -> Outcome:
         """:attr:`word` (while accepted) or one of :attr:`items` moves on; another says what
         was heard, and it listens again."""
-        moved = self.moving_on(text)
-        if moved is not None:
-            return moved
+        return self.moving_on(text) or self._missed(text, shown)
+
+    def _missed(self, text: str, shown: str) -> Outcome:
+        """``text`` moves nothing on: what was heard, and it is asked again."""
         if not text:
             return Outcome()
         if self.items:

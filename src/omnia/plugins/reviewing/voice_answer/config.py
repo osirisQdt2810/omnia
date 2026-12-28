@@ -47,6 +47,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     spoken_verdict,
 )
 from omnia.plugins.reviewing.voice_answer.cards.after_try import fields as after_try
+from omnia.plugins.reviewing.voice_answer.cards.answer_way import fields as answer_way
 from omnia.plugins.reviewing.voice_answer.cards.second_round import (
     fields as second_round,
 )
@@ -466,27 +467,25 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_overlap: bool = back_fields.SAY_AGAIN_OVERLAP
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
-    # Say a word to move on, drawn in this order: how it listens first (its Mode, Manual or
-    # Auto, with Auto's Start listening after under it; then the pause, loudness and idle rows
-    # both modes share), then what moves on (Voice | Keyboard, the items, "done" too) and
-    # speaking aloud with them.
+    # Say a word to move on, drawn in this order: how it listens (its Mode, Auto's Start
+    # listening after; then what both modes share), then what moves on, then speaking aloud.
     done_enabled: bool = back_fields.ENABLED
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
     done_sensitivity: str = back_fields.SENSITIVITY
     done_idle_minutes: int = back_fields.IDLE_MINUTES
-    # This computer's Voice | Keyboard for the items, and the key switching it (TODO 78). New
-    # keys (ADR-010): an older build ignores them and listens.
-    done_answer_by: str = back_fields.ANSWER_BY
-    answer_by_shortcut: str = back_fields.ANSWER_BY_SHORTCUT
+    # This computer's way for the items, and the key switching it (TODO 78). New keys (ADR-010).
+    done_answer_by: str = answer_way.ANSWER_BY
+    done_typed_reviews: int = answer_way.TYPED_REVIEWS
+    done_over_audio: bool = answer_way.OVER_AUDIO
+    answer_by_shortcut: str = answer_way.ANSWER_BY_SHORTCUT
     done_items: list[Any] = back_fields.ITEMS
     # New keys (ADR-010): an older build ignores them and leaves the items' blocks shown.
     done_hide_items: bool = back_fields.HIDE_ITEMS
     done_hide_seconds: int = back_fields.HIDE_SECONDS
     # A new key (ADR-010): an older build ignores it and listens until an item or "done".
     done_tries: int = back_fields.TRIES
-    # A new key (ADR-010): an older build ignores it and follows ``stem``.
     done_word_forms: bool = back_fields.WORD_FORMS
     done_word_too: bool = back_fields.WORD_TOO
     # Round 2, one more round of items (ADR-143). New keys (ADR-010): an older build ignores
@@ -494,6 +493,8 @@ class VoiceAnswerSettings(PersistedModel):
     done2_enabled: bool = second_round.ENABLED
     done2_when: str = second_round.WHEN
     done2_answer_by: str = second_round.ANSWER_BY
+    done2_typed_reviews: int = second_round.TYPED_REVIEWS
+    done2_over_audio: bool = second_round.OVER_AUDIO
     done2_items: list[Any] = second_round.ITEMS
     done2_hide_items: bool = second_round.HIDE_ITEMS
     done2_hide_seconds: int = second_round.HIDE_SECONDS

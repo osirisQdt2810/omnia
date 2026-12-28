@@ -375,6 +375,8 @@ class TestTheShippedPanel:
             # "Say a word to move on" is off: its rows wait under it.
             "done2_when",
             "done2_answer_by",
+            "done2_typed_reviews",
+            "done2_over_audio",
             "done2_items",
             "done2_tries",
             "done2_word_forms",
@@ -388,6 +390,8 @@ class TestTheShippedPanel:
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            # The items are said, not on Auto: its number waits under it.
+            "done_typed_reviews",
             # Bias recognition is Full: the other levels' rows wait under it.
             "acoustic_ratio",
             "context_fields",
@@ -414,6 +418,7 @@ class TestTheShippedPanel:
         greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
         assert greyed == {
             "done_answer_by",
+            "done_over_audio",
             "done_items",
             "done_tries",
             "done_word_forms",
@@ -850,6 +855,8 @@ class TestTheShippedPanel:
         "done2_enabled",
         "done2_when",
         "done2_answer_by",
+        "done2_typed_reviews",
+        "done2_over_audio",
         "done2_items",
         "done2_tries",
         "done2_word_forms",
@@ -862,6 +869,8 @@ class TestTheShippedPanel:
         "speak_at_once",
         "done_mode",
         "done_answer_by",
+        "done_typed_reviews",
+        "done_over_audio",
         "answer_by_shortcut",
         "done_listen_after_seconds",
         "done_end_silence_seconds",
@@ -1129,6 +1138,8 @@ class TestTheModeOnTheAnswerTabs:
             "done_aloud_ask",
             "done_aloud_result",
             "done_answer_by",
+            "done_typed_reviews",
+            "done_over_audio",
             "done_items",
             "done_tries",
             "done_word_forms",
