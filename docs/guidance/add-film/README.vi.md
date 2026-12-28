@@ -12,7 +12,7 @@ Biến một video hoặc podcast bạn có thành một deck gồm nhiều cả
    này cũng đặt tên cho các cảnh. Nếu đã có phụ đề tiếng Anh và tiếng Việt thì không cần model nào, khi đó
    các cảnh chỉ có số thứ tự. Câu hỏi cho [Quiz và Chat](../scene-quiz/README.md) cũng được viết luôn, bằng model chọn
    trong phần **Scene Quiz**.
-3. **Bấm Thêm phim…** ở đó, hoặc *Omnia: Thêm phim…* trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
+3. **Bấm Thêm phim…** ở đó, hoặc *Omnia · Thêm phim* trong menu *Tools* của Anki. Lần đầu, hãy bấm **Cài** trong cửa sổ: Omnia
    cần bộ mã hóa âm thanh để đọc phim.
 4. **Bấm Chọn video hoặc podcast…** Omnia đọc những gì có trong phim và điền phần còn lại:
    - **Lời thoại tiếng Anh:** phụ đề nằm cạnh phim hoặc trong phim. Khi không có, hoặc khi bạn muốn, *Model
@@ -94,7 +94,7 @@ Nằm ở trang của mẫu: *Tools → Omnia* → **Mẫu** → **Movie Listeni
 
 ## Ở đâu
 
-- *Tools* → **Omnia: Thêm phim…**
+- *Tools* → **Omnia · Thêm phim** (⇧⌘F, hoặc Ctrl+Shift+F trên Windows và Linux)
 - *Tools → Omnia* → **Mẫu** → **Movie Listening** → **Thêm phim…**, các cài đặt của **Add a Film**
   nằm ngay bên dưới.
 

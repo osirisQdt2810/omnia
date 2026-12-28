@@ -12,7 +12,7 @@ Listening** sample, and each scene is a [note](../glossary/README.md#note) of it
    **Model that translates**, which also names the scenes. With an English and a Vietnamese subtitle you
    need neither, and the scenes then only have a number. The questions for [Quiz and Chat](../scene-quiz/README.md) are
    written too, by the model chosen under **Scene Quiz**.
-3. **Press Add a film…** there, or *Omnia: Add a film…* in Anki's *Tools* menu. The first time, press **Install** in the window:
+3. **Press Add a film…** there, or *Omnia · Add a film* in Anki's *Tools* menu. The first time, press **Install** in the window:
    Omnia needs its audio codec to read films.
 4. **Press Choose a video or podcast…** Omnia reads what is in it and fills the rest in:
    - **English lines:** the subtitle beside the film or inside it. With none, or if you prefer, *A speech
@@ -94,7 +94,7 @@ They are on the page of the sample: *Tools → Omnia* → **Samples** → **Movi
 
 ## Where
 
-- *Tools* → **Omnia: Add a film…**
+- *Tools* → **Omnia · Add a film** (⇧⌘F, or Ctrl+Shift+F on Windows and Linux)
 - *Tools → Omnia* → **Samples** → **Movie Listening** → **Add a film…**, with the settings of
   **Add a Film** below it.
 

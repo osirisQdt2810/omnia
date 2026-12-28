@@ -6,6 +6,8 @@
   **Random voice (Vietnamese)**, or another language, when the model has two or more voices of it. Each note gets one
   of them and keeps it, on every computer. Open *AI settings → Sound* once while the server runs, so that Omnia knows
   its voices.
+- **Add a film has a shortcut**, ⇧⌘F (Ctrl+Shift+F on Windows and Linux), and its entry in Anki's Tools menu reads like
+  Auto-Flip's: *Omnia · Add a film*.
 - **Movie Listening: a note whose lines cannot be read** no longer breaks the card's **Repeat** button and its *Quiz*,
   which now says how a line is written.
 - **Hiding words on a card: no more error in the log** when other work on your collection happened at the same moment

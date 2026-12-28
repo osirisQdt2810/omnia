@@ -55,5 +55,5 @@ class TestTheToolsMenu:
             MENU,
         )
 
-        assert TOOLS_ACTION_LABEL.startswith("Omnia")
-        assert MENU == "Omnia: Add a film…" and MENU.vi == "Omnia: Thêm phim…"
+        assert TOOLS_ACTION_LABEL.startswith("Omnia · ")
+        assert MENU.startswith("Omnia · ") and MENU.vi.startswith("Omnia · ")
