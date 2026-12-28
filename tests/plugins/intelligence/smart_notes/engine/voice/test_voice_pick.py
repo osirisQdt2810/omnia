@@ -336,6 +336,82 @@ class TestCatalog:
         assert len(vi) >= RandomVoice.MIN_OFFERED
 
 
+_ENDPOINT = "custom:home-server"
+
+
+def _listed(*ids: str, model: str = "talker", lang: str = "vi") -> list[TTSVoice]:
+    """What an endpoint answered for one of its models."""
+    return [TTSVoice(_ENDPOINT, i, "vi-VN", i.title(), "", model, lang) for i in ids]
+
+
+def _offered(*ids: str, **kwargs) -> str:
+    """The value the picker offers for those voices."""
+    fetched = {_ENDPOINT: _listed(*ids, **kwargs)}
+    return random_voice_catalog([], fetched=fetched)[_ENDPOINT][0]["value"]
+
+
+class TestAnEndpointsOwnVoices:
+    """No curated seed: the value remembers the voices it was offered with."""
+
+    def test_a_choice_a_model_and_language_each_naming_its_voices(self):
+        fetched = {
+            _ENDPOINT: [
+                *_listed("nam", "an"),
+                *_listed("sky", "bella", model="speaker", lang="en"),
+                *_listed("solo", lang="ja"),
+            ],
+            "edge_tts": _listed("x", "y"),  # a Refresh of a cloud provider's voices
+        }
+
+        got = random_voice_catalog([], fetched=fetched)
+
+        assert list(got) == [_ENDPOINT]
+        assert [(e["model"], e["value"], e["voices"]) for e in got[_ENDPOINT]] == [
+            ("speaker", "random:en:bella|sky", ["Bella", "Sky"]),
+            ("talker", "random:vi:an|nam", ["An", "Nam"]),
+        ]
+
+    def test_one_voice_is_no_random_choice(self):
+        assert random_voice_catalog([], fetched={_ENDPOINT: _listed("an")}) == {}
+
+    def test_the_offer_does_not_depend_on_the_servers_order(self):
+        assert _offered("nam", "an") == _offered("an", "nam")
+
+    def test_a_voice_that_could_not_be_read_back_is_left_out(self):
+        assert _offered("an", "a|b", "nam") == "random:vi:an|nam"
+
+    def test_the_value_reads_back(self):
+        value = "random:vi:Ngọc Anh:1|nam"
+
+        assert RandomVoice.parse(value) == RandomVoice("vi", ("Ngọc Anh:1", "nam"))
+        assert RandomVoice.parse(value).value == value
+        assert RandomVoice.parse("random:vi-VN:an|nam") == RandomVoice("")
+
+    def test_each_note_keeps_its_voice_with_no_list_from_anywhere(self):
+        rule = _rule(provider=_ENDPOINT, voice=_offered("an", "nam", "ly"))
+
+        def picks() -> list[str]:
+            resolver = RandomVoiceResolver(logging.getLogger(_LOGGER), lambda _name: [])
+            words = [f"từ {i}" for i in range(60)]
+            return [resolver.resolve(rule, {"Word": w}).voice for w in words]
+
+        assert picks() == picks()
+        assert set(picks()) == {"an", "nam", "ly"}
+
+    def test_offered_anew_without_a_voice_only_its_notes_move(self):
+        before, after = (
+            RandomVoice.parse(_offered(*ids))
+            for ids in (("an", "nam", "ly"), ("an", "nam"))
+        )
+        moved = [
+            before.pick([], s).voice
+            for s in _seeds(200)
+            if before.pick([], s).voice != after.pick([], s).voice
+        ]
+
+        assert moved and set(moved) == {"ly"}
+
+
 # --- through the real pipeline -------------------------------------------------------------
 
 

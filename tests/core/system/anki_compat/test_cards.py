@@ -117,9 +117,10 @@ class TestCardCustomData:
 class _UndoCol:
     """Records the calls apply_card_changes makes, and the undo stack top."""
 
-    def __init__(self, last_step: int = 0) -> None:
+    def __init__(self, last_step: int = 0, step_goes: bool = False) -> None:
 
         self.calls: list = []
+        self._step_goes = step_goes
         self._last = last_step
         self.sched = types.SimpleNamespace(
             suspend_cards=lambda ids: self.calls.append(("suspend", ids)),
@@ -144,6 +145,10 @@ class _UndoCol:
 
     def merge_undo_entries(self, target):
         self.calls.append(("merge", target))
+        if self._step_goes:
+            from anki.errors import InvalidInput
+
+            raise InvalidInput("target undo op not found")
         return "changes"
 
 
@@ -258,6 +263,22 @@ class TestApplyCardChanges:
         assert joined.calls == [("write",), ("merge", 42)]
         assert alone.calls[:2] == [("entry", "L"), ("write",)]
         assert alone.calls[2][0] == "merge"
+
+    @pytest.mark.parametrize("last_step", [42, 0])
+    def test_a_step_gone_by_then_leaves_the_write_and_tells_what_it_changed(
+        self, last_step, caplog
+    ):
+        # Undone, folded into an earlier one by another job, or cleared by a raw write.
+        from anki.collection import OpChanges
+
+        from omnia.core.system.anki_compat import join_last_step
+
+        col = _UndoCol(last_step=last_step, step_goes=True)
+        caplog.set_level("INFO")
+
+        assert join_last_step(col, "L", lambda: "note type saved") == "note type saved"
+        assert isinstance(join_last_step(col, "L", lambda: None), OpChanges)
+        assert caplog.records == []
 
 
 class TestRescheduleAnsweredCard:

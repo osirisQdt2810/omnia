@@ -6988,3 +6988,32 @@ and is mostly *the* and *is*. The first tapes come from listening notes the lear
 - **A field that holds the card's level**: rejected; it changes the note at every review and goes wrong with Undo.
 - **Two card types, phrases and whole sentences**: rejected; the learner would meet the same tape twice a day.
 - **One file for each line**: rejected; 800 more files to sync, for what a start and an end say.
+
+## ADR-166: A random voice of the learner's own server remembers the voices it picks from (extends ADR-025)
+
+**Date**: 2026-12-28
+**Status**: Accepted
+
+### Context
+ADR-025 picks among a provider's curated voices, because those are the same on every device. An
+endpoint of the learner's own has none: only its server knows the voices of the model it runs, and
+a list fetched at run time differs between devices and days.
+
+### Decision
+- The stored value carries the voices it was offered with: `random:<lang>:<id>|<id>|…`, in the same
+  synced `voice` key. The pick is ADR-025's, over exactly those ids. Generating asks for no list.
+- The picker makes the offer from the voices the server listed last, one for each model and language
+  with two or more voices, and keeps showing a saved choice whose list is no longer the server's.
+- A voice that is gone fails the notes that land on it. It is not replaced silently.
+
+### Consequences
+- (+) Every device and every run gives a note the same voice, also after the server was away.
+- (+) Taking the server's new list moves only the notes of missing voices and those a new voice wins.
+- (−) An Omnia from before this form keeps the value but speaks the field through Auto-detect.
+- (−) The value is as long as its list (25 voices: about 300 characters).
+
+### Alternatives considered
+- **Asking the server for its voices at each run**: rejected. A changed list would move notes unseen,
+  and a batch would depend on one more call.
+- **Curated lists of omnia-infer's models inside Omnia**: rejected. They age with every release of the
+  server, and another server's models would still have no choice.

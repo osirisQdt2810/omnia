@@ -83,14 +83,43 @@
   /**
    * The "Random voice (<Language>)" choices a TTS provider offers a sound field.
    *
-   * Built server-side from the provider's curated voices only, so each one lists exactly the
-   * voices generation can pick from. Empty for "(inherit)": a random choice always names the
-   * row's own provider.
+   * Built by Python from the provider's curated voices, or from the voices an endpoint of the
+   * learner's own listed last, so each one lists exactly the voices generation can pick from.
+   * Empty for "(inherit)": a random choice always names the row's own provider.
    * @param {string} provider The selected TTS provider.
-   * @return {!Array<!Object>} Entries of {value, lang, label, voices}.
+   * @param {string} model The row's model, "" when it names none.
+   * @return {!Array<!Object>} Entries of {value, lang, label, model, voices}.
    */
-  function randomVoiceEntries(provider) {
-    return (CATALOG.random_voices || {})[provider] || [];
+  function randomVoiceEntries(provider, model) {
+    return ((CATALOG.random_voices || {})[provider] || []).filter(function (r) {
+      return !model || !r.model || r.model === model;
+    });
+  }
+
+  /**
+   * A saved random choice that remembers its voices ("random:vi:<id>|<id>", an endpoint's), as an
+   * entry of its own: the server's list has changed since, or was not fetched on this computer.
+   * @param {string} value The row's stored voice.
+   * @return {?Object} An entry like randomVoiceEntries', or null for any other value.
+   */
+  function savedRandomVoice(value) {
+    const found = /^random:([a-z]{2,3}):(.+)$/.exec(value);
+    if (!found) {
+      return null;
+    }
+    const voices = found[2].split("|");
+    const known = (CATALOG.languages || []).find(function (l) {
+      return l.code === found[1];
+    });
+    return {
+      value: value,
+      lang: found[1],
+      label: t("Random voice ({language}), the {n} voices saved", "Giọng ngẫu nhiên ({language}), {n} giọng đã lưu", {
+        language: known ? known.label : found[1],
+        n: voices.length
+      }),
+      voices: voices
+    };
   }
 
   /**

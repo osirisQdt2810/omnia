@@ -189,6 +189,26 @@ class TestTheNote:
 
         assert "English | Vietnamese" in said
 
+    @pytest.mark.parametrize("rows", ["", "<div>0:09 no bars</div>"])
+    @pytest.mark.parametrize(
+        "name", ["listen", "subs", "shadow", "dict", "fill", "quiz", "chat"]
+    )
+    def test_with_no_readable_line_every_button_still_works(self, name, rows):
+        # Repeat and the Quiz each took the first line for granted.
+        said, broken = _run(
+            f'mode("{name}"); out.push(text("#mv-list")); var broken = [];'
+            """document.querySelectorAll("button").forEach(function (b) {
+                 try { fire(b, "click"); pass(3000); } catch (e) { broken.push(b.className + ": " + e.message); }
+               });
+               key("r"); key("ArrowRight"); window.omniaReplay(); out.push(broken);""",
+            Lines=rows,
+            Words="",
+            Check="",
+            Quiz=TestTheQuiz._QUIZ,
+        )
+
+        assert broken == [] and "This note has no readable lines" in said
+
 
 class TestAPodcast:
     _CLIP = FilmNotes.clip_html("a.mp3", talk=True)
@@ -1698,7 +1718,9 @@ class TestTheChat:
         own = "window.omniaMovie = {chat: {starts: 'learner'}};" + _omnia()
         said = 'out.push(text(".mv-chat h2"));'
 
-        assert self._chat(said, talk="") == self._chat(said, before=own)
+        open_ = ["What happens in this scene? Tell it in your own words."]
+        assert self._chat(said, talk="") == open_
+        assert self._chat(said, before=own) == open_
 
     def test_switched_off_there_is_no_chat(self):
         assert "Chat" not in _run('out.push(all(".mv-mode"));', before=_omnia())[0]

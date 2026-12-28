@@ -82,8 +82,8 @@ class AddFilmFeature(SampleFeature):
         "chọn: model giọng nói có thể viết lời thoại.",
     )
     usage = Text(
-        "Open Tools → Omnia: Add a film…, pick a video or a podcast, and press Make the scenes.",
-        "Mở Tools → Omnia: Thêm phim…, chọn một video hoặc podcast, rồi bấm Tạo các cảnh.",
+        "Open Tools → Omnia · Add a film, pick a video or a podcast, and press Make the scenes.",
+        "Mở Tools → Omnia · Thêm phim, chọn một video hoặc podcast, rồi bấm Tạo các cảnh.",
     )
     button = Text("Add a film…", "Thêm phim…")
     config_model = AddFilmSettings

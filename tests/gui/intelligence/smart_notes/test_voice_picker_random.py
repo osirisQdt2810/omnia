@@ -33,7 +33,12 @@ _CATALOG = {
             {"voice": "vi-VN-NamMinhNeural", "label": "Vietnamese · NamMinh · Male"},
         ],
         "viettts": [{"voice": "nu", "label": "Vietnamese · nu · Female"}],
+        "custom:home": [
+            {"voice": "an", "label": "Vietnamese · An", "model": "talker"},
+            {"voice": "nam", "label": "Vietnamese · Nam", "model": "talker"},
+        ],
     },
+    "languages": [{"code": "vi", "label": "Vietnamese"}],
     "random_voices": {
         "edge_tts": [
             {
@@ -57,6 +62,15 @@ _CATALOG = {
                 "voices": ["nu · Female", "nam · Male"],
             }
         ],
+        "custom:home": [
+            {
+                "value": "random:vi:an|nam",
+                "lang": "vi",
+                "label": "Random voice (Vietnamese)",
+                "model": "talker",
+                "voices": ["An", "Nam"],
+            }
+        ],
     },
 }
 
@@ -68,7 +82,7 @@ def _function(source: str, name: str) -> str:
     return found.group(0)
 
 
-def _run(steps: str, saved: str) -> list[dict]:
+def _run(steps: str, saved: str, model: str = "") -> list[dict]:
     """Run ``steps`` (JS calling ``rebuildVoice``/``pick``/``snap``) and return the snapshots."""
     bridge = (_WEB / "01-bridge.js").read_text(encoding="utf-8")
     catalog = (_WEB / "02-catalog.js").read_text(encoding="utf-8")
@@ -79,6 +93,7 @@ def _run(steps: str, saved: str) -> list[dict]:
             _function(catalog, "isTts"),
             _function(catalog, "voiceEntries"),
             _function(catalog, "randomVoiceEntries"),
+            _function(catalog, "savedRandomVoice"),
             _function(render, "fillCellSelect"),
             _function(render, "voiceTitle"),
             _function(render, "rebuildVoice"),
@@ -106,7 +121,7 @@ const document = {{createElement: node}};
 const CATALOG = {json.dumps(_CATALOG)};
 const cell = node("td");
 cell.className = "sn-voice-cell";
-const tr = {{dataset: {{voice: {json.dumps(saved)}}},
+const tr = {{dataset: {{voice: {json.dumps(saved)}, model: {json.dumps(model)}}},
   querySelector(s) {{ return s === ".sn-voice-cell" ? cell : null; }}}};
 {shipped}
 const out = [];
@@ -216,6 +231,49 @@ class TestAnUnofferedSavedChoice:
         assert got["selected"] == ["random:xx"]
         assert got["labels"][-1] == "random:xx (saved)"
         assert got["voice"] == "random:xx"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+class TestAnEndpointsOwnVoices:
+    """The value names the voices it picks from, so the saved one and today's may differ."""
+
+    _DRAWN = 'rebuildVoice(tr, "custom:home"); snap();'
+
+    def test_the_model_offers_its_random_voice(self):
+        (got,) = _run(self._DRAWN, "", "talker")
+
+        assert got["values"] == ["", "random:vi:an|nam", "an", "nam"]
+        assert got["labels"][1] == "Random voice (Vietnamese)"
+
+    def test_another_model_does_not(self):
+        (got,) = _run(self._DRAWN, "", "other")
+
+        assert got["values"] == [""]
+
+    def test_saved_with_the_same_voices_it_is_that_choice(self):
+        (got,) = _run(self._DRAWN, "random:vi:an|nam", "talker")
+
+        assert got["selected"] == ["random:vi:an|nam"]
+        assert len(got["values"]) == 4
+
+    def test_saved_with_other_voices_it_stays_beside_the_one_of_today(self):
+        (got,) = _run(self._DRAWN, "random:vi:an|ly|nam", "talker")
+
+        assert got["values"][1:3] == ["random:vi:an|nam", "random:vi:an|ly|nam"]
+        assert got["selected"] == ["random:vi:an|ly|nam"]
+        assert got["labels"][2] == "Random voice (Vietnamese), the 3 voices saved"
+        assert "an, ly, nam" in got["selectTitle"]
+
+    def test_with_no_list_fetched_here_it_is_still_shown(self):
+        (got,) = _run('rebuildVoice(tr, "custom:away"); snap();', "random:vi:an|nam")
+
+        assert got["selected"] == ["random:vi:an|nam"]
+        assert got["voice"] == "random:vi:an|nam"
+
+    def test_another_model_or_provider_drops_it(self):
+        (got,) = _run('rebuildVoice(tr, "edge_tts", true); snap();', "random:vi:an|nam")
+
+        assert got["voice"] == ""
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")

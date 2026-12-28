@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.language.i18n import Text, message_of
+from omnia.core.language.i18n import Text, message_of, shortcut_label
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.core.system.native_runtimes.audio_codec import AudioCodecRuntime
@@ -52,7 +52,8 @@ RUNNING = "add_film.service"
 #: Scene Quiz's writer, by the name it publishes: ``(note type, film, check)``.
 QUESTIONS = "scene_quiz.writer"
 #: Its entry in Anki's Tools menu, which holds other add-ons' too: it says whose it is.
-MENU = Text("Omnia: Add a film…", "Omnia: Thêm phim…")
+MENU = Text("Omnia · Add a film ({keys})", "Omnia · Thêm phim ({keys})")
+MENU_SHORTCUT = "Ctrl+Shift+F"
 
 
 class AddFilmService:
@@ -90,8 +91,12 @@ class AddFilmService:
         return found if isinstance(found, AddFilmService) else None
 
     def start(self) -> None:
-        """Offer Omnia: Add a film… in Anki's Tools menu."""
-        self._action = anki_compat.add_tools_menu_action(MENU, lambda _on: self.open())
+        """Offer Omnia · Add a film in Anki's Tools menu, with its shortcut."""
+        self._action = anki_compat.add_tools_menu_action(
+            MENU.format(keys=shortcut_label(MENU_SHORTCUT)),
+            lambda _on: self.open(),
+            shortcut=MENU_SHORTCUT,
+        )
         services.provide(RUNNING, self)
 
     def stop(self) -> None:

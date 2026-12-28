@@ -99,10 +99,12 @@ class ItemMarkKeeper:
     def _write(self, col: Any) -> Any:
         """On the collection thread: the backs as they are now, marked."""
 
-        def write() -> None:
+        def write() -> Any:
+            changes = None  # each is a note type saved, so the last one tells it all
             for name, backs in self._changed(col).items():
-                anki_compat.set_template_backs(col, name, backs)
+                changes = anki_compat.set_template_backs(col, name, backs)
                 logger.info("voice_answer: marked %s of %r", sorted(backs), name)
+            return changes
 
         return anki_compat.join_last_step(
             col, t("Mark the fields to hide", "Đánh dấu các field cần ẩn"), write

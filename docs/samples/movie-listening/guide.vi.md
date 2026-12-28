@@ -96,6 +96,6 @@ Bắt đầu với 1 hoặc 2 cảnh mới mỗi ngày. Mỗi cảnh học một
 ## Ở đâu
 
 - *Tools → Omnia* → **Mẫu** → **Movie Listening**.
-- *Tools* → **Omnia: Thêm phim…**
+- *Tools* → **Omnia · Thêm phim** (⇧⌘F, hoặc Ctrl+Shift+F trên Windows và Linux)
 
 Hình: một cảnh tự nghĩ ra, vẽ riêng cho hướng dẫn này.

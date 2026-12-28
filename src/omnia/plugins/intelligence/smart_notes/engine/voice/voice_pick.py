@@ -1,4 +1,4 @@
-"""Random voice (<Language>): one of a provider's curated voices, picked stably per note.
+"""Random voice (<Language>): one of a provider's voices, picked stably per note.
 
 A sound field's ``voice`` already holds three kinds of value: ``""`` (Auto-detect through
 ``[tts.auto_voices]`` on a field naming a provider; Smart Notes' Sound choice on one left on
@@ -31,8 +31,23 @@ is salted per process): the same note picks the same voice on every device and e
 adding a voice to the seed moves only the notes that the NEW voice wins, removing one moves
 only the notes it had.
 
-Candidates come only from :func:`~omnia.core.intelligence.providers.tts.voices_for` — the curated seed
-(ADR-014), never a Refresh result, so a pick cannot depend on whether a device refreshed.
+A cloud provider's candidates come only from
+:func:`~omnia.core.intelligence.providers.tts.voices_for` — the curated seed (ADR-014), never a
+Refresh result, so a pick cannot depend on whether a device refreshed.
+
+An endpoint of the learner's own (``custom:<label>``) has no curated seed: only its server knows
+its voices. So the value itself remembers the voices it was offered with,
+``"random:<lang>:<id>|<id>|…"``, and the pick is made among exactly those. It syncs with the row,
+so every device picks alike, and generating asks the server for no list. What follows from it:
+
+* a server that cannot be reached fails the field, as it does for a pinned voice, and the note
+  gets the same voice once it is back;
+* a voice the server no longer has fails the notes that land on it and no other: replacing it
+  silently would give a note one voice today and another tomorrow. The picker offers the
+  server's voices of now as a new choice beside the saved one; taking it moves those notes only,
+  and the ones a new voice wins;
+* a build from before this form reads it as a random choice that names no language: the field
+  speaks through Auto-detect there, and the value stays as it is.
 
 Pure logic — no ``aqt``/``anki`` imports.
 """
@@ -45,9 +60,10 @@ import re
 import threading
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, ClassVar
 
+from omnia.core.components.config.models import custom_provider_label
 from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts import LANGUAGES, TTSVoice, voices_for
 from omnia.core.language.i18n import t, tr
@@ -69,11 +85,15 @@ class RandomVoice:
 
     ``lang`` is ``""`` when the stored value is malformed (``"random:"``, ``"random:vi-VN"``):
     still recognised as a random choice, so it is never sent to a provider as a voice id, but
-    it names no language to pick from.
+    it names no language to pick from. ``ids`` are the voices the choice remembers (an endpoint's,
+    see the module docstring); empty for a provider with curated voices.
     """
 
     lang: str
+    ids: tuple[str, ...] = ()
     PREFIX: ClassVar[str] = "random:"
+    #: Between two remembered voice ids.
+    ID_SEP: ClassVar[str] = "|"
     #: A language is only OFFERED with at least this many candidates — a "random" pick from
     #: one voice is a pinned voice with extra steps. A stored value that resolves to a single
     #: candidate still works (it uses that voice).
@@ -86,26 +106,42 @@ class RandomVoice:
 
         The prefix is case-sensitive (the picker always writes it lower-case, and a voice id
         could in principle start with anything else); the language after it is stripped and
-        lower-cased, and must be two or three ASCII letters.
+        lower-cased, and must be two or three ASCII letters. What follows a second colon is the
+        voices it remembers.
         """
         if not voice.startswith(cls.PREFIX):
             return None
-        lang = voice[len(cls.PREFIX) :].strip().lower()
-        return cls(lang if cls._LANG_RE.fullmatch(lang) else "")
+        lang, _, ids = voice[len(cls.PREFIX) :].partition(":")
+        lang = lang.strip().lower()
+        if not cls._LANG_RE.fullmatch(lang):
+            return cls("")
+        return cls(lang, tuple(i for i in ids.split(cls.ID_SEP) if i))
+
+    def remembering(self, voices: Iterable[TTSVoice]) -> RandomVoice:
+        """This choice, made among this language's ``voices`` of today from now on.
+
+        A voice whose id holds the separator is left out: it could not be read back.
+        """
+        ids = (v.voice for v in self.candidates(voices) if self.ID_SEP not in v.voice)
+        return replace(self, ids=tuple(ids))
 
     @property
     def value(self) -> str:
-        """The stored form, ``"random:<lang>"``."""
-        return f"{self.PREFIX}{self.lang}"
+        """The stored form, ``"random:<lang>"``, then ``":<id>|<id>"`` when it remembers voices."""
+        ids = self.ID_SEP.join(self.ids)
+        return f"{self.PREFIX}{self.lang}:{ids}" if ids else f"{self.PREFIX}{self.lang}"
 
     def candidates(self, voices: Iterable[TTSVoice]) -> list[TTSVoice]:
-        """The voices of this language, one per id, sorted by id.
+        """The voices of this language, one per id, sorted by id; the remembered ones, whatever
+        ``voices`` says, when the choice names them.
 
         Sorted so the result never depends on the seed list's order; deduplicated so a voice
         listed twice cannot double its share of the notes.
         """
         if not self.lang:
             return []
+        if self.ids:
+            voices = [TTSVoice("", i, "", i, "", "", self.lang) for i in self.ids]
         by_id = {v.voice: v for v in voices if v.lang_code == self.lang and v.voice}
         return [by_id[voice_id] for voice_id in sorted(by_id)]
 
@@ -228,45 +264,67 @@ class RandomVoiceResolver:
 
 
 def random_voice_catalog(
-    providers: Iterable[str], voices: VoiceSource = voices_for
+    providers: Iterable[str],
+    voices: VoiceSource = voices_for,
+    fetched: Mapping[str, Sequence[TTSVoice]] | None = None,
 ) -> dict[str, list[dict[str, object]]]:
     """The "Random voice (<Language>)" options each provider offers, for the field picker.
 
     Shape: ``{provider: [{"value": "random:vi", "lang": "vi", "label": "Random voice
-    (Vietnamese)", "voices": ["HoaiMy · Female", "NamMinh · Male"]}, ...]}``, each list sorted
-    by label. Only languages with at least :attr:`RandomVoice.MIN_OFFERED` candidates are
-    offered, and a provider offering none is left out. ``voices`` lists the candidates so the
+    (Vietnamese)", "model": "", "voices": ["HoaiMy · Female", "NamMinh · Male"]}, ...]}``, each
+    list sorted by label. Only languages with at least :attr:`RandomVoice.MIN_OFFERED` candidates
+    are offered, and a provider offering none is left out. ``voices`` lists the candidates so the
     picker can say who might speak.
+
+    Args:
+        providers: The providers with curated voices.
+        voices: Where those voices come from.
+        fetched: The voices servers answered last, by provider. Only the learner's own endpoints
+            are read from it: one offer per model and language, whose value remembers its voices.
     """
+    catalog = {name: _offers(voices(name)) for name in providers}
+    for name, listed in (fetched or {}).items():
+        if not custom_provider_label(name):
+            continue
+        catalog[name] = [
+            offer
+            for model in sorted({v.model for v in listed})
+            for offer in _offers([v for v in listed if v.model == model], model, True)
+        ]
+    return {name: offers for name, offers in catalog.items() if offers}
+
+
+def _offers(
+    voices: Sequence[TTSVoice], model: str = "", remember: bool = False
+) -> list[dict[str, object]]:
+    """The options (:func:`random_voice_catalog`) of one list of voices, sorted by label."""
     names = {lang["code"]: lang["label"] for lang in LANGUAGES}
-    catalog: dict[str, list[dict[str, object]]] = {}
-    for provider in providers:
-        seed = list(voices(provider))
-        entries: list[dict[str, object]] = []
-        for code in sorted({v.lang_code for v in seed if v.lang_code}):
-            choice = RandomVoice.parse(f"{RandomVoice.PREFIX}{code}")
-            # Through parse, so only a value the resolver will honour is ever offered.
-            if choice is None or not choice.lang:
-                continue
-            candidates = choice.candidates(seed)
-            if len(candidates) < RandomVoice.MIN_OFFERED:
-                continue
-            entries.append(
-                {
-                    "value": choice.value,
-                    "lang": choice.lang,
-                    "label": t(
-                        "Random voice ({language})",
-                        "Giọng ngẫu nhiên ({language})",
-                        language=tr(names.get(choice.lang, choice.lang)),
-                    ),
-                    "voices": [
-                        " · ".join(part for part in (c.name, c.gender) if part)
-                        or c.voice
-                        for c in candidates
-                    ],
-                }
-            )
-        if entries:
-            catalog[provider] = sorted(entries, key=lambda e: str(e["label"]))
-    return catalog
+    offers: list[dict[str, object]] = []
+    for code in sorted({v.lang_code for v in voices if v.lang_code}):
+        choice = RandomVoice.parse(f"{RandomVoice.PREFIX}{code}")
+        # Through parse, so only a value the resolver will honour is ever offered.
+        if choice is None or not choice.lang:
+            continue
+        candidates = choice.candidates(voices)
+        if remember:
+            choice = choice.remembering(candidates)
+            candidates = [c for c in candidates if c.voice in choice.ids]
+        if len(candidates) < RandomVoice.MIN_OFFERED:
+            continue
+        offers.append(
+            {
+                "value": choice.value,
+                "lang": choice.lang,
+                "label": t(
+                    "Random voice ({language})",
+                    "Giọng ngẫu nhiên ({language})",
+                    language=tr(names.get(choice.lang, choice.lang)),
+                ),
+                "model": model,
+                "voices": [
+                    " · ".join(part for part in (c.name, c.gender) if part) or c.voice
+                    for c in candidates
+                ],
+            }
+        )
+    return sorted(offers, key=lambda e: str(e["label"]))

@@ -34,6 +34,7 @@ class _Anki:
         self.done: list[str] = []
         self.redo = False
         self.backed_up = True
+        self.told: Any = None
 
     def pass_time(self) -> None:
         waiting, self.timers = self.timers, []
@@ -50,15 +51,16 @@ def anki(monkeypatch) -> _Anki:
         return rig.backed_up
 
     def run(op, *, on_failure, initiator) -> None:
-        op("col")
+        rig.told = op("col")
 
-    def join(col, label, write) -> None:
+    def join(col, label, write) -> Any:
         rig.done.append("join")
-        write()
+        return write()
 
-    def save(col, name, backs) -> None:
+    def save(col, name, backs) -> str:
         rig.done.append(f"save {name}")
         [rig.back] = backs.values()
+        return "note type saved"
 
     for name, fake in {
         "single_shot": lambda ms, callback: rig.timers.append((ms, callback)),
@@ -93,6 +95,9 @@ def test_it_marks_once_the_window_has_settled_after_a_backup(anki, keeper):
 
     assert anki.done == ["backup", "join", "save Vocab"]
     assert anki.back == _MARKED
+    assert (
+        anki.told == "note type saved"
+    )  # what Anki hears when the step to join is gone
 
 
 def test_marked_already_it_only_reads(anki, keeper):

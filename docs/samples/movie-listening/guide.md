@@ -99,6 +99,6 @@ Start with 1 or 2 new scenes a day. One or two modes a day are enough for a scen
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Movie Listening**.
-- *Tools* → **Omnia: Add a film…**
+- *Tools* → **Omnia · Add a film** (⇧⌘F, or Ctrl+Shift+F on Windows and Linux)
 
 Pictures: an invented scene, drawn for this guide.

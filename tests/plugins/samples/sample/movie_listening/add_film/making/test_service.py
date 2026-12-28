@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.language.i18n import shortcut_label
 from omnia.core.system import anki_compat
 from omnia.plugins.samples.sample.movie_listening.add_film import AddFilmFeature
 from omnia.plugins.samples.sample.movie_listening.add_film.config import (
@@ -36,7 +37,8 @@ def menu(monkeypatch):
     monkeypatch.setattr(
         anki_compat,
         "add_tools_menu_action",
-        lambda label, run: shown.append(label) or label,
+        lambda label, run, shortcut: shown.append((label, label.vi, shortcut))
+        or shown[-1],
     )
     monkeypatch.setattr(
         anki_compat, "remove_tools_menu_action", lambda action: shown.remove(action)
@@ -60,7 +62,15 @@ class TestLifecycle:
         feature = AddFilmFeature()
 
         feature.attach(ctx, _scope())
-        assert menu == [service.MENU] and AddFilmService.running() is not None
+        keys = shortcut_label("Ctrl+Shift+F")
+        assert menu == [
+            (
+                f"Omnia · Add a film ({keys})",
+                f"Omnia · Thêm phim ({keys})",
+                "Ctrl+Shift+F",
+            )
+        ]
+        assert AddFilmService.running() is not None
 
         feature.detach(ctx)
         assert menu == [] and AddFilmService.running() is None

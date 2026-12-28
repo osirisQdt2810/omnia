@@ -12,9 +12,9 @@ The dependency graph's payload is :mod:`~omnia.gui.intelligence.smart_notes.depe
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
-from omnia.core.intelligence.providers.tts import TTS_PROVIDERS
+from omnia.core.intelligence.providers.tts import TTS_PROVIDERS, TTSVoice
 from omnia.gui.intelligence.smart_notes.dependency_graph import DependencyGraphPayload
 from omnia.plugins.intelligence.smart_notes.config import (
     DEFAULT_TOOL_NAME,
@@ -519,12 +519,18 @@ class PagePayload:
         }
 
     @staticmethod
-    def smart_notes_catalog(catalog: dict[str, object]) -> dict[str, object]:
+    def smart_notes_catalog(
+        catalog: dict[str, object],
+        fetched_voices: Mapping[str, Sequence[TTSVoice]] | None = None,
+    ) -> dict[str, object]:
         """``catalog`` (the provider catalog) plus each TTS provider's "Random voice" options.
 
         Added here, not in the provider catalog, because what a random choice means belongs to
         Smart Notes, and the provider catalog is shared with the AI settings window, which must not
-        depend on a feature. Built from the curated seed only, never the fetched voices: generation
-        picks among the curated voices, so the picker must list exactly those.
+        depend on a feature. A cloud provider's come from the curated seed only, never
+        ``fetched_voices``: generation picks among the curated voices, so the picker must list
+        exactly those. The learner's own endpoints have no seed; theirs come from
+        ``fetched_voices``, and the value picked remembers them (``voice_pick``).
         """
-        return {**catalog, "random_voices": random_voice_catalog(TTS_PROVIDERS)}
+        randoms = random_voice_catalog(TTS_PROVIDERS, fetched=fetched_voices)
+        return {**catalog, "random_voices": randoms}
