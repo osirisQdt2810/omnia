@@ -1603,6 +1603,23 @@ class TestRandomVoicesReachTheCatalog:
         )
         assert vi["voices"] == ["HoaiMy · Female", "NamMinh · Male"]
 
+    def test_an_endpoints_fetched_voices_are_its_random_candidates(self):
+        from omnia.core.intelligence.providers.tts import TTSVoice
+        from omnia.gui.intelligence.settings.catalog_inputs import CatalogInputs
+        from omnia.gui.intelligence.smart_notes.payload import PagePayload
+
+        name = "custom:home-server"
+        fetched = {
+            name: [TTSVoice(name, i, "vi-VN", i, "", "m", "vi") for i in ("nam", "an")]
+        }
+        payload = PagePayload.smart_notes_catalog(
+            CatalogInputs([name], {}, {}).catalog(fetched), fetched
+        )
+
+        assert [e["value"] for e in payload["random_voices"][name]] == [
+            "random:vi:an|nam"
+        ]
+
     def test_the_provider_catalog_carries_no_feature_options(self):
         # The Settings window bakes this one; a random choice means nothing there.
         from omnia.gui.intelligence.settings.catalog_inputs import CatalogInputs

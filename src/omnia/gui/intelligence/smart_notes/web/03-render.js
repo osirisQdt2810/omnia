@@ -344,7 +344,7 @@
     const entries = voiceEntries(provider).filter(function (v) {
       return !model || !v.model || v.model === model;
     });
-    const randoms = randomVoiceEntries(provider);
+    const randoms = randomVoiceEntries(provider, model);
     if (providerChanged) {
       // The previously saved voice belongs to the PREVIOUS provider. fillCellSelect keeps an
       // unknown value alive as "<voice> (saved)" — right on first paint (the provider's voice
@@ -360,6 +360,10 @@
       if (!known && tr.dataset.voice !== auto.value) {
         tr.dataset.voice = "";
       }
+    }
+    const saved = savedRandomVoice(tr.dataset.voice || "");
+    if (saved && !randoms.some(function (r) { return r.value === saved.value; })) {
+      randoms.push(saved);
     }
     const head = provider
       ? [{value: "", label: auto.label}]

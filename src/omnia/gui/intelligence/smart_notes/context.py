@@ -97,9 +97,10 @@ class SmartNotesContext(AiSettingsContext):
         from omnia.gui.intelligence.settings.catalog_inputs import CatalogInputs
         from omnia.gui.intelligence.smart_notes.payload import PagePayload
 
+        fetched = self.cached_fetched_voices()
         return {
             **PagePayload.smart_notes_catalog(
-                CatalogInputs.read(self).catalog(self.cached_fetched_voices())
+                CatalogInputs.read(self).catalog(fetched), fetched
             ),
             "in_use": self.models_in_use(),
             "ai_models": self.model_section().payload(self.repo),

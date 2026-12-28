@@ -99,6 +99,21 @@ class TestModelsInUse:
         assert {"provider": "edge_tts", "model": "vi-VN-NamMinhNeural"} in sound
         assert all(row["model"] != "random:vi" for row in sound)
 
+    def test_a_random_voice_of_an_endpoint_lists_the_ones_it_remembers(self):
+        fields = [
+            SmartNotesFieldConfig(
+                field="Audio",
+                type="tts",
+                provider="custom:home-server",
+                voice="random:vi:an|nam",
+            )
+        ]
+        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
+        assert [r["model"] for r in sound if r["provider"] == "custom:home-server"] == [
+            "an",
+            "nam",
+        ]
+
     def test_a_random_voice_without_a_provider_is_the_default(self):
         # Generation degrades it to Auto-detect, so that is what it calls.
         fields = [SmartNotesFieldConfig(field="Audio", type="tts", voice="random:vi")]
