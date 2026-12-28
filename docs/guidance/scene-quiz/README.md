@@ -27,6 +27,8 @@ The window says what is missing and what it takes. IPA comes from a dictionary, 
 model, about one request for eight scenes. It fills **only empty fields**: your lines, corrections and reviews stay as they are.
 One Undo takes it back.
 
+Untick what you do not want and press **Start**. **Stop** ends after the request it is at, and keeps what is written.
+
 ### Settings
 
 - **Ask questions about a scene** (on).

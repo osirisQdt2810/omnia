@@ -6,13 +6,16 @@ Makes tapes for the **Dictation Notebook** sample from listening [notes](../glos
 reads a few lettered lines, and those lines as text. The notes you have stay as they are.
 
 1. **Open it.** *Tools → Omnia* → **Samples** → **Dictation Notebook** → **Add tapes…**
-2. **Choose a deck.** Under it stands how many tapes it can make, how many are made already, and the deck they go to.
+2. **Choose a deck** on the notebook's page. The player says how many tapes it can make and how many are made already; at the
+   bottom stands the deck they go to.
+
+   ![The decks on the notebook's page, and the player: three tapes to make](images/01-deck.png)
 3. **Press Make the tapes.** Omnia finds each line in the sound, compares the text with what is said, and chooses the key
    phrases. A hundred notes take two or three minutes. You can go on using Anki, or stop.
-4. **Look at the lines that differ.** Old texts have typing errors. A ticked line takes the sound's words; select one and
-   press **Play the line** to be sure.
+4. **Look at the lines that differ.** Old texts have typing errors. Your word is crossed out and the sound's stands under it. A
+   ticked line takes the sound's words; press **▶** beside it to be sure.
 
-   ![Two lines that differ: what the note says, and what the sound says](images/01-lines.png)
+   ![Two lines that differ: what the note says, and what the sound says](images/02-lines.png)
 5. **Press Add.** One **Undo** takes all of them back.
 
 Example: your note says *He's rowing home against the tied*, and the sound says *against the tide*. The ticked line is corrected on the
