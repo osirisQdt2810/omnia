@@ -1,0 +1,79 @@
+/* The frame of a window that makes notes: the step above, its foot below, and the parts every look
+   draws alike. A look (cinema, notebook) sets the --mk- colours; they are the same in both of Anki's
+   themes, so nothing here asks which one it is. Every class starts with mk-. */
+html, body.mk { height: 100%; overflow: hidden; }
+body.mk {
+  --mk-ground: #ffffff;       /* behind a step */
+  --mk-under: #f2f2f2;        /* behind the foot */
+  --mk-ink: #1c1c1e;
+  --mk-soft: rgba(0, 0, 0, .62);
+  --mk-lift: rgba(0, 0, 0, .06);
+  --mk-lift-2: rgba(0, 0, 0, .1);
+  --mk-main: #306bec;         /* the one button that goes on, and what is chosen */
+  --mk-on-main: #ffffff;
+  --mk-look: #b45309;         /* something to look at */
+  --mk-on-look: #ffffff;
+  --mk-ring: #306bec;
+  --mk-track: rgba(0, 0, 0, .14);
+  --mk-pad: 20px;
+  display: flex; flex-direction: column; margin: 0;
+  background: var(--mk-ground); color: var(--mk-ink);
+  font: 400 14px/1.4 var(--font);
+}
+/* by element alone, so that any class says otherwise */
+button, input { font: inherit; color: inherit; margin: 0; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+.mk :focus-visible { outline: 3px solid var(--mk-ring); outline-offset: 2px; }
+.mk [hidden] { display: none !important; }
+.mk p, .mk h1, .mk h2, .mk ol, .mk ul { margin: 0; padding: 0; }
+.mk ol, .mk ul { list-style: none; }
+
+.mk-body { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; display: flex; flex-direction: column; }
+/* where a new step begins: the keyboard starts there, nothing is chosen by it */
+.mk [data-first]:focus-visible, .mk [data-first]:focus { outline: none; }
+.mk-foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px var(--mk-pad); background: var(--mk-under); }
+.mk-foot:empty { display: none; }
+.mk-foot-said { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.mk-foot-said small { display: block; margin-top: 2px; font-size: 13px; color: var(--mk-soft); }
+.mk-foot-acts { display: flex; gap: 12px; margin-left: auto; }
+.mk-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* buttons: the one that goes on, and the others */
+.mk-go, .mk-other { min-height: 44px; border-radius: 10px; padding: 0 20px; font-size: 15px; white-space: nowrap; transition: filter var(--dur), background var(--dur), border-color var(--dur); }
+.mk-go { border: 0; background: var(--mk-main); color: var(--mk-on-main); font-weight: 700; }
+.mk-other { border: 1.5px solid var(--mk-soft); background: none; padding: 0 16px; }
+.mk-go:hover:not(:disabled) { filter: brightness(1.06); }
+.mk-other:hover:not(:disabled) { background: var(--mk-lift); border-color: currentColor; }
+.mk-go:disabled, .mk-other:disabled { opacity: .45; }
+.mk-link { min-height: 28px; padding: 0; border: 0; background: none; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.mk-link:hover { text-decoration-thickness: 2px; }
+
+/* what went wrong, or what to know: over the foot, or in its place */
+.mk-say { display: flex; align-items: flex-start; gap: 9px; padding: 10px 14px; border-radius: 10px; background: var(--mk-lift); line-height: 1.4; overflow-wrap: anywhere; }
+.mk-say::before { content: "!"; flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mk-look); color: var(--mk-on-look); font-size: 13px; font-weight: 800; line-height: 1; }
+.mk-say .mk-link { margin-left: 8px; }
+
+/* the work under way */
+.mk-work { flex: 1; display: grid; align-content: center; justify-content: center; grid-template-columns: min(560px, 100%); gap: 16px; padding: 20px var(--mk-pad); }
+.mk-work h1 { font-size: 23px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.mk-bar { position: relative; height: 8px; border-radius: 9px; background: var(--mk-track); overflow: hidden; }
+.mk-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: var(--mk-main); transition: width .4s ease-out; }
+.mk-bar b { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--mk-main), transparent) 0 0 / 40% 100% no-repeat; opacity: .55; animation: mk-seek 1.6s linear infinite; }
+@keyframes mk-seek { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+.mk-steps { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.mk-steps li { display: flex; align-items: center; gap: 6px; }
+.mk-steps li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
+.mk-steps .mk-done::before { content: "✓"; width: auto; height: auto; border: 0; font-weight: 700; line-height: 1; }
+.mk-steps .mk-now { font-weight: 700; }
+.mk-steps .mk-now::before { background: currentColor; }
+.mk-steps .mk-later { opacity: .6; }
+
+@media (max-width: 560px) {
+  .mk-foot-acts { flex: 1 1 100%; }
+  .mk-foot-acts > * { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk *, .mk *::before, .mk *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
+}
+.mk.reduce-motion *, .mk.reduce-motion *::before { animation: none !important; transition: none !important; }
