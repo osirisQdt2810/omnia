@@ -1,12 +1,21 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.native_runtimes.audio_codec.film import FilmInfo, FilmTrack
+from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
+    FILE,
+    MODEL,
+    TRACK,
+    LineSource,
+)
 from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import (
     SourceFinder,
+    SourceReader,
 )
 
 EN = "1\n00:00:01,000 --> 00:00:02,000\nAnd you know the way to the shop.\n"
@@ -66,3 +75,31 @@ class TestLanguage:
         path.write_text(EN.replace("And you know the way to the shop", "Qué va") * 9)
 
         assert SourceFinder.language_of(path) == ""
+
+
+class TestTheLinesOfOne:
+    def test_a_file_a_track_and_a_model(self, tmp_path):
+        words = tmp_path / "x.srt"
+        words.write_text("1\n00:00:01,000 --> 00:00:02,000\n<i>Hello there.</i>\n")
+        tool = SimpleNamespace(
+            subtitle=lambda _film, track: [(3, 4, f"Track {track}.")]
+        )
+        reader, film = SourceReader(tool), Path("x.mkv")
+
+        read = [
+            reader.read(film, LineSource(FILE, path=words)),
+            reader.read(film, LineSource(TRACK, track=2)),
+            reader.read(film, LineSource(MODEL)),
+        ]
+
+        assert [[line.text for line in lines] for lines in read] == [
+            ["Hello there."],
+            ["Track 2."],
+            [],
+        ]
+
+    def test_a_file_that_is_gone(self, tmp_path):
+        with pytest.raises(ProviderError):
+            SourceReader(None).read(
+                Path("x.mkv"), LineSource(FILE, path=tmp_path / "gone.srt")
+            )

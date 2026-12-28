@@ -10,7 +10,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional, TypeVar
 
 from omnia.core.components import services
 from omnia.core.components.logs import get_logger
@@ -38,7 +38,12 @@ from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import (
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
     FilmRequest,
+    LineSource,
 )
+from omnia.plugins.samples.sample.movie_listening.add_film.making.sources import (
+    SourceReader,
+)
+from omnia.plugins.samples.sample.movie_listening.scene.fields import FilmLine
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.stt.provider import STTProvider
@@ -46,6 +51,8 @@ if TYPE_CHECKING:
     from omnia.plugins.samples.sample.scope import FeatureScope
 
 logger = get_logger("add_film")
+
+T = TypeVar("T")
 
 #: Where the running service is kept, so the stop finds the one that started.
 RUNNING = "add_film.service"
@@ -65,6 +72,9 @@ class AddFilmService:
         tool: Makes the film tool, given what says "stop"; the real one by default.
     """
 
+    #: The window open now, whichever service opened it: changing a setting starts another.
+    _window: ClassVar[Any] = None
+
     def __init__(
         self,
         ctx: PluginContext,
@@ -81,7 +91,6 @@ class AddFilmService:
         self._note_types = tuple(scope.entries)
         self._tool = tool
         self._action: Any = None
-        self._window: Any = None
 
     # --- lifecycle ------------------------------------------------------------------------
     @staticmethod
@@ -111,17 +120,19 @@ class AddFilmService:
         stays open while the learner goes on using Anki."""
         from omnia.gui.samples.sample.movie_listening.add_film import AddFilmWindow
 
-        if self._window is None:
-            self._window = AddFilmWindow(self, anki_compat.main_window())
-            self._window.finished.connect(lambda _result: self._closed())
+        window = self._window
+        if window is None:
+            window = AddFilmWindow(self, anki_compat.main_window())
+            AddFilmService._window = window
+            window.finished.connect(lambda _result: self._closed())
             # Anki does not finish closing a profile while a film is being made.
             SHUTDOWN.register(self._abandon)
-        self._window.show()
-        self._window.raise_()
-        self._window.activateWindow()
+        window.show()
+        window.raise_()
+        window.activateWindow()
 
     def _closed(self) -> None:
-        self._window = None
+        AddFilmService._window = None
         SHUTDOWN.unregister(self._abandon)
 
     def _abandon(self) -> None:
@@ -192,6 +203,16 @@ class AddFilmService:
             return None
         return lambda film, check: writer(note_type, film, check)
 
+    @property
+    def asks(self) -> bool:
+        """Whether somebody writes questions about the new scenes."""
+        return self._questions() is not None
+
+    def current(self) -> AddFilmService:
+        """The service as the settings have it now: a change of them starts a new one. This one
+        while the feature is off."""
+        return AddFilmService.running() or self
+
     def known(self, slug: str) -> int:
         """How many scenes of the film ``slug`` the collection already has."""
         note_type = self.note_type
@@ -220,6 +241,84 @@ class AddFilmService:
             uses_collection=False,
         )
 
+    def stills(
+        self,
+        film: FilmInfo,
+        count: int,
+        *,
+        on_still: Callable[[int, bytes], None],
+        on_large: Callable[[bytes], None],
+    ) -> threading.Event:
+        """Small pictures of ``film``, told one by one as :meth:`FilmTool.stills` has them, then
+        one large, off the Qt thread. They are only to look at: none come when they cannot be
+        made, and nothing waits for them.
+
+        Returns:
+            The switch that stops the work.
+        """
+        stop = threading.Event()
+        tool = self._tool(stop.is_set)
+        self._look(
+            stop,
+            lambda: tool.stills(
+                film, count, lambda n, jpeg: self._told(on_still, n, jpeg, unless=stop)
+            ),
+            on_large,
+        )
+        return stop
+
+    def waves(
+        self,
+        sounds: Sequence[Path],
+        bars: int,
+        on_done: Callable[[list[tuple[int, ...]]], None],
+    ) -> threading.Event:
+        """How loud each of ``sounds`` is, in ``bars`` bars, as :meth:`stills`."""
+        stop = threading.Event()
+        tool = self._tool(stop.is_set)
+        self._look(stop, lambda: tool.waves(sounds, bars), on_done)
+        return stop
+
+    def lines(
+        self,
+        film: Path,
+        source: LineSource,
+        on_done: Callable[[list[FilmLine]], None],
+    ) -> threading.Event:
+        """The lines of a subtitle, to count them before anything is made, as :meth:`stills`."""
+        stop = threading.Event()
+        reader = SourceReader(self._tool(stop.is_set))
+        self._look(stop, lambda: reader.read(film, source), on_done)
+        return stop
+
+    @staticmethod
+    def _told(
+        tell: Callable[..., None],
+        *what: Any,
+        unless: Optional[threading.Event] = None,
+    ) -> None:
+        """Call ``tell`` with ``what`` on the Qt thread, ``unless`` it is stopped by then."""
+        anki_compat.run_on_main(
+            lambda: None if unless is not None and unless.is_set() else tell(*what)
+        )
+
+    @staticmethod
+    def _look(
+        stop: threading.Event, op: Callable[[], T], on_done: Callable[[T], None]
+    ) -> None:
+        """Run ``op``, whose result is only looked at: a failure is logged and nothing more."""
+
+        def failed(exc: Exception) -> None:
+            if not stop.is_set():
+                logger.info("add_film: nothing to show: %s", exc)
+
+        anki_compat.run_in_background(
+            op,
+            on_success=lambda found: None if stop.is_set() else on_done(found),
+            on_failure=failed,
+            uses_collection=False,
+        )
+
     def make(
         self,
         request: FilmRequest,
@@ -227,8 +326,11 @@ class AddFilmService:
         on_progress: Callable[[Text, int, int], None],
         on_done: Callable[[FilmDraft], None],
         on_failed: Callable[[Exception], None],
+        on_still: Callable[[bytes], None] = lambda _jpeg: None,
     ) -> threading.Event:
         """Make the draft of ``request``, off the Qt thread; its callbacks come back on it.
+
+        ``on_still`` gets a small picture of the scene at hand, as its clip is cut and checked.
 
         Returns:
             The switch that stops the work: set it, and ``on_failed`` gets a
@@ -246,6 +348,7 @@ class AddFilmService:
             progress=lambda stage, done, total: anki_compat.run_on_main(
                 lambda: on_progress(stage, done, total)
             ),
+            pictured=lambda still: self._told(on_still, still.read_bytes()),
             cancelled=stop.is_set,
         )
         anki_compat.run_in_background(

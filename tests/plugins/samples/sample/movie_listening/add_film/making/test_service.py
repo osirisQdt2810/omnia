@@ -14,6 +14,10 @@ from omnia.plugins.samples.sample.movie_listening.add_film.config import (
 )
 from omnia.plugins.samples.sample.movie_listening.add_film.making import service
 from omnia.plugins.samples.sample.movie_listening.add_film.making.notes import FIELDS
+from omnia.plugins.samples.sample.movie_listening.add_film.making.request import (
+    TRACK,
+    LineSource,
+)
 from omnia.plugins.samples.sample.scope import FeatureScope
 
 AddFilmService = service.AddFilmService
@@ -90,10 +94,11 @@ class TestLifecycle:
         assert done == ["closed", "opened"]
         AddFilmFeature().detach(SimpleNamespace())
 
-    def test_a_profile_that_closes_stops_the_work(self):
+    def test_a_profile_that_closes_stops_the_work(self, monkeypatch):
         running = AddFilmService(SimpleNamespace(providers=_Hub()), _scope())
         stopped = []
-        running._window = SimpleNamespace(abandon=lambda: stopped.append(True))
+        window = SimpleNamespace(abandon=lambda: stopped.append(True))
+        monkeypatch.setattr(AddFilmService, "_window", window)
 
         running._abandon()
         running._closed()
@@ -157,3 +162,115 @@ class TestWhatItUses:
     def test_an_unknown_picture_is_the_small_video(self):
         assert AddFilmSettings.picture_of("new") == AddFilmSettings.picture_of("small")
         assert AddFilmSettings.picture_of("sound") is None
+
+
+class _Tool:
+    """Has two stills, a wave and a subtitle, unless it ``fails``."""
+
+    fails = False
+
+    def _made(self, what):
+        if self.fails:
+            raise ProviderError("the file could not be read")
+        return what
+
+    def stills(self, _film, _count, on_still):
+        on_still(0, b"0")
+        on_still(1, b"1")
+        return self._made(b"large")
+
+    def waves(self, sounds, bars):
+        return self._made([(bars,)] * len(sounds))
+
+    def subtitle(self, _film, track):
+        return self._made([(1.0, 2.0, f"Track {track}.")])
+
+
+class TestWhatThereIsToSee:
+    @pytest.fixture
+    def queue(self, monkeypatch):
+        """What was started and has not run yet."""
+        waiting: list = []
+
+        def background(op, *, on_success, on_failure, uses_collection):
+            assert uses_collection is False
+
+            def run():
+                try:
+                    found = op()
+                except ProviderError as exc:
+                    on_failure(exc)
+                else:
+                    on_success(found)
+
+            waiting.append(run)
+
+        monkeypatch.setattr(anki_compat, "run_in_background", background)
+        monkeypatch.setattr(anki_compat, "run_on_main", lambda run: run())
+        return waiting
+
+    @pytest.fixture
+    def start(self):
+        """Start all three, telling ``told``."""
+        told: list = []
+        tool = _Tool()
+        running = AddFilmService(
+            SimpleNamespace(providers=_Hub()), _scope(), lambda _cancelled: tool
+        )
+
+        def go():
+            return [
+                running.stills(
+                    None,
+                    2,
+                    on_still=lambda *still: told.append(still),
+                    on_large=told.append,
+                ),
+                running.waves(["a.mp3"], 5, told.append),
+                running.lines(
+                    "x.mkv",
+                    LineSource(TRACK, track=3),
+                    lambda lines: told.append([line.text for line in lines]),
+                ),
+            ]
+
+        return go, told, tool
+
+    def test_each_is_told_when_it_is_there(self, queue, start):
+        go, told, _tool = start
+        go()
+        for run in queue:
+            run()
+
+        assert told == [(0, b"0"), (1, b"1"), b"large", [(5,)], ["Track 3."]]
+
+    def test_what_was_stopped_tells_nothing(self, queue, start):
+        go, told, _tool = start
+        for stop in go():
+            stop.set()
+        for run in queue:
+            run()
+
+        assert told == []
+
+    def test_what_cannot_be_made_is_missed_by_nobody(self, queue, start):
+        go, told, tool = start
+        tool.fails = True
+        go()
+        for run in queue:
+            run()
+
+        assert told == [(0, b"0"), (1, b"1")]
+
+
+class TestASettingChangedMeanwhile:
+    def test_the_window_asks_the_service_there_is_now(self, menu):
+        old = AddFilmService(SimpleNamespace(providers=_Hub()), _scope())
+        assert old.current() is old
+
+        new = AddFilmService(SimpleNamespace(providers=_Hub()), _scope())
+        new.start()
+        try:
+            assert old.current() is new
+        finally:
+            new.stop()

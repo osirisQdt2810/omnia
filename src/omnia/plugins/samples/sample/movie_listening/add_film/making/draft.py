@@ -36,6 +36,11 @@ class DraftScene:
     asked: Asked = field(default_factory=Asked)
 
     @property
+    def still(self) -> Path:
+        """Its picture beside the clip; a scene of sound alone, or a slow film's, has none."""
+        return self.clip.with_suffix(".jpg")
+
+    @property
     def offered(self) -> bool:
         """Whether it starts ticked: its sound passed and there is something to study."""
         return not self.report.failed and not self.scene.too_little
