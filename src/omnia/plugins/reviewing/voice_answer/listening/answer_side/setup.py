@@ -21,8 +21,8 @@ word "done" (English) is accepted beside items in another: then the provider det
 The line that tells the learner how to move on (the 🎤's title) is
 :meth:`DoneSetup.move_on_line`.
 
-Typed instead of said (TODO 78), what was typed is judged the same way; :meth:`DoneSetup.closest`
-picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
+Typed instead of said (TODO 78), an item has to be spelt right (:meth:`DoneSetup.typed`);
+:meth:`DoneSetup.closest` picks what it is shown against, and :meth:`DoneSetup.typing_prompt` words the typing bar.
 
 It also carries what the back says aloud about its items ("Speak aloud with the items",
 :class:`~omnia.plugins.reviewing.voice_answer.listening.items_aloud.AloudSetup`): the words
@@ -79,6 +79,7 @@ from omnia.plugins.reviewing.voice_answer.matching.checker import target_words
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     levenshtein_ratio,
     pieces,
+    same_spelling,
 )
 
 logger = get_logger("voice_answer")
@@ -152,7 +153,7 @@ class DoneSetup:
         default_factory=dict, compare=False, repr=False
     )
     hide: bool = False
-    hide_ms: int = 3000
+    hide_ms: int = 0
     aloud: AloudSetup = field(default_factory=AloudSetup)
     tries: int = 3
     over_audio: bool = False
@@ -333,11 +334,27 @@ class DoneSetup:
         """Each word of the typed list ``text``, and whether it is an item (empty: no list, or
         one item with a comma in it)."""
         said = pieces(text)
-        if len(said) < 2 or self.said_item is None:
+        if len(said) < 2 or self._spelt(text):
             return ()
-        marks = tuple((each, self.said_item(each) is not None) for each in said)
-        whole = self.said_item(text) is not None and not any(ok for _each, ok in marks)
-        return () if whole else marks
+        return tuple((each, bool(self._spelt(each))) for each in said)
+
+    def _spelt(self, typed: str) -> str:
+        """The item ``typed`` letter for letter (``""``: none)."""
+        return next((item for item in self.items if same_spelling(typed, item)), "")
+
+    def typed(self, text: str, shown: str) -> Outcome:
+        """What ``text`` typed in the bar comes to. Nothing was misheard, so an item (or
+        :attr:`word`) has to be spelt right, whatever Answer match and other forms allow a voice. A
+        list moves on when at least half of it is right, one of those at random read back.
+        """
+        if self.accepts_word and same_spelling(text, self.word):
+            return Outcome(move_on=True)
+        said = pieces(text)
+        whole = self._spelt(text)
+        right = [whole] if whole else [i for i in map(self._spelt, said) if i]
+        if whole or (right and 2 * len(right) >= len(said)):
+            return Outcome(move_on=True, item=random.choice(right))
+        return self._missed(text, shown)
 
     def _one_of(self, text: str, item: str) -> str:
         """The item read back for ``text``, which said ``item``: one at random of those a list
@@ -404,9 +421,10 @@ class DoneSetup:
     def outcome(self, text: str, shown: str) -> Outcome:
         """:attr:`word` (while accepted) or one of :attr:`items` moves on; another says what
         was heard, and it listens again."""
-        moved = self.moving_on(text)
-        if moved is not None:
-            return moved
+        return self.moving_on(text) or self._missed(text, shown)
+
+    def _missed(self, text: str, shown: str) -> Outcome:
+        """``text`` moves nothing on: what was heard, and it is asked again."""
         if not text:
             return Outcome()
         if self.items:

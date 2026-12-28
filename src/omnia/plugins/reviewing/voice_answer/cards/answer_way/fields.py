@@ -68,10 +68,10 @@ ANSWER_BY = Field(
             ),
             Text(
                 "Keyboard: the bar appears when it would start listening, with the keys "
-                "it needs; Enter checks what you typed as a spoken item would be checked, "
+                "it needs; Enter checks what you typed, which has to be spelt right, "
                 "and shows it letter by letter against the closest item.",
                 "Bàn phím: thanh gõ hiện ra lúc lẽ ra nó bắt đầu nghe, và nhận các phím; "
-                "Enter kiểm tra những gì bạn gõ như một mục được nói, và so từng chữ với "
+                "Enter kiểm tra những gì bạn gõ, phải đúng hết chính tả, và so từng chữ với "
                 "mục gần nhất.",
             ),
             Text(

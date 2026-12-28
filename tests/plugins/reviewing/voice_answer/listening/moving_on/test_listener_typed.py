@@ -298,7 +298,9 @@ class TestEnter:
         rig.show_answer()
         rig.run()
 
-        assert not rig.done.typed("corageous")["right"]
+        # Close enough for a voice, never for a keyboard.
+        for near in ("corageous", "fearles"):
+            assert not rig.done.typed(near)["right"], near
         assert rig.done.typed("Cowardly!")["right"]
 
     def test_with_the_acoustic_check_on_a_typed_word_is_judged_by_answer_match_alone(

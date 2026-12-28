@@ -7133,6 +7133,8 @@ Typing teaches a new word's spelling; saying it is quicker and trains recall. Th
   and card. `anki_compat.card_reviews` counts from the end of learning: 0 while new or learning, 1 at the first review;
   relearning, filtered decks and reschedules by hand add none.
 - **A switch in Auto** (the ⌨ button, its key) is for the review on screen and is stored nowhere, or one press would end Auto.
+- **Typed is exact** (`DoneSetup.typed`, `same_spelling`): Answer match, sounds and other forms forgive a microphone and a
+  speech model; a keyboard mishears nothing, and typing is there to learn the spelling. Case, spaces and final punctuation aside.
 - The rows of how a round is answered moved to `cards/answer_way`.
 
 ### Consequences

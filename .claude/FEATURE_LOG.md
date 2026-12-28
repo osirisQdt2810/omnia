@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-29 — Say a word to move on: over the card's audio, Auto, and typing that has to be right
+
+- **What:** each round may be answered while the card's audio plays (ADR-170), what Omnia would say passing in silence; a third way, Auto, types a young card and says an old one (ADR-171); typed items are exact, each word of a typed list has its colour and one of the right ones is read back at random.
+- **Why:** seconds of waiting on a long example, switching by hand card by card, and *fre* passing for *free*.
+- **Files:** `plugins/reviewing/voice_answer/{cards/answer_way,listening/moving_on,listening/answer_side/setup.py,panel}`, `core/intelligence/speech/audio/clip_length.py`, `core/system/anki_compat/cards.py` (`card_reviews`).
+- **How to verify:** `pytest tests/plugins/reviewing/voice_answer`; on a card with synonyms, turn both switches on, type *a, b* while its example plays.
+- **Notes / rollback:** new keys, off by default (`done_over_audio`, `done2_over_audio`, `done_typed_reviews`, `done2_typed_reviews`); an older build reads the way `auto` as Voice.
+
 ## 2026-12-28 — The windows that make notes: a cinema, and a cassette player
 
 - **What:** Add a film, Add tapes and Complete older scenes are web windows now. Add a film opens as a screen to drop a file on, shows the film's stills with two handles for the part, and ends on a sheet of scenes, each played in the window beside its lines. Add tapes is the player and notebook of its cards.

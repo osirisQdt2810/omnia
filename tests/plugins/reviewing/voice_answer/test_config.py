@@ -12,7 +12,11 @@ from itertools import groupby
 import pytest
 from pydantic import ValidationError
 
-from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
+from omnia.core.components.config.note_types import (
+    OVERRIDES_KEY,
+    NoteTypeSettings,
+    OverrideCompletion,
+)
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.speech.listening.endpointing import NoiseHandling
 from omnia.core.language import i18n
@@ -1041,6 +1045,11 @@ class TestHandsFree:
         assert settings.base.listen_again is True
         assert settings.for_note_type(1).listen_again is False
         assert settings.for_note_type(2).listen_again is True
+        # And it is stored so once each scope is completed.
+        full = OverrideCompletion(VoiceAnswerSettings).complete(section)
+        assert full is not None
+        assert full["1"]["values"]["listen_again"] is False
+        assert full["2"]["values"]["listen_again"] is True
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.

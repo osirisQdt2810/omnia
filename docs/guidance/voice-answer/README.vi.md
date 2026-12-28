@@ -776,7 +776,8 @@ vẫn đổi được, nhưng chỉ cho thẻ đang hiện và lần ôn này; t
 
 Khi chọn Bàn phím, micro không bao giờ mở cho lượt đó. Lúc lẽ ra nó bắt đầu nghe (sau audio của thẻ),
 một thanh gõ hiện dưới thẻ,
-sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ được kiểm tra y như một mục được nói, và hiện dưới
+sẵn sàng để gõ. Nhấn Enter: những gì bạn gõ phải đúng hết chính tả (*fre* không phải *free*; chữ hoa hay thường
+không quan trọng, còn **Khớp đáp án** và dạng khác của từ chỉ dành cho giọng nói), và hiện dưới
 thanh, so từng chữ với mục gần nhất, như Anki hiện một câu trả lời đã gõ (xanh là đúng, đỏ là sai,
 xám là thiếu). Gõ nhiều từ cách nhau bằng dấu phẩy thì mỗi từ có màu riêng: xanh khi nó có trên thẻ, đỏ khi không, và
 một từ xanh, chọn ngẫu nhiên, được đọc lại. Mục đúng (hoặc “done”) qua thẻ như trước; mục sai nói *Incorrect* khi kết quả được

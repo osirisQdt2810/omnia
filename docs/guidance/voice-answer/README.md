@@ -792,7 +792,8 @@ its key still switch, for the card on screen and this review only; the next card
 
 With Keyboard, the microphone never opens for that round. When it would start listening (after the
 card's audio), a bar appears under the card,
-ready to type in. Press Enter: what you typed is checked exactly as a spoken item, and shown under
+ready to type in. Press Enter: what you typed has to be spelt right (*fre* is not *free*; capitals do not matter, and **Answer
+match** and other forms are for your voice only), and is shown under
 the bar letter by letter against the closest item, as Anki shows a typed answer (green right, red
 wrong, grey missing). Of several words with commas between them, each has its own colour: green when
 it is on the card, red when it is not, and one of the green ones, picked at random, is read back. A right item (or “done”) moves on as before; a wrong one says *Incorrect*

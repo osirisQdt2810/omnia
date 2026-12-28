@@ -674,8 +674,7 @@ class BackListener:
             self._blocks.fold(self._reader.done)
 
     def typed(self, text: str) -> dict[str, Any]:
-        """Enter in the typing bar: ``text`` is one take, judged exactly as a spoken one on the
-        items, then shown against the closest item by Anki's own comparison. Typed over a clip
+        """Enter in the typing bar: ``text`` is one take, its items to be spelt right, then shown against the closest item by Anki's own comparison. Typed over a clip
         of its own ("Incorrect", the prompt), that clip stops. Refused (``ok`` False) while
         nothing waits for it: the card moving on, another side, no bar."""
         waits = self._phase == TYPING or (
@@ -805,7 +804,8 @@ class BackListener:
         """Read ``text`` (said, or ``typed`` in the bar) by the cue, and go on from it: move
         on, try again, give the answer, or stop. What it came to."""
         cue = self._reader.cue
-        outcome = cue.outcome(text, short(text))
+        by_hand = typed and isinstance(cue, DoneSetup)
+        outcome = (cue.typed if by_hand else cue.outcome)(text, short(text))
         if isinstance(cue, DoneSetup) and outcome.missed:
             self._misses += 1
             outcome = cue.after_misses(outcome, self._misses)
