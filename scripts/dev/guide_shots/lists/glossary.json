@@ -345,6 +345,37 @@
         {"do": "wait", "ms": 400}
       ],
       "crop": {"selector": ".omnia-nt-pop", "pad": 16}
+    },
+    {
+      "id": "50-named-settings",
+      "surface": "settings",
+      "pane": "auto_flip",
+      "enable": ["auto_flip"],
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Speaking (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields .omnia-stepper-btn')"},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "wait_for", "js": "document.querySelector('.omnia-nt-badge').textContent === '1'"},
+        {"do": "click", "selector": ".omnia-nt-back"},
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-nt-named')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-nt-named"},
+        {"do": "wait_for", "js": "document.querySelectorAll('.omnia-ns-row').length === 1"},
+        {"do": "js", "code": "document.querySelector('.omnia-ns-row .omnia-ns-rename').click(); document.querySelector('.omnia-ns-field input').value = 'Answer on the front'; document.querySelector('.omnia-ns-field .omnia-nt-btn').click()"},
+        {"do": "wait_for", "js": "document.querySelector('.omnia-ns-row').getAttribute('data-name') === 'Answer on the front'"},
+        {"do": "js", "code": "document.querySelector('.omnia-ns-foot input').value = \"Say it on the back\"; document.querySelector('.omnia-ns-foot .omnia-nt-btn').click()"},
+        {"do": "wait_for", "js": "document.querySelectorAll('.omnia-ns-row').length === 2"},
+        {"do": "js", "code": "document.querySelector('.omnia-ns-foot input').value = \"Only listen: both sides flip by themselves, nothing is said\"; document.querySelector('.omnia-ns-foot .omnia-nt-btn').click()"},
+        {"do": "wait_for", "js": "document.querySelectorAll('.omnia-ns-row').length === 3"},
+        {"do": "js", "code": "document.querySelectorAll('.omnia-ns-row')[1].click()"},
+        {"do": "wait_for", "js": "document.querySelectorAll('.omnia-ns-row')[1].getAttribute('aria-checked') === 'true'"},
+        {"do": "js", "code": "var toast = document.getElementById('omnia-toast'); if (toast) { toast.hidden = true; }"},
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": {"selector": ".omnia-nt-pop", "pad": 16}
     }
   ]
 }

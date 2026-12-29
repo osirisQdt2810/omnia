@@ -342,12 +342,32 @@ Auto Flip shows the answer for 3 s. Under **Note types / cards** add *Vocab*, se
 6 s; add *Vocab › Synonym*, set 2 s. Each is saved as you set it. A deck's
 own delays still win.
 
+### Named settings
+
+**What it is**
+
+One note type studied in more than one way. The **List** icon of a row in **Note types / cards** shows every
+[settings](#note-type-settings) it keeps, each with a name of its own and a dot on the one in use.
+
+- **Press another** to use it from the next card on.
+- **Add** a name: it starts as a copy of the one in use, and is used at once. Then **Edit** it.
+- **Rename** or **Remove** one; the one in use is not removed.
+
+Point at a long name to read it whole. Each feature has its own list: give settings meant to go together (Auto Flip's and
+Voice Answer's) the same name. The row's **On / Off** switch stays the same whichever is in use.
+
+![Speaking (demo) keeps three settings; Say it on the back is in use](images/50-named-settings.png)
+
+**Example**
+
+*Vocab* keeps *Answer on the front* and *Say it on the back* in both Voice Answer and Auto Flip: pick today's in each.
+
 ### Switching note type settings off
 
 **What it is**
 
-Each row of the **Note types / cards** list has four icons, named when you point at them:
-**Edit**, the switch (**On here: turn off** or **Off here: turn on**), **Copy to…** and **Remove**
+Each row of the **Note types / cards** list has five icons, named when you point at them:
+**Edit**, **List** ([named settings](#named-settings)), the switch (**On here: turn off** or **Off here: turn on**), **Copy to…** and **Remove**
 (×). Switched **Off**, a note type or card
 keeps its [note type settings](#note-type-settings), but the feature does not run on its cards:
 its row is greyer, and its page says "Off here". You can still edit it. **Run on other note

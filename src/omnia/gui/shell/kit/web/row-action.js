@@ -16,6 +16,9 @@ var OMNIA_ROW_ICONS = {
   power: "M12 2v10 M18.36 6.64a9 9 0 1 1-12.73 0",
   copy: "M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
   remove: "M18 6 6 18 M6 6l12 12",
+  list: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",
+  rename: "M5 7V5h14v2 M12 5v14 M9 19h6",
+  back: "M19 12H5 M12 19l-7-7 7-7",
   info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 16v-5 M12 8h.01",
 };
 

@@ -123,6 +123,7 @@ class TestAddable:
             "differs": 2,
             "stored": True,
             "enabled": True,
+            "uses": "",
         }
 
     def test_names_and_labels_prefer_the_live_name(self):

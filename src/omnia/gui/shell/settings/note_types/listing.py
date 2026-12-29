@@ -15,7 +15,12 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.components.config.note_types import NoteTypeOverrides, NoteTypeSettings
+from omnia.core.components.config.note_types import (
+    NamedSettingsList,
+    NoteTypeOverrides,
+    NoteTypeSettings,
+    Scope,
+)
 
 if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
@@ -43,6 +48,7 @@ class NoteTypeRow:
         stored: False only for a heading (the note type is not stored, some of its cards are).
         enabled: Whether the feature runs on the scope (``NoteTypeOverrides.enabled``): a
             switched-off one keeps its settings. True for a heading.
+        uses: The name of its settings in use, when it keeps more than one (ADR-173), else ``""``.
     """
 
     id: str
@@ -53,6 +59,7 @@ class NoteTypeRow:
     differs: int
     stored: bool
     enabled: bool = True
+    uses: str = ""
 
 
 class NoteTypeListing:
@@ -94,6 +101,7 @@ class NoteTypeListing:
                     self._differs(values) if stored else 0,
                     stored,
                     self._overrides.enabled(note_type_id) if stored else True,
+                    self._uses(note_type_id) if stored else "",
                 )
             )
             templates = self._templates.get(note_type_id, ())
@@ -111,9 +119,15 @@ class NoteTypeListing:
                         self._differs(self._overrides.values_for(note_type_id, card)),
                         True,
                         self._overrides.enabled(note_type_id, card),
+                        self._uses(note_type_id, card),
                     )
                 )
         return rows
+
+    def _uses(self, note_type_id: str, card: str = "") -> str:
+        """The name of the stored scope's settings in use, when it keeps more than one."""
+        named = NamedSettingsList(self._overrides, Scope(note_type_id, card))
+        return named.in_use if len(named.all()) > 1 else ""
 
     def addable(self) -> list[dict[str, str]]:
         """What "Add a note type or card…" offers: ``{id, card, label}``, by note type name.

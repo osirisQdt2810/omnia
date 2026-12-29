@@ -340,12 +340,32 @@ Auto Flip hiện đáp án trong 3 giây. Trong **Note type / thẻ**, thêm *Vo
 6 giây; thêm *Vocab › Synonym*, đặt 2 giây. Mỗi giá trị được lưu ngay khi bạn đặt. Khoảng
 chờ riêng của deck vẫn được ưu tiên.
 
+### Cài đặt có tên
+
+**Là gì**
+
+Một note type được học theo nhiều cách. Biểu tượng **Danh sách** trên mỗi dòng của **Note type / thẻ** hiện mọi
+[cài đặt](#cài-đặt-theo-note-type) nó đang giữ, mỗi cái một tên riêng, cái đang dùng có dấu chấm.
+
+- **Nhấn cái khác** để dùng nó từ thẻ kế tiếp.
+- **Thêm** một tên: nó là bản sao của cái đang dùng, và được dùng ngay. Sau đó nhấn **Sửa**.
+- **Đổi tên** hoặc **Gỡ**; cái đang dùng không gỡ được.
+
+Trỏ chuột vào tên dài để đọc hết. Mỗi tính năng có danh sách riêng: hãy đặt cùng tên cho những cài đặt đi cùng nhau (của
+Auto Flip và của Voice Answer). Công tắc **Bật / Tắt** của dòng giữ nguyên dù đang dùng cái nào.
+
+![Speaking (demo) giữ ba cài đặt; đang dùng Say it on the back](images/50-named-settings.vi.png)
+
+**Ví dụ**
+
+*Vocab* giữ *Trả lời ở mặt trước* và *Nói ở mặt sau* trong cả Voice Answer và Auto Flip: chọn cái cho hôm nay ở mỗi bên.
+
 ### Tắt cài đặt theo note type
 
 **Là gì**
 
-Mỗi dòng trong danh sách **Note type / thẻ** có bốn biểu tượng, hiện tên khi bạn trỏ chuột vào:
-**Sửa**, công tắc (**Đang bật ở đây: tắt** hoặc **Đang tắt ở đây: bật**), **Sao chép sang…** và
+Mỗi dòng trong danh sách **Note type / thẻ** có năm biểu tượng, hiện tên khi bạn trỏ chuột vào:
+**Sửa**, **Danh sách** ([cài đặt có tên](#cài-đặt-có-tên)), công tắc (**Đang bật ở đây: tắt** hoặc **Đang tắt ở đây: bật**), **Sao chép sang…** và
 **Gỡ** (×). Khi **Tắt**, note type hoặc thẻ vẫn giữ
 [cài đặt theo note type](#cài-đặt-theo-note-type), nhưng tính năng không chạy trên các thẻ của nó:
 dòng của nó xám hơn, và trang của nó ghi "Đang tắt ở đây". Bạn vẫn sửa được nó. Tắt **Chạy trên

@@ -15,6 +15,7 @@ several actions (``data["action"]``):
 - ``copy``: copy the scope's stored settings onto ``data["to"]`` (``{noteType, card}``). A
   target with settings of its own already answers ``{"exists": label}`` and is replaced only
   when asked again with ``data["replace"]`` (the page asks the learner first);
+- ``named-…``: the scope's named settings, one of them in use (:class:`NamedSettingsOps`);
 - ``enable``: switch a stored scope on or off (``data["on"]``, a bool): a switched-off scope
   keeps its settings, but the feature does not run on its cards (``NoteTypeOverrides.enabled``);
 - ``unlisted``: whether the feature runs on the note types it stores nothing for
@@ -63,6 +64,7 @@ from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 from omnia.gui.shell.settings.note_types.item_sources import ItemSourceOps
 from omnia.gui.shell.settings.note_types.listing import NoteTypeCards, NoteTypeListing
+from omnia.gui.shell.settings.note_types.named import PREFIX, NamedSettingsOps
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 from omnia.gui.shell.settings.note_types.template_marks import TemplateMarkOps
 
@@ -137,6 +139,8 @@ class NoteTypeOps:
             return self._copy(
                 plugin, Scope(note_type_id, card), data.get("to"), data.get("replace")
             )
+        if action.startswith(PREFIX):
+            return self._named(plugin, Scope(note_type_id, card), action, data)
         if action == "open":
             return self._open(plugin, note_type_id, card)
         if action == "render" and isinstance(values, dict):
@@ -420,6 +424,21 @@ class NoteTypeOps:
                 plugin, copier.values_of(source), listing.name_of(target.note_type_id)
             ),
         }
+
+    def _named(
+        self, plugin: Component, scope: Scope, action: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The List button of ``scope``'s row: its named settings, or one change to them."""
+        overrides = self._overrides(plugin)
+        fields = plugin.config_schema(self._window._manager.config)
+        defaults = self._window._config_ops.form_values(plugin)
+        return NamedSettingsOps(
+            overrides,
+            scope,
+            self._listing(plugin, overrides).label_of(scope.note_type_id, scope.card),
+            lambda values: len(NoteTypePanel(fields, defaults, values).changed_rows()),
+            lambda stored: self._write(plugin, overrides, stored),
+        ).answer(action, data)
 
     @staticmethod
     def _target(to: Any) -> Scope | dict[str, Any]:
