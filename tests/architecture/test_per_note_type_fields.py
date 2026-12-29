@@ -149,7 +149,7 @@ class TestOwnPage:
         assert memory_stage.config_model is not None
         assert NoteTypeSettings.overridable_keys(memory_stage.config_model) == set()
 
-    def test_the_five_features_flag_their_per_card_settings(self):
+    def test_the_components_that_flag_their_per_card_settings(self):
         flagged = {
             component_id
             for component_id, model in _models()
@@ -161,4 +161,5 @@ class TestOwnPage:
             "overdue_guard",
             "answer_grading",
             "voice_answer",
+            "grading_status",
         }

@@ -28,6 +28,7 @@ class GradingStatusSettings(PersistedModel):
     # had switched Grading Status off keeps the label hidden.
     show_label: bool = Field(
         True,
+        per_note_type=True,
         title=Text("Show the label", "Hiện nhãn"),
         description=Help(
             what=Text(
@@ -57,6 +58,7 @@ class GradingStatusSettings(PersistedModel):
     # bottom bar (``logic.normalize_position``). A corner stored by an earlier build is kept.
     position: str = Field(
         DEFAULT_POSITION,
+        per_note_type=True,
         title=Text("Where the label sits", "Nhãn nằm ở đâu"),
         choices=POSITIONS,
         choice_labels=BAR_PLACEMENTS.labels,
@@ -97,6 +99,7 @@ class GradingStatusSettings(PersistedModel):
     )
     compact: bool = Field(
         False,
+        per_note_type=True,
         title=Text("Show only the icon", "Chỉ hiện biểu tượng"),
         requires="show_label",
         description=Help(

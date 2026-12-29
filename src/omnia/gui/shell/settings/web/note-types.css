@@ -41,6 +41,11 @@
 /* Note-type mode (view or edit): the feature's own form (and the preview just above it) step
    aside for the note type's, which is the same page drawn again with the note type's values. */
 .omnia-pane[data-nt] .omnia-config-fields[data-fields],
+.omnia-tab-panel[data-nt] .omnia-config-fields[data-fields],
+/* A page under a tab's form has its own choice of note type (Grading order). */
+.omnia-tab-panel[data-nt] .omnia-embed-fit,
+.omnia-tab-panel[data-nt] .omnia-nt-page-note,
+.omnia-tab-panel[data-nt] .omnia-hero[data-preview]:not([data-nt-preview]),
 .omnia-pane[data-nt] .omnia-hero[data-preview]:not([data-nt-preview]) { display: none; }
 .omnia-nt-fields[hidden], .omnia-nt-banner[hidden] { display: none; }
 .omnia-nt-banner {

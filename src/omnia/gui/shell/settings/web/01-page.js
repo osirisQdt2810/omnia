@@ -53,6 +53,16 @@
     return withAttr(".omnia-pane", "data-pane", id)[0] || null;
   }
 
+  /**
+   * Where a component's own form is drawn: a feature's pane, else its tab of a section's settings
+   * (Grading Status), which holds the same parts.
+   * @param {string} id
+   * @return {?Element}
+   */
+  function formHostOf(id) {
+    return paneOf(id) || withAttr(".omnia-tab-panel", "data-tab", id)[0] || null;
+  }
+
   // A feature's on/off switch, wherever it is drawn (its row, its pane's master switch). The
   // switches inside a pane's form are settings, not features, and carry no role.
   const FEATURE_SWITCH = 'input[role="switch"]';

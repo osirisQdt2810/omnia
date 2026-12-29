@@ -73,12 +73,15 @@ class CategorySettings:
         self,
         has_guide: Callable[[Component], bool] = lambda _plugin: False,
         page_below: Callable[[Component], bool] = lambda _plugin: False,
+        note_type_count: Callable[[Component], Optional[int]] = lambda _plugin: None,
     ) -> dict[str, tuple[SectionTab, ...]]:
         """Every category's tabs as the settings page draws them, in tab order.
 
         Args:
             has_guide: Whether a plugin's guide ships, so its tab offers it.
             page_below: Whether a page of its own follows a plugin's form, in a frame.
+            note_type_count: How many note types and cards have a plugin's settings of their
+                own (None: it offers none).
         """
         return {
             group: tuple(
@@ -89,6 +92,7 @@ class CategorySettings:
                     style=feature_style(plugin.id, plugin.group),
                     has_guide=has_guide(plugin),
                     page_below=page_below(plugin),
+                    note_type_count=note_type_count(plugin),
                 )
                 for plugin in plugins
             )

@@ -36,6 +36,9 @@
    * default is a change like any other. Back to default leaves the mode; leaving it, the pane
    * or the language first saves what was still waiting (`noteTypeHeld`). A feature that keeps a
    * page of its own for its note types (Memory Stages) has no button: that page lists them.
+   *
+   * A setting drawn as a tab (Grading Status) is edited the same way inside its tab
+   * (`formHostOf`); leaving the tab leaves the mode.
    */
 
   // The note type open in a pane: the feature's id, its pane, the note type, the payload the
@@ -52,7 +55,7 @@
    * @return {?Element} The Note types button in its pane's header.
    */
   function noteTypeButton(id) {
-    const pane = paneOf(id);
+    const pane = formHostOf(id);
     return pane ? pane.querySelector(".omnia-nt-button") : null;
   }
 
@@ -463,7 +466,7 @@
    * @param {boolean} editing Edit mode (the overridable rows take input), else view mode.
    */
   function drawNoteType(id, payload, loaded, editing) {
-    const pane = paneOf(id);
+    const pane = formHostOf(id);
     const container = pane ? pane.querySelector(".omnia-nt-fields") : null;
     const banner = pane ? pane.querySelector(".omnia-nt-banner") : null;
     if (!container || !banner) {

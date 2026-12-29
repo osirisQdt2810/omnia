@@ -41,7 +41,10 @@ from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 import omnia.gui.grading.settings.grading_status as _gs_gui
-from omnia.core.components.config.note_types import NoteTypeOverrides
+from omnia.core.components.config.note_types import (
+    NoteTypeOverrides,
+    NoteTypeSettings,
+)
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
 from omnia.core.language.i18n import Text, tr
@@ -143,7 +146,8 @@ class GradingStatusSetting(SectionSetting):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
-        self._settings = GradingStatusSettings()
+        # The label's settings on each note type or card (its order is the pipeline's).
+        self._per_type: Optional[NoteTypeSettings[GradingStatusSettings]] = None
         self._in_bar = False
         self._names: dict[str, str] = {}
         # The statuses drawn on the last ANSWER side, by card id: the reason behind the
@@ -171,17 +175,21 @@ class GradingStatusSetting(SectionSetting):
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
-        self._settings = cast(GradingStatusSettings, ctx.settings)
+        settings = cast(GradingStatusSettings, ctx.settings)
+        self._per_type = NoteTypeSettings.of(ctx, GradingStatusSettings)
         self._names = {pid: cls.name for pid, cls in get_registered().items()}
         # The learner's order grades the cards whether the label shows or not.
         ctx.ease.set_order_overrides(
-            self._settings.grader_order,
+            settings.grader_order,
             self.orders_by_note_type(ctx),
-            self._settings.template_overrides,
+            settings.template_overrides,
         )
-        if not self._settings.show_label:
-            return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
-        self._in_bar = normalize_position(self._settings.position) == BOTTOM_BAR
+        shown = [each for each in self._per_type.every() if each.show_label]
+        if not shown:
+            return  # hidden everywhere: nothing to draw, so nothing is hooked (on_disable is idempotent)
+        self._in_bar = any(
+            normalize_position(each.position) == BOTTOM_BAR for each in shown
+        )
         if self._in_bar:
             ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, panel=True))
         ctx.web.add_asset(self.id, WebAsset(css=_CSS))
@@ -217,6 +225,7 @@ class GradingStatusSetting(SectionSetting):
         ctx.bar.remove_button(self.id)
         anki_compat.reviewer_eval(_REMOVE_JS)
         self._ctx = None
+        self._per_type = None
         self._in_bar = False
         self._answered = (None, {})
 
@@ -230,18 +239,23 @@ class GradingStatusSetting(SectionSetting):
         None when there is no card, or when building the report failed: that is logged, and
         the card shows without a label rather than the reviewer losing its other scripts.
         """
-        if self._ctx is None or card is None:
+        if self._ctx is None or self._per_type is None or card is None:
             return None
         try:
+            settings = self._per_type.for_card(card)
+            if not (settings.show_label and self._per_type.enabled_on(card)):
+                self._show_in_bar(None)
+                return _CLEAR_JS
             report = self._report(self._ctx.ease, card, side)
             if report.is_empty():
                 self._show_in_bar(None)
                 return _CLEAR_JS
-            self._show_in_bar(report.bar_look(compact=self._settings.compact))
+            in_bar = normalize_position(settings.position) == BOTTOM_BAR
+            self._show_in_bar(
+                report.bar_look(compact=settings.compact) if in_bar else None
+            )
             return self.render_js(
-                report.payload(
-                    position=self._settings.position, compact=self._settings.compact
-                )
+                report.payload(position=settings.position, compact=settings.compact)
             )
         # Broad at this boundary: it runs on every card shown, and a describer or preview bug
         # must cost the label, never the review.

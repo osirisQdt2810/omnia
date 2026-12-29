@@ -11,6 +11,8 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    at the left of **Grading** (**Grading settings**) → the **Grading Status** tab.
    - **Show the label** off removes it. **Show only the icon** keeps just the ⚖.
    - **Where the label sits** moves it from **Bottom bar, after Edit** to a corner of the card.
+   - **Note types / cards**, at the top of the tab, gives a note type or one card its own: hide the label on the
+     cards where it is in the way, and keep it elsewhere.
 
    ![The Grading Status tab: a preview of the label, then Show the label, Where the label sits and Show only the icon](images/01-tab.png)
 2. **Read the question side.** The label lists the features that will act on this card:

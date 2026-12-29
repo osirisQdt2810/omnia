@@ -6,7 +6,8 @@
   many settings as you have ways to study it, name them, and press the one for today. Each feature keeps its own list.
 - **Voice or keyboard, for each note type.** *Answer the items by* was one choice for the whole computer. A note type or a card now
   has its own, and the ⌨ / 🎙 button changes it there. So do **Wait for the card's audio** and **Show the countdown ring** (Auto Flip), and
-  the step, the limits, **Remember** and **Show the new speed** (Audio Speed).
+  the step, the limits, **Remember** and **Show the new speed** (Audio Speed), and the label of **Grading Status**: its tab
+  has a **Note types / cards** button too.
 - **Wait before the next card.** On the **Advanced** tab: the card stays up to 5 seconds before
   Voice Answer goes to the next one, whatever moved it on (0 by default).
 - **Round 1 has its own switch.** It is on the **Round 1** tab, as Round 2's is on its own; **Both rounds** holds only what they share.

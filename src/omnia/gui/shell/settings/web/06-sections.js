@@ -15,6 +15,9 @@
    * @param {string} id The tab's plugin id (`data-tab`).
    */
   function showTab(pane, id) {
+    if (noteType && noteType.id !== id && pane.contains(noteType.pane)) {
+      leaveNoteType();
+    }
     pane.querySelectorAll(".omnia-tab").forEach(function (tab) {
       const on = tab.getAttribute("data-tab") === id;
       tab.setAttribute("aria-selected", String(on));

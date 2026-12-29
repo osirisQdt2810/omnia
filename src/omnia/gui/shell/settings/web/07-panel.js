@@ -139,7 +139,9 @@
    * @param {string} reason
    */
   function refuse(pane, reason) {
-    const callout = pane.querySelector(".omnia-pane-refused");
+    // A tab has none of its own: its pane's, above the tabs.
+    const callout = pane.querySelector(".omnia-pane-refused") ||
+      (pane.closest(".omnia-pane") || pane).querySelector(".omnia-pane-refused");
     if (!callout) {
       return;
     }
