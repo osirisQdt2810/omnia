@@ -105,6 +105,23 @@ class TestWhichComponentsAreTabs:
         assert fields < frame and "omnia-embed-fit" in html[frame - 80 : frame]
         assert 'data-embed="early"' not in html
 
+    def test_a_tab_with_settings_per_note_type_has_the_button_and_its_form(self):
+        from omnia.gui.shell.settings.categories import feature_style
+        from omnia.gui.shell.settings.page.entries import SectionTab
+        from omnia.gui.shell.settings.page.panes import Panes
+
+        style = feature_style("late", "Grading")
+        html = Panes._tabs_html(
+            (
+                SectionTab("early", "Early", "", style),
+                SectionTab("late", "Late", "", style, note_type_count=2),
+            )
+        )
+
+        assert 'class="omnia-nt-button" data-id="late"' in html
+        assert 'data-nt-fields="late"' in html and 'data-nt-banner="late"' in html
+        assert 'data-id="early"' not in html and 'data-nt-fields="early"' not in html
+
     def test_a_category_without_sections_has_no_tabs(self):
         assert CategorySettings.of({}, {}).tabs("Grading") == ()
 

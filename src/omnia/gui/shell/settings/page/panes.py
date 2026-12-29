@@ -181,7 +181,7 @@ class Panes:
         )
 
     @staticmethod
-    def _note_types_button(feature: FeatureModel) -> str:
+    def _note_types_button(feature: FeatureModel | SectionTab) -> str:
         """The header's Note types button (06-note-types), or "" for a feature with none.
 
         Its popover lists the note types that have settings of their own (the badge, hidden at
@@ -623,8 +623,13 @@ class Panes:
                 '<div class="omnia-tab-intro">'
                 f'<span class="omnia-tab-intro-ico" aria-hidden="true">{icon_svg(tab.style.icon)}</span>'
                 f'<p class="omnia-tab-desc">{html.escape(tr(tab.description))}</p>'
-                f"{guide}{Panes._face_html(tab.face)}</div>"
+                f"{guide}{Panes._note_types_button(tab)}{Panes._face_html(tab.face)}</div>"
                 f'<div class="omnia-config-fields" data-fields="{tab_id}"></div>'
+                + (
+                    Panes._note_type_html(tab_id)
+                    if tab.note_type_count is not None
+                    else ""
+                )
                 + (
                     Panes._frame_html(tab.id, tr(tab.name), fit=True)
                     if tab.page_below

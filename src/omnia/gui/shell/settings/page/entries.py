@@ -154,6 +154,8 @@ class SectionTab:
         page_below: Whether a page of its own follows its form, in a frame (Grading
             Status' Grading order).
         face: The drawing at the head of its tab, TRUSTED SVG; ``""`` for none.
+        note_type_count: How many note types and cards have settings of their own; None: it
+            offers none (no Note types button).
     """
 
     id: str
@@ -163,6 +165,7 @@ class SectionTab:
     has_guide: bool = False
     page_below: bool = False
     face: str = ""
+    note_type_count: Optional[int] = None
 
 
 @dataclass(frozen=True)

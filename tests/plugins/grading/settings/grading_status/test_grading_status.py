@@ -13,6 +13,7 @@ import types
 
 import pytest
 
+from omnia.core.components.config.note_types import OVERRIDES_KEY
 from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
     AdjustmentCombiner,
@@ -445,6 +446,43 @@ class TestGradingStatusPlugin:
         assert web._dynamic_js("question", _card()) == ""
         ease.announce_status_change()  # no listener redraws it either
         assert evals == []
+
+    def test_each_note_type_draws_its_own_label(self, overdue, monkeypatch):
+        """Shown on one, hidden or switched off on others, in the place and size each chose."""
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+        section = {
+            "show_label": False,
+            OVERRIDES_KEY: {
+                "1": {
+                    "name": "Vocab",
+                    "values": {
+                        "show_label": True,
+                        "position": "top_left",
+                        "compact": True,
+                        "grader_order": {},
+                    },
+                },
+                "2": {
+                    "name": "Off",
+                    "enabled": False,
+                    "values": {"show_label": True},
+                },
+            },
+        }
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_describer("auto_flip", lambda _card: _FLIP)
+        ctx = _ctx("grading_status", GradingStatusSettings(show_label=False), ease, web)
+        ctx.config = types.SimpleNamespace(raw_section=lambda _id: section)
+        GradingStatusSetting().on_enable(ctx)
+
+        def drawn(ntid: int) -> str:
+            card = _card()
+            card.ntid = ntid
+            return web._dynamic_js(QUESTION, card)
+
+        assert '"position": "top_left"' in drawn(1)
+        assert _CLEAR_JS.strip() in drawn(2)  # switched off there
+        assert _CLEAR_JS.strip() in drawn(3)  # the feature's own: hidden
 
     def test_a_hidden_label_still_tears_down(self, monkeypatch):
         # Showing it again reloads the plugin: on_disable runs on an enable that hooked nothing.

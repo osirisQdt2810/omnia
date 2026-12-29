@@ -252,6 +252,7 @@ class SettingsDialog(WebDialog):
             settings_tabs=sections.section_tabs(
                 has_guide=self._has_guide,
                 page_below=lambda plugin: plugin.id in self._pane_pages.under_forms(),
+                note_type_count=lambda plugin: NoteTypeListing.badge(plugin, repo),
             ),
             # For search: what each pane's form will draw, and each settings tab's. The repo,
             # so a plugin whose options depend on current settings answers as its pane would.

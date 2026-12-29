@@ -7201,6 +7201,8 @@ rounds", so it read as a switch for the two.
 - A switch made while reviewing (the ⌨ / 🎙 button) is stored where that card reads it: `NoteTypeSettings.with_values`, then
   `adopt` (or `rebase` for a card that reads the feature's own), so nothing restarts.
 - The former machine value becomes the feature's once (`release_machine_keys`), then fills every stored scope (ADR-098).
+- A section setting's tab offers it as a feature's pane does (`SectionTab.note_type_count`, `formHostOf`): Grading Status, whose
+  grading order was in the same scopes already. Display Interval stays one for all, as the maintainer asked.
 - Round 1's switch (`done_enabled`, same key) is on the Round 1 tab. A sub-tab may say `hides`: while its switch is off, one line
   stands for its rows.
 

@@ -11,6 +11,8 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    **Chấm điểm** (**Cài đặt: Chấm điểm**) → tab **Grading Status**.
    - Tắt **Hiện nhãn** để bỏ nhãn. **Chỉ hiện biểu tượng** chỉ giữ lại ⚖.
    - **Nhãn nằm ở đâu** dời nhãn từ **Thanh dưới cùng, sau nút Edit** sang một góc của thẻ.
+   - **Note type / thẻ**, ở đầu tab, cho một note type hoặc một thẻ cài đặt riêng: ẩn nhãn trên những thẻ
+     mà nó vướng mắt, còn chỗ khác vẫn giữ.
 
    ![Tab Grading Status: bản xem trước của nhãn, rồi Hiện nhãn, Nhãn nằm ở đâu và Chỉ hiện biểu tượng](images/01-tab.vi.png)
 2. **Đọc mặt câu hỏi.** Nhãn liệt kê các tính năng sẽ tác động lên thẻ này:
