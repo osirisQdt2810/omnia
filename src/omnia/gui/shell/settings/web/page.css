@@ -814,8 +814,11 @@ body[data-kind="embedded"] .omnia-content {
 /* A view's sub-tabs (05-views.js linkSubtabs), under its switch's row while that view shows,
    right-aligned like the switch; a row of another tab is set aside as another view's is. A tab
    whose switch is off is dimmed and still opens. */
-.omnia-subtabs { display: flex; justify-content: flex-end; padding: 2px 12px 8px; }
+.omnia-subtabs { display: flex; flex-wrap: wrap; justify-content: flex-end; padding: 2px 12px 8px; }
 .omnia-subtabs[hidden] { display: none; }
+/* What stands for a tab's rows while the switch they all wait for is off. */
+.omnia-subtab-off { flex: 1 0 100%; padding: 14px 6px 10px; color: var(--fg-muted); }
+.omnia-subtab-off[hidden] { display: none; }
 /* Set aside, they leave no break in the block: the row after them goes on from the one before. */
 .omnia-subtabs[hidden] + .omnia-field {
   border-top-color: var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0;

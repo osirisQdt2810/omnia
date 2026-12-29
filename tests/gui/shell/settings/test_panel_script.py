@@ -372,7 +372,14 @@ class TestTheShippedPanel:
             # Bias recognition is not Acoustic check: the scoring rows wait under it.
             "scoring_method",
             "scoring_model",
-            # "Say a word to move on" is off: its rows wait under it.
+            # Round 1 is off: its rows wait under it (what both rounds share is set aside by its
+            # tab instead).
+            "done_answer_by",
+            "done_over_audio",
+            "done_items",
+            "done_tries",
+            "done_word_forms",
+            "done_word_too",
             "done2_when",
             "done2_answer_by",
             "done2_typed_reviews",
@@ -381,15 +388,9 @@ class TestTheShippedPanel:
             "done2_tries",
             "done2_word_forms",
             "done2_word_too",
-            "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
-            "done_mode",
-            "answer_by_shortcut",
             "done_listen_after_seconds",
-            "done_end_silence_seconds",
-            "done_sensitivity",
-            "done_idle_minutes",
             # The items are said, not on Auto: its number waits under it.
             "done_typed_reviews",
             # Bias recognition is Full: the other levels' rows wait under it.
@@ -414,15 +415,15 @@ class TestTheShippedPanel:
             "hesitation_cost",
         }
         assert not any(row["greyed"] for row in drawn)
-        # Their switch is on another sub-tab ("Both rounds"): greyed there, never hidden.
+        # Their switch is on another sub-tab ("Round 1"): greyed there, never hidden.
         greyed = {key for key, row in zip(keys, drawn, strict=True) if row["across"]}
         assert greyed == {
-            "done_answer_by",
-            "done_over_audio",
-            "done_items",
-            "done_tries",
-            "done_word_forms",
-            "done_word_too",
+            "done_mode",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
+            "answer_by_shortcut",
+            "done_aloud",
             "done2_enabled",
             "done_aloud_make_sounds",
         }
@@ -748,16 +749,19 @@ class TestTheShippedPanel:
         )
         depth = {key: drawn[keys.index(key)]["depth"] for key in keys}
 
-        # Mode (a view switch) → Say “done” (its On the answer tab) → its mode → its wait.
+        # Mode (a view switch) → Say “done” (its On the answer tab) → its way.
+        # The mode is on another sub-tab, so it starts at the first level there → its wait.
         assert [
             depth[key]
             for key in (
                 "mode",
                 "done_enabled",
+                "done_answer_by",
+                "done_typed_reviews",
                 "done_mode",
                 "done_listen_after_seconds",
             )
-        ] == [0, 1, 2, 3]
+        ] == [0, 1, 2, 3, 1, 2]
         # Grade spoken answers → its Spoken score group (one level under it) → that group's
         # self-correction → per extra try; Grade bands' track sits in its group the same way.
         assert [
@@ -867,6 +871,7 @@ class TestTheShippedPanel:
         "done_aloud_make_sounds",
         "retry_told_by",
         "speak_at_once",
+        "done_next_after_seconds",
         "done_mode",
         "done_answer_by",
         "done_typed_reviews",
@@ -926,8 +931,8 @@ class TestTheShippedPanel:
         # level deeper than it (TODO 52); so do the verdict's and saying it again's.
         assert answer[keys.index("done_enabled")]["hidden"] is False
         for parent, child in (
-            ("done_enabled", "done_mode"),
-            ("done_enabled", "done_end_silence_seconds"),
+            ("done_enabled", "done_items"),
+            ("done_enabled", "done_answer_by"),
             ("say_verdict", "verdict_pause_seconds"),
             ("say_again_when_wrong", "say_again_tries"),
             ("say_again_when_wrong", "say_again_practise"),
@@ -1105,8 +1110,7 @@ _ON_THE_ANSWER = (
 
 
 class TestTheModeOnTheAnswerTabs:
-    """Say a word to move on's Mode: first under its switch, drawn as two tabs like the view
-    switch above it, Auto's Start listening after one level under it."""
+    """The items' Mode: first on Both rounds, drawn as two tabs like the view switch above it, Auto's Start listening after one level under it."""
 
     @pytest.fixture
     def saying_done(self) -> dict:
@@ -1117,7 +1121,9 @@ class TestTheModeOnTheAnswerTabs:
             values={"done_enabled": True},
         )
 
-    def test_its_rows_are_drawn_mode_first(self, run_in_page, saying_done):
+    def test_round_ones_rows_then_the_shared_ones_mode_first(
+        self, run_in_page, saying_done
+    ):
         (keys,) = run_in_page(
             _PAGE,
             _script(),
@@ -1129,6 +1135,13 @@ class TestTheModeOnTheAnswerTabs:
 
         assert keys == [
             "done_enabled",
+            "done_answer_by",
+            "done_typed_reviews",
+            "done_over_audio",
+            "done_items",
+            "done_tries",
+            "done_word_forms",
+            "done_word_too",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -1137,14 +1150,8 @@ class TestTheModeOnTheAnswerTabs:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
-            "done_answer_by",
-            "done_typed_reviews",
-            "done_over_audio",
-            "done_items",
-            "done_tries",
-            "done_word_forms",
-            "done_word_too",
             "done_aloud_make_sounds",
+            "done_next_after_seconds",
         ]
 
     def test_it_is_two_tabs_drawn_as_the_view_switch_is(self, run_in_page, saying_done):
@@ -1206,13 +1213,13 @@ class TestTheModeOnTheAnswerTabs:
             return shown["hidden"], shown["depth"]
 
         mode = seen(auto, "done_mode")
-        assert mode == (False, 2)
-        assert seen(auto, "done_listen_after_seconds") == (False, 3)
-        assert seen(manual, "done_listen_after_seconds") == (True, 3)
+        assert mode == (False, 1)
+        assert seen(auto, "done_listen_after_seconds") == (False, 2)
+        assert seen(manual, "done_listen_after_seconds") == (True, 2)
         assert back == auto
         # The pause acts in either mode: a sibling of the Mode, never its child.
         for drawn in (auto, manual):
-            assert seen(drawn, "done_end_silence_seconds") == (False, 2)
+            assert seen(drawn, "done_end_silence_seconds") == (False, 1)
 
 
 #: Voice Answer's pane: a row by its key, and the Bluetooth headset row's n-th tab.

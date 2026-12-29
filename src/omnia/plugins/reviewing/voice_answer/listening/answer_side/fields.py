@@ -18,9 +18,10 @@ and per card (``per_note_type=True``).
   move on" has its own switch for it, off by default (:data:`OVER_AUDIO`, ADR-170).
 - "On the answer" is split into six sub-tabs (:data:`VIEWS`' ``subtabs``, TODO 82): "Your
   answer" (the "Answer panel" drawn on the back, :data:`ANSWER_PANEL`; the verdict, moving on
-  after it, saying it again: no ``subtab=``), "Both rounds" (``subtab=BOTH_ROUNDS``: "Say a word
-  to move on" and what is one setting for the two rounds, how they listen, are answered and
-  speak), "Round 1" (``subtab=MOVE_ON``: its items, tries and forms), "Round 2"
+  after it, saying it again: no ``subtab=``), "Both rounds" (``subtab=BOTH_ROUNDS``:
+  what is one setting for the two rounds, how they listen, are answered and speak; one line stands
+  for its rows while round 1 is off), "Round 1" (``subtab=MOVE_ON``: its switch, "Say a word to
+  move on", its items, tries and forms), "Round 2"
   (``subtab=ROUND_2``: the same of one more round, declared in ``cards.second_round``), "Sounds"
   (``subtab=SOUNDS``: "Make missing sounds with TTS", with the Sound model row placed after
   it) and "Advanced" (``subtab=ADVANCED``: how a try's result is told and when the microphone
@@ -85,6 +86,7 @@ VIEWS = Views(
             BOTH_ROUNDS: SubTab(
                 Text("Both rounds", "Cả hai lượt"),
                 switch="done_enabled",
+                hides=True,
             ),
             MOVE_ON: SubTab(
                 Text("Round 1", "Lượt 1"),
@@ -116,10 +118,10 @@ _WHILE_THE_AUDIO_PLAYS = Text("while the audio plays", "khi audio đang phát")
 ENABLED = Field(
     False,
     per_note_type=True,
-    title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
+    title=Text("Round 1: say a word to move on", "Lượt 1: nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
-    subtab=BOTH_ROUNDS,
+    subtab=MOVE_ON,
     description=Help(
         what=Text(
             "On the back of a card, saying “done”, or any item of the fields you list in "
@@ -774,9 +776,9 @@ SAY_AGAIN_OVERLAP = Field(
                 "hiện ✗ trên nút 🎤 và được tính vào Số lần thử tối đa; lần đúng hiện ✓.",
             ),
             Text(
-                "What comes next (Say a word to move on, or the next card) starts once the "
+                "What comes next (Round 1, or the next card) starts once the "
                 "audio ends; a clip skipped meanwhile is not played later.",
-                "Bước tiếp theo (Nói một từ để qua thẻ, hoặc thẻ tiếp theo) bắt đầu khi "
+                "Bước tiếp theo (Lượt 1, hoặc thẻ tiếp theo) bắt đầu khi "
                 "audio phát xong; câu đọc bị bỏ qua trong lúc đó không được phát lại sau.",
             ),
             Text(
@@ -809,9 +811,9 @@ SAY_AGAIN_TRIES = Field(
             "Thẻ bạn chưa nói đúng được sẽ không giữ bạn lại mãi.",
         ),
         example=Text(
-            "3: after the third “Not quite” it goes on to Say a word to move on, or, with "
+            "3: after the third “Not quite” it goes on to Round 1, or, with "
             "that off, the card waits for you.",
-            "3: sau lần “Not quite” thứ ba, nó sang Nói một từ để qua thẻ, hoặc khi mục đó "
+            "3: sau lần “Not quite” thứ ba, nó sang Lượt 1, hoặc khi mục đó "
             "tắt, thẻ chờ bạn.",
         ),
         details=Text(
@@ -833,9 +835,9 @@ SAY_AGAIN_PRACTISE = Field(
     requires="say_again_when_wrong",
     description=Help(
         what=Text(
-            "Once you say it again right, the card stays, so Say a word to move on can listen. "
+            "Once you say it again right, the card stays, so Round 1 can listen. "
             "Off, the card moves on by itself.",
-            "Khi bạn đã nói lại đúng, thẻ ở lại, để Nói một từ để qua thẻ nghe tiếp. Khi tắt, "
+            "Khi bạn đã nói lại đúng, thẻ ở lại, để Lượt 1 nghe tiếp. Khi tắt, "
             "thẻ tự qua.",
         ),
         why=Text(
@@ -847,9 +849,9 @@ SAY_AGAIN_PRACTISE = Field(
             "Bạn nói “bounce”: “Not quite”; “pounce”: “Correct”; rồi nút 🎤 mời nói một mục.",
         ),
         details=Text(
-            "Said right once, the answer is never asked for again. With Say a word to move on "
+            "Said right once, the answer is never asked for again. With Round 1 "
             "off, the card waits for a key or Auto Flip.",
-            "Nói đúng một lần là xong, nó không hỏi lại đáp án nữa. Khi tắt Nói một từ để qua "
+            "Nói đúng một lần là xong, nó không hỏi lại đáp án nữa. Khi tắt Lượt 1: nói một từ để qua "
             "thẻ, thẻ chờ một phím hoặc Auto Flip.",
         ),
     ),

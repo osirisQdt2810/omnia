@@ -563,6 +563,7 @@ class TestPerNoteType:
         return {
             "rate": 1.0,
             "answer_rate": 1.0,
+            "step": 0.25,
             OVERRIDES_KEY: {"42": {"name": "Listening", "values": {"rate": 1.5}}},
         }
 

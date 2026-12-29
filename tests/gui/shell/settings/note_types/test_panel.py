@@ -7,6 +7,7 @@ from omnia.core.components.config.schema import schema_from_model
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.note_types import NoteTypePanel
 from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+from omnia.plugins.reviewing.audio_speed.config import AudioSpeedSettings
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -39,6 +40,8 @@ class TestRows:
             "mode",
             "delay_question_seconds",
             "delay_answer_seconds",
+            "wait_for_audio",
+            "show_timer",
         ]
 
     def test_a_track_owns_its_cutoffs_and_bands(self):
@@ -59,10 +62,10 @@ class TestRows:
         }
 
     def test_a_plain_row_owns_itself(self):
-        fields = schema_from_model(AutoFlipSettings)
+        fields = schema_from_model(AudioSpeedSettings)
         owned = NoteTypePanel(fields, {}, {}).owned_keys()
-        assert owned["mode"] == ["mode"]
-        assert len(owned) == 3  # only the rows a note type may have its own of
+        assert owned["rate"] == ["rate"]
+        assert len(owned) == 7  # only the rows a note type may have its own of
 
 
 class TestValues:
@@ -75,9 +78,15 @@ class TestValues:
         assert "show_stats" not in values
 
     def test_a_shared_row_shows_the_features_value(self):
-        fields = {f["key"]: f for f in _flip_payload({"mode": "semi_auto"})["fields"]}
-        assert fields["mode"]["value"] == "semi_auto"
-        assert fields["wait_for_audio"]["overridable"] is False
+        typed = _typed({"threshold": 0.9}).payload(
+            plugin_id="answer_grading",
+            name="Answer Grading",
+            note_type={"id": "42", "card": "", "name": "Basic", "label": "Basic"},
+            stored=True,
+        )
+        fields = {f["key"]: f for f in typed["fields"]}
+        assert fields["threshold"]["value"] == 0.9
+        assert fields["show_stats"]["overridable"] is False
 
     def test_the_payload_marks_the_rows_that_differ(self):
         payload = _typed({"threshold": 0.9}).payload(

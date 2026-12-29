@@ -187,6 +187,7 @@ class AutoFlipSettings(PersistedModel):
     )
     wait_for_audio: bool = Field(
         True,
+        per_note_type=True,
         title=Text("Wait for the card's audio", "Chờ audio của thẻ"),
         section=_WAITING,
         description=Help(
@@ -214,6 +215,7 @@ class AutoFlipSettings(PersistedModel):
     )
     show_timer: bool = Field(
         True,
+        per_note_type=True,
         title=Text("Show the countdown ring", "Hiện vòng đếm ngược"),
         section=_WAITING,
         description=Help(

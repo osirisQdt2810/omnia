@@ -261,6 +261,26 @@ class TestEnter:
             callback()
         assert TYPED_RIGHT_MS in waits and rig.bridge.default_answers == 1
 
+    @pytest.mark.parametrize("aloud", [False, True])
+    def test_the_card_waits_as_long_as_it_is_told(self, aloud):
+        """ "Wait before the next card": in place of the short look, and after what is read back."""
+        rig = _Rig(done_next_after_seconds=0.5, **(_RESULT if aloud else {}))
+        rig.show_answer()
+        rig.run()
+
+        rig.done.typed("fearless" if aloud else "cowardly")
+        waits = []
+        while not rig.bridge.default_answers:
+            if rig.bridge.playing:
+                rig.end_clip()
+                continue
+            ms, callback = rig.bridge.timers.pop(0)
+            waits.append(ms)
+            callback()
+
+        assert 500 in waits and TYPED_RIGHT_MS not in waits
+        assert rig.bridge.default_answers == 1
+
     def test_another_word_says_incorrect_and_waits_for_another_try(self):
         rig = _Rig(**_RESULT)
         rig.show_answer()

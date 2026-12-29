@@ -79,8 +79,8 @@ window.localStorage = {
 """
 
 _YOUR_ANSWER = ("say_verdict", "move_on_when_right", "say_again_when_wrong")
-_BOTH_ROUNDS = ("done_enabled", "done_mode", "done_aloud", "done_aloud_result")
-_MOVE_ON = ("done_answer_by", "done_items", "done_tries")
+_BOTH_ROUNDS = ("done_mode", "done_aloud", "done_aloud_result")
+_MOVE_ON = ("done_enabled", "done_answer_by", "done_items", "done_tries")
 _ROUND_2 = ("done2_enabled", "done2_answer_by", "done2_items", "done2_tries")
 _SOUNDS = ("done_aloud_make_sounds",)
 _ADVANCED = ("retry_told_by", "speak_at_once")
@@ -135,6 +135,7 @@ class TestTheTabs:
         first, both, second, third, fourth, fifth = _run(
             run_in_page,
             voice_payload,
+            "flip('done_enabled', true);"
             "fire(sides()[1], 'click');" + _seen_all(keys),
             "fire(subtab(1), 'click');" + _seen_all(keys),
             "fire(subtab(2), 'click');" + _seen_all(keys),
@@ -265,19 +266,45 @@ class TestRowsInATab:
     def test_a_switchs_children_hide_and_indent_inside_a_tab(
         self, run_in_page, voice_payload
     ):
-        keys = ("done_enabled", "done_mode", "done_aloud", "done_aloud_ask")
+        keys = ("done_enabled", "done_items", "done_answer_by", "done_typed_reviews")
         off, on = _run(
             run_in_page,
             voice_payload,
-            "fire(sides()[1], 'click'); fire(subtab(1), 'click');" + _seen_all(keys),
+            "fire(sides()[1], 'click'); fire(subtab(2), 'click');" + _seen_all(keys),
             "flip('done_enabled', true);" + _seen_all(keys),
         )
 
         assert [off[key]["hidden"] for key in keys] == [False, True, True, True]
         assert [on[key]["hidden"] for key in keys] == [False, False, False, True]
         assert on["done_enabled"]["depth"] == 1
-        assert on["done_mode"]["depth"] == 2
-        assert on["done_aloud_ask"]["depth"] == on["done_aloud"]["depth"] + 1
+        assert on["done_items"]["depth"] == 2
+        assert on["done_typed_reviews"]["depth"] == on["done_answer_by"]["depth"] + 1
+
+    def test_one_line_stands_for_the_shared_rows_while_round_one_is_off(
+        self, run_in_page, voice_payload
+    ):
+        steps = (
+            "const line = fields.querySelector('.omnia-subtab-off');"
+            "out.push({line: line.hidden ? '' : line.textContent,"
+            " mode: seen('done_mode').tabOff, tab: tabsSeen().tabs[1][1]});"
+        )
+        off, on, elsewhere = _run(
+            run_in_page,
+            voice_payload,
+            "fire(sides()[1], 'click'); fire(subtab(1), 'click'); (function () {"
+            + steps
+            + "})();",
+            "flip('done_enabled', true); (function () {" + steps + "})();",
+            "flip('done_enabled', false); fire(subtab(2), 'click'); (function () {"
+            + steps
+            + "})();",
+        )
+
+        assert off["mode"] is True and off["line"] == (
+            "Nothing here yet: turn on “Round 1: say a word to move on” in Round 1 first."
+        )
+        assert (on["mode"], on["line"]) == (False, "")
+        assert elsewhere["line"] == ""
 
     def test_a_row_whose_switch_is_on_another_tab_is_greyed_naming_the_first_to_turn_on(
         self, run_in_page, voice_payload
@@ -297,7 +324,7 @@ class TestRowsInATab:
         assert everything_off["depth"] == 1
         assert everything_off["across"] is True
         assert everything_off["reason"] == (
-            "Turn on “Say a word to move on” in Both rounds to use this"
+            "Turn on “Round 1: say a word to move on” in Round 1 to use this"
         )
         assert moving["reason"] == (
             "Turn on “Speak aloud with the items” in Both rounds to use this"

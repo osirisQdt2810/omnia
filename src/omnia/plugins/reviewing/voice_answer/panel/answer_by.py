@@ -1,14 +1,13 @@
-"""How this computer answers the items on the back of a card, and its switch in Anki's bottom bar
+"""How the items on the back of a card are answered, and its switch in Anki's bottom bar
 (pure).
 
-"Answer the items by" (``done_answer_by``, TODO 78) is Voice, Keyboard or Auto, this computer's own
-(``per_machine``, like the microphone): at home the items are said, in the office typed in a bar
-under the card. Auto types them while the card is young
+"Answer the items by" (``done_answer_by``, TODO 78) is Voice, Keyboard or Auto, a note type's or a
+card's own as every setting of a round (ADR-174): said, or typed in a bar under the card. Auto types them while the card is young
 (:class:`~..cards.answer_way.young.YoungCard`), and a switch then lasts for the review on screen
 alone. Each round has its own (``done2_answer_by``): a synonym typed, then an antonym
-said. :class:`AnswerBy` keeps them, switches the round being asked at once from Voice Answer's third bar
-button (ADR-038, ``name="answer_by"``, after the 🎤) or its shortcut, and stores the switch, so the
-next session starts the way the last one ended. Which way a take goes is the back listener's.
+said. :class:`AnswerBy` reads them for the card on screen, switches the round being asked at once from Voice Answer's third bar
+button (ADR-038, ``name="answer_by"``, after the 🎤) or its shortcut, and stores the switch where that
+card's settings are (its card's, its note type's, else the feature's), so it stays. Which way a take goes is the back listener's.
 
 The button shows only on the back of a card that says a word to move on (``done_enabled``): on
 a question, or a back without one, there is nothing to say or type. Its shortcut works on both
@@ -47,17 +46,18 @@ KEY_2 = "done2_answer_by"
 
 
 class AnswerBy:
-    """This computer's Voice | Keyboard for the items, and its switch.
+    """Voice | Keyboard for the items of the card on screen, and its switch.
 
     Args:
-        value: Round 1's stored way (one this build does not know reads as Voice).
+        value: Round 1's way with no card on screen (one this build does not know reads as Voice).
         second: Round 2's (None: no card asks for a round 2).
         asking: The round being asked now: the one the button shows and switches.
         bar: The bottom bar seam (``ctx.bar``; None: no button).
         plugin_id: Voice Answer's id.
         shortcut: The key that switches it, bound and named in the button's tip (``""``:
             none).
-        remember: Stores a switch (``{KEY: value}`` into Voice Answer's section).
+        chosen: Each round's stored way on the card on screen (None: no card: the two above).
+        remember: Stores a switch (``{KEY: value}``, where the card on screen reads it).
         tell: Says a switch in a tooltip.
         on_change: Told after each switch (a take on the items in progress starts over).
         used_on: Whether a card says a word to move on on its back (the button shows there).
@@ -80,16 +80,16 @@ class AnswerBy:
         used_on: Callable[[Any], bool] = lambda _card: False,
         types: Callable[[int], bool] = lambda _round: False,
         here: Callable[[], Any] = lambda: None,
+        chosen: Callable[[], Optional[Mapping[int, str]]] = lambda: None,
     ) -> None:
         self._types = types
         self._here = here
         # What Auto was switched to, by round, and the review it was switched on.
         self._once: dict[int, tuple[Any, str]] = {}
-        self._ways = {
-            asked: way if way in (KEYBOARD, BY_REVIEWS) else VOICE
-            for asked, way in ((FIRST, value), (SECOND, second))
-            if way is not None
-        }
+        self._chosen = chosen
+        self._cardless: dict[int, str] = {FIRST: _known(value)}
+        if second is not None:
+            self._cardless[SECOND] = _known(second)
         self._asking = asking
         self._bar = bar
         self._plugin_id = plugin_id
@@ -122,10 +122,6 @@ class AnswerBy:
         scopes = list(every)
         used = any(scope.done_enabled for scope in scopes)
         two = any(scope.done_enabled and scope.done2_enabled for scope in scopes)
-        stored = ctx.config.raw_section(plugin_id) if two else {}
-        if KEY in stored and KEY_2 not in stored:
-            # Read as round 1's until now: its own from here on, so it no longer goes with it.
-            ctx.config.update_section(plugin_id, {KEY_2: settings.done2_answer_by})
         young = YoungCard(bridge, card.settings)
         return cls(
             settings.done_answer_by,
@@ -134,18 +130,31 @@ class AnswerBy:
             bar=ctx.bar if used and settings.show_button else None,
             plugin_id=plugin_id,
             shortcut=settings.answer_by_shortcut if used else "",
-            remember=lambda values: ctx.config.update_section(plugin_id, dict(values)),
+            remember=lambda values: card.store(
+                bridge.current_card(),
+                values,
+                lambda changed: ctx.config.update_section(plugin_id, changed),
+            ),
             tell=lambda text: bridge.tooltip(text, 3000),
             on_change=on_change,
             used_on=card.moves_on_by_word,
             types=young.typed,
             here=young.here,
+            chosen=lambda: _ways_of(bridge.current_card(), card),
         )
 
     def keyboard(self, asked: Optional[int] = None) -> bool:
-        """Whether the items of round ``asked`` (None: the one being asked) are typed on this
-        computer."""
+        """Whether the items of round ``asked`` (None: the one being asked) are typed on the card
+        on screen."""
         return self._way(self._round() if asked is None else asked) == KEYBOARD
+
+    @property
+    def _ways(self) -> dict[int, str]:
+        """Each round's stored way: the card's on screen, else the ones with no card."""
+        chosen = self._chosen()
+        if chosen is None:
+            return self._cardless
+        return {asked: _known(way) for asked, way in chosen.items()}
 
     def _way(self, asked: int) -> str:
         """Voice or Keyboard for round ``asked`` now: as chosen, or as Auto finds the card, unless
@@ -199,10 +208,12 @@ class AnswerBy:
         if self._ways[asked] == BY_REVIEWS:
             self._once[asked] = (self._here(), other)
         else:
-            self._ways[asked] = other
+            ways = {**self._ways, asked: other}
+            if self._chosen() is None:
+                self._cardless = ways
             # Both, so that a round 2 that was as round 1 until now does not go with it.
             keys = {FIRST: KEY, SECOND: KEY_2}
-            self._remember({keys[each]: way for each, way in self._ways.items()})
+            self._remember({keys[each]: way for each, way in ways.items()})
         self._show()
         self._tell(
             t("{items}: typed now.", "{items}: giờ thì gõ.", items=self._items())
@@ -269,3 +280,20 @@ class AnswerBy:
             "{items}: nói (🎙). Bấm để gõ thay vì nói.",
             items=items,
         )
+
+
+def _known(way: str) -> str:
+    """``way``, or Voice for one this build does not know."""
+    return way if way in (KEYBOARD, BY_REVIEWS) else VOICE
+
+
+def _ways_of(card: Any, reader: Any) -> Optional[dict[int, str]]:
+    """Each round's stored way as ``card`` reads it (round 2 only where it is asked); None
+    without a card."""
+    if card is None:
+        return None
+    settings = reader.settings(card)
+    ways = {FIRST: str(settings.done_answer_by)}
+    if settings.done2_enabled:
+        ways[SECOND] = str(settings.done2_answer_by)
+    return ways

@@ -11,6 +11,7 @@ browser does, so "read-only" is checked by acting on the controls.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Optional
 
 import pytest
@@ -163,6 +164,9 @@ _LISTING = {
 }
 
 
+_SHARED = "wait_for_audio"
+
+
 def _note_type_payload(
     override: dict,
     plugin_id: Optional[str] = None,
@@ -172,7 +176,11 @@ def _note_type_payload(
     fields = (
         get_registered()[plugin_id]().config_schema()
         if plugin_id
-        else schema_from_model(AutoFlipSettings)
+        else [
+            # Auto Flip's form with one row every note type shares, as other features have.
+            replace(field, per_note_type=field.per_note_type and field.key != _SHARED)
+            for field in schema_from_model(AutoFlipSettings)
+        ]
     )
     return NoteTypePanel(fields, {}, override).payload(
         plugin_id="va",
@@ -616,7 +624,7 @@ class TestTheModeOnTheAnswer:
         assert [key for key, _hidden, _depth in rows] == [
             row["key"] for row in own_page if row["key"].startswith("done_")
         ]
-        assert rows[:2] == [["done_enabled", False, 1], ["done_mode", False, 2]]
+        assert rows[:2] == [["done_enabled", False, 1], ["done_answer_by", False, 2]]
         assert shown == ["segmented", True, ["false", "true"]]
         assert after == before
 
@@ -633,11 +641,11 @@ class TestTheModeOnTheAnswer:
 
         assert auto[1] == ["segmented", False, ["false", "true"]]
         assert manual[1] == ["segmented", False, ["true", "false"]]
-        assert seen(auto, "done_mode") == [False, 2]
-        assert seen(auto, "done_listen_after_seconds") == [False, 3]
-        assert seen(manual, "done_listen_after_seconds") == [True, 3]
-        assert seen(auto, "done_end_silence_seconds") == [False, 2]
-        assert seen(manual, "done_end_silence_seconds") == [False, 2]
+        assert seen(auto, "done_mode") == [False, 1]
+        assert seen(auto, "done_listen_after_seconds") == [False, 2]
+        assert seen(manual, "done_listen_after_seconds") == [True, 2]
+        assert seen(auto, "done_end_silence_seconds") == [False, 1]
+        assert seen(manual, "done_end_silence_seconds") == [False, 1]
 
 
 #: The note type's "Say it again when it was wrong" row and its tick box (``companion``).

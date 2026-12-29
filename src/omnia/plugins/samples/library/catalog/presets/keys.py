@@ -31,8 +31,26 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "threshold",
         }
     ),
-    "audio_speed": frozenset({"answer_rate", "rate"}),
-    "auto_flip": frozenset({"delay_answer_seconds", "delay_question_seconds", "mode"}),
+    "audio_speed": frozenset(
+        {
+            "answer_rate",
+            "max_rate",
+            "min_rate",
+            "rate",
+            "remember_rate",
+            "show_tooltip",
+            "step",
+        }
+    ),
+    "auto_flip": frozenset(
+        {
+            "delay_answer_seconds",
+            "delay_question_seconds",
+            "mode",
+            "show_timer",
+            "wait_for_audio",
+        }
+    ),
     "voice_answer": frozenset(
         {
             "acoustic_ratio",
@@ -40,6 +58,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "answer_panel",
             "bias_recognition",
             "context_fields",
+            "done2_answer_by",
             "done2_enabled",
             "done2_hide_items",
             "done2_hide_seconds",
@@ -50,6 +69,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done2_typed_reviews",
             "done2_word_forms",
             "done2_word_too",
+            "done_answer_by",
             "done_enabled",
             "done_end_silence_seconds",
             "done_hide_items",
@@ -64,6 +84,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done_aloud_result",
             "done_listen_after_seconds",
             "done_mode",
+            "done_next_after_seconds",
             "done_sensitivity",
             "done_tries",
             "done_typed_reviews",

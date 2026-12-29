@@ -516,6 +516,7 @@ class VoiceAnswerSettings(PersistedModel):
     # sub-tab. New keys (ADR-010): an older build ignores them, speaks and waits.
     retry_told_by: str = after_try.TOLD_BY
     speak_at_once: bool = after_try.AT_ONCE
+    done_next_after_seconds: float = after_try.WAIT_BEFORE_NEXT
 
     # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,
@@ -969,8 +970,7 @@ class VoiceAnswerSettings(PersistedModel):
     @classmethod
     def _read_former_way(cls, values: dict[str, Any]) -> dict[str, Any]:
         """Round 2 answered as round 1 (``done_answer_by`` was one choice for both) where its own
-        is not stored yet: who types at the office is not listened to there after an update.
-        """
+        is not stored yet: who typed is not listened to after an update."""
         if "done_answer_by" in values and "done2_answer_by" not in values:
             return {**values, "done2_answer_by": values["done_answer_by"]}
         return values

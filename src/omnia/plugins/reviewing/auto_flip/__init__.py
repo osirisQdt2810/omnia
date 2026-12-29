@@ -173,7 +173,6 @@ class AutoFlipPlugin(FeaturePlugin):
         # its own scope's, else its note type's.
         self._per_type: Optional[NoteTypeSettings[AutoFlipSettings]] = None
         self._subs: list[tuple[str, Callable[..., Any]]] = []
-        self._wait_for_audio = False
         # Runtime suspend/resume (Ctrl+J), independent of the plugin being enabled. Starts OFF
         # each session (set again in on_enable) so a fresh launch never auto-flips until Ctrl+J.
         self._active = False
@@ -183,6 +182,7 @@ class AutoFlipPlugin(FeaturePlugin):
             self._timer,
             {"question": self._arm_question, "answer": self._arm_answer},
             self._side,
+            waits=self._waits,
         )
         self._controls = FlipControls(
             self._timer,
@@ -240,11 +240,9 @@ class AutoFlipPlugin(FeaturePlugin):
         return describe_deck(settings, target.deck_id, own)
 
     def on_enable(self, ctx: PluginContext) -> None:
-        settings = ctx.settings
         self._ctx = ctx
         self._per_type = NoteTypeSettings.of(ctx, AutoFlipSettings)
-        self._wait_for_audio = settings.wait_for_audio
-        self._timer.show_ring = settings.show_timer
+        every = self._per_type.every()
         # Start every session SUSPENDED: even with the plugin enabled, auto-flip does nothing
         # until the user turns it on with Ctrl+J (the Tools-menu toggle). This is deliberate —
         # auto-advancing cards you didn't ask for is surprising, so a fresh Anki launch never
@@ -254,7 +252,7 @@ class AutoFlipPlugin(FeaturePlugin):
         self._subscribe(DECK_MENU_HOOK, self._controls.on_deck_menu)
         self._subscribe("state_did_change", self._on_state_change)
         self._audio.media_busy = False
-        if self._wait_for_audio:
+        if any(each.wait_for_audio for each in every):
             # Arm off the audio hooks so a card with sound never flips before it finishes.
             self._subscribe(
                 "reviewer_will_play_question_sounds", self._audio.on_question_sounds
@@ -282,7 +280,8 @@ class AutoFlipPlugin(FeaturePlugin):
                 )
                 web.add_handler(self.id, "media_busy", self._audio.on_media_busy)
                 web.add_handler(self.id, "media_idle", self._audio.on_media_idle)
-        else:
+        if not all(each.wait_for_audio for each in every):
+            # A card whose settings do not wait is timed as soon as its side shows.
             self._subscribe("reviewer_did_show_question", self._on_question)
             self._subscribe("reviewer_did_show_answer", self._on_answer)
         self._controls.install(self._on_toggle, active=self._active)
@@ -336,10 +335,17 @@ class AutoFlipPlugin(FeaturePlugin):
 
     # --- reviewer events (no-audio path: arm on show) -------------------------------
     def _on_question(self, card: Any) -> None:
-        self._arm_question(card)
+        if not self._waits(card):
+            self._arm_question(card)
 
     def _on_answer(self, card: Any) -> None:
-        self._arm_answer(card)
+        if not self._waits(card):
+            self._arm_answer(card)
+
+    def _waits(self, card: Any) -> bool:
+        """Whether ``card`` is timed once its audio has ended ("Wait for the card's audio")."""
+        per_type = self._per_type
+        return per_type is not None and per_type.for_card(card).wait_for_audio is True
 
     def _hold_question(self, card_id: int) -> None:
         """``hold_question``: the question of ``card_id`` waits for the learner, not the timer.
@@ -449,7 +455,13 @@ class AutoFlipPlugin(FeaturePlugin):
         return True
 
     # --- arming helpers -------------------------------------------------------------
+    def _show_ring_on(self, card: Any) -> None:
+        """Draw the countdown on ``card`` or not, as its settings say ("Show the countdown ring")."""
+        if self._per_type is not None:
+            self._timer.show_ring = self._per_type.for_card(card).show_timer
+
     def _arm_question(self, card: Any) -> None:
+        self._show_ring_on(card)
         steps = CardSteps.of(card)
         if steps is not None and steps.side != QUESTION:
             self._timer.cancel()  # shown, and no step asked yet
@@ -479,6 +491,7 @@ class AutoFlipPlugin(FeaturePlugin):
         )
 
     def _arm_answer(self, card: Any) -> None:
+        self._show_ring_on(card)
         if (
             not self._active
             or not self._grades_answer(card)
@@ -619,7 +632,7 @@ class AutoFlipPlugin(FeaturePlugin):
         # Respect wait_for_audio: if a clip is still playing (av_player queue or template-JS
         # HTML5 media), don't arm now — record the side and let the audio wait arm it once
         # everything drains (mirrors the sounds path).
-        if self._wait_for_audio and self._audio.playing():
+        if self._waits(card) and self._audio.playing():
             self._timer.pending_side = side
             return
         if side == "question":

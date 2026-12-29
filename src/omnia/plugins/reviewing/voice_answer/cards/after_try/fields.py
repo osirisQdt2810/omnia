@@ -71,6 +71,50 @@ TOLD_BY = Field(
         watch_out=_ONLY_THE_TAKES_AFTER,
     ),
 )
+#: The longest wait before the next card, in seconds.
+_LONGEST_WAIT = 5.0
+WAIT_BEFORE_NEXT = Field(
+    0.0,
+    ge=0.0,
+    le=_LONGEST_WAIT,
+    step=0.1,
+    unit=Text("s", "giây"),
+    per_note_type=True,
+    title=Text("Wait before the next card", "Chờ trước khi qua thẻ"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=ADVANCED,
+    description=Help(
+        what=Text(
+            "How long the card stays before Voice Answer goes on to the next one, whatever moved "
+            "it on: a right answer, a right word said or typed, “done”, or tries that ran out.",
+            "Thẻ ở lại bao lâu trước khi Voice Answer sang thẻ kế, dù qua thẻ vì lý do gì: trả lời "
+            "đúng, nói hoặc gõ đúng một từ, “done”, hay đã hết số lần thử.",
+        ),
+        why=Text(
+            "A moment to look at the card once more, or to breathe.",
+            "Có một chút thời gian nhìn lại thẻ, hoặc nghỉ lấy hơi.",
+        ),
+        example=Text(
+            "0.5 s: you say “calm”, ✓, half a second, the next card.",
+            "0,5 giây: bạn nói “calm”, ✓, nửa giây, rồi thẻ tiếp theo.",
+        ),
+        details=(
+            Text(
+                "It is counted once Omnia has read the word back and the card's audio has ended.",
+                "Nó được tính từ khi Omnia đọc lại từ xong và audio của thẻ đã phát hết.",
+            ),
+            Text(
+                "At 0 a typed word still shows its colours for 0.6 s when nothing is read back.",
+                "Để 0 thì từ bạn gõ vẫn hiện màu trong 0,6 giây khi không có gì được đọc lại.",
+            ),
+        ),
+        watch_out=Text(
+            "Between round 1 and round 2 there is no such wait.",
+            "Giữa lượt 1 và lượt 2 không có khoảng chờ này.",
+        ),
+    ),
+)
 AT_ONCE = Field(
     True,
     per_note_type=True,

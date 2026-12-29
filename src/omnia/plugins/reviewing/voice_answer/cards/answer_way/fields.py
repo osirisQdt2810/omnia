@@ -31,11 +31,11 @@ KEYBOARD = "keyboard"
 #: Typed while the card is still young, then said (:data:`TYPED_REVIEWS`).
 BY_REVIEWS = "auto"
 ANSWERED_BY = (VOICE, KEYBOARD, BY_REVIEWS)
-#: Three tabs, as Mode on the answer (no ``choice_help``). This
-#: computer's, like the microphone (``per_machine``): the office types, home speaks.
+#: Three tabs, as Mode on the answer (no ``choice_help``). A note type's or a card's own, as every
+#: row of a round (ADR-174; it was this computer's until then).
 ANSWER_BY = Field(
     VOICE,
-    per_machine=True,
+    per_note_type=True,
     title=Text("Answer the items by", "Trả lời các mục bằng"),
     choices=ANSWERED_BY,
     choice_labels={
@@ -50,9 +50,9 @@ ANSWER_BY = Field(
     description=Help(
         what=Text(
             "Whether you say “done” (or an item) on the back of the card, or type it in a "
-            "bar under the card, on this computer only.",
+            "bar under the card.",
             "Bạn nói “done” (hoặc một mục) ở mặt sau của thẻ, hay gõ nó vào một thanh dưới "
-            "thẻ, chỉ trên máy tính này.",
+            "thẻ.",
         ),
         why=Text(
             "Speak at home, type in the office, with the same cards. Each round has its own: "

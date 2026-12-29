@@ -193,10 +193,10 @@ class TestAViewsSubTabs:
 
         assert rows["mode"]["views"]["subtabs"] == {
             "a": [
-                {"name": "mine", "label": "Yours", "switch": ""},
-                {"name": "next", "label": "Next", "switch": "go"},
+                {"name": "mine", "label": "Yours", "switch": "", "hides": False},
+                {"name": "next", "label": "Next", "switch": "go", "hides": False},
                 # No such row on the form: never dimmed.
-                {"name": "loud", "label": "Loud", "switch": ""},
+                {"name": "loud", "label": "Loud", "switch": "", "hides": False},
             ]
         }
 
