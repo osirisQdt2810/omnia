@@ -7161,3 +7161,24 @@ Typed Answers offered three keys by name. And a word typed before its box shows 
 ### Consequences
 - (+) An older build reads a key it does not know as Enter.
 - (−) R, E and U are off with the rest; the guide names what to use instead.
+
+## ADR-173: A scope keeps several named settings, one in use (amends ADR-098)
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+A note type is studied in more than one way (answered aloud on the front; flipped by itself and said on the back). A scope of
+`note_type_overrides` held one full copy, so changing the way meant setting every row again.
+
+### Decision
+- A scope may hold `saved`, a list of `{name, values}`, and `in_use`, a name (`NamedSettingsList`, pure). **`values` stays the
+  only thing read**: using another copies it into `values`, after putting what was there back under its own name. The list's
+  copy of the one in use may be behind and is never read. So no reader, writer or migration of a scope changed.
+- Names are trimmed, unique within the scope whatever their case, up to 200 letters. A scope without a list shows one, "Settings 1".
+- The switch (`enabled`) is the scope's, not a settings'. Each feature's list is its own; the same name in two is a habit, not a link.
+- The Note types popover draws the list in place (`06-named-settings.js`, the `note-type` op's `named-…` actions, with Undo).
+
+### Consequences
+- (+) An older build keeps `saved` and `in_use` as unknown keys and reads the ones in use.
+- (−) A setting added by a later build is filled in for `values` at startup only; another one gets it once it is used.

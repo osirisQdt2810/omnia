@@ -2,6 +2,8 @@
 
 ## New in 0.9.3
 
+- **Several settings for one note type, each with a name.** Every row under **Note types / cards** has a new **List** icon: keep as
+  many settings as you have ways to study it, name them, and press the one for today. Each feature keeps its own list.
 - **Say a word to move on: say or type as many as you like.** Five synonyms at once were refused even when they were
   right. A list is now judged word by word: one right word moves the card on, as long as at least half of the list is on the card.
   Typed, each word shows green or red on its own, and one of the green ones, at random, is read back.

@@ -107,3 +107,24 @@
   border-top: 1px solid var(--hairline);
 }
 .omnia-nt-unlisted-text { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }
+
+/* A row's named settings (06-named-settings.js): one is in use, marked like a radio button. */
+/* Five icons a row leave its words room. */
+.omnia-nt-pop { width: 372px; }
+.omnia-ns-head { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; }
+.omnia-ns-title { font-weight: 650; }
+.omnia-ns-whole { display: block; min-width: 0; flex: 1; }
+.omnia-ns-cut { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-ns-uses { font-size: var(--t-help); font-weight: 500; color: var(--accent-text); }
+.omnia-ns-tip { max-width: 360px; white-space: normal; }
+.omnia-ns-whole:hover .omnia-ns-tip { opacity: 1; }
+.omnia-ns-dot {
+  flex: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-ns-row[aria-checked="true"] { background: var(--selected); cursor: default; }
+.omnia-ns-row[aria-checked="true"] .omnia-ns-dot { border: 5px solid var(--hue, var(--accent)); }
+.omnia-ns-field { display: flex; align-items: center; gap: 8px; padding: 4px; }
+.omnia-ns-input { flex: 1; min-width: 0; height: 30px; }
+.omnia-ns-foot { padding: 8px 0 0; border-top: 1px solid var(--hairline); }
+.omnia-ns-foot .omnia-nt-row-note { margin: 4px 4px 0; }

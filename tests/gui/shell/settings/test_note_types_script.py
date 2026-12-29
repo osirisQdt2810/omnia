@@ -1233,6 +1233,13 @@ class TestRowButtons:
         assert acts[0] == [
             ["omnia-nt-act omnia-nt-edit", "Edit", "Edit", True, None],
             [
+                "omnia-nt-act omnia-nt-named",
+                "List: its named settings",
+                "List: its named settings",
+                True,
+                None,
+            ],
+            [
                 "omnia-nt-act omnia-nt-switch",
                 "On here",
                 "On here: turn off",

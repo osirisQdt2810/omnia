@@ -100,6 +100,7 @@ _PAGE_JS_PARTS = [
     "06-samples.js",
     "06-sample-features.js",
     "06-note-types.js",
+    "06-named-settings.js",
     "07-panel.js",
 ]
 

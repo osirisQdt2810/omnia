@@ -19,8 +19,8 @@
    * modes, says "This computer, every note type", and saves this computer's value as it changes.
    *
    * Each row of the popover has icon buttons, named by Omnia's own tooltip on hover or focus
-   * (the kit's `omniaRowAction`, gui/shell/kit/web/row-action.js): Edit, On/Off, Copy to and ✕
-   * (remove). On/Off switches the scope (`note-type` `enable`): one switched off keeps its
+   * (the kit's `omniaRowAction`, gui/shell/kit/web/row-action.js): Edit, List (its named
+   * settings, 06-named-settings.js), On/Off, Copy to and ✕ (remove). On/Off switches the scope (`note-type` `enable`): one switched off keeps its
    * settings but the feature does not run on its cards; its row is greyer, and its page's banner
    * says so. Copy to opens the kit's popover (`OmniaCopyPicker`, copy-picker.js) of every other
    * note type and card (`note-type` `targets`); picking one copies the row's stored settings onto
@@ -272,6 +272,11 @@
     const text = el("div", "omnia-nt-row-text");
     text.appendChild(el("span", "omnia-nt-row-name", row.card || row.name));
     text.appendChild(el("span", "omnia-nt-row-note", noteTypeRowNote(row)));
+    if (row.uses) {
+      text.appendChild(wholeName("omnia-ns-uses", t(
+        "Uses “{name}”", "Đang dùng “{name}”", {name: row.uses}
+      )));
+    }
     node.appendChild(text);
     const acts = el("div", "omnia-nt-acts");
     if (!row.missing) {
@@ -280,6 +285,9 @@
           closeNoteTypes();
           enterNoteType(id, row.id, row.card, true);
         }));
+      acts.appendChild(omniaRowAction("omnia-nt-named", OMNIA_ROW_ICONS.list, t(
+        "List: its named settings", "Danh sách: các cài đặt có tên"
+      ), function () { openNamed(id, row); }));
       const power = omniaRowAction("omnia-nt-switch", OMNIA_ROW_ICONS.power, on ? t(
         "On here: turn off", "Đang bật ở đây: tắt"
       ) : t("Off here: turn on", "Đang tắt ở đây: bật"), function () {
