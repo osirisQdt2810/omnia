@@ -98,6 +98,7 @@ class AudioSpeedSettings(PersistedModel):
     )
     step: float = Field(
         0.1,
+        per_note_type=True,
         ge=0.05,
         le=1.0,
         # Its own minimum is a twentieth, which the tenths grid of a float cannot reach.
@@ -121,6 +122,7 @@ class AudioSpeedSettings(PersistedModel):
     )
     min_rate: float = Field(
         0.5,
+        per_note_type=True,
         ge=0.25,
         le=4.0,
         title=Text("Slowest the shortcuts go", "Tốc độ chậm nhất của phím tắt"),
@@ -143,6 +145,7 @@ class AudioSpeedSettings(PersistedModel):
     )
     max_rate: float = Field(
         3.0,
+        per_note_type=True,
         ge=0.25,
         le=4.0,
         title=Text("Fastest the shortcuts go", "Tốc độ nhanh nhất của phím tắt"),
@@ -172,6 +175,7 @@ class AudioSpeedSettings(PersistedModel):
 
     remember_rate: bool = Field(
         True,
+        per_note_type=True,
         title=Text("Remember the chosen speed", "Nhớ tốc độ đã chọn"),
         section=_BEHAVIOUR,
         description=Help(
@@ -195,6 +199,7 @@ class AudioSpeedSettings(PersistedModel):
     )
     show_tooltip: bool = Field(
         True,
+        per_note_type=True,
         title=Text("Show the new speed", "Hiện tốc độ mới"),
         section=_BEHAVIOUR,
         description=Help(

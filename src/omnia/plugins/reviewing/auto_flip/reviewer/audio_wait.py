@@ -60,6 +60,7 @@ class AudioWait:
         timer: The pending step, held while media plays.
         arm: How each side is armed (the plugin's own arming decision).
         side: The side on screen; by default the reviewer's.
+        waits: Whether a card's settings wait for its audio: one that does not is left alone.
     """
 
     def __init__(
@@ -67,10 +68,12 @@ class AudioWait:
         timer: FlipTimer,
         arm: Arming,
         side: Callable[[], Optional[str]] = lambda: anki_compat.reviewer_side(),
+        waits: Callable[[Any], bool] = lambda _card: True,
     ) -> None:
         self._timer = timer
         self._side = side
         self._arm = arm
+        self._waits = waits
         # True while the reviewer webview reports HTML5 media playing.
         self.media_busy = False
         # True from the moment a [sound:] clip starts until it ends: av_player pops a clip off
@@ -107,12 +110,12 @@ class AudioWait:
         if side != self._timer.pending_side:
             return
         card = self._side_card
-        if card is not None and not tags:
+        if card is not None and not tags and self._waits(card):
             self._arm[side](card)
 
     def on_audio_end(self, *_args: Any) -> None:
         """A clip finished: arm the side waited on, once nothing else plays."""
-        if self._timer.enter_cancelled:
+        if self._timer.enter_cancelled or not self._waiting():
             return
         # The queue reports what is left to start, excluding the clip that just ended — so
         # check it before clearing this clip's own busy flag.
@@ -129,13 +132,15 @@ class AudioWait:
         Deliberately not a cancel: an Enter-cancelled side stays cancelled, and the held side
         is kept so ``media_idle`` knows what to re-arm.
         """
+        if not self._waiting():
+            return
         self.media_busy = True
         self._timer.hold()
 
     def on_media_idle(self, _data: dict[str, Any], _context: Any) -> None:
         """Template-JS audio finished: arm the held side (counts the delay from now)."""
         self.media_busy = False
-        if self._timer.enter_cancelled or self._timer.armed:
+        if self._timer.enter_cancelled or self._timer.armed or not self._waiting():
             return
         if self._clip_busy or anki_compat.audio_still_playing():
             return  # a [sound:] clip is playing or queued; on_audio_end arms once it drains
@@ -150,6 +155,11 @@ class AudioWait:
         arm = self._arm.get(side) if side else None
         if arm is not None and side == self._timer.pending_side:
             arm(card)
+
+    def _waiting(self) -> bool:
+        """Whether the card on screen waits for its audio."""
+        card = self._side_card
+        return card is None or self._waits(card)
 
     def _new_side(self, card: Any, side: str) -> None:
         # A new side is presented: the previous side's Enter cancel is over, and its HTML5

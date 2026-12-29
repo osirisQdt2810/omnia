@@ -144,7 +144,6 @@ class AudioSpeedPlugin(FeaturePlugin):
         self._key = ""
         self._scope: tuple[str, str] = ("", "")
         self._per_type: Optional[NoteTypeSettings[AudioSpeedSettings]] = None
-        self._bounds: Optional[SpeedBounds] = None
         self._actions: list[Any] = []
         self._show_tooltip = True
         self._remember = True
@@ -175,13 +174,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         self._ctx = ctx
         self._show_tooltip = bool(getattr(settings, "show_tooltip", True))
         self._remember = bool(getattr(settings, "remember_rate", True))
-        # Sorted, not trusted in order: the settings form has no cross-field validation, so a
-        # user who raises min_rate before max_rate writes a crossed pair. Sorting turns that
-        # into the window they meant; rejecting it would make the section unreadable and take
-        # the panel down with it, leaving no way to correct the mistake in the UI.
-        low, high = sorted((float(settings.min_rate), float(settings.max_rate)))
-        bounds = SpeedBounds(minimum=low, maximum=high, step=float(settings.step))
-        self._bounds = bounds
+        bounds = self._bounds_of(settings)
         self._per_type = NoteTypeSettings.of(ctx, AudioSpeedSettings)
         self._key, self._scope = "", ("", "")
 
@@ -435,17 +428,32 @@ class AudioSpeedPlugin(FeaturePlugin):
         """Dynamic-JS provider for the answer side."""
         return self._enter_side(ANSWER, card)
 
+    @staticmethod
+    def _bounds_of(settings: Any) -> SpeedBounds:
+        """The window and the step of ``settings``' shortcuts.
+
+        Sorted, not trusted in order: the settings form has no cross-field validation, so a
+        user who raises min_rate before max_rate writes a crossed pair. Sorting turns that
+        into the window they meant; rejecting it would make the section unreadable and take
+        the panel down with it, leaving no way to correct the mistake in the UI.
+        """
+        low, high = sorted((float(settings.min_rate), float(settings.max_rate)))
+        return SpeedBounds(minimum=low, maximum=high, step=float(settings.step))
+
     def _speeds_for(self, card: Any, current: SideSpeeds) -> SideSpeeds:
         """The speeds of ``card``'s scope (card, note type), made from its rates the first time."""
-        per_type, bounds = self._per_type, self._bounds
-        if per_type is None or bounds is None:
+        per_type = self._per_type
+        if per_type is None:
             return current
         note_type, template = per_type.scope_of(card)
         stored = bool(template) or bool(per_type.own(note_type))
         self._key = per_type.scope_key(note_type, template) if stored else ""
         self._scope = (str(note_type), template) if stored else ("", "")
+        settings = per_type.for_note_type(note_type, template)
+        self._show_tooltip = settings.show_tooltip
+        self._remember = settings.remember_rate
         if self._key not in self._by_type:
-            settings = per_type.for_note_type(note_type, template)
+            bounds = self._bounds_of(settings)
             self._by_type[self._key] = SideSpeeds(
                 SpeedController(float(settings.rate), bounds),
                 SpeedController(float(settings.answer_rate), bounds),

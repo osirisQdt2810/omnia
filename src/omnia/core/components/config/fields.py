@@ -168,10 +168,13 @@ class SubTab:
         switch: The key of the ``bool`` field of the same form whose rows this tab is about
             (Voice Answer's "Round 1" is "Say a word to move on"): while it is off the
             tab is drawn dimmed, still open to click. ``""``: never dimmed.
+        hides: While ``switch`` (a row of another tab) is off, one line naming it stands for
+            the tab's rows, instead of every row greyed with its own reason.
     """
 
     label: str
     switch: str = ""
+    hides: bool = False
 
 
 @dataclass(frozen=True)

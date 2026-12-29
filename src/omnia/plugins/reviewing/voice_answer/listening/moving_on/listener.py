@@ -6,8 +6,8 @@ ALL of the back's own audio has ended, **say it again** (wrong) until it is righ
 out (:class:`~..answer_side.again.SayAgain`), listen for **"done"** or an item of the note's fields
 (:class:`~..answer_side.DoneSetup`), or nothing: the card waits for a key or Auto Flip.
 
-Moving on is exactly Enter / Space, and waits for an answer that has no mark yet. A take on the
-back is never graded nor kept. Auto Flip is never paused by it: whichever moves first wins.
+Moving on is exactly Enter / Space, after "Wait before the next card", and waits for an answer that
+has no mark yet. A take on the back is never graded nor kept. Auto Flip is never paused by it: whichever moves first wins.
 
 A listen **starts** by itself once ALL of the back's own audio has ended (the shared audio gate)
 and "Start listening after" has passed; "done" in Manual waits for a first press instead. From
@@ -28,15 +28,13 @@ all was heard for "Turn the mic off if you’re away for" (a press starts it aga
 pauses it (:meth:`pause`, :meth:`resume`). A failure stops it with a message, never a loop. Once a
 take is checked, the 🎤 shows what was heard, marked ✓ or ✗.
 
-With **Speak aloud with the items** (TODO 58, :mod:`~...listening.items_aloud`) the back speaks
-too, one thing at a time and never over the card's audio: the prompt once on a back, before its
-first listen for an item, and what a take came to. A press while it speaks stops its clip.
+With **Speak aloud with the items** (:mod:`~...listening.items_aloud`) the back speaks too, one thing
+at a time: the prompt once on a back, and what a take came to. A press stops its clip.
 
 **Answering while something plays** (TODO 77, ADR-140, ADR-156, ADR-170) is :class:`~.overlap.AudioOverlap`'s
-to allow. When the next listen opens with the mark, what is still to be said goes on under it
-(:class:`~.reading.ReadingAloud`) and this flow does not wait for it. A round answered over the
-card's audio goes its usual way, Omnia's clips taking their time without a sound
-(:class:`~.speaker.BackSpeaker`). Moving on waits for the last word and the card's audio.
+to allow. A listen that opens with the mark has what is still to be said go on under it
+(:class:`~.reading.ReadingAloud`). In a round answered over the card's audio Omnia's clips take their
+time without a sound. Moving on waits for the last word and the card's audio.
 
 **Tries at the items** ("Tries at most"): each take with words that names no item and is not
 "done" is one; then the first item is given (:meth:`~..answer_side.DoneSetup.after_misses`).
@@ -44,17 +42,14 @@ card's audio goes its usual way, Omnia's clips taking their time without a sound
 **Typing the items instead** (TODO 78): the typing bar (:class:`~...panel.typing_bar.TypedItems`)
 shows where the microphone would open; Enter (:meth:`BackListener.typed`) is one take.
 
-**Hiding the items** ("Hide"): their fields' blocks fold as an item is asked for, never before.
-
 **Round 2** (``cards.second_round``, ADR-143): where an item would move the card on, the next
 round comes first (:meth:`~.reader.BackReader.next_round`). "done" moves on from either.
 
 Nothing of a back outlives its card: once another side is shown no clip of it starts, and
 :meth:`cancel` stops one still playing. While the question's own take runs, it does not listen.
 
-The listener is the back's flow: what it waits for, in which order, and what a judged take leads
-to. The card's plan and cues are its :class:`~.reader.BackReader`'s, the clips and Auto Flip's hold
-its :class:`~.speaker.BackSpeaker`'s, a take its :class:`~.take.BackTake`'s. No ``aqt`` import.
+The listener is the back's flow. The card's plan and cues are its :class:`~.reader.BackReader`'s, the
+clips and Auto Flip's hold its :class:`~.speaker.BackSpeaker`'s, a take its :class:`~.take.BackTake`'s.
 """
 
 from __future__ import annotations
@@ -140,7 +135,7 @@ _LISTENS = (DONE, SAY_AGAIN)
 #: The back waits for an item typed in its bar (TODO 78): no microphone is open.
 TYPING = "typing"
 #: A right item typed with nothing to say after it: how long its comparison shows before the
-#: card moves on (not a setting).
+#: card moves on, unless its settings wait longer or less.
 TYPED_RIGHT_MS = 600
 
 
@@ -242,7 +237,7 @@ class BackListener:
         self._idle = Rearm(clock=clock)
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
-        self._take = 0
+        self._take = self._waited = 0  # ``_waited``: the wait before the next card
         # What the 🎤 asks for once the listen hears (until then it stays as it was, ADR-141).
         self._prompt: Optional[tuple[str, str]] = None
         self._card_id: Optional[int] = None
@@ -250,16 +245,14 @@ class BackListener:
         self._started = False
         # The back moves on once its audio has ended, without listening.
         self._moving_on = False
-        # The Pronunciation check's panel is open.
-        self._paused = False
+        self._paused = False  # the Pronunciation check's panel is open
         # What the back says aloud or waits for, in turn, before it listens or moves on.
         self._steps: list[Step] = []
         # The take whose clip is being made: nothing advances past it until it is ready.
         self._making: Optional[int] = None
-        # The card whose back has listened for what the prompt asks: it is asked once a back.
+        # The card whose back was asked for what the prompt asks (once a back).
         self._asked_on: Optional[int] = None
-        # The takes on this back that named no item ("Tries at most").
-        self._misses = 0
+        self._misses = 0  # takes on this back that named no item ("Tries at most")
         self._overlap = AudioOverlap(
             self._reader,
             private_output=private_output,
@@ -274,8 +267,7 @@ class BackListener:
             timer=bridge.single_shot,
             here=self._here,
         )
-        # What a take that ended the listen while the back's audio played goes on with, once
-        # that audio has ended (None: nothing waits).
+        # What a take that ended the listen over the back's audio goes on with after it.
         self._pending: Optional[Callable[[], None]] = None
         # The items' blocks on the card, folded while it waits for an item.
         self._blocks = ItemBlocks(bridge.eval, bridge.single_shot)
@@ -590,7 +582,16 @@ class BackListener:
         self._after_audio(take)
 
     def _move_on(self) -> None:
-        """The card on the back moves on, as Enter would (the reviewer's default ease)."""
+        """The card on the back moves on, as Enter would (the reviewer's default ease), once "Wait
+        before the next card" has passed, whatever moved it on."""
+        wait = self._reader.done.next_ms
+        if wait and self._waited != self._take and self._here():
+            self._speaker.hold(self._bridge.current_card())
+            self._moving_on, self._phase = True, WAITING
+            self._steps = [Step(PAUSE, wait)]
+            self._next_step()
+            self._waited = self._take
+            return
         # Answering the card (or its having gone) ends Auto Flip's hold by itself.
         self._speaker.let_go()
         if not self._here():
@@ -880,9 +881,9 @@ class BackListener:
             done = self._reader.done
             tell = done.aloud.giving if outcome.revealed else done.aloud.after_item
             self._steps = list(tell(outcome.item, done.item_language))
-            if typed and not (said or self._steps):
-                self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
             self._moving_on = not self._reader.next_round(outcome)
+            if typed and not (said or self._steps or self._moving_on * done.next_ms):
+                self._steps = [Step(PAUSE, TYPED_RIGHT_MS)]
             self._blocks.unfold()  # a right item, or the answer given
             if not self._moving_on:
                 if self._overlap.silent and self._overlap.typing:

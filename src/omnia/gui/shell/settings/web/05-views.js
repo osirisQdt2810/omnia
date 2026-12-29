@@ -169,10 +169,11 @@
    * A tab whose switch is off (or not freed itself) is dimmed (`data-dimmed`), still open. A
    * row whose switch is on another tab is greyed while its chain keeps it off
    * (`data-across-off`), with a line naming the switch to turn on first and its tab; it keeps
-   * its place and its value.
+   * its place and its value. On a tab that says so (`hides`), one line stands for the rows
+   * its switch keeps off.
    * @param {!Object} lead The view switch's field payload.
    * @param {string} view The view the tabs split.
-   * @param {!Array<{name: string, label: string, switch: string}>} tabs In order.
+   * @param {!Array<{name: string, label: string, switch: string, hides: boolean}>} tabs In order.
    * @param {!Array<!Object>} fields The field payloads.
    * @param {!Object<string, !Object>} rows The built rows, by key.
    * @param {!Object<string, !Object>} byKey The field payloads, by key.
@@ -195,6 +196,9 @@
     strip.setAttribute("data-view", view);
     strip.appendChild(control.node);
     leadRow.parentNode.insertBefore(strip, leadRow.nextSibling);
+    const instead = el("div", "omnia-subtab-off");
+    instead.hidden = true;
+    strip.appendChild(instead);
     const buttons = control.node.querySelectorAll(".omnia-seg-btn");
     const members = fields.filter(function (field) {
       return field.view === lead.key && field.viewValue === view && rows[field.key];
@@ -225,9 +229,18 @@
     };
     const follow = function () {
       strip.hidden = views.read() !== view;
+      const shown = tabs[names.indexOf(current)];
+      const off = !!shown.hides && !freed(shown.switch) ? byKey[shown.switch] : null;
       members.forEach(function (field) {
-        markIf(rows[field.key].node, "data-subtab-off", tabOf(field) !== current);
+        markIf(rows[field.key].node, "data-subtab-off", tabOf(field) !== current ||
+          (!!off && across.indexOf(field) >= 0));
       });
+      instead.hidden = !off;
+      instead.textContent = off ? t(
+        "Nothing here yet: turn on “{name}” in {tab} first.",
+        "Chưa có gì ở đây: hãy bật “{name}” ở {tab} trước.",
+        {name: off.label, tab: tabs[names.indexOf(tabOf(off))].label}
+      ) : "";
       tabs.forEach(function (tab, index) {
         const dim = !!tab.switch && !freed(tab.switch);
         markIf(buttons[index], "data-dimmed", dim);

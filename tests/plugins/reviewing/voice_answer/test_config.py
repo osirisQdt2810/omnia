@@ -137,20 +137,8 @@ class TestTheForm:
             "say_again_when_wrong",
             "say_again_tries",
             "say_again_practise",
-            # Say a word to move on: how it listens first (its Mode with Auto's wait, then
-            # what both modes share, then the key switching voice and keyboard, TODO 78) and
-            # speaks (TODO 58), on "Both rounds"; then what each round has of its own.
+            # Round 1's own (its switch first), then how both rounds listen.
             "done_enabled",
-            "done_mode",
-            "done_listen_after_seconds",
-            "done_end_silence_seconds",
-            "done_sensitivity",
-            "done_idle_minutes",
-            "answer_by_shortcut",
-            "done_aloud",
-            "done_aloud_ask",
-            "done_aloud_result",
-            # Round 1, and round 2 (ADR-143).
             "done_answer_by",
             "done_typed_reviews",
             "done_over_audio",
@@ -158,6 +146,12 @@ class TestTheForm:
             "done_tries",
             "done_word_forms",
             "done_word_too",
+            "done_mode",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
+            "answer_by_shortcut",
             "done2_enabled",
             "done2_when",
             "done2_answer_by",
@@ -167,10 +161,15 @@ class TestTheForm:
             "done2_tries",
             "done2_word_forms",
             "done2_word_too",
+            # How both rounds speak (TODO 58), and the items' sounds.
+            "done_aloud",
+            "done_aloud_ask",
+            "done_aloud_result",
             "done_aloud_make_sounds",
             # What follows a try, on the Advanced sub-tab (ADR-156).
             "retry_told_by",
             "speak_at_once",
+            "done_next_after_seconds",
         ]
         assert of("Recognition") == [
             "hint_strength",
@@ -224,20 +223,42 @@ class TestTheForm:
             # TODO 82: "On the answer" in sub-tabs, four dimmed by their switch.
             "subtabs": {
                 "answer": [
-                    {"name": "your_answer", "label": "Your answer", "switch": ""},
+                    {
+                        "name": "your_answer",
+                        "label": "Your answer",
+                        "switch": "",
+                        "hides": False,
+                    },
                     {
                         "name": "both_rounds",
                         "label": "Both rounds",
                         "switch": "done_enabled",
+                        "hides": True,
                     },
                     {
                         "name": "move_on",
                         "label": "Round 1",
                         "switch": "done_enabled",
+                        "hides": False,
                     },
-                    {"name": "round_2", "label": "Round 2", "switch": "done2_enabled"},
-                    {"name": "sounds", "label": "Sounds", "switch": "done_aloud"},
-                    {"name": "advanced", "label": "Advanced", "switch": ""},
+                    {
+                        "name": "round_2",
+                        "label": "Round 2",
+                        "switch": "done2_enabled",
+                        "hides": False,
+                    },
+                    {
+                        "name": "sounds",
+                        "label": "Sounds",
+                        "switch": "done_aloud",
+                        "hides": False,
+                    },
+                    {
+                        "name": "advanced",
+                        "label": "Advanced",
+                        "switch": "",
+                        "hides": False,
+                    },
                 ]
             },
         }
@@ -290,6 +311,7 @@ class TestTheForm:
             "done_idle_minutes": "answer",
             "retry_told_by": "answer",
             "speak_at_once": "answer",
+            "done_next_after_seconds": "answer",
         }
 
     def test_each_row_on_the_answer_is_on_its_sub_tab(self):
@@ -313,7 +335,6 @@ class TestTheForm:
             "say_again_practise",
         ]
         assert tabs["both_rounds"] == [
-            "done_enabled",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -325,6 +346,7 @@ class TestTheForm:
             "done_aloud_result",
         ]
         assert tabs["move_on"] == [
+            "done_enabled",
             "done_answer_by",
             "done_typed_reviews",
             "done_over_audio",
@@ -345,7 +367,11 @@ class TestTheForm:
             "done2_word_too",
         ]
         assert tabs["sounds"] == ["done_aloud_make_sounds"]
-        assert tabs["advanced"] == ["retry_told_by", "speak_at_once"]
+        assert tabs["advanced"] == [
+            "retry_told_by",
+            "speak_at_once",
+            "done_next_after_seconds",
+        ]
         assert all(
             rows[key]["viewValue"] == "question" for key in tabs[""]
         ), "only the question's rows have no sub-tab"
@@ -756,7 +782,7 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone, and what is done when it is a Bluetooth headset, are per
 #: machine, never per note type.
-_PER_MACHINE = {"microphone", "bluetooth_headset", "done_answer_by", "done2_answer_by"}
+_PER_MACHINE = {"microphone", "bluetooth_headset"}
 #: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
 _GLOBAL_ONLY = {
     "shortcut",
@@ -1069,6 +1095,13 @@ class TestHandsFree:
 #: "Say a word to move on" and the rows under it, in the order drawn.
 _SAY_A_WORD = [
     "done_enabled",
+    "done_answer_by",
+    "done_typed_reviews",
+    "done_over_audio",
+    "done_items",
+    "done_tries",
+    "done_word_forms",
+    "done_word_too",
     "done_mode",
     "done_listen_after_seconds",
     "done_end_silence_seconds",
@@ -1077,21 +1110,15 @@ _SAY_A_WORD = [
     "done_aloud",
     "done_aloud_ask",
     "done_aloud_result",
-    "done_answer_by",
-    "done_typed_reviews",
-    "done_over_audio",
-    "done_items",
-    "done_tries",
-    "done_word_forms",
-    "done_word_too",
     "done_aloud_make_sounds",
+    "done_next_after_seconds",
 ]
 
 
 class TestTheModeOnTheAnswer:
-    """Say a word to move on's Mode: first under its switch, two tabs, Auto's wait under it."""
+    """The items' Mode: first of what both rounds share, two tabs, Auto's wait under it."""
 
-    def test_it_comes_first_under_say_a_word_to_move_on(self):
+    def test_round_ones_own_rows_then_what_both_rounds_share(self):
         keys = [key for key in _rows() if key.startswith("done_")]
 
         assert keys == _SAY_A_WORD
@@ -1142,8 +1169,7 @@ class TestTheModeOnTheAnswer:
 
 
 class TestAnswerTheItemsBy:
-    """Voice | Keyboard | Auto (TODO 78): each round's own, first on its tab, this
-    computer's."""
+    """Voice | Keyboard | Auto (TODO 78): each round's own, right under its switch."""
 
     @pytest.mark.parametrize("for_scope", [False, True])
     @pytest.mark.parametrize(
@@ -1160,10 +1186,10 @@ class TestAnswerTheItemsBy:
         )
         assert row["value"] == "voice"
 
-    def test_it_belongs_to_this_computer_and_acts_with_say_a_word(self):
+    def test_it_is_a_note_types_own_and_acts_with_round_one(self):
         row = _rows()["done_answer_by"]
 
-        assert row["perMachine"] and row["requires"] == "done_enabled"
+        assert "perMachine" not in row and row["requires"] == "done_enabled"
 
     def test_its_key_is_ctrl_shift_v_for_both_rounds(self):
         row = _rows()["answer_by_shortcut"]

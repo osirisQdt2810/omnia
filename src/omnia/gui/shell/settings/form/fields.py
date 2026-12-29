@@ -612,7 +612,7 @@ def _subtabs_payload(
 ) -> dict[str, Any]:
     """The sub-tabs of each view of a switch, as the page draws them (``{}``: none).
 
-    ``{"subtabs": {view: [{name, label, switch}]}}``; a tab's ``switch`` is kept only when it
+    ``{"subtabs": {view: [{name, label, switch, hides}]}}``; a tab's ``switch`` is kept only when it
     names a ``bool`` row of this form (else ``""``: the tab is never dimmed).
     """
     if not views.subtabs:
@@ -625,7 +625,12 @@ def _subtabs_payload(
     return {
         "subtabs": {
             view: [
-                {"name": name, "label": tr(tab.label), "switch": switch(tab.switch)}
+                {
+                    "name": name,
+                    "label": tr(tab.label),
+                    "switch": switch(tab.switch),
+                    "hides": tab.hides,
+                }
                 for name, tab in tabs.items()
             ]
             for view, tabs in views.subtabs.items()

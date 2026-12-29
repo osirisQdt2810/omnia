@@ -7182,3 +7182,28 @@ A note type is studied in more than one way (answered aloud on the front; flippe
 ### Consequences
 - (+) An older build keeps `saved` and `in_use` as unknown keys and reads the ones in use.
 - (−) A setting added by a later build is filled in for `values` at startup only; another one gets it once it is used.
+
+---
+
+## ADR-174: What differs by card is a note type's own; only the machine and the keys are shared
+
+**Date:** 2026-12-29
+**Status:** Accepted
+
+### Context
+"Answer the items by" (voice or keyboard) was this computer's (`per_machine`), so choosing voice for one note type changed every
+other one. A few rows of Auto Flip and Audio Speed were feature-wide for no reason but history. Round 1's switch sat on "Both
+rounds", so it read as a switch for the two.
+
+### Decision
+- A setting that acts on the card on screen is `per_note_type`. Left feature-wide: keyboard shortcuts, the microphone and the headset
+  (the machine's), statistics screens, and what is no card's.
+- A switch made while reviewing (the ⌨ / 🎙 button) is stored where that card reads it: `NoteTypeSettings.with_values`, then
+  `adopt` (or `rebase` for a card that reads the feature's own), so nothing restarts.
+- The former machine value becomes the feature's once (`release_machine_keys`), then fills every stored scope (ADR-098).
+- Round 1's switch (`done_enabled`, same key) is on the Round 1 tab. A sub-tab may say `hides`: while its switch is off, one line
+  stands for its rows.
+
+### Consequences
+- (+) Two decks studied side by side keep their own way of answering.
+- (−) The choice syncs: a computer where one cannot speak needs a named settings of its own (ADR-173).

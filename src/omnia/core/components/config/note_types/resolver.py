@@ -296,10 +296,38 @@ class NoteTypeSettings(Generic[M]):
             )
         return overrides.with_enabled(note_type_id, on, card=template)
 
+    def with_values(
+        self, card: Any, values: Mapping[str, Any]
+    ) -> Optional[dict[str, Any]]:
+        """The override map with ``values`` changed in the scope ``card`` reads (its card's, else
+        its note type's), to store and :meth:`adopt`; None when nothing is stored for it: it
+        reads the feature's own settings."""
+        note_type_id, template = self.scope_of(card)
+        if note_type_id is None or not self._overrides.has(note_type_id, template):
+            return None
+        own = self._overrides.values_for(note_type_id, template)
+        name = next(
+            (
+                entry.name
+                for entry in self._overrides.entries()
+                if entry.note_type_id == str(note_type_id)
+            ),
+            "",
+        )
+        return self._overrides.with_entry(
+            note_type_id, name, {**own, **values}, known=self._known, card=template
+        )
+
     def adopt(self, overrides: Mapping[str, Any]) -> None:
         """Read ``overrides`` (:meth:`switched`'s, once stored) from now on, in place: whoever
         holds this object sees them without the feature being restarted."""
         self._read({**self._section, OVERRIDES_KEY: dict(overrides)})
+
+    def rebase(self, values: Mapping[str, Any]) -> None:
+        """Read ``values`` as the feature's own settings from now on, in place, once stored."""
+        section = {**self._section, **values}
+        self._base = self._base.copy(update=dict(values))
+        self._read(section)
 
     def _unscoped(self, base: M, scoped_only: frozenset[str]) -> M:
         """``base`` with each scoped-only field at its default."""

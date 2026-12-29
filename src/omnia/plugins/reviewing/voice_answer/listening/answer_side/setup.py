@@ -125,6 +125,7 @@ class DoneSetup:
         hide_ms: How long they stay folded before they show by themselves.
         aloud: What the back says aloud about the items.
         over_audio: "Answer while the card's audio plays".
+        next_ms: "Wait before the next card".
         tries: "Tries at most": words naming no item before the answer is given (0: no
             limit).
     """
@@ -157,6 +158,7 @@ class DoneSetup:
     aloud: AloudSetup = field(default_factory=AloudSetup)
     tries: int = 3
     over_audio: bool = False
+    next_ms: int = 0
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -165,6 +167,7 @@ class DoneSetup:
             enabled=bool(settings.done_enabled),
             hands_free=str(settings.done_mode) == AUTO,
             settle_ms=_ms(settings.done_listen_after_seconds),
+            next_ms=_ms(settings.done_next_after_seconds),
             endpointing=Endpointing(
                 start_timeout_ms=REARM_MS,
                 end_silence_ms=_ms(settings.done_end_silence_seconds),

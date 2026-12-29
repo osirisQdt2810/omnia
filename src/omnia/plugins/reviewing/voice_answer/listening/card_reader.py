@@ -19,10 +19,11 @@ step's answers so; its note's own answer fields and key phrases are the whole ca
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.components.config.note_types import NoteTypeSettings
+from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.core.reviewer.side import CardSteps
@@ -83,6 +84,23 @@ class CardReader:
     def settings(self, card: Any) -> VoiceAnswerSettings:
         """The settings ``card`` reads: its card's, else its note type's, else the global."""
         return self._scoped.for_card(card)
+
+    def store(
+        self,
+        card: Any,
+        values: Mapping[str, Any],
+        write: Callable[[dict[str, Any]], None],
+    ) -> None:
+        """Change ``values`` where ``card`` reads them, and read them from now on: ``write`` is
+        handed what changes in the section (the scopes' map, or the values themselves for a card
+        that reads the feature's own)."""
+        overrides = self._scoped.with_values(card, values) if card is not None else None
+        if overrides is None:
+            write(dict(values))
+            self._scoped.rebase(values)
+            return
+        write({OVERRIDES_KEY: overrides})
+        self._scoped.adopt(overrides)
 
     def model_answer(self, card: Any) -> ModelAnswer:
         """What a spoken answer to ``card`` is compared with (empty when it cannot be read, or

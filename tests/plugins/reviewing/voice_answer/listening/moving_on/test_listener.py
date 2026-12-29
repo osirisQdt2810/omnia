@@ -545,6 +545,37 @@ class TestMoveOnWhenItWasRight:
         assert rig.bridge.default_answers == 1
         assert rig.listener.starts == 0 and rig.done.phase == IDLE
 
+    @pytest.mark.parametrize("done", [False, True])
+    def test_it_waits_before_the_next_card_whether_or_not_a_word_moves_on(self, done):
+        """ "Wait before the next card" is for every way of moving on, this one too."""
+        rig = _Rig(
+            RIGHT_MOVES_ON.copy(
+                update={"done_next_after_seconds": 0.5, "done_enabled": done}
+            ),
+            first="pounce",
+        )
+        rig.show_answer()
+        rig.gate.audio_ends()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.bridge.default_answers == 0
+
+        rig.bridge.fire_timers(500)
+
+        assert rig.bridge.default_answers == 1
+
+    def test_the_wait_ends_with_its_card(self):
+        rig = _Rig(
+            RIGHT_MOVES_ON.copy(update={"done_next_after_seconds": 0.5}), first="pounce"
+        )
+        rig.show_answer()
+        rig.gate.audio_ends()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+
+        rig.done.cancel()  # graded by a key meanwhile
+        rig.bridge.fire_timers(500)
+
+        assert rig.bridge.default_answers == 0
+
     def test_template_audio_starting_in_the_grace_is_waited_for(self):
         rig = _Rig(RIGHT_MOVES_ON, first="pounce")
         rig.show_answer()
