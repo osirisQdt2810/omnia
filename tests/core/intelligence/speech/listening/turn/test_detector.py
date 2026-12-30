@@ -498,7 +498,10 @@ class TestTheModelsWord:
         word = noise(500, ROOM) + voice(300, VOICE) + noise(2000, ROOM)
 
         for behind in (1, 10):
-            events = _run_with_model(word, behind=behind)
+            # Speech in the voice's own windows (from 480 ms): the room is none to a model.
+            events = _run_with_model(
+                word, says=lambda n: 0.9 if 15 <= n < 25 else 0.1, behind=behind
+            )
             assert events[0].kind == SPEECH_STARTED
             assert 480 <= events[0].at_ms <= 520
 

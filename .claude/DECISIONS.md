@@ -7209,3 +7209,17 @@ rounds", so it read as a switch for the two.
 ### Consequences
 - (+) Two decks studied side by side keep their own way of answering.
 - (−) The choice syncs: a computer where one cannot speak needs a named settings of its own (ADR-173).
+
+## ADR-175: The voice-activity model may hear a voice 8 dB under the Sensitivity's least level (amends ADR-149)
+
+**Date:** 2026-12-30 · **Status:** accepted
+
+**Context.** Under *AI*, a frame is voice when the model is sure of it and it reaches the Sensitivity's least level (-52 dBFS on
+Medium). A headset's microphone gives the same word about 5 dB apart from one saying to the next: a word said again after a miss
+was judged speech by the model (0.9 and more) and refused for its level, four times in one listen.
+
+**Decision.** The least level under a model is `QUIET_DB` (8 dB) lower, for starting and for holding (`HYSTERESIS_DB` lower
+still). Standard, Robust and AI's fallback keep theirs: there the level is all that tells a voice.
+
+**Consequences.** Replayed over 120 recorded listens, 5 more start (4 hold words) and none is lost; over 60 recordings of a room
+with no words, none more starts. A voice across the room is still kept out by the level that is left.
