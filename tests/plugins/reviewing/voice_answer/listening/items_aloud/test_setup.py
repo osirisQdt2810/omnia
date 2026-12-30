@@ -100,6 +100,15 @@ class TestTheSteps:
         assert setup.after_item("") == ()
         assert AloudSetup().after_item("courageous") == ()
 
+    def test_without_reading_it_back_nothing_follows_correct_but_the_answer_is_given(
+        self,
+    ):
+        setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON, done_aloud_item=False))
+
+        assert setup.says_result
+        assert setup.after_item("courageous") == ()
+        assert setup.giving("courageous")[-2] == Step(ITEM, text="courageous")
+
     def test_once_the_tries_ran_out_the_answer_is_then_the_item(self):
         setup = AloudSetup.of(VoiceAnswerSettings(**_ALL_ON))
 

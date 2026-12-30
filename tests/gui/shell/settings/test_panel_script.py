@@ -390,6 +390,7 @@ class TestTheShippedPanel:
             "done2_word_too",
             "done_aloud_ask",
             "done_aloud_result",
+            "done_aloud_item",
             "done_listen_after_seconds",
             # The items are said, not on Auto: its number waits under it.
             "done_typed_reviews",
@@ -868,6 +869,7 @@ class TestTheShippedPanel:
         "done_aloud",
         "done_aloud_ask",
         "done_aloud_result",
+        "done_aloud_item",
         "done_aloud_make_sounds",
         "retry_told_by",
         "speak_at_once",
@@ -1150,6 +1152,7 @@ class TestTheModeOnTheAnswerTabs:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
+            "done_aloud_item",
             "done_aloud_make_sounds",
             "done_next_after_seconds",
         ]

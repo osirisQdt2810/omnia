@@ -249,6 +249,35 @@ RESULT = Field(
         ),
     ),
 )
+READ_BACK = Field(
+    True,
+    per_note_type=True,
+    title=Text("Read the item back", "Đọc lại mục"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    subtab=BOTH_ROUNDS,
+    requires="done_aloud_result",
+    description=Help(
+        what=Text(
+            "After a right item, its own sound is played before the next card. Off: the result "
+            "alone, then the next card.",
+            "Sau một mục đúng, âm thanh của chính mục đó được phát trước khi qua thẻ. Tắt: chỉ "
+            "báo kết quả, rồi qua thẻ.",
+        ),
+        why=Text(
+            "Off is quicker when the card already says the word.",
+            "Tắt thì nhanh hơn khi thẻ đã tự đọc từ đó.",
+        ),
+        example=Text(
+            "Off, with a short tone: you say “courageous”, a high tone, the next card.",
+            "Tắt, với tiếng báo ngắn: bạn nói “courageous”, một tiếng cao, thẻ tiếp theo.",
+        ),
+        details=Text(
+            "Once Tries at most runs out, the answer is still read: you have not said it yet.",
+            "Khi hết Số lần thử tối đa, đáp án vẫn được đọc: bạn chưa nói đúng nó.",
+        ),
+    ),
+)
 MAKE_SOUNDS = Field(
     False,
     per_note_type=True,
