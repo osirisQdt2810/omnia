@@ -12,6 +12,8 @@
   Voice Answer goes to the next one, whatever moved it on (0 by default).
 - **Fixed: a word said again a little softer was not heard.** With **Noise handling** on **AI**, Voice Answer waited for it to be as
   loud as in a noisy room even when the model was sure it was speech. It now takes it about 8 dB softer.
+- **A tone, and nothing more.** Under *Say the result and the item*, **Read the item back** can now be turned off: a right word
+  sounds the tone (or *Correct*) and the next card comes.
 - **Round 1 has its own switch.** It is on the **Round 1** tab, as Round 2's is on its own; **Both rounds** holds only what they share.
 - **Say a word to move on: say or type as many as you like.** Five synonyms at once were refused even when they were
   right. A list is now judged word by word: one right word moves the card on, as long as at least half of the list is on the card.

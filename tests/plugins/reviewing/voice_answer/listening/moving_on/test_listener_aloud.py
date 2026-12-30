@@ -658,6 +658,19 @@ class TestSayTheResultAndTheItem:
 
         assert timeline[1:] == [("wait", 200), ("wait", 200), ("move on",)]
 
+    def test_the_result_alone_then_the_next_card(self):
+        rig = _Rig(**_RESULT, done_aloud_item=False)
+        rig.show_answer()
+        rig.run()
+
+        rig.say("courageous")
+        timeline = rig.run()
+
+        assert _verdict(timeline) == CORRECT
+        # The clip's own settle, then the next card: the item is neither made nor played.
+        assert [step[0] for step in timeline[1:]] == ["wait", "move on"]
+        assert rig.aloud.items == []
+
     def test_making_missing_sounds_is_asked_for_when_it_is_on(self):
         rig = _Rig(**_RESULT, done_aloud_make_sounds=True)
         rig.show_answer()

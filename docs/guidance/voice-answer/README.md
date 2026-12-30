@@ -738,7 +738,8 @@ at the screen.
      place of **Start listening after**.
    - **Say the result and the item**: say an item and you hear *Correct*, a short pause, that
      item's own sound, a short pause, then the next card. Say another word and you hear
-     *Incorrect*, and it listens again. “done” moves on without a result.
+     *Incorrect*, and it listens again. “done” moves on without a result. Turn off **Read the
+     item back** under it (on by default)<!-- setting: voice_answer.done_aloud_item --> to hear the result alone, then the next card.
 2. **Give the items their sound.** An item's sound is the media file **\_omnia_tts_*item*.mp3** in
    your collection's media folder: the item in lowercase, its spaces as `_`, and the characters a
    file name cannot hold left out; letters with accents stay, so *Dũng cảm* is

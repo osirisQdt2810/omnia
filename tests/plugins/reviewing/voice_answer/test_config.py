@@ -165,6 +165,7 @@ class TestTheForm:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
+            "done_aloud_item",
             "done_aloud_make_sounds",
             # What follows a try, on the Advanced sub-tab (ADR-156).
             "retry_told_by",
@@ -299,6 +300,7 @@ class TestTheForm:
             "done_aloud": "answer",
             "done_aloud_ask": "answer",
             "done_aloud_result": "answer",
+            "done_aloud_item": "answer",
             "done_aloud_make_sounds": "answer",
             "done_mode": "answer",
             "done_answer_by": "answer",
@@ -344,6 +346,7 @@ class TestTheForm:
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_result",
+            "done_aloud_item",
         ]
         assert tabs["move_on"] == [
             "done_enabled",
@@ -504,6 +507,7 @@ class TestTheForm:
             "done_aloud": ("done_enabled", ""),
             "done_aloud_ask": ("done_aloud", ""),
             "done_aloud_result": ("done_aloud", ""),
+            "done_aloud_item": ("done_aloud_result", ""),
             "done_aloud_make_sounds": ("done_aloud_result", ""),
             "done_mode": ("done_enabled", ""),
             "done_answer_by": ("done_enabled", ""),
@@ -1110,6 +1114,7 @@ _SAY_A_WORD = [
     "done_aloud",
     "done_aloud_ask",
     "done_aloud_result",
+    "done_aloud_item",
     "done_aloud_make_sounds",
     "done_next_after_seconds",
 ]
@@ -1869,13 +1874,19 @@ class TestSpeakingAloudWithTheItems:
     def test_the_rows_speak_english_and_vietnamese(self):
         def labels() -> list[str]:
             rows = _rows()
-            keys = ("done_aloud", "done_aloud_ask", "done_aloud_result")
+            keys = (
+                "done_aloud",
+                "done_aloud_ask",
+                "done_aloud_result",
+                "done_aloud_item",
+            )
             return [rows[key]["label"] for key in (*keys, "done_aloud_make_sounds")]
 
         assert labels() == [
             "Speak aloud with the items",
             "Ask for an item aloud",
             "Say the result and the item",
+            "Read the item back",
             "Make missing sounds with TTS",
         ]
         i18n.set_language("vi")
@@ -1883,6 +1894,7 @@ class TestSpeakingAloudWithTheItems:
             "Đọc thành tiếng cùng các mục",
             "Hỏi một mục thành tiếng",
             "Đọc kết quả và mục",
+            "Đọc lại mục",
             "Tạo âm thanh còn thiếu bằng TTS",
         ]
         assert _rows()["done_aloud_ask"]["inline"]["joiner"] == "rồi chờ"

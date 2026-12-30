@@ -722,7 +722,8 @@ màn hình.
      **Bắt đầu nghe sau**.
    - **Đọc kết quả và mục**: nói một mục thì bạn nghe *Correct*, ngừng một chút, âm thanh của
      chính mục đó, ngừng một chút, rồi thẻ tiếp theo. Nói một từ khác thì bạn nghe
-     *Incorrect*, và nó nghe lại. “done” qua thẻ mà không đọc kết quả.
+     *Incorrect*, và nó nghe lại. “done” qua thẻ mà không đọc kết quả. Tắt **Đọc lại mục** ngay
+     dưới nó (mặc định bật)<!-- setting: voice_answer.done_aloud_item --> để chỉ nghe kết quả, rồi qua thẻ.
 2. **Cho các mục âm thanh của chúng.** Âm thanh của một mục là file media **\_omnia_tts_*mục*.mp3**
    trong thư mục media của bộ sưu tập: mục viết thường, dấu cách thành `_`, và bỏ các ký tự mà
    tên file không chứa được; chữ có dấu được giữ, nên *Dũng cảm* là *\_omnia_tts_dũng_cảm.mp3*. Đó

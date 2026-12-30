@@ -501,13 +501,13 @@ class VoiceAnswerSettings(PersistedModel):
     done2_tries: int = second_round.TRIES
     done2_word_forms: bool = second_round.WORD_FORMS
     done2_word_too: bool = second_round.WORD_TOO
-    # Speaking aloud with the items (TODO 58). New keys (ADR-010): an older build ignores them.
+    # Speaking aloud with the items; own_*: a scope's own Sound model (blank: Voice Answer's).
     done_aloud: bool = aloud_fields.ALOUD
     done_aloud_ask: bool = aloud_fields.ASK
     done_aloud_ask_pause_seconds: float = aloud_fields.ASK_PAUSE
     done_aloud_result: bool = aloud_fields.RESULT
+    done_aloud_item: bool = aloud_fields.READ_BACK
     done_aloud_make_sounds: bool = aloud_fields.MAKE_SOUNDS
-    # A note type's or card's own Sound model and voice (blank: Voice Answer's).
     own_sound_model: str = aloud_fields.OWN_SOUND_MODEL
     own_sound_provider: str = aloud_fields.OWN_SOUND_PROVIDER
     own_sound_mode: str = aloud_fields.OWN_SOUND_MODE

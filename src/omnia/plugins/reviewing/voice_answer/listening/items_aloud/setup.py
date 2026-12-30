@@ -10,7 +10,8 @@ card like every ``done_*`` setting:
   waits :data:`AFTER_CLIP_MS` alone;
 * **Say the result and the item** (``done_aloud_result``): a right item says "Correct", then
   after :data:`AROUND_ITEM_MS` that item's own sound (its media file, ``_omnia_tts_<item>.mp3``), then
-  after the same pause the card moves on; a wrong take says "Incorrect". Its child **Make
+  after the same pause the card moves on; a wrong take says "Incorrect". Its child **Read the
+  item back** (``done_aloud_item``), off, leaves the item's sound out. Its child **Make
   missing sounds with TTS** (``done_aloud_make_sounds``) speaks an item that has no sound yet.
   Once "Tries at most" words named no item, it says "The answer is" (:data:`~.wording.ANSWER_IS`)
   and the first item's sound the same way (:meth:`AloudSetup.giving`), then the card moves on.
@@ -73,6 +74,7 @@ class AloudSetup:
         ask: "Ask for an item aloud".
         ask_pause_ms: The pause after the prompt, before listening.
         result: "Say the result and the item".
+        read_back: "Read the item back".
         make_sounds: "Make missing sounds with TTS".
         sound: The note type's or card's own Sound model (blank: Voice Answer's).
     """
@@ -83,6 +85,7 @@ class AloudSetup:
     result: bool = False
     make_sounds: bool = False
     sound: AIChoice = field(default_factory=AIChoice)
+    read_back: bool = True
 
     @classmethod
     def of(cls, settings: Any) -> AloudSetup:
@@ -96,6 +99,7 @@ class AloudSetup:
             result=settings.done_aloud_result is True,
             make_sounds=settings.done_aloud_make_sounds is True,
             sound=settings.sound_choice(),
+            read_back=settings.done_aloud_item is True,
         )
 
     @property
@@ -140,13 +144,18 @@ class AloudSetup:
         return (
             Step(PAUSE, AROUND_ITEM_MS),
             Step(PROMPT, text=ANSWER_IS),
-            *self.after_item(item, language),
+            *self._item(item, language),
         )
 
     def after_item(self, item: str, language: str = "") -> tuple[Step, ...]:
         """After "Correct": the pause, ``item``'s own sound and the pause (none: not said)."""
-        if not self.says_result or not item:
+        if not (self.says_result and self.read_back and item):
             return ()
+        return self._item(item, language)
+
+    @staticmethod
+    def _item(item: str, language: str) -> tuple[Step, ...]:
+        """``item``'s own sound between its two pauses."""
         return (
             Step(PAUSE, AROUND_ITEM_MS),
             Step(ITEM, text=item, language=language),

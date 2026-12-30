@@ -80,6 +80,7 @@ PRESET_KEYS: Mapping[str, frozenset[str]] = {
             "done_aloud",
             "done_aloud_ask",
             "done_aloud_ask_pause_seconds",
+            "done_aloud_item",
             "done_aloud_make_sounds",
             "done_aloud_result",
             "done_listen_after_seconds",
