@@ -7,8 +7,8 @@ that waited are read at once when it answers.
 
 A frame is voice when the model hears speech in it, at least as sure as the learner's "How sure
 speech must be" (:data:`RELEASE` less to carry speech on, as the model's authors use it: it dips
-between syllables), and it reaches the least level the Sensitivity asks of any voice, as in a silent
-room. It need not stand out from the room, as loudness alone must: a soft word over a microphone's
+between syllables), and it is no more than :data:`QUIET_DB` under the least level the Sensitivity
+asks of any voice, as in a silent room. It need not stand out from the room, as loudness alone must: a soft word over a microphone's
 own hiss is a few decibels above it, and the model is sure of it. So a word said while the room is
 still being measured counts too.
 
@@ -35,7 +35,11 @@ from omnia.core.intelligence.speech.listening.activity.registry import (
 )
 from omnia.core.intelligence.speech.listening.activity.robust import VoiceScore
 from omnia.core.intelligence.speech.listening.activity.standard import EnergyGate
-from omnia.core.intelligence.speech.listening.endpointing import NEURAL, Endpointing
+from omnia.core.intelligence.speech.listening.endpointing import (
+    HYSTERESIS_DB,
+    NEURAL,
+    Endpointing,
+)
 from omnia.core.intelligence.speech.listening.features import FRAME_MS, FrameFeatures
 from omnia.core.intelligence.speech.listening.noise.floor import FLOOR_MIN_DB
 from omnia.core.language.i18n import Text, tr
@@ -44,6 +48,11 @@ from omnia.core.language.i18n import Text, tr
 MIN_SPEECH_MS = VoiceScore.min_speech_ms
 #: How much less sure the model may be for speech to go on than to start.
 RELEASE = 0.15
+#: How far under the Sensitivity's own least level the voice may be: that level keeps out a room
+#: that loudness alone would take for a voice, and here the model says what a voice is. The same
+#: word, said twice, comes to a headset's microphone some 5 dB apart. What is left keeps out a
+#: voice across the room.
+QUIET_DB = 8.0
 #: How much audio may wait until the model has caught up with the microphone: it may have to be
 #: loaded, and this computer's omnia-infer started (about two seconds), and then it judges all
 #: that waited. Nothing is lost meanwhile.
@@ -117,7 +126,9 @@ class ModelGate(VoiceActivity):
         return bool(self._fell_back)
 
     def start_db(self, floor_db: float) -> float:
-        return self._gate.start_db(floor_db if self._fell_back else FLOOR_MIN_DB)
+        if self._fell_back:
+            return self._gate.start_db(floor_db)
+        return self._gate.start_db(FLOOR_MIN_DB) - QUIET_DB
 
     def judged(self, frame: FrameFeatures) -> Iterator[FrameFeatures]:
         self._waiting.append(frame)
@@ -135,21 +146,24 @@ class ModelGate(VoiceActivity):
             self._read += 1
             yield self._waiting.popleft()
 
+    def _loud_enough(self, frame: FrameFeatures, *, holding: bool) -> bool:
+        """Whether ``frame`` reaches the least level a voice the model hears needs."""
+        least = self.start_db(FLOOR_MIN_DB) - (HYSTERESIS_DB if holding else 0.0)
+        return frame.level_db >= least
+
     def voiced(self, frame: FrameFeatures, floor_db: float, *, holding: bool) -> bool:
         # Robust follows every frame, so it can take over at any one.
         robust = self._robust.voiced(frame, floor_db, holding=holding)
         if self._speech is None:
             return robust
         limit = self._threshold - (RELEASE if holding else 0.0)
-        return self._speech >= limit and self._gate.voiced(
-            frame, FLOOR_MIN_DB, holding=holding
-        )
+        return self._speech >= limit and self._loud_enough(frame, holding=holding)
 
     def knows_speech(self, frame: FrameFeatures) -> bool:
         return (
             self._speech is not None
             and self._speech >= self._threshold
-            and self._gate.voiced(frame, FLOOR_MIN_DB, holding=False)
+            and self._loud_enough(frame, holding=False)
         )
 
     def room(self, frame: FrameFeatures) -> None:

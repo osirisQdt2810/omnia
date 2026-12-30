@@ -462,7 +462,8 @@ class TestTheAiMode:
         return rig, source
 
     def test_the_model_of_the_listens_settings_judges_it_and_is_let_go(self):
-        detector = FakeDetector()
+        # Of TURN's 32 ms windows, the voice's: the model takes the room for no speech.
+        detector = FakeDetector(lambda n: 0.9 if 15 <= n < 44 else 0.1)
 
         rig, source = self._listen(detector)
 

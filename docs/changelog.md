@@ -10,6 +10,8 @@
   has a **Note types / cards** button too.
 - **Wait before the next card.** On the **Advanced** tab: the card stays up to 5 seconds before
   Voice Answer goes to the next one, whatever moved it on (0 by default).
+- **Fixed: a word said again a little softer was not heard.** With **Noise handling** on **AI**, Voice Answer waited for it to be as
+  loud as in a noisy room even when the model was sure it was speech. It now takes it about 8 dB softer.
 - **Round 1 has its own switch.** It is on the **Round 1** tab, as Round 2's is on its own; **Both rounds** holds only what they share.
 - **Say a word to move on: say or type as many as you like.** Five synonyms at once were refused even when they were
   right. A list is now judged word by word: one right word moves the card on, as long as at least half of the list is on the card.

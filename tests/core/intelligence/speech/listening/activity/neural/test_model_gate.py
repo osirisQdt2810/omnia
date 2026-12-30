@@ -54,7 +54,7 @@ class TestTheModel:
         assert not any(_judge(_gate(FakeDetector(lambda _n: 0.1)), 30))
 
     def test_a_quiet_frame_is_never_voice(self):
-        assert not any(_judge(_gate(FakeDetector()), 30, level=-58.0))
+        assert not any(_judge(_gate(FakeDetector()), 30, level=-64.0))
 
     def test_a_soft_word_over_the_microphones_own_hiss_is_voice(self):
         """A few decibels above the room: loudness alone would miss it."""
@@ -64,6 +64,15 @@ class TestTheModel:
 
         assert all(heard.voiced(frame, hiss, holding=False) for frame in frames)
         assert heard.start_db(hiss) < word
+
+    def test_a_word_said_softer_than_the_last_one_is_voice(self):
+        """Said again 5 dB softer, it falls under the level loudness alone would need."""
+        gate = _gate(FakeDetector())
+
+        assert all(_judge(gate, 30, holding=False, level=-57.0))
+        assert not any(
+            _judge(_gate(FakeDetector(lambda _n: 0.1)), 30, holding=False, level=-57.0)
+        )
 
     def test_without_the_model_a_voice_stands_out_from_the_room(self):
         assert _gate(None).start_db(-50.0) > -46.0
