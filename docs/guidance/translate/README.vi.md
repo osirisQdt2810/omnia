@@ -14,7 +14,7 @@ Bạn đọc thấy *It completely slipped my mind.* trên một trang web và m
 
    ![Trang Translate: dòng Model và phần yêu cầu](images/01-pane.vi.png)
 
-2. **Bôi đen đoạn chữ.** Các nút tròn của clipper hiện cạnh nó. Bấm nút dịch, nút màu xanh dương nằm
+2. **Bôi đen đoạn chữ.** Các nút tròn của clipper hiện cạnh nó. Bấm nút dịch, nút màu tím nằm
    sau cây đũa thần xanh lá.
 3. **Đọc bản dịch.** Khung **Translation** giữ nguyên chỗ xuống dòng. **Copy** sao chép bản dịch.
    - Muốn đọc bằng ngôn ngữ khác, chọn ở đầu khung. Chỉ khung đó đổi.

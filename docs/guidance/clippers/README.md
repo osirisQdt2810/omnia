@@ -31,7 +31,7 @@ You read an article in Chrome and meet *ubiquitous*.
 6. **Select your own sentence and press 🪄.** Phrase Check fixes each mistake, with **Why?** for
    the reason. **Copy** the fix, or **Save to Anki** to practise it later.
    ![Phrase Check: "I am agree with you" becomes "I agree with you", with the reason](images/fix.png)
-7. **Select a sentence you do not understand and press the blue translate button.** The
+7. **Select a sentence you do not understand and press the purple translate button.** The
    **Translation** panel shows it in your language. Each clipper has its own **Translate into**
    setting, Vietnamese to start with.
 

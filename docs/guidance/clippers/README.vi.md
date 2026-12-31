@@ -31,7 +31,7 @@ Bạn đọc một bài báo trong Chrome và gặp từ *ubiquitous*.
 6. **Chọn câu của chính bạn và bấm 🪄.** Phrase Check sửa từng lỗi, kèm **Why?** để xem lý do.
    **Copy** câu đã sửa, hoặc **Save to Anki** để luyện sau.
    ![Phrase Check: "I am agree with you" thành "I agree with you", kèm lý do](images/fix.png)
-7. **Chọn một câu bạn không hiểu và bấm nút dịch màu xanh dương.** Khung **Translation** hiện câu đó
+7. **Chọn một câu bạn không hiểu và bấm nút dịch màu tím.** Khung **Translation** hiện câu đó
    bằng ngôn ngữ của bạn. Mỗi clipper có cài đặt **Translate into** riêng, ban đầu là tiếng Việt.
 
 Trong Desktop Clipper, bạn còn có thể bấm:

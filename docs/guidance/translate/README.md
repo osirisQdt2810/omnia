@@ -15,7 +15,7 @@ You read *It completely slipped my mind.* on a web page and want to be sure what
    ![Translate's pane: the Model row and the instructions](images/01-pane.png)
 
 2. **Select the text.** The clipper's round buttons appear beside it. Press the translate button, the
-   blue one after the green wand.
+   purple one after the green wand.
 3. **Read the translation.** The **Translation** panel keeps the line breaks. **Copy** copies it.
    - To read it in another language, pick one at the top of the panel. This changes that panel only.
    - To change it for good, open the clipper's own settings: **Translate into**.
