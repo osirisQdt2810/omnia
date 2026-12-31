@@ -4,10 +4,11 @@ No Anki imports. It is about the PROVIDERS a profile configured, not any feature
 hence ``core``: Smart Notes, Phrase Check and every later AI feature read the same ``[llm]`` /
 ``[tts]`` settings, and the window that edits them belongs to none of them.
 
-* :func:`central_models` — the central default (provider, model) per kind, as the usage
-  recorder names them, so an unconfigured profile still lists something.
+* :func:`central_models` — the central default (provider, model, voice) per kind, as the usage
+  recorder names them, so an unconfigured profile still lists something; :func:`llm_row` and
+  :func:`sound_row` make one such row of any choice.
 * :func:`merge_usage` — left-joins a kind's models with the self-tracked usage rows
-  (``JsonUsageRecorder.snapshot``), keeping ad-hoc rows too.
+  (``JsonUsageRecorder.snapshot``), keeping ad-hoc rows too and reading an older build's.
 * :func:`default_models` — the central default picker's current values.
 * :func:`stt_options` — the speech-to-text engines and the local model sizes.
 * :func:`key_cards` / :data:`KEY_CARD_SPECS` — the 🔑 Keys cards: one per credentialed
@@ -20,12 +21,19 @@ A feature that knows which models IT uses (Smart Notes walks its per-field rules
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.intelligence.providers.hub.usage.old_rows import (
+    CLASS_LABELS,
+    OldRows,
+    UsageKey,
+)
+from omnia.core.intelligence.providers.hub.usage.sound_source import SoundSource
 from omnia.core.language.i18n import Help, Text, tr
 
 if TYPE_CHECKING:
     from omnia.core.components.config import LLMSettings, STTSettings, TTSSettings
+    from omnia.core.intelligence.providers.hub.provider_configs import ProviderConfigs
 
 #: No words: a card with nothing to say about its balance.
 _NONE = Text("", "")  # i18n: keep (empty)
@@ -36,42 +44,23 @@ _NONE = Text("", "")  # i18n: keep (empty)
 Row = dict[str, Any]
 
 
-def llm_default_model(llm: LLMSettings, kind: str, suffix: str = "model") -> str:
-    """The active LLM subsection's model id for ``kind`` (text/image), or "" when none;
-    ``suffix="mode"``: where an endpoint runs it (``text_mode``, ADR-067)."""
-    active = llm.active()
-    if active is None:
+def llm_default_model(
+    llm: LLMSettings, kind: str, suffix: str = "model", provider: str = ""
+) -> str:
+    """The model id ``provider``'s subsection (empty: the active one) names for ``kind``
+    (text/image), or "" when none; ``suffix="mode"``: where an endpoint runs it
+    (``text_mode``, ADR-067)."""
+    section = llm.subsection(provider or llm.provider)
+    if section is None:
         return ""
     field = f"{'text' if kind == 'text' else 'image'}_{suffix}"
-    return str(getattr(active, field, "") or "")
-
-
-def canonical_llm_provider(provider: str) -> str:
-    """Map a config LLM provider id to the provider CLASS name the usage recorder stores.
-
-    The recorder writes each row under ``provider.name`` (a class attribute), so all three
-    OpenAI-family config ids (openai / openrouter / openai_compatible) collapse to
-    ``"openai_compatible"``. Normalizing the models-in-use join key to that same class name is
-    what lets :func:`merge_usage`'s left-join actually attach the recorded counts. An unknown
-    id passes through unchanged.
-
-    A user's own endpoint is an openai-compatible one under a name they chose, so it resolves
-    through the same class — the registry does not know the name. Without that the usage table
-    showed a ``custom:gpu`` row with zero calls beside an ``openai_compatible`` row carrying
-    the counts those very calls had made.
-    """
-    from omnia.core.components.config.models import custom_provider_label
-    from omnia.core.intelligence.providers.llm.registry import get_llm
-
-    cls = get_llm("openai_compatible" if custom_provider_label(provider) else provider)
-    return cls.name if cls is not None else provider
+    return str(getattr(section, field, "") or "")
 
 
 def usage_label(kind: str, provider: str) -> str:
     """How the usage table names ``provider`` for ``kind``: as every picker does (ADR-073).
 
-    ``"Gemini (Vertex)"``, or one of the learner's endpoints by its label (``"gpu"``), never the
-    class name its calls are recorded under.
+    ``"Gemini (Vertex)"``, or one of the learner's endpoints by its label (``"gpu"``).
     """
     from omnia.core.intelligence.providers.hub.views import provider_labels
     from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
@@ -81,99 +70,129 @@ def usage_label(kind: str, provider: str) -> str:
     return provider_labels.ProviderLabels(registry).label(provider)
 
 
-def central_models(llm: LLMSettings, tts: TTSSettings) -> dict[str, list[Row]]:
-    """The central default (provider, model) per kind, as the usage recorder names them.
+def llm_row(llm: LLMSettings, kind: str, provider: str = "", model: str = "") -> Row:
+    """A text or image row of the usage table: ``provider`` (empty: the active one) and
+    ``model`` (empty: that provider's configured one), named as the usage recorder names them.
+    """
+    provider = llm.canonical_provider(provider or llm.provider)
+    return {
+        "provider": provider,
+        "model": model
+        or llm_default_model(llm, kind, provider=provider)
+        or "(default)",
+        "voice": "",
+        "label": usage_label(kind, provider),
+    }
 
-    Always listed, so a profile no feature has configured yet still shows a row per kind. LLM
-    providers are normalized to the class name the recorder stores (see
-    :func:`canonical_llm_provider`) so the usage left-join matches; TTS provider ids already
-    match their class name.
+
+def sound_row(
+    configs: ProviderConfigs, provider: str = "", model: str = "", voice: str = ""
+) -> Row:
+    """A sound row of the usage table: ``provider`` (empty: the active one), the model that
+    speaks and the voice heard, each the configured one when blank (``""`` when there is none
+    to name), as the usage recorder names them."""
+    from omnia.core.intelligence.providers.errors import ProviderError
+
+    name = provider or configs.active_tts_name()
+    try:
+        source = configs.sound_source(name, model=model, voice=voice)
+    except ProviderError:
+        # A deleted 0.5 engine with no endpoint to speak for it: listed as it was chosen.
+        source = SoundSource(name, model)
+    return {
+        "provider": source.provider,
+        "model": source.model,
+        "voice": source.spoken(voice),
+        "label": usage_label("sound", source.provider),
+    }
+
+
+def central_models(
+    llm: LLMSettings, tts: TTSSettings, configs: Optional[ProviderConfigs] = None
+) -> dict[str, list[Row]]:
+    """The central default (provider, model, voice) per kind, as the usage recorder names them.
+
+    Always listed, so a profile no feature has configured yet still shows a row per kind.
+
+    Args:
+        llm: The LLM settings.
+        tts: The TTS settings.
+        configs: The stored config the two came from. Only it can say which endpoint speaks for
+            a deleted 0.5 engine; without it such a choice is listed under its own name.
 
     Returns:
-        ``{"text": [{provider, model}], "image": [...], "sound": [...]}`` — one entry each;
-        an unset model (or the sound default, which has no single voice) reads ``"(default)"``.
+        ``{"text": [{provider, model, voice, label}], "image": [...], "sound": [...]}``, one
+        entry each; an unset text or image model reads ``"(default)"``.
     """
-    provider = canonical_llm_provider(llm.provider)
+    from omnia.core.intelligence.providers.hub.provider_configs import ProviderConfigs
+
     return {
-        "text": [
-            {
-                "provider": provider,
-                "model": llm_default_model(llm, "text") or "(default)",
-                "label": usage_label("text", llm.provider),
-            }
-        ],
-        "image": [
-            {
-                "provider": provider,
-                "model": llm_default_model(llm, "image") or "(default)",
-                "label": usage_label("image", llm.provider),
-            }
-        ],
-        "sound": [
-            {
-                "provider": tts.provider,
-                "model": "(default)",
-                "label": usage_label("sound", tts.provider),
-            }
-        ],
+        "text": [llm_row(llm, "text")],
+        "image": [llm_row(llm, "image")],
+        "sound": [sound_row(configs or ProviderConfigs(None, llm, tts))],
     }
+
+
+#: The counters of a usage row, summed when several stored rows are one row of the table.
+_COUNTERS = ("calls", "in_chars", "out_chars", "in_tokens", "out_tokens")
 
 
 def merge_usage(models: list[Row], usage_rows: list[Row], kind: str) -> list[Row]:
     """Left-join ``models`` (a kind's models-in-use) with the recorded ``usage_rows``.
 
-    Each model gets ``calls`` / ``in_chars`` / ``out_chars`` / ``last_used_ts`` attached
-    from the matching usage row (provider + model), defaulting to 0 / None when unrecorded.
-    Any usage row for ``kind`` whose (provider, model) isn't in ``models`` is appended too,
-    so ad-hoc usage (e.g. a one-off playground test) still shows.
+    Each model gets the counts recorded under its provider, model and voice, 0 / None when
+    there are none. A recorded row of ``kind`` that is not in ``models`` is a row too, so ad-hoc
+    usage (a one-off playground test) still shows. A row an older build stored counts towards
+    the row it belongs to, or is one of its own (:class:`~..usage.old_rows.OldRows`).
 
     Args:
-        models: The kind's models-in-use (``{provider, model}`` entries).
+        models: The kind's models-in-use (``{provider, model, voice}`` entries).
         usage_rows: All recorded usage rows (the recorder snapshot).
         kind: The usage kind to join on ("text" / "image" / "sound").
 
     Returns:
-        One row per configured model plus any extra recorded rows, each with usage counts.
+        ``{provider, label, model, voice, calls, …, last_used_ts}`` rows, the most called
+        first and the unused last.
     """
-    by_key = {
-        (row.get("provider", ""), row.get("model", "")): row
-        for row in usage_rows
-        if row.get("kind") == kind
-    }
-    merged: list[Row] = []
-    matched: set[tuple[str, str]] = set()
-    for entry in models:
-        key = (entry["provider"], entry["model"])
-        matched.add(key)
-        label = entry.get("label") or usage_label(kind, entry["provider"])
-        merged.append(
-            _with_usage(entry["provider"], entry["model"], by_key.get(key), label)
+    rows = {
+        UsageKey(m["provider"], m["model"], m.get("voice", "")): _unused(
+            kind, m["provider"], m["model"], m.get("voice", ""), m.get("label", "")
         )
-    for (provider, model), row in by_key.items():
-        if (provider, model) not in matched:
-            merged.append(
-                _with_usage(provider, model, row, usage_label(kind, provider))
+        for m in models
+    }
+    recorded = [row for row in usage_rows if row.get("kind") == kind]
+    now = [OldRows.own_key(kind, r) for r in recorded if not OldRows.is_old(kind, r)]
+    old_rows = OldRows(kind, [*rows, *now])
+    for row in recorded:
+        key = old_rows.key(row)
+        if key not in rows:
+            left = (
+                CLASS_LABELS.get(key.provider) if old_rows.is_old(kind, row) else None
             )
-    return merged
+            rows[key] = _unused(kind, *key, tr(left) if left else "")
+        _count(rows[key], row)
+    return sorted(rows.values(), key=lambda r: (-r["calls"], -(r["last_used_ts"] or 0)))
 
 
-def _with_usage(provider: str, model: str, row: Row | None, label: str = "") -> Row:
-    """A merged row: the (provider, model) plus usage counts from ``row`` (0/None if absent).
-
-    ``label`` is how the table names the provider (:func:`usage_label`); ``provider`` stays
-    the join key.
-    """
+def _unused(kind: str, provider: str, model: str, voice: str, label: str) -> Row:
+    """A row of the table before any call is counted; ``label`` is how it names the provider
+    (:func:`usage_label` when blank)."""
     return {
         "provider": provider,
-        "label": label or provider,
+        "label": label or usage_label(kind, provider),
         "model": model,
-        "calls": int(row.get("calls", 0)) if row else 0,
-        "in_chars": int(row.get("in_chars", 0)) if row else 0,
-        "out_chars": int(row.get("out_chars", 0)) if row else 0,
-        "in_tokens": int(row.get("in_tokens", 0)) if row else 0,
-        "out_tokens": int(row.get("out_tokens", 0)) if row else 0,
-        "last_used_ts": row.get("last_used_ts") if row else None,
+        "voice": voice,
+        **dict.fromkeys(_COUNTERS, 0),
+        "last_used_ts": None,
     }
+
+
+def _count(row: Row, recorded: Row) -> None:
+    """Add a ``recorded`` row's counts to ``row``, keeping the later of their dates."""
+    for counter in _COUNTERS:
+        row[counter] += int(recorded.get(counter, 0) or 0)
+    dates = [ts for ts in (row["last_used_ts"], recorded.get("last_used_ts")) if ts]
+    row["last_used_ts"] = max(dates, default=None)
 
 
 # --- default-model picker --------------------------------------------------------------

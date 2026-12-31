@@ -27,20 +27,28 @@ def _fold_call(
     in_tokens: int,
     out_tokens: int,
     now: float,
+    voice: str = "",
 ) -> None:
     """Fold one call into ``rows`` in place (default the row, then increment its counters).
 
     The single aggregation helper shared by both recorders so their arithmetic can't drift.
     ``now`` is passed explicitly — :class:`JsonUsageRecorder` uses its injected ``time_fn`` and
     :class:`BufferedUsageRecorder` uses ``time.time()`` — so the helper stays clock-agnostic.
+    A sound row also has its ``voice``, in the row and in its key: a row without one is how an
+    older build's is told apart (:class:`~.old_rows.OldRows`).
     """
     key = f"{kind}|{provider}|{model}"
+    spoken: dict[str, str] = {}
+    if kind == "sound":
+        key = f"{key}|{voice}"
+        spoken = {"voice": voice}
     row = rows.get(
         key,
         {
             "kind": kind,
             "provider": provider,
             "model": model,
+            **spoken,
             "calls": 0,
             "in_chars": 0,
             "out_chars": 0,
@@ -59,7 +67,7 @@ def _fold_call(
 
 
 class UsageRecorder(ABC):
-    """Records one provider call (kind + provider + model + rough char/token counts)."""
+    """Records one provider call (kind + configured provider + model + rough char/token counts)."""
 
     @abstractmethod
     def record(
@@ -72,12 +80,15 @@ class UsageRecorder(ABC):
         out_chars: int,
         in_tokens: int = 0,
         out_tokens: int = 0,
+        voice: str = "",
     ) -> None:
         """Record one call. Must be cheap and must NOT raise into the caller.
 
         ``in_tokens``/``out_tokens`` are the EXACT token counts from the provider's response
         when it reports them (every LLM does); they stay 0 for providers/responses without
-        usage (TTS, google_translate), where the char counts are the only signal.
+        usage (TTS, google_translate), where the char counts are the only signal. ``out_chars``
+        of a picture or a sound is its size in bytes. ``voice`` is a sound's (``""``: the
+        provider's default); every other kind leaves it out.
         """
 
     @abstractmethod
@@ -98,6 +109,7 @@ class NullUsageRecorder(UsageRecorder):
         out_chars: int,
         in_tokens: int = 0,
         out_tokens: int = 0,
+        voice: str = "",
     ) -> None:
         return None
 
@@ -137,6 +149,7 @@ class JsonUsageRecorder(UsageRecorder):
         out_chars: int,
         in_tokens: int = 0,
         out_tokens: int = 0,
+        voice: str = "",
     ) -> None:
         with self._lock:
             data = self._store.load()
@@ -150,6 +163,7 @@ class JsonUsageRecorder(UsageRecorder):
                 in_tokens=in_tokens,
                 out_tokens=out_tokens,
                 now=self._time_fn(),
+                voice=voice,
             )
             self._store.save(data)
 
@@ -196,6 +210,7 @@ class BufferedUsageRecorder(UsageRecorder):
         out_chars: int,
         in_tokens: int = 0,
         out_tokens: int = 0,
+        voice: str = "",
     ) -> None:
         with self._lock:
             _fold_call(
@@ -208,6 +223,7 @@ class BufferedUsageRecorder(UsageRecorder):
                 in_tokens=in_tokens,
                 out_tokens=out_tokens,
                 now=time.time(),
+                voice=voice,
             )
             if self._flush_pending:
                 return  # a flush is already scheduled; coalesce into it

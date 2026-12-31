@@ -36,7 +36,13 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    ![Tab Văn bản: Mặc định của Omnia, một Nhà cung cấp, một Model và Chế độ của nó](images/03-default.vi.png)
 
 4. **Chạy thử.** Gõ một prompt ở **Khu chạy thử** rồi bấm **Chạy thử**. Bảng phía trên đếm mức dùng
-   của từng model: **Lượt gọi**, **Vào**, **Ra** và **Gần nhất**.
+   của bạn, dùng nhiều nhất đứng đầu:
+   - Mỗi dòng là một **Nhà cung cấp** và một **Model**. Ở **Âm thanh** còn là một **Giọng**. Dấu gạch
+     ngang nghĩa là nhà cung cấp không có tên model.
+   - **Lượt gọi** là số lần đã dùng, **Gần nhất** là ngày dùng gần nhất. Trỏ vào ngày để xem giờ.
+   - **Vào** là những gì Omnia gửi đi, **Ra** là những gì nhận về: tính bằng token hoặc ký tự. Ảnh hay
+     âm thanh nhận về được ghi bằng dung lượng (KB, MB, GB).
+   - *(trước phiên bản này)* là mức dùng từ bản Omnia cũ, khi chưa ghi đó là server hay dịch vụ nào.
 
    ![Tab Văn bản: Khu chạy thử, một prompt và câu trả lời của model](images/04-test.vi.png)
 

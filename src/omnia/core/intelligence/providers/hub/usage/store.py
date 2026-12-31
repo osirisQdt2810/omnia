@@ -61,6 +61,7 @@ _USAGE_ROW_FIELDS = (
     "kind",
     "provider",
     "model",
+    "voice",  # a sound row's only
     "calls",
     "in_chars",
     "out_chars",

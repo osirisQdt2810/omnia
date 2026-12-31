@@ -158,6 +158,39 @@ class TestFoldCall:
             }
         }
 
+    def _sound(self, rows: dict, voice: str) -> None:
+        _fold_call(
+            rows,
+            kind="sound",
+            provider="custom:home-server",
+            model="kokoro-82m",
+            voice=voice,
+            in_chars=1,
+            out_chars=2,
+            in_tokens=0,
+            out_tokens=0,
+            now=9.0,
+        )
+
+    def test_a_sound_row_has_its_voice_in_the_row_and_in_the_key(self):
+        rows: dict = {}
+        for voice in ("af_heart", "af_heart", ""):
+            self._sound(rows, voice)
+
+        assert {key: (r["voice"], r["calls"]) for key, r in rows.items()} == {
+            "sound|custom:home-server|kokoro-82m|af_heart": ("af_heart", 2),
+            "sound|custom:home-server|kokoro-82m|": ("", 1),
+        }
+
+    def test_rows_already_stored_are_left_as_they_are(self):
+        """ADR-010: an older build's row is neither rewritten nor dropped."""
+        old = {"kind": "sound", "provider": "infer", "model": "af_heart", "calls": 7}
+        rows = {"sound|infer|af_heart": dict(old)}
+        self._sound(rows, "af_heart")
+
+        assert rows["sound|infer|af_heart"] == old
+        assert len(rows) == 2
+
     def test_both_recorders_aggregate_identically(self, tmp_path):
         # _fold_call parity: the same sequence yields the same rows through either recorder
         # (last_used_ts aside — Json uses time_fn, Buffered uses time.time()).
@@ -278,7 +311,7 @@ class TestBufferedUsageRecorder:
         )
         assert store.saves == []  # the scheduled flush never ran
         rec.flush_now()
-        assert store.saves and store.saves[-1]["sound|edge_tts|v"]["calls"] == 1
+        assert store.saves and store.saves[-1]["sound|edge_tts|v|"]["calls"] == 1
 
     def test_loads_initial_aggregate_from_store(self):
         store = _FakeUsageStore(

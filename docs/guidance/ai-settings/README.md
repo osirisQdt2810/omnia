@@ -35,7 +35,13 @@ You add your first key, try it, and give one feature a model of its own.
    ![Text tab: Omnia’s default, a Provider, a Model and its Mode](images/03-default.png)
 
 4. **Try it.** Type a prompt under **Test playground** and press **Run test**. The table above counts
-   each model's use: **Calls**, **In**, **Out** and **Last**.
+   what you use, the most used first:
+   - Each row is one **Provider** and one **Model**. On **Sound** it is also one **Voice**. A dash
+     means the provider has no model to name.
+   - **Calls** is how many times it was used, and **Last** the last day. Point at the day to see the time.
+   - **In** is what Omnia sent, and **Out** what came back: tokens (*tok*) or characters (*ch*). A
+     picture or a sound that came back is shown by its size (KB, MB, GB).
+   - *(before this version)* marks use from an older Omnia, which did not note which server or service it was.
 
    ![Text tab: the Test playground, a prompt and the model's answer](images/04-test.png)
 

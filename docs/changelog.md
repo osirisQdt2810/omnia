@@ -6,6 +6,13 @@
   stop just as the next audio began. With **Bluetooth headset** on *Wait for the switch*, Voice Answer now keeps it awake while
   you review, with the microphone closed and the sound at full quality.
 
+- **Fixed: the usage tables in AI settings.** On **Sound**, the model and the voice now have a column each, and each of your own
+  servers has its own rows and its own count. Pictures and sounds that came back are shown by size, numbers are easier to read, and
+  what you use most comes first. What was counted before is kept.
+
+- **Fixed: AnkiVocabulary, the word family table.** A word whose sound has only plain letters (*creek*, /krik/) showed the sound where
+  its meaning belongs. Update the sample to have it.
+
 ## New in 0.9.3
 
 - **Several settings for one note type, each with a name.** Every row under **Note types / cards** has a new **List** icon: keep as

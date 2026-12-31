@@ -268,7 +268,9 @@ class ProviderHub:
             if image_model:
                 config["image_model"] = image_model
             built = self._woken(create_llm_provider(config, self._http), config)
-            return self._record_llm(built, config)
+            return self._record_llm(
+                built, config, self._configs.llm_provider_id(provider)
+            )
 
         return self._cache.get_or_build("llm", self._configs.llm_settings, key, build)
 
@@ -315,7 +317,8 @@ class ProviderHub:
                 config["model"] = model
                 config["mode"] = mode
             built = create_tts_provider(config, self._http)
-            return RecordingTTSProvider(built, self._recorder)
+            source = self._configs.sound_source(name, model=model, voice=voice)
+            return RecordingTTSProvider(built, self._recorder, source)
 
         key = f"{name}:{voice}" if legacy else name
         if model:
@@ -671,8 +674,11 @@ class ProviderHub:
             str(config.get("runtime", "") or ""), str(config.get("base_url", "") or "")
         )
 
-    def _record_llm(self, provider: LLMProvider, config: dict[str, Any]) -> LLMProvider:
-        """Wrap ``provider`` so each generation records usage under the right model.
+    def _record_llm(
+        self, provider: LLMProvider, config: dict[str, Any], provider_id: str
+    ) -> LLMProvider:
+        """Wrap ``provider`` so each generation records usage under its configured
+        ``provider_id`` and the right model.
 
         Text records under ``config['model']`` (the resolved text model) and image under
         ``config['image_model']`` — the two are distinct on the same provider, so the recorder
@@ -683,4 +689,5 @@ class ProviderHub:
             self._recorder,
             model=str(config.get("model", "")) or "(default)",
             image_model=str(config.get("image_model", "")),
+            provider=provider_id,
         )
