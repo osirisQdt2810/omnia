@@ -28,7 +28,8 @@ class PromptStyles:
     def of(cls, model: str) -> PromptStyle:
         """The style ``model`` is asked in; the general one when its id names no family."""
         return next(
-            (style for style in cls._FAMILIES if style.serves(model)), cls._GENERAL
+            (style.of(model) for style in cls._FAMILIES if style.serves(model)),
+            cls._GENERAL,
         )
 
     @classmethod

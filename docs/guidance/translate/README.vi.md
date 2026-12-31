@@ -28,9 +28,9 @@ Anh*. Để trống nếu chỉ cần dịch bình thường.
 ## Chọn model
 
 - **Model ngôn ngữ nào** cũng dịch được. **Mặc định của Omnia** là lựa chọn đơn giản nhất.
-- **Model chuyên để dịch** (Hunyuan-MT, HY-MT hoặc TranslateGemma) nhỏ và nhanh. Chạy nó trên
+- **Model chuyên để dịch** (Hy-MT của Tencent) nhỏ và nhanh. Chạy nó trên
   [server của bạn](../local-server/README.vi.md), rồi chọn server đó ở dòng **Model**: các model dịch
-  được xếp trước. Những model này không đọc yêu cầu của bạn.
+  được xếp trước. Nó đọc yêu cầu của bạn từ thế hệ thứ hai (Hy-MT2).
 
 ## Lưu ý
 

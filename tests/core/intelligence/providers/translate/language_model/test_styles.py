@@ -85,6 +85,27 @@ class TestTheHunyuanWording:
             "explanation.\n\nIt’s on the house."
         )
 
+    def test_a_later_generation_has_a_wording_of_its_own(self):
+        prompt = PromptStyles.of("tencent/Hy-MT3-7B").prompt(
+            TranslationRequest("It’s on the house.", "Vietnamese", "English")
+        )
+
+        assert prompt.system == ""
+        assert prompt.user == (
+            "Translate the following text into Vietnamese. Note that you should only output "
+            "the translated result without any additional explanation:\n\nIt’s on the house."
+        )
+
+    def test_a_later_generation_reads_the_learners_instructions(self):
+        prompt = PromptStyles.of("hy-mt2-1.8b-q4_k_m").prompt(
+            TranslationRequest("Hi.", "Vietnamese", "English", "use southern words")
+        )
+
+        assert prompt.user == (
+            "[Source Text]\nHi.\n\n[Translation Tasks]\n1. use southern words\n"
+            "2. Translate the [Source Text] into Vietnamese."
+        )
+
 
 class TestTheTranslateGemmaWording:
     def test_the_message_of_the_prompt_guide(self):

@@ -36,6 +36,10 @@ class PromptStyle(ABC):
         """Whether ``model`` is of this family."""
         return self.MODELS.search(model.lower()) is not None
 
+    def of(self, model: str) -> PromptStyle:
+        """The style for ``model`` of this family: itself, unless its generations differ."""
+        return self
+
     @abstractmethod
     def prompt(self, request: TranslationRequest) -> Prompt:
         """The messages to send for ``request``."""

@@ -28,9 +28,9 @@ or *keep technical terms in English*. Leave it empty for a plain translation.
 ## Choose a model
 
 - **Any language model** can translate. **Omnia’s default** is the simplest choice.
-- **A model made only for translation** (Hunyuan-MT, HY-MT or TranslateGemma) is small and quick. Run it
+- **A model made only for translation** (Hy-MT, by Tencent) is small and quick. Run it
   on [a server of your own](../local-server/README.md), then pick that server in the **Model** row: its
-  translation models come first. These models do not read your instructions.
+  translation models come first. It reads your instructions from its second generation on (Hy-MT2).
 
 ## Watch out
 

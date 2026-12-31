@@ -34,8 +34,8 @@ class TranslateSettings(PersistedModel):
             ),
             details=Text("Empty: nothing is asked.", "Để trống: không yêu cầu gì."),
             watch_out=Text(
-                "A model made only for translation does not read it.",
-                "Model chuyên để dịch không đọc phần này.",
+                "Some models made only for translation do not read it: HY-MT1.5, TranslateGemma.",
+                "Vài model chuyên để dịch không đọc phần này: HY-MT1.5, TranslateGemma.",
             ),
         ),
     )

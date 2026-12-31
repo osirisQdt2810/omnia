@@ -7240,7 +7240,7 @@ kind, all three would end as special cases inside the feature.
   `PromptStyle` picked by its id (general, Hunyuan MT, TranslateGemma), and the reply is cleaned of what models add.
 - `AI_KINDS` gains `translate`. `ProviderHub.translator()` resolves the caller's pin, the feature's `translate` choice, then
   Omnia's default **text** model; a name in the registry builds that class, any other is a language model. No tab in AI settings.
-- The general style fences the selection as data. The published wordings have no place for that, nor for the learner's instructions.
+- The general style fences the selection as data. The published wordings have no place for that; only Hy-MT2 and later have one for the learner's instructions.
 - The source language is told by letters and common words, never by a second call; unsure is `""`.
 - Phrase Check's answer cache became `core/intelligence/answers` and its languages `core/language/names`, for both features.
 - `GET /features` serves `translate` only while the feature is on, unlike the older buttons.
