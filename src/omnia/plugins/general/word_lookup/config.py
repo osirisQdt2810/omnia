@@ -14,7 +14,7 @@ on this machine may be taken on the next one, so it must not be a per-client —
 choice).
 
 **Per-client features.** Each clipper also has its own :class:`ClipperFeatures` under
-``features``: which of its buttons it shows (look up, add a note, regenerate, fix a phrase), and
+``features``: which of its buttons it shows (look up, add a note, regenerate, fix a phrase, translate), and
 where a phrase it fixes is saved. The clippers read them through ``GET /features``; the Clippers
 page writes them (:func:`store_features`).
 
@@ -155,6 +155,11 @@ class ClipperFeatures(PersistedModel):
         title="Fix a phrase",
         description="Shows the clipper's wand, which checks and fixes a phrase.",
     )
+    translate: bool = Field(
+        True,
+        title="Translate a selection",
+        description="Shows the clipper's Translate button, while Translate is on in Omnia.",
+    )
     # Picked on the Clippers page with the kit's deck picker, never typed (ADR-042).
     save_deck: str = Field(
         "",
@@ -170,7 +175,7 @@ class ClipperFeatures(PersistedModel):
     )
 
     def served(self) -> dict[str, bool]:
-        """What ``GET /features`` answers: each switch, Regenerate only beside its two needs.
+        """This clipper's switches as they count, Regenerate only beside its two needs.
 
         Regenerating works on what a lookup found and writes the note a clipper added, so it is
         served on only while both of those are: a stored ``regenerate`` left on beside one of
@@ -181,6 +186,7 @@ class ClipperFeatures(PersistedModel):
             "add_note": self.add_note,
             "regenerate": self.regenerate and self.lookup and self.add_note,
             "fix_phrase": self.fix_phrase,
+            "translate": self.translate,
         }
 
 

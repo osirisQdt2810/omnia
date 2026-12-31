@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-31 — Translate: a selection in your own language, from the clippers
+
+- **What:** a fourth provider kind, translation (ADR-176), and the Translate feature over it; `POST /translate` and `translate` in `GET /features` for both clippers, with a switch per clipper on the Clippers page.
+- **Why:** reading a sentence, not only a word, without leaving the page; and models made only for translation are small and quick.
+- **Files:** `core/intelligence/providers/translate/`, `hub/builder.py` (`translator`), `core/intelligence/answers/`, `core/language/names/`, `plugins/intelligence/translate/`, `plugins/general/word_lookup/{server,sources}/`, `gui/shell/clippers/`.
+- **How to verify:** `pytest tests/core/intelligence/providers tests/core/intelligence/answers tests/plugins/intelligence tests/plugins/general/word_lookup tests/gui/shell/clippers`; turn Translate on, select a sentence, press the translate button.
+- **Notes / rollback:** off by default. Remembered translations are in `user_files/.translate_cache.json`; Phrase Check's file and keys are unchanged.
+
 ## 2026-12-29 — Shortcuts: any key submits, and Anki's letters off while reviewing
 
 - **What:** Typed Answers renamed Shortcuts; the submit key is recorded (Default or any key); a switch turns Anki's letter shortcuts off during a review (ADR-172).

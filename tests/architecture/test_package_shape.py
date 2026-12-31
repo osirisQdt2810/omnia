@@ -2,7 +2,7 @@
 
 - R4: a package holds at most :data:`MAX_SUBPACKAGES` direct subpackages. The section roots are
   the exceptions, pinned at their size: ``omnia.plugins`` holds the seven settings sections and
-  ``omnia.gui`` the same seven plus ``shell``.
+  ``omnia.gui`` the same seven plus ``shell``; the provider layer holds one per provider kind.
 - R5: no package sits more than :data:`MAX_DEPTH` levels below ``omnia``
   (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). One exception sits
   one level deeper: a package of one sample's own code (``omnia.plugins.samples.sample.<name>…``,
@@ -25,8 +25,14 @@ from tests.conftest import REPO_ROOT
 MAX_SUBPACKAGES = 6
 MAX_DEPTH = 5
 
-#: ``{package: subpackages}`` of the section roots, which hold one subpackage per section.
-SECTION_ROOTS = {"omnia.plugins": 7, "omnia.gui": 8}
+#: ``{package: subpackages}`` of the packages that hold one subpackage per section or kind.
+SECTION_ROOTS = {
+    "omnia.plugins": 7,
+    "omnia.gui": 8,
+    # One subpackage per provider kind (four), beside the hub, the endpoints and the
+    # omnia-infer client (ADR-176).
+    "omnia.core.intelligence.providers": 7,
+}
 
 
 @pytest.fixture(scope="module")

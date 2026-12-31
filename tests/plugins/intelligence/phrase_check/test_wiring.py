@@ -699,11 +699,11 @@ class TestTheTargetLanguageSetting:
         assert "Write every 'why' in Vietnamese" in prompts[0]
 
     def test_an_empty_target_means_english(self):
-        from omnia.plugins.intelligence.phrase_check.wording.prompt import language_name
+        from omnia.core.language.names import LANGUAGE_NAMES
 
-        assert language_name(
-            PhraseCheckSettings(target_language="").target_language
-        ) == ("English")
+        settings = PhraseCheckSettings(target_language="")
+
+        assert LANGUAGE_NAMES.name_of(settings.target_language) == "English"
 
     def test_a_translation_travels_to_the_clipper(self):
         correction = parse(
@@ -729,21 +729,13 @@ class TestTheTargetLanguageSetting:
         assert payload["fixes"][0]["kind"] == "translation"
 
 
-def test_both_language_settings_are_dropdowns_of_the_prompt_languages():
-    from omnia.core.components.config.schema import schema_from_model
-    from omnia.plugins.intelligence.phrase_check.config import PhraseCheckSettings
-    from omnia.plugins.intelligence.phrase_check.wording.prompt import (
-        LANGUAGE_CHOICES,
-        language_name,
-    )
+def test_both_language_settings_are_dropdowns_of_the_shared_languages():
+    from omnia.core.language.names import LANGUAGE_NAMES
 
     fields = {f.key: f for f in schema_from_model(PhraseCheckSettings)}
     for key in ("target_language", "language"):
         assert fields[key].kind == "choice"
-        assert fields[key].choices == LANGUAGE_CHOICES
-    assert LANGUAGE_CHOICES[0] == "English"
-    # Every offered name passes through the prompt unchanged.
-    assert all(language_name(name) == name for name in LANGUAGE_CHOICES)
+        assert fields[key].choices == LANGUAGE_NAMES.choices
 
 
 class TestItsModelIsChosenPerFeature:

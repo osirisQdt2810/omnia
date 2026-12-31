@@ -23,14 +23,9 @@ from omnia.plugins.intelligence.phrase_check.wording.correction import (
     parse,
 )
 from omnia.plugins.intelligence.phrase_check.wording.payload import as_payload
-from omnia.plugins.intelligence.phrase_check.wording.prompt import (
-    LANGUAGE_CHOICES,
-    language_name,
-)
 
 __all__ = [
     "DEFAULT_FIXES_SHOWN",
-    "LANGUAGE_CHOICES",
     "MAX_FIXES_SHOWN",
     "MODES",
     "SPOKEN",
@@ -40,6 +35,5 @@ __all__ = [
     "Fix",
     "as_payload",
     "highlight",
-    "language_name",
     "parse",
 ]

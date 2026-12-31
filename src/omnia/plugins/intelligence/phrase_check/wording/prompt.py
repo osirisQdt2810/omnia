@@ -33,7 +33,6 @@ Pure string building: no provider, no HTTP, no ``aqt``. What comes back is parse
 from __future__ import annotations
 
 import json
-from typing import Any
 
 from omnia.plugins.intelligence.phrase_check.wording.correction import (
     GRAMMAR,
@@ -147,39 +146,3 @@ def build(
             text.strip(),
         ]
     )
-
-
-def language_name(code: Any) -> str:
-    """A language code or name as something to put in a prompt.
-
-    Falls back to English rather than to the raw value: a prompt that says "write every why in
-    xx-XX" produces explanations in whatever the model guesses that means, and English is the one
-    answer that is always readable by someone who chose to study in it.
-    """
-    text = str(code or "").strip()
-    if not text:
-        return "English"
-    return _LANGUAGES.get(text.lower().replace("_", "-").split("-")[0], text)
-
-
-#: Only the ones this add-on's own UI offers. A map that tried to cover every code would be a
-#: table nobody maintains; an unrecognised value is passed through, which is right for a model
-#: that understands "Bahasa Indonesia" perfectly well.
-_LANGUAGES = {
-    "en": "English",
-    "vi": "Vietnamese",
-    "zh": "Chinese",
-    "ja": "Japanese",
-    "ko": "Korean",
-    "fr": "French",
-    "de": "German",
-    "es": "Spanish",
-    "pt": "Portuguese",
-    "it": "Italian",
-    "ru": "Russian",
-    "th": "Thai",
-    "id": "Indonesian",
-}
-
-#: What the settings dropdowns offer, in this order: the map's names, English first.
-LANGUAGE_CHOICES = tuple(dict.fromkeys(_LANGUAGES.values()))

@@ -25,8 +25,9 @@ _SECTION = "word_lookup"
 #: Phrase Check's (its component id): its save settings are the fallback.
 _PHRASE_CHECK = "phrase_check"
 
-#: The switches the page shows, in its order: Look words up, New notes, Regenerate, Fix a phrase.
-SWITCHES = ("lookup", "add_note", "regenerate", "fix_phrase")
+#: The switches the page shows, in its order: Look words up, New notes, Regenerate, Fix a phrase,
+#: Translate a selection.
+SWITCHES = ("lookup", "add_note", "regenerate", "fix_phrase", "translate")
 #: What a clipper's save target is called on the page, and the setting each one is.
 _SAVE_FIELDS = {"deck": "save_deck", "note_type": "save_note_type"}
 #: The longest deck or note type name taken from the page (Anki's own names are far shorter).

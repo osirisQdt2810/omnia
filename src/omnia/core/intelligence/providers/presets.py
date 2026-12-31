@@ -33,9 +33,10 @@ from omnia.core.language.i18n import Text
 
 #: The kinds of AI work a feature can be given its own provider for: text, image, speech
 #: recognition (``stt``), sound (``tts``, text-to-speech) and sentence embedding
-#: (``embeddings``, offered by endpoints only: no shipped provider has it). A kind an older
+#: (``embeddings``, offered by endpoints only: no shipped provider has it), and translation
+#: (``translate``: a language model or a translation service, ADR-176). A kind an older
 #: build does not know is kept in the stored section and read by nothing there (ADR-010).
-AI_KINDS = ("text", "image", "stt", "tts", "embeddings")
+AI_KINDS = ("text", "image", "stt", "tts", "embeddings", "translate")
 
 #: The sound (``tts``) VOICE that speaks each text in the voice ``[tts.auto_voices]`` maps its
 #: language to (Auto-detect), rather than in one voice of the chosen model. Stored as a

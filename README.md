@@ -126,9 +126,10 @@ Definitions, examples, translations, pictures and audio, written by the AI model
 
 Select a word in the browser or on the desktop: the **clippers** say whether you already have it and
 send it to Anki, where Smart Notes fills the rest. Select a sentence, and **Phrase Check** lists each
-mistake with its reason.
+mistake with its reason, or **Translate** shows it in your own language.
 
 **Full guides →** [Clippers](docs/guidance/clippers/README.md) · [Phrase Check](docs/guidance/phrase-check/README.md)
+· [Translate](docs/guidance/translate/README.md)
 
 ## Omnia Assistant: just ask
 
@@ -206,7 +207,7 @@ them are in [the feature guides](docs/guidance/README.md).
 
 ## Setting up AI
 
-Smart Notes and Phrase Check need a language model, and the voice features need a voice. Every AI
+Smart Notes, Phrase Check and Translate need a language model, and the voice features need a voice. Every AI
 feature shares one window: **Tools → Omnia → AI → Settings** (top right).
 
 ![Settings, Keys tab: one card per provider](docs/guidance/ai-settings/images/keys.png)

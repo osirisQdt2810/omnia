@@ -40,7 +40,16 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
 3. Import it in `plugins/__init__.py` as for a feature. Other code reaches it with
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
-## Adding a new provider (LLM or TTS)
+## Adding a new provider (LLM, TTS, STT or translation)
+Four kinds, one registry mechanism. The steps below name LLM and TTS; STT is the same with
+`STTProvider` and `@register_stt`. A **translation service** (DeepL, Google…; ADR-176) is one
+`TranslationProvider` subclass (`core/intelligence/providers/translate/provider.py`) in
+`translate/<name>/`, decorated `@register_translator("<name>")` under a name no LLM provider has, and
+imported in `translate/__init__.py`: Translate's picker then offers it and the hub builds it, with no
+change in the feature. A **language model** needs nothing: the hub wraps it. A family of models made
+only for translation, with a wording of its own, is one `PromptStyle` subclass in
+`translate/language_model/<family>/`, listed in `styles.py`.
+
 1. Subclass `LLMProvider` (`core/intelligence/providers/llm/provider.py`) or `TTSProvider`
    (`core/intelligence/providers/tts/provider.py`) in a subpackage of its own beside the
    interface module, `core/intelligence/providers/<kind>/<name>/`: the class in a module inside

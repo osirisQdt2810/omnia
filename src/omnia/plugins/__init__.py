@@ -36,6 +36,7 @@ from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 from omnia.plugins.samples.library import SampleLibraryFacility
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
+from omnia.plugins.intelligence.translate import TranslatePlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.reviewing.word_sound import WordSoundFacility

@@ -32,6 +32,7 @@ _KINDS: Mapping[str, Text] = {
 #: The features a clipper's buttons reach, by component id.
 SMART_NOTES = "smart_notes"
 PHRASE_CHECK = "phrase_check"
+TRANSLATE = "translate"
 
 
 class ClippersPayload:
@@ -81,6 +82,7 @@ class ClippersPayload:
             "running": {
                 SMART_NOTES: bool(self._running.get(SMART_NOTES)),
                 PHRASE_CHECK: bool(self._running.get(PHRASE_CHECK)),
+                TRANSLATE: bool(self._running.get(TRANSLATE)),
                 # Smart Notes' own switch for every clipper's regenerate buttons.
                 "smart_notes_regenerate": bool(
                     self._smart_notes.regenerate_from_clippers

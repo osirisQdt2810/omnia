@@ -1,0 +1,13 @@
+{
+  "guide": "translate",
+  "enable": [
+    "translate"
+  ],
+  "shots": [
+    {
+      "id": "01-pane",
+      "surface": "settings",
+      "pane": "translate"
+    }
+  ]
+}

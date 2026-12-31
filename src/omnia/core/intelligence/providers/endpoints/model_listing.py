@@ -21,7 +21,8 @@ sounds: the kind ``phonemes`` lists only those, and ``stt`` never does. A scorin
 kind ``score`` lists, and only those. A live speech model (capability ``stream``, omnia-infer
 1.5, ADR-120) is a speech model marked "live in the Assistant": its microphone transcribes with
 it while the learner speaks. Only omnia-infer's catalog says which they are; an OpenAI listing
-has none.
+has none. Translation (kind ``translate``, ADR-176) lists the text models, those made only for
+translation first: the ones the server says are, or whose id is a known family's.
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
@@ -71,10 +72,13 @@ _KIND_WORDS = {
     "phonemes": Text("sounds", "nghe âm"),
     "vad": Text("voice-activity", "nhận biết giọng nói"),
     "score": Text("scoring (Whisper)", "chấm điểm (Whisper)"),
+    "translate": Text("translation", "dịch"),
 }
 #: The kind of model the server lists a picker's kind under: a sounds model and a scoring model
-#: are speech ones.
-_SERVER_KIND = {"phonemes": "stt", "score": "stt"}
+#: are speech ones, and text models translate.
+_SERVER_KIND = {"phonemes": "stt", "score": "stt", "translate": "text"}
+#: The kinds only omnia-infer's catalog can name: a plain listing says nothing of them.
+_CATALOG_ONLY = frozenset({"phonemes", "score"})
 
 #: A model id that names its kind, for a server whose listing says no kind at all.
 _GUESSES = {
@@ -120,6 +124,8 @@ _LOADED = Text("Loaded now", "Đã nạp")
 #: A speech model that transcribes live (omnia-infer 1.5's ``stream``, ADR-120).
 _LIVE = Text("live in the Assistant", "trực tiếp trong Trợ lý")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
+#: A text model made only for translation, in the translation list.
+_TRANSLATES = Text("made for translation", "chuyên để dịch")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
 )
@@ -379,7 +385,7 @@ class EndpointModelLister:
             keep(caps)
         if caps is not None and _SERVER_KIND.get(kind, kind) in caps.models:
             return self._from_catalog(caps, kind)
-        if kind in _SERVER_KIND:
+        if kind in _CATALOG_ONLY:
             # Only omnia-infer's catalog says which models hear sounds.
             return ModelList(error=_EMPTY.format(kind=_kind_words(kind)), hint=hint)
         try:
@@ -421,7 +427,7 @@ class EndpointModelLister:
             size_text,
         )
 
-        rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
+        rows: list[tuple[tuple[bool, bool, bool], str, ModelFacts]] = []
         for mode in MODES:
             for model in caps.offered(mode, _SERVER_KIND.get(kind, kind)):
                 if not model.installed or not _fits(kind, model):
@@ -432,16 +438,20 @@ class EndpointModelLister:
                     notes.append(_LOADED)
                 if kind == "stt" and model.streams:
                     notes.append(_LIVE)
+                translates = kind == "translate" and (
+                    model.translates or _only_translates(model.id)
+                )
+                if translates:
+                    notes.append(_TRANSLATES)
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)
                 elif not model.viable:
                     warn = _SLOW_ON_CPU if mode == "cpu" else _SLOW
                 facts = ModelFacts(mode.upper(), tuple(notes), warn, mode, model.loaded)
-                rows.append(
-                    ((not model.loaded, not model.recommended), model.id, facts)
-                )
-        # Stable: within each mode, loaded first, then recommended, then the server's order.
+                order = (not translates, not model.loaded, not model.recommended)
+                rows.append((order, model.id, facts))
+        # Stable: within each mode, made for translation (its own kind only), loaded first, then recommended, then the server's order.
         rows.sort(key=lambda row: (MODES.index(row[2].mode), row[0]))
         modes = tuple(
             ModeOption(mode, caps.mode(mode).supported, caps.mode(mode).reason)
@@ -497,6 +507,11 @@ class EndpointModelLister:
         reports its whisper and tts models as plain ``model`` entries, which would otherwise
         all count as text.
         """
+        if kind == "translate":
+            # The text models translate too, after the ones made for it.
+            made_for_it = [m.id for m in listed if m.labelled and m.kind == kind]
+            text = EndpointModelLister.of_kind("text", listed)
+            return made_for_it + sorted(text, key=lambda m: not _only_translates(m))
         ids = [m.id for m in listed if m.labelled and m.kind == kind]
         ids += EndpointModelLister.guess(kind, [m.id for m in listed if not m.labelled])
         return ids
@@ -522,6 +537,13 @@ def _fits(kind: str, model: Any) -> bool:
     if kind == "score":
         return bool(model.scores) and not model.hears_phonemes
     return bool(model.hears_phonemes) == (kind == "phonemes")
+
+
+def _only_translates(model_id: str) -> bool:
+    """Whether ``model_id`` names a known family of models made only for translation."""
+    from omnia.core.intelligence.providers.translate.language_model import PromptStyles
+
+    return PromptStyles.only_translates(model_id)
 
 
 def _label(model_id: str, facts: ModelFacts) -> str:

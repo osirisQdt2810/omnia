@@ -2,8 +2,8 @@
 
 * :mod:`.checker` — :class:`PhraseChecker`: prompt, provider and parse, in that order,
   behind the cache; the provider arrives as an argument, so a test drives it with a fake;
-* :mod:`.cache` — :class:`CorrectionCache`, the remembered answers, kept in a file under
-  ``user_files/`` rather than the synced config.
+* :mod:`.cache` — :class:`CacheKey`, what makes two phrases one question; the answers are kept
+  by ``core/intelligence/answers``.
 """
 
 from __future__ import annotations
@@ -11,9 +11,6 @@ from __future__ import annotations
 from omnia.plugins.intelligence.phrase_check.checking.cache import (
     STORE_FILENAME,
     CacheKey,
-    CorrectionCache,
-    Remembered,
-    file_store,
 )
 from omnia.plugins.intelligence.phrase_check.checking.checker import (
     PhraseChecker,
@@ -23,9 +20,6 @@ from omnia.plugins.intelligence.phrase_check.checking.checker import (
 __all__ = [
     "STORE_FILENAME",
     "CacheKey",
-    "CorrectionCache",
     "PhraseCheckError",
     "PhraseChecker",
-    "Remembered",
-    "file_store",
 ]

@@ -206,6 +206,11 @@ FEATURE_STYLES: dict[str, FeatureStyle] = {
     "phrase_check": FeatureStyle(
         icon="M3.5 16 8 5l4.5 11 M5.3 12h5.4 M14 16.5l2.8 2.8L22 13", hue="fuchsia"
     ),
+    "translate": FeatureStyle(
+        icon="M3 5h9 M7.5 3v2 M10.5 5c-1 4-3.5 7-7 8.5 M5 8.5c1.5 2.5 3.5 4 6 5 "
+        "M12.5 21l4.5-10 4.5 10 M14.3 17h5.4",  # a character, then an A
+        hue="blue",
+    ),
     "note_maintenance": FeatureStyle(
         icon=(
             "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a6 6 0 0 1-7.9 "

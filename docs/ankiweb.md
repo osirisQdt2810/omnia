@@ -64,7 +64,7 @@ Definitions, examples, translations, pictures and audio, written by the AI model
 
 ![The web clipper: looking a word up, and Phrase Check correcting a sentence](https://raw.githubusercontent.com/osirisQdt2810/omnia/main/docs/images/ankiweb/clippers.png)
 
-Select a word in the browser or on the desktop: the **clippers** say whether you already have it and send it to Anki, where Smart Notes fills the rest. Select a sentence, and **Phrase Check** lists each mistake with its reason.
+Select a word in the browser or on the desktop: the **clippers** say whether you already have it and send it to Anki, where Smart Notes fills the rest. Select a sentence, and **Phrase Check** lists each mistake with its reason, or **Translate** shows it in your own language.
 
 ## 💬 Omnia Assistant: just ask
 
@@ -127,6 +127,7 @@ Copy decks, media, note types and Omnia settings straight from one computer to a
 - **Scene Player**: How a film scene opens and plays, and what a word you click means in its line.
 - **Wordweb by voice**: Asks a word's synonym, opposite and family aloud, one after another.
 - **Phrase Check**: Corrects a sentence, mistake by mistake, with the reasons.
+- **Translate**: Shows a text you select on any page in your own language.
 - **Word Lookup**: Tells the clippers whether a word is already in your collection.
 - **Word Sound**: Plays any word on a card with a tap, and makes the sound if it is missing.
 - **Shortcuts**: Submits what you type with any key you press, and keeps stray letters from opening windows while you review.

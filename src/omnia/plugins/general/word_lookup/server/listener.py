@@ -18,6 +18,8 @@ from omnia.plugins.general.word_lookup.server.errors import (
     CheckFailedError,
     PhraseCheckUnavailableError,
     RegenerationUnavailableError,
+    TranslateFailedError,
+    TranslateUnavailableError,
 )
 from omnia.plugins.general.word_lookup.server.handler import (
     LookupRequestHandler,
@@ -32,7 +34,7 @@ _T = TypeVar("_T")
 _MAIN_THREAD_TIMEOUT_SECONDS = 5.0
 
 #: The buttons a clipper asks about (``GET /features``): its wire format.
-_FEATURE_KEYS = ("lookup", "add_note", "regenerate", "fix_phrase")
+_FEATURE_KEYS = ("lookup", "add_note", "regenerate", "fix_phrase", "translate")
 
 
 def _accepts_abandon(work: Callable[..., Any]) -> bool:
@@ -104,6 +106,7 @@ class LookupService:
         ] = None,
         check: Optional[Callable[[str, str, bool], dict[str, Any]]] = None,
         save: Optional[Callable[[str, str, str], dict[str, Any]]] = None,
+        translate: Optional[Callable[[str, str, bool], dict[str, Any]]] = None,
         features: Optional[Callable[[str], dict[str, bool]]] = None,
         port: int = 8766,
         host: str = "127.0.0.1",
@@ -128,6 +131,8 @@ class LookupService:
                 answering 503, which is what a build without Phrase Check looks like.
             save: Saves a checked phrase as a note for ``(text, mode, client)``, on the worker
                 thread (see :meth:`save_phrase`).
+            translate: Translates a selection for ``(text, target, refresh)``, on the worker
+                thread like ``check``. ``None`` leaves ``POST /translate`` answering 503.
             features: Says which buttons a clipper shows, for ``client``. Called on the HTTP
                 worker thread: it reads only the settings, never the collection. ``None``
                 answers every button on.
@@ -142,6 +147,7 @@ class LookupService:
         self._generate = generate
         self._check = check
         self._save = save
+        self._translate = translate
         self._features = features
         self._port = port
         self._host = host
@@ -325,13 +331,17 @@ class LookupService:
         return self._generate(client, note_id, fields)
 
     def features(self, client: str) -> dict[str, bool]:
-        """Which buttons ``client`` shows, through whatever was injected (every one by default).
+        """Which buttons ``client`` shows, through whatever was injected (by default every one
+        this service can answer).
 
         Not marshalled: it reads the settings, which the config repository answers from memory,
         and a clipper asks each time its pill opens — it should not queue behind Anki's work.
         """
         if self._features is None:
-            return dict.fromkeys(_FEATURE_KEYS, True)
+            return {
+                **dict.fromkeys(_FEATURE_KEYS, True),
+                "translate": self._translate is not None,
+            }
         return dict(self._features(client))
 
     def save_phrase(self, text: str, mode: str, client: str = "") -> dict[str, Any]:
@@ -398,3 +408,26 @@ class LookupService:
                 raise
             # English, like every loopback reply: the clipper speaks its own language.
             raise CheckFailedError(str(exc) or "the check could not finish") from exc
+
+    def translate(self, text: str, target: str, refresh: bool) -> dict[str, Any]:
+        """Translate one selection through whatever was injected.
+
+        Raises:
+            TranslateUnavailableError: When nothing is wired: Translate is switched off.
+            TranslateFailedError: When the translation was attempted and could not finish.
+        """
+        if self._translate is None:
+            raise TranslateUnavailableError(
+                "Translate is switched off in Omnia — turn it on to translate a selection"
+            )
+        try:
+            return self._translate(text, target, refresh)
+        except (TranslateUnavailableError, TranslateFailedError):
+            raise
+        except Exception as exc:
+            # Same rule as the check: only a message marked as written for a person goes out.
+            if not getattr(exc, "user_facing", False):
+                raise
+            raise TranslateFailedError(
+                str(exc) or "the translation could not finish"
+            ) from exc

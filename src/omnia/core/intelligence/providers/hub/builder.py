@@ -33,6 +33,12 @@ from omnia.core.intelligence.providers.stt import (
     STTProvider,
     create_stt_provider,
 )
+from omnia.core.intelligence.providers.translate import (
+    TRANSLATION_REGISTRY,
+    LanguageModelTranslator,
+    TranslationProvider,
+    create_translator,
+)
 from omnia.core.intelligence.providers.tts import TTSProvider, create_tts_provider
 from omnia.core.intelligence.providers.tts import speed as tts_speed_module
 from omnia.core.intelligence.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
@@ -229,6 +235,37 @@ class ProviderHub:
         return self._build_llm(
             choice.provider, "", choice.model, self._mode_of(choice, "image_mode")
         )
+
+    def translator(
+        self, *, provider: str = "", model: str = "", mode: str = ""
+    ) -> TranslationProvider:
+        """Build what translates a text (ADR-176), optionally pinned to a ``provider``/model.
+
+        Unpinned, a plugin's view follows that plugin's translation choice, and otherwise
+        Omnia's default TEXT provider and model (never the plugin's own text choice); a pin wins
+        as a pair. A provider registered as a translation service is built as one; any other is
+        a language model's, wrapped in the wording its model expects, and its calls are recorded
+        like any text call. Not cached: the language model under it is.
+
+        Args:
+            provider: Override the provider name (empty = as above).
+            model: Override the model (empty = the provider's configured text model).
+            mode: Where an endpoint runs a pinned model (``cpu``/``gpu``; "" the server's).
+
+        Raises:
+            ProviderError: If the provider is unknown or its config cannot build it.
+        """
+        choice = self._request("translate", provider, model, mode)
+        if choice.provider in TRANSLATION_REGISTRY:
+            return create_translator(choice.to_raw(), self._http)
+        llm = self._build_llm(
+            choice.provider, choice.model, "", self._mode_of(choice, "text_mode")
+        )
+        # The id decides how the model is asked, so a choice that names none is resolved.
+        runs = choice.model or str(
+            self._configs.llm_config(choice.provider).get("model") or ""
+        )
+        return LanguageModelTranslator(llm, runs)
 
     def _mode_of(self, choice: AIChoice, card_field: str) -> str:
         """Where an endpoint runs ``choice``'s model, sent as each request's ``X-Omnia-Mode``:

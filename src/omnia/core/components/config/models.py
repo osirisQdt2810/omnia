@@ -346,8 +346,10 @@ class LLMSettings(PersistedModel):
         return [custom_provider_name(label) for label in self.custom]
 
     #: The field of an endpoint's table that names its model of each kind.
+    #: Translation runs the text model (ADR-176): it has no row of its own.
     _ENDPOINT_MODEL_FIELDS: ClassVar[dict[str, str]] = {
         "text": "text_model",
+        "translate": "text_model",
         "image": "image_model",
         "stt": "stt_model",
         "tts": "tts_model",

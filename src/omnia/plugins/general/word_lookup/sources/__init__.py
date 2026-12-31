@@ -4,6 +4,7 @@
 - ``regeneration``: :class:`RegenerationGateway`, smart_notes' regeneration through the
   core service seam (ADR-019).
 - ``phrase_check``: :class:`PhraseCheckBridge`, Phrase Check through the same seam.
+- ``translate``: :class:`TranslateBridge`, Translate through it too.
 """
 
 from omnia.plugins.general.word_lookup.sources.collection import (
@@ -18,6 +19,7 @@ from omnia.plugins.general.word_lookup.sources.regeneration import (
     REGENERATION_SERVICE,
     RegenerationGateway,
 )
+from omnia.plugins.general.word_lookup.sources.translate import TranslateBridge
 
 __all__ = [
     "REASON_OFF",
@@ -26,4 +28,5 @@ __all__ = [
     "CollectionReader",
     "PhraseCheckBridge",
     "RegenerationGateway",
+    "TranslateBridge",
 ]

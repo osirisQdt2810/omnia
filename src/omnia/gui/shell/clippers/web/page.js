@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Clippers page: the connection service, a panel per clipper with its four
+ * @fileoverview The Clippers page: the connection service, a panel per clipper with its five
  * feature switches, and what happens to the notes the clippers add.
  *
  * Drawn from one payload (`window.__CLIPPERS`, gui/shell/clippers/payload.py), baked in at
@@ -143,7 +143,7 @@
   }
 
   /**
-   * One of a clipper's four switches: its name, what it shows or hides, and what it needs
+   * One of a clipper's five switches: its name, what it shows or hides, and what it needs
    * under it while it is on.
    * @param {!Object} clipper
    * @param {{name: string, title: string, line: string, needs: string}} spec
@@ -344,7 +344,19 @@
   }
 
   /**
-   * The four switches of one clipper, in order; Regenerate only with both of its needs on.
+   * Under Translate a selection: Translate, which does the translating, when it is off.
+   * @return {?HTMLElement}
+   */
+  function translateSub() {
+    if ((payload.running || {}).translate) return null;
+    const sub = el("div", "cl-sub");
+    sub.appendChild(needs(t("Translate is off", "Translate đang tắt"),
+      paneLink(t("Open Translate", "Mở Translate"), "translate")));
+    return sub;
+  }
+
+  /**
+   * The five switches of one clipper, in order; Regenerate only with both of its needs on.
    * @param {!Object} clipper
    * @return {!HTMLElement}
    */
@@ -382,6 +394,13 @@
         "Hiện hoặc ẩn nút đũa phép, để kiểm tra và sửa một câu."),
       needs: "",
     }, fixSub(clipper)));
+    features.appendChild(featureRow(clipper, {
+      name: "translate",
+      title: t("🌐 Translate a selection", "🌐 Dịch phần đã chọn"),  // i18n: keep (the verb)
+      line: t("Shows or hides the translate button. The language is set in the clipper itself.",
+        "Hiện hoặc ẩn nút dịch. Ngôn ngữ được đặt trong chính clipper."),
+      needs: "",
+    }, translateSub()));
     return features;
   }
 
@@ -432,7 +451,7 @@
   }
 
   /**
-   * One clipper's panel: its header, then its four switches.
+   * One clipper's panel: its header, then its five switches.
    * @param {!Object} clipper
    * @return {!HTMLElement}
    */

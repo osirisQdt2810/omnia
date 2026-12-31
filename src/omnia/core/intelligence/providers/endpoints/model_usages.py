@@ -48,6 +48,7 @@ _KIND_WORDS: dict[str, Text] = {
     "embeddings": Text("Sentence embedding", "Nhúng câu (sentence embedding)"),
     "ocr": Text("Text in pictures", "Chữ trong ảnh"),
     "vad": Text("Voice activity", "Nhận biết giọng nói"),
+    "translate": Text("Translation", "Dịch"),
 }
 #: The card field each kind's model (and its mode) is kept in.
 _CARD_FIELDS = {

@@ -75,6 +75,27 @@ class TestWhatAFieldOffers:
         assert offered["inherit"] == {"label": "Omnia’s default"}
 
 
+class TestATranslationField:
+    def test_it_offers_what_a_text_field_does_and_follows_the_text_default(self):
+        choices = ModelChoices.read(
+            _repo(
+                provider="custom:gpu",
+                custom={"gpu": {"base_url": "http://x", "text_model": "qwen3"}},
+            )
+        )
+
+        text = choices.sources("text").payload()["providers"]
+        translate = choices.preset_sources("translate").payload()
+
+        assert translate["kind"] == "translate"
+        assert translate["providers"] == text
+        assert translate["providers"][0]["models"] == [
+            {"value": "qwen3", "label": "qwen3"}
+        ]
+        assert "qwen3" in translate["inherit"]["label"]
+        assert choices.offers("translate", "gemini")
+
+
 class TestAnImageField:
     def test_it_offers_only_the_providers_that_make_images(self):
         from omnia.core.intelligence.providers.hub.views.catalog import (

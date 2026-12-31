@@ -48,6 +48,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Answer Grading](answer-grading/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng, và cú bấm hay bài kiểm tra theo tỉ lệ đúng |
 | [Study Path](study-path/README.md) | Mở phần luyện tập, rồi thẻ Mock, khi các chủ đề của chúng đã học xong |
 | [Teacher's Note](teacher-note/README.md) | Một model AI nhận xét câu bạn trả lời bằng lời của mình trên thẻ bài học |
+| [Translate](translate/README.md) | Hiện đoạn chữ bạn chọn trên bất kỳ trang nào bằng ngôn ngữ của bạn |
 | [Shortcuts](shortcuts/README.md) | Phím của riêng bạn để nộp câu bạn gõ, và chữ gõ nhầm không mở gì khi đang ôn |
 | [Voice Answer](voice-answer/README.md) | Nói câu trả lời thay vì gõ |
 

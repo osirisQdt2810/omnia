@@ -1,6 +1,6 @@
 """The Clippers page's script, run in node on the shared fake DOM.
 
-It draws a panel per clipper from the payload, each with its four switches and what each needs
+It draws a panel per clipper from the payload, each with its five switches and what each needs
 under it, sends the port typed, the switches and the save boxes, draws the page again from what
 Python answers, and turns the install status Python pushes into the buttons' words.
 """
@@ -20,7 +20,13 @@ from omnia.gui.shell.kit.assets import (
     with_sender,
 )
 
-_ON = {"lookup": True, "add_note": True, "regenerate": True, "fix_phrase": True}
+_ON = {
+    "lookup": True,
+    "add_note": True,
+    "regenerate": True,
+    "fix_phrase": True,
+    "translate": True,
+}
 
 
 def _clipper(key: str, name: str, kind: str, **switches: bool) -> dict:
@@ -47,6 +53,7 @@ _PAYLOAD = {
     "running": {
         "smart_notes": False,
         "phrase_check": True,
+        "translate": True,
         "smart_notes_regenerate": True,
     },
     "discard": True,
@@ -102,7 +109,7 @@ class TestItDraws:
         assert (text, tone, port) == ("Running on port 8766", "ok", "8766")
         assert keys == ["web_clipper", "desktop_clipper"]
 
-    def test_each_panel_has_the_same_four_switches_in_order(self, run_in_page):
+    def test_each_panel_has_the_same_five_switches_in_order(self, run_in_page):
         (rows,) = run_in_page(
             _SHELL,
             _script(),
@@ -111,7 +118,10 @@ class TestItDraws:
             " return li.getAttribute('data-feature'); }); }));",
         )
 
-        assert rows == [["lookup", "add_note", "regenerate", "fix_phrase"]] * 2
+        assert (
+            rows
+            == [["lookup", "add_note", "regenerate", "fix_phrase", "translate"]] * 2
+        )
 
     def test_what_each_switch_needs_sits_under_it_while_on(self, run_in_page):
         lookup, notes, fix, decks = run_in_page(
@@ -160,6 +170,17 @@ class TestItDraws:
 
         assert "Phrase Check is off" in fix and "Open Phrase Check" in fix
 
+    def test_translate_off_links_to_its_pane(self, run_in_page):
+        payload = copy.deepcopy(_PAYLOAD)
+        row = "out.push(rowOf('web_clipper', 'translate').textContent);"
+
+        (on,) = run_in_page(_SHELL, _script(payload), row)
+        payload["running"]["translate"] = False
+        (off,) = run_in_page(_SHELL, _script(payload), row)
+
+        assert "Translate a selection" in on and "Translate is off" not in on
+        assert "Translate is off" in off and "Open Translate" in off
+
     def test_in_vietnamese(self, run_in_page):
         i18n.set_language("vi")
 
@@ -171,13 +192,14 @@ class TestItDraws:
             " rowOf('web_clipper', 'lookup').textContent);",
         )
 
-        assert names[:4] == [
+        assert names[:5] == [
             "🔍 Tra từ",
             "(+) Note mới với Smart Notes",
             "↻ Tạo lại từ khung tra cứu",
             "🪄 Sửa một câu",
+            "🌐 Dịch phần đã chọn",
         ]
-        assert names[4:] == names[:4]
+        assert names[5:] == names[:5]
         assert "Thiết lập tra cứu…" in lookup
 
     def test_it_asks_for_the_install_status_once(self, run_in_page):
