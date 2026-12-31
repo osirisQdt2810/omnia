@@ -21,6 +21,7 @@ from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.reviewer.headset import (
     PAGE_OWNER,
     HeadsetSession,
+    QuietSound,
 )
 
 _HEADSET = "AeroPhones X2"
@@ -183,6 +184,44 @@ class TestBeforeTheFeatureIsOn:
         assert space.played == [["correct.mp3"]]
 
 
+class TestTheHeadsetKeptPlaying:
+    def test_it_plays_from_the_first_side_and_on_every_page_until_the_session_ends(
+        self, space
+    ):
+        session = _session(space, "wait")
+
+        session.on_side()
+        assert space.js == [QuietSound.start()]
+        page = space.web.dynamic[PAGE_OWNER]
+        assert page["question"](None) == page["answer"](None) == QuietSound.start()
+
+        session.end()
+        session.end()
+        assert space.js == [QuietSound.start(), QuietSound.stop()]
+
+    def test_the_microphone_kept_open_needs_no_silent_sound(self, space):
+        session = _session(space, "keep_open")
+
+        session.on_side()
+
+        assert QuietSound.start() not in space.js
+        assert QuietSound.start() not in space.web.dynamic[PAGE_OWNER]["answer"](None)
+
+    def test_two_devices_play_nothing(self, space):
+        space.probe.shared_value = ""
+        session = _session(space, "wait")
+
+        session.on_side()
+        session.end()
+
+        assert space.js == []
+
+    def test_the_cards_audio_watcher_never_hears_it(self):
+        # An <audio> element would be followed as the card's own, and never end.
+        assert "new Audio(" not in QuietSound.start()
+        assert "createElement" not in QuietSound.start()
+
+
 class TestWaitForTheSwitch:
     def test_the_next_clip_waits_until_the_headset_is_back_then_plays(self, space):
         session = _session(space, "wait")
@@ -222,7 +261,7 @@ class TestWaitForTheSwitch:
         assert page(None).endswith('hold(300000, "audio_settle");')
         space.speakers.state = _MUSIC
         space.speakers.wait(MARGIN_S + 0.1)
-        assert space.js == [AudioSettle.page_release()]
+        assert space.js == [QuietSound.start(), AudioSettle.page_release()]
 
     def test_a_new_side_drops_what_the_page_held_of_the_one_before(self, space):
         session = _session(space, "wait")
@@ -234,7 +273,8 @@ class TestWaitForTheSwitch:
         session.on_side()
 
         assert space.js == [
-            "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.cancel(); }"
+            QuietSound.start(),
+            "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.cancel(); }",
         ]
 
     def test_the_headset_is_looked_for_once_a_session(self, space):
