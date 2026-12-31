@@ -16,6 +16,7 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Help, Text
+from omnia.core.language.names import LANGUAGE_NAMES
 from omnia.plugins.intelligence.phrase_check.saving.card import NOTE_TYPE_NAME
 from omnia.plugins.intelligence.phrase_check.saving.library import DEFAULT_DECK
 from omnia.plugins.intelligence.phrase_check.wording.correction import (
@@ -23,25 +24,6 @@ from omnia.plugins.intelligence.phrase_check.wording.correction import (
     MAX_FIXES_SHOWN,
     WRITTEN,
 )
-from omnia.plugins.intelligence.phrase_check.wording.prompt import LANGUAGE_CHOICES
-
-#: What each language choice reads as. The stored value (and what reaches the prompt) stays
-#: the English name.
-_LANGUAGE_LABELS = {
-    "English": Text("English", "Tiếng Anh"),
-    "Vietnamese": Text("Vietnamese", "Tiếng Việt"),
-    "Chinese": Text("Chinese", "Tiếng Trung"),
-    "Japanese": Text("Japanese", "Tiếng Nhật"),
-    "Korean": Text("Korean", "Tiếng Hàn"),
-    "French": Text("French", "Tiếng Pháp"),
-    "German": Text("German", "Tiếng Đức"),
-    "Spanish": Text("Spanish", "Tiếng Tây Ban Nha"),
-    "Portuguese": Text("Portuguese", "Tiếng Bồ Đào Nha"),
-    "Italian": Text("Italian", "Tiếng Ý"),
-    "Russian": Text("Russian", "Tiếng Nga"),
-    "Thai": Text("Thai", "Tiếng Thái"),
-    "Indonesian": Text("Indonesian", "Tiếng Indonesia"),
-}
 
 
 class PhraseCheckSettings(PersistedModel):
@@ -58,8 +40,8 @@ class PhraseCheckSettings(PersistedModel):
     target_language: str = Field(
         default="English",
         title=Text("Correct into (language)", "Sửa sang (ngôn ngữ)"),
-        choices=LANGUAGE_CHOICES,
-        choice_labels=_LANGUAGE_LABELS,
+        choices=LANGUAGE_NAMES.choices,
+        choice_labels=LANGUAGE_NAMES.labels,
         description=Help(
             what=Text(
                 "The language your corrected phrase comes back in.",
@@ -78,8 +60,8 @@ class PhraseCheckSettings(PersistedModel):
     language: str = Field(
         default="English",
         title=Text("Explain in (language)", "Giải thích bằng (ngôn ngữ)"),
-        choices=LANGUAGE_CHOICES,
-        choice_labels=_LANGUAGE_LABELS,
+        choices=LANGUAGE_NAMES.choices,
+        choice_labels=LANGUAGE_NAMES.labels,
         description=Help(
             what=Text(
                 "Only sets the language the reasons for each fix are written in — the "

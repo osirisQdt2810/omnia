@@ -22,13 +22,10 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.answers import AnswerCache, Remembered
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language.i18n import Text
-from omnia.plugins.intelligence.phrase_check.checking.cache import (
-    CacheKey,
-    CorrectionCache,
-    Remembered,
-)
+from omnia.plugins.intelligence.phrase_check.checking.cache import CacheKey
 from omnia.plugins.intelligence.phrase_check.wording import prompt as prompt_module
 from omnia.plugins.intelligence.phrase_check.wording.correction import (
     WRITTEN,
@@ -86,7 +83,7 @@ class PhraseChecker:
     def __init__(
         self,
         providers: Any,
-        cache: Optional[CorrectionCache] = None,
+        cache: Optional[AnswerCache] = None,
         *,
         language: str = "English",
         target_language: str = "English",
@@ -172,7 +169,7 @@ class PhraseChecker:
         choice = self._choice
         return f"{choice.provider}/{choice.model}" if choice.provider else choice.model
 
-    def _recall(self, cache: CorrectionCache, key: CacheKey) -> Optional[Remembered]:
+    def _recall(self, cache: AnswerCache, key: CacheKey) -> Optional[Remembered]:
         """The remembered answer to ``key``, else the one filed before presets named a provider.
 
         A learner's older Phrase Check model is read as a choice on Omnia's provider, which puts

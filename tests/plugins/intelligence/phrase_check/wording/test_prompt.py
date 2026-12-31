@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 from omnia.plugins.intelligence.phrase_check.wording.correction import (
     NATURALNESS,
     SPOKEN,
     WRITTEN,
 )
-from omnia.plugins.intelligence.phrase_check.wording.prompt import build, language_name
+from omnia.plugins.intelligence.phrase_check.wording.prompt import build
 
 
 class TestWhatItInsistsOn:
@@ -112,28 +110,6 @@ class TestTheExplanationLanguage:
 
         assert "Write every 'why' in Vietnamese" in prompt
         assert "'rewritten' is always written in English" in prompt
-
-    @pytest.mark.parametrize(
-        "code,expected",
-        [
-            ("vi", "Vietnamese"),
-            ("en", "English"),
-            ("VI", "Vietnamese"),
-            ("vi-VN", "Vietnamese"),
-        ],
-    )
-    def test_a_code_becomes_a_name_a_model_understands(self, code, expected):
-        assert language_name(code) == expected
-
-    def test_nothing_chosen_means_english(self):
-        # English is the one answer always readable by someone who chose to study in it.
-        assert language_name(None) == "English"
-        assert language_name("") == "English"
-
-    def test_an_unrecognised_name_is_passed_through(self):
-        # A model understands "Bahasa Indonesia" perfectly well; a table of every code is one
-        # nobody maintains.
-        assert language_name("Bahasa Indonesia") == "Bahasa Indonesia"
 
 
 class TestThePhraseItself:

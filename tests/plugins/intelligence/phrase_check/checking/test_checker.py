@@ -15,11 +15,9 @@ import json
 
 import pytest
 
+from omnia.core.intelligence.answers import AnswerCache
 from omnia.core.intelligence.providers.presets import AIChoice
-from omnia.plugins.intelligence.phrase_check.checking.cache import (
-    CacheKey,
-    CorrectionCache,
-)
+from omnia.plugins.intelligence.phrase_check.checking.cache import CacheKey
 from omnia.plugins.intelligence.phrase_check.checking.checker import (
     MAX_CHARACTERS,
     PhraseChecker,
@@ -71,14 +69,14 @@ class _Hub:
         return self.provider
 
 
-def _cache() -> CorrectionCache:
+def _cache() -> AnswerCache:
     store: dict = {}
 
     def write(new: dict) -> None:
         store.clear()
         store.update(new)
 
-    return CorrectionCache(lambda: store, write)
+    return AnswerCache(lambda: store, write)
 
 
 class TestAStraightCheck:

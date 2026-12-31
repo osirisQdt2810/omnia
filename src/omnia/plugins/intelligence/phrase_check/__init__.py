@@ -42,8 +42,10 @@ from typing import Any, Optional
 from omnia.core.components import services as core_services
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.answers import AnswerCache, AnswerFile
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.language.i18n import Text
+from omnia.core.language.names import LANGUAGE_NAMES
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.plugins.intelligence.phrase_check.batch import (
@@ -51,11 +53,7 @@ from omnia.plugins.intelligence.phrase_check.batch import (
     FixPhrasesMenu,
     FixRun,
 )
-from omnia.plugins.intelligence.phrase_check.checking.cache import (
-    STORE_FILENAME,
-    CorrectionCache,
-    file_store,
-)
+from omnia.plugins.intelligence.phrase_check.checking.cache import STORE_FILENAME
 from omnia.plugins.intelligence.phrase_check.checking.checker import (
     PhraseChecker,
     PhraseCheckError,
@@ -75,7 +73,6 @@ from omnia.plugins.intelligence.phrase_check.wording.correction import (
     Correction,
 )
 from omnia.plugins.intelligence.phrase_check.wording.payload import as_payload
-from omnia.plugins.intelligence.phrase_check.wording.prompt import language_name
 
 logger = get_logger("phrase_check")
 
@@ -396,13 +393,15 @@ class PhraseCheckPlugin(FeaturePlugin):
         # A file under user_files/, NOT the config: a check runs on the HTTP worker thread and
         # col.db must not be written from one, the config blob is also rewritten by the settings
         # dialog, and the feature domain SYNCS -- five hundred cached corrections have no
-        # business riding to AnkiWeb. See checking/cache.py.
-        read, write = file_store(ctx.paths.user_files_dir / STORE_FILENAME)
+        # business riding to AnkiWeb. See core/intelligence/answers/store.py.
+        store = AnswerFile(ctx.paths.user_files_dir / STORE_FILENAME)
         return PhraseChecker(
             ctx.providers,
-            CorrectionCache(read, write),
-            language=language_name(getattr(settings, "language", "")),
-            target_language=language_name(getattr(settings, "target_language", "")),
+            AnswerCache(store.read, store.write),
+            language=LANGUAGE_NAMES.name_of(getattr(settings, "language", "")),
+            target_language=LANGUAGE_NAMES.name_of(
+                getattr(settings, "target_language", "")
+            ),
             # Read per request like the settings, so a choice changed in its "Model" row
             # applies to the next check.
             choice=ctx.providers.preset_choice("text"),
